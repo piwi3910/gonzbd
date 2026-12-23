@@ -15,12 +15,31 @@ All notable changes to gonzbd are recorded here. The format follows
 - Only NZBs have a downloader, so a magnet link, a `.torrent` file or link, or an ftp,
   sftp, webdav or s3 link is refused with 422 and the reason `kind_not_supported` ("not
   supported yet") instead of becoming a job that cannot run; an http or https URL is
-  still fetched as an NZB (see the web file downloads below).
+  still fetched as an NZB (see the web file downloads below). The kinds got their
+  downloaders one by one, torrents last (see the torrent downloads below).
 - The statistics and the chart history are split by protocol: `GET /api/v1/stats/protocols`,
   `by=protocol` on `GET /api/v1/stats/volume` and `GET /api/v1/metrics/series/protocols`,
   with a By protocol table on the Statistics screen, a split of the speed and volume under
   the Dashboard chart, and a stored bandwidth limit per protocol (the Usenet limit is the
   existing one and does not change).
+
+- Torrent downloads (GONZBD-228). A magnet link, a `.torrent` file or the address of one,
+  added in Add download, through the native API or the link list, is downloaded in gonzbd
+  itself with the pure-Go engine anacrolix/torrent (MPL-2.0): DHT, peer exchange and the
+  encrypted peer protocol. Every piece is checked against the torrent's hashes before it
+  counts, and the progress is the verified part. The torrent client starts with the first
+  torrent job and stops with the last; port mapping, web seeds and WebTorrent are off. The
+  verified pieces are fsynced and written to the state folder at a bounded interval, a restart
+  continues from them, and missing or inconsistent state is a full re-check of the data on
+  disk. The paths a torrent names are held to the rules of archive extraction. A torrent can
+  be added with only some of its files and downloaded in order (a switch in Add download and
+  on the job, whose detail lists the files); a magnet link that gets no metadata in 3 minutes
+  fails with that reason. The speed of all torrents is limited with `torrent_bandwidth_limit`
+  (download and upload each) and the global limit; the port is `torrent_listen_port`. The
+  SABnzbd API, the feeds and the watched folder still take no torrent, and a category that
+  routes torrents to debrid still does. The server's address is visible to peers: see
+  [Security](docs/security.md#torrents). Publishing by hard link while seeding, ratio and
+  seed-time limits, and binding the traffic to an interface or a proxy come later.
 
 - Direct HTTP(S) downloads (GONZBD-224). A job of kind `http` downloads a web file in
   gonzbd itself, through the outbound proxy and its address policy: with parallel byte

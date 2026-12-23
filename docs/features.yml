@@ -196,6 +196,10 @@ features:
     doc: docs/usage.md
     keywords: [Metalink, meta4, mirrors]
     mention: "Metalink"
+  - name: "Torrent downloads"
+    doc: docs/usage.md
+    keywords: [torrent, magnet, "download in order"]
+    mention: "torrent downloads"
   - name: "Remote file downloads"
     doc: docs/usage.md
     keywords: [remote source, SFTP, WebDAV]

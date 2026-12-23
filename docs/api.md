@@ -61,22 +61,52 @@ imported is reported (`not_imported` on history rows and as a filter of
 `unimported_after_minutes` in `/api/v1/storage/settings`, the `job.not_imported`
 event; see [Output nobody imported](usage.md#output-nobody-imported)). Every job
 also reports its **source kind** in `source_kind`: `nzb`, `http`, `torrent`,
-`remote` or `debrid` (GONZBD-ADR-19). Jobs from before kinds existed are `nzb`,
-and so is every job that can be added today.
+`remote` or `debrid` (GONZBD-ADR-19). Jobs from before kinds existed are `nzb`.
 
 ### Source kinds
 
 A job comes from one kind of source. `nzb` (Usenet), `http` (a web file,
-GONZBD-224) and `remote` (a file or folder of a saved remote source,
-GONZBD-226) have a downloader, and a torrent, a magnet link or a hoster link can
-go to a debrid account (`debrid`, GONZBD-227, see [Debrid
-accounts](#debrid-accounts)), so `POST /api/v1/jobs` refuses a submission of
-any other kind, and a torrent no debrid account is routed for, with **422** and the error reason `kind_not_supported`
-("torrent downloads are not supported yet"). Nothing in that request is stored,
-and a magnet link or a `.torrent` file is never taken for an NZB. What is
-refused is told by the name or the content alone: a `magnet:` link, a URL whose
-path ends in `.torrent`, and an upload named `.torrent` or holding a bencoded
-torrent. An `ftp`, `ftps`, `sftp`, `webdav`, `webdavs` or `s3` URL is a remote
+GONZBD-224), `remote` (a file or folder of a saved remote source,
+GONZBD-226) and `torrent` (GONZBD-228, below) have a downloader, and a
+torrent, a magnet link or a hoster link can go to a debrid account (`debrid`,
+GONZBD-227, see [Debrid accounts](#debrid-accounts)). A torrent submitted to a
+route that takes NZBs only (the SABnzbd API, feeds and the watched folder) is
+refused with **422** and the error reason `kind_not_supported`. Nothing in that
+request is stored, and a magnet link or a `.torrent` file is never taken for an
+NZB. A torrent is told by the name or the content alone: a `magnet:` link, a URL
+whose path ends in `.torrent`, and an upload named `.torrent` or holding a
+bencoded torrent.
+
+### Torrents
+
+`POST /api/v1/jobs` makes a job of `source_kind` `torrent` of a magnet link (`url`),
+the address of a `.torrent` file (`url`) or an uploaded `.torrent` file (`nzb`),
+unless the request sends it to a debrid account (`debrid`, or the category's
+route). `kind` may be left out; `torrent` forces it. A `.torrent` file is read
+when it is submitted: the job gets the torrent's name, its size and its file list
+at once, and a torrent with an unsafe file path (an empty or `..` component, a
+separator or control character in a name, a link, two files at one place), more
+than 20000 files or more than 8 TiB is refused with **400** and the reason. A
+magnet link has only its info hash (and `dn` as the name) until the metadata
+arrives from the swarm; a magnet link that does not deliver it within 3 minutes
+fails the job with "no metadata arrived". The same torrent twice (the same info
+hash) is a duplicate (409), like any other duplicate.
+
+Two options go with the submission, as form fields for the whole request or in
+an entry of `items`: `files`, a JSON array of file indexes (`[0,2]`, the place of
+a file in the torrent's own file list, which is what `detail.torrent.files[].index`
+shows), and `sequential` (`true` downloads the pieces in order, for streaming).
+The files not named are not downloaded and the job's size is that of the
+selection; an index the torrent does not have is refused with 400 for a
+`.torrent` file and fails the job for a magnet link once the metadata is known.
+
+`GET /api/v1/jobs/{id}` has `detail.torrent` for a torrent job: `info_hash`,
+`sequential` and `files` (`index`, `path`, `size`, `selected` and `done`, the bytes
+of the file in verified pieces: a piece counts only after its hash was checked).
+`PATCH /api/v1/jobs/{id}/torrent` with `{"sequential": true}` changes the order,
+also while the job runs. `torrent_bandwidth_limit` (bytes per second, for the
+download and the upload each, 0 for none) and `torrent_listen_port` (1024 to
+65535, default 51413) are part of `GET` and `PUT /api/v1/settings/downloads`. An `ftp`, `ftps`, `sftp`, `webdav`, `webdavs` or `s3` URL is a remote
 file only with `kind` `auto` or `remote` (below); without a kind it is still
 refused as `kind_not_supported`.
 
@@ -131,8 +161,8 @@ The job has `source_kind` `debrid`; the answer never repeats the link. An NZB fi
 cannot be sent to debrid (400), nor an unknown account. Without `debrid`, a torrent
 or magnet link goes to the account its category names (`debrid_account` of
 `PUT /api/v1/categories/{name}`: an account id, `""` to follow the default
-category, `"none"`), and is refused with 422 `kind_not_supported` when there is
-none; `POST /api/v1/jobs/links` follows the same routing. On the queue, a
+category, `"none"`), and is downloaded by gonzbd as a [torrent](#torrents) when
+there is none; `POST /api/v1/jobs/links` follows the same routing. On the queue, a
 debrid job reports `remote` (`queued`, `downloading`, `ready`) and
 `remote_percent` while the service works, in the queue list and in the `job`
 events.

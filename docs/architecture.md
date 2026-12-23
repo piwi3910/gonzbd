@@ -118,9 +118,34 @@ flowchart LR
   or `debrid`, GONZBD-ADR-19), stored in `jobs.kind`; jobs recorded before it
   are `nzb`. Only the download differs by kind: categories, priorities,
   duplicates, sorting, extraction, plugins, integrations, notifications,
-  history, statistics and the publish step are shared. `nzb`, `http`, `remote` and `debrid` have a
-  downloader, so a submission of another kind is refused with "not supported
-  yet" instead of becoming a job that cannot run.
+  history, statistics and the publish step are shared. Every kind has a
+  downloader, and a torrent submitted on a route that takes NZBs only (the
+  SABnzbd API, a feed, the watched folder) is refused with "not supported yet"
+  instead of becoming a job nobody asked for.
+- **Torrent downloads.** A job of kind `torrent` (GONZBD-228) is downloaded in
+  this process by `internal/torrentdl`, a thin layer over the pure-Go engine
+  `github.com/anacrolix/torrent` (MPL-2.0) with DHT, peer exchange and the
+  encrypted peer protocol. `internal/torrentmeta` reads and checks a `.torrent`
+  file or magnet link without any I/O; intake uses it at submission and the
+  downloader uses it again on metadata that arrives from the swarm. The client
+  (listening socket, DHT node, trackers, peers) does not exist until a torrent
+  job runs: the first run starts it, the last one to end stops it, and port
+  mapping (UPnP, NAT-PMP), web seeds and WebTorrent stay off. Data is written
+  below the job's folder with plain file I/O. The state the library keeps, which
+  pieces are verified, is a completion store owned by gonzbd, not the library's
+  database: it is held in memory, and at a bounded interval (5 s by default) the
+  data files that gained verified pieces are fsynced and then the state is
+  written atomically to `<state dir>/torrent/<job id>.pieces`. A restart reads
+  it back and trusts it only if it names the same torrent and every file on disk
+  is as long as its verified pieces need; otherwise the library hashes what is on
+  disk (a full re-check). Progress and completion count verified pieces only. The
+  state file is removed when the job is published or cancelled, and a start-up
+  sweep removes those of jobs that are gone. Only the main process writes the
+  database: the file list and, for a magnet link, the metainfo are recorded when
+  the metadata is known. Rates are applied through the library's limiters
+  (`bandwidth_limit.torrent` for all torrents and both directions; the job's,
+  category's and the global limit for the download of a job). Bytes are counted
+  per protocol `torrent`.
 - **Debrid downloads.** A job of kind `debrid` (GONZBD-227) sends its item
   (a magnet link, a `.torrent` file or a hoster link) to the account's service
   through `internal/debrid`, whose four clients (Real-Debrid, AllDebrid,

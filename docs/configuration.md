@@ -321,8 +321,8 @@ other protocols (`http`, `torrent`, `remote`, `debrid`) have a stored limit of
 their own, in bytes per second and unlimited by default, kept as
 `bandwidth_limit.<protocol>`. The web file downloads (`http`, GONZBD-224) apply
 theirs, set as `http_bandwidth_limit` in `/api/v1/settings/downloads` (Settings,
-Downloads), together with the global limit; the other kinds have no downloader
-yet. The downloads of files a debrid service serves (`debrid`, GONZBD-227) apply
+Downloads), together with the global limit (the torrent downloads, GONZBD-228,
+apply theirs, below). The downloads of files a debrid service serves (`debrid`, GONZBD-227) apply
 the stored `bandwidth_limit.debrid` together with the global limit (it has no
 screen yet; it is set through the settings API like the other protocols'), count
 their own bytes for the statistics and obey the same per-host connection limit
@@ -333,6 +333,20 @@ addresses only where URL fetching may (`url_fetch_allow_private`), and use the
 outbound proxy. The headers and the cookie sent to one site are kept per host
 (`/api/v1/settings/http-sites`) and are secrets: masked in the API and blanked
 in the database snapshot of a backup.
+
+The torrent downloads (`torrent`, GONZBD-228) apply `torrent_bandwidth_limit` in
+`/api/v1/settings/downloads`, stored as `bandwidth_limit.torrent`: it caps all
+torrents together, for the download and for the upload each. The global limit
+caps the download of a job as well, and so do the job's own and its category's
+limit; the lowest applies. The limits are handed to the torrent library as rates
+a few times a second, so unlike the other downloads the global limit is not
+shared out with the Usenet jobs that run at the same time. The client listens on
+`torrent_listen_port` (1024 to 65535, default 51413, TCP and UDP) only while a
+torrent job runs; port mapping (UPnP, NAT-PMP) is off, so a router must forward
+the port for incoming peers (downloading works without). A torrent job's state
+is kept in `<state dir>/torrent/`, one file per job, which gonzbd removes when the
+job is published or cancelled. The files and size a torrent may hold are limited
+to 20000 files and 8 TiB.
 
 The remote file downloads (`remote`, GONZBD-226) apply their limit, set as
 `remote_bandwidth_limit` in `/api/v1/settings/downloads` and stored as

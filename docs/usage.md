@@ -189,6 +189,46 @@ for web file sites** per host. They are sent to that host only, also after a
 redirect, and are shown masked; masking is not encryption (the database holds
 them as they are, the backup carries them in its sealed secrets entry).
 
+### Torrents
+
+Paste a magnet link or the address of a `.torrent` file in **Add download**, or
+drop a `.torrent` file there. gonzbd then downloads it itself, in the same
+process, with DHT, peer exchange and the encrypted peer protocol, and it checks
+every piece against the torrent's hashes before the piece counts as written: the
+progress in the queue is the verified part, and a piece that fails its hash is
+fetched again. When all the files are in, the job goes through post-processing and
+is published like any other job (for now the torrent is stopped when that is
+done).
+
+A `.torrent` file is read when you add it, so the job has its name, its size and
+its files at once, and a file with unsafe paths or too many files is refused. A
+magnet link first has to fetch the file list from the swarm: the job shows 0 until
+it arrives, and it fails with "no metadata arrived" when nothing delivers it within
+3 minutes. The job's detail lists the files with the part of each that is verified;
+**Download in order** (a switch in the row of Add download and on the job) fetches
+the pieces from the start of the files to the end, so a video can be played while
+it downloads, which can be slower. A torrent can be added with only some of its files
+through the API (`files`, see [API](api.md#torrents)); the files you leave out are
+not downloaded and not published.
+
+**Restart.** The pieces that are verified are kept in the state folder and written
+at a bounded interval, after the files are fsynced. After a restart (or a crash)
+the job continues from them. When that state is missing or does not fit the files
+on disk, the data that is there is hashed again and what passes is kept; nothing
+is trusted without one of the two.
+
+**The client runs only while a torrent job does.** Nothing listens and nothing
+talks to a tracker until a torrent job starts, and the client stops after the last
+one. Its port is `torrent_listen_port` (51413 by default), and the speed is limited
+by the torrent limit and the global limit ([Settings](configuration.md)). A torrent
+is only added from Add download and the native API: the SABnzbd API, the feeds and
+the watched folder never start one.
+
+**Your address is visible.** Peers and trackers of a torrent see the address of
+this server, and what you download and share is your responsibility
+([Security](security.md#torrents)). A [debrid service](#debrid-services) is the
+alternative when that is not acceptable.
+
 ### Debrid services
 
 A **debrid service** (Real-Debrid, AllDebrid, Premiumize or TorBox) takes a
@@ -218,11 +258,11 @@ service unlocks it and gonzbd downloads the file. Through the API this is the
 `debrid` option, see [API](api.md#debrid-accounts).
 
 **Per category.** A category can **send torrents to debrid**: its torrents and
-magnet links then become debrid jobs instead of being refused ("Not supported
-yet"). A category that says nothing follows the default category's choice, and
-**Do not use debrid** opts one out. The same applies to torrents arriving through
-the API and the link list. A torrent nothing routes anywhere stays refused until
-gonzbd has a torrent engine of its own.
+magnet links then become debrid jobs instead of being downloaded by gonzbd. A
+category that says nothing follows the default category's choice, and **Do not
+use debrid** opts one out. The same applies to torrents arriving through the API
+and the link list. A torrent nothing routes anywhere is downloaded by gonzbd
+itself ([Torrents](#torrents)).
 
 **What the queue shows.** A debrid job is downloading from the moment it starts.
 While the service works its bar is the service's own progress: _Waiting at the
@@ -542,7 +582,7 @@ jobs older than the age you set under Settings, Downloads. Statistics (volume pe
 failures, a heat map) are on the **Statistics** screen. A **By protocol** table
 there, and the **By protocol** speed and volume table under the Dashboard
 chart, split the bytes, the speed and the job outcomes by the source kind of the jobs
-(Usenet, web files and remote files have data; the other protocols have no downloader yet).
+(every protocol with a downloader has data).
 
 ### Output nobody imported
 

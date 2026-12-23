@@ -10,6 +10,10 @@ of a `.meta4` or `.metalink` file in Add download).
 
 In every language "debrid" is the name of a kind of service and stays "debrid"; the service names
 (Real-Debrid, AllDebrid, Premiumize, TorBox) come from the services themselves and are never translated.
+
+In every language "torrent" and "magnet" are the loanwords the BitTorrent clients of that language use
+(so a magnet link stays a "magnet" link), and a "piece" of a torrent is the part whose hash is checked
+(German "Teil", French "morceau", Spanish "pieza", Dutch "deel"), never a "file".
 A remote source (GONZBD-226) is the saved server that remote files (FTP, FTPS, SFTP, WebDAV, S3) are
 downloaded from, and is written with the language's word for "remote" as in "remote file" (German
 "Remote-Quelle", French "source distante", Dutch "externe bron", Spanish "fuente remota", Italian

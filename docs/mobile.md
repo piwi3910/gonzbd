@@ -10,12 +10,12 @@ The phone Dashboard shows the same download speed as the desktop top bar and the
 Share a link, a text with links or an `.nzb` file from your browser or files app and
 pick **gonzbd**. Add download opens with the item in place:
 
-| What you share                                       | Where it lands                                                |
-| ---------------------------------------------------- | ------------------------------------------------------------- |
-| One link (also a link at the end of the shared text) | The **From URL** tab                                          |
-| Several links                                        | The **Link list** tab, one per line                           |
-| An `.nzb` file                                       | The **Upload** list                                           |
-| A magnet link or a `.torrent` file                   | A note: not supported yet. Only NZB files and links are taken |
+| What you share                                       | Where it lands                                            |
+| ---------------------------------------------------- | --------------------------------------------------------- |
+| One link (also a link at the end of the shared text) | The **From URL** tab                                      |
+| Several links                                        | The **Link list** tab, one per line                       |
+| An `.nzb` file                                       | The **Upload** list                                       |
+| A magnet link or a `.torrent` file                   | The **URL** tab or **Upload** list, like any link or file |
 
 The category is the one Add download chooses for anything else: the guess from the
 name, or the default category. **Nothing is added until you confirm.** A shared link is
