@@ -205,6 +205,8 @@ func TestSeedKillSwitch(t *testing.T) {
 	oldPort := f.d.LocalPort()
 	path.setDown("interface vpn0 is down")
 	waitFor("the client to close", func() bool { return !f.d.Running() })
+	// The seed books what was sent before the close just after it; wait for that, then nothing may change.
+	time.Sleep(300 * time.Millisecond)
 	sent := f.d.Uploaded()
 	late := torrenttest.NewLeecher(t, f.raw, "127.0.0.1:"+strconv.Itoa(oldPort))
 	time.Sleep(600 * time.Millisecond)
