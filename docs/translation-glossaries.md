@@ -21,6 +21,12 @@ word the BitTorrent clients of the language use (German "Seeding", French "parta
 "раздача"); the "ratio" is the amount uploaded divided by the size (German "Ratio", French "ratio",
 Spanish "ratio", Italian "rapporto", Brazilian Portuguese "razão", Polish "współczynnik",
 Chinese "分享率", Japanese "共有率", Russian "рейтинг").
+On the Search page (GONZBD-232) the "seeders" of a torrent result are written with the
+word of the BitTorrent clients (German "Seeder", French "Seeders", Spanish "Semillas", Italian
+"Seeder", Polish "Seedery", Czech "Seedeři", Chinese "做种数", Japanese "シーダー", Russian
+"Сиды") and its "peers" like the peers of a seeding torrent (French "Pairs", Spanish "Pares",
+Italian "Peer", Polish "Peery", Czech "Peeři", Chinese "连接数", Japanese "ピア", Russian
+"Пиры"). "Newznab", "Torznab", "Usenet" and "Torrent" are names and stay as they are.
 A remote source (GONZBD-226) is the saved server that remote files (FTP, FTPS, SFTP, WebDAV, S3) are
 downloaded from, and is written with the language's word for "remote" as in "remote file" (German
 "Remote-Quelle", French "source distante", Dutch "externe bron", Spanish "fuente remota", Italian
