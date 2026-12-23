@@ -136,6 +136,7 @@
   "add.form.postProcessing": "後処理",
   "add.form.priority": "優先度",
   "add.kind.http": "Web ファイル",
+  "add.kind.metalink": "Metalink",
   "add.kind.notSupported": "未対応",
   "add.kind.nzb": "NZB",
   "add.kind.nzbUrl": "URL からの NZB",

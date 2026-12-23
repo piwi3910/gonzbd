@@ -55,6 +55,7 @@ export const frAdd = {
   "add.kind.notSupported": "Pas encore pris en charge",
   "add.kind.remote": "Fichier distant",
   "add.kind.http": "Fichier web",
+  "add.kind.metalink": "Metalink",
   "add.url.webHint":
     "Un lien vers un fichier qui n’est pas un NZB, comme une archive, une image disque ou une vidéo, démarre comme fichier web. Changez-le dans sa ligne si ce n’est pas le cas.",
   "add.row.webFile": "Télécharger comme fichier web",

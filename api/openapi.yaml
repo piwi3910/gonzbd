@@ -91,8 +91,11 @@ paths:
         them, resumed after a restart, and verified against checksum when there
         is one); with auto the server's answer decides: an NZB (an NZB content
         type, a .nzb name, or a body that opens like an NZB) stays the NZB-URL
-        path, anything else becomes a web file. The SABnzbd-compatible addurl
-        always means an NZB.
+        path, anything else becomes a web file. A Metalink (an uploaded .meta4 or
+        .metalink file, or a url whose path ends in one with kind http or auto)
+        becomes one web file job per file of it, with its mirrors, priorities and
+        hashes; one that cannot be downloaded faithfully is refused with 400 and
+        the reason. The SABnzbd-compatible addurl always means an NZB.
       requestBody:
         required: true
         content:

@@ -37,7 +37,7 @@ compacted, so no old value is left in free pages) and written to
   token or SMTP password), the archive password of a job, the TOTP secret of a
   user, the web push private key, the outbound and news server proxy URLs, and each server's own proxy
   URL (they can carry credentials), the signing secret of a remote plugin and the address a plugin was installed from,
-  and, for web file downloads, the address of each download (it can carry a login or a token) and the headers and cookie stored per site.
+  and, for web file downloads, the address of each download and the mirrors of a Metalink download (they can carry a login or a token) and the headers and cookie stored per site.
 
 Password hashes are one-way and stay in the database. Masking in the UI is not
 encryption, and the database itself is not encrypted: everything that is not

@@ -53,6 +53,7 @@ export const jaAdd = {
   "add.kind.notSupported": "未対応",
   "add.kind.remote": "リモートファイル",
   "add.kind.http": "Web ファイル",
+  "add.kind.metalink": "Metalink",
   "add.url.webHint":
     "アーカイブ、ディスクイメージ、動画など、NZB ではないファイルへのリンクは、最初は Web ファイルとして扱われます。違う場合は、その行で切り替えてください。",
   "add.row.webFile": "Web ファイルとしてダウンロード",

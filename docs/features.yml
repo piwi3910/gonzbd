@@ -187,6 +187,10 @@ features:
     doc: docs/usage.md
     keywords: [web file, checksum, "byte ranges"]
     mention: "direct HTTP(S) downloads"
+  - name: "Metalink downloads"
+    doc: docs/usage.md
+    keywords: [Metalink, meta4, mirrors]
+    mention: "Metalink"
   - name: "Benchmarks"
     doc: docs/performance.md
     keywords: [SABnzbd, NZBGet]

@@ -527,7 +527,9 @@ export function AddNzb({
       if (e.force && duplicates(e)) it.force_duplicate = true;
       if (e.kind.kind === "http") {
         it.kind = "http";
-        if (e.checksum.trim()) it.checksum = e.checksum.trim();
+        // A Metalink brings its own hashes.
+        if (!e.kind.metalink && e.checksum.trim())
+          it.checksum = e.checksum.trim();
       }
       if (ordered.length === 1 && rename.trim()) it.name = rename.trim();
       return it;
@@ -591,7 +593,7 @@ export function AddNzb({
           <input
             ref={input}
             type="file"
-            accept=".nzb,.gz,.zip,.7z,.rar,.bz2,.torrent,application/x-nzb,application/x-bittorrent,text/xml"
+            accept=".nzb,.gz,.zip,.7z,.rar,.bz2,.torrent,.meta4,.metalink,application/x-nzb,application/x-bittorrent,text/xml"
             multiple
             hidden
             onChange={onPick}
@@ -830,40 +832,42 @@ export function AddNzb({
                               .join(" · ")}
                   </span>
                 </span>
-                {e.source.kind === "url" && e.kind.supported && (
-                  <span className="gz-add-web">
-                    <Switch
-                      label={t("add.row.webFile")}
-                      hint={t("add.row.webFile.hint")}
-                      checked={e.kind.kind === "http"}
-                      onChange={(ev) =>
-                        patch(e.id, {
-                          kind: ev.target.checked ? asWebFile : asNzbLink,
-                          // A web file is not checked as an NZB; a link switched back is sent as it is.
-                          check: null,
-                          checking: false,
-                          checkError: "",
-                          health: null,
-                          force: false,
-                        })
-                      }
-                    />
-                    {e.kind.kind === "http" && (
-                      <Input
-                        size="sm"
-                        mono
-                        aria-label={t("add.row.checksumFor.aria", {
-                          name: e.label,
-                        })}
-                        placeholder={t("add.row.checksum.placeholder")}
-                        value={e.checksum}
+                {e.source.kind === "url" &&
+                  e.kind.supported &&
+                  !e.kind.metalink && (
+                    <span className="gz-add-web">
+                      <Switch
+                        label={t("add.row.webFile")}
+                        hint={t("add.row.webFile.hint")}
+                        checked={e.kind.kind === "http"}
                         onChange={(ev) =>
-                          patch(e.id, { checksum: ev.target.value })
+                          patch(e.id, {
+                            kind: ev.target.checked ? asWebFile : asNzbLink,
+                            // A web file is not checked as an NZB; a link switched back is sent as it is.
+                            check: null,
+                            checking: false,
+                            checkError: "",
+                            health: null,
+                            force: false,
+                          })
                         }
                       />
-                    )}
-                  </span>
-                )}
+                      {e.kind.kind === "http" && (
+                        <Input
+                          size="sm"
+                          mono
+                          aria-label={t("add.row.checksumFor.aria", {
+                            name: e.label,
+                          })}
+                          placeholder={t("add.row.checksum.placeholder")}
+                          value={e.checksum}
+                          onChange={(ev) =>
+                            patch(e.id, { checksum: ev.target.value })
+                          }
+                        />
+                      )}
+                    </span>
+                  )}
                 <span
                   className="gz-add-pick"
                   hidden={!!e.check?.error || !e.kind.supported}

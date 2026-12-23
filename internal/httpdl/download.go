@@ -160,6 +160,9 @@ type Result struct {
 type FailError struct {
 	Reason job.ReasonCode
 	Msg    string
+	// local says the failure is about this host (its disk), not about the source: a Metalink download
+	// does not blame a mirror for it.
+	local bool
 }
 
 func (e *FailError) Error() string { return e.Msg }
@@ -204,9 +207,9 @@ func (d *Downloader) Run(ctx context.Context, req Request) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	r := &run{d: d, req: req, u: u, host: strings.ToLower(u.Host), want: want, st: st}
-	if s, ok := d.sites.Lookup(ctx, r.host); ok {
-		r.site = s
+	r := &run{d: d, req: req, want: want, st: st}
+	if err := r.setupMirrors(ctx, u); err != nil {
+		return Result{}, err
 	}
 	if r.req.ProgressInterval <= 0 {
 		r.req.ProgressInterval = 500 * time.Millisecond
@@ -223,11 +226,17 @@ func (d *Downloader) Run(ctx context.Context, req Request) (Result, error) {
 type run struct {
 	d    *Downloader
 	req  Request
-	u    *url.URL
-	host string
-	site Site
 	want Sum // the checksum the job gave
 	st   state
+
+	// mirrors are the places the file comes from: one for an address, several for a Metalink
+	// (meta, see mirrors.go); primary is the one the first request of the attempt went to.
+	mirrors []*mirror
+	meta    *MetalinkFile
+	primary *mirror
+	mmu     sync.Mutex // guards the state of the mirrors
+	// streamed is the mirror a file without ranges was read from (a Metalink file only).
+	streamed *mirror
 
 	f    *os.File
 	path string
@@ -247,8 +256,6 @@ type run struct {
 	streams atomic.Int32
 	usage   atomic.Int64 // bytes of run not yet reported to Usage
 	ranged  bool
-	noRange bool // the server cannot serve a first range: ask for the whole file
-	valid   validator
 }
 
 // validator is what says the remote file is still the same one: its ETag, or its Last-Modified.
@@ -264,9 +271,20 @@ func (v validator) ifRange() string {
 
 func (r *run) do(ctx context.Context) (Result, error) {
 	var lastErr error
-	for restart := 0; restart < 2; restart++ {
+	tries := 2
+	if r.meta != nil {
+		tries = len(r.mirrors) + 1
+	}
+	for restart := 0; restart < tries; restart++ {
 		res, err := r.attempt(ctx)
-		if errors.Is(err, errSourceChanged) && restart == 0 {
+		if r.streamed != nil && r.liveMirrors() > 1 && isMismatch(err) {
+			// The one mirror a stream was read from gave a file that does not match: drop it and read
+			// the file again from the next one.
+			r.drop(r.streamed, "served a file that does not match its hashes", true)
+			r.streamed = nil
+			continue
+		}
+		if errors.Is(err, errSourceChanged) && restart == 0 && r.meta == nil {
 			r.d.log.Info("httpdl: the file changed on the server, starting over", "job", r.req.JobID)
 			r.resetProgress(ctx)
 			lastErr = err
@@ -282,7 +300,7 @@ func (r *run) do(ctx context.Context) (Result, error) {
 
 // resetProgress forgets the chunks on disk: the next attempt starts from zero.
 func (r *run) resetProgress(ctx context.Context) {
-	r.st = state{Filename: r.st.Filename}
+	r.st = state{Filename: r.st.Filename, Dropped: r.droppedState()}
 	r.mu.Lock()
 	r.done, r.committed, r.doneBytes, r.dirty = nil, nil, 0, false
 	r.mu.Unlock()
@@ -326,12 +344,12 @@ func (p *probeResult) close() {
 	}
 }
 
-func (r *run) newRequest(ctx context.Context, u *url.URL) (*http.Request, error) {
-	names := make([]string, 0, len(r.site.Headers))
-	for k := range r.site.Headers {
+func (r *run) newRequest(ctx context.Context, m *mirror, u *url.URL) (*http.Request, error) {
+	names := make([]string, 0, len(m.site.Headers))
+	for k := range m.site.Headers {
 		names = append(names, k)
 	}
-	ctx = context.WithValue(ctx, siteKey{}, &siteHeaders{host: r.u.Host, names: names})
+	ctx = context.WithValue(ctx, siteKey{}, &siteHeaders{host: m.u.Host, names: names})
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), http.NoBody)
 	if err != nil {
 		return nil, err
@@ -339,8 +357,8 @@ func (r *run) newRequest(ctx context.Context, u *url.URL) (*http.Request, error)
 	req.Header.Set("User-Agent", "gonzbd")
 	req.Header.Set("Accept", "*/*")
 	req.Header.Set("Accept-Encoding", "identity")
-	if u.Host == r.u.Host {
-		applySite(req, r.site)
+	if u.Host == m.u.Host {
+		applySite(req, m.site)
 	}
 	return req, nil
 }
@@ -411,15 +429,15 @@ func netError(ctx context.Context, err error) error {
 // probe sends the first request of an attempt. A fresh download asks for the first chunk, whose
 // body the first connection goes on to read; a resume asks for one byte to learn the size and the
 // validators.
-func (r *run) probe(ctx context.Context, resume bool) (*probeResult, error) {
+func (r *run) probe(ctx context.Context, m *mirror, resume bool) (*probeResult, error) {
 	var out *probeResult
-	sem := r.d.hostSem(r.host)
+	sem := r.d.hostSem(m.host)
 	err := r.retry(ctx, func() error {
 		if err := sem.acquire(ctx); err != nil {
 			return err
 		}
 		rctx, cancel := context.WithCancel(ctx)
-		req, err := r.newRequest(rctx, r.u)
+		req, err := r.newRequest(rctx, m, m.u)
 		if err != nil {
 			cancel()
 			sem.release()
@@ -429,7 +447,7 @@ func (r *run) probe(ctx context.Context, resume bool) (*probeResult, error) {
 		if resume {
 			last = 0
 		}
-		if !r.noRange {
+		if !m.noRange {
 			req.Header.Set("Range", "bytes=0-"+strconv.FormatInt(last, 10))
 		}
 		resp, err := r.d.client.Do(req)
@@ -454,7 +472,7 @@ func (r *run) probe(ctx context.Context, resume bool) (*probeResult, error) {
 			if total < 0 {
 				// A range of a file whose size is not stated cannot be cut into chunks: ask for the
 				// whole file.
-				r.noRange = true
+				m.noRange = true
 				p.close()
 				return &transient{err: errors.New("the server does not state the size of the file")}
 			}
@@ -469,7 +487,7 @@ func (r *run) probe(ctx context.Context, resume bool) (*probeResult, error) {
 			if _, _, total, ok := parseContentRange(resp.Header.Get("Content-Range")); ok && total == 0 {
 				p.empty, p.total = true, 0
 			} else {
-				r.noRange = true
+				m.noRange = true
 				p.close()
 				return &transient{err: errors.New("the server refused the byte range")}
 			}
@@ -534,7 +552,7 @@ func (d *Downloader) chunkFor(size int64) int64 {
 
 func (r *run) attempt(ctx context.Context) (Result, error) {
 	resumable := r.st.Ranges && r.st.Size > 0 && r.st.ChunkSize > 0 && r.st.Filename != "" && r.fileIntact()
-	p, err := r.probe(ctx, resumable)
+	p, err := r.probeAny(ctx, resumable)
 	if err != nil {
 		return Result{}, err
 	}
@@ -543,7 +561,9 @@ func (r *run) attempt(ctx context.Context) (Result, error) {
 	name := r.st.Filename
 	if name == "" {
 		name = p.name
-		if name == fallbackName {
+		if r.meta != nil {
+			name = r.meta.Name // the Metalink names the file, not the mirror
+		} else if name == fallbackName {
 			if n := SafeFileName(r.req.Name); n != "" {
 				name = n
 			}
@@ -553,13 +573,17 @@ func (r *run) attempt(ctx context.Context) (Result, error) {
 	if fi, err := os.Lstat(r.path); err == nil && !fi.Mode().IsRegular() {
 		return Result{}, fail("%q in the job folder is not a regular file", name)
 	}
-	r.valid = p.valid
+	r.primary.setValid(&r.mmu, p.valid)
 	r.ranged = p.partial && p.total > 0
 
 	// Whether what is on disk belongs to this remote file.
 	resume := false
 	if resumable && r.ranged && p.total == r.st.Size {
 		switch {
+		case r.meta != nil:
+			// The mirrors differ in their validators: the size and the hashes of the Metalink say it is
+			// the same file, and its pieces were verified before they were recorded.
+			resume = true
 		case r.st.ETag != "":
 			resume = r.st.ETag == p.valid.etag
 		case r.st.LastModified != "":
@@ -598,6 +622,18 @@ func (r *run) attempt(ctx context.Context) (Result, error) {
 			return Result{}, err
 		}
 	}
+	if r.meta != nil && !r.ranged {
+		// A file read as one stream is checked piece by piece now; the mirror it came from is the only
+		// one that can be blamed.
+		if bad, err := r.verifyPieces(ctx, 0, r.size); err != nil {
+			return Result{}, diskError("cannot read the file to check its pieces", err)
+		} else if bad >= 0 {
+			_ = r.f.Close()
+			_ = os.Remove(r.path)
+			r.resetProgress(ctx)
+			return Result{}, &FailError{Reason: job.ReasonChecksumMismatch, Msg: fmt.Sprintf("piece %d of the downloaded file does not match its hash", bad)}
+		}
+	}
 	return r.verify(ctx, name, p)
 }
 
@@ -609,9 +645,9 @@ func (r *run) fileIntact() bool {
 
 func diskError(what string, err error) error {
 	if errors.Is(err, syscall.ENOSPC) || errors.Is(err, syscall.EDQUOT) {
-		return &FailError{Reason: job.ReasonDownloadDiskFull, Msg: what + ": the disk is full"}
+		return &FailError{Reason: job.ReasonDownloadDiskFull, Msg: what + ": the disk is full", local: true}
 	}
-	return fail("%s: %s", what, err)
+	return &FailError{Reason: job.ReasonDownloadFailed, Msg: what + ": " + err.Error(), local: true}
 }
 
 func (r *run) finishEmpty(ctx context.Context, name string) error {
@@ -619,7 +655,7 @@ func (r *run) finishEmpty(ctx context.Context, name string) error {
 	if err := r.f.Sync(); err != nil {
 		return diskError("cannot write the file", err)
 	}
-	return saveState(ctx, r.d.o.Store, r.req.JobID, state{Filename: name}, true)
+	return saveState(ctx, r.d.o.Store, r.req.JobID, state{Filename: name, Dropped: r.droppedState()}, true)
 }
 
 // copyBody copies body to the file at off, at most max bytes (max < 0: to the end), throttled and
@@ -690,6 +726,10 @@ func readErr(ctx context.Context, err error) error {
 func (r *run) parallel(ctx context.Context, p *probeResult, name string, resume, primed bool) error {
 	r.size = p.total
 	r.chunk = r.d.chunkFor(r.size)
+	if r.meta != nil && r.meta.PieceLength > 0 {
+		// A chunk is a whole number of pieces: it is marked finished only after its pieces matched.
+		r.chunk = (r.chunk + r.meta.PieceLength - 1) / r.meta.PieceLength * r.meta.PieceLength
+	}
 	if resume {
 		r.chunk = r.st.ChunkSize
 	}
@@ -714,7 +754,7 @@ func (r *run) parallel(ctx context.Context, p *probeResult, name string, resume,
 	}
 	r.st = state{
 		Filename: name, Size: r.size, ETag: p.valid.etag, LastModified: p.valid.lastModified,
-		Ranges: true, ChunkSize: r.chunk, Done: append([]byte(nil), r.done...),
+		Ranges: true, ChunkSize: r.chunk, Done: append([]byte(nil), r.done...), Dropped: r.droppedState(),
 	}
 	if err := saveState(ctx, r.d.o.Store, r.req.JobID, r.st, false); err != nil {
 		return err
@@ -746,6 +786,9 @@ func (r *run) parallel(ctx context.Context, p *probeResult, name string, resume,
 		prime = p
 	}
 	workers := min(len(todo), r.d.hostLimit())
+	if r.meta != nil {
+		workers = min(len(todo), r.d.hostLimit()*r.hostCount(), maxWorkers)
+	}
 	for w := 0; w < workers; w++ {
 		wg.Add(1)
 		go func() {
@@ -811,20 +854,21 @@ func (r *run) chunkLen(i int) int64 {
 	return min(r.chunk, r.size-start)
 }
 
-// chunkFetch downloads chunk i. A connection that breaks is picked up again where it stopped; the
-// chunk is marked finished only when every byte of it is on disk.
-func (r *run) chunkFetch(ctx context.Context, i int, primed *probeResult) error {
+// fetchChunkBytes downloads chunk i from mirror m. A connection that breaks is picked up again where
+// it stopped. It returns how many bytes of the chunk it wrote (counted in r.partial), and a nil
+// error only when every byte of the chunk is on disk.
+func (r *run) fetchChunkBytes(ctx context.Context, i int, m *mirror, primed *probeResult) (written int64, err error) {
 	start := int64(i) * r.chunk
 	end := start + r.chunkLen(i)
 	off := start
-	sem := r.d.hostSem(r.host)
+	defer func() { written = off - start }()
+	sem := r.d.hostSem(m.host)
 	attempt := 0
 	for off < end {
 		if ctx.Err() != nil {
-			return ctx.Err()
+			return 0, ctx.Err()
 		}
 		var n int64
-		var err error
 		if primed != nil {
 			// The first chunk of a fresh download arrives with the probe, on the slot it holds.
 			pr := primed
@@ -833,31 +877,31 @@ func (r *run) chunkFetch(ctx context.Context, i int, primed *probeResult) error 
 			pr.close()
 		} else {
 			if err = sem.acquire(ctx); err != nil {
-				return err
+				return 0, err
 			}
-			n, err = r.fetchRange(ctx, off, end)
+			n, err = r.fetchRange(ctx, m, off, end)
 			sem.release()
 		}
 		off += n
 		if err == nil && off >= end {
-			break
+			return 0, nil
 		}
 		if err == nil {
 			err = &transient{err: io.ErrUnexpectedEOF}
 		}
 		if errors.Is(err, errSourceChanged) {
-			return err
+			return 0, err
 		}
 		var t *transient
 		if !errors.As(err, &t) {
-			return err
+			return 0, err
 		}
 		if n > 0 {
 			attempt = 0 // progress: the attempts count only the ones that deliver nothing
 		}
 		attempt++
 		if attempt >= r.d.o.MaxAttempts {
-			return fail("%s", t.err)
+			return 0, fail("%s", t.err)
 		}
 		wait := r.d.o.Backoff << (attempt - 1)
 		if t.after > wait {
@@ -866,16 +910,10 @@ func (r *run) chunkFetch(ctx context.Context, i int, primed *probeResult) error 
 		select {
 		case <-time.After(wait):
 		case <-ctx.Done():
-			return ctx.Err()
+			return 0, ctx.Err()
 		}
 	}
-	r.partial.Add(-(end - start))
-	r.mu.Lock()
-	setBit(r.done, i)
-	r.dirty = true
-	r.doneBytes += end - start
-	r.mu.Unlock()
-	return nil
+	return 0, nil
 }
 
 // readPart reads a body into the file and gives back what arrived.
@@ -889,16 +927,17 @@ func (r *run) readPart(ctx context.Context, body io.Reader, off, n int64, timer 
 	return got, nil
 }
 
-// fetchRange requests bytes [from, to) and writes what arrives.
-func (r *run) fetchRange(ctx context.Context, from, to int64) (int64, error) {
+// fetchRange requests bytes [from, to) from mirror m and writes what arrives.
+func (r *run) fetchRange(ctx context.Context, m *mirror, from, to int64) (int64, error) {
 	rctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	req, err := r.newRequest(rctx, r.u)
+	req, err := r.newRequest(rctx, m, m.u)
 	if err != nil {
 		return 0, fail("the address is not valid: %s", unwrapURLError(err))
 	}
 	req.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", from, to-1))
-	if v := r.valid.ifRange(); v != "" {
+	valid := m.getValid(&r.mmu)
+	if v := valid.ifRange(); v != "" {
 		req.Header.Set("If-Range", v)
 	}
 	resp, err := r.d.client.Do(req)
@@ -912,8 +951,12 @@ func (r *run) fetchRange(ctx context.Context, from, to int64) (int64, error) {
 		if !ok || start != from || (total >= 0 && total != r.size) {
 			return 0, errSourceChanged
 		}
-		if v := resp.Header.Get("ETag"); v != "" && r.valid.etag != "" && v != r.valid.etag {
-			return 0, errSourceChanged
+		if v := resp.Header.Get("ETag"); v != "" {
+			if valid.etag == "" && r.meta != nil {
+				m.learnETag(&r.mmu, v) // a mirror of a Metalink: the first answer sets what the next must match
+			} else if valid.etag != "" && v != valid.etag {
+				return 0, errSourceChanged
+			}
 		}
 	case http.StatusOK:
 		// A server that answers a whole file to a conditional range says the file is not the one
@@ -931,7 +974,8 @@ func (r *run) fetchRange(ctx context.Context, from, to int64) (int64, error) {
 // broken connection starts the whole file again (nothing can be resumed from the middle).
 func (r *run) stream(ctx context.Context, p *probeResult, name string) error {
 	r.size = p.total
-	r.st = state{Filename: name, Size: max(p.total, 0), ETag: p.valid.etag, LastModified: p.valid.lastModified}
+	r.streamed = r.primary
+	r.st = state{Filename: name, Size: max(p.total, 0), ETag: p.valid.etag, LastModified: p.valid.lastModified, Dropped: r.droppedState()}
 	if err := saveState(ctx, r.d.o.Store, r.req.JobID, r.st, false); err != nil {
 		return err
 	}
@@ -955,14 +999,14 @@ func (r *run) stream(ctx context.Context, p *probeResult, name string) error {
 		pr = nil
 		if cur == nil {
 			// A second attempt: ask for the whole file again.
-			sem := r.d.hostSem(r.host)
+			sem := r.d.hostSem(r.primary.host)
 			if err := sem.acquire(ctx); err != nil {
 				return err
 			}
 			defer sem.release()
 			rctx, cancel := context.WithCancel(ctx)
 			defer cancel()
-			req, err := r.newRequest(rctx, r.u)
+			req, err := r.newRequest(rctx, r.primary, r.primary.u)
 			if err != nil {
 				return fail("the address is not valid: %s", unwrapURLError(err))
 			}
@@ -1049,6 +1093,7 @@ func (r *run) checkpoint(ctx context.Context) error {
 	}
 	s := r.st
 	s.Done = snap
+	s.Dropped = r.droppedState()
 	if err := saveState(ctx, r.d.o.Store, r.req.JobID, s, true); err != nil {
 		return fail(err)
 	}
@@ -1134,7 +1179,7 @@ func (r *run) verify(ctx context.Context, name string, p *probeResult) (Result, 
 // answer but a 200 with a checksum in it means there is none.
 func (r *run) sidecar(ctx context.Context, name string) Sum {
 	for _, algo := range []string{"sha256", "sha512"} {
-		su := *r.u
+		su := *r.primary.u
 		su.Path += "." + algo
 		su.RawPath, su.RawQuery, su.Fragment = "", "", ""
 		sum, ok := r.fetchSidecar(ctx, &su, algo, name)
@@ -1149,14 +1194,14 @@ func (r *run) sidecar(ctx context.Context, name string) Sum {
 }
 
 func (r *run) fetchSidecar(ctx context.Context, su *url.URL, algo, name string) (Sum, bool) {
-	sem := r.d.hostSem(r.host)
+	sem := r.d.hostSem(r.primary.host)
 	if sem.acquire(ctx) != nil {
 		return Sum{}, false
 	}
 	defer sem.release()
 	rctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	req, err := r.newRequest(rctx, su)
+	req, err := r.newRequest(rctx, r.primary, su)
 	if err != nil {
 		return Sum{}, false
 	}

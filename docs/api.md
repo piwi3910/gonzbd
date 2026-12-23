@@ -89,6 +89,19 @@ What an `http` or `https` URL is depends on the `kind` field of the request
   anything else becomes a web file. An error page (HTML or JSON) stays an NZB
   that fails as it always did.
 
+A **Metalink** (GONZBD-225) is an upload of a `.meta4` or `.metalink` file in the
+`nzb` field, or a `url` whose path ends in `.meta4` or `.metalink` with `kind` `auto`
+or `http` (an upload needs no kind). Every `<file>` of it becomes a job with
+`source_kind` `http` named after the file, so the response lists several `ids`
+for a Metalink of several files; the first `http` or `https` mirror by priority is
+the job's address, and the other mirrors, the priorities and the hashes are kept with
+the job (they are secrets, as the address is). A Metalink that cannot be downloaded
+faithfully (no `http` or `https` mirror, hashes gonzbd cannot verify, a file name
+that leaves its folder, a document over the limits) is refused with **400** and the
+reason, and nothing is stored. A request without that kind (the SABnzbd-compatible
+API, indexer links, feeds) refuses a Metalink with **400**. `checksum` does not
+apply to a Metalink. See [Adding a Metalink](usage.md#adding-a-metalink).
+
 `checksum` (`sha256:<hex>`, also `md5`, `sha1` and `sha512`, or bare hex whose
 length names the algorithm) belongs to a web file. The download is verified
 against it before anything is published; a mismatch fails the job with the

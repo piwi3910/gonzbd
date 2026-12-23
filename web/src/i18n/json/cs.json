@@ -136,6 +136,7 @@
   "add.form.postProcessing": "Následné zpracování",
   "add.form.priority": "Priorita",
   "add.kind.http": "Webový soubor",
+  "add.kind.metalink": "Metalink",
   "add.kind.notSupported": "Zatím nepodporováno",
   "add.kind.nzb": "NZB",
   "add.kind.nzbUrl": "NZB z URL",

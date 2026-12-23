@@ -56,6 +56,7 @@ export const deAdd = {
   "add.kind.notSupported": "Noch nicht unterstützt",
   "add.kind.remote": "Remote-Datei",
   "add.kind.http": "Webdatei",
+  "add.kind.metalink": "Metalink",
   "add.url.webHint":
     "Ein Link auf eine Datei, die keine NZB ist, etwa ein Archiv, ein Datenträgerabbild oder ein Video, beginnt als Webdatei. Stellen Sie ihn in der Zeile um, falls das nicht stimmt.",
   "add.row.webFile": "Als Webdatei herunterladen",

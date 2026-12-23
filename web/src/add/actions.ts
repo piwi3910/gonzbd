@@ -107,6 +107,8 @@ export interface Detected {
   supported: boolean;
   /** An http(s) link is fetched by the server: as an NZB, or downloaded as a web file. */
   viaUrl?: boolean;
+  /** A Metalink (.meta4, .metalink): a web file job per file of it, with its mirrors and hashes. */
+  metalink?: boolean;
 }
 
 /** An http(s) link as an NZB (fetched and checked) or as a web file (downloaded as it is). */
@@ -120,6 +122,14 @@ export const asWebFile: Detected = {
   supported: true,
   viaUrl: true,
 };
+
+/** A Metalink file or a link to one (GONZBD-225): sent with kind http, which the server reads as a Metalink. */
+export const asMetalink: Detected = {
+  kind: "http",
+  supported: true,
+  metalink: true,
+};
+const METALINK = /\.(meta4|metalink)$/i;
 
 // A path that names a file, not an NZB. It only sets the first choice of the "web file" switch of a link.
 const WEB_FILE =
@@ -141,6 +151,7 @@ export const isLink = (u: string) => LINK.test(u) || MAGNET.test(u);
  */
 export function detectKind(s: Source): Detected {
   if (s.kind === "file") {
+    if (METALINK.test(s.file.name)) return asMetalink;
     return /\.torrent$/i.test(s.file.name)
       ? { kind: "torrent", supported: false }
       : { kind: "nzb", supported: true };
@@ -155,6 +166,7 @@ export function detectKind(s: Source): Detected {
     // Not parseable: the server reports it.
   }
   if (/\.torrent$/i.test(path)) return { kind: "torrent", supported: false };
+  if (METALINK.test(path)) return { ...asMetalink, viaUrl: true };
   if (WEB_FILE.test(path) && !NZB_NAME.test(path)) return asWebFile;
   return asNzbLink;
 }
@@ -163,6 +175,7 @@ export function detectKind(s: Source): Detected {
 export function kindLabel(d: Detected): string {
   if (d.kind === "torrent") return t("add.kind.torrent");
   if (d.kind === "remote") return t("add.kind.remote");
+  if (d.metalink) return t("add.kind.metalink");
   if (d.kind === "http") return t("add.kind.http");
   return d.viaUrl ? t("add.kind.nzbUrl") : t("add.kind.nzb");
 }

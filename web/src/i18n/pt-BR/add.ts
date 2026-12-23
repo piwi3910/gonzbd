@@ -55,6 +55,7 @@ export const ptBRAdd = {
   "add.kind.notSupported": "Ainda sem suporte",
   "add.kind.remote": "Arquivo remoto",
   "add.kind.http": "Arquivo web",
+  "add.kind.metalink": "Metalink",
   "add.url.webHint":
     "Um link para um arquivo que não é um NZB, como um arquivo compactado, uma imagem de disco ou um vídeo, começa como arquivo web. Troque na linha dele se não estiver certo.",
   "add.row.webFile": "Baixar como arquivo web",

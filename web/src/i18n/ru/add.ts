@@ -55,6 +55,7 @@ export const ruAdd = {
   "add.kind.notSupported": "Пока не поддерживается",
   "add.kind.remote": "Удалённый файл",
   "add.kind.http": "Веб-файл",
+  "add.kind.metalink": "Metalink",
   "add.url.webHint":
     "Ссылка на файл, который не является NZB, например архив, образ диска или видео, сначала считается веб-файлом. Если это не так, переключите её в её строке.",
   "add.row.webFile": "Скачать как веб-файл",

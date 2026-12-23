@@ -290,6 +290,28 @@ describe("detectKind", () => {
   });
 });
 
+describe("Add download: Metalink", () => {
+  const url = (u: string): Source => ({ kind: "url", url: u });
+  it("takes a .meta4 or .metalink file or link for a Metalink, not for an NZB or a web file", () => {
+    // Fails if a Metalink is checked as an NZB, offered the web file switch, or told apart by anything but its name.
+    expect(
+      detectKind({ kind: "file", file: new File(["x"], "files.META4") }),
+    ).toMatchObject({ kind: "http", supported: true, metalink: true });
+    expect(
+      detectKind({ kind: "file", file: new File(["x"], "old.metalink") }),
+    ).toMatchObject({ metalink: true });
+    expect(
+      detectKind(url("https://x.test/dl/files.meta4?token=1")),
+    ).toMatchObject({ kind: "http", metalink: true, viaUrl: true });
+    expect(
+      detectKind({ kind: "file", file: new File(["x"], "a.nzb") }),
+    ).toEqual({ kind: "nzb", supported: true });
+    expect(
+      detectKind(url("https://x.test/files/movie.mkv")).metalink,
+    ).toBeUndefined();
+  });
+});
+
 describe("Add download: source kind", () => {
   function kindSetup() {
     const onAdded = vi.fn();

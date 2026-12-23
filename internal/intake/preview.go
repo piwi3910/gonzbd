@@ -54,6 +54,8 @@ func (s *Service) Inspect(ctx context.Context, sub Submission, cands []job.Candi
 	var p Preview
 	var indexer []string
 	switch {
+	case len(sub.NZB) > 0 && isMetalink(sub):
+		return s.inspectMetalink(sub, cands)
 	case len(sub.NZB) > 0:
 		if exp, err := s.expandArchive(ctx, sub); err != nil {
 			return p, err

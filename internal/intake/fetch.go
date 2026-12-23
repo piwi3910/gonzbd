@@ -272,6 +272,9 @@ func (s *Service) fetchAndQueue(j job.Job, raw string, sub Submission, namedByCa
 		return err
 	}
 	docs, err := nzb.OpenBytes(filename, body)
+	if err != nil && httpdl.LooksLikeMetalink(body) {
+		return job.WithReason(job.Reason{Code: job.ReasonNZBInvalid}, errors.New("the response is a Metalink, not an NZB: add it as a Metalink (a link ending in .meta4 or .metalink, or the file)"))
+	}
 	if err != nil {
 		code := job.ReasonNZBInvalid
 		if strings.Contains(err.Error(), "empty input") || strings.Contains(err.Error(), "contains no files") {

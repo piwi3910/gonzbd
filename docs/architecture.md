@@ -138,6 +138,17 @@ flowchart LR
   starts over. The checksum is verified on the finished file before it is
   handed on, and a mismatch removes it and fails the job. Only the main process
   writes to the database.
+- **Metalink downloads.** A Metalink file (GONZBD-225) is read at intake
+  (`httpdl.ParseMetalink`, encoding/xml with size, element and count limits, no
+  document type) and becomes one `http` job per `<file>`; the mirrors, hashes and
+  piece hashes are kept as JSON in `job_http.metalink`, and the job's address is the
+  best mirror. `internal/httpdl` takes the mirrors of the file as parallel sources
+  of the same chunk bitmap: a chunk is a whole number of pieces, is fetched from the
+  live mirror of the best priority that this job uses least, and is marked finished
+  only after its pieces matched their hashes, so the bitmap and its fsync-then-commit
+  order are unchanged. A mirror that fails is dropped (`mirror_state` keeps the ones
+  dropped for good) and the chunk is fetched from another; the whole-file hash is
+  verified at the end like any web file checksum.
 
 ## Picking the next job
 

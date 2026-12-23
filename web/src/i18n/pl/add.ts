@@ -55,6 +55,7 @@ export const plAdd = {
   "add.kind.notSupported": "Jeszcze nieobsługiwany",
   "add.kind.remote": "Plik zdalny",
   "add.kind.http": "Plik sieciowy",
+  "add.kind.metalink": "Metalink",
   "add.url.webHint":
     "Link do pliku, który nie jest NZB, na przykład archiwum, obrazu dysku lub filmu, zaczyna jako plik sieciowy. Zmień to w jego wierszu, jeśli to nieprawda.",
   "add.row.webFile": "Pobierz jako plik sieciowy",

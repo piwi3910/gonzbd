@@ -57,6 +57,7 @@ export const nlAdd = {
   "add.kind.notSupported": "Nog niet ondersteund",
   "add.kind.remote": "Extern bestand",
   "add.kind.http": "Webbestand",
+  "add.kind.metalink": "Metalink",
   "add.url.webHint":
     "Een link naar een bestand dat geen NZB is, zoals een archief, een schijfkopie of een video, begint als webbestand. Zet het om in de rij als dat niet klopt.",
   "add.row.webFile": "Downloaden als webbestand",

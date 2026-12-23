@@ -30,9 +30,15 @@ var kindName = map[job.Kind]string{
 //   - a magnet link, a URL whose path ends in .torrent, an upload named .torrent or one that holds
 //     a bencoded torrent: torrent;
 //   - an ftp, ftps, sftp, webdav, webdavs or s3 URL: remote;
+//   - a Metalink (GONZBD-225): an upload named .meta4 or .metalink or one that opens as a Metalink
+//     document, or a URL whose path ends in .meta4 or .metalink: http (its files are web files, with
+//     mirrors);
 //   - everything else: nzb. That includes any http or https URL: whether it is an NZB or a plain file
 //     is decided by what the server answers (Submission.Kind, KindAuto), not by the address.
 func DetectKind(sub Submission) job.Kind {
+	if isMetalink(sub) {
+		return job.KindHTTP
+	}
 	if raw := strings.TrimSpace(sub.URL); raw != "" && len(sub.NZB) == 0 {
 		return kindOfURL(raw)
 	}
@@ -40,6 +46,22 @@ func DetectKind(sub Submission) job.Kind {
 		return job.KindTorrent
 	}
 	return job.KindNZB
+}
+
+// isMetalink reports whether the submission is a Metalink file or the address of one.
+func isMetalink(sub Submission) bool {
+	if sub.Metalink != nil {
+		return false // already read: it is one file of a Metalink, with its mirrors
+	}
+	if len(sub.NZB) > 0 {
+		return httpdl.IsMetalinkName(sub.Filename) || httpdl.LooksLikeMetalink(sub.NZB)
+	}
+	if raw := strings.TrimSpace(sub.URL); raw != "" {
+		if u, err := url.Parse(raw); err == nil && (strings.EqualFold(u.Scheme, "http") || strings.EqualFold(u.Scheme, "https")) {
+			return httpdl.IsMetalinkName(u.Path)
+		}
+	}
+	return false
 }
 
 func kindOfURL(raw string) job.Kind {
@@ -85,6 +107,9 @@ func CheckKinds(subs []Submission) error {
 		switch sub.Kind {
 		case "", SubmitNZB, KindAuto:
 		case SubmitHTTP:
+			if len(sub.NZB) > 0 && isMetalink(sub) {
+				break // an uploaded Metalink
+			}
 			u, err := url.Parse(strings.TrimSpace(sub.URL))
 			if err != nil || len(sub.NZB) > 0 || (!strings.EqualFold(u.Scheme, "http") && !strings.EqualFold(u.Scheme, "https")) || u.Hostname() == "" {
 				return &InputError{Title: "not a web address", Detail: "a web file download needs an http or https address"}
@@ -99,6 +124,14 @@ func CheckKinds(subs []Submission) error {
 			if sub.Kind == "" || sub.Kind == SubmitNZB || len(sub.NZB) > 0 {
 				return &InputError{Title: "invalid checksum", Detail: "a checksum belongs to a web file download"}
 			}
+		}
+		if isMetalink(sub) {
+			// A Metalink is added through the native API and the web interface, which say so with the
+			// kind; the SABnzbd API, feeds and the watched folder stay NZB-only.
+			if sub.Kind != KindAuto && sub.Kind != SubmitHTTP {
+				return &InputError{Title: "Metalink not accepted here", Detail: "a Metalink file is added through the web interface or the native API (POST /api/v1/jobs); this route takes NZB files only"}
+			}
+			continue
 		}
 		if k := DetectKind(sub); k != job.KindNZB {
 			return &InputError{

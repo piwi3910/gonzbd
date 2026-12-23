@@ -35,6 +35,18 @@ All notable changes to gonzbd are recorded here. The format follows
 - A URL can be added as a web file: `kind=http` (or `auto`, which keeps an NZB response an
   NZB) and `checksum` on `POST /api/v1/jobs`, a **Download as a web file** switch and a
   checksum field on a link in Add download. The SABnzbd-compatible `addurl` stays NZB-only.
+- Metalink downloads (GONZBD-225). A `.meta4` (RFC 5854) or `.metalink` (Metalink 3.0)
+  file, dropped into Add download or given as a link (`kind=http` or `auto`), adds one
+  web file job per file with its mirrors, priorities and hashes. The ranges are spread
+  over the live mirrors of the best priority; a mirror that errors, answers 404 or 403,
+  serves another size or serves bytes that do not match a piece hash is dropped and the
+  piece is fetched from another mirror, and a job with no mirror left fails naming why
+  each was dropped. Piece hashes are verified as the parts arrive and the strongest
+  supported whole-file hash before publishing (`download.checksum_mismatch` on a
+  mismatch); a Metalink with only hashes gonzbd cannot check is refused. Only `http` and
+  `https` mirrors are used (`ftp`, magnet and torrent sources are skipped), a file name
+  that leaves its folder is refused, and the verified parts and the mirrors dropped for
+  good survive a restart. The SABnzbd-compatible API stays NZB-only.
 - Headers and a cookie can be stored per site (`/api/v1/settings/http-sites`, Settings,
   Downloads) for sites that want a login; they go to that host only and are blanked in a
   backup's database snapshot. The connections per host and a speed limit for web files
