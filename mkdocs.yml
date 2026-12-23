@@ -1,5 +1,5 @@
 site_name: gonzbd
-site_description: Self-hosted Usenet downloader with a SABnzbd-compatible API
+site_description: Self-hosted multi-protocol downloader, Usenet first, with a SABnzbd-compatible API
 site_url: https://piwi3910.github.io/gonzbd/
 repo_url: https://github.com/piwi3910/gonzbd
 repo_name: piwi3910/gonzbd
@@ -59,6 +59,13 @@ nav:
       - Reverse proxy: reverse-proxy.md
       - Traffic marking and router QoS: network-qos.md
       - Torrents behind a VPN: torrents-network.md
+  - Protocols:
+      - Overview: protocols/index.md
+      - Usenet: protocols/usenet.md
+      - HTTP(S) and Metalink: protocols/http.md
+      - Remote files: protocols/remote-files.md
+      - Debrid services: protocols/debrid.md
+      - BitTorrent: protocols/bittorrent.md
   - Use:
       - Using gonzbd: usage.md
       - Sonarr and Radarr: sonarr-radarr.md
