@@ -1262,7 +1262,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	qbitAccess.Routes(srv)
 	qbitapi.New(qbitapi.Options{
-		Keys: keys, Categories: catRepo, Jobs: jobs, Control: mctl, Seeding: seedMgr, Store: qbitapi.Store{St: st},
+		Keys: keys, Categories: catRepo, Jobs: jobs, Control: mctl, Seeding: seedMgr, Torrents: torrentDL, Store: qbitapi.Store{St: st},
 		Submitter: qbitSubmitter{a.intake}, Access: qbitAccess, Progress: sabProgress,
 		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders,
 		CategoryDir:   a.intake.CategoryDir,

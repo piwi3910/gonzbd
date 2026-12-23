@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/job"
@@ -174,17 +175,44 @@ func splitTags(s string) []string {
 	return out
 }
 
-// Selected returns the indexes of the files a job downloads; nil is every file.
-func (s Store) Selected(ctx context.Context, id string) ([]int, error) {
-	var raw string
+// TorrentSettings are the choices recorded for a torrent job: the files it downloads (nil is every file),
+// the priority of those that are not at normal priority, and its own upload limit and maximum of peers.
+type TorrentSettings struct {
+	Selected   []int
+	Priorities map[int]string
+	UpLimit    int64
+	MaxPeers   int
+}
+
+// Settings returns the settings of a torrent job.
+func (s Store) Settings(ctx context.Context, id string) (TorrentSettings, error) {
+	var sel, prios string
+	var out TorrentSettings
 	cond, cargs := owner.Cond(ctx)
 	err := s.St.Read().QueryRowContext(ctx,
-		`SELECT t.selected FROM job_torrent t JOIN jobs ON jobs.id = t.job_id WHERE t.job_id = ?`+cond, append([]any{id}, cargs...)...).Scan(&raw)
-	if err != nil || raw == "" {
-		return nil, err
+		`SELECT t.selected, t.priorities, t.up_limit, t.max_peers FROM job_torrent t JOIN jobs ON jobs.id = t.job_id WHERE t.job_id = ?`+cond,
+		append([]any{id}, cargs...)...).Scan(&sel, &prios, &out.UpLimit, &out.MaxPeers)
+	if err != nil {
+		return out, err
 	}
-	var sel []int
-	return sel, json.Unmarshal([]byte(raw), &sel)
+	if sel != "" {
+		if err := json.Unmarshal([]byte(sel), &out.Selected); err != nil {
+			return out, err
+		}
+	}
+	if prios != "" {
+		var m map[string]string
+		if err := json.Unmarshal([]byte(prios), &m); err != nil {
+			return out, err
+		}
+		out.Priorities = make(map[int]string, len(m))
+		for k, v := range m {
+			if i, err := strconv.Atoi(k); err == nil {
+				out.Priorities[i] = v
+			}
+		}
+	}
+	return out, nil
 }
 
 // Delete removes a finished job and, by cascade, everything recorded about it. A job that is still

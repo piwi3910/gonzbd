@@ -1075,23 +1075,46 @@ paths:
       - { $ref: "#/components/parameters/JobID" }
     patch:
       x-required-scope: write
-      summary: Change the download order of a torrent job
+      summary: Change the settings of a torrent job
       description: >
-        Sets whether the torrent job downloads its pieces in order (GONZBD-228). It takes effect at once
-        while the job runs. Answers the torrent part of the job's detail. A job of another kind, or one
-        that is finished, is refused with 409.
+        Changes one or more of: the download order (`sequential`, GONZBD-228), the priority of files
+        (`file_priorities`, GONZBD-249) and the torrent's own upload limit and maximum of peers
+        (`upload_limit`, `max_peers`). Everything is checked before anything changes. A change takes
+        effect at once while the job runs and is kept with the job. The download limit of a torrent is the
+        job's `speed_limit` (`PATCH /api/v1/jobs/{id}`). Every limit sits under the global limit, the
+        limit of the torrent protocol and the category's: the lowest holds.
+
+        A file is `skip` (not downloaded: it is not in the job's selection), `low`, `normal` or `high`; the
+        pieces of files with a higher priority are fetched first. At least one file must stay downloaded.
+        The order and the files of a finished job cannot change (409); its limits can.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [sequential]
               properties:
                 sequential: { type: boolean }
+                file_priorities:
+                  type: object
+                  description: The index of a file in the torrent, as a string, to its priority.
+                  additionalProperties:
+                    type: string
+                    enum: [skip, low, normal, high]
+                upload_limit:
+                  type: integer
+                  nullable: true
+                  minimum: 0
+                  description: Bytes per second; null or 0 removes the torrent's own limit.
+                max_peers:
+                  type: integer
+                  nullable: true
+                  minimum: 0
+                  maximum: 2000
+                  description: The most peers the torrent connects to; null or 0 follows the client's default.
       responses:
         "200":
-          description: The torrent's files and order.
+          description: The torrent part of the job's detail.
           content:
             application/json:
               schema:
@@ -1099,8 +1122,129 @@ paths:
                 properties:
                   info_hash: { type: string }
                   sequential: { type: boolean }
-                  files: { type: array, items: { type: object } }
+                  upload_limit: { type: integer }
+                  max_peers: { type: integer }
+                  files:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        index: { type: integer }
+                        path: { type: string }
+                        size: { type: integer }
+                        selected: { type: boolean }
+                        priority:
+                          { type: string, enum: [skip, low, normal, high] }
+                        done: { type: integer }
         "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/torrent/trackers:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    get:
+      x-required-scope: read
+      summary: The trackers of a torrent job
+      description: >
+        The trackers of the torrent, tier by tier, with what became of the last announce to each
+        (GONZBD-249). A tracker address can carry the passkey of a private tracker, so it is listed
+        redacted and named by an `id`. `peers`, `seeds` and `leeches` are what the tracker answered to the
+        last announce that worked (0 for the seeds and leechers a tracker does not say), null before one
+        did. `running`
+        is false while the torrent is not in the torrent client (queued, paused): the states are then
+        `not_contacted`.
+      responses:
+        "200":
+          description: The trackers.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TorrentTrackers" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    post:
+      x-required-scope: write
+      summary: Add a tracker to a torrent job
+      description: >
+        Adds a tracker (an http, https or udp address) to a tier (0 is the first; without a tier it gets a
+        tier of its own). It is recorded with the job and applied to the running torrent at once. Only the
+        job's owner and admins can change it; a cancelled job is refused (409).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+                tier: { type: integer, minimum: 0 }
+      responses:
+        "201":
+          description: The trackers after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TorrentTrackers" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/torrent/trackers/{tracker}:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+      - name: tracker
+        in: path
+        required: true
+        description: The `id` of the tracker in the list.
+        schema: { type: string }
+    patch:
+      x-required-scope: write
+      summary: Change the address of a tracker
+      description: >
+        Replaces the tracker's address in the same place. The new address is written in full: the listing
+        has no passkey to start from.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+      responses:
+        "200":
+          description: The trackers after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TorrentTrackers" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    delete:
+      x-required-scope: write
+      summary: Remove a tracker from a torrent job
+      responses:
+        "200":
+          description: The trackers after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TorrentTrackers" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/torrent/reannounce:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    post:
+      x-required-scope: write
+      summary: Ask the trackers of a torrent for peers now
+      description: >
+        Re-announces to every tracker of the running torrent, whatever interval the tracker asked for. A
+        torrent that is not in the torrent client (queued, paused, over) answers 409.
+      responses:
+        "202":
+          description: The trackers, with the ones being asked as `updating`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TorrentTrackers" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
   /api/v1/seeding:
@@ -12833,6 +12977,51 @@ components:
                 { type: array, items: { type: integer, format: int64 } }
               intake_paused: { type: boolean }
               crosses_at: { type: string, format: date-time, nullable: true }
+    TorrentTrackers:
+      type: object
+      description: The trackers of a torrent job (GONZBD-249).
+      properties:
+        running: { type: boolean }
+        trackers:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              url:
+                {
+                  type: string,
+                  description: "The address without the passkey or login.",
+                }
+              tier: { type: integer }
+              status:
+                {
+                  type: string,
+                  enum: [working, updating, not_contacted, error],
+                }
+              message:
+                {
+                  type: string,
+                  description: "Why the last announce failed, redacted.",
+                }
+              peers:
+                {
+                  type: integer,
+                  nullable: true,
+                  description: "Peers the last announce returned; null before one worked.",
+                }
+              seeds:
+                {
+                  type: integer,
+                  nullable: true,
+                  description: "Seeders the tracker reported in the last announce that worked.",
+                }
+              leeches:
+                {
+                  type: integer,
+                  nullable: true,
+                  description: "Leechers the tracker reported in the last announce that worked.",
+                }
     Seeding:
       type: object
       description: >

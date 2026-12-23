@@ -16,6 +16,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/seeding"
 	"github.com/piwi3910/gonzbd/internal/settings"
 	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzbd/internal/torrentdl"
 )
 
 func (a *API) version(w http.ResponseWriter, _ *http.Request, _ credential) {
@@ -167,11 +168,10 @@ func (a *API) files(w http.ResponseWriter, r *http.Request, c credential) {
 		a.internal(w, err)
 		return
 	}
-	selected := map[int]bool{}
-	if src, err := a.selection(r.Context(), e.j.ID); err == nil {
-		for _, i := range src {
-			selected[i] = true
-		}
+	cfg, err := a.o.Store.Settings(r.Context(), e.j.ID)
+	if err != nil {
+		a.internal(w, err)
+		return
 	}
 	prog := 0.0
 	if e.j.State == job.Completed {
@@ -179,10 +179,7 @@ func (a *API) files(w http.ResponseWriter, r *http.Request, c credential) {
 	}
 	out := make([]torrentFile, 0, len(fs))
 	for _, f := range fs {
-		prio := 1
-		if len(selected) > 0 && !selected[f.Index] {
-			prio = 0 // not downloaded
-		}
+		prio := qbitPriority(torrentdl.PriorityOf(cfg.Selected, cfg.Priorities, f.Index))
 		p := prog
 		if prio == 0 {
 			p = 0
@@ -190,11 +187,6 @@ func (a *API) files(w http.ResponseWriter, r *http.Request, c credential) {
 		out = append(out, torrentFile{Index: f.Index, Name: path.Join(e.j.Name, f.Path), Size: f.Size, Progress: p, Priority: prio, IsSeed: p == 1})
 	}
 	writeJSON(w, out)
-}
-
-// selection is the file indexes a job downloads, nil for every file.
-func (a *API) selection(ctx context.Context, id string) ([]int, error) {
-	return a.o.Store.Selected(ctx, id)
 }
 
 // categoryInfo is one value of torrents/categories.

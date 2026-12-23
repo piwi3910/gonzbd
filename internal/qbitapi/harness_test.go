@@ -25,6 +25,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/seeding"
 	"github.com/piwi3910/gonzbd/internal/settings"
 	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzbd/internal/torrentdl"
 )
 
 // fakeControl is the engine's Cancel as the API drives it. The API's goroutines call it while a test
@@ -248,6 +249,7 @@ func newHarness(t testing.TB, opts ...func(*Options)) *harness {
 		Submitter: h.sub, Access: h.access, Progress: h.prog, CompleteDir: h.complete, IncompleteDir: h.incompl,
 		GlobalSeeding: func(context.Context) (settings.SeedingDefaults, error) { return h.global, nil },
 		Audit:         h.audit.add, Now: h.clk.now,
+		Torrents: torrentdl.New(torrentdl.Options{Jobs: h.jobs, StateDir: filepath.Join(t.TempDir(), "torrent")}),
 	}
 	for _, f := range opts {
 		f(&o)

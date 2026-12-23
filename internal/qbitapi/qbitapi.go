@@ -20,6 +20,8 @@ import (
 	"github.com/piwi3910/gonzbd/internal/seeding"
 	"github.com/piwi3910/gonzbd/internal/settings"
 	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzbd/internal/torrentdl"
+	"github.com/piwi3910/gonzbd/internal/torrentmeta"
 )
 
 // What the API reports as the qBittorrent it is. Sonarr and Radarr switch behaviour on the Web API
@@ -53,6 +55,16 @@ type Jobs interface {
 	Resume(ctx context.Context, id string) error
 	Transition(ctx context.Context, id string, to job.State, explanation string) error
 	Bulk(ctx context.Context, ids []string, op job.BulkOp) ([]job.BulkResult, error)
+	Update(ctx context.Context, id string, u job.Update) error
+}
+
+// Torrents is the torrent downloader as the per-torrent calls use it (GONZBD-249): trackers, the priority
+// of files and the limits of one torrent. *torrentdl.Downloader implements it.
+type Torrents interface {
+	Trackers(ctx context.Context, id string) ([]torrentdl.Tracker, error)
+	EditTrackers(ctx context.Context, id string, edit func(torrentmeta.Tiers) (torrentmeta.Tiers, error)) error
+	SetFilePriorities(ctx context.Context, id string, changes map[int]torrentdl.FilePriority) error
+	SetJobLimits(ctx context.Context, id string, up int64, maxPeers int) error
 }
 
 // Control is the part of the download engine the API drives.
@@ -124,10 +136,13 @@ type Options struct {
 	Jobs       Jobs
 	Control    Control
 	Seeding    Seeding
-	Store      Store
-	Submitter  Submitter
-	Access     *Access
-	Progress   Progress // optional: without it a downloading torrent shows no speed or ETA
+	// Torrents serves the per-torrent calls (editTracker, filePrio, the limits); nil answers them as a
+	// build without torrent downloads would.
+	Torrents  Torrents
+	Store     Store
+	Submitter Submitter
+	Access    *Access
+	Progress  Progress // optional: without it a downloading torrent shows no speed or ETA
 
 	// CompleteDir is the completed folder, the save path a client is told; Folders, when set, supplies
 	// it and the incomplete folders as they are now.
@@ -269,6 +284,10 @@ func (a *API) Routes(mux interface {
 	read("torrents/properties", a.properties)
 	read("torrents/files", a.files)
 	read("torrents/categories", a.categoriesList)
+	// Used by tools other than the arr applications (GONZBD-249): docs/compatibility.md section 7.2.
+	read("torrents/trackers", a.trackers)
+	read("torrents/downloadLimit", a.limitsOf(false))
+	read("torrents/uploadLimit", a.limitsOf(true))
 	read("torrents/tags", a.tagsList)
 	write("torrents/add", classAdd, a.add)
 	write("torrents/createCategory", classConfig, a.createCategory)
@@ -283,6 +302,10 @@ func (a *API) Routes(mux interface {
 	write("torrents/setShareLimits", classWrite, a.setShareLimits)
 	write("torrents/topPrio", classWrite, a.topPrio)
 	write("torrents/setForceStart", classWrite, a.setForceStart)
+	write("torrents/editTracker", classWrite, a.editTracker)
+	write("torrents/setDownloadLimit", classWrite, a.setLimit(false))
+	write("torrents/setUploadLimit", classWrite, a.setLimit(true))
+	write("torrents/filePrio", classWrite, a.filePrio)
 }
 
 // handler serves one endpoint for an authenticated client.

@@ -1,0 +1,32 @@
+[
+  {
+    "msg": "",
+    "num_downloaded": -1,
+    "num_leeches": -1,
+    "num_peers": -1,
+    "num_seeds": -1,
+    "status": 1,
+    "tier": 0,
+    "url": "https://private.example/REDACTED/announce"
+  },
+  {
+    "msg": "",
+    "num_downloaded": -1,
+    "num_leeches": -1,
+    "num_peers": -1,
+    "num_seeds": -1,
+    "status": 1,
+    "tier": 0,
+    "url": "udp://open.example:6969/announce"
+  },
+  {
+    "msg": "",
+    "num_downloaded": -1,
+    "num_leeches": -1,
+    "num_peers": -1,
+    "num_seeds": -1,
+    "status": 1,
+    "tier": 1,
+    "url": "http://backup.example/announce"
+  }
+]
