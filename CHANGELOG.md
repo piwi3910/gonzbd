@@ -6,6 +6,8 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-23
+
 ### Changed
 
 - The language picker no longer labels languages "machine draft", and the `reviewed` flag of `LANGUAGES` is gone: every language is listed by its own name.
@@ -1048,7 +1050,8 @@ First release.
   channels are secrets: masked in API answers and revealed only to admins where
   a reveal exists.
 
-[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.18.1...HEAD
+[0.18.1]: https://github.com/piwi3910/gonzbd/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/piwi3910/gonzbd/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/piwi3910/gonzbd/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/piwi3910/gonzbd/compare/v0.16.0...v0.17.0
