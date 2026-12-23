@@ -70,6 +70,12 @@ Notes:
 - **Through SOCKS5 the address policy for trackers does not apply,** because the
   proxy opens the connection: a tracker address on the proxy's own network is
   reachable. Choose a proxy you trust with that.
+- **Trackers you add or change follow the same rules.** A tracker added to a running
+  torrent ([Usage](usage.md#torrents), Trackers tab) is asked through the same route as the
+  torrent's own: the address policy and the outbound proxy on the direct route, the bound
+  interface, or the SOCKS5 proxy. Over SOCKS5 a UDP tracker is listed with the error that it
+  cannot be reached, as before. A tracker address can hold your passkey, so it is shown and
+  logged with the passkey replaced.
 - **Nothing listens in SOCKS5 mode,** so peers cannot connect to you, and the
   listening port setting has no effect. Downloading works with outgoing
   connections only, usually with fewer peers.

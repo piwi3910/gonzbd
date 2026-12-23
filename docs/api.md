@@ -9,15 +9,15 @@ It is a compatibility layer, not full SABnzbd parity: it covers the modes that
 Sonarr v4 and Radarr v5 use, validated by integration tests against real
 Sonarr and Radarr in CI.
 
-| Mode                                                               | Purpose                                                                                   |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `version`, `auth`, `translate`                                     | Connection test (`version` and `auth` also answer without a key)                          |
-| `get_config`, `get_cats`, `fullstatus`, `server_stats`, `warnings` | Folders, categories, status, per-server statistics, warnings and errors                   |
-| `addfile`, `addlocalfile`, `addurl`, `addid`                       | Add an NZB (upload, path on the server, URL)                                              |
-| `queue`, `queue&name=delete / pause / resume / priority / purge`   | List and manage queued jobs                                                               |
-| `history`, `history&name=delete / mark_as_completed`               | List, delete (into the history archive unless `archive=0`) and mark failed jobs completed |
-| `change_cat`, `switch`, `retry`                                    | Change a job's category, move it in the queue, retry a failed job                         |
-| `pause`, `resume`, `rss_now`                                       | Pause or resume all downloads, fetch every RSS feed now                                   |
+| Mode                                                               | Purpose                                                                                     |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `version`, `auth`, `translate`                                     | Connection test (`version` and `auth` also answer without a key)                            |
+| `get_config`, `get_cats`, `fullstatus`, `server_stats`, `warnings` | Folders, categories, status, per-server statistics, warnings and errors                     |
+| `addfile`, `addlocalfile`, `addurl`, `addid`                       | Add an NZB (upload, path on the server, URL)                                                |
+| `queue`, `queue&name=delete / pause / resume / priority / purge`   | List and manage queued jobs                                                                 |
+| `history`, `history&name=delete / mark_as_completed`               | List, delete (into the history archive unless `archive=0`) and mark failed jobs completed   |
+| `change_cat`, `switch`, `retry`                                    | Change a job's category, move it in the queue, retry a failed job                           |
+| `pause`, `resume`, `rss_now`                                       | Pause or resume all downloads, fetch every RSS feed now                                     |
 | `speedlimit`                                                       | Set the speed limit of the Usenet group, which the queue reports; nothing else (GONZBD-251) |
 
 Other SABnzbd modes (`config`, scripts, sorting, the `ma_username` login) answer
@@ -49,16 +49,25 @@ fields that Sonarr v4, Radarr v5 and Prowlarr read from a qBittorrent download
 client, validated by integration tests against real Sonarr and Radarr in CI.
 Torrents are the jobs of source kind torrent; a torrent's hash is its info hash.
 
-| Endpoint                                                                                  | Purpose                                                           |
-| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `auth/login`                                                                              | Sign in: `Ok.` and the `SID` cookie                               |
-| `app/version`, `app/webapiVersion`, `app/preferences`                                     | Connection test, the global seeding limits, DHT, the save path    |
-| `torrents/info`, `torrents/properties`, `torrents/files`                                  | List torrents (by `category` or `hashes`), one torrent, its files |
-| `torrents/add`                                                                            | Add magnet links, addresses of `.torrent` files or uploaded files |
-| `torrents/delete`, `torrents/pause`, `torrents/stop`, `torrents/resume`, `torrents/start` | Remove (with `deleteFiles`), pause and resume                     |
-| `torrents/categories`, `torrents/createCategory`, `torrents/setCategory`                  | gonzbd's categories                                               |
-| `torrents/addTags`, `torrents/removeTags`, `torrents/tags`                                | Tags                                                              |
-| `torrents/setShareLimits`, `torrents/topPrio`, `torrents/setForceStart`                   | Accepted for the applications that send them                      |
+| Endpoint                                                                                                 | Purpose                                                           |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `auth/login`                                                                                             | Sign in: `Ok.` and the `SID` cookie                               |
+| `app/version`, `app/webapiVersion`, `app/preferences`                                                    | Connection test, the global seeding limits, DHT, the save path    |
+| `torrents/info`, `torrents/properties`, `torrents/files`                                                 | List torrents (by `category` or `hashes`), one torrent, its files |
+| `torrents/add`                                                                                           | Add magnet links, addresses of `.torrent` files or uploaded files |
+| `torrents/delete`, `torrents/pause`, `torrents/stop`, `torrents/resume`, `torrents/start`                | Remove (with `deleteFiles`), pause and resume                     |
+| `torrents/categories`, `torrents/createCategory`, `torrents/setCategory`                                 | gonzbd's categories                                               |
+| `torrents/addTags`, `torrents/removeTags`, `torrents/tags`                                               | Tags                                                              |
+| `torrents/setShareLimits`, `torrents/topPrio`, `torrents/setForceStart`                                  | Accepted for the applications that send them                      |
+| `torrents/trackers`, `torrents/editTracker`, `torrents/filePrio`                                         | Per torrent, for tools other than the applications (below)        |
+| `torrents/setDownloadLimit`, `torrents/setUploadLimit`, `torrents/downloadLimit`, `torrents/uploadLimit` | A torrent's own limits, for the same tools                        |
+
+Sonarr, Radarr and Prowlarr call none of the last two rows: they follow the qBittorrent Web API 2
+documentation for the tools that manage a client by hand (GONZBD-249). `torrents/trackers` lists the
+trackers with the address redacted (a client sends that form back as `origUrl`), `torrents/editTracker`
+replaces one, `torrents/filePrio` sets the priority of files (0 skips them, 1 is normal, 6 and 7 are
+high) and the limit calls set the torrent's own limits (0 or less is none). The same settings are in
+the native API, below.
 
 Sign in with the user name and password you set in Settings, Integrations, or
 with an API key as the password (the main key or a per-app key of the scope
@@ -163,10 +172,32 @@ the magnet link within that time starts the job from it without a second fetch. 
 file `index` is the one `files` of `POST /api/v1/jobs` takes.
 
 `GET /api/v1/jobs/{id}` has `detail.torrent` for a torrent job: `info_hash`,
-`sequential` and `files` (`index`, `path`, `size`, `selected` and `done`, the bytes
-of the file in verified pieces: a piece counts only after its hash was checked).
-`PATCH /api/v1/jobs/{id}/torrent` with `{"sequential": true}` changes the order,
-also while the job runs. The speed limits of the torrents are part of the speed limits (`GET` and `PUT /api/v1/settings/speed-limits`, below);
+`sequential`, `upload_limit`, `max_peers` and `files` (`index`, `path`, `size`, `selected`,
+`priority` and `done`, the bytes of the file in verified pieces: a piece counts only after its
+hash was checked). `PATCH /api/v1/jobs/{id}/torrent` changes, in one request and also while the
+job runs, any of `sequential` (the order), `file_priorities` (an object from the file index to
+`skip`, `low`, `normal` or `high`), `upload_limit` (bytes per second) and `max_peers` (0 to 2000);
+`null` or 0 removes a limit. Nothing changes unless every part is valid: 400 for a bad value or a
+file that is not there, a choice that leaves no file to download, 409 when the files are not known
+yet (a magnet link before its metadata) or the job is finished (its order and files, not its
+limits). A skipped file is a file that is not in the job's selection, so `files` of the submission,
+`selected` and `priority` say the same thing. The download limit of a torrent is the job's
+`speed_limit` (`PATCH /api/v1/jobs/{id}`); the limits of one torrent never exceed the global
+limit, the limit of the torrent protocol or the category's: the lowest holds.
+
+The trackers of a torrent job (GONZBD-249) have their own routes below
+`/api/v1/jobs/{id}/torrent`: `GET .../trackers` lists them (`id`, `url`, `tier`, `status` of
+`working`, `updating`, `not_contacted` or `error`, `message` for an error, and `peers`, `seeds`
+and `leeches` as the tracker answered the last announce that worked, null before one did, 0 for
+what a tracker does not say; `running` says whether the torrent is in the torrent client),
+`POST .../trackers` (`{"url", "tier"}`) adds one, `PATCH .../trackers/{id}` (`{"url"}`) changes
+its address, `DELETE .../trackers/{id}` removes it and `POST .../reannounce` asks every tracker
+for peers now (409 when the torrent does not run). A tracker address of a private tracker holds a
+passkey, so it is only ever written to this API: the list shows the address with the passkey,
+login and secret parameters replaced by `REDACTED`, and so do the error messages. An address must
+be an `http`, `https` or `udp` URL (400 otherwise); a duplicate is 409. The list is kept with the
+job and applied to the running torrent at once. The same routes serve the job's owner and admins,
+like every route of a job. The speed limits of the torrents are part of the speed limits (`GET` and `PUT /api/v1/settings/speed-limits`, below);
 `torrent_listen_port` (1024 to 65535, default 51413) is part of `GET` and `PUT /api/v1/settings/downloads`.
 
 `GET /api/v1/settings/torrent-network` and `PUT` (GONZBD-230) read and change where
