@@ -147,7 +147,13 @@ flowchart LR
   category's limit for the download of a job). The global limit is one budget shared with the other
   protocols: the engine gives the client what the others leave of it, at least half, and books what the
   torrents receive on the shared limiter (GONZBD-251). Bytes are counted
-  per protocol `torrent`.
+  per protocol `torrent`. The settings of one torrent (GONZBD-249) are columns of its
+  `job_torrent` row, written by the main process only (migration `0550_torrent_settings.sql`): the tracker
+  list (tiers, a secret), the priorities of the files that are not at normal priority (the files that are
+  downloaded stay the one `selected` list), the upload limit and the maximum of peers. Each is applied to
+  the running torrent through the downloader (`ModifyTrackers`, per-file piece priorities, the torrent's
+  own rate limiters and connection cap) and read back at the next run. What the library says of each tracker
+  announce is kept in memory for the listing and is never written to a log.
 - **Debrid downloads.** A job of kind `debrid` (GONZBD-227) sends its item
   (a magnet link, a `.torrent` file or a hoster link) to the account's service
   through `internal/debrid`, whose four clients (Real-Debrid, AllDebrid,
