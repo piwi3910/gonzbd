@@ -2,6 +2,7 @@ package torrentdl
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -158,7 +159,8 @@ func TestSeedFilesGone(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := f.d.Seed(context.Background(), SeedRequest{JobID: f.j.ID, Dir: f.req.Dir})
-	if _, ok := err.(*FailError); !ok {
+	var fe *FailError
+	if !errors.As(err, &fe) {
 		t.Fatalf("got %v, want a FailError", err)
 	}
 	if f.d.Running() {
