@@ -76,7 +76,7 @@ func (fs *fileServer) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	fs.cur++
 	fs.maxCur = max(fs.maxCur, fs.cur)
-	data, etag, delay, status := fs.data, fs.etag, fs.delay, fs.status
+	data, etag, delay, status, ranges := fs.data, fs.etag, fs.delay, fs.status, fs.ranges
 	hdrs := map[string]string{}
 	for k, v := range fs.headers {
 		hdrs[k] = v
@@ -94,7 +94,7 @@ func (fs *fileServer) serve(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set(k, v)
 	}
 	w.Header().Set("ETag", etag)
-	if fs.ranges {
+	if ranges {
 		w.Header().Set("Accept-Ranges", "bytes")
 		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(data))
 		return
