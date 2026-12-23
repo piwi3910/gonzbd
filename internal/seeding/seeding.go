@@ -237,7 +237,7 @@ func (m *Manager) run(ctx context.Context, s *seed, rec job.Seed) {
 	var user stop
 	switch {
 	case err == nil:
-		m.finish(bg, rec, res.Uploaded, end.reason, end.reason != job.SeedReasonRemoved)
+		m.finish(bg, rec, res.Uploaded, end.reason, true)
 	case errors.As(context.Cause(ctx), &user):
 		m.finish(bg, rec, res.Uploaded, job.SeedReasonUser, user.remove)
 	case ctx.Err() != nil:
@@ -249,7 +249,7 @@ func (m *Manager) run(ctx context.Context, s *seed, rec job.Seed) {
 		m.log.Warn("seeding: the files cannot be seeded; ending", "job", rec.JobID, "err", fe)
 		m.finish(bg, rec, res.Uploaded, job.SeedReasonMissing, false)
 	case errors.Is(err, job.ErrNotFound):
-		m.finish(bg, rec, res.Uploaded, job.SeedReasonRemoved, false)
+		m.finish(bg, rec, res.Uploaded, job.SeedReasonRemoved, true)
 	default:
 		m.log.Error("seeding: failed; ending", "job", rec.JobID, "err", err)
 		m.finish(bg, rec, res.Uploaded, job.SeedReasonMissing, false)
@@ -278,7 +278,7 @@ func (m *Manager) limitReached(ctx context.Context, j job.Job, rec job.Seed, st 
 }
 
 // finish is the end of a seed: the torrent is stopped already; the job's own folder goes (when
-// remove is set), then the state of its pieces, then the record says it is done.
+// remove is set; a job deleted from the history has nobody left to keep it for), then the state of its pieces, then the record says it is done.
 func (m *Manager) finish(ctx context.Context, rec job.Seed, uploaded int64, reason string, remove bool) {
 	if remove {
 		if err := m.removeFiles(rec.JobID); err != nil {

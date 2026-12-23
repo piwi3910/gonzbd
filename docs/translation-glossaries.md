@@ -14,6 +14,13 @@ In every language "debrid" is the name of a kind of service and stays "debrid"; 
 In every language "torrent" and "magnet" are the loanwords the BitTorrent clients of that language use
 (so a magnet link stays a "magnet" link), and a "piece" of a torrent is the part whose hash is checked
 (German "Teil", French "morceau", Spanish "pieza", Dutch "deel"), never a "file".
+"Seeding" (GONZBD-229) is a finished torrent that keeps uploading to its peers, written with the
+word the BitTorrent clients of the language use (German "Seeding", French "partage", Spanish
+"siembra", Italian "seeding", Dutch "seeden", Brazilian Portuguese "semeadura", Polish
+"seedowanie", Swedish "seedning", Czech "seedování", Chinese "做种", Japanese "シード", Russian
+"раздача"); the "ratio" is the amount uploaded divided by the size (German "Ratio", French "ratio",
+Spanish "ratio", Italian "rapporto", Brazilian Portuguese "razão", Polish "współczynnik",
+Chinese "分享率", Japanese "共有率", Russian "рейтинг").
 A remote source (GONZBD-226) is the saved server that remote files (FTP, FTPS, SFTP, WebDAV, S3) are
 downloaded from, and is written with the language's word for "remote" as in "remote file" (German
 "Remote-Quelle", French "source distante", Dutch "externe bron", Spanish "fuente remota", Italian

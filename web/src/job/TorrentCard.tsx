@@ -105,7 +105,8 @@ export function TorrentCard({
                     time: timeText(seeding),
                     peers: seeding.peers,
                   })
-                : t(`job.torrent.seeding.done.${seeding.reason ?? "user"}`, {
+                : // i18n: job.torrent.seeding.done.*
+                  t(`job.torrent.seeding.done.${seeding.reason ?? "user"}`, {
                     uploaded: formatBytes(seeding.uploaded_bytes),
                     ratio: ratioText(seeding),
                     time: timeText(seeding),
