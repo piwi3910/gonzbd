@@ -28,24 +28,24 @@ own address off the swarm, not a permission to download or share anything.
 
 Settings, Downloads, "Torrent network" has a mode:
 
-| Mode           | Where torrent traffic goes                                                                                                                         |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Direct**     | The default route of the machine or container. This is the default, and it exposes the address. The page says so in plain words.                    |
-| **Interface**  | Only through one network interface, for example a WireGuard or OpenVPN device. Every torrent socket is bound to an address of that interface.      |
-| **SOCKS5**     | Only through a SOCKS5 proxy: `socks5://[user:password@]host:port`. The password is a secret: masked, not logged, sealed in a backup.                |
+| Mode          | Where torrent traffic goes                                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Direct**    | The default route of the machine or container. This is the default, and it exposes the address. The page says so in plain words.              |
+| **Interface** | Only through one network interface, for example a WireGuard or OpenVPN device. Every torrent socket is bound to an address of that interface. |
+| **SOCKS5**    | Only through a SOCKS5 proxy: `socks5://[user:password@]host:port`. The password is a secret: masked, not logged, sealed in a backup.          |
 
 What each route binds and what it switches off:
 
-| Part of the client                               | Direct                      | Interface                                                                | SOCKS5                                  |
-| ------------------------------------------------ | --------------------------- | ------------------------------------------------------------------------ | --------------------------------------- |
-| Listening sockets (TCP and uTP, with the DHT)    | Every address               | The interface's address only; a family the interface has no address for is not used | **None.** No incoming connections       |
-| Outgoing peer connections, TCP                   | Default route               | Dialed from the interface's address (gonzbd's own dialers)               | Through the proxy                       |
-| Outgoing peer connections, uTP                   | Default route               | Dialed from the interface's address                                      | **Off.** SOCKS5 carries TCP only        |
-| DHT                                              | On                          | On, on the interface's address; its bootstrap names are looked up from it | **Off**                                 |
-| HTTP trackers                                    | Default route, outbound proxy and address policy | Dialed from the interface's address; names looked up from it | Through the proxy                       |
-| UDP trackers                                     | Default route               | A socket bound to the interface's address (see the DNS note below)       | **Off.** Only HTTP trackers are used    |
-| UPnP and NAT-PMP port mapping                    | Off, unless you switch it on | Off. The library would send it out of the default route                  | Off                                     |
-| Web seeds, WebTorrent, local discovery, `xs`/`as` sources | Off (always)         | Off                                                                      | Off                                     |
+| Part of the client                                        | Direct                                           | Interface                                                                           | SOCKS5                               |
+| --------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------ |
+| Listening sockets (TCP and uTP, with the DHT)             | Every address                                    | The interface's address only; a family the interface has no address for is not used | **None.** No incoming connections    |
+| Outgoing peer connections, TCP                            | Default route                                    | Dialed from the interface's address (gonzbd's own dialers)                          | Through the proxy                    |
+| Outgoing peer connections, uTP                            | Default route                                    | Dialed from the interface's address                                                 | **Off.** SOCKS5 carries TCP only     |
+| DHT                                                       | On                                               | On, on the interface's address; its bootstrap names are looked up from it           | **Off**                              |
+| HTTP trackers                                             | Default route, outbound proxy and address policy | Dialed from the interface's address; names looked up from it                        | Through the proxy                    |
+| UDP trackers                                              | Default route                                    | A socket bound to the interface's address (see the DNS note below)                  | **Off.** Only HTTP trackers are used |
+| UPnP and NAT-PMP port mapping                             | Off, unless you switch it on                     | Off. The library would send it out of the default route                             | Off                                  |
+| Web seeds, WebTorrent, local discovery, `xs`/`as` sources | Off (always)                                     | Off                                                                                 | Off                                  |
 
 Notes:
 
@@ -103,6 +103,14 @@ files are intact, a VPN that drops and returns is routine, and asking a person t
 press resume would only leave the queue idle. If you want to stop torrents, pause
 the job or switch the mode.
 
+**Seeding follows the same path** (GONZBD-229). A finished torrent that seeds
+([Usage](usage.md#seeding-finished-torrents)) lives in the same client: when the
+kill switch closes it, the upload stops with it and nothing is sent over the default
+route; when the path is back, or after a change of the mode, the interface, the
+proxy or the port, the torrents that seed continue by themselves in the new client
+from the files they have. The limits are checked again once they continue, so the
+time spent with the path down counts towards a seed time limit.
+
 A change of the mode, the interface, the proxy or the listening port restarts the
 client at once, so a running torrent moves to the new route within a few seconds.
 
@@ -127,11 +135,11 @@ is **local only. gonzbd calls no outside service,** by default or on a button,
 so it cannot tell whether the port is open from the internet. It reports what it
 can know:
 
-- *listening*: the client runs and holds the port now;
-- *free*: no torrent runs and the port can be bound on the address the client would use;
-- *in use*: another program holds the port;
-- *no listener*: the SOCKS5 mode has none;
-- *path down*: the kill switch is active, so nothing is bound;
+- _listening_: the client runs and holds the port now;
+- _free_: no torrent runs and the port can be bound on the address the client would use;
+- _in use_: another program holds the port;
+- _no listener_: the SOCKS5 mode has none;
+- _path down_: the kill switch is active, so nothing is bound;
 - how many **incoming peer connections** have been seen since gonzbd started. This
   is the only proof from outside there is: if peers connected to you, the port
   works. To test it from outside yourself, use a port-check service from another
@@ -146,7 +154,7 @@ the router decides who may open ports, and a VPN has its own way to forward one.
 The strongest set-up is to give gonzbd the **network namespace of a VPN
 container**, so that it has no network other than the VPN. The kill switch of the
 VPN container (the one of gluetun below blocks traffic outside the tunnel) and
-gonzbd's own then back each other up. With a shared namespace *all* of gonzbd's
+gonzbd's own then back each other up. With a shared namespace _all_ of gonzbd's
 traffic goes through the VPN: the news servers and indexers too. If you only want
 torrents on the VPN, use the SOCKS5 mode against a proxy that sits in the VPN, or
 the interface mode on a host that has a VPN interface with its own source-based
