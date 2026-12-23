@@ -236,6 +236,8 @@ export const deQueue = {
   "queue.queueTable.stage.finalize": "Abschließen",
   "queue.queueTable.stage.repair": "Reparieren",
   "queue.queueTable.stage.verify": "Prüfen",
+  "queue.queueTable.remote.queued": "Wartet beim Debrid-Dienst",
+  "queue.queueTable.remote.downloading": "Beim Debrid-Dienst {pct} %",
   "queue.queueTable.stagePct": "{stage} {pct} %",
   "queue.queueTable.viewLog": "Protokoll von {name} anzeigen",
   "queue.queueTable.waitingForSpace": "wartet auf Speicherplatz",

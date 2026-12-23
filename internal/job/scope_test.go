@@ -18,7 +18,7 @@ import (
 // exemptMethods are the ones that do not, each with the reason. A method in neither list fails
 // TestRepoMethodsDeclareScope, so a new method cannot skip the filter silently.
 var scopedMethods = []string{
-	"ByArchiveKey", "Bulk", "Cancel", "Count", "CountFinished", "Create", "CreateFetching", "DeleteHistory",
+	"ByArchiveKey", "Bulk", "DebridSource", "Cancel", "Count", "CountFinished", "Create", "CreateFetching", "DeleteHistory",
 	"DuplicateCandidates", "DuplicateOf", "Duplicates", "Fail", "FailReason", "FailWith", "FindDuplicate", "Get", "HTTPSource",
 	"History", "HistoryBatch", "HistoryDetails", "HistoryTargets", "HistoryVersion", "Hold", "HoldOf", "HoldReleased", "List",
 	"ListHistory", "Move", "NZB", "NZBReader", "Note", "OutputFiles", "OutputPath", "Owners", "Pause", "PausedUntil", "QueueOrder",
@@ -26,22 +26,29 @@ var scopedMethods = []string{
 }
 
 var exemptMethods = map[string]string{
-	"ArchiveBefore":         "retention, run by the system",
-	"ArchiveRefusal":        "keyed by an archive entry's hash, not by a job",
-	"CompleteFetch":         "completes the job CreateFetching just made, from the fetch of the same submission",
-	"CompleteFetchTo":       "see CompleteFetch",
-	"CompleteFetchWith":     "see CompleteFetch",
-	"CompleteFetchAsHTTP":   "see CompleteFetch: it turns the job CreateFetching just made into a web file download",
-	"SetBytes":              "written by the downloader of the job, which knows its size",
-	"OwnerOf":               "the ownership lookup itself, for the event stream and push",
-	"Prune":                 "retention, run by the system",
-	"ReassignCategory":      "renaming a category is an admin call",
-	"RecordArchiveRefusals": "written by intake for the refusals of one upload",
-	"RecordClient":          "written by the SABnzbd API for the jobs it just added",
-	"RecordMissing":         "written by the engine",
-	"ReleaseOwner":          "run when an admin deletes a user",
-	"ResumeDue":             "the timer of the system: it unscopes its context",
-	"Visible":               "the visibility check itself",
+	"ArchiveBefore":           "retention, run by the system",
+	"ArchiveRefusal":          "keyed by an archive entry's hash, not by a job",
+	"CompleteFetch":           "completes the job CreateFetching just made, from the fetch of the same submission",
+	"CompleteFetchTo":         "see CompleteFetch",
+	"CompleteFetchWith":       "see CompleteFetch",
+	"CompleteFetchAsHTTP":     "see CompleteFetch: it turns the job CreateFetching just made into a web file download",
+	"SetBytes":                "written by the downloader of the job, which knows its size",
+	"DebridCleanups":          "the debrid cleaner of the system deletes the items of finished and cancelled jobs",
+	"MarkDebridRemoteDeleted": "see DebridCleanups",
+	"SetDebridFileIdx":        "written by the engine for the debrid job it runs",
+	"SetDebridFileURL":        "see SetDebridFileIdx",
+	"SetDebridFiles":          "see SetDebridFileIdx",
+	"SetDebridProgress":       "see SetDebridFileIdx",
+	"SetDebridRemote":         "see SetDebridFileIdx",
+	"OwnerOf":                 "the ownership lookup itself, for the event stream and push",
+	"Prune":                   "retention, run by the system",
+	"ReassignCategory":        "renaming a category is an admin call",
+	"RecordArchiveRefusals":   "written by intake for the refusals of one upload",
+	"RecordClient":            "written by the SABnzbd API for the jobs it just added",
+	"RecordMissing":           "written by the engine",
+	"ReleaseOwner":            "run when an admin deletes a user",
+	"ResumeDue":               "the timer of the system: it unscopes its context",
+	"Visible":                 "the visibility check itself",
 }
 
 func TestRepoMethodsDeclareScope(t *testing.T) {

@@ -34,5 +34,9 @@ func (a *app) protocolBytes() map[job.Kind]int64 {
 	if a.httpDL == nil {
 		return nil
 	}
-	return map[job.Kind]int64{job.KindHTTP: a.httpDL.Bytes()}
+	out := map[job.Kind]int64{job.KindHTTP: a.httpDL.Bytes()}
+	if a.engine != nil {
+		out[job.KindDebrid] = a.engine.DebridBytes() // GONZBD-227
+	}
+	return out
 }

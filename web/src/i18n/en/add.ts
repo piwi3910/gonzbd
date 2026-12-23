@@ -58,6 +58,14 @@ export const add = {
   "add.row.checksum.placeholder": "Checksum, optional (sha256:…)",
   "add.kind.torrent": "Torrent",
   "add.kind.remote": "Remote file",
+  "add.kind.viaDebrid": "{kind} via debrid",
+  "add.row.debrid": "Send to a debrid service",
+  "add.row.debrid.hint":
+    "A debrid service fetches the link, torrent or magnet link, and gonzbd downloads the result from it.",
+  "add.form.debrid": "Debrid account",
+  "add.form.debrid.byCategory": "As the category says",
+  "add.form.debrid.hint":
+    "The account that fetches what is sent to debrid. Torrents of a category that sends them to an account go there without asking.",
   "add.kind.notSupported": "Not supported yet",
   "add.kind.unsupportedNote":
     "{kinds} downloads are not supported yet. Remove them to add the rest.",

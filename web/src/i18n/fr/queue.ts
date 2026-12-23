@@ -235,6 +235,8 @@ export const frQueue = {
   "queue.queueTable.stage.finalize": "Finalisation",
   "queue.queueTable.stage.repair": "Réparation",
   "queue.queueTable.stage.verify": "Vérification",
+  "queue.queueTable.remote.queued": "En attente chez le service debrid",
+  "queue.queueTable.remote.downloading": "Chez le service debrid {pct} %",
   "queue.queueTable.stagePct": "{stage} {pct} %",
   "queue.queueTable.viewLog": "Voir le journal de {name}",
   "queue.queueTable.waitingForSpace": "en attente d'espace disque",

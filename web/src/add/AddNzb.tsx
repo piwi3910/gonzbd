@@ -7,7 +7,7 @@ import {
   type ChangeEvent,
 } from "react";
 import { api, ApiError } from "../api/client.ts";
-import type { Category, StorageDir } from "../api/types.ts";
+import type { Category, DebridAccount, StorageDir } from "../api/types.ts";
 import {
   Accordion,
   Alert,
@@ -88,6 +88,11 @@ interface Entry {
   force: boolean;
   /** The checksum of a web file, verified before it is published; "" for none. */
   checksum: string;
+  /**
+   * Send to a debrid account (GONZBD-227): null follows the routing (a torrent goes where its category
+   * sends torrents, if anywhere), true and false are the user's choice.
+   */
+  debrid: boolean | null;
 }
 
 let nextId = 1;
@@ -129,12 +134,6 @@ const duplicates = (e: Entry) =>
   !e.check.error &&
   (e.check.matches.length > 0 || e.check.duplicate_of !== undefined);
 
-const sendable = (e: Entry) =>
-  e.kind.supported &&
-  !e.checking &&
-  !e.check?.error &&
-  (!duplicates(e) || e.force);
-
 export interface AddNzbProps {
   open: boolean;
   onClose: () => void;
@@ -163,6 +162,9 @@ export function AddNzb({
   const [categories, setCategories] = useState<Category[]>([]);
   /** The duplicate action of each category ("" is the default), from the last check. */
   const [dupActions, setDupActions] = useState<Record<string, DupAction>>({});
+  const [accounts, setAccounts] = useState<DebridAccount[]>([]);
+  /** The debrid account of every entry sent to debrid; "" goes by the category's setting. */
+  const [debridAccount, setDebridAccount] = useState("");
   const [category, setCategory] = useState("");
   const [priority, setPriority] = useState<string | null>(null);
   const [pp, setPp] = useState("");
@@ -218,6 +220,16 @@ export function AddNzb({
     );
   }, []);
 
+  useEffect(() => {
+    // Without the debrid endpoint (or without an account) the form has no debrid choice.
+    api<{ accounts?: DebridAccount[] }>(
+      "/api/v1/settings/debrid-accounts",
+    ).then(
+      (r) => setAccounts(r.accounts ?? []),
+      () => undefined,
+    );
+  }, []);
+
   const patch = useCallback(
     (id: number, p: Partial<Entry>) =>
       setEntries((es) => es.map((e) => (e.id === id ? { ...e, ...p } : e))),
@@ -249,6 +261,7 @@ export function AddNzb({
           // A kind without a downloader is never checked or sent, and a web file is not an NZB to check.
           checking: kind.supported && kind.kind !== "http",
           checksum: "",
+          debrid: null,
           checkError: "",
           health: null,
           cat: "",
@@ -459,14 +472,53 @@ export function AddNzb({
     }
   }
 
+  const choices = categories.filter((c) => c.name !== "*");
+  const catOptions = (inherit: string) => [
+    { value: "", label: inherit },
+    ...choices.map((c) => ({ value: c.name, label: c.name })),
+  ];
+  const guessOf = (e: Entry) => e.check?.category_guess ?? "";
+  const effCategory = (e: Entry) => e.cat || category || guessOf(e);
+  const dupActionOf = (e: Entry): DupAction | undefined =>
+    dupActions[effCategory(e)] ?? dupActions[""];
+
+  // Debrid (GONZBD-227): where an entry goes when it is sent to a debrid account.
+  const routeOf = (cat: string): string => {
+    const own = categories.find((c) => c.name === cat)?.debrid_account ?? "";
+    const dflt = categories.find((c) => c.name === "*")?.debrid_account ?? "";
+    const id = own === "" && cat !== "*" ? dflt : own;
+    return accounts.some((a) => a.id === id) ? id : "";
+  };
+  const isTorrent = (e: Entry) => e.kind.kind === "torrent";
+  const canDebrid = (e: Entry) =>
+    accounts.length > 0 &&
+    (isTorrent(e) ||
+      (e.source.kind === "url" &&
+        e.kind.kind !== "remote" &&
+        !e.kind.metalink));
+  const debridOn = (e: Entry) =>
+    canDebrid(e) &&
+    (e.debrid ?? (isTorrent(e) && routeOf(effCategory(e)) !== ""));
+  const accountOf = (e: Entry) =>
+    debridAccount || routeOf(effCategory(e)) || accounts[0]?.id || "";
+  const usable = (e: Entry) =>
+    debridOn(e) ? accountOf(e) !== "" : e.kind.supported;
+  const sendable = (e: Entry) =>
+    usable(e) &&
+    (debridOn(e) ||
+      (!e.checking && !e.check?.error && (!duplicates(e) || e.force)));
+
   const dups = entries.filter((e) => duplicates(e) && !e.force);
   const forced = entries.filter((e) => duplicates(e) && e.force);
   const toSend = entries.filter(sendable);
   const checking = entries.some((e) => e.checking);
-  const unsupported = entries.filter((e) => !e.kind.supported);
+  const unsupported = entries.filter((e) => !usable(e));
   const totalBytes = entries.reduce(
     (n, e) =>
-      n + (e.check?.error || !e.kind.supported ? 0 : e.check?.bytes || e.size),
+      n +
+      (e.check?.error || !usable(e) || debridOn(e)
+        ? 0
+        : e.check?.bytes || e.size),
     0,
   );
 
@@ -490,20 +542,10 @@ export function AddNzb({
   const fileDescription = useMemo(() => {
     if (entries.length === 0) return t("add.dialog.descriptionEmpty");
     if (checking) return t("add.dialog.checking");
-    const n = entries.filter((e) => e.kind.supported && !e.check?.error).length;
+    const n = entries.filter((e) => usable(e) && !e.check?.error).length;
     return t("add.dialog.ready", { count: n, size: formatBytes(totalBytes) });
   }, [entries, checking, totalBytes]);
   const description = linkMode ? linkDescription : fileDescription;
-
-  const choices = categories.filter((c) => c.name !== "*");
-  const catOptions = (inherit: string) => [
-    { value: "", label: inherit },
-    ...choices.map((c) => ({ value: c.name, label: c.name })),
-  ];
-  const guessOf = (e: Entry) => e.check?.category_guess ?? "";
-  const effCategory = (e: Entry) => e.cat || category || guessOf(e);
-  const dupActionOf = (e: Entry): DupAction | undefined =>
-    dupActions[effCategory(e)] ?? dupActions[""];
 
   // The level the post-processing menu calls "category default".
   const ppDefault = (() => {
@@ -525,7 +567,9 @@ export function AddNzb({
       const prio = e.prio || priority;
       if (prio !== null && prio !== "") it.priority = Number(prio);
       if (e.force && duplicates(e)) it.force_duplicate = true;
-      if (e.kind.kind === "http") {
+      if (debridOn(e)) {
+        it.debrid = accountOf(e);
+      } else if (e.kind.kind === "http") {
         it.kind = "http";
         // A Metalink brings its own hashes.
         if (!e.kind.metalink && e.checksum.trim())
@@ -785,14 +829,16 @@ export function AddNzb({
                 </span>
                 <span className="gz-add-sub">
                   <span className="gz-chip gz-add-kind">
-                    {kindLabel(e.kind)}
+                    {debridOn(e)
+                      ? t("add.kind.viaDebrid", { kind: kindLabel(e.kind) })
+                      : kindLabel(e.kind)}
                   </span>{" "}
                   <span
                     className={
                       e.check?.error || e.checkError ? "gz-add-bad" : undefined
                     }
                   >
-                    {!e.kind.supported
+                    {!usable(e)
                       ? ""
                       : e.check?.error
                         ? e.check.error
@@ -834,7 +880,8 @@ export function AddNzb({
                 </span>
                 {e.source.kind === "url" &&
                   e.kind.supported &&
-                  !e.kind.metalink && (
+                  !e.kind.metalink &&
+                  !debridOn(e) && (
                     <span className="gz-add-web">
                       <Switch
                         label={t("add.row.webFile")}
@@ -868,9 +915,33 @@ export function AddNzb({
                       )}
                     </span>
                   )}
+                {canDebrid(e) && (
+                  <span className="gz-add-web">
+                    <Switch
+                      label={t("add.row.debrid")}
+                      hint={t("add.row.debrid.hint")}
+                      checked={debridOn(e)}
+                      onChange={(ev) =>
+                        patch(e.id, {
+                          debrid: ev.target.checked,
+                          // A link sent to debrid is not read as an NZB.
+                          ...(ev.target.checked && !isTorrent(e)
+                            ? {
+                                check: null,
+                                checking: false,
+                                checkError: "",
+                                health: null,
+                                force: false,
+                              }
+                            : {}),
+                        })
+                      }
+                    />
+                  </span>
+                )}
                 <span
                   className="gz-add-pick"
-                  hidden={!!e.check?.error || !e.kind.supported}
+                  hidden={(!!e.check?.error && !debridOn(e)) || !usable(e)}
                 >
                   <Select
                     size="sm"
@@ -961,11 +1032,11 @@ export function AddNzb({
                   </span>
                 )}
               </span>
-              {!e.kind.supported ? (
+              {!usable(e) ? (
                 <Badge tone="warn" icon="circle-x">
                   {t("add.kind.notSupported")}
                 </Badge>
-              ) : e.checking ? (
+              ) : debridOn(e) ? null : e.checking ? (
                 <Badge tone="neutral">{t("add.badge.checking")}</Badge>
               ) : e.check?.error ? (
                 <Badge tone="bad" icon="circle-x">
@@ -1092,6 +1163,18 @@ export function AddNzb({
               hint={t("add.form.categoryHint")}
               onChange={(e) => setCategory(e.target.value)}
             />
+            {accounts.length > 0 && (
+              <Select
+                label={t("add.form.debrid")}
+                options={[
+                  { value: "", label: t("add.form.debrid.byCategory") },
+                  ...accounts.map((a) => ({ value: a.id, label: a.name })),
+                ]}
+                value={debridAccount}
+                hint={t("add.form.debrid.hint")}
+                onChange={(e) => setDebridAccount(e.target.value)}
+              />
+            )}
             <Select
               label={t("add.form.postProcessing")}
               options={[

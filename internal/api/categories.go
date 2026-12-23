@@ -112,6 +112,7 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		StartBeforeLower *bool        `json:"start_before_lower"`
 		EncryptedAction  *string      `json:"encrypted_action"`
 		DuplicateAction  *string      `json:"duplicate_action"`
+		DebridAccount    *string      `json:"debrid_account"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
 	dec.DisallowUnknownFields()
@@ -125,7 +126,7 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 	if old, err := repo.Get(r.Context(), c.Name); err == nil {
 		c.SpeedCap, c.DirectUnpack, c.MatchPatterns, c.StartBeforeLower = old.SpeedCap, old.DirectUnpack, old.MatchPatterns, old.StartBeforeLower
 		c.Deobfuscate, c.RemoveSamples, c.HardLink = old.Deobfuscate, old.RemoveSamples, old.HardLink
-		c.EncryptedAction, c.DuplicateAction = old.EncryptedAction, old.DuplicateAction
+		c.EncryptedAction, c.DuplicateAction, c.DebridAccount = old.EncryptedAction, old.DuplicateAction, old.DebridAccount
 		c.Aliases = old.Aliases
 	}
 	if body.PostProcess != nil {
@@ -160,6 +161,13 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.DuplicateAction != nil {
 		c.DuplicateAction = *body.DuplicateAction
+	}
+	if body.DebridAccount != nil {
+		c.DebridAccount = *body.DebridAccount
+		if err := a.checkDebridRoute(r.Context(), c.DebridAccount); err != nil {
+			writeFieldErr(w, "unknown debrid account", err.Error(), "debrid_account")
+			return
+		}
 	}
 	if err := a.intake.ValidateCategory(c); err != nil {
 		a.categoryFail(w, err)

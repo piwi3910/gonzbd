@@ -33,6 +33,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzbd/internal/debrid"
 	"github.com/piwi3910/gonzbd/internal/dscp"
 	"github.com/piwi3910/gonzbd/internal/httpdl"
 	"github.com/piwi3910/gonzbd/internal/job"
@@ -90,6 +91,10 @@ type Submission struct {
 	// host of the indexer a search result came from (GONZBD-201). Redirects to
 	// other hosts are not trusted.
 	TrustHosts []string
+	// Debrid is the id of the debrid account (GONZBD-227) that fetches this submission: a torrent,
+	// a magnet link, a .torrent file or an http(s) link to a hoster. A torrent or magnet link without
+	// it goes to the account its category names, if any.
+	Debrid string
 }
 
 // Errors.
@@ -191,6 +196,8 @@ type Options struct {
 	// Marker marks the sockets of fetches with their DSCP value (GONZBD-258):
 	// NZB downloads as "download", feed and indexer calls as "api". Nil marks nothing.
 	Marker *dscp.Marker
+	// DebridAccounts holds the debrid accounts (GONZBD-227); nil sends nothing to debrid.
+	DebridAccounts *debrid.Accounts
 }
 
 // Service turns submissions into jobs.
@@ -332,7 +339,7 @@ func (s *Service) SubmitReport(ctx context.Context, subs []Submission) (BatchRes
 	if s.stopped.Load() {
 		return BatchResult{}, ErrShuttingDown
 	}
-	if err := CheckKinds(subs); err != nil {
+	if err := s.checkKinds(ctx, subs); err != nil {
 		return BatchResult{}, err
 	}
 	subs, err := s.expandMetalinks(ctx, subs)
@@ -354,6 +361,12 @@ func (s *Service) SubmitReport(ctx context.Context, subs []Submission) (BatchRes
 	taken := map[int]job.Job{} // entries of an archive that were recorded before
 	for i, sub := range subs {
 		switch {
+		case sub.Debrid != "":
+			n, err := s.prepareDebrid(ctx, sub, sub.Debrid)
+			if err != nil {
+				return BatchResult{}, err
+			}
+			nzbs = append(nzbs, slot{idx: i, new: n, dup: sub.AllowDuplicate})
 		case len(sub.NZB) > 0:
 			if sub.ArchiveKey != "" {
 				j, ok, err := s.o.Jobs.ByArchiveKey(ctx, sub.ArchiveKey)
@@ -499,15 +512,14 @@ func (s *Service) storeChecked(ctx context.Context, news []job.NewJob, skip []bo
 	return out, refs, nil
 }
 
-// options resolves the category-derived fields of a new job.
-func (s *Service) options(ctx context.Context, sub Submission, nzbCategories []string) (category, outputDir string, priority, pp int, err error) {
-	cat := categories.Category{PostProcess: categories.PPUnpackDelete}
+// resolveCategory finds the category a submission is filed under: the name it was given, then the
+// NZB's own category meta, by name and aliases (GONZBD-187); a job without either goes where a
+// category's match names say. cat holds the options to apply (the default's for an unknown name).
+func (s *Service) resolveCategory(ctx context.Context, sub Submission, nzbCategories []string) (category string, cat categories.Category, err error) {
+	cat = categories.Category{PostProcess: categories.PPUnpackDelete}
 	category = strings.TrimSpace(sub.Category)
 	if s.o.Categories != nil {
 		if list, lerr := s.o.Categories.List(ctx); lerr == nil {
-			// The submitted name, then the NZB's own category meta, resolve to a
-			// category by name and aliases (GONZBD-187); a job without either
-			// goes where a category's match names say.
 			names := append([]string{category}, nzbCategories...)
 			if c, ok := categories.Resolve(list, names...); ok {
 				category = c.Name
@@ -528,11 +540,20 @@ func (s *Service) options(ctx context.Context, sub Submission, nzbCategories []s
 		case errors.Is(gerr, categories.ErrNotFound):
 			// An unknown category keeps its label and gets the default's options.
 			if cat, err = s.o.Categories.Get(ctx, ""); err != nil {
-				return "", "", 0, 0, err
+				return "", cat, err
 			}
 		default:
-			return "", "", 0, 0, gerr
+			return "", cat, gerr
 		}
+	}
+	return category, cat, nil
+}
+
+// options resolves the category-derived fields of a new job.
+func (s *Service) options(ctx context.Context, sub Submission, nzbCategories []string) (category, outputDir string, priority, pp int, err error) {
+	category, cat, err := s.resolveCategory(ctx, sub, nzbCategories)
+	if err != nil {
+		return "", "", 0, 0, err
 	}
 	if category == categories.Default {
 		category = ""

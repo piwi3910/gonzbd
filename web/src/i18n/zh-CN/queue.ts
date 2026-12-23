@@ -213,6 +213,8 @@ export const zhCNQueue = {
   "queue.queueTable.stage.finalize": "收尾",
   "queue.queueTable.stage.repair": "修复",
   "queue.queueTable.stage.verify": "校验",
+  "queue.queueTable.remote.queued": "在 debrid 服务中等待",
+  "queue.queueTable.remote.downloading": "在 debrid 服务中 {pct}%",
   "queue.queueTable.stagePct": "{stage} {pct}%",
   "queue.queueTable.viewLog": "查看 {name} 的日志",
   "queue.queueTable.waitingForSpace": "等待磁盘空间",

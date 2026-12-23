@@ -404,3 +404,18 @@ func TestBackupFolderValidation(t *testing.T) {
 		t.Errorf("the backup is not in the new folder: %v", err)
 	}
 }
+
+// TestDebridSecretsAreSealed fails if the token of a debrid account, or what a debrid job sent to its
+// service (a magnet link or a hoster link with a passkey or a token, a .torrent file), would stay in
+// the database snapshot of a backup instead of the sealed secrets entry (GONZBD-227).
+func TestDebridSecretsAreSealed(t *testing.T) {
+	sealed := map[string]bool{}
+	for _, sp := range secretSpecs {
+		sealed[sp.table+"."+sp.col] = true
+	}
+	for _, want := range []string{"debrid_accounts.token", "job_debrid.source", "job_debrid.torrent"} {
+		if !sealed[want] {
+			t.Errorf("%s is not sealed in a backup", want)
+		}
+	}
+}

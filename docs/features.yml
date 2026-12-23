@@ -183,6 +183,11 @@ features:
     doc: docs/network-qos.md
     keywords: [DSCP, CAKE, MikroTik]
     mention: "DSCP traffic marking"
+  - name: "Debrid services"
+    doc: docs/usage.md
+    keywords: [debrid, Real-Debrid, AllDebrid, Premiumize, TorBox]
+    mention: "debrid services"
+
   - name: "Direct HTTP(S) downloads"
     doc: docs/usage.md
     keywords: [web file, checksum, "byte ranges"]

@@ -54,6 +54,14 @@ export const ptBRAdd = {
     "Downloads de {kinds} ainda não têm suporte. Remova-os para adicionar o restante.",
   "add.kind.notSupported": "Ainda sem suporte",
   "add.kind.remote": "Arquivo remoto",
+  "add.kind.viaDebrid": "{kind} via debrid",
+  "add.row.debrid": "Enviar a um serviço debrid",
+  "add.row.debrid.hint":
+    "Um serviço debrid busca o link, o torrent ou o link magnet do lado dele, e o gonzbd baixa o resultado de lá.",
+  "add.form.debrid": "Conta debrid",
+  "add.form.debrid.byCategory": "Conforme a categoria",
+  "add.form.debrid.hint":
+    "A conta que busca o que é enviado ao debrid. Os torrents de uma categoria que os envia a uma conta vão para lá sem perguntar.",
   "add.kind.http": "Arquivo web",
   "add.kind.metalink": "Metalink",
   "add.url.webHint":

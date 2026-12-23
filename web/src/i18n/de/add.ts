@@ -55,6 +55,14 @@ export const deAdd = {
     "{kinds}-Downloads werden noch nicht unterstützt. Entfernen Sie sie, um den Rest hinzuzufügen.",
   "add.kind.notSupported": "Noch nicht unterstützt",
   "add.kind.remote": "Remote-Datei",
+  "add.kind.viaDebrid": "{kind} über Debrid",
+  "add.row.debrid": "An einen Debrid-Dienst senden",
+  "add.row.debrid.hint":
+    "Ein Debrid-Dienst holt den Link, den Torrent oder den Magnet-Link ab, und gonzbd lädt das Ergebnis von dort herunter.",
+  "add.form.debrid": "Debrid-Konto",
+  "add.form.debrid.byCategory": "Wie die Kategorie vorgibt",
+  "add.form.debrid.hint":
+    "Das Konto, das abholt, was an Debrid gesendet wird. Torrents einer Kategorie, die sie an ein Konto sendet, gehen ohne Rückfrage dorthin.",
   "add.kind.http": "Webdatei",
   "add.kind.metalink": "Metalink",
   "add.url.webHint":

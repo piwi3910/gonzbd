@@ -150,6 +150,9 @@ type NewJob struct {
 	// HTTP is where a job of kind http downloads from (GONZBD-224); it is recorded in the same
 	// transaction as the job.
 	HTTP *HTTPSource
+	// Debrid is where a job of kind debrid gets its files (GONZBD-227); it is recorded in the same
+	// transaction as the job.
+	Debrid *DebridSource
 	// ViaAPI records that another tool added the job through an API.
 	ViaAPI bool
 	// Client names the tool that added the job, as the history shows it

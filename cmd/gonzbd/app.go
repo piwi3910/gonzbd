@@ -29,6 +29,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/clients"
 	"github.com/piwi3910/gonzbd/internal/config"
+	"github.com/piwi3910/gonzbd/internal/debrid"
 	"github.com/piwi3910/gonzbd/internal/diagnose"
 	"github.com/piwi3910/gonzbd/internal/directunpack"
 	"github.com/piwi3910/gonzbd/internal/dl"
@@ -579,18 +580,19 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// END provider ranking and completion forecast
 	// BEGIN web file downloads (GONZBD-224): through the outbound proxy and its address policy, like every
 	// other request gonzbd makes for the user.
+	webGuard := outbound.Guard{
+		Proxy: outProxy.Func(nil),
+		AllowPrivate: func(ctx context.Context) bool {
+			if v, ok, err := sets.URLFetchAllowPrivate(ctx); err == nil && ok {
+				return v
+			}
+			return cfg.URLFetchAllowPrivate
+		},
+	}
 	httpDL := httpdl.New(httpdl.Options{
 		Store: st, Jobs: jobs, Logger: logger,
 		Client: httpdl.ClientOptions{
-			Guard: outbound.Guard{
-				Proxy: outProxy.Func(nil),
-				AllowPrivate: func(ctx context.Context) bool {
-					if v, ok, err := sets.URLFetchAllowPrivate(ctx); err == nil && ok {
-						return v
-					}
-					return cfg.URLFetchAllowPrivate
-				},
-			},
+			Guard:  webGuard,
 			Marker: marker,
 		},
 		PerHost: cachedInt(time.Second, func() int {
@@ -604,8 +606,21 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		return n
 	})
 	// END web file downloads
+	// BEGIN debrid services (GONZBD-227): the calls to a service go through the same proxy and address
+	// policy; its files are downloaded by httpDL above.
+	debridMgr := debrid.NewManager(debrid.Options{
+		Accounts: debrid.NewAccounts(st),
+		HTTP:     debrid.NewHTTPClient(webGuard, nil),
+	})
+	debridCleaner := debrid.NewCleaner(jobs, debridMgr, logger)
+	jobs.OnChange(debridCleaner.Observe)
+	debridLimit := cachedInt64(time.Second, func() int64 {
+		n, _ := sets.ProtocolBandwidthLimit(ctx, job.KindDebrid)
+		return n
+	})
+	// END debrid services
 	engOpts := engine.Options{
-		HTTP: httpDL, HTTPLimit: httpLimit,
+		HTTP: httpDL, HTTPLimit: httpLimit, Debrid: debridMgr, DebridLimit: debridLimit,
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Articles: providers, Ranking: providers, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
@@ -839,7 +854,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	var checkOnIntake func(job.Job) // set once the native API exists (GONZBD-137)
 	a.intake = intake.New(intake.Options{
 		Jobs: jobs, Categories: catRepo, CompleteDir: cfg.CompleteDir, Folders: folders, Logger: logger, Context: ctx,
-		Owners: owner.NewCategories(st), // GONZBD-241: the categories each user may use
+		Owners:         owner.NewCategories(st), // GONZBD-241: the categories each user may use
+		DebridAccounts: debridMgr.Accounts(),    // GONZBD-227
 		OnStored: func(j job.Job) {
 			if checkOnIntake != nil {
 				checkOnIntake(j)
@@ -1033,7 +1049,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	})
 	nativeAPI := api.New(api.Options{
-		HTTPSites: httpDL.Sites(),
+		HTTPSites: httpDL.Sites(), Debrid: debridMgr,
 		Profiling: cfg.ProfilingEnabled,
 		Stream:    streamSvc, StreamSigner: authSvc.StreamSigner(), PushActions: authSvc,
 		Health: health, SpeedTests: speedTests, Plugins: pluginMgr,
@@ -1123,7 +1139,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}).Routes(srv)
 	// BEGIN metrics (GONZBD-81, -82, -84)
 	tele.mount(srv, cfg.BaseURL, eng, mgr, so.Supervisor, bus, keys)
-	tele.reg.Register(collect.Protocol(string(job.KindHTTP), httpDL.Bytes)) // GONZBD-224
+	tele.reg.Register(collect.Protocol(string(job.KindHTTP), httpDL.Bytes))      // GONZBD-224
+	tele.reg.Register(collect.Protocol(string(job.KindDebrid), eng.DebridBytes)) // GONZBD-227
 	// END metrics
 	mountDiagnostics(srv, cfg, st, tele, eng, keys, a.diag, stageCounts) // GONZBD-134
 	// GONZBD-198: the pages and panels of plugins, outside /api so no session is read, under a strict CSP.
@@ -1192,6 +1209,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "forecasts", func() error { return forecasts.Run(ctx) })                  // GONZBD-203
 	a.goRun(logger, "storage", func() error { nativeAPI.RunStorageMonitor(ctx); return nil }) // GONZBD-127
 	a.goRun(logger, "unimported", func() error { unimp.Run(ctx); return nil })                // GONZBD-261
+	a.goRun(logger, "debrid-cleanup", func() error { debridCleaner.Run(ctx); return nil })    // GONZBD-227
 	engCtx, engStop := context.WithCancel(ctx)
 	a.engStop = engStop
 	a.goRun(logger, "engine", func() error { defer close(a.engDone); return eng.Run(engCtx) })

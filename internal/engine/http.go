@@ -20,6 +20,11 @@ import (
 // throttleHTTP is what every read of an http download waits for: a pause of downloads, then the
 // job's own limit, the global limit, the limit of the protocol and the one of the category.
 func (e *Engine) throttleHTTP(r *jobRun, forced *atomic.Bool) func(context.Context, int64) error {
+	return e.throttleWith(r, forced, e.httpLim)
+}
+
+// throttleWith is throttleHTTP with the limiter of the job's own protocol.
+func (e *Engine) throttleWith(r *jobRun, forced *atomic.Bool, proto *limiter) func(context.Context, int64) error {
 	return func(ctx context.Context, n int64) error {
 		r.lastClaim.Store(time.Now().UnixNano()) // the job is using its connections: it is not stalled
 		for e.isPaused() && !forced.Load() {
@@ -34,7 +39,7 @@ func (e *Engine) throttleHTTP(r *jobRun, forced *atomic.Bool) func(context.Conte
 			}
 			r.lastClaim.Store(time.Now().UnixNano())
 		}
-		for _, l := range []*limiter{r.jobLim.Load(), e.lim, e.httpLim, r.catLim, r.scopeLimiter()} {
+		for _, l := range []*limiter{r.jobLim.Load(), e.lim, proto, r.catLim, r.scopeLimiter()} {
 			if l == nil {
 				continue
 			}
@@ -61,17 +66,7 @@ func (e *Engine) runHTTP(ctx, bg context.Context, j job.Job) {
 		e.failJob(bg, j.ID, job.Reason{Code: job.ReasonDownloadFailed}, "cannot start download: "+err.Error())
 		return
 	}
-	r := &jobRun{e: e, j: j, dir: e.jobDir(j.ID), catKey: policyKey(j.Category), gone: make(chan struct{})}
-	r.catLim = e.categoryLimiter(ctx, j.Category)
-	r.setSpeedLimit(j.SpeedLimit)
-	r.lastClaim.Store(time.Now().UnixNano())
-	e.mu.Lock()
-	if h := e.running[j.ID]; h != nil {
-		h.run.Store(r)
-	}
-	e.mu.Unlock()
-	var forced atomic.Bool
-	forced.Store(e.isForced(j.ID))
+	r, forced := e.newPlainRun(ctx, j)
 	if e.o.HTTPLimit != nil {
 		e.httpLim.setRate(e.o.HTTPLimit())
 	}
@@ -81,7 +76,7 @@ func (e *Engine) runHTTP(ctx, bg context.Context, j job.Job) {
 	lastT := time.Now()
 	req := httpdl.Request{
 		JobID: j.ID, Name: j.Name, Source: src, Dir: r.dir,
-		Throttle:           e.throttleHTTP(r, &forced),
+		Throttle:           e.throttleHTTP(r, forced),
 		ProgressInterval:   e.o.ProgressInterval,
 		CheckpointInterval: e.o.CheckpointInterval,
 		Usage: func(n int64) {
@@ -149,4 +144,21 @@ func (e *Engine) runHTTP(ctx, bg context.Context, j job.Job) {
 		e.log.Error("engine: publish failed", "job", j.ID, "err", err)
 		e.failJob(bg, j.ID, errReason(err, "publish", job.CodePublishFailed), "publishing output failed: "+err.Error())
 	}
+}
+
+// newPlainRun makes the run of a job that is not an NZB (an http or debrid job): its folder, limits
+// and run handle, and whether it was forced to start.
+func (e *Engine) newPlainRun(ctx context.Context, j job.Job) (*jobRun, *atomic.Bool) {
+	r := &jobRun{e: e, j: j, dir: e.jobDir(j.ID), catKey: policyKey(j.Category), gone: make(chan struct{})}
+	r.catLim = e.categoryLimiter(ctx, j.Category)
+	r.setSpeedLimit(j.SpeedLimit)
+	r.lastClaim.Store(time.Now().UnixNano())
+	e.mu.Lock()
+	if h := e.running[j.ID]; h != nil {
+		h.run.Store(r)
+	}
+	e.mu.Unlock()
+	forced := new(atomic.Bool)
+	forced.Store(e.isForced(j.ID))
+	return r, forced
 }

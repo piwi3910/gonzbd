@@ -28,6 +28,10 @@ type queueJobDTO struct {
 	StageProgress float64 `json:"stage_progress"`
 	FilesTotal    int     `json:"files_total"`
 	FilesDone     int     `json:"files_done"`
+	// Remote is where a debrid job's item is at the service while it works on it ("queued",
+	// "downloading", "ready"; GONZBD-227), RemotePercent how far; both absent otherwise.
+	Remote        string  `json:"remote,omitempty"`
+	RemotePercent float64 `json:"remote_percent,omitempty"`
 	Health        health  `json:"health"`
 	// NeedsSpaceBytes is how much must be freed before a job waiting for
 	// space resumes; 0 otherwise.
@@ -81,7 +85,7 @@ func (a *API) toQueueDTO(j job.Job, pos int) queueJobDTO {
 		Stage: p.Stage, StageProgress: p.StageProgress, FilesTotal: p.FilesTotal, FilesDone: p.FilesDone,
 		Health:          health{OK: p.Health.OK, Missing: p.Health.Missing, Recoverable: p.Health.Recoverable},
 		NeedsSpaceBytes: p.NeedsSpaceBytes, ServerBytes: p.ServerBytes, Source: toSource(j),
-		HeldBy: a.heldByFor(j),
+		HeldBy: a.heldByFor(j), Remote: p.Remote, RemotePercent: p.RemotePercent,
 	}
 	if p.BytesTotal > 0 {
 		d.Progress = min(float64(p.BytesDone)/float64(p.BytesTotal), 1)

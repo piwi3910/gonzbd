@@ -129,6 +129,14 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 					return err
 				}
 			}
+			if n.Debrid != nil {
+				if j.Kind != KindDebrid {
+					return fmt.Errorf("job: a debrid source on a job of kind %s", j.Kind)
+				}
+				if err := insertDebridTx(ctx, tx, j.ID, *n.Debrid, now); err != nil {
+					return err
+				}
+			}
 			for _, h := range hist {
 				if _, err := tx.ExecContext(ctx,
 					`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, ?, ?, '', ?)`,

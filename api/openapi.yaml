@@ -79,12 +79,15 @@ paths:
         or an NZB over the size limit. A duplicate NZB inside an archive does not
         reject the request: it is skipped and reported as refused in its item
         (see the duplicate action of its category), and the others are added.
-        Every job has a source kind (the job's source_kind). Only nzb has a
-        downloader today, so a magnet link, a .torrent file or URL (by its
+        Every job has a source kind (the job's source_kind). Only nzb and http
+        have a downloader, so a magnet link, a .torrent file or URL (by its
         name or its content) and an ftp, ftps, sftp, webdav, webdavs or s3 URL
         are refused with 422 and reason kind_not_supported ("not supported
         yet"), and nothing in the request is stored; they are never taken for
-        an NZB. What a http or https URL is depends on kind: without it (or
+        an NZB. A torrent, a magnet link, a .torrent file or an http or https
+        link to a hoster can go to a debrid account instead (GONZBD-227): with
+        debrid naming the account, or, for a torrent or magnet link, because its
+        category sends torrents to one; the job has source_kind debrid. What a http or https URL is depends on kind: without it (or
         with nzb) the URL is fetched as an NZB, as it always was; with http it
         is downloaded as a web file (a job of source_kind http, queued at once,
         downloaded by gonzbd with parallel byte ranges when the server allows
@@ -148,6 +151,16 @@ paths:
                     server states (Digest or Repr-Digest header, Content-MD5) or
                     a .sha256 / .sha512 file next to the address is used when
                     there is one. Only for kind http and auto.
+                debrid:
+                  type: string
+                  example: deb_0123456789ab
+                  description: >
+                    The id of the debrid account (/settings/debrid-accounts) that
+                    fetches every file and link of the request: a magnet link, a
+                    .torrent file or link, or an http or https link to a file
+                    hoster the service supports. An NZB file, or an account that
+                    does not exist, is refused with 400. Without it a torrent or
+                    magnet link goes to the account its category names.
                 start_paused:
                   type: boolean
                   default: false
@@ -166,7 +179,7 @@ paths:
                     JSON array of per-file options, in the order of the files and
                     then the URLs; may be shorter than the request. Each entry may
                     hold name, category, priority, post_process, password,
-                    output_dir, force_duplicate, kind and checksum; unknown keys
+                    output_dir, force_duplicate, kind, checksum and debrid; unknown keys
                     are refused.
                   example: '[{"category":"tv","priority":1},{"force_duplicate":true}]'
       responses:
@@ -416,6 +429,12 @@ paths:
                 duplicate_action:
                   type: string
                   enum: ["", refuse, allow, pause, fail, backup]
+                debrid_account:
+                  type: string
+                  description: >
+                    The debrid account (GONZBD-227) the category's torrents and
+                    magnet links go to: an account id, "" to follow the default
+                    category, "none" for no account. An unknown id is refused with 400.
       responses:
         "200":
           description: The stored category. A field the body leaves out keeps its stored value (a new category takes the default).
@@ -1480,6 +1499,121 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/HTTPSite" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/debrid-accounts:
+    get:
+      x-required-scope: read
+      summary: Debrid accounts and the services they can be for
+      description: >
+        The accounts of debrid services (GONZBD-227). The token is always shown
+        as ******** (masking is not encryption: gonzbd stores it as it is, and
+        the backup holds it only in its sealed secrets entry).
+      responses:
+        "200":
+          description: The accounts, by name, and the supported services.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accounts, services]
+                properties:
+                  accounts:
+                    type: array
+                    items: { $ref: "#/components/schemas/DebridAccount" }
+                  services:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, label]
+                      properties:
+                        id:
+                          {
+                            type: string,
+                            enum: [realdebrid, alldebrid, premiumize, torbox],
+                          }
+                        label: { type: string }
+    post:
+      x-required-scope: admin
+      summary: Add a debrid account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DebridAccountInput" }
+      responses:
+        "201":
+          description: The account, with its token masked.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DebridAccount" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/debrid-accounts/test:
+    post:
+      x-required-scope: admin
+      summary: Test a debrid token
+      description: >
+        Calls the service's own account endpoint with the token of a stored
+        account (id; a token of ******** or none uses the stored one) or of a
+        form that is not saved yet (service and token). A refused token or a
+        service that cannot be reached is an answer with ok false, not an error.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id: { type: string }
+                service:
+                  {
+                    type: string,
+                    enum: [realdebrid, alldebrid, premiumize, torbox],
+                  }
+                token: { type: string }
+      responses:
+        "200":
+          description: The result of the test.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, premium]
+                properties:
+                  ok: { type: boolean }
+                  username: { type: string }
+                  premium: { type: boolean }
+                  expires_at: { type: string, format: date-time }
+                  error: { type: string }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/debrid-accounts/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      x-required-scope: admin
+      summary: Replace a debrid account
+      description: A token of ******** keeps the stored one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DebridAccountInput" }
+      responses:
+        "200":
+          description: The account, with its token masked.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DebridAccount" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      x-required-scope: admin
+      summary: Remove a debrid account
+      description: >
+        Also removes every category's route to it. Jobs that use it fail with a
+        clear reason when they next run.
+      responses:
+        "204": { description: Removed. }
+        "404": { $ref: "#/components/responses/Error" }
   /api/v1/settings/http-sites/{host}:
     delete:
       x-required-scope: admin
@@ -5578,7 +5712,8 @@ paths:
         client should refetch state. Last-Event-ID is only used to flag a gap.
         Topics: "jobs" (key job id, a Job), "job" (key job id, the progress
         of a running job: bytes_done, bytes_total, speed, eta_seconds, stage,
-        stage_progress, files_total, files_done, server_bytes by server id,
+        stage_progress, files_total, files_done, remote and remote_percent
+        while a debrid service works on the item, server_bytes by server id,
         health, needs_space_bytes, pause_reason when a required server is
         unreachable; at most one per job per progress interval,
         and one when a job enters a post-processing stage), "queue.summary"
@@ -10508,6 +10643,13 @@ components:
             What happens to the category's jobs that duplicate another job
             (GONZBD-181; see duplicate_action of /settings/postprocess).
             Empty follows the global default.
+        debrid_account:
+          type: string
+          description: >
+            The debrid account (GONZBD-227) the category's torrents and magnet
+            links go to instead of being refused: an account id, "" to follow
+            the default category (on the default category: none), "none" for no
+            account.
     JobDuplicate:
       type: object
       nullable: true
@@ -11293,6 +11435,28 @@ components:
               licence: { type: string }
               note: { type: string }
         updates: { $ref: "#/components/schemas/UpdateStatus" }
+    DebridAccount:
+      type: object
+      required: [id, name, service, token]
+      properties:
+        id: { type: string, example: deb_0123456789ab }
+        name: { type: string }
+        service:
+          { type: string, enum: [realdebrid, alldebrid, premiumize, torbox] }
+        token: { type: string, description: Always ********. }
+        created_at: { type: string, format: date-time }
+    DebridAccountInput:
+      type: object
+      required: [name, service, token]
+      properties:
+        name: { type: string, maxLength: 100 }
+        service:
+          { type: string, enum: [realdebrid, alldebrid, premiumize, torbox] }
+        token:
+          {
+            type: string,
+            description: The service's API token; ******** keeps the stored one when replacing.,
+          }
     HTTPSite:
       type: object
       required: [host]
@@ -11476,6 +11640,16 @@ components:
               type: string
               enum: ["", download, verify, repair, extract, finalize]
               description: Empty while the job is not past queued.
+            remote:
+              type: string
+              enum: [queued, downloading, ready]
+              description: >
+                Where a debrid job's item is at the service while it works on
+                it (GONZBD-227); absent for every other job and once the files
+                are downloading.
+            remote_percent:
+              type: number
+              description: How far the debrid service is, 0 to 100.
             stage_progress:
               type: number
               description: >

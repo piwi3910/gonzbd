@@ -35,7 +35,17 @@ Details: [Users and API keys](users.md).
 - The **MCP server** is read-only and off by default; it takes a Bearer key
   only and validates the `Origin` header ([MCP server](mcp.md)). Links to
   stream a job's media are signed and expire ([Streaming](streaming.md)).
-- Keys are masked in the UI. Masking is not encryption. The addresses of web
+- Keys are masked in the UI. Masking is not encryption. The API tokens of debrid
+  accounts (GONZBD-227) are keys too: masked in the API, kept out of logs, errors
+  and diagnostics, sent only to the host of their own service (the calls go
+  through the outbound proxy and the address policy, and a redirect to another
+  host is refused), and blanked in the database snapshot of a backup. The magnet
+  link, `.torrent` file or hoster link a debrid job sent to its service can carry
+  a tracker passkey or a token and is handled the same way; the job shows only the
+  info hash of a magnet link. TorBox documents its download-address call with the
+  token as a query parameter; that request address is never logged or put into an
+  error. What a debrid service is asked for, and what you download through it, is
+  your responsibility and subject to the service's terms. The addresses of web
   file downloads (they may carry a login or a token) and the headers and cookies
   stored per site for them are treated as keys. Web file downloads go through the
   outbound proxy and the address policy like every other fetch, and a site's

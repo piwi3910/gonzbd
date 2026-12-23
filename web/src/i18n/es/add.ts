@@ -54,6 +54,14 @@ export const esAdd = {
     "Las descargas de {kinds} aún no se admiten. Quítelas para añadir el resto.",
   "add.kind.notSupported": "Aún no admitido",
   "add.kind.remote": "Archivo remoto",
+  "add.kind.viaDebrid": "{kind} mediante debrid",
+  "add.row.debrid": "Enviar a un servicio debrid",
+  "add.row.debrid.hint":
+    "Un servicio debrid obtiene el enlace, el torrent o el enlace magnet por su lado, y gonzbd descarga el resultado desde allí.",
+  "add.form.debrid": "Cuenta debrid",
+  "add.form.debrid.byCategory": "Según la categoría",
+  "add.form.debrid.hint":
+    "La cuenta que obtiene lo que se envía a debrid. Los torrents de una categoría que los envía a una cuenta van allí sin preguntar.",
   "add.kind.http": "Archivo web",
   "add.kind.metalink": "Metalink",
   "add.url.webHint":

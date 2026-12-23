@@ -231,6 +231,8 @@ export const ptBRQueue = {
   "queue.queueTable.stage.finalize": "Finalização",
   "queue.queueTable.stage.repair": "Reparo",
   "queue.queueTable.stage.verify": "Verificação",
+  "queue.queueTable.remote.queued": "Aguardando no serviço debrid",
+  "queue.queueTable.remote.downloading": "No serviço debrid {pct}%",
   "queue.queueTable.stagePct": "{stage} {pct}%",
   "queue.queueTable.viewLog": "Ver o log de {name}",
   "queue.queueTable.waitingForSpace": "aguardando espaço em disco",

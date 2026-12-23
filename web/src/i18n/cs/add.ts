@@ -53,6 +53,14 @@ export const csAdd = {
     "Stahování typu {kinds} zatím není podporováno. Odeberte je a přidejte zbytek.",
   "add.kind.notSupported": "Zatím nepodporováno",
   "add.kind.remote": "Vzdálený soubor",
+  "add.kind.viaDebrid": "{kind} přes debrid",
+  "add.row.debrid": "Poslat službě debrid",
+  "add.row.debrid.hint":
+    "Služba debrid si odkaz, torrent nebo magnetický odkaz vyzvedne na své straně a gonzbd si výsledek stáhne odtud.",
+  "add.form.debrid": "Účet debrid",
+  "add.form.debrid.byCategory": "Podle kategorie",
+  "add.form.debrid.hint":
+    "Účet, který vyzvedne to, co se pošle do debrid. Torrenty kategorie, která je posílá na účet, tam jdou bez ptaní.",
   "add.kind.http": "Webový soubor",
   "add.kind.metalink": "Metalink",
   "add.url.webHint":

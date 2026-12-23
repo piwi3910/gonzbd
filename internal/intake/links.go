@@ -87,7 +87,22 @@ func (s *Service) SubmitLinks(ctx context.Context, subs []Submission) ([]LinkRes
 			continue
 		}
 		if unsupportedLink(raw) {
-			out[i] = LinkResult{Status: LinkUnsupported, Reason: UnsupportedLinkReason}
+			acct, err := s.debridTarget(ctx, subs[i])
+			if err != nil || acct == "" {
+				out[i] = LinkResult{Status: LinkUnsupported, Reason: UnsupportedLinkReason}
+				continue
+			}
+			// A torrent or magnet link the category sends to a debrid account (GONZBD-227).
+			n, err := s.prepareDebrid(ctx, subs[i], acct)
+			if err != nil {
+				out[i] = LinkResult{Status: LinkInvalid, Reason: RedactText(err.Error())}
+				continue
+			}
+			r, err := s.storeLink(ctx, n, subs[i].AllowDuplicate)
+			if err != nil {
+				return nil, err
+			}
+			out[i] = r
 			continue
 		}
 		p, err := url.Parse(raw)

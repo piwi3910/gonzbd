@@ -226,6 +226,8 @@ export const jaQueue = {
   "queue.queueTable.stage.finalize": "完了処理",
   "queue.queueTable.stage.repair": "修復",
   "queue.queueTable.stage.verify": "検証",
+  "queue.queueTable.remote.queued": "debrid サービスで待機中",
+  "queue.queueTable.remote.downloading": "debrid サービス {pct}%",
   "queue.queueTable.stagePct": "{stage} {pct}%",
   "queue.queueTable.viewLog": "{name} のログを表示",
   "queue.queueTable.waitingForSpace": "空き容量を待機中",

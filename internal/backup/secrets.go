@@ -146,6 +146,11 @@ var secretSpecs = []secretSpec{
 	{table: "job_http", pk: "job_id", col: "metalink"}, // the mirrors of a Metalink file (GONZBD-225)
 	{table: "http_sites", pk: "host", col: "headers", blank: "{}"},
 	{table: "http_sites", pk: "host", col: "cookie"},
+	// Debrid services (GONZBD-227): the API token of an account, and what a job sends to a service (a
+	// magnet link and a hoster link can carry a tracker passkey or a token).
+	{table: "debrid_accounts", pk: "id", col: "token"},
+	{table: "job_debrid", pk: "job_id", col: "source"},
+	{table: "job_debrid", pk: "job_id", col: "torrent"},
 }
 
 type secretItem struct {

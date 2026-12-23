@@ -220,6 +220,20 @@ export interface Category {
   encrypted_action?: "" | "continue" | "pause" | "fail";
   /** What happens to a job that duplicates another one; empty follows the global default. */
   duplicate_action?: "" | "refuse" | "allow" | "pause" | "fail" | "backup";
+  /**
+   * The debrid account the category's torrents and magnet links go to: an account id, "" to follow the
+   * default category's choice, "none" for no account (GONZBD-227).
+   */
+  debrid_account?: string;
+}
+
+/** A debrid account (GONZBD-227); the token is always the mask. */
+export interface DebridAccount {
+  id: string;
+  name: string;
+  service: string;
+  token: string;
+  created_at: string;
 }
 
 export interface StageLog {
@@ -382,6 +396,10 @@ export interface QueueJob extends Job {
   stage_progress: number;
   files_total: number;
   files_done: number;
+  /** Where a debrid job's item is at the service while it works: queued, downloading or ready. */
+  remote?: "queued" | "downloading" | "ready";
+  /** How far the debrid service is, 0 to 100. */
+  remote_percent?: number;
   health?: { ok: number; missing: number; recoverable: number };
   needs_space_bytes: number;
   server_bytes?: Record<string, number>;
