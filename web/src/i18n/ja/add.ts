@@ -191,4 +191,32 @@ export const jaAdd = {
     "共有された{count, plural, other {# 件のマグネットリンクまたはトレントファイル}}は除外されました。マグネットリンクとトレントファイルにはまだ対応しておらず、対応しているのは NZB ファイルとリンクだけです。",
   "add.share.empty":
     "共有された内容には追加できるものがありませんでした。gonzbd が受け付けるのは NZB ファイルと http または https のリンクです。",
+  "add.files.loadingFile": "ファイル一覧を読み込み中…",
+  "add.files.loadingMagnet":
+    "スウォームからのファイル一覧を待っています。最大 3 分かかることがあります。",
+  "add.files.descriptionWaiting": "トレントのファイル一覧を待っています…",
+  "add.files.skip": "ファイルを選ばずに追加",
+  "add.files.skipped":
+    "ファイルの選択なし: 不要な拡張子のルールで除外されるファイルを除き、すべてのファイルを取得します。",
+  "add.files.held":
+    "トレントのネットワークが停止中です（{reason}）。現在ファイル一覧を取得できません。",
+  "add.files.timeout": "スウォームからファイル一覧が時間内に届きませんでした。",
+  "add.files.failed": "ファイル一覧を読み取れませんでした: {error}",
+  "add.files.fallback":
+    "追加すると、不要な拡張子のルールで除外されるファイルを除き、すべてのファイルを取得します。",
+  "add.files.retry": "再試行",
+  "add.files.selectAll": "すべて選択",
+  "add.files.selectNone": "選択を解除",
+  "add.files.summary":
+    "{total, plural, other {# 個のファイル}}中 {selected} 個を選択 · {selectedSize} / {totalSize}",
+  "add.files.none":
+    "このトレントを追加するには、少なくとも 1 つのファイルを選択してください。",
+  "add.files.unwanted.block":
+    "拡張子がブロックリストにあるため、{count, plural, other {# 個のファイル}}の選択を外しました（{extensions}）: {names}",
+  "add.files.unwanted.allow":
+    "拡張子が許可リストにないため、{count, plural, other {# 個のファイル}}の選択を外しました（{extensions}）: {names}",
+  "add.files.show": "{name} を表示",
+  "add.files.hide": "{name} を隠す",
+  "add.files.select.aria": "{name} を選択",
+  "add.files.tree.aria": "{name} のファイル",
 } satisfies Record<keyof typeof add, string>;

@@ -202,4 +202,33 @@ export const nlAdd = {
     "{count, plural, one {# gedeelde magnetlink of torrentbestand is weggelaten} other {# gedeelde magnetlinks of torrentbestanden zijn weggelaten}}: magnetlinks en torrentbestanden worden nog niet ondersteund, alleen NZB-bestanden en links.",
   "add.share.empty":
     "Er viel niets uit het gedeelde toe te voegen: gonzbd neemt NZB-bestanden en http- of https-links.",
+  "add.files.loadingFile": "De bestandslijst wordt gelezen…",
+  "add.files.loadingMagnet":
+    "Wachten op de bestandslijst van de swarm. Dit kan tot 3 minuten duren.",
+  "add.files.descriptionWaiting":
+    "Wachten op de bestandslijst van een torrent…",
+  "add.files.skip": "Toevoegen zonder bestanden te kiezen",
+  "add.files.skipped":
+    "Geen bestandskeuze: alle bestanden worden genomen, behalve die de regels voor ongewenste extensies weglaten.",
+  "add.files.held":
+    "Het torrentnetwerk ligt eruit ({reason}), dus de bestandslijst kan nu niet worden opgehaald.",
+  "add.files.timeout": "Er kwam niet op tijd een bestandslijst van de swarm.",
+  "add.files.failed": "De bestandslijst kon niet worden gelezen: {error}",
+  "add.files.fallback":
+    "Bij toevoegen worden alle bestanden genomen, behalve die de regels voor ongewenste extensies weglaten.",
+  "add.files.retry": "Opnieuw proberen",
+  "add.files.selectAll": "Alles selecteren",
+  "add.files.selectNone": "Niets selecteren",
+  "add.files.summary":
+    "{selected} van {total, plural, one {# bestand} other {# bestanden}} geselecteerd · {selectedSize} van {totalSize}",
+  "add.files.none":
+    "Selecteer minstens één bestand om deze torrent toe te voegen.",
+  "add.files.unwanted.block":
+    "{count, plural, one {# bestand is} other {# bestanden zijn}} niet geselecteerd omdat de extensie op de blokkeerlijst staat ({extensions}): {names}",
+  "add.files.unwanted.allow":
+    "{count, plural, one {# bestand is} other {# bestanden zijn}} niet geselecteerd omdat de extensie niet op de toegestane lijst staat ({extensions}): {names}",
+  "add.files.show": "{name} tonen",
+  "add.files.hide": "{name} verbergen",
+  "add.files.select.aria": "{name} selecteren",
+  "add.files.tree.aria": "Bestanden van {name}",
 } satisfies Record<keyof typeof add, string>;

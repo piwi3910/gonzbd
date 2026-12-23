@@ -43,6 +43,7 @@ func (s *Service) prepareTorrent(ctx context.Context, sub Submission) (job.NewJo
 	display, name := "", ""
 	var bytes int64
 	var body []byte
+	fetched := false // body is the metainfo of a magnet link, not a file that was given
 	switch {
 	case len(sub.NZB) > 0:
 		body, display, name = sub.NZB, "torrent file", NameFromFilename(sub.Filename)
@@ -53,6 +54,11 @@ func (s *Service) prepareTorrent(ctx context.Context, sub Submission) (job.NewJo
 		}
 		src.Input, src.Magnet, src.InfoHash = job.TorrentMagnet, raw, m.InfoHash
 		display, name = torrentmeta.Redacted(m.InfoHash), torrentmeta.MagnetName(m)
+		if s.o.TorrentMeta != nil { // the file list was fetched while the person chose the files
+			if meta, ok := s.o.TorrentMeta(m.InfoHash); ok {
+				body, fetched = meta, true
+			}
+		}
 	default:
 		u, err := url.Parse(raw)
 		if err != nil || !strings.HasSuffix(strings.ToLower(u.Path), ".torrent") {
@@ -72,7 +78,10 @@ func (s *Service) prepareTorrent(ctx context.Context, sub Submission) (job.NewJo
 		if err != nil {
 			return job.NewJob{}, &InputError{Title: "invalid torrent file", Detail: err.Error()}
 		}
-		src.Input, src.Torrent, src.InfoHash = job.TorrentFile, body, sum.InfoHash
+		src.Torrent, src.InfoHash = body, sum.InfoHash
+		if !fetched {
+			src.Input = job.TorrentFile
+		}
 		for _, f := range sum.Files {
 			src.Files = append(src.Files, job.TorrentFileInfo{Index: f.Index, Path: f.Path, Size: f.Size})
 		}
@@ -106,6 +115,12 @@ func (s *Service) prepareTorrent(ctx context.Context, sub Submission) (job.NewJo
 		}
 		src.Selected = sel
 	}
+	if sub.Files == nil && src.Files != nil && s.o.UnwantedRules != nil {
+		var err error
+		if bytes, err = s.applyUnwanted(ctx, &src, bytes); err != nil {
+			return job.NewJob{}, err
+		}
+	}
 	category, dir, prio, pp, err := s.options(ctx, sub, nil)
 	if err != nil {
 		return job.NewJob{}, err
@@ -121,6 +136,39 @@ func (s *Service) prepareTorrent(ctx context.Context, sub Submission) (job.NewJo
 		StartPaused: sub.StartPaused, ViaAPI: sub.ViaAPI, Client: sub.Client,
 		Torrent: &src,
 	}, nil
+}
+
+// applyUnwanted narrows a torrent that comes without a choice of files to the files the unwanted-extension
+// rules do not refuse (GONZBD-250): the API, a feed, a Torznab grab and Sonarr or Radarr never wait for a
+// dialog, so this is the choice they make. It returns the size of what is left. A torrent of nothing but
+// unwanted files is refused, since taking it whole would defeat the rules. A magnet link whose file list is
+// not known yet is narrowed by the downloader when it is (torrentdl.Options.Unwanted).
+func (s *Service) applyUnwanted(ctx context.Context, src *job.TorrentSource, total int64) (int64, error) {
+	rules := s.o.UnwantedRules(ctx)
+	if !rules.Active() {
+		return total, nil
+	}
+	files := make([]torrentmeta.File, len(src.Files))
+	for i, f := range src.Files {
+		files[i] = torrentmeta.File{Index: f.Index, Path: f.Path, Size: f.Size}
+	}
+	sel, skipped := torrentmeta.Wanted(files, rules.UnwantedListed)
+	if len(skipped) == 0 {
+		return total, nil
+	}
+	if len(sel) == 0 {
+		return 0, &InputError{Title: "every file of the torrent is unwanted", Detail: rules.Describe(skipped[0].Path)}
+	}
+	src.Selected = sel
+	var size int64
+	for _, i := range sel {
+		for _, f := range files {
+			if f.Index == i {
+				size += f.Size
+			}
+		}
+	}
+	return size, nil
 }
 
 // TorrentLink is what the address of a torrent (an indexer's download link, a feed item) comes to: a magnet link,

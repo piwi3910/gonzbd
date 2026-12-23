@@ -444,3 +444,27 @@ func TestShowResourcesPreference(t *testing.T) {
 		t.Fatal("show_resources not turned back on")
 	}
 }
+
+// The add dialog shows the files of a torrent unless the user turned that off; a patch without the field
+// keeps the stored value (GONZBD-250).
+func TestShowTorrentFilesPreference(t *testing.T) {
+	e, _, _ := newPanesEnv(t, nil)
+	var p prefs.Prefs
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &p)
+	if !p.ShowTorrentFiles {
+		t.Fatal("show_torrent_files must default to true")
+	}
+	e.json(t, "PUT", "/api/v1/me/preferences", `{"show_torrent_files":false}`, 200, &p)
+	if p.ShowTorrentFiles {
+		t.Fatal("show_torrent_files = true after turning it off")
+	}
+	e.json(t, "PUT", "/api/v1/me/preferences", `{"density":"compact"}`, 200, &p)
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &p)
+	if p.ShowTorrentFiles {
+		t.Fatal("show_torrent_files not persisted")
+	}
+	e.json(t, "PUT", "/api/v1/me/preferences", `{"show_torrent_files":true}`, 200, &p)
+	if !p.ShowTorrentFiles {
+		t.Fatal("show_torrent_files not turned back on")
+	}
+}

@@ -136,6 +136,31 @@ func (r *Repo) SetTorrentMeta(ctx context.Context, id, infoHash string, metainfo
 	return err
 }
 
+// SetTorrentSelected records the indexes of the files to download, for a job that was added without a
+// choice and was narrowed when its file list was known (GONZBD-250).
+func (r *Repo) SetTorrentSelected(ctx context.Context, id string, selected []int) error {
+	b, err := json.Marshal(selected)
+	if err != nil {
+		return err
+	}
+	var n int64
+	err = r.s.TxGroup(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `UPDATE job_torrent SET selected = ?, updated_at = ? WHERE job_id = ?`, string(b), ts(r.now()), id)
+		if err != nil {
+			return err
+		}
+		n, _ = res.RowsAffected()
+		return nil
+	})
+	if err == nil && n == 0 {
+		return ErrNoTorrentSource
+	}
+	if err == nil {
+		r.changed(ctx, id)
+	}
+	return err
+}
+
 // SetTorrentSequential records whether the job downloads in order.
 func (r *Repo) SetTorrentSequential(ctx context.Context, id string, on bool) error {
 	if err := r.visible(ctx, id); err != nil {

@@ -405,6 +405,53 @@ paths:
         "413": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
+  /api/v1/torrents/preview:
+    post:
+      x-required-scope: write
+      summary: List the files of a torrent before it is added
+      description: >
+        The file tree that the Add download dialog shows (GONZBD-250). Send one
+        `.torrent` file in `nzb`, or one magnet link or the http(s) address of a
+        `.torrent` file in `url`. A `.torrent` file is read here with the limits
+        and the path rules of a submission; an unsafe path, too many files or
+        too large a size is refused with 400. For a magnet link the metadata
+        comes from the swarm through the torrent client, on the configured
+        network path (the interface or SOCKS5 proxy), and the request waits until
+        it arrives, up to the metadata timeout (3 minutes): 504 when none
+        arrives, 503 while the kill switch holds the network path down (nothing
+        is sent), 429 when too many lookups run. The lookup asks for the
+        metadata only: no piece of any file is requested, nothing is written,
+        no job is made, and the swarm is let go when the metadata is there, the
+        time is up or the client disconnects. The metadata is kept in memory for
+        15 minutes, so a magnet link that is then submitted does not fetch it
+        again. `unwanted` marks the files that the unwanted-extension rules
+        would leave out of a torrent that comes without a choice of files (the
+        API, Sonarr and Radarr, feeds and Torznab grabs take every other file);
+        `rules` names those rules and is absent when none is on. The file index
+        is the one `files` of `POST /api/v1/jobs` takes.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                nzb: { type: string, format: binary }
+                url: { type: string }
+      responses:
+        "200":
+          description: The files of the torrent.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TorrentPreview" }
+        "400": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
   /api/v1/categories:
     get:
       x-required-scope: read
@@ -9676,6 +9723,36 @@ components:
                     enough:
                       type: boolean
                       description: True when the samples reach "min_samples", so the ranking may use the rate.
+    TorrentPreview:
+      type: object
+      required: [source, info_hash, name, total, files]
+      properties:
+        source: { type: string, enum: [file, magnet] }
+        info_hash: { type: string }
+        name: { type: string }
+        total:
+          { type: integer, format: int64, description: Bytes of all files. }
+        files:
+          type: array
+          items:
+            type: object
+            required: [index, path, size, unwanted]
+            properties:
+              index: { type: integer }
+              path:
+                {
+                  type: string,
+                  description: Slash-separated,
+                  below the job's folder.,
+                }
+              size: { type: integer, format: int64 }
+              unwanted: { type: boolean }
+        rules:
+          type: object
+          description: The unwanted-extension rules that marked files unwanted.
+          properties:
+            mode: { type: string, enum: [block, allow] }
+            extensions: { type: array, items: { type: string } }
     HealthCheckBatch:
       type: object
       properties:
@@ -10966,6 +11043,14 @@ components:
             Shows gonzbd's CPU and memory next to the download speed in the top
             bar. Display only; default true. Additive; a client that does not
             send it keeps the stored value.
+        show_torrent_files:
+          type: boolean
+          description: >-
+            Shows the file tree of a torrent in the Add download dialog, so its
+            files can be chosen (GONZBD-250); default true. Off adds every
+            file, minus those the unwanted-extension rules refuse, as an add
+            through the API does. Additive; a client that does not send it
+            keeps the stored value.
 
         dashboard:
           type: object
@@ -11033,6 +11118,14 @@ components:
             Shows gonzbd's CPU and memory next to the download speed in the top
             bar. Display only; default true. Additive; a client that does not
             send it keeps the stored value.
+        show_torrent_files:
+          type: boolean
+          description: >-
+            Shows the file tree of a torrent in the Add download dialog, so its
+            files can be chosen (GONZBD-250); default true. Off adds every
+            file, minus those the unwanted-extension rules refuse, as an add
+            through the API does. Additive; a client that does not send it
+            keeps the stored value.
         dashboard:
           { $ref: "#/components/schemas/Preferences/properties/dashboard" }
     SetupState:

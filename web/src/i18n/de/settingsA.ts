@@ -113,6 +113,10 @@ export const deSettingsA = {
     "CPU und Speicher in der oberen Leiste anzeigen",
   "settings.appearancePane.showResources.hint":
     "Neben der Download-Geschwindigkeit, auf breiten Bildschirmen; öffnet die Diagnose",
+  "settings.appearancePane.showTorrentFiles":
+    "Dateien beim Hinzufügen eines Torrents auswählen",
+  "settings.appearancePane.showTorrentFiles.hint":
+    "Der Dialog „Download hinzufügen“ zeigt die Dateien eines Torrents oder eines Magnet-Links, sobald dessen Metadaten da sind. Aus: Es werden alle Dateien hinzugefügt, außer denen, die die Regeln für unerwünschte Endungen auslassen, wie beim Hinzufügen über die API.",
   "settings.appSection.qrTooLong": "Die Adresse ist für einen QR-Code zu lang.",
   "settings.appSection.loadFailed":
     "Die Push-Einstellungen konnten nicht geladen werden",

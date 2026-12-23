@@ -43,6 +43,7 @@ var userWrite = map[string]bool{
 	http.MethodPost + " /api/v1/jobs": true, http.MethodPost + " /api/v1/jobs/check-duplicates": true,
 	http.MethodPost + " /api/v1/jobs/check-health": true, http.MethodPost + " /api/v1/jobs/links": true,
 	http.MethodPost + " /api/v1/jobs/bulk":          true,
+	http.MethodPost + " /api/v1/torrents/preview":   true,
 	http.MethodDelete + " /api/v1/history":          true,
 	http.MethodPut + " /api/v1/me/preferences":      true,
 	http.MethodPost + " /api/v1/push/subscriptions": true,

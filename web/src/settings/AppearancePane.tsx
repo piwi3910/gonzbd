@@ -31,12 +31,21 @@ export function AppearancePane({ push }: { push: Push }) {
   const [theme, setTheme] = useState<ThemePref>(prefs.theme);
   const [density, setDensity] = useState<Density>(prefs.density);
   const [showResources, setShowResources] = useState(prefs.show_resources);
+  const [showTorrentFiles, setShowTorrentFiles] = useState(
+    prefs.show_torrent_files,
+  );
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     setTheme(prefs.theme);
     setDensity(prefs.density);
     setShowResources(prefs.show_resources);
-  }, [prefs.theme, prefs.density, prefs.show_resources]);
+    setShowTorrentFiles(prefs.show_torrent_files);
+  }, [
+    prefs.theme,
+    prefs.density,
+    prefs.show_resources,
+    prefs.show_torrent_files,
+  ]);
 
   async function apply() {
     setBusy(true);
@@ -44,7 +53,12 @@ export function AppearancePane({ push }: { push: Push }) {
       // "System" has to forget the choice cached on this device, or the theme
       // would stay on it.
       if (theme === "system") clearStoredTheme();
-      await save({ theme, density, show_resources: showResources });
+      await save({
+        theme,
+        density,
+        show_resources: showResources,
+        show_torrent_files: showTorrentFiles,
+      });
       push({ tone: "good", title: t("settings.appearancePane.saved") });
     } catch (e) {
       push({
@@ -103,6 +117,16 @@ export function AppearancePane({ push }: { push: Push }) {
           aria-label={t("settings.appearancePane.showResources")}
           checked={showResources}
           onChange={(e) => setShowResources(e.target.checked)}
+        />
+      </SettingsRow>
+      <SettingsRow
+        label={t("settings.appearancePane.showTorrentFiles")}
+        description={t("settings.appearancePane.showTorrentFiles.hint")}
+      >
+        <Switch
+          aria-label={t("settings.appearancePane.showTorrentFiles")}
+          checked={showTorrentFiles}
+          onChange={(e) => setShowTorrentFiles(e.target.checked)}
         />
       </SettingsRow>
     </SettingsSection>

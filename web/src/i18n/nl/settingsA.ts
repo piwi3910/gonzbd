@@ -114,6 +114,10 @@ export const nlSettingsA = {
     "CPU en geheugen tonen in de bovenbalk",
   "settings.appearancePane.showResources.hint":
     "Naast de downloadsnelheid, op brede schermen; opent Diagnose",
+  "settings.appearancePane.showTorrentFiles":
+    "Bestanden kiezen bij het toevoegen van een torrent",
+  "settings.appearancePane.showTorrentFiles.hint":
+    "Het dialoogvenster Download toevoegen toont de bestanden van een torrent, of van een magneetlink zodra de metadata binnen is. Uit voegt alle bestanden toe, behalve die de regels voor ongewenste extensies weglaten, zoals bij toevoegen via de API.",
   "settings.appSection.qrTooLong": "Het adres is te lang voor een QR-code.",
   "settings.appSection.loadFailed": "De pushinstellingen laden is niet gelukt",
   "settings.appSection.pushOn": "Push staat aan voor dit apparaat",

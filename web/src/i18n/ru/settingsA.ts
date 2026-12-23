@@ -113,6 +113,10 @@ export const ruSettingsA = {
     "Показывать CPU и память в верхней панели",
   "settings.appearancePane.showResources.hint":
     "Рядом со скоростью загрузки, на широких экранах; открывает «Диагностику»",
+  "settings.appearancePane.showTorrentFiles":
+    "Выбирать файлы при добавлении торрента",
+  "settings.appearancePane.showTorrentFiles.hint":
+    "В окне «Добавить загрузку» показываются файлы торрента или magnet-ссылки, как только приходят её метаданные. Если выключено, добавляются все файлы, кроме тех, которые исключают правила нежелательных расширений, как при добавлении через API.",
   "settings.appSection.qrTooLong": "Адрес слишком длинный для QR-кода.",
   "settings.appSection.loadFailed": "Не удалось загрузить настройки push",
   "settings.appSection.pushOn": "Push включены для этого устройства",

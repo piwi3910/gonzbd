@@ -197,4 +197,33 @@ export const itAdd = {
     "{count, plural, one {# link magnet o file torrent condiviso è stato escluso} other {# link magnet o file torrent condivisi sono stati esclusi}}: i link magnet e i file torrent non sono ancora supportati, solo i file e i link NZB.",
   "add.share.empty":
     "Nulla di ciò che è stato condiviso ha potuto essere aggiunto: gonzbd accetta file NZB e link http o https.",
+  "add.files.loadingFile": "Lettura dell'elenco dei file…",
+  "add.files.loadingMagnet":
+    "In attesa dell'elenco dei file dallo swarm. Può richiedere fino a 3 minuti.",
+  "add.files.descriptionWaiting":
+    "In attesa dell'elenco dei file di un torrent…",
+  "add.files.skip": "Aggiungi senza scegliere i file",
+  "add.files.skipped":
+    "Nessuna scelta dei file: vengono presi tutti, tranne quelli esclusi dalle regole sulle estensioni indesiderate.",
+  "add.files.held":
+    "La rete dei torrent è inattiva ({reason}), quindi l'elenco dei file non può essere recuperato ora.",
+  "add.files.timeout":
+    "Dallo swarm non è arrivato in tempo alcun elenco dei file.",
+  "add.files.failed": "Impossibile leggere l'elenco dei file: {error}",
+  "add.files.fallback":
+    "Aggiungendo vengono presi tutti i file, tranne quelli esclusi dalle regole sulle estensioni indesiderate.",
+  "add.files.retry": "Riprova",
+  "add.files.selectAll": "Seleziona tutto",
+  "add.files.selectNone": "Deseleziona tutto",
+  "add.files.summary":
+    "{selected} di {total, plural, one {# file} other {# file}} selezionati · {selectedSize} di {totalSize}",
+  "add.files.none": "Seleziona almeno un file per aggiungere questo torrent.",
+  "add.files.unwanted.block":
+    "{count, plural, one {# file è deselezionato} other {# file sono deselezionati}} perché l'estensione è nell'elenco di blocco ({extensions}): {names}",
+  "add.files.unwanted.allow":
+    "{count, plural, one {# file è deselezionato} other {# file sono deselezionati}} perché l'estensione non è nell'elenco consentito ({extensions}): {names}",
+  "add.files.show": "Mostra {name}",
+  "add.files.hide": "Nascondi {name}",
+  "add.files.select.aria": "Seleziona {name}",
+  "add.files.tree.aria": "File di {name}",
 } satisfies Record<keyof typeof add, string>;

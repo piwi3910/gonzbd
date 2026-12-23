@@ -198,4 +198,31 @@ export const csAdd = {
     "{count, plural, one {Byl vynechán # sdílený odkaz magnet nebo soubor torrent} few {Byly vynechány # sdílené odkazy magnet nebo soubory torrent} many {Bylo vynecháno # sdíleného odkazu magnet nebo souboru torrent} other {Bylo vynecháno # sdílených odkazů magnet nebo souborů torrent}}: odkazy magnet a soubory torrent zatím nejsou podporovány, pouze soubory NZB a odkazy.",
   "add.share.empty":
     "Ze sdíleného obsahu nebylo možné nic přidat: gonzbd přijímá soubory NZB a odkazy http nebo https.",
+  "add.files.loadingFile": "Čte se seznam souborů…",
+  "add.files.loadingMagnet":
+    "Čeká se na seznam souborů z roje. Může to trvat až 3 minuty.",
+  "add.files.descriptionWaiting": "Čeká se na seznam souborů torrentu…",
+  "add.files.skip": "Přidat bez výběru souborů",
+  "add.files.skipped":
+    "Bez výběru souborů: vezmou se všechny soubory kromě těch, které vynechají pravidla nechtěných přípon.",
+  "add.files.held":
+    "Síť torrentů je mimo provoz ({reason}), seznam souborů proto nyní nelze získat.",
+  "add.files.timeout": "Seznam souborů z roje nedorazil včas.",
+  "add.files.failed": "Seznam souborů se nepodařilo přečíst: {error}",
+  "add.files.fallback":
+    "Přidání vezme všechny soubory kromě těch, které vynechají pravidla nechtěných přípon.",
+  "add.files.retry": "Zkusit znovu",
+  "add.files.selectAll": "Vybrat vše",
+  "add.files.selectNone": "Zrušit výběr",
+  "add.files.summary":
+    "Vybráno {selected} z {total, plural, one {# souboru} few {# souborů} many {# souboru} other {# souborů}} · {selectedSize} z {totalSize}",
+  "add.files.none": "Pro přidání tohoto torrentu vyberte alespoň jeden soubor.",
+  "add.files.unwanted.block":
+    "{count, plural, one {# soubor není vybrán} few {# soubory nejsou vybrány} many {# souboru není vybráno} other {# souborů není vybráno}}, protože přípona je na seznamu blokovaných ({extensions}): {names}",
+  "add.files.unwanted.allow":
+    "{count, plural, one {# soubor není vybrán} few {# soubory nejsou vybrány} many {# souboru není vybráno} other {# souborů není vybráno}}, protože přípona není na seznamu povolených ({extensions}): {names}",
+  "add.files.show": "Zobrazit {name}",
+  "add.files.hide": "Skrýt {name}",
+  "add.files.select.aria": "Vybrat {name}",
+  "add.files.tree.aria": "Soubory {name}",
 } satisfies Record<keyof typeof add, string>;

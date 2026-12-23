@@ -35,6 +35,8 @@ export interface Preferences {
   time_range: string;
   /** CPU and memory next to the speed in the top bar. */
   show_resources: boolean;
+  /** The file tree of a torrent in the Add download dialog (GONZBD-250); off takes every file. */
+  show_torrent_files: boolean;
   dashboard: { cards: CardPlacement[] };
 }
 
@@ -62,6 +64,7 @@ export const DEFAULT_PREFS: Preferences = {
   language: AUTO,
   time_range: "1h",
   show_resources: true,
+  show_torrent_files: true,
   dashboard: { cards: DEFAULT_CARDS },
 };
 

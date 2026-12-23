@@ -38,6 +38,7 @@ var exemptMethods = map[string]string{
 	"IsSeeding":               "read by start-up reconciliation of the system",
 	"SetBytes":                "written by the downloader of the job, which knows its size",
 	"SetTorrentMeta":          "written by the torrent downloader for the job it runs, once the metadata is known",
+	"SetTorrentSelected":      "written by the torrent downloader for the job it runs, when the unwanted-extension rules narrowed its files",
 	"DebridCleanups":          "the debrid cleaner of the system deletes the items of finished and cancelled jobs",
 	"MarkDebridRemoteDeleted": "see DebridCleanups",
 	"SetDebridFileIdx":        "written by the engine for the debrid job it runs",

@@ -108,6 +108,10 @@ export const settingsA = {
   "settings.appearancePane.showResources": "Show CPU and memory in the top bar",
   "settings.appearancePane.showResources.hint":
     "Next to the download speed, on wide screens; opens Diagnostics",
+  "settings.appearancePane.showTorrentFiles":
+    "Choose the files when adding a torrent",
+  "settings.appearancePane.showTorrentFiles.hint":
+    "The Add download dialog shows the files of a torrent, or of a magnet link once its metadata arrives. Off adds every file, except those the unwanted-extension rules leave out, as an add through the API does.",
   "settings.appSection.qrTooLong": "The address is too long for a QR code.",
   "settings.appSection.loadFailed": "Could not load the push settings",
   "settings.appSection.pushOn": "Push is on for this device",

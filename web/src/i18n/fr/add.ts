@@ -203,4 +203,33 @@ export const frAdd = {
     "{count, plural, one {# lien magnet ou fichier torrent partagé a été écarté} other {# liens magnet ou fichiers torrent partagés ont été écartés}} : les liens magnet et les fichiers torrent ne sont pas encore pris en charge, seuls les fichiers et liens NZB le sont.",
   "add.share.empty":
     "Rien dans le partage n’a pu être ajouté : gonzbd accepte les fichiers NZB et les liens http ou https.",
+  "add.files.loadingFile": "Lecture de la liste des fichiers…",
+  "add.files.loadingMagnet":
+    "En attente de la liste des fichiers de l'essaim. Cela peut prendre jusqu'à 3 minutes.",
+  "add.files.descriptionWaiting":
+    "En attente de la liste des fichiers d'un torrent…",
+  "add.files.skip": "Ajouter sans choisir les fichiers",
+  "add.files.skipped":
+    "Aucun choix de fichiers : tous les fichiers sont pris, sauf ceux que les règles d'extensions indésirables écartent.",
+  "add.files.held":
+    "Le réseau des torrents est coupé ({reason}) : la liste des fichiers ne peut pas être récupérée maintenant.",
+  "add.files.timeout":
+    "Aucune liste de fichiers n'est arrivée de l'essaim à temps.",
+  "add.files.failed": "La liste des fichiers n'a pas pu être lue : {error}",
+  "add.files.fallback":
+    "L'ajout prend tous les fichiers, sauf ceux que les règles d'extensions indésirables écartent.",
+  "add.files.retry": "Réessayer",
+  "add.files.selectAll": "Tout sélectionner",
+  "add.files.selectNone": "Ne rien sélectionner",
+  "add.files.summary":
+    "{selected} sur {total, plural, one {# fichier} other {# fichiers}} sélectionné(s) · {selectedSize} sur {totalSize}",
+  "add.files.none": "Sélectionnez au moins un fichier pour ajouter ce torrent.",
+  "add.files.unwanted.block":
+    "{count, plural, one {# fichier est désélectionné} other {# fichiers sont désélectionnés}} car l'extension figure sur la liste de blocage ({extensions}) : {names}",
+  "add.files.unwanted.allow":
+    "{count, plural, one {# fichier est désélectionné} other {# fichiers sont désélectionnés}} car l'extension ne figure pas sur la liste d'autorisation ({extensions}) : {names}",
+  "add.files.show": "Afficher {name}",
+  "add.files.hide": "Masquer {name}",
+  "add.files.select.aria": "Sélectionner {name}",
+  "add.files.tree.aria": "Fichiers de {name}",
 } satisfies Record<keyof typeof add, string>;

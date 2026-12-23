@@ -199,4 +199,31 @@ export const plAdd = {
     "{count, plural, one {Pominięto # udostępniony link magnet lub plik torrent} few {Pominięto # udostępnione linki magnet lub pliki torrent} many {Pominięto # udostępnionych linków magnet lub plików torrent} other {Pominięto # udostępnionego linku magnet lub pliku torrent}}: linki magnet i pliki torrent nie są jeszcze obsługiwane, tylko pliki i linki NZB.",
   "add.share.empty":
     "Nic z udostępnionych treści nie mogło zostać dodane: gonzbd przyjmuje pliki NZB oraz linki http lub https.",
+  "add.files.loadingFile": "Odczytywanie listy plików…",
+  "add.files.loadingMagnet":
+    "Oczekiwanie na listę plików z roju. Może to potrwać do 3 minut.",
+  "add.files.descriptionWaiting": "Oczekiwanie na listę plików torrenta…",
+  "add.files.skip": "Dodaj bez wybierania plików",
+  "add.files.skipped":
+    "Bez wyboru plików: brane są wszystkie pliki z wyjątkiem tych, które pomijają reguły niechcianych rozszerzeń.",
+  "add.files.held":
+    "Sieć torrentów jest niedostępna ({reason}), więc listy plików nie można teraz pobrać.",
+  "add.files.timeout": "Lista plików z roju nie dotarła na czas.",
+  "add.files.failed": "Nie udało się odczytać listy plików: {error}",
+  "add.files.fallback":
+    "Dodanie bierze wszystkie pliki z wyjątkiem tych, które pomijają reguły niechcianych rozszerzeń.",
+  "add.files.retry": "Spróbuj ponownie",
+  "add.files.selectAll": "Zaznacz wszystko",
+  "add.files.selectNone": "Odznacz wszystko",
+  "add.files.summary":
+    "Zaznaczono {selected} z {total, plural, one {# pliku} few {# plików} many {# plików} other {# pliku}} · {selectedSize} z {totalSize}",
+  "add.files.none": "Zaznacz co najmniej jeden plik, aby dodać ten torrent.",
+  "add.files.unwanted.block":
+    "{count, plural, one {# plik jest odznaczony} few {# pliki są odznaczone} many {# plików jest odznaczonych} other {# pliku jest odznaczonych}}, ponieważ rozszerzenie jest na liście blokad ({extensions}): {names}",
+  "add.files.unwanted.allow":
+    "{count, plural, one {# plik jest odznaczony} few {# pliki są odznaczone} many {# plików jest odznaczonych} other {# pliku jest odznaczonych}}, ponieważ rozszerzenia nie ma na liście dozwolonych ({extensions}): {names}",
+  "add.files.show": "Pokaż {name}",
+  "add.files.hide": "Ukryj {name}",
+  "add.files.select.aria": "Zaznacz {name}",
+  "add.files.tree.aria": "Pliki: {name}",
 } satisfies Record<keyof typeof add, string>;

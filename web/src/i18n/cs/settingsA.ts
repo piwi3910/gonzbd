@@ -110,6 +110,10 @@ export const csSettingsA = {
   "settings.appearancePane.showResources": "Zobrazit CPU a paměť v horní liště",
   "settings.appearancePane.showResources.hint":
     "Vedle rychlosti stahování, na širokých obrazovkách; otevře Diagnostiku",
+  "settings.appearancePane.showTorrentFiles":
+    "Vybírat soubory při přidání torrentu",
+  "settings.appearancePane.showTorrentFiles.hint":
+    "Dialog Přidat stahování zobrazí soubory torrentu, nebo odkazu magnet, jakmile dorazí jeho metadata. Když je vypnuto, přidají se všechny soubory kromě těch, které vynechají pravidla nechtěných přípon, stejně jako při přidání přes API.",
   "settings.appSection.qrTooLong": "Adresa je pro QR kód příliš dlouhá.",
   "settings.appSection.loadFailed": "Nastavení push se nepodařilo načíst",
   "settings.appSection.pushOn": "Push je pro toto zařízení zapnutý",

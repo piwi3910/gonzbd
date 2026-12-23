@@ -104,6 +104,9 @@ export const zhCNSettingsA = {
   "settings.appearancePane.showResources": "在顶栏显示 CPU 和内存",
   "settings.appearancePane.showResources.hint":
     "位于下载速度旁，在宽屏上显示；点击打开“诊断”",
+  "settings.appearancePane.showTorrentFiles": "添加种子时选择文件",
+  "settings.appearancePane.showTorrentFiles.hint":
+    "“添加下载”对话框会显示种子的文件，或在元数据到达后显示磁力链接的文件。关闭后将添加全部文件，但不含被“不需要的扩展名”规则排除的文件，与通过 API 添加时相同。",
   "settings.appSection.qrTooLong": "地址太长，无法生成二维码。",
   "settings.appSection.loadFailed": "无法加载推送设置",
   "settings.appSection.pushOn": "此设备已开启推送",

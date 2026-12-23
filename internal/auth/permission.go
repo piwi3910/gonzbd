@@ -164,7 +164,7 @@ func writeMay(method, path string) bool {
 		path == "/api/v1/history" || strings.HasPrefix(path, "/api/v1/history/"),
 		path == "/api/v1/status", path == "/api/v1/watch/scan", path == "/api/v1/activity/read",
 		path == "/api/v1/storage/intake/resume", path == "/api/v1/rss/fetch",
-		path == "/api/v1/me/preferences":
+		path == "/api/v1/me/preferences", path == "/api/v1/torrents/preview":
 		return true
 	case method == http.MethodPost && strings.HasPrefix(path, "/api/v1/indexers/results/"):
 		return true // adding a release found by the search (GONZBD-202)
@@ -240,9 +240,9 @@ func WithLevel(ctx context.Context, l Level) context.Context {
 	return context.WithValue(ctx, levelKey{}, l)
 }
 
-// addEndpoint is a call that adds jobs: the submission, a list of links and the two checks a client makes first.
+// addEndpoint is a call that adds jobs: the submission, a list of links and the two checks a client makes first, and the file list of a torrent (GONZBD-250).
 func addEndpoint(method, path string) bool {
-	return method == http.MethodPost && (path == "/api/v1/jobs" || path == "/api/v1/jobs/check-duplicates" || path == "/api/v1/jobs/check-health" || path == "/api/v1/jobs/links")
+	return method == http.MethodPost && (path == "/api/v1/jobs" || path == "/api/v1/jobs/check-duplicates" || path == "/api/v1/jobs/check-health" || path == "/api/v1/jobs/links" || path == "/api/v1/torrents/preview")
 }
 
 // keyAllows reports whether a per-app key of the scope may make the call. Scopes map like this:

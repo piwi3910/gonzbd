@@ -116,6 +116,10 @@ export const frSettingsA = {
     "Afficher le CPU et la mémoire dans la barre supérieure",
   "settings.appearancePane.showResources.hint":
     "À côté de la vitesse de téléchargement, sur les grands écrans ; ouvre Diagnostics",
+  "settings.appearancePane.showTorrentFiles":
+    "Choisir les fichiers à l'ajout d'un torrent",
+  "settings.appearancePane.showTorrentFiles.hint":
+    "La fenêtre Ajouter un téléchargement montre les fichiers d'un torrent, ou d'un lien magnet dès que ses métadonnées arrivent. Désactivé, tous les fichiers sont ajoutés, sauf ceux que les règles d'extensions indésirables écartent, comme le fait un ajout par l'API.",
   "settings.appSection.qrTooLong": "L'adresse est trop longue pour un code QR.",
   "settings.appSection.loadFailed":
     "Impossible de charger les paramètres des notifications push",

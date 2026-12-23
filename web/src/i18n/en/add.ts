@@ -190,4 +190,31 @@ export const add = {
     "{count, plural, one {# shared magnet link or torrent file was left out} other {# shared magnet links or torrent files were left out}}: magnet links and torrent files are not supported yet, only NZB files and links.",
   "add.share.empty":
     "Nothing in the share could be added: gonzbd takes NZB files and http or https links.",
+  "add.files.loadingFile": "Reading the file list…",
+  "add.files.loadingMagnet":
+    "Waiting for the file list from the swarm. This can take up to 3 minutes.",
+  "add.files.descriptionWaiting": "Waiting for the file list of a torrent…",
+  "add.files.skip": "Add without choosing files",
+  "add.files.skipped":
+    "No file choice: every file is taken, except those the unwanted-extension rules leave out.",
+  "add.files.held":
+    "The torrent network is down ({reason}), so the file list cannot be fetched now.",
+  "add.files.timeout": "No file list arrived from the swarm in time.",
+  "add.files.failed": "The file list could not be read: {error}",
+  "add.files.fallback":
+    "Adding takes every file, except those the unwanted-extension rules leave out.",
+  "add.files.retry": "Try again",
+  "add.files.selectAll": "Select all",
+  "add.files.selectNone": "Select none",
+  "add.files.summary":
+    "{selected} of {total, plural, one {# file} other {# files}} selected · {selectedSize} of {totalSize}",
+  "add.files.none": "Select at least one file to add this torrent.",
+  "add.files.unwanted.block":
+    "{count, plural, one {# file is} other {# files are}} unselected because the extension is on the block list ({extensions}): {names}",
+  "add.files.unwanted.allow":
+    "{count, plural, one {# file is} other {# files are}} unselected because the extension is not on the allow list ({extensions}): {names}",
+  "add.files.show": "Show {name}",
+  "add.files.hide": "Hide {name}",
+  "add.files.select.aria": "Select {name}",
+  "add.files.tree.aria": "Files of {name}",
 } as const;

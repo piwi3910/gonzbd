@@ -135,6 +135,33 @@ The files not named are not downloaded and the job's size is that of the
 selection; an index the torrent does not have is refused with 400 for a
 `.torrent` file and fails the job for a magnet link once the metadata is known.
 
+**Torrents without `files`.** A submission that names no files (a torrent added
+through the API, by Sonarr or Radarr, from a feed or a Torznab grab) never waits for a
+choice: the job takes every file except those the unwanted extension rules
+(`unwanted_mode`, `unwanted_extensions`, `/api/v1/settings/postprocess`) refuse, and
+the job's size and `detail.torrent.files[].selected` say which. This applies when the
+file list is known (a `.torrent` file, or a magnet link whose list was fetched with the
+preview below), and otherwise when the metadata arrives. A torrent whose files are all
+unwanted is refused with 400. A `files` array is the caller's choice and is kept as it
+is.
+
+`POST /api/v1/torrents/preview` (GONZBD-250) lists the files of a torrent before it is
+added, which is what the Add download dialog shows. Send one `.torrent` file in `nzb`,
+or one magnet link or the address of a `.torrent` file in `url` (multipart form data,
+the scope of adding jobs). The answer has `source` (`file` or `magnet`), `info_hash`,
+`name`, `total`, `files` (`index`, `path`, `size` and `unwanted`, whether the unwanted
+extension rules would leave the file out) and `rules` (`mode` and `extensions`, absent
+when no rule is on). A `.torrent` file is read with the limits and path rules of a
+submission (400 for a refusal). A magnet link waits for its metadata from the swarm,
+through the torrent client and the configured network path, for up to 3 minutes:
+**504** when none arrives, **503** while the kill switch holds the path down (nothing is
+sent; the reason is in `detail`), **429** when too many lookups run, **422** when the
+metadata is not acceptable. The lookup requests no piece of any file, writes nothing and
+makes no job; it ends, and the swarm is let go, when the metadata is there, the time is
+up or the client disconnects. The metadata is kept in memory for 15 minutes: submitting
+the magnet link within that time starts the job from it without a second fetch. The
+file `index` is the one `files` of `POST /api/v1/jobs` takes.
+
 `GET /api/v1/jobs/{id}` has `detail.torrent` for a torrent job: `info_hash`,
 `sequential` and `files` (`index`, `path`, `size`, `selected` and `done`, the bytes
 of the file in verified pieces: a piece counts only after its hash was checked).
