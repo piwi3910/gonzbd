@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime/pprof"
 	"strconv"
 	"sync"
 	"testing"
@@ -239,6 +240,17 @@ func readTree(t *testing.T, dir string, want content) {
 			t.Fatalf("%s: content differs (%d bytes, want %d)", rel, len(got), len(data))
 		}
 	}
+}
+
+// bounded returns a context that ends after d, and dumps every goroutine to stderr if the test is still
+// running after twice that, so a wait that nothing ends fails the test (and says where it waits) instead of
+// holding the package until the test binary's own timeout.
+func bounded(t *testing.T, d time.Duration) context.Context {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), d)
+	dump := time.AfterFunc(2*d, func() { _ = pprof.Lookup("goroutine").WriteTo(os.Stderr, 2) })
+	t.Cleanup(func() { dump.Stop(); cancel() })
+	return ctx
 }
 
 func base64Decode(s string) ([]byte, error) { return base64.StdEncoding.DecodeString(s) }

@@ -95,10 +95,11 @@ func (c *metaCache) put(ih string, pv Preview) {
 		}
 	}
 	for len(c.entries) >= metaKeep {
-		oldest, at := "", time.Now()
+		// The first entry is the start: a clock too coarse to tell two entries apart must still evict one.
+		oldest, at, first := "", time.Time{}, true
 		for k, e := range c.entries {
-			if e.at.Before(at) {
-				oldest, at = k, e.at
+			if first || e.at.Before(at) {
+				oldest, at, first = k, e.at, false
 			}
 		}
 		delete(c.entries, oldest)
