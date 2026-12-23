@@ -44,7 +44,7 @@ Settings, Notifications.
 
 ## What each app is called with
 
-Every call goes through the outbound proxy (Settings, Network and proxy), has a
+Every call goes through the outbound proxy (Settings, Network and proxy; web file downloads use the same proxy and the same address policy), has a
 15 second timeout and is tried up to 6 times, with a growing wait, when the app
 cannot be reached or answers 5xx, 408 or 429. Another answer (a refused key, a
 missing path) fails at once. Each attempt is a row in the **Delivery history** at

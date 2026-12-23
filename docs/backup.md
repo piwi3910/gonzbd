@@ -36,7 +36,8 @@ compacted, so no old value is left in free pages) and written to
   named secrets for custom webhook headers, the credentials of the backup destinations (SFTP, FTP, SMB and WebDAV passwords, an SSH private key, an S3 secret key), notification channel configuration (it can hold a
   token or SMTP password), the archive password of a job, the TOTP secret of a
   user, the web push private key, the outbound and news server proxy URLs, and each server's own proxy
-  URL (they can carry credentials), the signing secret of a remote plugin and the address a plugin was installed from.
+  URL (they can carry credentials), the signing secret of a remote plugin and the address a plugin was installed from,
+  and, for web file downloads, the address of each download (it can carry a login or a token) and the headers and cookie stored per site.
 
 Password hashes are one-way and stay in the database. Masking in the UI is not
 encryption, and the database itself is not encrypted: everything that is not
