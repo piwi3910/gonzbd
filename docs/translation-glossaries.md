@@ -27,6 +27,10 @@ word of the BitTorrent clients (German "Seeder", French "Seeders", Spanish "Semi
 "Сиды") and its "peers" like the peers of a seeding torrent (French "Pairs", Spanish "Pares",
 Italian "Peer", Polish "Peery", Czech "Peeři", Chinese "连接数", Japanese "ピア", Russian
 "Пиры"). "Newznab", "Torznab", "Usenet" and "Torrent" are names and stay as they are.
+The "swarm" that a magnet link asks for its file list (GONZBD-250) is the group of peers that share a
+torrent, written with the word of the BitTorrent clients (German "Schwarm", French "essaim", Spanish
+"enjambre", Dutch and Italian and Brazilian Portuguese "swarm", Polish "rój", Swedish "svärm", Czech
+"roj", Chinese "种子群", Japanese "スウォーム", Russian "рой").
 A remote source (GONZBD-226) is the saved server that remote files (FTP, FTPS, SFTP, WebDAV, S3) are
 downloaded from, and is written with the language's word for "remote" as in "remote file" (German
 "Remote-Quelle", French "source distante", Dutch "externe bron", Spanish "fuente remota", Italian

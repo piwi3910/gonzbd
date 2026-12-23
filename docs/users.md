@@ -29,6 +29,11 @@ queue, its history, a job page (`404`), its search, its statistics, its event
 stream, its widget, or what an MCP client reads with its token or key. The
 SABnzbd-compatible API shows a key a user owns only that user's jobs.
 
+A user may also look at the file list of a torrent before adding it
+(`POST /api/v1/torrents/preview`, GONZBD-250), as the scope that adds jobs allows:
+the lookup of a magnet link goes through the same torrent client and network path as
+a torrent job, creates no job and lists nothing of anyone else's.
+
 What a user cannot do: change settings, servers, categories, other users,
 plugins, backups, indexers, RSS feeds or integrations; read the activity log,
 the logs, the metrics or the storage settings; pause all downloads; read a
