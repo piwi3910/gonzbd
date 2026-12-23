@@ -22,7 +22,7 @@ var scopedMethods = []string{
 	"DuplicateCandidates", "DuplicateOf", "Duplicates", "Fail", "FailReason", "FailWith", "FindDuplicate", "Get", "HTTPSource", "RemoteSource",
 	"History", "HistoryBatch", "HistoryDetails", "HistoryTargets", "HistoryVersion", "Hold", "HoldOf", "HoldReleased", "List",
 	"ListHistory", "Move", "NZB", "NZBReader", "Note", "OutputFiles", "OutputPath", "Owners", "Pause", "PausedUntil", "QueueOrder",
-	"QueueTotals", "Resume", "SetPausedUntil", "SetPriority", "Summary", "SubmitBatch", "Transition", "TransitionLazy", "Update", "WasRetried",
+	"QueueTotals", "Resume", "SetPausedUntil", "SetPriority", "SetTorrentSequential", "TorrentSource", "Summary", "SubmitBatch", "Transition", "TransitionLazy", "Update", "WasRetried",
 }
 
 var exemptMethods = map[string]string{
@@ -33,6 +33,7 @@ var exemptMethods = map[string]string{
 	"CompleteFetchWith":       "see CompleteFetch",
 	"CompleteFetchAsHTTP":     "see CompleteFetch: it turns the job CreateFetching just made into a web file download",
 	"SetBytes":                "written by the downloader of the job, which knows its size",
+	"SetTorrentMeta":          "written by the torrent downloader for the job it runs, once the metadata is known",
 	"DebridCleanups":          "the debrid cleaner of the system deletes the items of finished and cancelled jobs",
 	"MarkDebridRemoteDeleted": "see DebridCleanups",
 	"SetDebridFileIdx":        "written by the engine for the debrid job it runs",

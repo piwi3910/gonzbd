@@ -152,6 +152,9 @@ var secretSpecs = []secretSpec{
 	{table: "debrid_accounts", pk: "id", col: "token"},
 	{table: "job_debrid", pk: "job_id", col: "source"},
 	{table: "job_debrid", pk: "job_id", col: "torrent"},
+	// Torrents (GONZBD-228): a magnet link and a .torrent file can carry a tracker passkey.
+	{table: "job_torrent", pk: "job_id", col: "source"},
+	{table: "job_torrent", pk: "job_id", col: "torrent"},
 }
 
 type secretItem struct {
