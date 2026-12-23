@@ -177,4 +177,16 @@ export const job = {
   "job.stream.title": "Play",
   "job.stream.whileDownloading":
     "Playing while it downloads. Skipping ahead fetches that part first and may pause briefly.",
+  "job.torrent.title": "Torrent files",
+  "job.torrent.sub":
+    "{selected} of {count} files selected. A piece counts once its hash is checked.",
+  "job.torrent.noFiles":
+    "The files are listed once the torrent's metadata has arrived.",
+  "job.torrent.selected": "Selected",
+  "job.torrent.skipped": "Not downloaded",
+  "job.torrent.sequential": "Download in order",
+  "job.torrent.sequential.hint":
+    "Fetches the pieces from the start to the end of the files, so a video can be played while it downloads. This can be slower.",
+  "job.torrent.sequentialFailed": "Could not change the download order",
+  "job.torrent.hash": "Info hash",
 } as const;

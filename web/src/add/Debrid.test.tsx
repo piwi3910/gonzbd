@@ -137,13 +137,16 @@ describe("Add download: debrid", () => {
     expect(items.some((i) => i.kind !== undefined)).toBe(false);
   });
 
-  it("sends to the account chosen in the dialog, and keeps a torrent unsupported without any route", async () => {
-    // Fails if the dialog's account choice is ignored, or a torrent that no setting routes is let through.
+  it("sends to the account chosen in the dialog, and keeps a torrent a plain torrent without any route", async () => {
+    // Fails if the dialog's account choice is ignored, or a torrent that no setting routes is sent to debrid.
     const { calls } = setup(accounts, "");
     await screen.findByRole("option", { name: "tv" });
     await addLinks("magnet:?xt=urn:btih:abc");
     const magnet = rowOf("magnet:");
-    expect(within(magnet).getByText("Not supported yet")).toBeTruthy();
+    expect(within(magnet).queryByText("Not supported yet")).toBeNull();
+    expect(
+      within(magnet).getByRole("switch", { name: /Download in order/ }),
+    ).toBeTruthy();
     await userEvent.selectOptions(
       screen.getByLabelText("Debrid account"),
       "deb_2",
@@ -152,6 +155,9 @@ describe("Add download: debrid", () => {
       within(magnet).getByRole("switch", { name: /Send to a debrid service/ }),
     );
     expect(within(magnet).queryByText("Not supported yet")).toBeNull();
+    expect(
+      within(magnet).queryByRole("switch", { name: /Download in order/ }),
+    ).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /^Add 1/ }));
     await waitFor(() =>
       expect(
@@ -177,7 +183,7 @@ describe("Add download: debrid", () => {
     ).toBeNull();
     expect(screen.queryByLabelText("Debrid account")).toBeNull();
     expect(
-      within(rowOf("magnet:")).getByText("Not supported yet"),
-    ).toBeTruthy();
+      within(rowOf("magnet:")).queryByText("Not supported yet"),
+    ).toBeNull();
   });
 });

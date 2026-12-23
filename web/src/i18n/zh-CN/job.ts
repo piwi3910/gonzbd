@@ -171,4 +171,15 @@ export const zhCNJob = {
   "job.stream.title": "播放",
   "job.stream.whileDownloading":
     "边下边播。跳转到后面的部分会先获取该部分，可能会短暂暂停。",
+  "job.torrent.title": "种子文件",
+  "job.torrent.sub":
+    "已选择 {selected} / {count} 个文件。分块在校验哈希后才计入。",
+  "job.torrent.noFiles": "种子的元数据到达后会列出文件。",
+  "job.torrent.selected": "已选择",
+  "job.torrent.skipped": "不下载",
+  "job.torrent.sequential": "按顺序下载",
+  "job.torrent.sequential.hint":
+    "从文件开头到末尾依次获取分块，这样视频可以边下载边播放。速度可能较慢。",
+  "job.torrent.sequentialFailed": "无法更改下载顺序",
+  "job.torrent.hash": "信息哈希",
 } satisfies Record<keyof typeof job, string>;

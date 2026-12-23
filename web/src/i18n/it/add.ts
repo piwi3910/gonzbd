@@ -57,6 +57,9 @@ export const itAdd = {
   "add.row.debrid": "Invia a un servizio debrid",
   "add.row.debrid.hint":
     "Un servizio debrid recupera il link, il torrent o il link magnet dal suo lato, e gonzbd scarica il risultato da lì.",
+  "add.row.sequential": "Scarica in ordine",
+  "add.row.sequential.hint":
+    "Recupera i pezzi in ordine, così un video può essere riprodotto mentre si scarica. Può essere più lento.",
   "add.form.debrid": "Account debrid",
   "add.form.debrid.byCategory": "Come dice la categoria",
   "add.form.debrid.hint":
@@ -89,7 +92,7 @@ export const itAdd = {
   "add.dropzone.files.aria": "File NZB",
   "add.url.label": "URL e link magnet",
   "add.url.hint":
-    "Un link per riga. Un URL http o https viene scaricato come NZB quando il job viene aggiunto, quindi i duplicati sono riconosciuti solo dal nome. I torrent vengono rilevati ma non sono ancora supportati.",
+    "Un link per riga. Un URL http o https viene scaricato come NZB quando il job viene aggiunto, quindi i duplicati sono riconosciuti solo dal nome. Un link magnet o l’indirizzo di un file .torrent viene scaricato come torrent.",
   "add.url.add": "Aggiungi URL",
   "add.paste.name": "Nome",
   "add.paste.name.placeholder": "incollato",

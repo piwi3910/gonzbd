@@ -184,4 +184,17 @@ export const deJob = {
   "job.stream.title": "Abspielen",
   "job.stream.whileDownloading":
     "Wiedergabe während des Downloads. Beim Vorspulen wird dieser Teil zuerst abgerufen, was kurz pausieren kann.",
+  "job.torrent.title": "Torrent-Dateien",
+  "job.torrent.sub":
+    "{selected} von {count} Dateien ausgewählt. Ein Teil zählt erst, wenn sein Hash geprüft ist.",
+  "job.torrent.noFiles":
+    "Die Dateien werden aufgelistet, sobald die Metadaten des Torrents eingetroffen sind.",
+  "job.torrent.selected": "Ausgewählt",
+  "job.torrent.skipped": "Nicht heruntergeladen",
+  "job.torrent.sequential": "In Reihenfolge herunterladen",
+  "job.torrent.sequential.hint":
+    "Ruft die Teile vom Anfang bis zum Ende der Dateien ab, sodass ein Video schon während des Downloads abgespielt werden kann. Das kann langsamer sein.",
+  "job.torrent.sequentialFailed":
+    "Die Download-Reihenfolge konnte nicht geändert werden",
+  "job.torrent.hash": "Info-Hash",
 } satisfies Record<keyof typeof job, string>;

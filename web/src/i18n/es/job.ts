@@ -184,4 +184,16 @@ export const esJob = {
   "job.stream.title": "Reproducir",
   "job.stream.whileDownloading":
     "Se reproduce durante la descarga. Saltar hacia delante obtiene primero esa parte y puede hacer una breve pausa.",
+  "job.torrent.title": "Archivos del torrent",
+  "job.torrent.sub":
+    "{selected} de {count} archivos seleccionados. Una pieza cuenta cuando se ha comprobado su hash.",
+  "job.torrent.noFiles":
+    "Los archivos se muestran cuando llegan los metadatos del torrent.",
+  "job.torrent.selected": "Seleccionado",
+  "job.torrent.skipped": "No descargado",
+  "job.torrent.sequential": "Descargar en orden",
+  "job.torrent.sequential.hint":
+    "Obtiene las piezas del principio al final de los archivos, para poder reproducir un vídeo mientras se descarga. Puede ser más lento.",
+  "job.torrent.sequentialFailed": "No se pudo cambiar el orden de descarga",
+  "job.torrent.hash": "Hash de información",
 } satisfies Record<keyof typeof job, string>;

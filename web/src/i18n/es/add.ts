@@ -58,6 +58,9 @@ export const esAdd = {
   "add.row.debrid": "Enviar a un servicio debrid",
   "add.row.debrid.hint":
     "Un servicio debrid obtiene el enlace, el torrent o el enlace magnet por su lado, y gonzbd descarga el resultado desde allí.",
+  "add.row.sequential": "Descargar en orden",
+  "add.row.sequential.hint":
+    "Obtiene las piezas en orden, para poder reproducir un vídeo mientras se descarga. Puede ser más lento.",
   "add.form.debrid": "Cuenta debrid",
   "add.form.debrid.byCategory": "Según la categoría",
   "add.form.debrid.hint":
@@ -89,7 +92,7 @@ export const esAdd = {
   "add.dropzone.files.aria": "Archivos NZB",
   "add.url.label": "URL y enlaces magnet",
   "add.url.hint":
-    "Un enlace por línea. Una URL http o https se descarga como NZB al añadir la tarea, por lo que los duplicados solo se detectan por nombre. Los torrents se detectan, pero aún no se admiten.",
+    "Un enlace por línea. Una URL http o https se descarga como NZB al añadir la tarea, por lo que los duplicados solo se detectan por nombre. Un enlace magnet o la dirección de un archivo .torrent se descarga como torrent.",
   "add.url.add": "Añadir URL",
   "add.paste.name": "Nombre",
   "add.paste.name.placeholder": "pegado",

@@ -58,6 +58,9 @@ export const frAdd = {
   "add.row.debrid": "Envoyer à un service debrid",
   "add.row.debrid.hint":
     "Un service debrid récupère le lien, le torrent ou le lien magnet de son côté, et gonzbd télécharge le résultat depuis ce service.",
+  "add.row.sequential": "Télécharger dans l'ordre",
+  "add.row.sequential.hint":
+    "Récupère les morceaux dans l'ordre, pour pouvoir lire une vidéo pendant le téléchargement. Cela peut être plus lent.",
   "add.form.debrid": "Compte debrid",
   "add.form.debrid.byCategory": "Selon la catégorie",
   "add.form.debrid.hint":
@@ -90,7 +93,7 @@ export const frAdd = {
   "add.dropzone.files.aria": "Fichiers NZB",
   "add.url.label": "URL et liens magnet",
   "add.url.hint":
-    "Un lien par ligne. Une URL http ou https est récupérée comme un NZB à l’ajout de la tâche ; les doublons ne sont donc repérés que par le nom. Les torrents sont détectés mais pas encore pris en charge.",
+    "Un lien par ligne. Une URL http ou https est récupérée comme un NZB à l’ajout de la tâche ; les doublons ne sont donc repérés que par le nom. Un lien magnet ou l’adresse d’un fichier .torrent est téléchargé comme torrent.",
   "add.url.add": "Ajouter les URL",
   "add.paste.name": "Nom",
   "add.paste.name.placeholder": "collé",

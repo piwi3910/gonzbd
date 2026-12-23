@@ -275,7 +275,7 @@ describe("detectKind", () => {
     ])
       expect(detectKind(torrent)).toMatchObject({
         kind: "torrent",
-        supported: false,
+        supported: true,
       });
     for (const remote of [
       "ftp://h.test/a",
@@ -437,9 +437,9 @@ describe("Add download: source kind", () => {
     ]);
   });
 
-  it("shows the kind of each URL before adding and sends only what can be downloaded", async () => {
-    // Fails if a magnet link is sent as an NZB URL, is not shown as a torrent that is not supported yet,
-    // or an NZB URL loses its kind or stops being sendable.
+  it("shows the kind of each URL before adding and sends the torrents as links, with the download order they ask for", async () => {
+    // Fails if a magnet link is sent as an NZB URL, is refused as not supported (torrents have a downloader),
+    // is looked at by the NZB checks, loses the download order, or an NZB URL loses its kind.
     const { calls, checked, onAdded } = kindSetup();
     await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await userEvent.click(screen.getByLabelText("URLs and magnet links"));
@@ -454,26 +454,37 @@ describe("Add download: source kind", () => {
     expect(within(nzbRow).getByText("NZB from URL")).toBeTruthy();
     const magnet = rowOf("magnet:");
     expect(within(magnet).getByText("Torrent")).toBeTruthy();
-    expect(within(magnet).getByText("Not supported yet")).toBeTruthy();
+    expect(within(magnet).queryByText("Not supported yet")).toBeNull();
     expect(within(rowOf("t.test/a.torrent")).getByText("Torrent")).toBeTruthy();
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Add 1 NZB" })).toBeTruthy(),
+      expect(screen.getByRole("button", { name: "Add 3 NZBs" })).toBeTruthy(),
     );
     // Only the NZB URL was looked at by the checks.
     expect(checked).toEqual([["https://x.test/getnzb/abc"]]);
-    expect(
-      screen.getByText(
-        "Torrent downloads are not supported yet. Remove them to add the rest.",
-      ),
-    ).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Add 1 NZB" }));
-    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(1, false));
+    expect(screen.queryByText(/not supported yet/i)).toBeNull();
+    await userEvent.click(
+      within(magnet).getByRole("switch", { name: /Download in order/ }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add 3 NZBs" }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(3, false));
     const post = calls.find(
       (c) => c.method === "POST" && c.path === "/api/v1/jobs",
     )!;
     const sent = post.body as FormData;
-    expect(sent.getAll("url")).toEqual(["https://x.test/getnzb/abc"]);
+    expect(sent.getAll("url")).toEqual([
+      "https://x.test/getnzb/abc",
+      "magnet:?xt=urn:btih:abc",
+      "https://t.test/a.torrent",
+    ]);
     expect(sent.getAll("nzb")).toHaveLength(0);
+    const items = JSON.parse(String(sent.get("items"))) as {
+      sequential?: boolean;
+    }[];
+    expect(items.map((i) => i.sequential)).toEqual([
+      undefined,
+      true,
+      undefined,
+    ]);
   });
 
   it("sends a link switched to a web file as kind http with its checksum, and does not check it as an NZB", async () => {
@@ -557,8 +568,8 @@ describe("Add download: source kind", () => {
     ).toBeNull();
   });
 
-  it("shows a .torrent file as a torrent, an NZB file as an NZB, and cannot add only the torrent", async () => {
-    // Fails if a .torrent file is checked or sent as an NZB, or an NZB file shows no kind.
+  it("shows a .torrent file as a torrent that can be added, and an NZB file as an NZB", async () => {
+    // Fails if a .torrent file is checked as an NZB, is shown as not supported, or an NZB file shows no kind.
     const { checked } = kindSetup();
     const torrent = new File(["d4:infod4:name1:xee"], "show.torrent");
     const nzb = new File(["<nzb/>"], "show.nzb");
@@ -568,12 +579,12 @@ describe("Add download: source kind", () => {
     await screen.findByRole("list", { name: "Files to add" });
     expect(within(rowOf("show.torrent")).getByText("Torrent")).toBeTruthy();
     expect(
-      within(rowOf("show.torrent")).getByText("Not supported yet"),
-    ).toBeTruthy();
+      within(rowOf("show.torrent")).queryByText("Not supported yet"),
+    ).toBeNull();
     expect(
-      (screen.getByRole("button", { name: "Add 0 NZBs" }) as HTMLButtonElement)
+      (screen.getByRole("button", { name: "Add 1 NZB" }) as HTMLButtonElement)
         .disabled,
-    ).toBe(true);
+    ).toBe(false);
     expect(checked).toEqual([]);
     fireEvent.drop(window, {
       dataTransfer: { files: [nzb], types: ["Files"] },

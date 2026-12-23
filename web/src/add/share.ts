@@ -22,13 +22,13 @@ export interface SharedItem {
 
 /** Where each part of a share goes, and what gonzbd cannot take. */
 export interface SharePlan {
-  /** NZB files: they go into the upload list. */
+  /** NZB and torrent files: they go into the upload list. */
   files: File[];
   /** Exactly one link: it is put in the URL tab. */
   urlText: string;
   /** Several links: they are put in the Link list tab. */
   linkText: string;
-  /** Magnet links and torrent files, which are not supported yet. */
+  /** What the share holds that gonzbd cannot take; torrents are taken since GONZBD-228, so this is 0. */
   unsupported: number;
   /** Nothing in the share is usable. */
   empty: boolean;
@@ -39,41 +39,32 @@ const TRAILING = /[.,;:!?)\]>"']+$/;
 
 const torrentFile = (f: File) =>
   /\.torrent$/i.test(f.name) || f.type === "application/x-bittorrent";
-const torrentUrl = (u: string) => {
-  try {
-    return /\.torrent$/i.test(new URL(u).pathname);
-  } catch {
-    return false;
-  }
-};
 
 /**
  * Sorts a share. Links are found in the url and the text (an app that shares a
  * page often puts the link at the end of the text); the title is only a title.
  * One link goes to the URL tab, several to the Link list tab, an NZB file to
- * the upload list. A magnet link or a .torrent file is counted as unsupported.
+ * the upload list. A magnet link or a .torrent file goes the same way.
  */
 export function planShare(item: SharedItem): SharePlan {
   const seen = new Set<string>();
   const links: string[] = [];
-  let unsupported = 0;
+  const unsupported = 0; // GONZBD-228: torrents have a downloader
   const tokens = `${item.url}\n${item.text}`.split(/\s+/).filter(Boolean);
   for (const raw of tokens) {
     const tok = raw.replace(TRAILING, "");
     if (/^magnet:\?/i.test(raw)) {
-      if (!seen.has(raw)) unsupported++;
+      if (!seen.has(raw)) links.push(raw);
       seen.add(raw);
       continue;
     }
     if (!HTTP.test(tok) || seen.has(tok)) continue;
     seen.add(tok);
-    if (torrentUrl(tok)) unsupported++;
-    else links.push(tok);
+    links.push(tok);
   }
   const files: File[] = [];
   for (const f of item.files) {
-    if (torrentFile(f)) unsupported++;
-    else if (isNzbFile(f)) files.push(f);
+    if (torrentFile(f) || isNzbFile(f)) files.push(f);
   }
   return {
     files,

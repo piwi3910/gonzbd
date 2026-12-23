@@ -181,4 +181,15 @@ export const ruJob = {
   "job.stream.title": "Воспроизведение",
   "job.stream.whileDownloading":
     "Воспроизведение во время загрузки. Перемотка вперёд сначала загружает нужную часть и может ненадолго приостановить воспроизведение.",
+  "job.torrent.title": "Файлы торрента",
+  "job.torrent.sub":
+    "Выбрано файлов: {selected} из {count}. Часть учитывается после проверки её хеша.",
+  "job.torrent.noFiles": "Файлы появятся, когда придут метаданные торрента.",
+  "job.torrent.selected": "Выбран",
+  "job.torrent.skipped": "Не скачивается",
+  "job.torrent.sequential": "Скачивать по порядку",
+  "job.torrent.sequential.hint":
+    "Получает части от начала до конца файлов, чтобы видео можно было смотреть во время загрузки. Это может быть медленнее.",
+  "job.torrent.sequentialFailed": "Не удалось изменить порядок загрузки",
+  "job.torrent.hash": "Инфохеш",
 } satisfies Record<keyof typeof job, string>;

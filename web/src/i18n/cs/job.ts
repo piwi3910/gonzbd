@@ -180,4 +180,16 @@ export const csJob = {
   "job.stream.title": "Přehrát",
   "job.stream.whileDownloading":
     "Přehrává se během stahování. Přeskočení dopředu nejprve stáhne danou část a může krátce pozastavit.",
+  "job.torrent.title": "Soubory torrentu",
+  "job.torrent.sub":
+    "Vybráno {selected} z {count} souborů. Část se počítá, až když je ověřen její hash.",
+  "job.torrent.noFiles":
+    "Soubory se zobrazí, jakmile dorazí metadata torrentu.",
+  "job.torrent.selected": "Vybráno",
+  "job.torrent.skipped": "Nestahuje se",
+  "job.torrent.sequential": "Stahovat popořadě",
+  "job.torrent.sequential.hint":
+    "Stahuje části od začátku do konce souborů, takže lze video přehrávat už během stahování. Může to být pomalejší.",
+  "job.torrent.sequentialFailed": "Pořadí stahování se nepodařilo změnit",
+  "job.torrent.hash": "Hash informací",
 } satisfies Record<keyof typeof job, string>;

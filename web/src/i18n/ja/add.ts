@@ -56,6 +56,9 @@ export const jaAdd = {
   "add.row.debrid": "debrid サービスに送る",
   "add.row.debrid.hint":
     "debrid サービスがリンク、トレント、マグネットリンクを向こう側で取得し、gonzbd はそこから結果をダウンロードします。",
+  "add.row.sequential": "順番にダウンロード",
+  "add.row.sequential.hint":
+    "ピースを順番に取得するため、ダウンロード中に動画を再生できます。遅くなることがあります。",
   "add.form.debrid": "debrid アカウント",
   "add.form.debrid.byCategory": "カテゴリーの設定に従う",
   "add.form.debrid.hint":
@@ -86,7 +89,7 @@ export const jaAdd = {
   "add.dropzone.files.aria": "NZB ファイル",
   "add.url.label": "URL とマグネットリンク",
   "add.url.hint":
-    "1 行に 1 つのリンク。http または https の URL はジョブの追加時に NZB として取得されるため、重複は名前だけで照合されます。トレントは検出されますが、まだ対応していません。",
+    "1 行に 1 つのリンク。http または https の URL はジョブの追加時に NZB として取得されるため、重複は名前だけで照合されます。マグネットリンクや .torrent ファイルのアドレスは、トレントとしてダウンロードされます。",
   "add.url.add": "URL を追加",
   "add.paste.name": "名前",
   "add.paste.name.placeholder": "貼り付け",

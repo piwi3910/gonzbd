@@ -179,4 +179,16 @@ export const svJob = {
   "job.stream.title": "Spela upp",
   "job.stream.whileDownloading":
     "Spelas upp medan det laddas ned. Att hoppa framåt hämtar den delen först och kan pausa en kort stund.",
+  "job.torrent.title": "Torrentfiler",
+  "job.torrent.sub":
+    "{selected} av {count} filer valda. En del räknas först när dess hash är kontrollerad.",
+  "job.torrent.noFiles": "Filerna visas när torrentens metadata har kommit.",
+  "job.torrent.selected": "Vald",
+  "job.torrent.skipped": "Laddas inte ned",
+  "job.torrent.sequential": "Ladda ned i ordning",
+  "job.torrent.sequential.hint":
+    "Hämtar delarna från början till slutet av filerna, så att en video kan spelas medan den laddas ned. Det kan gå långsammare.",
+  "job.torrent.sequentialFailed":
+    "Det gick inte att ändra nedladdningsordningen",
+  "job.torrent.hash": "Infohash",
 } satisfies Record<keyof typeof job, string>;

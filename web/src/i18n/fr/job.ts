@@ -184,4 +184,17 @@ export const frJob = {
   "job.stream.title": "Lecture",
   "job.stream.whileDownloading":
     "Lecture pendant le téléchargement. Avancer dans le fichier récupère d'abord cette partie et peut provoquer une brève pause.",
+  "job.torrent.title": "Fichiers du torrent",
+  "job.torrent.sub":
+    "{selected} sur {count} fichiers sélectionnés. Un morceau ne compte qu'une fois son hash vérifié.",
+  "job.torrent.noFiles":
+    "Les fichiers s'affichent dès que les métadonnées du torrent sont arrivées.",
+  "job.torrent.selected": "Sélectionné",
+  "job.torrent.skipped": "Non téléchargé",
+  "job.torrent.sequential": "Télécharger dans l'ordre",
+  "job.torrent.sequential.hint":
+    "Récupère les morceaux du début à la fin des fichiers, pour pouvoir lire une vidéo pendant le téléchargement. Cela peut être plus lent.",
+  "job.torrent.sequentialFailed":
+    "Impossible de changer l'ordre de téléchargement",
+  "job.torrent.hash": "Hash d'information",
 } satisfies Record<keyof typeof job, string>;

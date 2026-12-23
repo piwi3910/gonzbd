@@ -100,7 +100,7 @@ test("one shared URL lands in the URL tab", async ({ page }) => {
   ).toHaveValue("https://idx.test/getnzb/a.nzb");
 });
 
-test("a shared NZB file lands in the upload list; a torrent file is not supported yet", async ({
+test("a shared NZB file and a torrent file land in the upload list", async ({
   page,
 }) => {
   await ready(page);
@@ -112,15 +112,22 @@ test("a shared NZB file lands in the upload list; a torrent file is not supporte
   await expect(
     dialog.getByRole("list", { name: "Files to add" }),
   ).toContainText("Show.S01E01.nzb");
-  await expect(dialog.getByText(/not supported yet/)).toBeVisible();
+  await expect(
+    dialog.getByRole("list", { name: "Files to add" }),
+  ).toContainText("x.torrent");
+  await expect(dialog.getByText(/not supported yet/)).toHaveCount(0);
 });
 
-test("a shared magnet link says it is not supported yet", async ({ page }) => {
+test("a shared magnet link is put in the URL field like any link", async ({
+  page,
+}) => {
   await ready(page);
   await share(page, { text: "magnet:?xt=urn:btih:0123456789abcdef" });
+  const dialog = page.getByRole("dialog", { name: "Add download" });
   await expect(
-    page.getByRole("dialog").getByText(/not supported yet/),
-  ).toBeVisible();
+    dialog.locator("textarea, input:not([type=file])").first(),
+  ).toHaveValue("magnet:?xt=urn:btih:0123456789abcdef");
+  await expect(dialog.getByText(/not supported yet/)).toHaveCount(0);
 });
 
 test("the iOS bookmarklet address opens Add download with the page address and no key", async ({
