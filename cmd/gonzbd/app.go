@@ -58,6 +58,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/plugins"
 	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/privdrop"
+	"github.com/piwi3910/gonzbd/internal/qbitapi"
 	"github.com/piwi3910/gonzbd/internal/queuepolicy"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
 	"github.com/piwi3910/gonzbd/internal/remotedl"
@@ -1239,6 +1240,46 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Progress:    sabProgress, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders,
 		Logger: logger,
 	}).Routes(srv)
+	// GONZBD-231: the qBittorrent-compatible Web API, for Sonarr and Radarr as a torrent client. It
+	// sits at /api/v2 next to the native API, authenticates by its own login or a key, and submits
+	// through intake like the SABnzbd API.
+	qbitAccess, err := qbitapi.NewAccess(ctx, sets, cfg.BaseURL)
+	if err != nil {
+		return nil, fmt.Errorf("load the qBittorrent API settings: %w", err)
+	}
+	qbitAccess.Routes(srv)
+	qbitapi.New(qbitapi.Options{
+		Keys: keys, Categories: catRepo, Jobs: jobs, Control: mctl, Seeding: seedMgr, Store: qbitapi.Store{St: st},
+		Submitter: qbitSubmitter{a.intake}, Access: qbitAccess, Progress: sabProgress,
+		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders,
+		CategoryDir:   a.intake.CategoryDir,
+		GlobalSeeding: sets.Seeding,
+		Mappings: func(ctx context.Context) []settings.PathMapping {
+			in, err := sets.Integration(ctx)
+			if err != nil {
+				return nil
+			}
+			return in.Mappings
+		},
+		DHT: func(ctx context.Context) bool {
+			n, err := sets.TorrentNet(ctx)
+			return err != nil || n.Mode != "socks5"
+		},
+		KeepDeleted: func(ctx context.Context) bool {
+			v, err := sets.HistoryKeepDeleted(ctx)
+			return err != nil || v
+		},
+		Actor: authSvc.ActorFor,
+		CategoryAllowed: func(ctx context.Context, category string) bool {
+			return a.intake.CheckCategory(ctx, category) == nil
+		},
+		OriginAllowed: authSvc.OriginAllowed,
+		OnCall:        func(client, version string, scope apikeys.Scope) { clientSeen.Seen(client, version, string(scope)) },
+		OnCategory:    unimp.NoteCategory,
+		Audit:         actv.onQbitCall,
+		Rate:          cfg.APIRate, Burst: cfg.APIBurst,
+		Logger: logger,
+	}).Routes(srv)
 	// BEGIN metrics (GONZBD-81, -82, -84)
 	tele.mount(srv, cfg.BaseURL, eng, mgr, so.Supervisor, bus, keys)
 	tele.reg.Register(collect.Protocol(string(job.KindHTTP), httpDL.Bytes))                // GONZBD-224
@@ -1448,6 +1489,27 @@ func (x sabSubmitter) Submit(ctx context.Context, sub sabapi.Submission) ([]stri
 	var dup *intake.ErrDuplicate
 	if errors.As(err, &dup) || errors.Is(err, intake.ErrInvalid) || errors.Is(err, intake.ErrShuttingDown) {
 		return nil, &sabapi.RejectedError{Msg: err.Error()}
+	}
+	return ids, err
+}
+
+// qbitSubmitter adapts intake to the qBittorrent API. A torrent is submitted as kind torrent, which
+// is what makes the job a torrent job; a duplicate is reported as such, since qBittorrent answers a
+// torrent it has already as added.
+type qbitSubmitter struct{ s *intake.Service }
+
+func (x qbitSubmitter) Submit(ctx context.Context, sub qbitapi.Submission) ([]string, error) {
+	ids, err := x.s.Submit(ctx, intake.Submission{
+		NZB: sub.Torrent, Filename: sub.Filename, URL: sub.URL, Category: sub.Category,
+		StartPaused: sub.Paused, Sequential: sub.Sequential, Kind: intake.SubmitTorrent,
+		ViaAPI: true, Client: sub.Client,
+	})
+	var dup *intake.ErrDuplicate
+	switch {
+	case errors.As(err, &dup):
+		return nil, &qbitapi.RejectedError{Msg: err.Error(), Duplicate: true}
+	case errors.Is(err, intake.ErrInvalid), errors.Is(err, intake.ErrShuttingDown):
+		return nil, &qbitapi.RejectedError{Msg: err.Error()}
 	}
 	return ids, err
 }

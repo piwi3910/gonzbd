@@ -60,6 +60,10 @@ rules:
         docs/sonarr-radarr.md,
       ]
 
+  - name: qBittorrent-compatible API
+    code: [internal/qbitapi/**, web/src/settings/QbitSection.tsx]
+    docs: [docs/compatibility.md, docs/integrations.md]
+
   - name: SABnzbd import
     code: [internal/sabimport/**]
     docs: [docs/sabnzbd-migration.md]

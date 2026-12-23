@@ -1,6 +1,6 @@
 # API
 
-gonzbd has two HTTP APIs on the same port.
+gonzbd has two HTTP APIs of its own and two compatibility layers on the same port.
 
 ## SABnzbd-compatible API
 
@@ -39,6 +39,40 @@ mapping and the deliberate differences are in
 [Input compatibility, section 6](compatibility.md#6-sabnzbd-api-internalsabapi).
 Which modes Sonarr and Radarr actually used in the last validation run, with
 their versions, is in the [compatibility matrix](compatibility-matrix.md).
+
+## qBittorrent-compatible API
+
+Served at `/api/v2` (below the base URL when one is set). It is a compatibility
+layer, not qBittorrent parity (GONZBD-231): it answers the Web API v2 endpoints and
+fields that Sonarr v4, Radarr v5 and Prowlarr read from a qBittorrent download
+client, validated by integration tests against real Sonarr and Radarr in CI.
+Torrents are the jobs of source kind torrent; a torrent's hash is its info hash.
+
+| Endpoint                                                                                  | Purpose                                                           |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `auth/login`                                                                              | Sign in: `Ok.` and the `SID` cookie                               |
+| `app/version`, `app/webapiVersion`, `app/preferences`                                     | Connection test, the global seeding limits, DHT, the save path    |
+| `torrents/info`, `torrents/properties`, `torrents/files`                                  | List torrents (by `category` or `hashes`), one torrent, its files |
+| `torrents/add`                                                                            | Add magnet links, addresses of `.torrent` files or uploaded files |
+| `torrents/delete`, `torrents/pause`, `torrents/stop`, `torrents/resume`, `torrents/start` | Remove (with `deleteFiles`), pause and resume                     |
+| `torrents/categories`, `torrents/createCategory`, `torrents/setCategory`                  | gonzbd's categories                                               |
+| `torrents/addTags`, `torrents/removeTags`, `torrents/tags`                                | Tags                                                              |
+| `torrents/setShareLimits`, `torrents/topPrio`, `torrents/setForceStart`                   | Accepted for the applications that send them                      |
+
+Sign in with the user name and password you set in Settings, Integrations, or
+with an API key as the password (the main key or a per-app key of the scope
+`full`, `add_only`, `read_only` or `own_jobs_only`, which limits what the client
+may do); a `Bearer` key works without a login. Failed logins are limited per
+address, each credential is rate limited and every login and change is audited.
+The API is on by default and is switched off with `PUT /api/v1/settings/qbittorrent`
+(`{"enabled": false}`), which also sets the user name and password; the password
+is never returned.
+
+The complete endpoint inventory with the source file of each application, the
+fields of every answer, the state mapping and the deliberate differences are in
+[Input compatibility, section 7](compatibility.md#7-qbittorrent-api-internalqbitapi). How to
+add gonzbd to Sonarr, Radarr and Prowlarr is in
+[3rd-party integrations](integrations.md#sonarr-radarr-and-prowlarr-as-torrent-clients).
 
 ## Native API
 
@@ -371,8 +405,10 @@ or changed incompatibly only after it has been marked `deprecated` in
 minor release. Responses of a deprecated operation carry
 `Deprecation: @<unix time>` ([RFC 9745](https://www.rfc-editor.org/rfc/rfc9745))
 and a `Link` header with `rel="successor-version"`. An incompatible redesign
-goes to `/api/v2`. The SABnzbd-compatible API stays as SABnzbd defines it and
-gets no gonzbd-only modes.
+goes to a new prefix that is not `/api/v2` (that path is the
+qBittorrent-compatible API). The SABnzbd-compatible and the qBittorrent-compatible
+APIs stay as those applications define them and get no gonzbd-only modes or
+endpoints.
 
 The server reply summaries (`replies` of a server and of a job) carry an optional `sample` field, the request (`BODY <message-id>`) of the last error reply; it is absent for 430 and 451 replies.
 

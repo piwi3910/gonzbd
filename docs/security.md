@@ -30,6 +30,16 @@ Details: [Users and API keys](users.md).
   user's jobs.
 - **Personal API tokens** (`gzt_...`, read, write or admin, optional expiry)
   act as the person who made them and never do more than the role allows.
+- The **qBittorrent-compatible API** (`/api/v2`, for Sonarr, Radarr and Prowlarr as torrent
+  clients) takes its own user name and password (set in Settings, Integrations; stored only
+  as an argon2id hash, never returned) or an API key as the password, with the same scopes
+  as the SABnzbd API (the NZB key and the `widget`, `metrics`, `mcp` and `stream` keys do not
+  sign in). Its sessions are in memory, last an hour from the last request and end with
+  their credential. Five failed logins ban the address for five minutes, every credential is
+  rate limited like the native API, a request with an `Origin` of another site is refused,
+  and every login and every call that changes something is in the audit log with the
+  credential's name and prefix, never the secret ([Input compatibility, section
+  7](compatibility.md#7-qbittorrent-api-internalqbitapi)). It can be switched off.
 - Each token and per-app key on `/api/v1` is rate limited (20 requests a
   second, bursts of 60, by default; `GONZBD_API_RATE`, `GONZBD_API_BURST`).
 - The **MCP server** is read-only and off by default; it takes a Bearer key

@@ -369,6 +369,16 @@ limit reached; the job's own folder in the incomplete folder is then removed, an
 the published output never is. See [Usage](usage.md#seeding-finished-torrents). The upload of the seeding
 torrents is limited by `torrent_bandwidth_limit` like the upload of the downloading ones.
 
+The qBittorrent-compatible API (GONZBD-231, `/api/v2`) is on by default and is set under Settings,
+Integrations, "qBittorrent-compatible API", or with `GET` and `PUT /api/v1/settings/qbittorrent`:
+`enabled`, `username` and `password` (8 to 128 characters, stored as an argon2id hash and never
+returned; an empty one removes it). Without a user name and password only a main or per-app API key
+signs in, as the password. The address to enter in Sonarr, Radarr or Prowlarr is the host and port of
+gonzbd and `GONZBD_BASE_URL` as the URL base ([integrations](integrations.md#sonarr-radarr-and-prowlarr-as-torrent-clients)).
+Its requests are limited per credential by `GONZBD_API_RATE` and `GONZBD_API_BURST`, like the native API. What the
+applications read as limits comes from the seeding settings above and the categories'; the paths it
+reports follow the path mappings of Settings, Integrations.
+
 The remote file downloads (`remote`, GONZBD-226) apply their limit, set as
 `remote_bandwidth_limit` in `/api/v1/settings/downloads` and stored as
 `bandwidth_limit.remote`, together with the global limit. Each remote source has

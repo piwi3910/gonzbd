@@ -46,7 +46,9 @@ a test fails when a page or this list loses one.
   of web files with resume and checksums, also from a
   [Metalink](usage.md#adding-a-metalink) with several mirrors,
   [debrid services](usage.md#debrid-services) for torrents, magnet links and
-  hoster links, [torrent downloads](usage.md#torrents) in gonzbd itself, and
+  hoster links, [torrent downloads](usage.md#torrents) in gonzbd itself, which Sonarr, Radarr and
+  Prowlarr reach through the
+  [qBittorrent-compatible API](compatibility.md#7-qbittorrent-api-internalqbitapi), and
   [remote files](usage.md#adding-a-remote-file-or-folder) and folders from FTP,
   FTPS, SFTP, WebDAV and S3 sources, with a watched folder.
 - **Post-processing:** [PAR2 verify and repair](usage.md), extraction of RAR,

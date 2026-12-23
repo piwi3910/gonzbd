@@ -86,6 +86,24 @@ All notable changes to gonzbd are recorded here. The format follows
   storage forecast does not hand back the downloaded files of a torrent that will seed
   and counts the hard-linked output once.
 
+- A qBittorrent-compatible Web API (GONZBD-231, `/api/v2`), so Sonarr v4, Radarr v5 and
+  Prowlarr take gonzbd for a qBittorrent download client and send it torrents. It answers
+  what those applications call and read, as their source shows (the endpoints, fields,
+  state mapping and source files are in `docs/compatibility.md`), and nothing more: login
+  with the `SID` cookie, `app/webapiVersion` and `app/preferences` (the global seeding
+  limits), `torrents/info` with the fields they read, `properties`, `files`, `add` (magnet
+  links, `.torrent` addresses and files), `delete` with `deleteFiles`, categories,
+  `setCategory`, pause and resume, tags. A torrent is the job of that info hash; it reads
+  `uploading` while it seeds and `stoppedUP` once seeding is over, which is when Sonarr and
+  Radarr import from `content_path` (the published output, with the path mappings of
+  Settings, Integrations) and then remove it. Sign in with the user name and password of
+  Settings, Integrations, "qBittorrent-compatible API" (`GET` and `PUT
+/api/v1/settings/qbittorrent`, on by default, the password kept only as a hash) or with a
+  main or per-app key as the password, with the scopes of the SABnzbd API; failed logins
+  ban the address, each credential is rate limited and logins and changes are in the
+  activity log. `test/arr` adds a torrent grab and import with real Sonarr and Radarr
+  (`TestArrQbittorrent`).
+
 - Direct HTTP(S) downloads (GONZBD-224). A job of kind `http` downloads a web file in
   gonzbd itself, through the outbound proxy and its address policy: with parallel byte
   ranges when the server allows them (at most `http_connections_per_host`, 4 by default,

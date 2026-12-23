@@ -261,6 +261,36 @@ export const svSettingsB = {
     "Det gick inte att spara inställningarna för MCP-servern",
   "settings.mcp.title": "MCP-server",
   "settings.mcp.tools": "Verktyg: {tools}",
+  "settings.qbit.address": "Adress",
+  "settings.qbit.address.hint":
+    "Lägg till gonzbd som qBittorrent-nedladdningsklient i appen med dessa värden",
+  "settings.qbit.credentials": "Inloggning",
+  "settings.qbit.description":
+    "Låter de appar som hanterar dina nedladdningar använda gonzbd som qBittorrent-nedladdningsklient för torrenter. Det täcker det de apparna använder, inte hela qBittorrent.",
+  "settings.qbit.enable": "Aktivera det qBittorrent-kompatibla API:et",
+  "settings.qbit.enable.hint":
+    "På som standard. När det är av svarar API:et 404.",
+  "settings.qbit.host": "Värd",
+  "settings.qbit.keys":
+    "Lösenordet kan också vara en huvud- eller appspecifik API-nyckel: dess behörighet begränsar vad klienten får göra, och användarnamnet ignoreras då.",
+  "settings.qbit.loadFailed":
+    "Det gick inte att läsa in inställningarna för qBittorrent-API:et",
+  "settings.qbit.off": "Det qBittorrent-kompatibla API:et är av",
+  "settings.qbit.on": "Det qBittorrent-kompatibla API:et är på",
+  "settings.qbit.password": "Lösenord",
+  "settings.qbit.password.hint": "8 till 128 tecken. Det visas aldrig igen.",
+  "settings.qbit.password.stored": "Ett lösenord är angivet",
+  "settings.qbit.port": "Port",
+  "settings.qbit.removePassword": "Ta bort lösenordet",
+  "settings.qbit.removed": "Lösenordet togs bort",
+  "settings.qbit.save": "Spara inloggningen",
+  "settings.qbit.saveFailed":
+    "Det gick inte att spara inställningarna för qBittorrent-API:et",
+  "settings.qbit.saved": "Inloggningen sparades",
+  "settings.qbit.title": "qBittorrent-kompatibelt API",
+  "settings.qbit.urlBase": "URL-bas",
+  "settings.qbit.urlBase.empty": "(tom)",
+  "settings.qbit.username": "Användarnamn",
   "settings.metricsSection.description":
     "Prometheus-format på /metrics för Grafana eller valfri insamlare",
   "settings.metricsSection.expose": "Exponera /metrics",

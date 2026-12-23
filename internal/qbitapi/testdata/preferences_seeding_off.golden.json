@@ -1,0 +1,12 @@
+{
+  "dht": true,
+  "max_inactive_seeding_time": -1,
+  "max_inactive_seeding_time_enabled": false,
+  "max_ratio": -1,
+  "max_ratio_act": 0,
+  "max_ratio_enabled": false,
+  "max_seeding_time": -1,
+  "max_seeding_time_enabled": false,
+  "queueing_enabled": true,
+  "save_path": "/downloads/complete/"
+}

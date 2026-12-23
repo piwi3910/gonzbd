@@ -140,6 +140,61 @@ because installs still run.
 Docs: [Sonarr](https://sonarr.tv/docs/api/), [Radarr](https://radarr.video/docs/api/),
 [Lidarr](https://lidarr.audio/docs/api/).
 
+### Sonarr, Radarr and Prowlarr as torrent clients
+
+gonzbd answers the qBittorrent Web API (`/api/v2`), so Sonarr v4, Radarr v5 and
+Prowlarr take it for a **qBittorrent** download client and send it torrents;
+gonzbd downloads them itself ([torrents](usage.md#torrents)) and keeps them
+seeding until the limits of Settings, Downloads, "Keep finished torrents
+seeding". The endpoints and fields are in
+[Input compatibility, section 7](compatibility.md#7-qbittorrent-api-internalqbitapi).
+For Usenet the same applications use the [SABnzbd client](sonarr-radarr.md); the two
+clients can be added side by side.
+
+In Sonarr or Radarr, Settings, Download Clients, add **qBittorrent**:
+
+| Field                                  | Value                                                                                                                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Host, Port                             | gonzbd's address and port (`gonzbd` and `8080` on the same Docker network)                                                                                                  |
+| Use SSL                                | Off for the direct connection; on only behind an HTTPS reverse proxy                                                                                                        |
+| URL Base                               | Empty, or gonzbd's `GONZBD_BASE_URL`; not `sabnzbd`                                                                                                                         |
+| API Key (Sonarr, Prowlarr)             | A per-app key of the scope `full` (Settings, API access, Per-app keys), or leave empty and use the next two fields                                                          |
+| Username, Password                     | The user name and password you set under Settings, Integrations, "qBittorrent-compatible API"; or any user name and an API key as the password                              |
+| Category                               | A name such as `tv-sonarr` or `radarr`. The client's Test creates it in gonzbd (a category that publishes into a folder of that name below the completed folder)            |
+| Post-Import Category                   | Optional; set it to a category of gonzbd that exists, or the Test creates it                                                                                                |
+| Initial State                          | Start, Force Start (resumes a paused torrent) or Stop (adds it paused)                                                                                                      |
+| Priority                               | Recent and Older priority "First" moves the torrent to the front of gonzbd's queue                                                                                          |
+| Sequential Order, First and Last First | Sequential Order downloads in order; First and Last First and Content Layout are accepted and ignored                                                                       |
+| Remove Completed                       | On: the application removes the torrent from gonzbd once it is imported and its seeding limit is reached (it then deletes the published output; its own library copy stays) |
+
+Press **Test**. Prowlarr's **Send to client** (Settings, Download Clients, qBittorrent) takes
+the same fields; its category follows the application it sends for.
+
+What to know:
+
+- **Paths.** `content_path` is the folder gonzbd published the torrent into, below
+  its completed folder, and is where the application imports from, as for the
+  SABnzbd client. The same rules apply: mount the same directory at the same path in
+  both containers, or add a path mapping in gonzbd (Settings, Integrations, Path
+  mappings; it is applied to the paths of this API as well) or a **Remote Path
+  Mapping** in the application with gonzbd's host. See
+  [Sonarr and Radarr, paths](sonarr-radarr.md#3-paths-sonarr-and-radarr-must-see-the-output).
+- **Importing while seeding.** The application imports as soon as the download is
+  over and the output is published (gonzbd reports `uploading` or `stalledUP`);
+  the torrent keeps seeding from its own copy. With "Copy using hardlinks" the
+  application's import is a hard link or a copy of the published output, which is
+  itself a hard link to the seeding files on one filesystem.
+- **Removal.** The application removes a torrent when it is `stoppedUP` and its
+  limit is reached. Set the limits in gonzbd (global in Settings, Downloads, or per
+  category); a torrent whose seeding is off is stopped at once and removed after the
+  import. Removing deletes the torrent's published output and its own folder, never
+  the files the application imported into its library.
+- **Limits per torrent** that an indexer's seed criteria send are not stored: gonzbd
+  uses the category's or the global limits.
+- **Who may do what.** A key of the scope `read_only` only reads and cannot be a download
+  client; `add_only` adds and reads (it cannot create the category: create it in gonzbd first,
+  or use a `full` key).
+
 ### Prowlarr
 
 Prowlarr manages indexers, so it is a connection and not a set of actions: it has

@@ -26,6 +26,7 @@ import { KeyRow, useKeys } from "./keys.tsx";
 import { ClientKeysBox } from "./ClientKeysBox.tsx";
 import { ApiTokensSection } from "./ApiTokensBox.tsx";
 import { McpSection } from "./McpSection.tsx";
+import { QbitSection } from "./QbitSection.tsx";
 import { PathInput } from "../ui/PathInput.tsx";
 
 export interface SeenClient {
@@ -400,6 +401,7 @@ export function IntegrationsPane({
       <ApiKeysPerApp push={push} />
       <ApiTokensSection push={push} />
       <McpSection push={push} />
+      <QbitSection push={push} />
     </>
   );
 }

@@ -342,6 +342,7 @@ func viewerMay(method, path string) bool {
 			strings.HasPrefix(path, "/api/v1/backup"), path == "/api/v1/remote-sources", strings.HasPrefix(path, "/api/v1/remote-sources/"), // GONZBD-226: the servers and logins of remote downloads
 			strings.HasPrefix(path, "/api/v1/import/"), strings.HasPrefix(path, "/api/v1/debug/"), // debug/: profiles are the admin's
 			path == "/api/v1/fs/dirs", path == "/api/v1/settings/postprocess/passwords",
+			path == "/api/v1/settings/qbittorrent",                                   // GONZBD-231: the user name of the qBittorrent-compatible API
 			strings.HasPrefix(path, "/api/v1/settings/postprocess/password-sources"), // GONZBD-235: addresses, headers and subscribed passwords
 			strings.HasSuffix(path, "/password/reveal"), strings.HasSuffix(path, "/url/reveal"):
 			return false

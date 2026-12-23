@@ -57,3 +57,24 @@ func TestRenderEmpty(t *testing.T) {
 		t.Fatal(md)
 	}
 }
+
+func TestParseQbitEndpoints(t *testing.T) {
+	log := strings.Join([]string{
+		`{"msg":"request","method":"POST","path":"/api/v2/auth/login","query":"","status":200}`,
+		`{"msg":"request","method":"GET","path":"/gonzbd/api/v2/torrents/info","query":"category=tv-sonarr","status":200}`,
+		`{"msg":"request","method":"GET","path":"/api/v2/torrents/info","query":"","status":403}`,
+		`{"msg":"request","method":"GET","path":"/api/v1/queue","query":"","status":200}`,
+		`{"msg":"request","method":"GET","path":"/api","query":"mode=queue","status":200}`,
+		`not json`,
+	}, "\n")
+	got := ParseQbitEndpoints(log)
+	if got["POST /api/v2/auth/login"].Count != 1 {
+		t.Fatalf("login: %+v", got)
+	}
+	if s := got["GET /api/v2/torrents/info"]; s.Count != 2 || s.Errors != 1 {
+		t.Fatalf("info with a base path and a 403: %+v", s)
+	}
+	if len(got) != 2 {
+		t.Fatalf("the native and the SABnzbd API must not count: %+v", got)
+	}
+}

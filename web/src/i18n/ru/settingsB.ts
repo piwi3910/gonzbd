@@ -262,6 +262,35 @@ export const ruSettingsB = {
   "settings.mcp.saveFailed": "Не удалось сохранить настройки MCP-сервера",
   "settings.mcp.title": "MCP-сервер",
   "settings.mcp.tools": "Инструменты: {tools}",
+  "settings.qbit.address": "Адрес",
+  "settings.qbit.address.hint":
+    "Добавьте gonzbd как клиент загрузки qBittorrent в приложении с этими значениями",
+  "settings.qbit.credentials": "Вход",
+  "settings.qbit.description":
+    "Позволяет приложениям, которые управляют вашими загрузками, использовать gonzbd как клиент загрузки qBittorrent для торрентов. Покрывает то, что эти приложения используют, а не весь qBittorrent.",
+  "settings.qbit.enable": "Включить API, совместимый с qBittorrent",
+  "settings.qbit.enable.hint":
+    "По умолчанию включено. Пока выключено, API отвечает 404.",
+  "settings.qbit.host": "Хост",
+  "settings.qbit.keys":
+    "Паролем может быть и основной ключ API, и ключ API приложения: его область определяет, что клиенту разрешено, а имя пользователя тогда игнорируется.",
+  "settings.qbit.loadFailed": "Не удалось загрузить настройки API qBittorrent",
+  "settings.qbit.off": "API, совместимый с qBittorrent, выключен",
+  "settings.qbit.on": "API, совместимый с qBittorrent, включён",
+  "settings.qbit.password": "Пароль",
+  "settings.qbit.password.hint":
+    "От 8 до 128 символов. Больше он не показывается.",
+  "settings.qbit.password.stored": "Пароль задан",
+  "settings.qbit.port": "Порт",
+  "settings.qbit.removePassword": "Удалить пароль",
+  "settings.qbit.removed": "Пароль удалён",
+  "settings.qbit.save": "Сохранить вход",
+  "settings.qbit.saveFailed": "Не удалось сохранить настройки API qBittorrent",
+  "settings.qbit.saved": "Вход сохранён",
+  "settings.qbit.title": "API, совместимый с qBittorrent",
+  "settings.qbit.urlBase": "Базовый путь URL",
+  "settings.qbit.urlBase.empty": "(пусто)",
+  "settings.qbit.username": "Имя пользователя",
   "settings.metricsSection.description":
     "Формат Prometheus по адресу /metrics для Grafana или любого сборщика",
   "settings.metricsSection.expose": "Открыть /metrics",
