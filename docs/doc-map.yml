@@ -70,6 +70,8 @@ rules:
       - internal/httpdl/**
       - internal/debrid/**
       - internal/remotedl/**
+      - internal/torrentdl/**
+      - internal/torrentmeta/**
       - internal/dl/**
       - internal/nntp/**
       - internal/tuning/**

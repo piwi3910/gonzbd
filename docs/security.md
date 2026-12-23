@@ -83,6 +83,32 @@ See [Reverse proxy](reverse-proxy.md).
 - Cleanup only touches files owned by the job. Unsupported input fails clearly
   instead of producing corrupt output.
 
+## Torrents
+
+A torrent is a peer-to-peer download: the peers and the trackers of a torrent
+see the address of the server gonzbd runs on (and the listening port), and what
+you download and share is your responsibility. Use a [debrid
+service](usage.md#debrid-services) when that address must not be shown. Binding
+torrent traffic to a VPN or a proxy, with a kill switch, is not part of this
+version.
+
+- The torrent client exists only while a torrent job runs, and a torrent is added
+  only from the web interface and the native API, never from a feed, the
+  watched folder or the SABnzbd API. Port mapping (UPnP, NAT-PMP) is off.
+- A `.torrent` file and the metadata that arrives for a magnet link are untrusted:
+  their file paths are held to the rules of archive extraction (no `..`, no
+  separator or control character in a name, no link, no two files at one place,
+  bounded length and depth), a torrent with more than 20000 files or more than
+  8 TiB is refused, and a refused torrent writes nothing.
+- Web seeds, WebTorrent and the `xs`/`as` sources of a magnet link are off, since
+  they make the server fetch an address the torrent names. The requests to HTTP
+  trackers go through the outbound proxy and the address policy (private addresses
+  are refused unless `url_fetch_allow_private` allows them). Peer connections, the
+  DHT and UDP trackers cannot go through an HTTP proxy and connect directly.
+- A magnet link and a `.torrent` file can carry a tracker passkey: they are secrets
+  (blanked in the database snapshot of a backup, sealed in its secrets entry) and
+  the job shows only the info hash. The torrent library's own log is not kept.
+
 ## Remote sources
 
 The saved servers that remote files are downloaded from (FTP, FTPS, SFTP,

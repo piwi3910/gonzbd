@@ -120,7 +120,7 @@ and `mode`.
 | `gonzbd_decoded_bytes_total`        | counter | Decoded bytes written to files (useful data).                                                                                         |
 | `gonzbd_written_bytes_total`        | counter | Bytes the writer put into files, counted per write (the Write stage of Diagnostics).                                                  |
 | `gonzbd_network_bytes_total`        | counter | Article body bytes received from all servers (before decoding; protocol framing excluded).                                            |
-| `gonzbd_protocol_bytes_total`       | counter | Bytes received by the downloader of a protocol other than Usenet, label `protocol` (`http` for web files, `remote` for remote files). |
+| `gonzbd_protocol_bytes_total`       | counter | Bytes received by the downloader of a protocol other than Usenet, label `protocol` (`http` for web files, `remote` for remote files, `torrent` for torrents). |
 | `gonzbd_server_network_bytes_total` | counter | As above, per server.                                                                                                                 |
 | `gonzbd_server_decoded_bytes_total` | counter | Decoded bytes a server delivered (persisted across restarts).                                                                         |
 
@@ -300,11 +300,12 @@ range: 1 minute for 1h, 5 minutes for 6h, 15 minutes for 24h, 1 hour for 7d,
 bytes by protocol, the source kind of the jobs (GONZBD-223): per protocol the
 network and decoded bytes per second and the exact byte counters of each step,
 with the totals. `nzb` is the sum of the Usenet servers; the web file downloader
-(`http`, GONZBD-224) and the remote file downloader (`remote`, GONZBD-226) add
+(`http`, GONZBD-224), the remote file downloader (`remote`, GONZBD-226) and the
+torrent downloader (`torrent`, GONZBD-228) add
 their own entry to the sampler's digest (`protocols`), from
 `gonzbd_protocol_bytes_total`, and their own history, kept in the same tiers
-under the scopes `p:http` and `p:remote`. The downloader of any other kind will
-do the same. The
+under the scopes `p:http`, `p:remote` and `p:torrent`. The downloader of any other
+kind will do the same. The
 global figures stay the Usenet figures.
 
 The history survives a restart or an upgrade. Once a minute, and once more

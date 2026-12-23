@@ -66,7 +66,7 @@ or open:
 | Switch               | What it does                                                                   | Extra permission asked when switched on         |
 | -------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
 | `.nzb` downloads     | An `.nzb` download is cancelled and its address sent to gonzbd.                | `downloads`                                     |
-| `.torrent` downloads | The same for `.torrent` files. gonzbd answers "not supported yet".             | `downloads`                                     |
+| `.torrent` downloads | The same for `.torrent` files. gonzbd downloads them as torrents.              | `downloads`                                     |
 | Magnet link clicks   | A click on a `magnet:` link is sent to gonzbd instead of asking for a handler. | `scripting` and access to web pages (see below) |
 
 If gonzbd does not take a downloaded file (wrong key, server down, a refusal),
