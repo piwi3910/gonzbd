@@ -192,3 +192,11 @@ func b2f(b bool) float64 {
 	}
 	return 0
 }
+
+// Protocol reports the bytes a downloader of a protocol other than Usenet has received (GONZBD-224),
+// for the traffic split by protocol. bytes is a cumulative counter.
+func Protocol(protocol string, bytes func() int64) metrics.Collector {
+	return metrics.CollectorFunc(func() []metrics.Family {
+		return []metrics.Family{metrics.Counter(metrics.NameProtocolBytes, "Bytes received by the downloader of a protocol other than Usenet.", float64(bytes()), metrics.Labels("protocol", protocol)...)}
+	})
+}

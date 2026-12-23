@@ -258,9 +258,14 @@ describe("detectKind", () => {
       supported: true,
       viaUrl: true,
     });
+    // A link whose path names a file starts as a web file (GONZBD-224); an NZB name never does.
     expect(detectKind(url("https://x.test/files/movie.mkv"))).toMatchObject({
-      kind: "nzb",
+      kind: "http",
+      supported: true,
       viaUrl: true,
+    });
+    expect(detectKind(url("https://x.test/files/a.nzb.gz"))).toMatchObject({
+      kind: "nzb",
     });
     for (const torrent of [
       file("show.torrent"),
@@ -389,6 +394,87 @@ describe("Add download: source kind", () => {
     const sent = post.body as FormData;
     expect(sent.getAll("url")).toEqual(["https://x.test/getnzb/abc"]);
     expect(sent.getAll("nzb")).toHaveLength(0);
+  });
+
+  it("sends a link switched to a web file as kind http with its checksum, and does not check it as an NZB", async () => {
+    // Fails if a web file is looked at by the duplicate and health checks (it is not an NZB), is sent without
+    // its kind or checksum, or the switch of a row does not change what is sent.
+    const { calls, checked, onAdded } = kindSetup();
+    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
+    await userEvent.click(screen.getByLabelText("URLs and magnet links"));
+    await userEvent.paste(
+      "https://x.test/files/movie.mkv\nhttps://x.test/getnzb/abc",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
+    await screen.findByRole("list", { name: "Files to add" });
+    // The file name starts as a web file, the NZB link as an NZB.
+    const web = rowOf("x.test/files/movie.mkv");
+    expect(within(web).getByText("Web file")).toBeTruthy();
+    expect(
+      within(rowOf("x.test/getnzb/abc")).getByText("NZB from URL"),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Add 2 NZBs" })).toBeTruthy(),
+    );
+    expect(checked).toEqual([["https://x.test/getnzb/abc"]]);
+    await userEvent.type(
+      within(web).getByLabelText("Checksum of x.test/files/movie.mkv"),
+      " sha256:" + "ab".repeat(32),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add 2 NZBs" }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(2, false));
+    const post = calls.find(
+      (c) => c.method === "POST" && c.path === "/api/v1/jobs",
+    )!;
+    const sent = post.body as FormData;
+    expect(sent.getAll("url")).toEqual([
+      "https://x.test/files/movie.mkv",
+      "https://x.test/getnzb/abc",
+    ]);
+    const items = JSON.parse(String(sent.get("items"))) as {
+      kind?: string;
+      checksum?: string;
+    }[];
+    expect(items[0]).toMatchObject({
+      kind: "http",
+      checksum: "sha256:" + "ab".repeat(32),
+    });
+    expect(items[1]!.kind).toBeUndefined();
+  });
+
+  it("switches an NZB link to a web file and back", async () => {
+    // Fails if the switch of a link row does not change its kind or still sends a checksum for an NZB.
+    kindSetup();
+    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
+    await userEvent.click(screen.getByLabelText("URLs and magnet links"));
+    await userEvent.paste("https://x.test/download?id=7");
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
+    await screen.findByRole("list", { name: "Files to add" });
+    const row = rowOf("x.test/download");
+    expect(within(row).getByText("NZB from URL")).toBeTruthy();
+    const sw = within(row).getByRole("switch", {
+      name: /Download as a web file/,
+    });
+    await userEvent.click(sw);
+    expect(within(rowOf("x.test/download")).getByText("Web file")).toBeTruthy();
+    expect(
+      within(rowOf("x.test/download")).getByLabelText(
+        "Checksum of x.test/download",
+      ),
+    ).toBeTruthy();
+    await userEvent.click(
+      within(rowOf("x.test/download")).getByRole("switch", {
+        name: /Download as a web file/,
+      }),
+    );
+    expect(
+      within(rowOf("x.test/download")).getByText("NZB from URL"),
+    ).toBeTruthy();
+    expect(
+      within(rowOf("x.test/download")).queryByLabelText(
+        "Checksum of x.test/download",
+      ),
+    ).toBeNull();
   });
 
   it("shows a .torrent file as a torrent, an NZB file as an NZB, and cannot add only the torrent", async () => {

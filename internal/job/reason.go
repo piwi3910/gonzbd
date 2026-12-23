@@ -31,6 +31,7 @@ const (
 	ReasonServersDown      ReasonCode = "download.servers_unavailable"
 	ReasonDownloadDiskFull ReasonCode = "download.disk_full"
 	ReasonDownloadFailed   ReasonCode = "download.failed"
+	ReasonChecksumMismatch ReasonCode = "download.checksum_mismatch"
 	ReasonVerifyFailed     ReasonCode = "verify.failed"
 	ReasonRepairShort      ReasonCode = "repair.insufficient"
 	ReasonRepairFailed     ReasonCode = "repair.failed"
@@ -92,6 +93,7 @@ var reasonDefs = []reasonDef{
 	{ReasonServersDown, CodeArticlesMissing, "Servers were unreachable, so articles could not be fetched: {servers}", "Download failed - servers unreachable", false},
 	{ReasonDownloadDiskFull, CodeNoSpace, "The disk is full or cannot be written while downloading", diskFullSab, true},
 	{ReasonDownloadFailed, CodeFailed, "The download stopped with an error", "Download failed", false},
+	{ReasonChecksumMismatch, CodeVerifyFailed, "The downloaded file does not match its checksum, so nothing was published", "Verification failed, the checksum does not match", false},
 	{ReasonVerifyFailed, CodeVerifyFailed, "Verifying the downloaded files failed", "Verification failed", false},
 	{ReasonRepairShort, CodeRepairInsufficient, "{bad} blocks are damaged or missing but only {available} recovery blocks exist", "Repair failed, not enough repair blocks ({short} short)", false},
 	{ReasonRepairFailed, CodeRepairInsufficient, "PAR2 repair failed", "Repairing failed", false},

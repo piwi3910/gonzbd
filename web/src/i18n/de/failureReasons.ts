@@ -29,6 +29,8 @@ export const deFailureReasons = {
     "Der Datenträger ist voll oder beim Herunterladen nicht beschreibbar.",
   "history.reason.download.failed":
     "Der Download wurde mit einem Fehler beendet.",
+  "history.reason.download.checksum_mismatch":
+    "Die heruntergeladene Datei stimmt nicht mit ihrer Prüfsumme überein, daher wurde nichts veröffentlicht.",
   "history.reason.verify.failed":
     "Das Prüfen der heruntergeladenen Dateien ist fehlgeschlagen.",
   "history.reason.repair.insufficient":

@@ -56,6 +56,14 @@ export const nlAdd = {
     "{kinds}-downloads worden nog niet ondersteund. Verwijder ze om de rest toe te voegen.",
   "add.kind.notSupported": "Nog niet ondersteund",
   "add.kind.remote": "Extern bestand",
+  "add.kind.http": "Webbestand",
+  "add.url.webHint":
+    "Een link naar een bestand dat geen NZB is, zoals een archief, een schijfkopie of een video, begint als webbestand. Zet het om in de rij als dat niet klopt.",
+  "add.row.webFile": "Downloaden als webbestand",
+  "add.row.webFile.hint":
+    "Downloadt de link zoals hij is, zonder hem als NZB te lezen.",
+  "add.row.checksumFor.aria": "Controlesom van {name}",
+  "add.row.checksum.placeholder": "Controlesom, optioneel (sha256:…)",
   "add.kind.torrent": "Torrent",
   "add.kind.nzbUrl": "NZB via URL",
   "add.kind.nzb": "NZB",

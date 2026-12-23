@@ -54,6 +54,14 @@ export const plAdd = {
     "Pobrania typu {kinds} nie są jeszcze obsługiwane. Usuń je, aby dodać resztę.",
   "add.kind.notSupported": "Jeszcze nieobsługiwany",
   "add.kind.remote": "Plik zdalny",
+  "add.kind.http": "Plik sieciowy",
+  "add.url.webHint":
+    "Link do pliku, który nie jest NZB, na przykład archiwum, obrazu dysku lub filmu, zaczyna jako plik sieciowy. Zmień to w jego wierszu, jeśli to nieprawda.",
+  "add.row.webFile": "Pobierz jako plik sieciowy",
+  "add.row.webFile.hint":
+    "Pobiera link w niezmienionej postaci, bez odczytywania go jako NZB.",
+  "add.row.checksumFor.aria": "Suma kontrolna {name}",
+  "add.row.checksum.placeholder": "Suma kontrolna, opcjonalna (sha256:…)",
   "add.kind.torrent": "Torrent",
   "add.kind.nzbUrl": "NZB z adresu URL",
   "add.kind.nzb": "NZB",

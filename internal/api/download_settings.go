@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/settings"
 )
 
@@ -29,11 +30,17 @@ type downloadSettingsDTO struct {
 	// Whatever the number, a job behind a slow or stalled one still starts
 	// when server connections sit idle.
 	MaxActiveJobs int `json:"max_active_jobs"`
+	// HTTPConnectionsPerHost is how many connections the web file downloads open to one host at once,
+	// across every job (GONZBD-224; 1 to 16, default 4).
+	HTTPConnectionsPerHost int `json:"http_connections_per_host"`
+	// HTTPBandwidthLimit caps the web file downloads in bytes per second, besides the global limit
+	// (the stored bandwidth_limit.http); 0 is no limit.
+	HTTPBandwidthLimit int64 `json:"http_bandwidth_limit"`
 }
 
 func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
 	if a.settings == nil {
-		writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: settings.CancelRetain, FailHopelessJobs: true, MaxActiveJobs: settings.DefaultActiveJobs})
+		writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: settings.CancelRetain, FailHopelessJobs: true, MaxActiveJobs: settings.DefaultActiveJobs, HTTPConnectionsPerHost: settings.DefaultHTTPConnsPerHost})
 		return
 	}
 	p, err := a.settings.CancelPolicy(r.Context())
@@ -56,7 +63,17 @@ func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: p, PropagationDelayMinutes: n, FailHopelessJobs: fh, MaxActiveJobs: aj})
+	hc, err := a.settings.HTTPConnsPerHost(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	hl, err := a.settings.ProtocolBandwidthLimit(r.Context(), job.KindHTTP)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: p, PropagationDelayMinutes: n, FailHopelessJobs: fh, MaxActiveJobs: aj, HTTPConnectionsPerHost: hc, HTTPBandwidthLimit: hl})
 }
 
 // putDownloadSettings changes the fields the body names; the others keep
@@ -67,6 +84,8 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		PropagationDelayMinutes *int    `json:"propagation_delay_minutes"`
 		FailHopelessJobs        *bool   `json:"fail_hopeless_jobs"`
 		MaxActiveJobs           *int    `json:"max_active_jobs"`
+		HTTPConnectionsPerHost  *int    `json:"http_connections_per_host"`
+		HTTPBandwidthLimit      *int64  `json:"http_bandwidth_limit"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
 	dec.DisallowUnknownFields()
@@ -74,7 +93,8 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid JSON body", err.Error())
 		return
 	}
-	if body.CancelPolicy == nil && body.PropagationDelayMinutes == nil && body.FailHopelessJobs == nil && body.MaxActiveJobs == nil {
+	if body.CancelPolicy == nil && body.PropagationDelayMinutes == nil && body.FailHopelessJobs == nil && body.MaxActiveJobs == nil &&
+		body.HTTPConnectionsPerHost == nil && body.HTTPBandwidthLimit == nil {
 		writeFieldErr(w, "invalid cancel policy", `use "retain" to keep the downloaded files or "delete" to remove them`, "cancel_policy")
 		return
 	}
@@ -88,6 +108,14 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if n := body.MaxActiveJobs; n != nil && (*n < settings.MinActiveJobs || *n > settings.MaxActiveJobs) {
 		writeFieldErr(w, "invalid number of jobs", "use "+strconv.Itoa(settings.MinActiveJobs)+" to "+strconv.Itoa(settings.MaxActiveJobs)+" jobs at once", "max_active_jobs")
+		return
+	}
+	if n := body.HTTPConnectionsPerHost; n != nil && (*n < settings.MinHTTPConnsPerHost || *n > settings.MaxHTTPConnsPerHost) {
+		writeFieldErr(w, "invalid number of connections", "use "+strconv.Itoa(settings.MinHTTPConnsPerHost)+" to "+strconv.Itoa(settings.MaxHTTPConnsPerHost)+" connections per host", "http_connections_per_host")
+		return
+	}
+	if n := body.HTTPBandwidthLimit; n != nil && *n < 0 {
+		writeFieldErr(w, "invalid bandwidth limit", "must be 0 (unlimited) or more bytes per second", "http_bandwidth_limit")
 		return
 	}
 	if a.settings == nil {
@@ -132,6 +160,26 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 			detail += "; "
 		}
 		detail += "Jobs downloaded at once: " + strconv.Itoa(*body.MaxActiveJobs)
+	}
+	if body.HTTPConnectionsPerHost != nil {
+		if err := a.settings.SetHTTPConnsPerHost(r.Context(), *body.HTTPConnectionsPerHost); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if detail != "" {
+			detail += "; "
+		}
+		detail += "Web file connections per host: " + strconv.Itoa(*body.HTTPConnectionsPerHost)
+	}
+	if body.HTTPBandwidthLimit != nil {
+		if err := a.settings.SetProtocolBandwidthLimit(r.Context(), job.KindHTTP, *body.HTTPBandwidthLimit); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if detail != "" {
+			detail += "; "
+		}
+		detail += "Web file speed limit: " + strconv.FormatInt(*body.HTTPBandwidthLimit, 10) + " bytes/s"
 	}
 	a.note(r, "settings.downloads", "settings", "info", "Download settings changed", detail)
 	a.getDownloadSettings(w, r)

@@ -752,6 +752,38 @@ export const csSettingsA = {
   "settings.downloadsPane.keepDays.hint": "Starší záznamy zmizí",
   "settings.downloadsPane.keepCount": "Uchovávat nejvýše (záznamů)",
   "settings.downloadsPane.keepCount.hint": "Nejstarší záznamy zmizí první",
+  "settings.downloadsPane.web.title": "Stahování webových souborů",
+  "settings.downloadsPane.web.description":
+    "Odkazy přidané jako webové soubory se stahují přes HTTP nebo HTTPS, ve více částech najednou, pokud to server dovolí. Platí pro ně i omezení šířky pásma výše.",
+  "settings.downloadsPane.web.save": "Uložit nastavení webových souborů",
+  "settings.downloadsPane.web.saved": "Nastavení webových souborů uloženo",
+  "settings.downloadsPane.web.conns": "Připojení na hostitele",
+  "settings.downloadsPane.web.conns.hint":
+    "Otevřená najednou k jednomu hostiteli, pro všechny úlohy dohromady.",
+  "settings.downloadsPane.web.connsError": "Zadejte celé číslo od 1 do 16.",
+  "settings.downloadsPane.web.limit": "Omezení rychlosti",
+  "settings.downloadsPane.sites.title": "Přihlášení k webům se soubory",
+  "settings.downloadsPane.sites.description":
+    "Hlavičky a cookie odesílané na web při stahování webového souboru z něj, například hlavička Authorization. Jdou jen na tento web. Zde se zobrazují zamaskované; maskování není šifrování.",
+  "settings.downloadsPane.sites.none": "Žádný web nemá přihlášení.",
+  "settings.downloadsPane.sites.summary":
+    "Hlavičky: {headers} · Cookie: {cookie, select, yes {nastaveno} other {žádné}}",
+  "settings.downloadsPane.sites.remove": "Odebrat",
+  "settings.downloadsPane.sites.removeAria": "Odebrat přihlášení pro {host}",
+  "settings.downloadsPane.sites.removed": "Přihlášení odebráno",
+  "settings.downloadsPane.sites.saved": "Přihlášení uloženo",
+  "settings.downloadsPane.sites.host": "Web",
+  "settings.downloadsPane.sites.host.hint":
+    "Název hostitele, například files.example.org, s portem, pokud není výchozí. Opětovné uložení webu nahradí jeho přihlášení.",
+  "settings.downloadsPane.sites.hostError": "Zadejte název hostitele webu.",
+  "settings.downloadsPane.sites.headers": "Hlavičky",
+  "settings.downloadsPane.sites.headers.hint":
+    "Jedna na řádek, ve tvaru Název: hodnota",
+  "settings.downloadsPane.sites.headerError":
+    "Zapište každou hlavičku ve tvaru Název: hodnota.",
+  "settings.downloadsPane.sites.cookie": "Cookie",
+  "settings.downloadsPane.sites.cookie.hint": "Například session=abc123",
+  "settings.downloadsPane.sites.save": "Uložit přihlášení",
   "settings.clientKeysBox.owner": "Patří",
   "settings.clientKeysBox.owner.none": "Nikomu: globální klíč",
   "settings.clientKeysBox.owner.hint":

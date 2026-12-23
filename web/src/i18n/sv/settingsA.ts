@@ -766,6 +766,37 @@ export const svSettingsA = {
   "settings.downloadsPane.keepDays.hint": "Äldre poster tas bort",
   "settings.downloadsPane.keepCount": "Behåll högst (poster)",
   "settings.downloadsPane.keepCount.hint": "De äldsta posterna tas bort först",
+  "settings.downloadsPane.web.title": "Hämtning av webbfiler",
+  "settings.downloadsPane.web.description":
+    "Länkar som lagts till som webbfiler hämtas via HTTP eller HTTPS, i flera delar samtidigt när servern tillåter det. Bandbreddsgränsen ovan gäller även dem.",
+  "settings.downloadsPane.web.save": "Spara inställningar för webbfiler",
+  "settings.downloadsPane.web.saved": "Inställningar för webbfiler sparade",
+  "settings.downloadsPane.web.conns": "Anslutningar per värd",
+  "settings.downloadsPane.web.conns.hint":
+    "Öppna samtidigt mot en värd, för alla jobb tillsammans.",
+  "settings.downloadsPane.web.connsError": "Ange ett heltal från 1 till 16.",
+  "settings.downloadsPane.web.limit": "Hastighetsgräns",
+  "settings.downloadsPane.sites.title": "Inloggningar för webbfilssajter",
+  "settings.downloadsPane.sites.description":
+    "Rubriker och en cookie som skickas till en sajt när en webbfil hämtas därifrån, till exempel en Authorization-rubrik. De går bara till den sajten. Här visas de maskerade; maskering är inte kryptering.",
+  "settings.downloadsPane.sites.none": "Ingen sajt har någon inloggning.",
+  "settings.downloadsPane.sites.summary":
+    "Rubriker: {headers} · Cookie: {cookie, select, yes {inställd} other {ingen}}",
+  "settings.downloadsPane.sites.remove": "Ta bort",
+  "settings.downloadsPane.sites.removeAria": "Ta bort inloggningen för {host}",
+  "settings.downloadsPane.sites.removed": "Inloggningen borttagen",
+  "settings.downloadsPane.sites.saved": "Inloggningen sparad",
+  "settings.downloadsPane.sites.host": "Sajt",
+  "settings.downloadsPane.sites.host.hint":
+    "Ett värdnamn som files.example.org, med porten om den inte är standard. Sparas en sajt igen ersätts dess inloggning.",
+  "settings.downloadsPane.sites.hostError": "Ange sajtens värdnamn.",
+  "settings.downloadsPane.sites.headers": "Rubriker",
+  "settings.downloadsPane.sites.headers.hint": "En per rad, som Namn: värde",
+  "settings.downloadsPane.sites.headerError":
+    "Skriv varje rubrik som Namn: värde.",
+  "settings.downloadsPane.sites.cookie": "Cookie",
+  "settings.downloadsPane.sites.cookie.hint": "Till exempel session=abc123",
+  "settings.downloadsPane.sites.save": "Spara inloggning",
   "settings.clientKeysBox.owner": "Tillhör",
   "settings.clientKeysBox.owner.none": "Ingen: en global nyckel",
   "settings.clientKeysBox.owner.hint":

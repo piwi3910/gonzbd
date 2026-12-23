@@ -52,6 +52,14 @@ export const jaAdd = {
     "{kinds} のダウンロードにはまだ対応していません。残りを追加するには、それらを削除してください。",
   "add.kind.notSupported": "未対応",
   "add.kind.remote": "リモートファイル",
+  "add.kind.http": "Web ファイル",
+  "add.url.webHint":
+    "アーカイブ、ディスクイメージ、動画など、NZB ではないファイルへのリンクは、最初は Web ファイルとして扱われます。違う場合は、その行で切り替えてください。",
+  "add.row.webFile": "Web ファイルとしてダウンロード",
+  "add.row.webFile.hint":
+    "リンクを NZB として読まず、そのままダウンロードします。",
+  "add.row.checksumFor.aria": "{name} のチェックサム",
+  "add.row.checksum.placeholder": "チェックサム（任意、sha256:…）",
   "add.kind.torrent": "トレント",
   "add.kind.nzbUrl": "URL からの NZB",
   "add.kind.nzb": "NZB",

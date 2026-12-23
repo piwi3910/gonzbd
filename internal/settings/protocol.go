@@ -11,7 +11,8 @@ import (
 // Bandwidth limits per protocol (GONZBD-223). The global limit (KeyBandwidthLimit) is the limit of the
 // Usenet downloads, the only downloads there are today, and stays exactly what it was: the limit of
 // protocol nzb is that value. The downloaders of the other source kinds find their own limit here
-// (bytes per second, 0 = unlimited, the default); nothing applies them yet.
+// (bytes per second, 0 = unlimited, the default). The web file downloads (http, GONZBD-224) apply
+// theirs, together with the global limit; the other kinds have no downloader yet.
 
 // keyProtocolLimit is the key of a protocol's limit other than nzb.
 func keyProtocolLimit(kind job.Kind) string { return KeyBandwidthLimit + "." + string(kind) }

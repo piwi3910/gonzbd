@@ -28,6 +28,8 @@ export const frFailureReasons = {
     "Le disque est plein ou inaccessible en écriture pendant le téléchargement.",
   "history.reason.download.failed":
     "Le téléchargement s'est arrêté sur une erreur.",
+  "history.reason.download.checksum_mismatch":
+    "Le fichier téléchargé ne correspond pas à sa somme de contrôle, rien n’a donc été publié.",
   "history.reason.verify.failed":
     "La vérification des fichiers téléchargés a échoué.",
   "history.reason.repair.insufficient":

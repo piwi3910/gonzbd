@@ -54,6 +54,14 @@ export const svAdd = {
     "Nedladdningar av typen {kinds} stöds inte ännu. Ta bort dem för att lägga till resten.",
   "add.kind.notSupported": "Stöds inte ännu",
   "add.kind.remote": "Fjärrfil",
+  "add.kind.http": "Webbfil",
+  "add.url.webHint":
+    "En länk till en fil som inte är en NZB, till exempel ett arkiv, en skivavbild eller en video, börjar som webbfil. Ändra det på raden om det inte stämmer.",
+  "add.row.webFile": "Hämta som webbfil",
+  "add.row.webFile.hint":
+    "Hämtar länken som den är, utan att läsa den som en NZB.",
+  "add.row.checksumFor.aria": "Kontrollsumma för {name}",
+  "add.row.checksum.placeholder": "Kontrollsumma, valfri (sha256:…)",
   "add.kind.torrent": "Torrent",
   "add.kind.nzbUrl": "NZB från URL",
   "add.kind.nzb": "NZB",

@@ -47,6 +47,14 @@ export const add = {
   "add.dialog.categoryDefault": "Category default",
   "add.kind.nzb": "NZB",
   "add.kind.nzbUrl": "NZB from URL",
+  "add.kind.http": "Web file",
+  "add.url.webHint":
+    "A link to a file that is not an NZB, such as an archive, a disk image or a video, starts as a web file. Switch it in its row if that is wrong.",
+  "add.row.webFile": "Download as a web file",
+  "add.row.webFile.hint":
+    "Downloads the link as it is, without reading it as an NZB.",
+  "add.row.checksumFor.aria": "Checksum of {name}",
+  "add.row.checksum.placeholder": "Checksum, optional (sha256:…)",
   "add.kind.torrent": "Torrent",
   "add.kind.remote": "Remote file",
   "add.kind.notSupported": "Not supported yet",

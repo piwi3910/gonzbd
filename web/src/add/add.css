@@ -211,3 +211,17 @@
   gap: 8px;
   align-items: baseline;
 }
+
+/* The "web file" switch of a link row, and the checksum of a web file. */
+.gz-add-web {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 4px;
+}
+.gz-add-web .az-input {
+  height: 24px;
+  font-size: 11px;
+  min-width: 260px;
+}

@@ -28,6 +28,8 @@ export const svFailureReasons = {
   "history.reason.download.disk_full":
     "Disken är full eller går inte att skriva till under nedladdningen.",
   "history.reason.download.failed": "Nedladdningen stoppades av ett fel.",
+  "history.reason.download.checksum_mismatch":
+    "Den hämtade filen stämmer inte med sin kontrollsumma, så ingenting publicerades.",
   "history.reason.verify.failed":
     "Verifieringen av de nedladdade filerna misslyckades.",
   "history.reason.repair.insufficient":

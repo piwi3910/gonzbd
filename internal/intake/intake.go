@@ -23,6 +23,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"path"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -33,6 +34,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/dscp"
+	"github.com/piwi3910/gonzbd/internal/httpdl"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/nzb"
 	"github.com/piwi3910/gonzbd/internal/owner"
@@ -72,6 +74,13 @@ type Submission struct {
 	// Client names the tool that submitted this ("" when unknown); the job
 	// records it in the transaction that creates it.
 	Client string
+	// Kind says what a URL is (GONZBD-224). "" and "nzb" fetch it as an NZB, as they always did (the
+	// indexer links, feeds and the SABnzbd API). "http" downloads it as a web file. "auto" asks the
+	// server: an NZB stays the NZB-URL path, anything else becomes a web file.
+	Kind string
+	// Checksum is the digest of a web file, "sha256:<hex>" or bare hex; the download is verified
+	// against it before it goes on. Only for the kinds http and auto.
+	Checksum string
 	// TrustHosts are host:port values (see HostPort) whose private addresses
 	// this URL's fetch may reach although url_fetch_allow_private is off: the
 	// host of the indexer a search result came from (GONZBD-201). Redirects to
@@ -362,6 +371,12 @@ func (s *Service) SubmitReport(ctx context.Context, subs []Submission) (BatchRes
 				return BatchResult{}, err
 			}
 			nzbs = append(nzbs, slot{idx: i, new: n, dup: sub.AllowDuplicate})
+		case sub.URL != "" && sub.Kind == SubmitHTTP:
+			n, err := s.prepareHTTP(ctx, sub)
+			if err != nil {
+				return BatchResult{}, err
+			}
+			nzbs = append(nzbs, slot{idx: i, new: n, dup: sub.AllowDuplicate})
 		case sub.URL != "":
 			urls = append(urls, i)
 		default:
@@ -613,6 +628,47 @@ func (s *Service) prepare(ctx context.Context, sub Submission) (job.NewJob, erro
 		OutputDir: dir, PostProcess: &pp, NZBHash: HashNZB(docs[0]), StartPaused: sub.StartPaused,
 		ArchiveKey: sub.ArchiveKey, ViaAPI: sub.ViaAPI, Client: sub.Client,
 	}, nil
+}
+
+// prepareHTTP builds the job of a web file download. The address is kept as it was given (it may carry
+// a login or a token), and shown redacted.
+func (s *Service) prepareHTTP(ctx context.Context, sub Submission) (job.NewJob, error) {
+	raw := strings.TrimSpace(sub.URL)
+	u, err := url.Parse(raw)
+	if err != nil {
+		return job.NewJob{}, &InputError{Title: "not a web address", Detail: "the address cannot be parsed"}
+	}
+	sum, err := httpdl.ParseChecksum(sub.Checksum)
+	if err != nil {
+		return job.NewJob{}, &InputError{Title: "invalid checksum", Detail: err.Error()}
+	}
+	category, dir, prio, pp, err := s.options(ctx, sub, nil)
+	if err != nil {
+		return job.NewJob{}, err
+	}
+	n := strings.TrimSpace(sub.Name)
+	if n == "" {
+		n = httpName(u)
+	}
+	name, pw := jobName(Submission{Name: n, Password: sub.Password})
+	return job.NewJob{
+		Name: name, Category: category, Password: pw, Priority: prio, Kind: job.KindHTTP,
+		OutputDir: dir, PostProcess: &pp, Source: RedactURL(raw), NZBHash: job.HTTPHash(raw),
+		StartPaused: sub.StartPaused, ViaAPI: sub.ViaAPI, Client: sub.Client,
+		HTTP: &job.HTTPSource{URL: raw, Checksum: sum.String()},
+	}, nil
+}
+
+// httpName is the job name of a web file given only its address: the last element of the path, else
+// its host.
+func httpName(u *url.URL) string {
+	if n := httpdl.SafeFileName(path.Base(u.Path)); n != "" {
+		return n
+	}
+	if u.Hostname() != "" {
+		return "Download from " + u.Hostname()
+	}
+	return "Download"
 }
 
 // CategoryDir validates a category's destination and returns it relative to

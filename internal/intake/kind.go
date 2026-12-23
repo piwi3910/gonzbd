@@ -5,12 +5,14 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/piwi3910/gonzbd/internal/httpdl"
 	"github.com/piwi3910/gonzbd/internal/job"
 )
 
 // Source kinds (GONZBD-223, GONZBD-ADR-19). Every job has one. Only nzb has a downloader today, so
 // a submission of another kind is refused clearly (CodeKindNotSupported) instead of becoming a job
-// that can never run, and a magnet link or a .torrent file is never taken for an NZB.
+// that can never run, and a magnet link or a .torrent file is never taken for an NZB. A web file
+// (GONZBD-224) is the one other kind that has a downloader: see Submission.Kind.
 
 // CodeKindNotSupported is the machine code (InputError.Code, the "reason" of the API's error body) of
 // a submission whose kind has no downloader yet.
@@ -18,7 +20,6 @@ const CodeKindNotSupported = "kind_not_supported"
 
 // kindName says a kind in words, for the refusal.
 var kindName = map[job.Kind]string{
-	job.KindHTTP:    "web file",
 	job.KindTorrent: "torrent",
 	job.KindRemote:  "remote file",
 	job.KindDebrid:  "debrid",
@@ -29,9 +30,8 @@ var kindName = map[job.Kind]string{
 //   - a magnet link, a URL whose path ends in .torrent, an upload named .torrent or one that holds
 //     a bencoded torrent: torrent;
 //   - an ftp, ftps, sftp, webdav, webdavs or s3 URL: remote;
-//   - everything else: nzb. That includes any http or https URL, which stays the NZB-URL path
-//     (the URL is fetched as an NZB); telling a plain file from an NZB by its content belongs to
-//     the HTTP downloader.
+//   - everything else: nzb. That includes any http or https URL: whether it is an NZB or a plain file
+//     is decided by what the server answers (Submission.Kind, KindAuto), not by the address.
 func DetectKind(sub Submission) job.Kind {
 	if raw := strings.TrimSpace(sub.URL); raw != "" && len(sub.NZB) == 0 {
 		return kindOfURL(raw)
@@ -66,10 +66,40 @@ func looksLikeTorrent(raw []byte) bool {
 	return len(raw) > 8 && raw[0] == 'd' && bytes.Contains(raw[:min(len(raw), 8192)], []byte("4:info"))
 }
 
-// CheckKinds refuses the first submission whose kind has no downloader yet. The error never repeats
-// the submission's URL, which may carry a key.
+// Values of Submission.Kind.
+const (
+	// KindAuto decides from the server's answer: a response that is an NZB (an NZB content type,
+	// a .nzb name, or a body that opens like one) is the NZB-URL path, anything else a web file.
+	KindAuto = "auto"
+	// SubmitNZB is the NZB-URL path whatever the server answers; it is what "" means.
+	SubmitNZB = "nzb"
+	// SubmitHTTP downloads the address as a web file, whatever the server answers.
+	SubmitHTTP = "http"
+)
+
+// CheckKinds refuses the first submission that cannot be accepted: one whose kind has no downloader
+// yet, an unknown Kind, a web file that is not an http or https address, or a checksum that is not
+// one. The error never repeats the submission's URL, which may carry a key.
 func CheckKinds(subs []Submission) error {
 	for _, sub := range subs {
+		switch sub.Kind {
+		case "", SubmitNZB, KindAuto:
+		case SubmitHTTP:
+			u, err := url.Parse(strings.TrimSpace(sub.URL))
+			if err != nil || len(sub.NZB) > 0 || (!strings.EqualFold(u.Scheme, "http") && !strings.EqualFold(u.Scheme, "https")) || u.Hostname() == "" {
+				return &InputError{Title: "not a web address", Detail: "a web file download needs an http or https address"}
+			}
+		default:
+			return &InputError{Title: "unknown kind", Detail: `use "auto", "nzb" or "http"`}
+		}
+		if sub.Checksum != "" {
+			if _, err := httpdl.ParseChecksum(sub.Checksum); err != nil {
+				return &InputError{Title: "invalid checksum", Detail: err.Error()}
+			}
+			if sub.Kind == "" || sub.Kind == SubmitNZB || len(sub.NZB) > 0 {
+				return &InputError{Title: "invalid checksum", Detail: "a checksum belongs to a web file download"}
+			}
+		}
 		if k := DetectKind(sub); k != job.KindNZB {
 			return &InputError{
 				Title:  kindName[k] + " downloads are not supported yet",
@@ -82,7 +112,6 @@ func CheckKinds(subs []Submission) error {
 }
 
 var kindHint = map[job.Kind]string{
-	job.KindHTTP:    "a plain file or Metalink over HTTP",
 	job.KindTorrent: "a magnet link or a .torrent file",
 	job.KindRemote:  "FTP, FTPS, SFTP, WebDAV or S3",
 	job.KindDebrid:  "a link resolved by a debrid service",

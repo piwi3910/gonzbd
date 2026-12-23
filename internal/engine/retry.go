@@ -41,6 +41,9 @@ func (r *jobRun) noteRetry(ctx context.Context) {
 // checkpoints: the retry then downloads the whole job. It reads the
 // checkpoints and the files the way loadCheckpoints will and changes nothing.
 func (e *Engine) RetryPlan(ctx context.Context, j job.Job) (job.RetryPlan, error) {
+	if j.Kind == job.KindHTTP {
+		return job.RetryPlan{}, nil // a retry resumes from the chunks on disk, or starts over; there are no articles
+	}
 	data, err := e.o.Jobs.NZB(ctx, j.ID)
 	if err != nil {
 		return job.RetryPlan{}, err

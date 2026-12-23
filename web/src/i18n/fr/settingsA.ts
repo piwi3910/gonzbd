@@ -792,6 +792,42 @@ export const frSettingsA = {
   "settings.downloadsPane.keepCount": "Conserver au plus (entrées)",
   "settings.downloadsPane.keepCount.hint":
     "Les plus anciennes entrées partent en premier",
+  "settings.downloadsPane.web.title": "Téléchargements de fichiers web",
+  "settings.downloadsPane.web.description":
+    "Les liens ajoutés comme fichiers web sont téléchargés en HTTP ou HTTPS, en plusieurs parties à la fois lorsque le serveur le permet. La limite de bande passante ci-dessus s’y applique aussi.",
+  "settings.downloadsPane.web.save":
+    "Enregistrer les réglages des fichiers web",
+  "settings.downloadsPane.web.saved": "Réglages des fichiers web enregistrés",
+  "settings.downloadsPane.web.conns": "Connexions par hôte",
+  "settings.downloadsPane.web.conns.hint":
+    "Ouvertes en même temps vers un hôte, pour toutes les tâches.",
+  "settings.downloadsPane.web.connsError":
+    "Saisissez un nombre entier de 1 à 16.",
+  "settings.downloadsPane.web.limit": "Limite de vitesse",
+  "settings.downloadsPane.sites.title":
+    "Identifiants des sites de fichiers web",
+  "settings.downloadsPane.sites.description":
+    "En-têtes et cookie envoyés à un site lorsqu’un fichier web en est téléchargé, par exemple un en-tête Authorization. Ils ne vont qu’à ce site. Ils sont affichés masqués ici ; le masquage n’est pas du chiffrement.",
+  "settings.downloadsPane.sites.none": "Aucun site n’a d’identifiants.",
+  "settings.downloadsPane.sites.summary":
+    "En-têtes : {headers} · Cookie : {cookie, select, yes {défini} other {aucun}}",
+  "settings.downloadsPane.sites.remove": "Supprimer",
+  "settings.downloadsPane.sites.removeAria":
+    "Supprimer les identifiants de {host}",
+  "settings.downloadsPane.sites.removed": "Identifiants supprimés",
+  "settings.downloadsPane.sites.saved": "Identifiants enregistrés",
+  "settings.downloadsPane.sites.host": "Site",
+  "settings.downloadsPane.sites.host.hint":
+    "Un nom d’hôte tel que files.example.org, avec le port s’il n’est pas celui par défaut. Enregistrer à nouveau un site remplace ses identifiants.",
+  "settings.downloadsPane.sites.hostError": "Saisissez le nom d’hôte du site.",
+  "settings.downloadsPane.sites.headers": "En-têtes",
+  "settings.downloadsPane.sites.headers.hint":
+    "Un par ligne, sous la forme Nom: valeur",
+  "settings.downloadsPane.sites.headerError":
+    "Écrivez chaque en-tête sous la forme Nom: valeur.",
+  "settings.downloadsPane.sites.cookie": "Cookie",
+  "settings.downloadsPane.sites.cookie.hint": "Par exemple session=abc123",
+  "settings.downloadsPane.sites.save": "Enregistrer les identifiants",
   "settings.clientKeysBox.owner": "Appartient à",
   "settings.clientKeysBox.owner.none": "Personne : une clé globale",
   "settings.clientKeysBox.owner.hint":

@@ -19,7 +19,7 @@ import (
 // TestRepoMethodsDeclareScope, so a new method cannot skip the filter silently.
 var scopedMethods = []string{
 	"ByArchiveKey", "Bulk", "Cancel", "Count", "CountFinished", "Create", "CreateFetching", "DeleteHistory",
-	"DuplicateCandidates", "DuplicateOf", "Duplicates", "Fail", "FailReason", "FailWith", "FindDuplicate", "Get",
+	"DuplicateCandidates", "DuplicateOf", "Duplicates", "Fail", "FailReason", "FailWith", "FindDuplicate", "Get", "HTTPSource",
 	"History", "HistoryBatch", "HistoryDetails", "HistoryTargets", "HistoryVersion", "Hold", "HoldOf", "HoldReleased", "List",
 	"ListHistory", "Move", "NZB", "NZBReader", "Note", "OutputFiles", "OutputPath", "Owners", "Pause", "PausedUntil", "QueueOrder",
 	"QueueTotals", "Resume", "SetPausedUntil", "SetPriority", "Summary", "SubmitBatch", "Transition", "TransitionLazy", "Update", "WasRetried",
@@ -31,6 +31,8 @@ var exemptMethods = map[string]string{
 	"CompleteFetch":         "completes the job CreateFetching just made, from the fetch of the same submission",
 	"CompleteFetchTo":       "see CompleteFetch",
 	"CompleteFetchWith":     "see CompleteFetch",
+	"CompleteFetchAsHTTP":   "see CompleteFetch: it turns the job CreateFetching just made into a web file download",
+	"SetBytes":              "written by the downloader of the job, which knows its size",
 	"OwnerOf":               "the ownership lookup itself, for the event stream and push",
 	"Prune":                 "retention, run by the system",
 	"ReassignCategory":      "renaming a category is an admin call",

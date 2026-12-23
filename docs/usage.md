@@ -144,13 +144,51 @@ crash adds nothing twice.
 Every download has a **source kind** (Usenet NZB, web file, torrent, remote
 file or debrid), and the Add download dialog shows the kind it detected for
 each file and link before anything is added: an NZB file is "NZB", an `http` or
-`https` link is "NZB from URL" (it is fetched as an NZB), a `.torrent` file, a
-link to one or a magnet link is "Torrent" and an `ftp`, `sftp`, `webdav` or `s3`
-link is "Remote file". Only NZBs can be added today: the other kinds are marked
-"Not supported yet", are left out of the checks and cannot be sent, and the API
-refuses them the same way ([API](api.md#source-kinds)). Everything after the
-download is the same for every kind, and only Usenet jobs appear in the
-SABnzbd-compatible API.
+`https` link is "NZB from URL" (it is fetched as an NZB) or, when its path names
+a file such as an archive, a disk image or a video, "Web file", a `.torrent`
+file, a link to one or a magnet link is "Torrent" and an `ftp`, `sftp`, `webdav`
+or `s3` link is "Remote file". NZBs and web files can be added: the other kinds
+are marked "Not supported yet", are left out of the checks and cannot be sent,
+and the API refuses them the same way ([API](api.md#source-kinds)). Everything
+after the download is the same for every kind, and only Usenet jobs appear in
+the SABnzbd-compatible API.
+
+### Adding a direct download
+
+A link to a file on a web server (not an NZB) is a **web file**. In the Add
+download dialog, paste the link on the **From URL** tab and switch **Download as
+a web file** in its row (a link whose path names a file starts switched on); a
+web file is not read as an NZB, so it is not checked for duplicates or health.
+The row takes an optional **checksum**, for example `sha256:<hex>`. Through the
+API the same is `kind=http` and `checksum`, see [API](api.md#source-kinds).
+
+gonzbd downloads the file itself, through the outbound proxy and the same
+address policy as every other fetch (private, loopback and link-local addresses
+are refused unless URL fetching may reach them; see
+[Configuration](configuration.md)). When the server answers byte ranges the file
+is fetched in parts over several connections, at most **connections per host**
+at once for all jobs together; otherwise it is one stream. The finished parts are
+checkpointed every few seconds, so a restart or a stop continues where the
+download was, as long as the server still serves the same file (same ETag, or
+Last-Modified when it has no ETag) and ranges; otherwise the file starts again
+from the beginning. A stream cannot be resumed. The file name comes from the
+`Content-Disposition` header or the link, reduced to a plain name; nothing can
+write outside the job's folder.
+
+When a checksum is known, the file is verified before anything else happens to
+it: the one you gave, else the one the server states (`Digest`, `Repr-Digest` or
+`Content-MD5` headers), else a `.sha256` or `.sha512` file next to the link. A
+mismatch fails the job with `download.checksum_mismatch`, removes the file and
+publishes nothing. Without a checksum the file is published as downloaded. Then
+the job goes through the same steps as any other: category, priority,
+duplicates (the same link twice is a duplicate), extraction of an archive,
+sorting, plugins, integrations, notifications, history and statistics.
+
+A site that wants a login takes **headers** (for example an `Authorization`
+header or an API key) and a **cookie**, set under **Settings, Downloads, Logins
+for web file sites** per host. They are sent to that host only, also after a
+redirect, and are shown masked; masking is not encryption (the database holds
+them as they are, the backup carries them in its sealed secrets entry).
 
 ### A list of links
 
@@ -345,7 +383,7 @@ jobs older than the age you set under Settings, Downloads. Statistics (volume pe
 failures, a heat map) are on the **Statistics** screen. A **By protocol** table
 there, and the **By protocol** speed and volume table under the Dashboard
 chart, split the bytes, the speed and the job outcomes by the source kind of the jobs
-(Usenet is the only protocol with data today).
+(Usenet and web files have data; the other protocols have no downloader yet).
 
 ### Output nobody imported
 
@@ -442,6 +480,10 @@ bytes for every user who has not chosen.
   connections count, a job that has taken no article for a few seconds is
   stalled and stops counting, and the next job also starts by itself when a
   server's connections sit idle for a few seconds.
+- **Web file downloads**: the connections open to one host at once (1 to 16, 4
+  by default) and a speed limit of their own, next to the bandwidth limit above
+  (both limits apply), and the logins per site described under
+  [Adding a direct download](#adding-a-direct-download).
 - **Fail jobs that cannot complete** (on by default): a job whose missing
   articles exceed what its recovery data can repair is stopped at once with the
   reason `download.cannot_complete`; up to 5 missing articles never stop a job.

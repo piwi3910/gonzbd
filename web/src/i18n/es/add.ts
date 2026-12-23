@@ -54,6 +54,13 @@ export const esAdd = {
     "Las descargas de {kinds} aún no se admiten. Quítelas para añadir el resto.",
   "add.kind.notSupported": "Aún no admitido",
   "add.kind.remote": "Archivo remoto",
+  "add.kind.http": "Archivo web",
+  "add.url.webHint":
+    "Un enlace a un archivo que no es un NZB, como un archivo comprimido, una imagen de disco o un vídeo, empieza como archivo web. Cámbialo en su fila si no es correcto.",
+  "add.row.webFile": "Descargar como archivo web",
+  "add.row.webFile.hint": "Descarga el enlace tal cual, sin leerlo como NZB.",
+  "add.row.checksumFor.aria": "Suma de comprobación de {name}",
+  "add.row.checksum.placeholder": "Suma de comprobación, opcional (sha256:…)",
   "add.kind.torrent": "Torrent",
   "add.kind.nzbUrl": "NZB desde URL",
   "add.kind.nzb": "NZB",

@@ -54,6 +54,13 @@ export const ruAdd = {
     "Загрузки типа {kinds} пока не поддерживаются. Удалите их, чтобы добавить остальные.",
   "add.kind.notSupported": "Пока не поддерживается",
   "add.kind.remote": "Удалённый файл",
+  "add.kind.http": "Веб-файл",
+  "add.url.webHint":
+    "Ссылка на файл, который не является NZB, например архив, образ диска или видео, сначала считается веб-файлом. Если это не так, переключите её в её строке.",
+  "add.row.webFile": "Скачать как веб-файл",
+  "add.row.webFile.hint": "Скачивает ссылку как есть, не читая её как NZB.",
+  "add.row.checksumFor.aria": "Контрольная сумма {name}",
+  "add.row.checksum.placeholder": "Контрольная сумма, необязательно (sha256:…)",
   "add.kind.torrent": "Торрент",
   "add.kind.nzbUrl": "NZB по URL",
   "add.kind.nzb": "NZB",

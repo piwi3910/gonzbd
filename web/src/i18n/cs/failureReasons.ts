@@ -27,6 +27,8 @@ export const csFailureReasons = {
   "history.reason.download.disk_full":
     "Disk je při stahování plný nebo na něj nelze zapisovat.",
   "history.reason.download.failed": "Stahování skončilo chybou.",
+  "history.reason.download.checksum_mismatch":
+    "Stažený soubor neodpovídá svému kontrolnímu součtu, proto nebylo nic zveřejněno.",
   "history.reason.verify.failed": "Ověření stažených souborů selhalo.",
   "history.reason.repair.insufficient":
     "Poškozených nebo chybějících bloků je {bad}, ale existuje jen {available} opravných bloků.",

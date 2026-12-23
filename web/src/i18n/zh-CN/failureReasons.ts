@@ -23,6 +23,8 @@ export const zhCNFailureReasons = {
     "服务器无法连接，因此无法获取文章：{servers}。",
   "history.reason.download.disk_full": "下载时磁盘已满或无法写入。",
   "history.reason.download.failed": "下载因错误而停止。",
+  "history.reason.download.checksum_mismatch":
+    "下载的文件与其校验和不符，因此未发布任何内容。",
   "history.reason.verify.failed": "校验已下载的文件失败。",
   "history.reason.repair.insufficient":
     "{bad} 个块已损坏或缺失，但只有 {available} 个恢复块。",

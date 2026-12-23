@@ -783,6 +783,42 @@ export const esSettingsA = {
   "settings.downloadsPane.keepCount": "Conservar como máximo (entradas)",
   "settings.downloadsPane.keepCount.hint":
     "Las entradas más antiguas se eliminan primero",
+  "settings.downloadsPane.web.title": "Descargas de archivos web",
+  "settings.downloadsPane.web.description":
+    "Los enlaces añadidos como archivos web se descargan por HTTP o HTTPS, en varias partes a la vez cuando el servidor lo permite. El límite de ancho de banda de arriba también se aplica a ellos.",
+  "settings.downloadsPane.web.save": "Guardar ajustes de archivos web",
+  "settings.downloadsPane.web.saved": "Ajustes de archivos web guardados",
+  "settings.downloadsPane.web.conns": "Conexiones por host",
+  "settings.downloadsPane.web.conns.hint":
+    "Abiertas a la vez con un host, entre todas las tareas.",
+  "settings.downloadsPane.web.connsError":
+    "Introduce un número entero de 1 a 16.",
+  "settings.downloadsPane.web.limit": "Límite de velocidad",
+  "settings.downloadsPane.sites.title":
+    "Credenciales de sitios de archivos web",
+  "settings.downloadsPane.sites.description":
+    "Encabezados y una cookie que se envían a un sitio cuando se descarga un archivo web de él, por ejemplo un encabezado Authorization. Solo van a ese sitio. Aquí se muestran enmascarados; enmascarar no es cifrar.",
+  "settings.downloadsPane.sites.none": "Ningún sitio tiene credenciales.",
+  "settings.downloadsPane.sites.summary":
+    "Encabezados: {headers} · Cookie: {cookie, select, yes {definida} other {ninguna}}",
+  "settings.downloadsPane.sites.remove": "Quitar",
+  "settings.downloadsPane.sites.removeAria":
+    "Quitar las credenciales de {host}",
+  "settings.downloadsPane.sites.removed": "Credenciales quitadas",
+  "settings.downloadsPane.sites.saved": "Credenciales guardadas",
+  "settings.downloadsPane.sites.host": "Sitio",
+  "settings.downloadsPane.sites.host.hint":
+    "Un nombre de host como files.example.org, con el puerto si no es el predeterminado. Guardar de nuevo un sitio sustituye sus credenciales.",
+  "settings.downloadsPane.sites.hostError":
+    "Introduce el nombre de host del sitio.",
+  "settings.downloadsPane.sites.headers": "Encabezados",
+  "settings.downloadsPane.sites.headers.hint":
+    "Uno por línea, como Nombre: valor",
+  "settings.downloadsPane.sites.headerError":
+    "Escribe cada encabezado como Nombre: valor.",
+  "settings.downloadsPane.sites.cookie": "Cookie",
+  "settings.downloadsPane.sites.cookie.hint": "Por ejemplo session=abc123",
+  "settings.downloadsPane.sites.save": "Guardar credenciales",
   "settings.clientKeysBox.owner": "Pertenece a",
   "settings.clientKeysBox.owner.none": "Nadie: una clave global",
   "settings.clientKeysBox.owner.hint":

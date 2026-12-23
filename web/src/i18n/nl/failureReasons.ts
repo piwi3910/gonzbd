@@ -28,6 +28,8 @@ export const nlFailureReasons = {
   "history.reason.download.disk_full":
     "De schijf is vol of kan niet worden beschreven tijdens het downloaden.",
   "history.reason.download.failed": "De download stopte met een fout.",
+  "history.reason.download.checksum_mismatch":
+    "Het gedownloade bestand komt niet overeen met zijn controlesom, dus er is niets gepubliceerd.",
   "history.reason.verify.failed":
     "Het controleren van de gedownloade bestanden is mislukt.",
   "history.reason.repair.insufficient":

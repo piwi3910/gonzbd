@@ -26,6 +26,8 @@ export const ruFailureReasons = {
   "history.reason.download.disk_full":
     "Диск заполнен или недоступен для записи во время загрузки.",
   "history.reason.download.failed": "Загрузка остановлена из-за ошибки.",
+  "history.reason.download.checksum_mismatch":
+    "Скачанный файл не совпадает со своей контрольной суммой, поэтому ничего не было опубликовано.",
   "history.reason.verify.failed": "Не удалось проверить загруженные файлы.",
   "history.reason.repair.insufficient":
     "Повреждённых или отсутствующих блоков: {bad}, а блоков восстановления всего {available}.",

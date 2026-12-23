@@ -776,6 +776,39 @@ export const itSettingsA = {
   "settings.downloadsPane.keepCount": "Conserva al massimo (voci)",
   "settings.downloadsPane.keepCount.hint":
     "Le voci più vecchie vengono eliminate per prime",
+  "settings.downloadsPane.web.title": "Download di file web",
+  "settings.downloadsPane.web.description":
+    "I link aggiunti come file web vengono scaricati via HTTP o HTTPS, in più parti contemporaneamente quando il server lo consente. Il limite di banda qui sopra vale anche per questi download.",
+  "settings.downloadsPane.web.save": "Salva le impostazioni dei file web",
+  "settings.downloadsPane.web.saved": "Impostazioni dei file web salvate",
+  "settings.downloadsPane.web.conns": "Connessioni per host",
+  "settings.downloadsPane.web.conns.hint":
+    "Aperte contemporaneamente verso un host, per tutti i job.",
+  "settings.downloadsPane.web.connsError":
+    "Inserisci un numero intero da 1 a 16.",
+  "settings.downloadsPane.web.limit": "Limite di velocità",
+  "settings.downloadsPane.sites.title": "Credenziali dei siti di file web",
+  "settings.downloadsPane.sites.description":
+    "Intestazioni e un cookie inviati a un sito quando da esso si scarica un file web, per esempio un’intestazione Authorization. Vanno solo a quel sito. Qui sono mostrati mascherati; mascherare non è cifrare.",
+  "settings.downloadsPane.sites.none": "Nessun sito ha credenziali.",
+  "settings.downloadsPane.sites.summary":
+    "Intestazioni: {headers} · Cookie: {cookie, select, yes {impostato} other {nessuno}}",
+  "settings.downloadsPane.sites.remove": "Rimuovi",
+  "settings.downloadsPane.sites.removeAria": "Rimuovi le credenziali di {host}",
+  "settings.downloadsPane.sites.removed": "Credenziali rimosse",
+  "settings.downloadsPane.sites.saved": "Credenziali salvate",
+  "settings.downloadsPane.sites.host": "Sito",
+  "settings.downloadsPane.sites.host.hint":
+    "Un nome host come files.example.org, con la porta se non è quella predefinita. Salvare di nuovo un sito ne sostituisce le credenziali.",
+  "settings.downloadsPane.sites.hostError": "Inserisci il nome host del sito.",
+  "settings.downloadsPane.sites.headers": "Intestazioni",
+  "settings.downloadsPane.sites.headers.hint":
+    "Una per riga, come Nome: valore",
+  "settings.downloadsPane.sites.headerError":
+    "Scrivi ogni intestazione come Nome: valore.",
+  "settings.downloadsPane.sites.cookie": "Cookie",
+  "settings.downloadsPane.sites.cookie.hint": "Per esempio session=abc123",
+  "settings.downloadsPane.sites.save": "Salva credenziali",
   "settings.clientKeysBox.owner": "Appartiene a",
   "settings.clientKeysBox.owner.none": "Nessuno: una chiave globale",
   "settings.clientKeysBox.owner.hint":

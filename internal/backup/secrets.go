@@ -140,6 +140,11 @@ var secretSpecs = []secretSpec{
 	{table: "password_sources", pk: "id", col: "header_secret"},
 	{table: "password_sources", pk: "id", col: "passwords"},
 	{table: "password_successes", pk: "id", col: "password"},
+	// Web file downloads (GONZBD-224): the address of a download carries a login or a token, and a site
+	// holds the headers and the cookie sent to it.
+	{table: "job_http", pk: "job_id", col: "url"},
+	{table: "http_sites", pk: "host", col: "headers", blank: "{}"},
+	{table: "http_sites", pk: "host", col: "cookie"},
 }
 
 type secretItem struct {

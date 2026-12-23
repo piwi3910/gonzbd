@@ -14,6 +14,7 @@ import { useLive } from "../events/useEventStream.ts";
 import type { Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useSpeedMode } from "../format.ts";
+import { WebFilesSection } from "./WebFilesSection.tsx";
 import {
   DEFAULT_UNIT,
   joinSpeed,
@@ -573,13 +574,14 @@ function RetentionSection({ push }: { push: Push }) {
   );
 }
 
-/** Bandwidth limit, what cancelling does and history retention. */
+/** Bandwidth limit, what cancelling does, web file downloads and history retention. */
 export function DownloadsPane({ push }: { push: Push }) {
   return (
     <>
       <BandwidthSection push={push} />
       <CancelSection push={push} />
       <ActiveJobsSection push={push} />
+      <WebFilesSection push={push} />
       <FailHopelessSection push={push} />
       <PropagationSection push={push} />
       <RetentionSection push={push} />

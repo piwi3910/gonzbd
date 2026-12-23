@@ -54,6 +54,14 @@ export const frAdd = {
     "Les téléchargements {kinds} ne sont pas encore pris en charge. Retirez-les pour ajouter le reste.",
   "add.kind.notSupported": "Pas encore pris en charge",
   "add.kind.remote": "Fichier distant",
+  "add.kind.http": "Fichier web",
+  "add.url.webHint":
+    "Un lien vers un fichier qui n’est pas un NZB, comme une archive, une image disque ou une vidéo, démarre comme fichier web. Changez-le dans sa ligne si ce n’est pas le cas.",
+  "add.row.webFile": "Télécharger comme fichier web",
+  "add.row.webFile.hint":
+    "Télécharge le lien tel quel, sans le lire comme un NZB.",
+  "add.row.checksumFor.aria": "Somme de contrôle de {name}",
+  "add.row.checksum.placeholder": "Somme de contrôle, facultative (sha256:…)",
   "add.kind.torrent": "Torrent",
   "add.kind.nzbUrl": "NZB depuis une URL",
   "add.kind.nzb": "NZB",

@@ -28,6 +28,8 @@ export const ptBRFailureReasons = {
   "history.reason.download.disk_full":
     "O disco está cheio ou não permite gravação durante o download.",
   "history.reason.download.failed": "O download parou com um erro.",
+  "history.reason.download.checksum_mismatch":
+    "O arquivo baixado não corresponde ao seu checksum, então nada foi publicado.",
   "history.reason.verify.failed": "A verificação dos arquivos baixados falhou.",
   "history.reason.repair.insufficient":
     "{bad} blocos estão danificados ou ausentes, mas existem apenas {available} blocos de recuperação.",

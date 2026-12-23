@@ -15,12 +15,32 @@ All notable changes to gonzbd are recorded here. The format follows
 - Only NZBs have a downloader, so a magnet link, a `.torrent` file or link, or an ftp,
   sftp, webdav or s3 link is refused with 422 and the reason `kind_not_supported` ("not
   supported yet") instead of becoming a job that cannot run; an http or https URL is
-  still fetched as an NZB.
+  still fetched as an NZB (see the web file downloads below).
 - The statistics and the chart history are split by protocol: `GET /api/v1/stats/protocols`,
   `by=protocol` on `GET /api/v1/stats/volume` and `GET /api/v1/metrics/series/protocols`,
   with a By protocol table on the Statistics screen, a split of the speed and volume under
   the Dashboard chart, and a stored bandwidth limit per protocol (the Usenet limit is the
   existing one and does not change).
+
+- Direct HTTP(S) downloads (GONZBD-224). A job of kind `http` downloads a web file in
+  gonzbd itself, through the outbound proxy and its address policy: with parallel byte
+  ranges when the server allows them (at most `http_connections_per_host`, 4 by default,
+  open to one host across all jobs), as one stream when not, and resumed from checkpoints
+  after a restart while the remote file is the same (size, ETag or Last-Modified). A
+  checksum is verified before anything is published: the one given with the job
+  (`sha256:<hex>`), else the server's `Digest` / `Repr-Digest` / `Content-MD5`, else a
+  `.sha256` or `.sha512` file beside the address; a mismatch fails the job with
+  `download.checksum_mismatch`. File names come from `Content-Disposition` or the address,
+  reduced to a plain name. Everything after the download is shared with Usenet jobs.
+- A URL can be added as a web file: `kind=http` (or `auto`, which keeps an NZB response an
+  NZB) and `checksum` on `POST /api/v1/jobs`, a **Download as a web file** switch and a
+  checksum field on a link in Add download. The SABnzbd-compatible `addurl` stays NZB-only.
+- Headers and a cookie can be stored per site (`/api/v1/settings/http-sites`, Settings,
+  Downloads) for sites that want a login; they go to that host only and are blanked in a
+  backup's database snapshot. The connections per host and a speed limit for web files
+  (`bandwidth_limit.http`, applied next to the global limit) are in the download settings.
+  The web file bytes show in the By protocol statistics, the speed graph and
+  `gonzbd_protocol_bytes_total`.
 
 ### Changed
 

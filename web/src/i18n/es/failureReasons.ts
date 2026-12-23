@@ -27,6 +27,8 @@ export const esFailureReasons = {
   "history.reason.download.disk_full":
     "El disco está lleno o no se puede escribir durante la descarga.",
   "history.reason.download.failed": "La descarga se detuvo con un error.",
+  "history.reason.download.checksum_mismatch":
+    "El archivo descargado no coincide con su suma de comprobación, así que no se publicó nada.",
   "history.reason.verify.failed":
     "Falló la verificación de los archivos descargados.",
   "history.reason.repair.insufficient":
