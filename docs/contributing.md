@@ -77,7 +77,10 @@ Read `AGENTS.md` first. In short:
   main process writes to it;
 - bounded in-process queues, aggregated events;
 - a new Go module must be added to `THIRD_PARTY_NOTICES.md` with
-  `scripts/gen-notices.sh > THIRD_PARTY_NOTICES.md` (a test enforces it);
+  `scripts/gen-notices.sh > THIRD_PARTY_NOTICES.md` (a test enforces it). The script finds the licence
+  file of a module through `go list` (so module paths with capital letters work), takes `LICENSE`,
+  `LICENCE` and `COPYING` files, and skips a module that `go.mod` replaces with a directory of this
+  repository (`third_party/llsqlite-stub`, our own stub, which has no notice);
 - every API route must be documented in `api/openapi.yaml`;
 - archive fixtures are committed and made by the scripts in `scripts/`
   (`gen-archive-fixtures.sh`, `gen-direct-fixtures.sh` for the direct unpack

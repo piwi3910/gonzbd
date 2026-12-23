@@ -459,6 +459,11 @@ func TestTorrentClientConfig(t *testing.T) {
 	if _, err := cfg.TrackerDialContext(context.Background(), "tcp", "x:1"); err == nil || !dialed {
 		t.Error("trackers are not dialed through the configured dialer")
 	}
+	// The library opens no connection while the download limiter has no tokens, so an unlimited one needs
+	// a burst: without it a magnet link never found a peer to ask for its metadata.
+	if cfg.DownloadRateLimiter.Tokens() <= 0 || cfg.UploadRateLimiter.Tokens() <= 0 {
+		t.Error("an unlimited limiter has no tokens")
+	}
 	if cfg.DefaultStorage == nil || cfg.DownloadRateLimiter == nil || cfg.UploadRateLimiter == nil {
 		t.Error("no default storage or limiter")
 	}

@@ -278,7 +278,7 @@ func (r *run) download(ctx context.Context) (Result, error) {
 	if ckEvery <= 0 {
 		ckEvery = 5 * time.Second
 	}
-	r.limDown, r.limUp = rate.NewLimiter(rate.Inf, 0), rate.NewLimiter(rate.Inf, 0)
+	r.limDown, r.limUp = rate.NewLimiter(rate.Inf, 1<<20), rate.NewLimiter(rate.Inf, 1<<20)
 	r.t.SetRateLimiters(r.limDown, r.limUp)
 	lastProgress, lastCk := time.Time{}, time.Now()
 	tk := time.NewTicker(tick)
