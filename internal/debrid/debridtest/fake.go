@@ -21,7 +21,7 @@ import (
 )
 
 // Token is the API token the fake accepts.
-const Token = "debrid-test-token"
+const Token = "debrid-test-token" //nolint:gosec // a fake service accepts it; it is no credential
 
 // Fake is one service.
 type Fake struct {

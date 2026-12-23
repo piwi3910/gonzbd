@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -539,12 +538,12 @@ export function AddNzb({
       : t("add.links.description.ready", { count: linkCount });
   })();
 
-  const fileDescription = useMemo(() => {
+  const fileDescription = (() => {
     if (entries.length === 0) return t("add.dialog.descriptionEmpty");
     if (checking) return t("add.dialog.checking");
     const n = entries.filter((e) => usable(e) && !e.check?.error).length;
     return t("add.dialog.ready", { count: n, size: formatBytes(totalBytes) });
-  }, [entries, checking, totalBytes]);
+  })();
   const description = linkMode ? linkDescription : fileDescription;
 
   // The level the post-processing menu calls "category default".

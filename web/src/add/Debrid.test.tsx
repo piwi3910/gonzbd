@@ -54,7 +54,9 @@ function setup(debridAccounts = accounts, tvRoute = "deb_1") {
     }: {
       init?: RequestInit;
     }) => {
-      const urls = (init?.body as FormData).getAll("url").map(String);
+      const urls = ((init?.body ?? new FormData()) as FormData)
+        .getAll("url")
+        .map(String);
       return {
         items: urls.map((u, index) => ({
           index,
