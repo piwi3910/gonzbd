@@ -41,5 +41,8 @@ func (a *app) protocolBytes() map[job.Kind]int64 {
 	if a.remoteDL != nil {
 		out[job.KindRemote] = a.remoteDL.Bytes() // GONZBD-226
 	}
+	if a.torrentDL != nil {
+		out[job.KindTorrent] = a.torrentDL.Bytes() // GONZBD-228
+	}
 	return out
 }

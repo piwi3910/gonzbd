@@ -75,6 +75,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/store"
 	"github.com/piwi3910/gonzbd/internal/stream"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
+	"github.com/piwi3910/gonzbd/internal/torrentdl"
 	"github.com/piwi3910/gonzbd/internal/tuning"
 	"github.com/piwi3910/gonzbd/internal/unimported"
 	"github.com/piwi3910/gonzbd/internal/update"
@@ -107,25 +108,26 @@ var engineOptionsHook func(*engine.Options)
 
 // app is the assembled set of components behind `gonzbd serve`.
 type app struct {
-	engine   *engine.Engine
-	servers  *servers.Manager
-	bus      *events.Bus
-	pipe     *postproc.Pipeline
-	du       *directunpack.Manager
-	links    *hardlink.Manager
-	intake   *intake.Service
-	httpDL   *httpdl.Downloader    // web file downloads (GONZBD-224)
-	remoteDL *remotedl.Downloader  // remote file downloads (GONZBD-226)
-	plugins  *plugins.Manager      // GONZBD-197
-	diag     *diagnose.Runner      // GONZBD-83
-	tuner    *tuning.Tuner         // adaptive connection tuning (GONZBD-77..79)
-	etuner   *tuning.EndpointTuner // endpoint order tuning (GONZBD-247)
-	htuner   *tuning.HourTuner     // provider bad hours (GONZBD-243)
-	wg       sync.WaitGroup
-	sup      *worker.Supervisor
-	folders  *storage.Folders   // live storage settings (GONZBD-153)
-	srv      *httpserver.Server // for tests that list the registered routes (GONZBD-214)
-	quota    *quotaParts        // the download allowance of each user (GONZBD-242)
+	engine    *engine.Engine
+	servers   *servers.Manager
+	bus       *events.Bus
+	pipe      *postproc.Pipeline
+	du        *directunpack.Manager
+	links     *hardlink.Manager
+	intake    *intake.Service
+	httpDL    *httpdl.Downloader    // web file downloads (GONZBD-224)
+	remoteDL  *remotedl.Downloader  // remote file downloads (GONZBD-226)
+	torrentDL *torrentdl.Downloader // BitTorrent downloads (GONZBD-228)
+	plugins   *plugins.Manager      // GONZBD-197
+	diag      *diagnose.Runner      // GONZBD-83
+	tuner     *tuning.Tuner         // adaptive connection tuning (GONZBD-77..79)
+	etuner    *tuning.EndpointTuner // endpoint order tuning (GONZBD-247)
+	htuner    *tuning.HourTuner     // provider bad hours (GONZBD-243)
+	wg        sync.WaitGroup
+	sup       *worker.Supervisor
+	folders   *storage.Folders   // live storage settings (GONZBD-153)
+	srv       *httpserver.Server // for tests that list the registered routes (GONZBD-214)
+	quota     *quotaParts        // the download allowance of each user (GONZBD-242)
 
 	// Shutdown handles (see shutdown): the watcher and the engine stop
 	// before the rest of the app, so intake closes first and the engine's
@@ -634,7 +636,28 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	remoteCleaner := remotedl.NewCleaner(remotedl.CleanerOptions{Store: st, Jobs: jobs, Sources: remoteSources, Env: remoteEnv, Logger: logger})
 	jobs.OnChange(remoteCleaner.Observe) // the remote copy is deleted only once a job is completed, that is published
 	// END remote file downloads
+	// BEGIN torrents (GONZBD-228): the torrent client starts with the first torrent job and stops with the
+	// last; trackers are reached through the outbound proxy and the address policy of web files; the
+	// listening port is a setting. The state of the pieces is kept in the state directory.
+	torrentDL := torrentdl.New(torrentdl.Options{
+		Jobs: jobs, StateDir: filepath.Join(cfg.StateDir, "torrent"), Logger: logger,
+		ListenPort: cachedInt(time.Second, func() int {
+			n, _ := sets.TorrentListenPort(ctx)
+			return n
+		}),
+		Network: torrentdl.Network{
+			DialContext: (&net.Dialer{Timeout: 20 * time.Second, ControlContext: webGuard.Control}).DialContext,
+			HTTPProxy:   webGuard.ProxyFor,
+		},
+	})
+	a.torrentDL = torrentDL
+	torrentLimit := cachedInt64(time.Second, func() int64 {
+		n, _ := sets.ProtocolBandwidthLimit(ctx, job.KindTorrent)
+		return n
+	})
+	// END torrents
 	engOpts := engine.Options{
+		Torrent: torrentDL, TorrentLimit: torrentLimit,
 		HTTP: httpDL, HTTPLimit: httpLimit, Debrid: debridMgr, DebridLimit: debridLimit, Remote: remoteDL, RemoteLimit: remoteLimit,
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Articles: providers, Ranking: providers, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
@@ -872,6 +895,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Owners:         owner.NewCategories(st), // GONZBD-241: the categories each user may use
 		DebridAccounts: debridMgr.Accounts(),    // GONZBD-227
 		Remote:         remoteSources,           // GONZBD-226: pasted remote addresses map onto saved sources
+		Torrents:       true,                    // GONZBD-228
 		OnStored: func(j job.Job) {
 			if checkOnIntake != nil {
 				checkOnIntake(j)
@@ -1079,7 +1103,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	})
 	nativeAPI := api.New(api.Options{
-		HTTPSites: httpDL.Sites(), Debrid: debridMgr, RemoteSources: remoteSources, RemoteEnv: remoteEnv,
+		HTTPSites: httpDL.Sites(), Debrid: debridMgr, RemoteSources: remoteSources, RemoteEnv: remoteEnv, Torrent: torrentDL,
 		Profiling: cfg.ProfilingEnabled,
 		Stream:    streamSvc, StreamSigner: authSvc.StreamSigner(), PushActions: authSvc,
 		Health: health, SpeedTests: speedTests, Plugins: pluginMgr,
@@ -1169,9 +1193,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}).Routes(srv)
 	// BEGIN metrics (GONZBD-81, -82, -84)
 	tele.mount(srv, cfg.BaseURL, eng, mgr, so.Supervisor, bus, keys)
-	tele.reg.Register(collect.Protocol(string(job.KindHTTP), httpDL.Bytes))      // GONZBD-224
-	tele.reg.Register(collect.Protocol(string(job.KindDebrid), eng.DebridBytes)) // GONZBD-227
-	tele.reg.Register(collect.Protocol(string(job.KindRemote), remoteDL.Bytes))  // GONZBD-226
+	tele.reg.Register(collect.Protocol(string(job.KindHTTP), httpDL.Bytes))       // GONZBD-224
+	tele.reg.Register(collect.Protocol(string(job.KindDebrid), eng.DebridBytes))  // GONZBD-227
+	tele.reg.Register(collect.Protocol(string(job.KindRemote), remoteDL.Bytes))   // GONZBD-226
+	tele.reg.Register(collect.Protocol(string(job.KindTorrent), torrentDL.Bytes)) // GONZBD-228
 	// END metrics
 	mountDiagnostics(srv, cfg, st, tele, eng, keys, a.diag, stageCounts) // GONZBD-134
 	// GONZBD-198: the pages and panels of plugins, outside /api so no session is read, under a strict CSP.
@@ -1183,6 +1208,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	srv.SetMiddleware(func(h http.Handler) http.Handler { return deprecation(authSvc.Middleware(h)) })
 
+	// GONZBD-228: the state of a torrent job that is over (or gone) is dropped; the state of one that is not
+	// stays, and the job resumes from it when it runs again.
+	torrentDL.Sweep(func(id string) bool {
+		j, err := jobs.Get(ctx, id)
+		return err == nil && j.State != job.Completed && j.State != job.Cancelled
+	})
 	rep, err := eng.Reconcile(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("reconcile: %w", err)

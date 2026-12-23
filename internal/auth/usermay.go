@@ -34,7 +34,7 @@ var userJobTails = map[string]map[string]bool{
 	http.MethodGet: {"": true, "files": true, "articles": true, "servers": true, "explain": true, "forecast": true, "logs": true,
 		"stream": true, "stream/file": true, "stream-link": true, "stream-playlist": true},
 	http.MethodPost:  {"force": true, "pause": true, "resume": true, "cancel": true, "retry": true, "healthcheck": true, "postprocess": true},
-	http.MethodPatch: {"": true},
+	http.MethodPatch: {"": true, "torrent": true},
 }
 
 // userWrite lists the other state-changing calls of a user, apart from its own sign-in settings

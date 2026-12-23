@@ -109,7 +109,11 @@ const (
 // CheckKinds refuses the first submission that cannot be accepted: one whose kind has no downloader
 // yet, an unknown Kind, a web file that is not an http or https address, or a checksum that is not
 // one. The error never repeats the submission's URL, which may carry a key.
-func CheckKinds(subs []Submission) error {
+func CheckKinds(subs []Submission) error { return checkKinds(subs, false) }
+
+// checkKinds is CheckKinds; torrents says whether a torrent downloader exists, which accepts a
+// torrent from a route that may add one (see torrent.go).
+func checkKinds(subs []Submission, torrents bool) error {
 	for _, sub := range subs {
 		if sub.Remote != nil {
 			if sub.Remote.SourceID == "" {
@@ -127,6 +131,10 @@ func CheckKinds(subs []Submission) error {
 		case SubmitRemote:
 			return &InputError{Title: "no remote source", Detail: "a remote download needs a saved remote source and a path, or an address of a server with a saved source"}
 		case "", SubmitNZB, KindAuto:
+		case SubmitTorrent:
+			if DetectKind(sub) != job.KindTorrent {
+				return &InputError{Title: "not a torrent", Detail: "a torrent is a magnet link, a .torrent file or the address of one"}
+			}
 		case SubmitHTTP:
 			if len(sub.NZB) > 0 && isMetalink(sub) {
 				break // an uploaded Metalink
@@ -136,7 +144,7 @@ func CheckKinds(subs []Submission) error {
 				return &InputError{Title: "not a web address", Detail: "a web file download needs an http or https address"}
 			}
 		default:
-			return &InputError{Title: "unknown kind", Detail: `use "auto", "nzb" or "http"`}
+			return &InputError{Title: "unknown kind", Detail: `use "auto", "nzb", "http" or "torrent"`}
 		}
 		if sub.Checksum != "" {
 			if _, err := httpdl.ParseChecksum(sub.Checksum); err != nil {
@@ -155,6 +163,16 @@ func CheckKinds(subs []Submission) error {
 			continue
 		}
 		if k := DetectKind(sub); k != job.KindNZB {
+			if k == job.KindTorrent && torrents {
+				if torrentRoute(sub) {
+					continue
+				}
+				return &InputError{
+					Title:  "torrents are not accepted here",
+					Detail: "a torrent or magnet link is added through the web interface or the native API (POST /api/v1/jobs); this route takes NZB files only",
+					Code:   CodeKindNotSupported,
+				}
+			}
 			return &InputError{
 				Title:  kindName[k] + " downloads are not supported yet",
 				Detail: "the submission is a " + kindName[k] + " source (" + kindHint[k] + "); only NZB downloads are supported yet",

@@ -40,6 +40,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/nzb"
 	"github.com/piwi3910/gonzbd/internal/owner"
 	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzbd/internal/torrentmeta"
 )
 
 // Submission is one request to add a download. Exactly one of NZB (the NZB
@@ -100,6 +101,11 @@ type Submission struct {
 	// a magnet link, a .torrent file or an http(s) link to a hoster. A torrent or magnet link without
 	// it goes to the account its category names, if any.
 	Debrid string
+	// Files, for a torrent (GONZBD-228), are the indexes of the files to download in the torrent's own
+	// file list; nil is every file.
+	Files []int
+	// Sequential downloads a torrent's pieces in order, for streaming.
+	Sequential bool
 }
 
 // RemoteRef names what a remote download pulls: a saved source and a path inside it.
@@ -227,6 +233,12 @@ type Options struct {
 	Marker *dscp.Marker
 	// DebridAccounts holds the debrid accounts (GONZBD-227); nil sends nothing to debrid.
 	DebridAccounts *debrid.Accounts
+	// Torrents says this installation has a torrent downloader (GONZBD-228): a torrent or magnet link
+	// that is not routed to debrid becomes a job instead of being refused. Without it, as in a build
+	// without the engine, it is refused with kind_not_supported.
+	Torrents bool
+	// TorrentLimits bound the files and the size of a torrent; zero takes the defaults.
+	TorrentLimits torrentmeta.Limits
 }
 
 // Service turns submissions into jobs.
@@ -396,6 +408,12 @@ func (s *Service) SubmitReport(ctx context.Context, subs []Submission) (BatchRes
 		switch {
 		case sub.Debrid != "":
 			n, err := s.prepareDebrid(ctx, sub, sub.Debrid)
+			if err != nil {
+				return BatchResult{}, err
+			}
+			nzbs = append(nzbs, slot{idx: i, new: n, dup: sub.AllowDuplicate})
+		case s.isTorrentJob(sub):
+			n, err := s.prepareTorrent(ctx, sub)
 			if err != nil {
 				return BatchResult{}, err
 			}

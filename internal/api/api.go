@@ -93,6 +93,9 @@ type Options struct {
 	HTTPSites *httpdl.Sites
 	// Debrid builds the clients of the debrid accounts (GONZBD-227); nil serves no accounts.
 	Debrid *debrid.Manager
+	// Torrent controls the torrent downloader (GONZBD-228); nil leaves the live file progress and the
+	// download order of a running job out.
+	Torrent TorrentControl
 	// RemoteSources holds the saved remote sources of remote file downloads (GONZBD-226); nil answers 501.
 	RemoteSources *remotedl.Sources
 	// RemoteEnv is what the remote file clients take from the running application (the outbound proxy of S3
@@ -264,6 +267,7 @@ type API struct {
 	intake       *intake.Service
 	httpSites    *httpdl.Sites
 	debrid       *debrid.Manager
+	torrent      TorrentControl
 	schedule     *schedule.Scheduler
 	hours        *tuning.HourTuner
 	storageDirs  []StorageDir
@@ -359,6 +363,7 @@ func New(o Options) *API {
 	a.intake = o.Intake
 	a.httpSites = o.HTTPSites
 	a.debrid = o.Debrid
+	a.torrent = o.Torrent
 	a.remoteSources, a.remoteEnv = o.RemoteSources, o.RemoteEnv
 	if a.intake == nil {
 		a.intake = intake.New(intake.Options{Jobs: o.Jobs, Logger: a.log})
@@ -483,7 +488,8 @@ func (a *API) Routes(mux interface {
 	h("GET /api/v1/history/retention", a.getRetention)
 	h("PUT /api/v1/history/retention", a.putRetention)
 	a.detailRoutes(h)
-	a.streamRoutes(h) // GONZBD-205
+	a.torrentRoutes(h) // GONZBD-228
+	a.streamRoutes(h)  // GONZBD-205
 	a.historyRoutes(h)
 	h("GET /api/v1/jobs/{id}/logs", a.jobLogs)
 	h("GET /api/v1/jobs/{id}", a.getJob)

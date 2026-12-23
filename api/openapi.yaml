@@ -79,11 +79,16 @@ paths:
         or an NZB over the size limit. A duplicate NZB inside an archive does not
         reject the request: it is skipped and reported as refused in its item
         (see the duplicate action of its category), and the others are added.
-        Every job has a source kind (the job's source_kind). Only nzb, http, remote and debrid have a
-        downloader, so a magnet link and a .torrent file or
-        URL (by its name or its content) that no debrid account takes are refused with 422 and reason
-        kind_not_supported ("not supported yet"), and nothing in the request is
-        stored; they are never taken for an NZB. A torrent, a magnet link, a .torrent file or an http or https link to a hoster can go to a debrid account instead (GONZBD-227): with debrid naming the account, or, for a torrent or magnet link, because its category sends torrents to one; the job has source_kind debrid. A file or folder of a saved
+        Every job has a source kind (the job's source_kind). A magnet link, a .torrent file or a url
+        whose path ends in .torrent (by its name or its content) becomes a job of source_kind torrent
+        (GONZBD-228), downloaded by gonzbd itself with DHT, peer exchange and encryption, every piece
+        verified before it counts; a .torrent file is read when it is submitted, and one with an unsafe
+        file path, more than 20000 files or more than 8 TiB is refused with 400. files (a JSON array of
+        file indexes, for example [0,2], from GET /jobs/{id}'s detail.torrent.files or the torrent's own
+        list) selects the files to download, sequential downloads in order. Only the web interface and this
+        API add a torrent: the SABnzbd API, feeds and the watched folder stay NZB-only and refuse it with
+        422 and reason kind_not_supported, and so does this API when it has no torrent downloader; nothing in
+        the request is stored; a torrent is never taken for an NZB. A torrent, a magnet link, a .torrent file or an http or https link to a hoster can go to a debrid account instead (GONZBD-227): with debrid naming the account, or, for a torrent or magnet link, because its category sends torrents to one; the job has source_kind debrid. A file or folder of a saved
         remote source (GONZBD-226) is added with the remote field, one JSON
         object {"source_id", "path"} per item, or by pasting its ftp, ftps,
         sftp, webdav, webdavs or s3 address in url with kind auto or remote:
@@ -149,12 +154,25 @@ paths:
                     with the path relative to the source's root ("" is all of
                     it). One job each; they come after the urls. Admins only.
                   example: '{"source_id":"rs_1a2b3c4d5e6f","path":"Show"}'
+                files:
+                  type: string
+                  example: "[0,2]"
+                  description: >
+                    For a torrent (GONZBD-228): a JSON array of the indexes of the files to
+                    download, in the torrent's own file list; the other files are not
+                    downloaded. Without it every file downloads.
+                sequential:
+                  type: boolean
+                  default: false
+                  description: >
+                    For a torrent: download the pieces in order, for streaming.
                 kind:
                   type: string
-                  enum: [nzb, http, auto, remote]
+                  enum: [nzb, http, auto, remote, torrent]
                   description: >
-                    What the urls are: nzb (the default) fetches them as NZBs,
-                    http downloads them as web files, auto lets the server's
+                    What the urls are: nzb (the default) fetches them as NZBs, torrent takes
+                    them as magnet links or addresses of .torrent files (a magnet link or a
+                    .torrent address is a torrent without any kind), http downloads them as web files, auto lets the server's
                     answer decide (a pasted remote address is matched to a saved
                     source), remote takes them as addresses of saved remote
                     sources. An unknown value is refused with 400.
@@ -198,8 +216,8 @@ paths:
                     JSON array of per-file options, in the order of the files and
                     then the URLs; may be shorter than the request. Each entry may
                     hold name, category, priority, post_process, password,
-                    output_dir, force_duplicate, kind, checksum and debrid; unknown keys
-                    are refused. Remote items come after the URLs.
+                    output_dir, force_duplicate, kind, checksum, debrid, files and
+                    sequential; unknown keys are refused. Remote items come after the URLs.
                   example: '[{"category":"tv","priority":1},{"force_duplicate":true}]'
       responses:
         "201":
@@ -219,8 +237,9 @@ paths:
         "413": { $ref: "#/components/responses/Error" }
         "422":
           description: >
-            A submission is of a source kind that has no downloader yet (a
-            torrent: magnet link or .torrent; a remote address without kind auto
+            A submission is of a source kind that has no downloader here (a
+            torrent: magnet link or .torrent, on a route that takes NZBs only or
+            without a torrent downloader; a remote address without kind auto
             or remote, or when remote downloads are unavailable), or a remote
             address that cannot become a job (see the description). reason is
             kind_not_supported, remote_credentials_in_url, remote_source_unknown,
@@ -989,6 +1008,39 @@ paths:
                   job_id: { type: string }
                   password: { type: string }
         "404": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/torrent:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    patch:
+      x-required-scope: write
+      summary: Change the download order of a torrent job
+      description: >
+        Sets whether the torrent job downloads its pieces in order (GONZBD-228). It takes effect at once
+        while the job runs. Answers the torrent part of the job's detail. A job of another kind, or one
+        that is finished, is refused with 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sequential]
+              properties:
+                sequential: { type: boolean }
+      responses:
+        "200":
+          description: The torrent's files and order.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  info_hash: { type: string }
+                  sequential: { type: boolean }
+                  files: { type: array, items: { type: object } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /api/v1/jobs/{id}/retry:
     parameters:
       - { $ref: "#/components/parameters/JobID" }
@@ -9400,6 +9452,27 @@ components:
         output_path: { type: string }
         space_needed_bytes: { type: integer, format: int64 }
         retries: { type: integer }
+        torrent:
+          type: object
+          description: The files and download order of a torrent job (GONZBD-228); absent for other kinds.
+          properties:
+            info_hash: { type: string }
+            sequential: { type: boolean }
+            files:
+              type: array
+              items:
+                type: object
+                properties:
+                  index:
+                    type: integer
+                    description: The place of the file in the torrent's own file list.
+                  path: { type: string }
+                  size: { type: integer, format: int64 }
+                  selected: { type: boolean }
+                  done:
+                    type: integer
+                    format: int64
+                    description: Bytes of the file in verified pieces.
         direct_unpack:
           type: boolean
           description: >
@@ -11651,6 +11724,17 @@ components:
             Speed limit of the remote file downloads (FTP, FTPS, SFTP, WebDAV,
             S3) in bytes per second, next to the global limit (the stored
             bandwidth_limit.remote); 0 is no limit.
+        torrent_bandwidth_limit:
+          type: integer
+          minimum: 0
+          description: >
+            Speed limit of the torrent downloads in bytes per second, for download and upload each, next to
+            the global limit on the download side (the stored bandwidth_limit.torrent); 0 is no limit.
+        torrent_listen_port:
+          type: integer
+          minimum: 1024
+          maximum: 65535
+          description: The TCP and UDP port the torrent client listens on while a torrent job runs (default 51413).
         propagation_delay_minutes:
           type: integer
           minimum: 0

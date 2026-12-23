@@ -505,6 +505,8 @@ type jobDetailDTO struct {
 	// Retries counts how often the job was queued again after failing.
 	Retries  int         `json:"retries"`
 	Progress queueJobDTO `json:"progress"`
+	// Torrent is the files and download order of a torrent job (GONZBD-228); absent for other kinds.
+	Torrent *torrentDTO `json:"torrent,omitempty"`
 }
 
 func (a *API) storageDir(role string) string {
@@ -548,6 +550,7 @@ func (a *API) detailOf(ctx context.Context, j job.Job, ts []job.Transition) jobD
 			d.Retries++
 		}
 	}
+	d.Torrent = a.torrentOf(ctx, j)
 	return d
 }
 
