@@ -105,7 +105,7 @@ const sentItems = (
   const post = calls.find(
     (c) => c.method === "POST" && c.path === "/api/v1/jobs",
   );
-  return JSON.parse(String((post?.body as FormData).get("items"))) as {
+  return JSON.parse(String((post!.body as FormData).get("items"))) as {
     files?: number[];
   }[];
 };
