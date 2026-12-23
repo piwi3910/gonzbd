@@ -419,7 +419,9 @@ Multipart or urlencoded form. `urls` holds magnet links or addresses of `.torren
 
 ### 7.7 Seeding limits and speed limits
 
-qBittorrent keeps limits per torrent; gonzbd keeps them per category with a global default (GONZBD-229). `setShareLimits` and the ratio and seed time of `add` are therefore accepted and not stored. The speed limits of one torrent are another matter (GONZBD-249): `setDownloadLimit` and `setUploadLimit` are stored with the job and apply at once, and the torrent is held to the lowest of its own limit, its category's, the limit of the torrent protocol and the global limit, so a limit set here never lets a torrent go faster than those. Test: `TestTorrentPerTaskLimits`. What the client reads follows from that: a job's `ratio_limit` and `seeding_time_limit` are `-2` ("use the global limit of `app/preferences`") unless its category sets one. A torrent whose seeding is off is published and stopped at once and reports `ratio_limit` 0, a limit that is already reached.
+qBittorrent keeps limits per torrent; gonzbd keeps them per category with a global default (GONZBD-229). `setShareLimits` and the ratio and seed time of `add` are therefore accepted and not stored. What the client reads follows from that: a job's `ratio_limit` and `seeding_time_limit` are `-2` ("use the global limit of `app/preferences`") unless its category sets one. A torrent whose seeding is off is published and stopped at once and reports `ratio_limit` 0, a limit that is already reached.
+
+The speed limits of one torrent are another matter (GONZBD-249): `setDownloadLimit` and `setUploadLimit` are stored with the job and apply at once, and the torrent is held to the lowest of its own limit, its category's, the limit of the torrent protocol and the global limit, so a limit set here never takes a torrent above those. Test: `TestTorrentPerTaskLimits`.
 
 ### 7.8 States
 
