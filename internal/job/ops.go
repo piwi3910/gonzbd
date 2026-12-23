@@ -145,6 +145,14 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 					return err
 				}
 			}
+			if n.Torrent != nil {
+				if j.Kind != KindTorrent {
+					return fmt.Errorf("job: a torrent source on a job of kind %s", j.Kind)
+				}
+				if err := insertTorrentTx(ctx, tx, j.ID, *n.Torrent, now); err != nil {
+					return err
+				}
+			}
 			for _, h := range hist {
 				if _, err := tx.ExecContext(ctx,
 					`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, ?, ?, '', ?)`,
