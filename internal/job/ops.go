@@ -137,6 +137,14 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 					return err
 				}
 			}
+			if n.Remote != nil {
+				if j.Kind != KindRemote {
+					return fmt.Errorf("job: a remote source on a job of kind %s", j.Kind)
+				}
+				if err := insertRemoteTx(ctx, tx, j.ID, *n.Remote, now); err != nil {
+					return err
+				}
+			}
 			for _, h := range hist {
 				if _, err := tx.ExecContext(ctx,
 					`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, ?, ?, '', ?)`,

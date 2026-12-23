@@ -16,6 +16,7 @@ import { itJob } from "./job.ts";
 import { itPluginManager } from "./pluginManager.ts";
 import { itPlugins } from "./plugins.ts";
 import { itQueue } from "./queue.ts";
+import { itRemote } from "./remote.ts";
 import { itScheduler } from "./scheduler.ts";
 import { itServers } from "./servers.ts";
 import { itSettingsA } from "./settingsA.ts";
@@ -46,6 +47,7 @@ const it = {
   ...itPluginManager,
   ...itPlugins,
   ...itQueue,
+  ...itRemote,
   ...itScheduler,
   ...itServers,
   ...itSettingsA,

@@ -47,6 +47,8 @@ a test fails when a page or this list loses one.
   [Metalink](usage.md#adding-a-metalink) with several mirrors, and
   [debrid services](usage.md#debrid-services) for torrents, magnet links and
   hoster links.
+  [remote files](usage.md#adding-a-remote-file-or-folder) and folders from FTP,
+  FTPS, SFTP, WebDAV and S3 sources, with a watched folder.
 - **Post-processing:** [PAR2 verify and repair](usage.md), extraction of RAR,
   ZIP, 7z and tar with [direct unpack](archive-formats.md), and renaming of
   obfuscated files.

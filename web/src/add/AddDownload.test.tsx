@@ -285,7 +285,7 @@ describe("detectKind", () => {
     ])
       expect(detectKind(url(remote))).toMatchObject({
         kind: "remote",
-        supported: false,
+        supported: true,
       });
   });
 });
@@ -377,6 +377,64 @@ describe("Add download: source kind", () => {
     expect(screen.getByText(/\.torrent/)).toBeTruthy();
     const input = screen.getByLabelText("NZB files") as HTMLInputElement;
     expect(input.accept).toContain(".torrent");
+  });
+
+  it("adds a remote file from a saved source and a path, and a pasted remote address as its own kind", async () => {
+    // Fails if a remote file is checked as an NZB, is sent with anything but the source id and the path (a pasted
+    // address keeps its credentials out of the request body), or a pasted ftp address is sent as an NZB URL.
+    const onAdded = vi.fn();
+    const api = mockApi({
+      "GET /api/v1/categories": { categories },
+      "GET /api/v1/storage": { dirs: [] },
+      "GET /api/v1/remote-sources": {
+        sources: [
+          { id: "rs_1", name: "Seedbox" },
+          { id: "rs_2", name: "Bucket" },
+        ],
+      },
+      "POST /api/v1/jobs": () =>
+        new Response(JSON.stringify({ ids: ["a", "b"], jobs: [], items: [] }), {
+          status: 201,
+        }),
+    });
+    vi.stubGlobal("fetch", api.fetch);
+    render(<AddNzb open onClose={() => undefined} onAdded={onAdded} />);
+    await userEvent.click(screen.getByRole("tab", { name: "Remote" }));
+    await userEvent.selectOptions(
+      await screen.findByLabelText("Remote source"),
+      "rs_2",
+    );
+    await userEvent.type(screen.getByLabelText("Path"), "/Show/Season 1/");
+    await userEvent.click(screen.getByRole("button", { name: "Add to list" }));
+    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
+    await userEvent.click(screen.getByLabelText("URLs and magnet links"));
+    await userEvent.paste("sftp://seed.example.net/files/a.mkv");
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
+    const list = await screen.findByRole("list", { name: "Files to add" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(list).getByText("Bucket: Show/Season 1")).toBeTruthy();
+    expect(within(list).getAllByText("Remote file")).toHaveLength(2);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add 2 NZBs" }),
+    );
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(2, false));
+    const post = api.calls.find(
+      (c) => c.method === "POST" && c.path === "/api/v1/jobs",
+    )!;
+    const sent = post.body as FormData;
+    expect(sent.getAll("remote")).toEqual([
+      JSON.stringify({ source_id: "rs_2", path: "Show/Season 1" }),
+    ]);
+    expect(sent.getAll("url")).toEqual(["sftp://seed.example.net/files/a.mkv"]);
+    // Neither is an NZB: nothing was checked as one.
+    expect(
+      api.calls.filter((c) => c.path === "/api/v1/jobs/check-duplicates"),
+    ).toHaveLength(0);
+    // The server numbers the URLs before the remote files.
+    expect(JSON.parse(String(sent.get("items")))).toEqual([
+      { category: "", kind: "remote" },
+      { category: "" },
+    ]);
   });
 
   it("shows the kind of each URL before adding and sends only what can be downloaded", async () => {

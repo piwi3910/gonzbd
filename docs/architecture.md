@@ -118,7 +118,7 @@ flowchart LR
   or `debrid`, GONZBD-ADR-19), stored in `jobs.kind`; jobs recorded before it
   are `nzb`. Only the download differs by kind: categories, priorities,
   duplicates, sorting, extraction, plugins, integrations, notifications,
-  history, statistics and the publish step are shared. `nzb` and `http` have a
+  history, statistics and the publish step are shared. `nzb`, `http`, `remote` and `debrid` have a
   downloader, so a submission of another kind is refused with "not supported
   yet" instead of becoming a job that cannot run.
 - **Debrid downloads.** A job of kind `debrid` (GONZBD-227) sends its item
@@ -162,6 +162,36 @@ flowchart LR
   order are unchanged. A mirror that fails is dropped (`mirror_state` keeps the ones
   dropped for good) and the chunk is fetched from another; the whole-file hash is
   verified at the end like any web file checksum.
+
+- **Remote file downloads.** A job of kind `remote` (GONZBD-226) names a saved
+  remote source (`remote_sources`, its credentials in a secret column that a
+  backup blanks and seals) and a path; `job_remote` holds them and nothing else
+  of the address. `engine.runJob` hands it to `internal/remotedl`, which reads
+  the files through `internal/backup/remote`'s `Tree`: the read side of the
+  clients of the remote backups (FTP with `LIST` so links are seen, SFTP, WebDAV
+  and S3), with list, stat, read from an offset and remove, and paths that
+  cannot leave the source's root. The first run lists the path (one file, or a
+  folder walked within depth, file and entry limits, never through a link) and
+  records the files in `job_remote_files`; then up to the source's parallel
+  limit of workers, each with its own connection and all bounded by one
+  semaphore per source across every job, fetch whole files, writing at their
+  place after the bandwidth limits. Progress is `done` bytes per file: the file
+  is fsynced and only then is `done` committed (lazily, like the NZB engine's
+  checkpoints), so a restart continues a file from `done` with FTP `REST`, an
+  SFTP offset read or a ranged GET while size (and modification time, where the
+  protocol reports it exactly) is the same; a file that changed starts over. The
+  size of every file on disk is checked against the listing before the job is
+  handed on to post-processing and the shared publish step. Only the main
+  process writes to the database.
+- **Watched remote folders.** `remotedl.Watcher` polls the watched folder of
+  every source that has one. `remote_seen` keeps each item's size and time and
+  the number of polls it was unchanged; an item is added at two equal polls, and
+  the job it became is recorded in the transaction that creates the job
+  (`job_remote`, `remote_seen`), so a restart, or removing the job from the
+  history, never adds it again. `remotedl.Cleaner` deletes the remote copy of a
+  job that asked for it, driven by the repository's change notification and a
+  sweep at start-up and at intervals: only for a completed job, that is after
+  the publish, only the files of that job, and only while each is unchanged.
 
 ## Picking the next job
 

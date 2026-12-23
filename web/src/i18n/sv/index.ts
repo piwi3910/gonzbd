@@ -16,6 +16,7 @@ import { svJob } from "./job.ts";
 import { svPluginManager } from "./pluginManager.ts";
 import { svPlugins } from "./plugins.ts";
 import { svQueue } from "./queue.ts";
+import { svRemote } from "./remote.ts";
 import { svScheduler } from "./scheduler.ts";
 import { svServers } from "./servers.ts";
 import { svSettingsA } from "./settingsA.ts";
@@ -46,6 +47,7 @@ const sv = {
   ...svPluginManager,
   ...svPlugins,
   ...svQueue,
+  ...svRemote,
   ...svScheduler,
   ...svServers,
   ...svSettingsA,

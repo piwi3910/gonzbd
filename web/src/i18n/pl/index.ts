@@ -16,6 +16,7 @@ import { plJob } from "./job.ts";
 import { plPluginManager } from "./pluginManager.ts";
 import { plPlugins } from "./plugins.ts";
 import { plQueue } from "./queue.ts";
+import { plRemote } from "./remote.ts";
 import { plScheduler } from "./scheduler.ts";
 import { plServers } from "./servers.ts";
 import { plSettingsA } from "./settingsA.ts";
@@ -46,6 +47,7 @@ const pl = {
   ...plPluginManager,
   ...plPlugins,
   ...plQueue,
+  ...plRemote,
   ...plScheduler,
   ...plServers,
   ...plSettingsA,

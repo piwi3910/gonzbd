@@ -16,6 +16,7 @@ import { ruJob } from "./job.ts";
 import { ruPluginManager } from "./pluginManager.ts";
 import { ruPlugins } from "./plugins.ts";
 import { ruQueue } from "./queue.ts";
+import { ruRemote } from "./remote.ts";
 import { ruScheduler } from "./scheduler.ts";
 import { ruServers } from "./servers.ts";
 import { ruSettingsA } from "./settingsA.ts";
@@ -46,6 +47,7 @@ const ru = {
   ...ruPluginManager,
   ...ruPlugins,
   ...ruQueue,
+  ...ruRemote,
   ...ruScheduler,
   ...ruServers,
   ...ruSettingsA,

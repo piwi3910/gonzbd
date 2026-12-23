@@ -144,6 +144,7 @@ var secretSpecs = []secretSpec{
 	// holds the headers and the cookie sent to it.
 	{table: "job_http", pk: "job_id", col: "url"},
 	{table: "job_http", pk: "job_id", col: "metalink"}, // the mirrors of a Metalink file (GONZBD-225)
+	{table: "remote_sources", pk: "id", col: "secret"}, // GONZBD-226: the password, SSH key or S3 secret key of a remote file source
 	{table: "http_sites", pk: "host", col: "headers", blank: "{}"},
 	{table: "http_sites", pk: "host", col: "cookie"},
 	// Debrid services (GONZBD-227): the API token of an account, and what a job sends to a service (a

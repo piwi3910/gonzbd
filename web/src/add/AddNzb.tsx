@@ -63,7 +63,7 @@ import "./add.css";
 import { PathInput } from "../ui/PathInput.tsx";
 import { rich } from "../dashboard/rich.tsx";
 
-type Tab = "upload" | "url" | "paste" | "links";
+type Tab = "upload" | "url" | "paste" | "links" | "remote";
 
 interface Entry {
   id: number;
@@ -180,6 +180,13 @@ export function AddNzb({
   const [pasteName, setPasteName] = useState("");
   const [pasteText, setPasteText] = useState("");
   const [linkText, setLinkText] = useState("");
+  /** The saved remote sources, loaded when the Remote tab is first opened (GONZBD-226). */
+  const [remoteOptions, setRemoteOptions] = useState<
+    { id: string; name: string }[] | null
+  >(null);
+  const [remoteError, setRemoteError] = useState("");
+  const [remoteId, setRemoteId] = useState("");
+  const [remotePath, setRemotePath] = useState("");
   /** What a share left out or could not use; null when nothing was shared. */
   const [shareNote, setShareNote] = useState<{
     unsupported: number;
@@ -201,6 +208,24 @@ export function AddNzb({
     setLinkResult(null);
     setLinkText("");
   }, [open]);
+
+  useEffect(() => {
+    if (tab !== "remote" || remoteOptions !== null) return;
+    api<{ sources?: { id: string; name: string }[] }>(
+      "/api/v1/remote-sources",
+    ).then(
+      (r) => {
+        const list = r.sources ?? [];
+        setRemoteOptions(list);
+        setRemoteId((cur) => cur || list[0]?.id || "");
+      },
+      // Not an admin, or the build has none: the tab says so instead of listing sources.
+      () => {
+        setRemoteError(t("add.remote.loadFailed"));
+        setRemoteOptions((cur) => cur ?? []);
+      },
+    );
+  }, [tab, remoteOptions]);
 
   useEffect(() => {
     // Where the custom output folder lives; without it the hint is generic.
@@ -254,11 +279,15 @@ export function AddNzb({
           source,
           kind,
           label:
-            source.kind === "file" ? source.file.name : urlLabel(source.url),
+            source.kind === "file"
+              ? source.file.name
+              : source.kind === "url"
+                ? urlLabel(source.url)
+                : source.label,
           size: source.kind === "file" ? source.file.size : 0,
           check: null,
-          // A kind without a downloader is never checked or sent, and a web file is not an NZB to check.
-          checking: kind.supported && kind.kind !== "http",
+          // Only an NZB is checked: a kind without a downloader is never sent, and a web or remote file is not an NZB.
+          checking: kind.supported && kind.kind === "nzb",
           checksum: "",
           debrid: null,
           checkError: "",
@@ -271,7 +300,7 @@ export function AddNzb({
       setEntries((es) => [...es, ...fresh]);
       // The server answers in its own order: files, then URLs.
       const ordered = serverOrder(
-        fresh.filter((e) => e.kind.supported && e.kind.kind !== "http"),
+        fresh.filter((e) => e.kind.supported && e.kind.kind === "nzb"),
       );
       // The availability check runs next to the duplicate check; it never
       // holds back the buttons, and a failed one just leaves no health figure.
@@ -414,6 +443,24 @@ export function AddNzb({
     setUrlError("");
     setUrlText("");
     addSources(lines.map((url): Source => ({ kind: "url", url })));
+  }
+
+  function addRemote() {
+    const src = remoteOptions?.find((o) => o.id === remoteId);
+    if (!src) return;
+    const path = remotePath.trim().replace(/^\/+|\/+$/g, "");
+    setRemotePath("");
+    addSources([
+      {
+        kind: "remote",
+        sourceId: src.id,
+        path,
+        label: t("add.remote.row", {
+          source: src.name,
+          path: path || t("add.remote.all"),
+        }),
+      },
+    ]);
   }
 
   function addPasted() {
@@ -574,6 +621,9 @@ export function AddNzb({
         if (!e.kind.metalink && e.checksum.trim())
           it.checksum = e.checksum.trim();
       }
+      // A pasted remote address is matched to its saved source by the server.
+      if (e.kind.kind === "remote" && e.source.kind === "url")
+        it.kind = "remote";
       if (ordered.length === 1 && rename.trim()) it.name = rename.trim();
       return it;
     });
@@ -610,6 +660,7 @@ export function AddNzb({
           { id: "upload", label: t("add.tabs.upload") },
           { id: "url", label: t("add.tabs.url") },
           { id: "paste", label: t("add.tabs.paste") },
+          { id: "remote", label: t("add.tabs.remote") },
           { id: "links", label: t("add.tabs.links") },
         ]}
         value={tab}
@@ -696,6 +747,46 @@ export function AddNzb({
           >
             {t("add.paste.add")}
           </Button>
+        </div>
+      )}
+      {tab === "remote" && (
+        <div className="gz-add-pane">
+          {remoteOptions === null ? (
+            <p className="gz-set-note" role="status">
+              {remoteError || t("add.remote.loading")}
+            </p>
+          ) : remoteOptions.length === 0 ? (
+            <p className="gz-set-note">{t("add.remote.none")}</p>
+          ) : (
+            <>
+              <Select
+                label={t("add.remote.source")}
+                value={remoteId}
+                options={remoteOptions.map((o) => ({
+                  value: o.id,
+                  label: o.name,
+                }))}
+                onChange={(e) => setRemoteId(e.target.value)}
+              />
+              <Input
+                label={t("add.remote.path")}
+                mono
+                value={remotePath}
+                hint={t("add.remote.path.hint")}
+                placeholder="shows/s01"
+                onChange={(e) => setRemotePath(e.target.value)}
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                icon="folder-down"
+                disabled={!remoteId}
+                onClick={addRemote}
+              >
+                {t("add.remote.add")}
+              </Button>
+            </>
+          )}
         </div>
       )}
       {tab === "links" &&

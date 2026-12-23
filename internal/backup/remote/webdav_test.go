@@ -2,36 +2,17 @@ package remote
 
 import (
 	"context"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"golang.org/x/net/webdav"
+	"github.com/piwi3910/gonzbd/internal/backup/remote/remotetest"
 )
-
-func davServer(t *testing.T, root string, tls bool) *httptest.Server {
-	t.Helper()
-	h := &webdav.Handler{Prefix: "/dav", FileSystem: webdav.Dir(root), LockSystem: webdav.NewMemLS()}
-	wrap := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if u, p, ok := r.BasicAuth(); !ok || u != "gonzbd" || p != "dav-pass" {
-			w.Header().Set("WWW-Authenticate", `Basic realm="dav"`)
-			w.WriteHeader(http.StatusUnauthorized)
-			return
-		}
-		h.ServeHTTP(w, r)
-	})
-	if tls {
-		return httptest.NewTLSServer(wrap)
-	}
-	return httptest.NewServer(wrap)
-}
 
 func TestWebDAVDestination(t *testing.T) {
 	root := t.TempDir()
-	srv := davServer(t, root, false)
+	srv := remotetest.StartDAV(t, root, false)
 	defer srv.Close()
 	// The collection does not exist yet; it is created, parents included.
 	cfg := Config{URL: srv.URL + "/dav/gonzbd/backups/", Username: "gonzbd"}
@@ -60,7 +41,7 @@ func TestWebDAVDestination(t *testing.T) {
 // A WebDAV server over https with a certificate the system does not trust:
 // refused by default, accepted when that one certificate is pinned.
 func TestWebDAVCertificate(t *testing.T) {
-	srv := davServer(t, t.TempDir(), true)
+	srv := remotetest.StartDAV(t, t.TempDir(), true)
 	defer srv.Close()
 	cfg := Config{URL: srv.URL + "/dav/b", Username: "gonzbd"}
 	open := func(c Config, env Env) error {

@@ -146,12 +146,9 @@ file or debrid), and the Add download dialog shows the kind it detected for
 each file and link before anything is added: an NZB file is "NZB", an `http` or
 `https` link is "NZB from URL" (it is fetched as an NZB) or, when its path names
 a file such as an archive, a disk image or a video, "Web file", a `.torrent`
-file, a link to one or a magnet link is "Torrent" and an `ftp`, `sftp`, `webdav`
-or `s3` link is "Remote file". NZBs and web files can be added, and a torrent
-or magnet link can be sent to a [debrid service](#debrid-services); a torrent
-nothing routes to a debrid account, and the other kinds, are marked "Not
-supported yet", are left out of the checks and cannot be sent, and the API
-refuses them the same way ([API](api.md#source-kinds)). Everything
+file, a link to one or a magnet link is "Torrent" and an `ftp`, `ftps`, `sftp`,
+`webdav` or `s3` link is "Remote file". NZBs, web files and remote files can be
+added, and a torrent or magnet link can be sent to a [debrid service](#debrid-services); a torrent nothing routes to a debrid account is marked "Not supported yet", is left out of the checks and cannot be sent, and the API refuses it the same way ([API](api.md#source-kinds)). Everything
 after the download is the same for every kind, and only Usenet jobs appear in
 the SABnzbd-compatible API.
 
@@ -244,6 +241,61 @@ a file too big), a token it refuses or an account that was removed fails the job
 with the service's reason in its history; a link the service cannot handle fails
 at once. A retry adds the item again. A job waiting for the service counts as
 downloading for the limit of jobs at once, although it uses no connections.
+
+### Adding a remote file or folder
+
+Files and folders on an FTP, FTPS, SFTP, WebDAV or S3 server (a seedbox, a NAS,
+a bucket) are downloaded from a **remote source**, a saved server. Add one under
+**Settings, Downloads, Remote sources**: its type, address, login, a **start
+folder** that paths start from, and the number of **parallel transfers** (1 to 8,
+2 by default) its downloads may have open at once, across every job. The
+**Test connection** button connects, signs in and lists the start folder (and the
+watched folder, when there is one); it changes nothing on the server. For SFTP the
+first test shows the server's host key, which is pinned when you save, so a
+different server is refused later; for FTPS, WebDAV over https and S3 the
+certificate can be pinned the same way as for the backup destinations. The
+password, private key or secret key is shown masked, which is not encryption,
+and is sealed in backups ([Security](security.md#remote-sources)).
+
+In Add download, the **Remote** tab takes a source and a path inside it: a file,
+a folder, or nothing for all of the source. A folder is **one job** that pulls
+every file in it and its subfolders. You can also paste an `ftp://`, `ftps://`,
+`sftp://`, `webdav://`, `webdavs://` or `s3://` address on the **From URL** tab:
+it is matched to the saved source of that server (host, port, and the folder it
+starts at), and the job keeps only the source and the path. An address with a
+password in it is refused, and so is an address of a server with no saved source,
+or a path outside the source's folder: credentials are never taken from a pasted
+link, they belong to a source. Links in the **Link list** tab are not remote
+files.
+
+The files of a job are transferred with as many parallel transfers as the
+source allows, each on its own connection. A file is written at its place and
+fsynced every few seconds, and only then is the number of bytes in place
+committed, so after a restart a file continues from there: with `REST` over FTP,
+an offset read over SFTP and a `Range` request over WebDAV and S3, while the
+file on the server is still the one that was started (same size, and the same
+modification time where the protocol reports it reliably; otherwise the file
+starts again). Before anything is published, the size of every file on disk is
+checked against the size the server listed, and a file that is not the same
+fails the job and publishes nothing. The folder walk reads at most 16 levels,
+10,000 files and 100,000 entries, and fails with a message when a folder is
+bigger, instead of publishing part of it. Symbolic links are skipped, never
+followed (over FTP and SFTP, which have them), and a name that is not a plain
+name or that differs from another only in case fails the job. The speed limit
+for remote files is under **Settings, Downloads, Remote file downloads**, next
+to the global limit; the bytes appear as protocol `remote` in the statistics.
+
+A source can also **watch a folder**: every item in it (a file, or a folder as
+one job) becomes a download in the category you choose. An item is taken when its
+size and time were the same at two checks in a row (every 60 seconds by
+default), so a file the seedbox is still writing is not taken half-way; names that
+start with a dot or end in `.part`, `.tmp` and similar are never items. gonzbd
+remembers what it added, also across restarts and after the job is gone from the
+history, so nothing is added twice. **Delete the remote copy once the download is
+published** is off by default; when it is on, the files of that download are
+deleted on the server only after its output was published, and only while each is
+still the file that was fetched. Folders are left in place. A failed or cancelled
+download deletes nothing.
 
 ### Adding a Metalink
 
@@ -490,7 +542,7 @@ jobs older than the age you set under Settings, Downloads. Statistics (volume pe
 failures, a heat map) are on the **Statistics** screen. A **By protocol** table
 there, and the **By protocol** speed and volume table under the Dashboard
 chart, split the bytes, the speed and the job outcomes by the source kind of the jobs
-(Usenet and web files have data; the other protocols have no downloader yet).
+(Usenet, web files and remote files have data; the other protocols have no downloader yet).
 
 ### Output nobody imported
 
@@ -591,6 +643,9 @@ bytes for every user who has not chosen.
   by default) and a speed limit of their own, next to the bandwidth limit above
   (both limits apply), and the logins per site described under
   [Adding a direct download](#adding-a-direct-download).
+- **Remote sources**: the servers remote files are downloaded from, with their
+  parallel transfers, an optional watched folder and a speed limit of their own
+  for remote files ([Adding a remote file or folder](#adding-a-remote-file-or-folder)).
 - **Fail jobs that cannot complete** (on by default): a job whose missing
   articles exceed what its recovery data can repair is stopped at once with the
   reason `download.cannot_complete`; up to 5 missing articles never stop a job.

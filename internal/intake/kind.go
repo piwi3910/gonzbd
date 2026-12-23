@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/piwi3910/gonzbd/internal/backup/remote"
 	"github.com/piwi3910/gonzbd/internal/httpdl"
 	"github.com/piwi3910/gonzbd/internal/job"
 )
@@ -36,6 +37,9 @@ var kindName = map[job.Kind]string{
 //   - everything else: nzb. That includes any http or https URL: whether it is an NZB or a plain file
 //     is decided by what the server answers (Submission.Kind, KindAuto), not by the address.
 func DetectKind(sub Submission) job.Kind {
+	if sub.Remote != nil {
+		return job.KindRemote
+	}
 	if isMetalink(sub) {
 		return job.KindHTTP
 	}
@@ -97,6 +101,9 @@ const (
 	SubmitNZB = "nzb"
 	// SubmitHTTP downloads the address as a web file, whatever the server answers.
 	SubmitHTTP = "http"
+	// SubmitRemote pulls a file or folder of a saved remote source (GONZBD-226): Submission.Remote, or
+	// an ftp, ftps, sftp, webdav, webdavs or s3 address that names a saved source.
+	SubmitRemote = "remote"
 )
 
 // CheckKinds refuses the first submission that cannot be accepted: one whose kind has no downloader
@@ -104,7 +111,21 @@ const (
 // one. The error never repeats the submission's URL, which may carry a key.
 func CheckKinds(subs []Submission) error {
 	for _, sub := range subs {
+		if sub.Remote != nil {
+			if sub.Remote.SourceID == "" {
+				return &InputError{Title: "no remote source", Detail: "a remote download needs the id of a saved remote source"}
+			}
+			if _, err := remote.CleanRel(sub.Remote.Path); err != nil {
+				return &InputError{Title: "invalid remote path", Detail: err.Error()}
+			}
+			if len(sub.NZB) > 0 || sub.URL != "" || (sub.Kind != "" && sub.Kind != SubmitRemote && sub.Kind != KindAuto) {
+				return &InputError{Title: "invalid remote download", Detail: "a remote download is a saved source and a path, nothing else"}
+			}
+			continue
+		}
 		switch sub.Kind {
+		case SubmitRemote:
+			return &InputError{Title: "no remote source", Detail: "a remote download needs a saved remote source and a path, or an address of a server with a saved source"}
 		case "", SubmitNZB, KindAuto:
 		case SubmitHTTP:
 			if len(sub.NZB) > 0 && isMetalink(sub) {

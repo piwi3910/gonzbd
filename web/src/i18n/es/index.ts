@@ -16,6 +16,7 @@ import { esJob } from "./job.ts";
 import { esPluginManager } from "./pluginManager.ts";
 import { esPlugins } from "./plugins.ts";
 import { esQueue } from "./queue.ts";
+import { esRemote } from "./remote.ts";
 import { esScheduler } from "./scheduler.ts";
 import { esServers } from "./servers.ts";
 import { esSettingsA } from "./settingsA.ts";
@@ -46,6 +47,7 @@ const es = {
   ...esPluginManager,
   ...esPlugins,
   ...esQueue,
+  ...esRemote,
   ...esScheduler,
   ...esServers,
   ...esSettingsA,

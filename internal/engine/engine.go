@@ -32,6 +32,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/httpdl"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/par2"
+	"github.com/piwi3910/gonzbd/internal/remotedl"
 	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
@@ -230,6 +231,11 @@ type Options struct {
 
 	// HTTP downloads the jobs of source kind http (GONZBD-224); nil fails them.
 	HTTP *httpdl.Downloader
+	// Remote downloads the jobs of source kind remote (GONZBD-226); nil fails them.
+	Remote *remotedl.Downloader
+	// RemoteLimit returns the bandwidth limit of the remote file downloads in bytes per second
+	// (bandwidth_limit.remote; 0 = unlimited). It is read at start and every state-watch tick.
+	RemoteLimit func() int64
 	// HTTPLimit returns the bandwidth limit of the web file downloads in bytes per second
 	// (bandwidth_limit.http, 0 = none). It is read while an http job runs, a few times a second at most;
 	// the global limit applies as well.
@@ -341,6 +347,7 @@ type Engine struct {
 
 	lim         *limiter
 	httpLim     *limiter     // bandwidth_limit.http (GONZBD-224)
+	remoteLim   *limiter     // bandwidth_limit.remote (GONZBD-226)
 	debridLim   *limiter     // bandwidth_limit.debrid (GONZBD-227)
 	debridBytes atomic.Int64 // bytes the debrid downloads received, for the statistics of the protocol
 	caps        categoryCaps // per-category speed caps (GONZBD-137)
@@ -492,6 +499,7 @@ func New(o Options) *Engine {
 		lim:       &limiter{},
 		httpLim:   &limiter{},
 		debridLim: &limiter{},
+		remoteLim: &limiter{},
 		mem:       newSem(o.MemoryBudget),
 		running:   map[string]*runHandle{},
 		forced:    map[string]bool{},
@@ -779,6 +787,9 @@ func (e *Engine) watchState(ctx context.Context, id string, h *runHandle) {
 		}
 		if cur.Kind == job.KindDebrid && e.o.DebridLimit != nil {
 			e.debridLim.setRate(e.o.DebridLimit())
+		}
+		if cur.Kind == job.KindRemote && e.o.RemoteLimit != nil {
+			e.remoteLim.setRate(e.o.RemoteLimit())
 		}
 	}
 }

@@ -18,6 +18,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/audit"
 	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/backup"
+	"github.com/piwi3910/gonzbd/internal/backup/remote"
 	"github.com/piwi3910/gonzbd/internal/clients"
 	"github.com/piwi3910/gonzbd/internal/debrid"
 	"github.com/piwi3910/gonzbd/internal/dscp"
@@ -41,6 +42,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/queuepolicy"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
 	"github.com/piwi3910/gonzbd/internal/quota"
+	"github.com/piwi3910/gonzbd/internal/remotedl"
 	"github.com/piwi3910/gonzbd/internal/rss"
 	"github.com/piwi3910/gonzbd/internal/schedule"
 	"github.com/piwi3910/gonzbd/internal/search"
@@ -91,6 +93,11 @@ type Options struct {
 	HTTPSites *httpdl.Sites
 	// Debrid builds the clients of the debrid accounts (GONZBD-227); nil serves no accounts.
 	Debrid *debrid.Manager
+	// RemoteSources holds the saved remote sources of remote file downloads (GONZBD-226); nil answers 501.
+	RemoteSources *remotedl.Sources
+	// RemoteEnv is what the remote file clients take from the running application (the outbound proxy of S3
+	// and WebDAV); nil connects directly.
+	RemoteEnv func() remote.Env
 	// Intake validates and stores submissions (categories, duplicates, URL
 	// fetching). Nil means a plain service without categories.
 	Intake *intake.Service
@@ -296,6 +303,8 @@ type API struct {
 	disp                *notify.Dispatcher
 	backups             *backup.Service
 	destinations        *backup.Destinations
+	remoteSources       *remotedl.Sources
+	remoteEnv           func() remote.Env
 	uploader            *backup.Uploader
 	reauth              func(w http.ResponseWriter, r *http.Request, password, code string) bool
 	clients             *clients.Tracker
@@ -350,6 +359,7 @@ func New(o Options) *API {
 	a.intake = o.Intake
 	a.httpSites = o.HTTPSites
 	a.debrid = o.Debrid
+	a.remoteSources, a.remoteEnv = o.RemoteSources, o.RemoteEnv
 	if a.intake == nil {
 		a.intake = intake.New(intake.Options{Jobs: o.Jobs, Logger: a.log})
 	}

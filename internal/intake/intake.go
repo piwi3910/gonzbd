@@ -86,6 +86,11 @@ type Submission struct {
 	// SubmitReport makes one from every <file> of an uploaded or fetched Metalink. The submission is
 	// then a web file (Kind http) whose address is its best mirror.
 	Metalink *httpdl.MetalinkFile
+	// Remote is a file or folder of a saved remote source (GONZBD-226); the submission is then a remote
+	// download (Kind remote). A pasted ftp, ftps, sftp, webdav, webdavs or s3 address (Kind auto or
+	// remote) is turned into one by ResolveRemote, which keeps nothing of the address but the source's
+	// id and the path.
+	Remote *RemoteRef
 	// TrustHosts are host:port values (see HostPort) whose private addresses
 	// this URL's fetch may reach although url_fetch_allow_private is off: the
 	// host of the indexer a search result came from (GONZBD-201). Redirects to
@@ -95,6 +100,27 @@ type Submission struct {
 	// a magnet link, a .torrent file or an http(s) link to a hoster. A torrent or magnet link without
 	// it goes to the account its category names, if any.
 	Debrid string
+}
+
+// RemoteRef names what a remote download pulls: a saved source and a path inside it.
+type RemoteRef struct {
+	SourceID string
+	// Path is relative to the root of the source; "" is the whole source.
+	Path string
+	// DeleteRemote and Item are set by the folder watcher only: the remote copy is deleted once the job
+	// is published, and the item is what the watcher remembers the job by. The API never sets them.
+	DeleteRemote bool
+	Item         string
+}
+
+// RemoteSources is what intake needs from the saved remote sources (see package remotedl). A failure
+// that carries a stable machine code implements ErrorCode() string; intake answers it as the refusal's
+// code.
+type RemoteSources interface {
+	// Match maps a pasted address onto a saved source and a path inside it.
+	Match(ctx context.Context, rawURL string) (sourceID, path string, err error)
+	// Describe returns the name of the source, or an error when there is none.
+	Describe(ctx context.Context, sourceID string) (name string, err error)
 }
 
 // Errors.
@@ -160,6 +186,9 @@ type Options struct {
 	Context context.Context
 	// MaxNZBBytes caps one NZB, uploaded or fetched; default 64 MiB.
 	MaxNZBBytes int64
+	// Remote, when set, makes remote downloads available: a pasted remote address is matched to a saved
+	// source (GONZBD-226). Without it a remote source kind is refused as not supported.
+	Remote RemoteSources
 	// FetchTimeout bounds one URL fetch; default 2 minutes.
 	FetchTimeout time.Duration
 	// MaxFetches caps concurrent URL fetches; default 4.
@@ -339,10 +368,14 @@ func (s *Service) SubmitReport(ctx context.Context, subs []Submission) (BatchRes
 	if s.stopped.Load() {
 		return BatchResult{}, ErrShuttingDown
 	}
+	subs, err := s.ResolveRemote(ctx, subs)
+	if err != nil {
+		return BatchResult{}, err
+	}
 	if err := s.checkKinds(ctx, subs); err != nil {
 		return BatchResult{}, err
 	}
-	subs, err := s.expandMetalinks(ctx, subs)
+	subs, err = s.expandMetalinks(ctx, subs)
 	if err != nil {
 		return BatchResult{}, err
 	}
@@ -388,6 +421,12 @@ func (s *Service) SubmitReport(ctx context.Context, subs []Submission) (BatchRes
 				}
 			}
 			n, err := s.prepare(ctx, sub)
+			if err != nil {
+				return BatchResult{}, err
+			}
+			nzbs = append(nzbs, slot{idx: i, new: n, dup: sub.AllowDuplicate})
+		case sub.Remote != nil:
+			n, err := s.prepareRemote(ctx, sub)
 			if err != nil {
 				return BatchResult{}, err
 			}

@@ -182,11 +182,13 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = r.MultipartForm.RemoveAll() }()
 	headers := r.MultipartForm.File["nzb"]
 	urls := r.MultipartForm.Value["url"]
-	if len(headers) == 0 && len(urls) == 0 {
+	// A file or folder of a saved remote source (GONZBD-226): {"source_id": "...", "path": "..."}.
+	remotes := r.MultipartForm.Value["remote"]
+	if len(headers) == 0 && len(urls) == 0 && len(remotes) == 0 {
 		writeErr(w, http.StatusBadRequest, "no NZB uploaded", `send one or more files in the "nzb" form field, or URLs in "url"`)
 		return
 	}
-	total := len(headers) + len(urls)
+	total := len(headers) + len(urls) + len(remotes)
 	if total > maxSubmitItems {
 		writeErr(w, http.StatusBadRequest, "too many NZBs", "a request takes at most "+strconv.Itoa(maxSubmitItems)+" files and URLs")
 		return
@@ -253,6 +255,22 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		sub := base
 		sub.URL = u
 		sub.Kind, sub.Checksum = urlKind, urlChecksum
+		subs = append(subs, sub)
+	}
+	for _, raw := range remotes {
+		var ref struct {
+			SourceID string `json:"source_id"`
+			Path     string `json:"path"`
+		}
+		dec := json.NewDecoder(strings.NewReader(raw))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&ref); err != nil || ref.SourceID == "" {
+			writeFieldErr(w, "invalid remote", `a remote download is {"source_id": "...", "path": "..."}`, "remote")
+			return
+		}
+		sub := base
+		sub.Kind = intake.SubmitRemote
+		sub.Remote = &intake.RemoteRef{SourceID: ref.SourceID, Path: ref.Path}
 		subs = append(subs, sub)
 	}
 	for i, it := range items {
@@ -322,7 +340,7 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusServiceUnavailable, "shutting down", "gonzbd is stopping and accepts no new jobs")
 		case errors.As(err, &dup):
 			writeJSON(w, http.StatusConflict, errorBody{Error: "duplicate NZB", Detail: dup.Error(), ExistingID: dup.ExistingID, Reason: "duplicate"})
-		case errors.As(err, &in) && in.Code == intake.CodeKindNotSupported:
+		case errors.As(err, &in) && in.Code != "":
 			writeJSON(w, http.StatusUnprocessableEntity, errorBody{Error: in.Title, Detail: in.Detail, Reason: in.Code})
 		case errors.As(err, &in) && in.Forbidden:
 			writeErr(w, http.StatusForbidden, in.Title, in.Detail)

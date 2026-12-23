@@ -60,6 +60,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/privdrop"
 	"github.com/piwi3910/gonzbd/internal/queuepolicy"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
+	"github.com/piwi3910/gonzbd/internal/remotedl"
 	"github.com/piwi3910/gonzbd/internal/retention"
 	"github.com/piwi3910/gonzbd/internal/rss"
 	"github.com/piwi3910/gonzbd/internal/sabapi"
@@ -106,24 +107,25 @@ var engineOptionsHook func(*engine.Options)
 
 // app is the assembled set of components behind `gonzbd serve`.
 type app struct {
-	engine  *engine.Engine
-	servers *servers.Manager
-	bus     *events.Bus
-	pipe    *postproc.Pipeline
-	du      *directunpack.Manager
-	links   *hardlink.Manager
-	intake  *intake.Service
-	httpDL  *httpdl.Downloader    // web file downloads (GONZBD-224)
-	plugins *plugins.Manager      // GONZBD-197
-	diag    *diagnose.Runner      // GONZBD-83
-	tuner   *tuning.Tuner         // adaptive connection tuning (GONZBD-77..79)
-	etuner  *tuning.EndpointTuner // endpoint order tuning (GONZBD-247)
-	htuner  *tuning.HourTuner     // provider bad hours (GONZBD-243)
-	wg      sync.WaitGroup
-	sup     *worker.Supervisor
-	folders *storage.Folders   // live storage settings (GONZBD-153)
-	srv     *httpserver.Server // for tests that list the registered routes (GONZBD-214)
-	quota   *quotaParts        // the download allowance of each user (GONZBD-242)
+	engine   *engine.Engine
+	servers  *servers.Manager
+	bus      *events.Bus
+	pipe     *postproc.Pipeline
+	du       *directunpack.Manager
+	links    *hardlink.Manager
+	intake   *intake.Service
+	httpDL   *httpdl.Downloader    // web file downloads (GONZBD-224)
+	remoteDL *remotedl.Downloader  // remote file downloads (GONZBD-226)
+	plugins  *plugins.Manager      // GONZBD-197
+	diag     *diagnose.Runner      // GONZBD-83
+	tuner    *tuning.Tuner         // adaptive connection tuning (GONZBD-77..79)
+	etuner   *tuning.EndpointTuner // endpoint order tuning (GONZBD-247)
+	htuner   *tuning.HourTuner     // provider bad hours (GONZBD-243)
+	wg       sync.WaitGroup
+	sup      *worker.Supervisor
+	folders  *storage.Folders   // live storage settings (GONZBD-153)
+	srv      *httpserver.Server // for tests that list the registered routes (GONZBD-214)
+	quota    *quotaParts        // the download allowance of each user (GONZBD-242)
 
 	// Shutdown handles (see shutdown): the watcher and the engine stop
 	// before the rest of the app, so intake closes first and the engine's
@@ -619,8 +621,21 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		return n
 	})
 	// END debrid services
+	// BEGIN remote file downloads (GONZBD-226): FTP, FTPS, SFTP, WebDAV and S3, with the clients of the remote
+	// backups; S3 and WebDAV go through the outbound proxy.
+	remoteSources := remotedl.NewSources(st)
+	remoteEnv := func() remote.Env { return remote.Env{Proxy: outProxy.Func(http.ProxyFromEnvironment)} }
+	remoteDL := remotedl.New(remotedl.Options{Store: st, Jobs: jobs, Sources: remoteSources, Env: remoteEnv, Logger: logger})
+	a.remoteDL = remoteDL
+	remoteLimit := cachedInt64(time.Second, func() int64 {
+		n, _ := sets.ProtocolBandwidthLimit(ctx, job.KindRemote)
+		return n
+	})
+	remoteCleaner := remotedl.NewCleaner(remotedl.CleanerOptions{Store: st, Jobs: jobs, Sources: remoteSources, Env: remoteEnv, Logger: logger})
+	jobs.OnChange(remoteCleaner.Observe) // the remote copy is deleted only once a job is completed, that is published
+	// END remote file downloads
 	engOpts := engine.Options{
-		HTTP: httpDL, HTTPLimit: httpLimit, Debrid: debridMgr, DebridLimit: debridLimit,
+		HTTP: httpDL, HTTPLimit: httpLimit, Debrid: debridMgr, DebridLimit: debridLimit, Remote: remoteDL, RemoteLimit: remoteLimit,
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Articles: providers, Ranking: providers, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
@@ -856,6 +871,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Jobs: jobs, Categories: catRepo, CompleteDir: cfg.CompleteDir, Folders: folders, Logger: logger, Context: ctx,
 		Owners:         owner.NewCategories(st), // GONZBD-241: the categories each user may use
 		DebridAccounts: debridMgr.Accounts(),    // GONZBD-227
+		Remote:         remoteSources,           // GONZBD-226: pasted remote addresses map onto saved sources
 		OnStored: func(j job.Job) {
 			if checkOnIntake != nil {
 				checkOnIntake(j)
@@ -1048,8 +1064,22 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			return c.Name, true
 		},
 	})
+	remoteWatch := remotedl.NewWatcher(remotedl.WatcherOptions{
+		Store: st, Sources: remoteSources, Env: remoteEnv, Logger: logger,
+		Submit: func(ctx context.Context, it remotedl.WatchItem) error {
+			_, err := a.intake.Submit(ctx, intake.Submission{
+				Kind: intake.SubmitRemote, Category: it.Category, Client: "remote watch",
+				Remote: &intake.RemoteRef{SourceID: it.Source.ID, Path: it.Path, DeleteRemote: it.DeleteRemote, Item: it.Item},
+			})
+			var dup *intake.ErrDuplicate
+			if errors.As(err, &dup) {
+				return remotedl.ErrAlreadyAdded
+			}
+			return err
+		},
+	})
 	nativeAPI := api.New(api.Options{
-		HTTPSites: httpDL.Sites(), Debrid: debridMgr,
+		HTTPSites: httpDL.Sites(), Debrid: debridMgr, RemoteSources: remoteSources, RemoteEnv: remoteEnv,
 		Profiling: cfg.ProfilingEnabled,
 		Stream:    streamSvc, StreamSigner: authSvc.StreamSigner(), PushActions: authSvc,
 		Health: health, SpeedTests: speedTests, Plugins: pluginMgr,
@@ -1141,6 +1171,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	tele.mount(srv, cfg.BaseURL, eng, mgr, so.Supervisor, bus, keys)
 	tele.reg.Register(collect.Protocol(string(job.KindHTTP), httpDL.Bytes))      // GONZBD-224
 	tele.reg.Register(collect.Protocol(string(job.KindDebrid), eng.DebridBytes)) // GONZBD-227
+	tele.reg.Register(collect.Protocol(string(job.KindRemote), remoteDL.Bytes))  // GONZBD-226
 	// END metrics
 	mountDiagnostics(srv, cfg, st, tele, eng, keys, a.diag, stageCounts) // GONZBD-134
 	// GONZBD-198: the pages and panels of plugins, outside /api so no session is read, under a strict CSP.
@@ -1216,8 +1247,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "schedule", func() error { return sched.Run(ctx) })
 	a.goRun(logger, "quota", func() error { quotas.tracker.Run(ctx); return nil }) // GONZBD-242
 	a.goRun(logger, "password-lists", func() error { return pwSources.Run(ctx) })
-	a.goRun(logger, "rss", func() error { return rssSvc.Run(ctx) }) // GONZBD-190
-	a.goRun(logger, "line-speed", func() error {                    // GONZBD-157
+	a.goRun(logger, "rss", func() error { return rssSvc.Run(ctx) })                        // GONZBD-190
+	a.goRun(logger, "remote-watch", func() error { remoteWatch.Run(ctx); return nil })     // GONZBD-226
+	a.goRun(logger, "remote-cleanup", func() error { remoteCleaner.Run(ctx); return nil }) // GONZBD-226
+	a.goRun(logger, "line-speed", func() error {                                           // GONZBD-157
 		lineSpeed.Run(ctx, func() int64 { return eng.Stats().DecodedBytes }, func() int64 {
 			n, _ := sets.BandwidthLimit(ctx)
 			return n

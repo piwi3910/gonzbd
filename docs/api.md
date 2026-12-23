@@ -66,16 +66,50 @@ and so is every job that can be added today.
 
 ### Source kinds
 
-A job comes from one kind of source. `nzb` (Usenet) and `http` (a web file,
-GONZBD-224) have a downloader, and a torrent, a magnet link or a hoster link can
+A job comes from one kind of source. `nzb` (Usenet), `http` (a web file,
+GONZBD-224) and `remote` (a file or folder of a saved remote source,
+GONZBD-226) have a downloader, and a torrent, a magnet link or a hoster link can
 go to a debrid account (`debrid`, GONZBD-227, see [Debrid
 accounts](#debrid-accounts)), so `POST /api/v1/jobs` refuses a submission of
 any other kind, and a torrent no debrid account is routed for, with **422** and the error reason `kind_not_supported`
 ("torrent downloads are not supported yet"). Nothing in that request is stored,
 and a magnet link or a `.torrent` file is never taken for an NZB. What is
 refused is told by the name or the content alone: a `magnet:` link, a URL whose
-path ends in `.torrent`, an upload named `.torrent` or holding a bencoded
-torrent, and an `ftp`, `ftps`, `sftp`, `webdav`, `webdavs` or `s3` URL.
+path ends in `.torrent`, and an upload named `.torrent` or holding a bencoded
+torrent. An `ftp`, `ftps`, `sftp`, `webdav`, `webdavs` or `s3` URL is a remote
+file only with `kind` `auto` or `remote` (below); without a kind it is still
+refused as `kind_not_supported`.
+
+A **remote file** (GONZBD-226) is a file or a folder of a saved remote source.
+Add it with a `remote` form field, a JSON object `{"source_id": "rs_...", "path":
+"Show/ep1.mkv"}` per item (the path is relative to the source's start folder;
+`""` is all of it), or paste its address in `url` with `kind` `auto` or
+`remote`: the address is matched to the saved source of that server and the job
+keeps only the source's id and the path (`source_kind` `remote`). The items of
+`items` apply to them after the URLs. A folder is one job. The submission is
+refused with **422** and a `reason` when the address cannot become a job, and
+nothing is stored: `remote_credentials_in_url` (the address carries a password:
+credentials belong to a source, never to a pasted link), `remote_source_unknown`
+(no saved source for that server, or no such `source_id`),
+`remote_outside_source` (the path is outside the source's folder) and
+`remote_source_ambiguous` (more than one source fits). The error text never
+repeats the address. A path with `..`, a backslash or a control character is
+refused with **400**. Only an admin may add remote downloads (**403** for the user
+role).
+
+The saved servers are managed under `/api/v1/remote-sources`, an admin's:
+`GET` lists them with their credentials shown as `********`, `POST` adds one,
+`PUT /api/v1/remote-sources/{id}` replaces it (`********` keeps a stored
+credential, an empty value clears it), `DELETE` removes it, and
+`POST /api/v1/remote-sources/test` connects with the settings in the body (add
+`id` to take stored credentials) and answers `ok` with the `steps` `connect`,
+`list` and, for a watched folder, `watch`, each with the reason where it failed
+(credentials scrubbed). The test writes and deletes nothing; for SFTP it returns
+the `host_key` to pin and for TLS the `certificate` to pin. `kind` is `ftp`
+(`config.tls` `explicit` or `implicit` makes it FTPS), `sftp`, `webdav` or `s3`;
+`max_parallel` is the transfers open at once (1 to 8); `watch` holds `enabled`,
+`path`, `category`, `interval_seconds` and `delete_remote`. See
+[Adding a remote file or folder](usage.md#adding-a-remote-file-or-folder).
 
 ### Debrid accounts
 
@@ -146,7 +180,7 @@ one host (`{"host": "files.example.org", "headers": {"Authorization": "..."},
 "cookie": "..."}`; `********` keeps the stored value) and `DELETE
 /api/v1/settings/http-sites/{host}` removes them. They are sent to that host
 only, also after a redirect. `GET`/`PUT /api/v1/settings/downloads` gained
-`http_connections_per_host` and `http_bandwidth_limit`. The statistics and the chart history are split by
+`http_connections_per_host`, `http_bandwidth_limit` and `remote_bandwidth_limit`. The statistics and the chart history are split by
 protocol, which is the kind of the jobs: `GET /api/v1/stats/protocols`,
 `by=protocol` on `GET /api/v1/stats/volume` and `GET
 /api/v1/metrics/series/protocols`. The SABnzbd-compatible API lists the `nzb`

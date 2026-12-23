@@ -21,7 +21,18 @@ type ftpBackend struct {
 }
 
 func openFTP(ctx context.Context, c Config, s Secrets, env Env) (Backend, error) {
+	conn, err := dialFTP(ctx, c, s, env, false)
+	if err != nil {
+		return nil, err
+	}
+	return &ftpBackend{conn: conn, dir: cleanDir(c.Path)}, nil
+}
+
+// dialFTP connects and logs in. noMLSD makes the client list with LIST, which shows symbolic links
+// (MLSD has no type the client could tell them by).
+func dialFTP(ctx context.Context, c Config, s Secrets, env Env, noMLSD bool) (*ftp.ServerConn, error) {
 	opts := []ftp.DialOption{
+		ftp.DialWithDisabledMLSD(noMLSD),
 		ftp.DialWithContext(ctx),
 		ftp.DialWithDialer(net.Dialer{Timeout: env.timeout()}),
 		ftp.DialWithShutTimeout(env.timeout()),
@@ -56,7 +67,7 @@ func openFTP(ctx context.Context, c Config, s Secrets, env Env) (Backend, error)
 		_ = conn.Quit()
 		return nil, err
 	}
-	return &ftpBackend{conn: conn, dir: cleanDir(c.Path)}, nil
+	return conn, nil
 }
 
 func (f *ftpBackend) full(name string) (string, error) {
