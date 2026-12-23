@@ -258,6 +258,30 @@ describe("Scheduler screen", () => {
     ).toBeTruthy();
   });
 
+  // GONZBD-251. Fails if a rule of one protocol reads as the global limit, or the alternative speeds as a pause.
+  it("words the limit of a protocol and the alternative speeds in the rule list", async () => {
+    const sched = baseSchedule();
+    sched.rules = [
+      rule({ id: "u", name: "Usenet day", target: "usenet", value: 20 * MIB }),
+      rule({ id: "t", name: "Torrents free", target: "torrent_up", value: 0 }),
+      rule({
+        id: "a",
+        name: "Alt hours",
+        action: "alt_speed",
+        from: "08:00",
+        until: "18:00",
+      }),
+    ];
+    setup({ "GET /api/v1/schedules": sched });
+    const table = await screen.findByRole("table", { name: "Schedule rules" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(within(rows[0]!).getByText("Usenet: 20 MiB/s")).toBeTruthy();
+    expect(
+      within(rows[1]!).getByText("BitTorrent upload: no limit"),
+    ).toBeTruthy();
+    expect(within(rows[2]!).getByText("Alternative speeds")).toBeTruthy();
+  });
+
   it("switches a rule on and off by saving the whole schedule", async () => {
     // Fails if the switch changes anything but that rule's enabled flag, or drops ids and categories.
     const api = setup();

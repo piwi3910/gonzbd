@@ -55,12 +55,6 @@ export const nlRemote = {
   "settings.remoteSources.step.list": "De beginmap weergeven",
   "settings.remoteSources.step.watch": "De bewaakte map weergeven",
   "settings.remoteSources.works": "De bron is bereikbaar.",
-  "settings.remoteSources.limit.title": "Downloads van externe bestanden",
-  "settings.remoteSources.limit.description":
-    "Bestanden van externe bronnen worden per bron met meerdere overdrachten tegelijk gedownload. De algemene snelheidslimiet geldt ook voor deze downloads.",
-  "settings.remoteSources.limit.save": "Snelheidslimiet opslaan",
-  "settings.remoteSources.limit.saved":
-    "Snelheidslimiet voor externe bestanden opgeslagen",
   "add.tabs.remote": "Extern",
   "add.remote.source": "Externe bron",
   "add.remote.path": "Pad",

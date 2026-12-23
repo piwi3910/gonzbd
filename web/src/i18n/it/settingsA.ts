@@ -724,6 +724,19 @@ export const itSettingsA = {
   "settings.downloadsPane.bandwidth.description":
     "Il massimo che tutti i download insieme possono usare. Una regola di pianificazione o il pulsante di pausa lo cambia per un po’; la pianificazione riprende il controllo all’ora successiva.",
   "settings.downloadsPane.bandwidth.save": "Salva il limite di banda",
+  "settings.speedLimits.title": "Limiti per protocollo",
+  "settings.speedLimits.description":
+    "Ogni protocollo può avere un limite sotto il limite globale qui sopra, che vale per tutti insieme: un limite più alto viene abbassato a quel valore e un protocollo senza limite ne è vincolato. L'upload BitTorrent non è un download, quindi il limite globale non lo restringe. 0 significa nessun limite.",
+  "settings.speedLimits.alt": "{name}, alternativa",
+  "settings.speedLimits.altGlobal": "Limite globale, alternativa",
+  "settings.speedLimits.altOn": "Velocità alternative",
+  "settings.speedLimits.altOn.hint":
+    "Quando sono attive, i valori alternativi sostituiscono quelli normali dove sono impostati (sopra 0). Una regola della pianificazione può attivarle in una fascia oraria.",
+  "settings.speedLimits.hint": "Vale per ogni valore qui sopra.",
+  "settings.speedLimits.save": "Salva i limiti per protocollo",
+  "settings.speedLimits.saved": "Limiti per protocollo salvati",
+  "settings.speedLimits.couldNotLoad":
+    "Impossibile caricare i limiti per protocollo",
   "settings.downloadsPane.limit": "Limite",
   "settings.downloadsPane.limit.hint": "0 significa nessun limite.",
   "settings.downloadsPane.unit": "Unità",
@@ -790,7 +803,6 @@ export const itSettingsA = {
     "Aperte contemporaneamente verso un host, per tutti i job.",
   "settings.downloadsPane.web.connsError":
     "Inserisci un numero intero da 1 a 16.",
-  "settings.downloadsPane.web.limit": "Limite di velocità",
   "settings.downloadsPane.sites.title": "Credenziali dei siti di file web",
   "settings.downloadsPane.sites.description":
     "Intestazioni e un cookie inviati a un sito quando da esso si scarica un file web, per esempio un’intestazione Authorization. Vanno solo a quel sito. Qui sono mostrati mascherati; mascherare non è cifrare.",

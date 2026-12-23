@@ -56,12 +56,6 @@ export const frRemote = {
   "settings.remoteSources.step.list": "Lister le dossier de départ",
   "settings.remoteSources.step.watch": "Lister le dossier surveillé",
   "settings.remoteSources.works": "La source est joignable.",
-  "settings.remoteSources.limit.title": "Téléchargements de fichiers distants",
-  "settings.remoteSources.limit.description":
-    "Les fichiers des sources distantes se téléchargent avec plusieurs transferts à la fois par source. La limite de vitesse globale s'y applique aussi.",
-  "settings.remoteSources.limit.save": "Enregistrer la limite de vitesse",
-  "settings.remoteSources.limit.saved":
-    "Limite de vitesse distante enregistrée",
   "add.tabs.remote": "Distant",
   "add.remote.source": "Source distante",
   "add.remote.path": "Chemin",

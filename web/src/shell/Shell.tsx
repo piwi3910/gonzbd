@@ -66,12 +66,8 @@ import { menuItems, pick } from "../plugins/model.ts";
 import { usePlugins } from "../plugins/store.ts";
 import { Page } from "./Pages.tsx";
 import { CustomPauseDialog, pauseMenuItems } from "./pause.tsx";
-import {
-  CustomLimitDialog,
-  limitLabel,
-  limitMenuItems,
-  type LimitUpdate,
-} from "./limit.tsx";
+import { type LimitUpdate } from "./limit.tsx";
+import { SpeedMenu } from "./SpeedMenu.tsx";
 import { ResourceReadout } from "./resources.tsx";
 import { ShortcutsDialog, useShortcuts } from "./Shortcuts.tsx";
 import "./shell.css";
@@ -424,24 +420,12 @@ export function Shell({ session, onLogout }: Props) {
                         <ResourceReadout />
                       )}
                       {status && !limited && (
-                        <DropdownMenu
-                          align="end"
-                          trigger={
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              icon="gauge"
-                              iconRight="chevron-down"
-                              aria-haspopup="menu"
-                              title={t("shell.app.changeLimit")}
-                            >
-                              {limitLabel(status)}
-                            </Button>
-                          }
-                          items={limitMenuItems(status, {
-                            set: (u) => void setLimit(u),
-                            custom: () => setCustomLimit(true),
-                          })}
+                        <SpeedMenu
+                          status={status}
+                          setLimit={(u) => void setLimit(u)}
+                          onStatus={setStatus}
+                          onError={setStatusError}
+                          onDialog={setCustomLimit}
                         />
                       )}
                       {reconnecting && (
@@ -561,11 +545,6 @@ export function Shell({ session, onLogout }: Props) {
               open={custom}
               onClose={() => setCustom(false)}
               onPause={(m) => void pauseFor(m)}
-            />
-            <CustomLimitDialog
-              open={customLimit}
-              onClose={() => setCustomLimit(false)}
-              onSet={(u) => void setLimit(u)}
             />
             <Toasts
               feed={feed}

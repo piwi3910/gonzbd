@@ -718,6 +718,19 @@ export const ruSettingsA = {
     "Максимум, который могут использовать все загрузки вместе. Правило расписания или кнопка паузы меняют его на время; расписание снова вступает в силу в своё следующее время.",
   "settings.downloadsPane.bandwidth.save":
     "Сохранить лимит пропускной способности",
+  "settings.speedLimits.title": "Лимиты по протоколам",
+  "settings.speedLimits.description":
+    "У каждого протокола может быть свой лимит в пределах глобального лимита выше, который действует на все протоколы вместе: более высокий лимит снижается до него, а протокол без лимита им ограничивается. Отдача BitTorrent не является загрузкой, поэтому глобальный лимит её не ограничивает. 0 означает без лимита.",
+  "settings.speedLimits.alt": "{name}, альтернативный",
+  "settings.speedLimits.altGlobal": "Глобальный лимит, альтернативный",
+  "settings.speedLimits.altOn": "Альтернативные скорости",
+  "settings.speedLimits.altOn.hint":
+    "Пока они включены, альтернативные значения заменяют обычные там, где заданы (больше 0). Правило расписания может включать их на часть суток.",
+  "settings.speedLimits.hint": "Относится ко всем значениям выше.",
+  "settings.speedLimits.save": "Сохранить лимиты по протоколам",
+  "settings.speedLimits.saved": "Лимиты по протоколам сохранены",
+  "settings.speedLimits.couldNotLoad":
+    "Не удалось загрузить лимиты по протоколам",
   "settings.downloadsPane.limit": "Лимит",
   "settings.downloadsPane.limit.hint": "0 означает отсутствие лимита.",
   "settings.downloadsPane.unit": "Единица",
@@ -776,7 +789,6 @@ export const ruSettingsA = {
   "settings.downloadsPane.web.conns.hint":
     "Одновременно открытых к одному хосту, для всех заданий вместе.",
   "settings.downloadsPane.web.connsError": "Введите целое число от 1 до 16.",
-  "settings.downloadsPane.web.limit": "Ограничение скорости",
   "settings.downloadsPane.sites.title": "Входы на сайты с веб-файлами",
   "settings.downloadsPane.sites.description":
     "Заголовки и cookie, которые отправляются на сайт при скачивании с него веб-файла, например заголовок Authorization. Они уходят только на этот сайт. Здесь они показаны скрытыми; скрытие — это не шифрование.",

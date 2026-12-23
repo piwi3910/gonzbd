@@ -1,7 +1,16 @@
 // Shapes of GET/PUT /api/v1/schedules and GET /api/v1/schedules/effective.
 
 export type ScheduleDay = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
-export type ScheduleDimension = "downloads" | "bandwidth" | "postprocessing";
+/** A switch of the schedule; "altspeed" and "bandwidth.<target>" are not shown in the grid, only held by hand. */
+export type ScheduleDimension =
+  | "downloads"
+  | "bandwidth"
+  | "postprocessing"
+  | "altspeed"
+  | `bandwidth.${string}`;
+/** What a bandwidth rule sets: the global limit, a protocol group or the BitTorrent upload (GONZBD-251). */
+export type ScheduleTarget =
+  "global" | "usenet" | "direct" | "torrent" | "torrent_up";
 export type ScheduleAction =
   | "pause"
   | "resume"
@@ -9,6 +18,8 @@ export type ScheduleAction =
   | "pause_postprocessing"
   | "resume_postprocessing"
   | "disable_server"
+  /** The alternative speeds are on for the window of the rule. */
+  | "alt_speed"
   /** An event, not a state: fetches the password list sources at `from`, once. */
   | "refresh_passwords";
 
@@ -22,6 +33,8 @@ export interface ScheduleRule {
   action: ScheduleAction;
   /** Bytes per second for the bandwidth action; 0 is full speed. */
   value?: number;
+  /** The limit a bandwidth rule sets; absent or "global" is the global limit. A protocol limit is in bytes only. */
+  target?: ScheduleTarget;
   /** A bandwidth rule as a share (1 to 100) of the measured line speed, instead of value. */
   percent?: number;
   /** The server IDs a disable_server rule turns off for its window. */

@@ -34,7 +34,7 @@ func (e *Engine) throttleRemote(r *jobRun, forced *atomic.Bool) func(context.Con
 			}
 			r.lastClaim.Store(time.Now().UnixNano())
 		}
-		for _, l := range []*limiter{r.jobLim.Load(), e.lim, e.remoteLim, r.catLim, r.scopeLimiter()} {
+		for _, l := range []*limiter{r.jobLim.Load(), e.lim, e.directLim, r.catLim, r.scopeLimiter()} {
 			if l == nil {
 				continue
 			}
@@ -63,9 +63,6 @@ func (e *Engine) runRemote(ctx, bg context.Context, j job.Job) {
 	e.mu.Unlock()
 	var forced atomic.Bool
 	forced.Store(e.isForced(j.ID))
-	if e.o.RemoteLimit != nil {
-		e.remoteLim.setRate(e.o.RemoteLimit())
-	}
 
 	var speed float64
 	var lastB int64

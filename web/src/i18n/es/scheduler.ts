@@ -60,6 +60,11 @@ export const esScheduler = {
   "scheduler.editor.until.hintServer":
     "El servidor se vuelve a activar entonces",
   "scheduler.editor.action": "Acción",
+  "scheduler.editor.target": "Límite para",
+  "scheduler.editor.limit.hintTarget":
+    "Una velocidad, por ejemplo 40 MiB/s. El límite de un protocolo nunca supera el límite global.",
+  "scheduler.editor.altspeed.hint":
+    "Mientras la regla esté vigente, las velocidades alternativas de Ajustes, Descargas están activadas.",
   "scheduler.editor.limit": "Límite de velocidad",
   "scheduler.editor.limit.hint":
     "O un % de la velocidad de línea medida, p. ej. 40 %",
@@ -128,6 +133,13 @@ export const esScheduler = {
   "scheduler.model.action.limit.verb": "limita a {limit}",
   "scheduler.model.action.full": "Velocidad máxima, sin límite",
   "scheduler.model.action.full.verb": "funciona a velocidad máxima",
+  "scheduler.model.target.global": "Límite global",
+  "scheduler.model.action.targetLimit": "{name}: {limit}",
+  "scheduler.model.action.targetLimit.verb": "limita {name} a {limit}",
+  "scheduler.model.action.targetFull": "{name}: sin límite",
+  "scheduler.model.action.targetFull.verb": "quita el límite de {name}",
+  "scheduler.model.action.altspeed": "Velocidades alternativas",
+  "scheduler.model.action.altspeed.verb": "activa las velocidades alternativas",
   "scheduler.model.action.pause": "Pausar descargas",
   "scheduler.model.action.pause.verb": "pausa las descargas",
   "scheduler.model.action.resume": "Reanudar descargas",

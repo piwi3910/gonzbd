@@ -720,6 +720,19 @@ export const ptBRSettingsA = {
   "settings.downloadsPane.bandwidth.description":
     "O máximo que todos os downloads juntos podem usar. Uma regra do agendamento ou o botão de pausa muda isso por um tempo; o agendamento volta a assumir na próxima hora dele.",
   "settings.downloadsPane.bandwidth.save": "Salvar limite de banda",
+  "settings.speedLimits.title": "Limites por protocolo",
+  "settings.speedLimits.description":
+    "Cada protocolo pode ter um limite abaixo do limite global acima, que vale para todos juntos: um limite maior é reduzido a ele, e um protocolo sem limite fica sujeito a ele. O upload do BitTorrent não é um download, então o limite global não o restringe. 0 significa sem limite.",
+  "settings.speedLimits.alt": "{name}, alternativa",
+  "settings.speedLimits.altGlobal": "Limite global, alternativa",
+  "settings.speedLimits.altOn": "Velocidades alternativas",
+  "settings.speedLimits.altOn.hint":
+    "Enquanto estiverem ativadas, os valores alternativos substituem os normais onde estão definidos (acima de 0). Uma regra do agendamento pode ativá-las em um horário do dia.",
+  "settings.speedLimits.hint": "Vale para cada valor acima.",
+  "settings.speedLimits.save": "Salvar os limites por protocolo",
+  "settings.speedLimits.saved": "Limites por protocolo salvos",
+  "settings.speedLimits.couldNotLoad":
+    "Não foi possível carregar os limites por protocolo",
   "settings.downloadsPane.limit": "Limite",
   "settings.downloadsPane.limit.hint": "0 significa sem limite.",
   "settings.downloadsPane.unit": "Unidade",
@@ -779,7 +792,6 @@ export const ptBRSettingsA = {
     "Abertas ao mesmo tempo com um host, somando todas as tarefas.",
   "settings.downloadsPane.web.connsError":
     "Digite um número inteiro de 1 a 16.",
-  "settings.downloadsPane.web.limit": "Limite de velocidade",
   "settings.downloadsPane.sites.title": "Logins de sites de arquivos web",
   "settings.downloadsPane.sites.description":
     "Cabeçalhos e um cookie enviados a um site quando um arquivo web é baixado dele, por exemplo um cabeçalho Authorization. Vão apenas para esse site. Aqui são mostrados mascarados; mascarar não é criptografar.",

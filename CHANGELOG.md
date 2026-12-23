@@ -8,6 +8,18 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- Speed limits per protocol (GONZBD-251). The global limit is now one budget for every protocol, torrents
+  included (it capped a torrent's download before but was not shared with the Usenet jobs); under it
+  there is a limit for Usenet, one for the direct downloads (web files, remote files and debrid together)
+  and one for the BitTorrent download, and a BitTorrent upload limit. A protocol limit never exceeds the
+  global limit in force. The torrent client takes what the other protocols leave of the global limit,
+  never less than half of it, and what it receives is booked on the shared budget. Each limit has an
+  alternative value used while the alternative speeds are on (a switch in the header speed menu and in
+  Settings, Downloads, or a Scheduler rule). The header speed menu lists the limit of each protocol and
+  changes them. Scheduler rules got a `target` (`usenet`, `direct`, `torrent`, `torrent_up`; empty is the
+  global limit) and a new action `alt_speed`. New: `GET`/`PUT /api/v1/settings/speed-limits` and `speed`
+  on `GET /api/v1/status`. The SABnzbd API gets `mode=speedlimit` and `speedlimit`, `speedlimit_abs` in
+  the queue; they set and report the Usenet limit only, never the global one or another protocol's.
 - Torznab indexers and torrent RSS feeds (GONZBD-232). An indexer has a type, Newznab or
   Torznab; a Torznab indexer is searched like a Newznab one (caps, `search`, `tvsearch`,
   `movie`, categories, the key sealed) and returns torrents with their seeders, peers, info
@@ -172,6 +184,17 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Changed
 
+- The separate speed limits of web files, remote files, debrid and torrents are merged into the new
+  speed limits (GONZBD-251), and a migration carries the stored values over so that nothing downloads
+  faster than it was allowed to. `bandwidth_limit.http`, `.remote` and `.debrid` become the one direct
+  limit (`bandwidth_limit.direct`): the lowest of those that were set, so where web files and remote
+  files had different limits, both now share the lower one. `bandwidth_limit.torrent`, which held for
+  download and upload, stays the download limit and also becomes the upload limit
+  (`bandwidth_limit.torrent_up`). The global limit keeps its value and now also caps the torrents
+  together with the other protocols. `http_bandwidth_limit`, `remote_bandwidth_limit` and
+  `torrent_bandwidth_limit` are gone from `/api/v1/settings/downloads` (400): use
+  `/api/v1/settings/speed-limits`. The speed limit inputs moved from the web file, remote file and
+  torrent sections to Settings, Downloads, Speed limits per protocol.
 - Add NZB is now Add download. It detects the kind of each file and link before anything is
   added and shows torrents and magnet links as not supported yet; it takes `.torrent` files
   and magnet links in its list.

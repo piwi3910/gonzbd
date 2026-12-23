@@ -652,6 +652,18 @@ export const zhCNSettingsA = {
   "settings.downloadsPane.bandwidth.description":
     "所有下载合计最多可使用的带宽。计划规则或暂停按钮会暂时更改此值；计划在下一个时间点重新接管。",
   "settings.downloadsPane.bandwidth.save": "保存带宽限制",
+  "settings.speedLimits.title": "各协议的限制",
+  "settings.speedLimits.description":
+    "每个协议都可以在上方的全局限制之下设置自己的限制，全局限制对所有协议合计生效：高于它的限制会被降到它的值，没有限制的协议则受它约束。BitTorrent 上传不是下载，因此全局限制不约束它。0 表示无限制。",
+  "settings.speedLimits.alt": "{name}，备用",
+  "settings.speedLimits.altGlobal": "全局限制，备用",
+  "settings.speedLimits.altOn": "备用速度",
+  "settings.speedLimits.altOn.hint":
+    "启用后，已设置（大于 0）的备用值会替代常规值。计划规则可以在一天中的某段时间启用它们。",
+  "settings.speedLimits.hint": "适用于上面的每个数值。",
+  "settings.speedLimits.save": "保存各协议的限制",
+  "settings.speedLimits.saved": "已保存各协议的限制",
+  "settings.speedLimits.couldNotLoad": "无法加载各协议的限制",
   "settings.downloadsPane.limit": "限制",
   "settings.downloadsPane.limit.hint": "0 表示无限制。",
   "settings.downloadsPane.unit": "单位",
@@ -706,7 +718,6 @@ export const zhCNSettingsA = {
   "settings.downloadsPane.web.conns.hint":
     "同时对一个主机打开的连接数，所有任务合计。",
   "settings.downloadsPane.web.connsError": "请输入 1 到 16 之间的整数。",
-  "settings.downloadsPane.web.limit": "速度限制",
   "settings.downloadsPane.sites.title": "网页文件站点的登录信息",
   "settings.downloadsPane.sites.description":
     "从某个站点下载网页文件时发送给该站点的标头和 Cookie，例如 Authorization 标头。它们只会发给该站点。这里以遮蔽形式显示；遮蔽不是加密。",

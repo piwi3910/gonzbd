@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/settings"
 )
 
@@ -33,16 +32,6 @@ type downloadSettingsDTO struct {
 	// HTTPConnectionsPerHost is how many connections the web file downloads open to one host at once,
 	// across every job (GONZBD-224; 1 to 16, default 4).
 	HTTPConnectionsPerHost int `json:"http_connections_per_host"`
-	// HTTPBandwidthLimit caps the web file downloads in bytes per second, besides the global limit
-	// (the stored bandwidth_limit.http); 0 is no limit.
-	HTTPBandwidthLimit int64 `json:"http_bandwidth_limit"`
-	// RemoteBandwidthLimit caps the remote file downloads (FTP, FTPS, SFTP, WebDAV, S3) in bytes per
-	// second, besides the global limit (the stored bandwidth_limit.remote); 0 is no limit.
-	RemoteBandwidthLimit int64 `json:"remote_bandwidth_limit"`
-	// TorrentBandwidthLimit caps the torrent downloads and their uploads in bytes per second each,
-	// besides the global limit on the download side (the stored bandwidth_limit.torrent); 0 is no limit
-	// (GONZBD-228).
-	TorrentBandwidthLimit int64 `json:"torrent_bandwidth_limit"`
 	// TorrentListenPort is the TCP and UDP port the torrent client listens on while a torrent job runs
 	// (1024 to 65535, default 51413).
 	TorrentListenPort int `json:"torrent_listen_port"`
@@ -85,21 +74,6 @@ func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	hl, err := a.settings.ProtocolBandwidthLimit(r.Context(), job.KindHTTP)
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	rl, err := a.settings.ProtocolBandwidthLimit(r.Context(), job.KindRemote)
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	tl, err := a.settings.ProtocolBandwidthLimit(r.Context(), job.KindTorrent)
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
 	tp, err := a.settings.TorrentListenPort(r.Context())
 	if err != nil {
 		a.fail(w, err)
@@ -110,7 +84,7 @@ func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: p, PropagationDelayMinutes: n, FailHopelessJobs: fh, MaxActiveJobs: aj, HTTPConnectionsPerHost: hc, HTTPBandwidthLimit: hl, RemoteBandwidthLimit: rl, TorrentBandwidthLimit: tl, TorrentListenPort: tp,
+	writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: p, PropagationDelayMinutes: n, FailHopelessJobs: fh, MaxActiveJobs: aj, HTTPConnectionsPerHost: hc, TorrentListenPort: tp,
 		SeedingEnabled: sd.Enabled, SeedRatioLimit: sd.Ratio, SeedMinutesLimit: sd.Minutes})
 }
 
@@ -123,9 +97,6 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		FailHopelessJobs        *bool    `json:"fail_hopeless_jobs"`
 		MaxActiveJobs           *int     `json:"max_active_jobs"`
 		HTTPConnectionsPerHost  *int     `json:"http_connections_per_host"`
-		HTTPBandwidthLimit      *int64   `json:"http_bandwidth_limit"`
-		RemoteBandwidthLimit    *int64   `json:"remote_bandwidth_limit"`
-		TorrentBandwidthLimit   *int64   `json:"torrent_bandwidth_limit"`
 		TorrentListenPort       *int     `json:"torrent_listen_port"`
 		SeedingEnabled          *bool    `json:"seeding_enabled"`
 		SeedRatioLimit          *float64 `json:"seed_ratio_limit"`
@@ -138,8 +109,7 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.CancelPolicy == nil && body.PropagationDelayMinutes == nil && body.FailHopelessJobs == nil && body.MaxActiveJobs == nil &&
-		body.HTTPConnectionsPerHost == nil && body.HTTPBandwidthLimit == nil && body.RemoteBandwidthLimit == nil &&
-		body.TorrentBandwidthLimit == nil && body.TorrentListenPort == nil &&
+		body.HTTPConnectionsPerHost == nil && body.TorrentListenPort == nil &&
 		body.SeedingEnabled == nil && body.SeedRatioLimit == nil && body.SeedMinutesLimit == nil {
 		writeFieldErr(w, "invalid cancel policy", `use "retain" to keep the downloaded files or "delete" to remove them`, "cancel_policy")
 		return
@@ -158,18 +128,6 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if n := body.HTTPConnectionsPerHost; n != nil && (*n < settings.MinHTTPConnsPerHost || *n > settings.MaxHTTPConnsPerHost) {
 		writeFieldErr(w, "invalid number of connections", "use "+strconv.Itoa(settings.MinHTTPConnsPerHost)+" to "+strconv.Itoa(settings.MaxHTTPConnsPerHost)+" connections per host", "http_connections_per_host")
-		return
-	}
-	if n := body.HTTPBandwidthLimit; n != nil && *n < 0 {
-		writeFieldErr(w, "invalid bandwidth limit", "must be 0 (unlimited) or more bytes per second", "http_bandwidth_limit")
-		return
-	}
-	if n := body.RemoteBandwidthLimit; n != nil && *n < 0 {
-		writeFieldErr(w, "invalid bandwidth limit", "must be 0 (unlimited) or more bytes per second", "remote_bandwidth_limit")
-		return
-	}
-	if n := body.TorrentBandwidthLimit; n != nil && *n < 0 {
-		writeFieldErr(w, "invalid bandwidth limit", "must be 0 (unlimited) or more bytes per second", "torrent_bandwidth_limit")
 		return
 	}
 	if n := body.TorrentListenPort; n != nil && (*n < settings.MinTorrentListenPort || *n > settings.MaxTorrentListenPort) {
@@ -236,36 +194,6 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 			detail += "; "
 		}
 		detail += "Web file connections per host: " + strconv.Itoa(*body.HTTPConnectionsPerHost)
-	}
-	if body.HTTPBandwidthLimit != nil {
-		if err := a.settings.SetProtocolBandwidthLimit(r.Context(), job.KindHTTP, *body.HTTPBandwidthLimit); err != nil {
-			a.fail(w, err)
-			return
-		}
-		if detail != "" {
-			detail += "; "
-		}
-		detail += "Web file speed limit: " + strconv.FormatInt(*body.HTTPBandwidthLimit, 10) + " bytes/s"
-	}
-	if body.RemoteBandwidthLimit != nil {
-		if err := a.settings.SetProtocolBandwidthLimit(r.Context(), job.KindRemote, *body.RemoteBandwidthLimit); err != nil {
-			a.fail(w, err)
-			return
-		}
-		if detail != "" {
-			detail += "; "
-		}
-		detail += "Remote file speed limit: " + strconv.FormatInt(*body.RemoteBandwidthLimit, 10) + " bytes/s"
-	}
-	if body.TorrentBandwidthLimit != nil {
-		if err := a.settings.SetProtocolBandwidthLimit(r.Context(), job.KindTorrent, *body.TorrentBandwidthLimit); err != nil {
-			a.fail(w, err)
-			return
-		}
-		if detail != "" {
-			detail += "; "
-		}
-		detail += "Torrent speed limit: " + strconv.FormatInt(*body.TorrentBandwidthLimit, 10) + " bytes/s"
 	}
 	if body.TorrentListenPort != nil {
 		if err := a.settings.SetTorrentListenPort(r.Context(), *body.TorrentListenPort); err != nil {

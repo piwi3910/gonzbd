@@ -60,8 +60,6 @@ function setup(extra: Record<string, unknown> = {}) {
     "GET /api/v1/settings/downloads": {
       cancel_policy: "retain",
       http_connections_per_host: 4,
-      http_bandwidth_limit: 0,
-      remote_bandwidth_limit: 0,
     },
     "GET /api/v1/settings/http-sites": { sites: [] },
     "GET /api/v1/remote-sources": {
@@ -222,30 +220,6 @@ describe("Remote sources", () => {
       expect(calls(api, "DELETE", "/api/v1/remote-sources/rs_1")).toHaveLength(
         1,
       ),
-    );
-  });
-
-  it("saves the speed limit of the remote downloads", async () => {
-    // Fails if the limit is not sent as remote_bandwidth_limit in bytes per second.
-    const api = setup();
-    const form = await screen.findByRole("form", {
-      name: "Remote file downloads",
-    });
-    const limit = within(form).getByLabelText("Speed limit");
-    await userEvent.clear(limit);
-    await userEvent.type(limit, "3");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Save speed limit" }),
-    );
-    await waitFor(() =>
-      expect(
-        api.calls.find(
-          (c) =>
-            c.method === "PUT" &&
-            c.path === "/api/v1/settings/downloads" &&
-            String(c.body).includes("remote_bandwidth_limit"),
-        )?.body,
-      ).toBe(JSON.stringify({ remote_bandwidth_limit: 3 * 1024 * 1024 })),
     );
   });
 });

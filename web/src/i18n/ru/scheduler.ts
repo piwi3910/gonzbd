@@ -59,6 +59,11 @@ export const ruScheduler = {
   "scheduler.editor.until.hint": "Если пусто, действует до следующего правила",
   "scheduler.editor.until.hintServer": "В это время сервер снова включается",
   "scheduler.editor.action": "Действие",
+  "scheduler.editor.target": "Лимит для",
+  "scheduler.editor.limit.hintTarget":
+    "Скорость, например 40 MiB/s. Лимит протокола никогда не превышает глобальный лимит.",
+  "scheduler.editor.altspeed.hint":
+    "Пока правило действует, включены альтернативные скорости из раздела «Настройки → Загрузки».",
   "scheduler.editor.limit": "Лимит скорости",
   "scheduler.editor.limit.hint":
     "Или % от измеренной скорости линии, например 40%",
@@ -126,6 +131,13 @@ export const ruScheduler = {
   "scheduler.model.action.limit.verb": "ограничивает до {limit}",
   "scheduler.model.action.full": "Полная скорость, без лимита",
   "scheduler.model.action.full.verb": "работает на полной скорости",
+  "scheduler.model.target.global": "Глобальный лимит",
+  "scheduler.model.action.targetLimit": "{name}: {limit}",
+  "scheduler.model.action.targetLimit.verb": "ограничивает {name} до {limit}",
+  "scheduler.model.action.targetFull": "{name}: без лимита",
+  "scheduler.model.action.targetFull.verb": "снимает лимит для {name}",
+  "scheduler.model.action.altspeed": "Альтернативные скорости",
+  "scheduler.model.action.altspeed.verb": "включает альтернативные скорости",
   "scheduler.model.action.pause": "Приостановить загрузки",
   "scheduler.model.action.pause.verb": "приостанавливает загрузки",
   "scheduler.model.action.resume": "Продолжить загрузки",

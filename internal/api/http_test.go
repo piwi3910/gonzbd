@@ -120,25 +120,22 @@ func TestHTTPSitesAPI(t *testing.T) {
 	}
 }
 
-// TestHTTPDownloadSettings fails if the connections per host and the web file speed limit are not
-// stored by the download settings, or accepted outside their range.
+// TestHTTPDownloadSettings fails if the connections per host are not stored by the download settings,
+// or accepted outside their range, or the old web file speed limit is still taken there.
 func TestHTTPDownloadSettings(t *testing.T) {
 	e := httpEnv(t)
 	var got downloadSettingsDTO
 	e.json(t, http.MethodGet, "/api/v1/settings/downloads", "", 200, &got)
-	if got.HTTPConnectionsPerHost != 4 || got.HTTPBandwidthLimit != 0 {
+	if got.HTTPConnectionsPerHost != 4 {
 		t.Fatalf("defaults = %+v", got)
 	}
-	e.json(t, http.MethodPut, "/api/v1/settings/downloads", `{"http_connections_per_host":6,"http_bandwidth_limit":500000}`, 200, &got)
-	if got.HTTPConnectionsPerHost != 6 || got.HTTPBandwidthLimit != 500000 {
+	e.json(t, http.MethodPut, "/api/v1/settings/downloads", `{"http_connections_per_host":6}`, 200, &got)
+	if got.HTTPConnectionsPerHost != 6 {
 		t.Errorf("after put = %+v", got)
-	}
-	if n, _ := e.set.ProtocolBandwidthLimit(context.Background(), job.KindHTTP); n != 500000 {
-		t.Errorf("bandwidth_limit.http = %d", n)
 	}
 	e.json(t, http.MethodPut, "/api/v1/settings/downloads", `{"http_connections_per_host":0}`, 400, nil)
 	e.json(t, http.MethodPut, "/api/v1/settings/downloads", `{"http_connections_per_host":17}`, 400, nil)
-	e.json(t, http.MethodPut, "/api/v1/settings/downloads", `{"http_bandwidth_limit":-1}`, 400, nil)
+	e.json(t, http.MethodPut, "/api/v1/settings/downloads", `{"http_bandwidth_limit":1}`, 400, nil) // moved to the speed limits (GONZBD-251)
 }
 
 // TestAddMetalinkFile fails if the native API does not make one web file job per file of an uploaded

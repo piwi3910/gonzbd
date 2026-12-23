@@ -54,12 +54,6 @@ export const ruRemote = {
   "settings.remoteSources.step.list": "Показать начальную папку",
   "settings.remoteSources.step.watch": "Показать наблюдаемую папку",
   "settings.remoteSources.works": "Источник доступен.",
-  "settings.remoteSources.limit.title": "Загрузка удалённых файлов",
-  "settings.remoteSources.limit.description":
-    "Файлы из удалённых источников загружаются несколькими передачами одновременно на источник. Общий предел скорости тоже действует.",
-  "settings.remoteSources.limit.save": "Сохранить предел скорости",
-  "settings.remoteSources.limit.saved":
-    "Предел скорости удалённых файлов сохранён",
   "add.tabs.remote": "Удалённые",
   "add.remote.source": "Удалённый источник",
   "add.remote.path": "Путь",

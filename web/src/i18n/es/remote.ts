@@ -53,11 +53,6 @@ export const esRemote = {
   "settings.remoteSources.step.list": "Listar la carpeta de inicio",
   "settings.remoteSources.step.watch": "Listar la carpeta vigilada",
   "settings.remoteSources.works": "La fuente es accesible.",
-  "settings.remoteSources.limit.title": "Descargas de archivos remotos",
-  "settings.remoteSources.limit.description":
-    "Los archivos de las fuentes remotas se descargan con varias transferencias a la vez por fuente. El límite de velocidad global también se aplica a ellos.",
-  "settings.remoteSources.limit.save": "Guardar el límite de velocidad",
-  "settings.remoteSources.limit.saved": "Límite de velocidad remoto guardado",
   "add.tabs.remote": "Remoto",
   "add.remote.source": "Fuente remota",
   "add.remote.path": "Ruta",

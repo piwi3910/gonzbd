@@ -54,11 +54,6 @@ export const itRemote = {
   "settings.remoteSources.step.list": "Elenca la cartella iniziale",
   "settings.remoteSources.step.watch": "Elenca la cartella osservata",
   "settings.remoteSources.works": "La sorgente è raggiungibile.",
-  "settings.remoteSources.limit.title": "Download di file remoti",
-  "settings.remoteSources.limit.description":
-    "I file delle sorgenti remote si scaricano con più trasferimenti contemporanei per sorgente. Si applica anche il limite di velocità globale.",
-  "settings.remoteSources.limit.save": "Salva il limite di velocità",
-  "settings.remoteSources.limit.saved": "Limite di velocità remoto salvato",
   "add.tabs.remote": "Remoto",
   "add.remote.source": "Sorgente remota",
   "add.remote.path": "Percorso",

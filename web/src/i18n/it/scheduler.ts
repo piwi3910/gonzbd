@@ -60,6 +60,11 @@ export const itScheduler = {
   "scheduler.editor.until.hint": "Se vuoto, vale fino alla regola successiva",
   "scheduler.editor.until.hintServer": "A quell’ora il server viene riattivato",
   "scheduler.editor.action": "Azione",
+  "scheduler.editor.target": "Limite per",
+  "scheduler.editor.limit.hintTarget":
+    "Una velocità, ad esempio 40 MiB/s. Il limite di un protocollo non supera mai il limite globale.",
+  "scheduler.editor.altspeed.hint":
+    "Finché la regola è attiva, le velocità alternative di Impostazioni, Download sono attive.",
   "scheduler.editor.limit": "Limite di velocità",
   "scheduler.editor.limit.hint":
     "Oppure una % della velocità della linea misurata, ad es. 40%",
@@ -128,6 +133,13 @@ export const itScheduler = {
   "scheduler.model.action.limit.verb": "limita a {limit}",
   "scheduler.model.action.full": "Piena velocità, nessun limite",
   "scheduler.model.action.full.verb": "porta alla piena velocità",
+  "scheduler.model.target.global": "Limite globale",
+  "scheduler.model.action.targetLimit": "{name}: {limit}",
+  "scheduler.model.action.targetLimit.verb": "limita {name} a {limit}",
+  "scheduler.model.action.targetFull": "{name}: nessun limite",
+  "scheduler.model.action.targetFull.verb": "toglie il limite di {name}",
+  "scheduler.model.action.altspeed": "Velocità alternative",
+  "scheduler.model.action.altspeed.verb": "attiva le velocità alternative",
   "scheduler.model.action.pause": "Metti in pausa i download",
   "scheduler.model.action.pause.verb": "mette in pausa i download",
   "scheduler.model.action.resume": "Riprendi i download",

@@ -16,6 +16,7 @@ func (a *API) scheduleRoutes(h func(string, http.HandlerFunc)) {
 	h("GET /api/v1/storage", a.getStorage)
 	a.storageRoutes(h)
 	a.downloadSettingsRoutes(h)
+	a.speedLimitRoutes(h)
 	a.httpSitesRoutes(h)
 	a.debridRoutes(h)
 	a.torrentNetworkRoutes(h)

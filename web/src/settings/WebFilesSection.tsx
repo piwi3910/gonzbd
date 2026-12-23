@@ -1,41 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import {
   Button,
   Input,
-  Select,
   SettingsRow,
   SettingsSection,
   Textarea,
 } from "../ds/index.ts";
-import { useSpeedMode } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import type { Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { parseHeaders } from "./headers.ts";
-import {
-  DEFAULT_UNIT,
-  joinSpeed,
-  speedUnitLabels,
-  splitSpeed,
-  type SpeedUnit,
-} from "./units.ts";
 
 interface WebSettings {
   http_connections_per_host?: number;
-  http_bandwidth_limit?: number;
 }
 
-/** Connections per host and the speed limit of the web file downloads (GONZBD-224). */
+/** Connections per host of the web file downloads (GONZBD-224); their speed limit is in the speed limits (GONZBD-251). */
 function WebFilesSettings({ push }: { push: Push }) {
-  const mode = useSpeedMode();
-  const modeRef = useRef(mode);
-  useEffect(() => {
-    modeRef.current = mode;
-  }, [mode]);
   const [conns, setConns] = useState<string | null>(null);
-  const [amount, setAmount] = useState("0");
-  const [unit, setUnit] = useState<SpeedUnit>(DEFAULT_UNIT[mode]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [unavailable, setUnavailable] = useState(false);
 
@@ -43,9 +26,6 @@ function WebFilesSettings({ push }: { push: Push }) {
     api<WebSettings>("/api/v1/settings/downloads").then(
       (s) => {
         setConns(String(s.http_connections_per_host ?? 4));
-        const p = splitSpeed(s.http_bandwidth_limit ?? 0, modeRef.current);
-        setAmount(p.amount);
-        setUnit(p.unit);
       },
       (e: unknown) => {
         if (e instanceof ApiError && (e.status === 404 || e.status === 501))
@@ -65,8 +45,6 @@ function WebFilesSettings({ push }: { push: Push }) {
     const n = (conns ?? "").trim();
     if (!/^\d+$/.test(n) || Number(n) < 1 || Number(n) > 16)
       errs.conns = t("settings.downloadsPane.web.connsError");
-    const bytes = joinSpeed(amount, unit);
-    if (bytes === null) errs.limit = t("settings.downloadsPane.limitError");
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
     try {
@@ -74,7 +52,6 @@ function WebFilesSettings({ push }: { push: Push }) {
         method: "PUT",
         body: {
           http_connections_per_host: Number(n),
-          http_bandwidth_limit: bytes,
         },
       });
       push({ tone: "good", title: t("settings.downloadsPane.web.saved") });
@@ -125,24 +102,6 @@ function WebFilesSettings({ push }: { push: Push }) {
               : t("settings.downloadsPane.web.conns.hint")
           }
           onChange={(e) => setConns(e.target.value)}
-        />
-        <Input
-          label={t("settings.downloadsPane.web.limit")}
-          mono
-          inputMode="decimal"
-          value={amount}
-          disabled={conns === null}
-          error={errors.limit}
-          hint={
-            errors.limit ? undefined : t("settings.downloadsPane.limit.hint")
-          }
-          onChange={(e) => setAmount(e.target.value)}
-        />
-        <Select
-          label={t("settings.downloadsPane.unit")}
-          options={speedUnitLabels(mode)}
-          value={unit}
-          onChange={(e) => setUnit(e.target.value as SpeedUnit)}
         />
       </div>
     </SettingsSection>

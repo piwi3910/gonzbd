@@ -224,6 +224,7 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 		"slots":    slots,
 	}
 	a.addDiskspace(q)
+	a.addSpeedLimit(ctx, q)
 	if holdWhy != "" {
 		q["pause_reason"] = holdWhy // an addition: SABnzbd has none, clients ignore it
 	}

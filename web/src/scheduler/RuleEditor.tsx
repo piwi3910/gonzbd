@@ -22,10 +22,11 @@ import {
   parsePercent,
   parseSpeed,
   presetOf,
+  targetChoices,
   type ActionChoice,
   type DayPreset,
 } from "./model.ts";
-import type { ScheduleDay, ScheduleRule } from "./types.ts";
+import type { ScheduleDay, ScheduleRule, ScheduleTarget } from "./types.ts";
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -50,6 +51,7 @@ interface Draft {
   from: string;
   until: string;
   choice: ActionChoice;
+  target: ScheduleTarget;
   limit: string;
   categories: string[];
   servers: string[];
@@ -64,6 +66,7 @@ function draftOf(r: ScheduleRule): Draft {
     from: r.from,
     until: r.until,
     choice: choiceOf(r),
+    target: r.target ?? "global",
     limit:
       r.percent || r.value
         ? limitText(r.value, r.percent)
@@ -91,8 +94,9 @@ function ruleOf(
     errors.until = t("scheduler.editor.error.untilSame");
   let value = 0;
   let percent = 0;
+  const own = d.target !== "global"; // the limit of one protocol is in bytes, never a percent
   if (d.choice === "limit") {
-    const p = parsePercent(d.limit);
+    const p = own ? null : parsePercent(d.limit);
     const v = p === null ? parseSpeed(d.limit) : null;
     if (p !== null) percent = p;
     else if (v === null || v <= 0)
@@ -122,6 +126,14 @@ function ruleOf(
   delete rule.value;
   delete rule.percent;
   delete rule.servers;
+  delete rule.target;
+  if (action === "bandwidth" && own) {
+    rule.target = d.target;
+    rule.categories = [];
+  }
+  if (action === "alt_speed") {
+    rule.categories = [];
+  }
   if (action === "bandwidth") {
     if (percent > 0) rule.percent = percent;
     else rule.value = value;
@@ -282,13 +294,25 @@ export function RuleEditor({
           value={d.choice}
           onChange={(e) => set({ choice: e.target.value as ActionChoice })}
         />
+        {(d.choice === "limit" || d.choice === "full") && (
+          <Select
+            label={t("scheduler.editor.target")}
+            options={targetChoices()}
+            value={d.target}
+            onChange={(e) => set({ target: e.target.value as ScheduleTarget })}
+          />
+        )}
         {d.choice === "limit" && (
           <Input
             label={t("scheduler.editor.limit")}
             mono
             value={d.limit}
             error={err("value")}
-            hint={t("scheduler.editor.limit.hint")}
+            hint={
+              d.target === "global"
+                ? t("scheduler.editor.limit.hint")
+                : t("scheduler.editor.limit.hintTarget")
+            }
             onChange={(e) => set({ limit: e.target.value })}
           />
         )}
@@ -330,35 +354,48 @@ export function RuleEditor({
             </span>
           </div>
         )}
+        {d.choice === "altspeed" && (
+          <span className="gz-sc-hint">
+            {t("scheduler.editor.altspeed.hint")}
+          </span>
+        )}
         {d.choice === "refresh" && (
           <span className="gz-sc-hint">
             {t("scheduler.editor.refresh.hint")}
           </span>
         )}
-        {d.choice !== "disable" && d.choice !== "refresh" && (
-          <TagInput
-            label={t("scheduler.editor.categories")}
-            mono
-            value={d.categories}
-            suggestions={categories}
-            onChange={(categories) => set({ categories })}
-            hint={
-              d.categories.length > 0
-                ? t("scheduler.editor.categories.hintSome")
-                : t("scheduler.editor.categories.hintAll")
-            }
-          />
-        )}
+        {d.choice !== "disable" &&
+          d.choice !== "refresh" &&
+          d.choice !== "altspeed" &&
+          !(
+            (d.choice === "limit" || d.choice === "full") &&
+            d.target !== "global"
+          ) && (
+            <TagInput
+              label={t("scheduler.editor.categories")}
+              mono
+              value={d.categories}
+              suggestions={categories}
+              onChange={(categories) => set({ categories })}
+              hint={
+                d.categories.length > 0
+                  ? t("scheduler.editor.categories.hintSome")
+                  : t("scheduler.editor.categories.hintAll")
+              }
+            />
+          )}
         {err("categories") && (
           <span className="gz-sc-error">{err("categories")}</span>
         )}
-        {d.choice !== "disable" && d.choice !== "refresh" && (
-          <Checkbox
-            label={t("scheduler.editor.ignoreForce")}
-            checked={d.ignoreForce}
-            onChange={(e) => set({ ignoreForce: e.target.checked })}
-          />
-        )}
+        {d.choice !== "disable" &&
+          d.choice !== "refresh" &&
+          d.choice !== "altspeed" && (
+            <Checkbox
+              label={t("scheduler.editor.ignoreForce")}
+              checked={d.ignoreForce}
+              onChange={(e) => set({ ignoreForce: e.target.checked })}
+            />
+          )}
       </form>
     </Drawer>
   );

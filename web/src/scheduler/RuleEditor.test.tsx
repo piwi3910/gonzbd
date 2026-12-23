@@ -234,3 +234,74 @@ describe("RuleEditor refresh action", () => {
     expect(screen.queryByLabelText("Until")).toBeNull();
   });
 });
+
+describe("RuleEditor limit per protocol and alternative speeds", () => {
+  // GONZBD-251. Fails if a protocol's limit is saved without its target, as a percent, with
+  // categories, or opens as the global limit.
+  it("saves the limit of one protocol with its target, in bytes and for no category", async () => {
+    const onSave = setup(emptyRule({ name: "Nights", categories: ["tv"] }));
+    await userEvent.selectOptions(
+      screen.getByLabelText("Limit for"),
+      "torrent_up",
+    );
+    expect(screen.queryByLabelText("Only for categories")).toBeNull();
+    const box = screen.getByLabelText("Speed limit");
+    await userEvent.clear(box);
+    await userEvent.type(box, "30%");
+    await userEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    expect(onSave).not.toHaveBeenCalled(); // a percent is for the global limit
+    await userEvent.clear(box);
+    await userEvent.type(box, "2 MiB/s");
+    await userEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    const saved = onSave.mock.calls[0]![0] as ScheduleRule;
+    expect(saved).toMatchObject({
+      action: "bandwidth",
+      target: "torrent_up",
+      value: 2 * 1024 * 1024,
+      categories: [],
+    });
+    expect(saved.percent).toBeUndefined();
+  });
+
+  it("opens a stored protocol rule with its target and leaves the global one without", async () => {
+    const onSave = setup(
+      emptyRule({ target: "usenet", value: 5 * 1024 * 1024 }),
+    );
+    expect(
+      (screen.getByLabelText("Limit for") as HTMLSelectElement).value,
+    ).toBe("usenet");
+    await userEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect((onSave.mock.calls[0]![0] as ScheduleRule).target).toBe("usenet");
+    cleanup();
+    const again = setup(emptyRule({ name: "Plain" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    await waitFor(() => expect(again).toHaveBeenCalledTimes(1));
+    expect("target" in (again.mock.calls[0]![0] as ScheduleRule)).toBe(false);
+  });
+
+  it("saves the alternative speeds as an action without value, percent or categories", async () => {
+    const onSave = setup(
+      emptyRule({
+        name: "Day",
+        from: "08:00",
+        until: "18:00",
+        categories: ["tv"],
+      }),
+    );
+    await userEvent.selectOptions(screen.getByLabelText("Action"), "altspeed");
+    expect(screen.queryByLabelText("Speed limit")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    const saved = onSave.mock.calls[0]![0] as ScheduleRule;
+    expect(saved).toMatchObject({
+      action: "alt_speed",
+      categories: [],
+      until: "18:00",
+    });
+    expect(saved.value).toBeUndefined();
+    expect(saved.percent).toBeUndefined();
+    expect(saved.target).toBeUndefined();
+  });
+});

@@ -53,11 +53,6 @@ export const svRemote = {
   "settings.remoteSources.step.list": "Lista startmappen",
   "settings.remoteSources.step.watch": "Lista den bevakade mappen",
   "settings.remoteSources.works": "Källan går att nå.",
-  "settings.remoteSources.limit.title": "Hämtning av fjärrfiler",
-  "settings.remoteSources.limit.description":
-    "Filer från fjärrkällor hämtas med flera överföringar samtidigt per källa. Den globala hastighetsgränsen gäller även dem.",
-  "settings.remoteSources.limit.save": "Spara hastighetsgräns",
-  "settings.remoteSources.limit.saved": "Hastighetsgräns för fjärrfiler sparad",
   "add.tabs.remote": "Fjärr",
   "add.remote.source": "Fjärrkälla",
   "add.remote.path": "Sökväg",

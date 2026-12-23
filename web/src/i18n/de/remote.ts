@@ -56,11 +56,6 @@ export const deRemote = {
   "settings.remoteSources.step.list": "Startordner auflisten",
   "settings.remoteSources.step.watch": "Überwachten Ordner auflisten",
   "settings.remoteSources.works": "Die Quelle ist erreichbar.",
-  "settings.remoteSources.limit.title": "Downloads von Remote-Dateien",
-  "settings.remoteSources.limit.description":
-    "Dateien aus Remote-Quellen werden pro Quelle mit mehreren Übertragungen gleichzeitig heruntergeladen. Das globale Geschwindigkeitslimit gilt auch für sie.",
-  "settings.remoteSources.limit.save": "Geschwindigkeitslimit speichern",
-  "settings.remoteSources.limit.saved": "Limit für Remote-Dateien gespeichert",
   "add.tabs.remote": "Remote",
   "add.remote.source": "Remote-Quelle",
   "add.remote.path": "Pfad",

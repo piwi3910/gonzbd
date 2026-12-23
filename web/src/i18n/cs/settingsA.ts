@@ -710,6 +710,19 @@ export const csSettingsA = {
   "settings.downloadsPane.bandwidth.description":
     "Nejvíc, co smějí všechna stahování dohromady využít. Pravidlo plánu nebo tlačítko pozastavení to na čas změní; plán se ujme řízení znovu při svém dalším času.",
   "settings.downloadsPane.bandwidth.save": "Uložit limit šířky pásma",
+  "settings.speedLimits.title": "Limity podle protokolů",
+  "settings.speedLimits.description":
+    "Každý protokol může mít limit pod výše uvedeným globálním limitem, který platí pro všechny společně: vyšší limit se sníží na něj a protokol bez limitu je jím omezen. Odesílání BitTorrentu není stahování, proto ho globální limit neomezuje. 0 znamená bez limitu.",
+  "settings.speedLimits.alt": "{name}, alternativní",
+  "settings.speedLimits.altGlobal": "Globální limit, alternativní",
+  "settings.speedLimits.altOn": "Alternativní rychlosti",
+  "settings.speedLimits.altOn.hint":
+    "Když jsou zapnuté, alternativní hodnoty nahradí běžné tam, kde jsou nastaveny (nad 0). Pravidlo plánu je může zapnout v určitou denní dobu.",
+  "settings.speedLimits.hint": "Platí pro každou hodnotu výše.",
+  "settings.speedLimits.save": "Uložit limity podle protokolů",
+  "settings.speedLimits.saved": "Limity podle protokolů uloženy",
+  "settings.speedLimits.couldNotLoad":
+    "Limity podle protokolů se nepodařilo načíst",
   "settings.downloadsPane.limit": "Limit",
   "settings.downloadsPane.limit.hint": "0 znamená bez omezení.",
   "settings.downloadsPane.unit": "Jednotka",
@@ -765,7 +778,6 @@ export const csSettingsA = {
   "settings.downloadsPane.web.conns.hint":
     "Otevřená najednou k jednomu hostiteli, pro všechny úlohy dohromady.",
   "settings.downloadsPane.web.connsError": "Zadejte celé číslo od 1 do 16.",
-  "settings.downloadsPane.web.limit": "Omezení rychlosti",
   "settings.downloadsPane.sites.title": "Přihlášení k webům se soubory",
   "settings.downloadsPane.sites.description":
     "Hlavičky a cookie odesílané na web při stahování webového souboru z něj, například hlavička Authorization. Jdou jen na tento web. Zde se zobrazují zamaskované; maskování není šifrování.",

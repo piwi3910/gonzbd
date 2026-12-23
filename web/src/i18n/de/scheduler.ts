@@ -61,6 +61,11 @@ export const deScheduler = {
   "scheduler.editor.until.hintServer":
     "Der Server wird dann wieder eingeschaltet",
   "scheduler.editor.action": "Aktion",
+  "scheduler.editor.target": "Limit für",
+  "scheduler.editor.limit.hintTarget":
+    "Eine Geschwindigkeit, z. B. 40 MiB/s. Ein Limit pro Protokoll liegt nie über dem globalen Limit.",
+  "scheduler.editor.altspeed.hint":
+    "Solange die Regel gilt, sind die alternativen Geschwindigkeiten aus Einstellungen, Downloads aktiv.",
   "scheduler.editor.limit": "Geschwindigkeitslimit",
   "scheduler.editor.limit.hint":
     "Oder ein % der gemessenen Leitungsgeschwindigkeit, z. B. 40%",
@@ -131,6 +136,14 @@ export const deScheduler = {
   "scheduler.model.action.limit.verb": "begrenzt auf {limit}",
   "scheduler.model.action.full": "Volle Geschwindigkeit, kein Limit",
   "scheduler.model.action.full.verb": "läuft mit voller Geschwindigkeit",
+  "scheduler.model.target.global": "Globales Limit",
+  "scheduler.model.action.targetLimit": "{name}: {limit}",
+  "scheduler.model.action.targetLimit.verb": "begrenzt {name} auf {limit}",
+  "scheduler.model.action.targetFull": "{name}: kein Limit",
+  "scheduler.model.action.targetFull.verb": "hebt das Limit für {name} auf",
+  "scheduler.model.action.altspeed": "Alternative Geschwindigkeiten",
+  "scheduler.model.action.altspeed.verb":
+    "schaltet die alternativen Geschwindigkeiten ein",
   "scheduler.model.action.pause": "Downloads pausieren",
   "scheduler.model.action.pause.verb": "pausiert Downloads",
   "scheduler.model.action.resume": "Downloads fortsetzen",

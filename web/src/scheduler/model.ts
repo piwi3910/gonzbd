@@ -11,6 +11,7 @@ import type {
   Schedule,
   NextChange,
   ScheduleAction,
+  ScheduleTarget,
   ScheduleCell,
   ScheduleDay,
   ScheduleRule,
@@ -126,9 +127,36 @@ export function actionText(
   action: ScheduleAction,
   value?: number,
   percent?: number,
+  target?: ScheduleTarget,
 ): { label: string; tone: Tone; verb: string } {
   switch (action) {
+    case "alt_speed":
+      return {
+        label: t("scheduler.model.action.altspeed"),
+        tone: "info",
+        verb: t("scheduler.model.action.altspeed.verb"),
+      };
     case "bandwidth":
+      if (target && target !== "global") {
+        const name = targetName(target);
+        return value
+          ? {
+              label: t("scheduler.model.action.targetLimit", {
+                name,
+                limit: limitText(value),
+              }),
+              tone: "info",
+              verb: t("scheduler.model.action.targetLimit.verb", {
+                name,
+                limit: limitText(value),
+              }),
+            }
+          : {
+              label: t("scheduler.model.action.targetFull", { name }),
+              tone: "good",
+              verb: t("scheduler.model.action.targetFull.verb", { name }),
+            };
+      }
       return value || percent
         ? {
             label: t("scheduler.model.action.limit", {
@@ -183,6 +211,28 @@ export function actionText(
   }
 }
 
+/** What a limit target is called: Usenet, the direct downloads, BitTorrent download or upload. */
+export function targetName(target: ScheduleTarget): string {
+  switch (target) {
+    case "usenet":
+      return t("shell.speed.usenet");
+    case "direct":
+      return t("shell.speed.direct");
+    case "torrent":
+      return t("shell.speed.torrent");
+    case "torrent_up":
+      return t("shell.speed.torrentUp");
+    default:
+      return t("scheduler.model.target.global");
+  }
+}
+
+/** The limits a bandwidth rule can set; Global is what rules always set. */
+export const targetChoices = (): { value: ScheduleTarget; label: string }[] =>
+  (["global", "usenet", "direct", "torrent", "torrent_up"] as const).map(
+    (value) => ({ value, label: targetName(value) }),
+  );
+
 /** The editor's action choices. Resume actions undo a broader pause where rules overlap. */
 export type ActionChoice =
   | "limit"
@@ -192,7 +242,8 @@ export type ActionChoice =
   | "pausepp"
   | "resumepp"
   | "disable"
-  | "refresh";
+  | "refresh"
+  | "altspeed";
 
 export const actionChoices = (): { value: ActionChoice; label: string }[] => [
   { value: "limit", label: t("scheduler.model.choice.limit") },
@@ -203,6 +254,7 @@ export const actionChoices = (): { value: ActionChoice; label: string }[] => [
   { value: "resumepp", label: t("scheduler.model.action.resumepp") },
   { value: "disable", label: t("scheduler.model.action.disable") },
   { value: "refresh", label: t("scheduler.model.action.refresh") },
+  { value: "altspeed", label: t("scheduler.model.action.altspeed") },
 ];
 
 export function choiceOf(
@@ -215,6 +267,8 @@ export function choiceOf(
       return "disable";
     case "refresh_passwords":
       return "refresh";
+    case "alt_speed":
+      return "altspeed";
     case "pause":
       return "pause";
     case "resume":
@@ -237,7 +291,9 @@ export function actionOf(c: ActionChoice): ScheduleAction {
           ? "disable_server"
           : c === "refresh"
             ? "refresh_passwords"
-            : c;
+            : c === "altspeed"
+              ? "alt_speed"
+              : c;
 }
 
 export function emptyRule(over: Partial<ScheduleRule> = {}): ScheduleRule {

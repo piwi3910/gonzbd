@@ -111,8 +111,8 @@ func TestTorrentAPI(t *testing.T) {
 
 	// The settings of the torrent downloads.
 	var ds downloadSettingsDTO
-	e.json(t, http.MethodPut, "/api/v1/settings/downloads", `{"torrent_bandwidth_limit":1048576,"torrent_listen_port":50000}`, http.StatusOK, &ds)
-	if ds.TorrentBandwidthLimit != 1<<20 || ds.TorrentListenPort != 50000 {
+	e.json(t, http.MethodPut, "/api/v1/settings/downloads", `{"torrent_listen_port":50000}`, http.StatusOK, &ds)
+	if ds.TorrentListenPort != 50000 {
 		t.Fatalf("settings %+v", ds)
 	}
 	e.json(t, http.MethodPut, "/api/v1/settings/downloads", `{"torrent_listen_port":80}`, http.StatusBadRequest, nil)

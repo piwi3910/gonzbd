@@ -52,7 +52,7 @@ func TestTorrentJobThroughTheEngine(t *testing.T) {
 	log := &progressLog{}
 	eng := v.engine(func(o *Options) {
 		o.Torrent = dl
-		o.TorrentLimit = func() int64 { return 0 }
+		o.Limits = func() SpeedLimits { return SpeedLimits{} }
 		o.Events = log
 	})
 	v.start(eng)
@@ -90,8 +90,8 @@ func TestTorrentJobWithoutADownloader(t *testing.T) {
 }
 
 // TestTorrentLimitsOfTheJob fails if the rates the engine hands the torrent downloader are not the
-// lowest of the job's, its category's and the global limit for the download, and the torrent limit
-// (both directions) for all torrents together.
+// lowest of the job's, its category's and its scope's limit for this job's download, and for all
+// torrents together the torrent limit (download), the upload limit and the share of the global limit.
 func TestTorrentLimitsOfTheJob(t *testing.T) {
 	if got := lowest(0, 0, 0); got != 0 {
 		t.Errorf("no limit is %d", got)
@@ -103,19 +103,19 @@ func TestTorrentLimitsOfTheJob(t *testing.T) {
 	if nilLim.bps() != 0 {
 		t.Error("a missing limiter limits")
 	}
-	e := New(Options{TorrentLimit: func() int64 { return 777 }})
-	e.lim.setRate(5000)
+	e := New(Options{Limits: func() SpeedLimits { return SpeedLimits{Global: 5000, Torrent: 777, TorrentUp: 333} }})
+	e.refreshLimits()
 	r := &jobRun{e: e}
 	jl := &limiter{}
 	jl.setRate(3000)
 	r.jobLim.Store(jl)
 	l := e.torrentLimits(r)
-	if l.Down != 3000 || l.ClientDown != 777 || l.ClientUp != 777 {
+	if l.Down != 3000 || l.ClientDown != 777 || l.ClientUp != 333 {
 		t.Errorf("limits %+v", l)
 	}
 	r.jobLim.Store(nil)
-	if l = e.torrentLimits(r); l.Down != 5000 {
-		t.Errorf("the global limit is not the cap of the job: %+v", l)
+	if l = e.torrentLimits(r); l.Down != 0 || l.ClientDown != 777 {
+		t.Errorf("limits without a job limit: %+v", l)
 	}
 }
 
@@ -129,7 +129,7 @@ func TestTorrentReconcile(t *testing.T) {
 	tweak := func(o *torrentdl.Options) { o.Client = func(c *torrent.ClientConfig) { c.DisableIPv6 = true } }
 	dl1 := v.torrentDownloader(tweak)
 	j := v.submitTorrent("Interrupted", job.TorrentSource{Input: job.TorrentFile, Torrent: sw.Torrent, InfoHash: sw.InfoHash})
-	stop := v.start(v.engine(func(o *Options) { o.Torrent = dl1; o.TorrentLimit = func() int64 { return 0 } }))
+	stop := v.start(v.engine(func(o *Options) { o.Torrent = dl1; o.Limits = func() SpeedLimits { return SpeedLimits{} } }))
 	state := filepath.Join(filepath.Dir(v.inc), "state", "torrent", j.ID+".pieces")
 	deadline := time.Now().Add(wait)
 	for {
@@ -147,7 +147,7 @@ func TestTorrentReconcile(t *testing.T) {
 	}
 	v.reopen()
 	dl2 := v.torrentDownloader(tweak)
-	v.start(v.engine(func(o *Options) { o.Torrent = dl2; o.TorrentLimit = func() int64 { return 0 } }))
+	v.start(v.engine(func(o *Options) { o.Torrent = dl2; o.Limits = func() SpeedLimits { return SpeedLimits{} } }))
 	if done := v.waitState(j.ID, wait, job.Completed, job.Failed); done.State != job.Completed {
 		t.Fatalf("state %s: %s", done.State, done.Explanation)
 	}
@@ -198,7 +198,7 @@ func TestTorrentNetworkDown(t *testing.T) {
 		j := v.submitTorrent("Pack", job.TorrentSource{Input: job.TorrentFile, Torrent: sw.Torrent, InfoHash: sw.InfoHash})
 		eng := v.engine(func(o *Options) {
 			o.Torrent = dl
-			o.TorrentLimit = func() int64 { return 0 }
+			o.Limits = func() SpeedLimits { return SpeedLimits{} }
 			o.Admitters = append(o.Admitters, NetworkAdmitter(dl.PathDown))
 		})
 		v.start(eng)
@@ -238,7 +238,7 @@ func TestTorrentNetworkDown(t *testing.T) {
 		log := &progressLog{}
 		eng := v.engine(func(o *Options) {
 			o.Torrent = dl
-			o.TorrentLimit = func() int64 { return 0 }
+			o.Limits = func() SpeedLimits { return SpeedLimits{} }
 			o.Events = log
 		})
 		v.start(eng)

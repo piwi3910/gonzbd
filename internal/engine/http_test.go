@@ -115,7 +115,7 @@ func TestHTTPChecksumPublishesNothing(t *testing.T) {
 	}
 }
 
-// TestHTTPLimits fails if the bandwidth limit of the protocol (bandwidth_limit.http) does not hold
+// TestHTTPLimits fails if the bandwidth limit of the direct group (bandwidth_limit.direct) does not hold
 // the downloads of the engine back, or the global limit stops applying to them.
 func TestHTTPLimits(t *testing.T) {
 	data := httpData(400_000, 3)
@@ -138,11 +138,11 @@ func TestHTTPLimits(t *testing.T) {
 	// 400 KB at 150 KB/s takes close to two seconds more than without a limit.
 	byProtocol := run(t, func(_ *Engine, o *Options) {
 		if o != nil {
-			o.HTTPLimit = func() int64 { return 150_000 }
+			o.Limits = func() SpeedLimits { return SpeedLimits{Direct: 150_000} }
 		}
 	})
 	if byProtocol < free+time.Second || byProtocol < 1500*time.Millisecond {
-		t.Errorf("with bandwidth_limit.http of 150 KB/s the download took %v (%v without): the limit did not apply", byProtocol, free)
+		t.Errorf("with a direct limit of 150 KB/s the download took %v (%v without): the limit did not apply", byProtocol, free)
 	}
 	byGlobal := run(t, func(e *Engine, _ *Options) {
 		if e != nil {
@@ -166,7 +166,7 @@ func TestHTTPJobResumesAfterShutdown(t *testing.T) {
 	j := v.submitHTTP("Resumed", srv.URL+"/f.bin", "")
 	slow := func(o *Options) {
 		o.HTTP = v.httpDownloader()
-		o.HTTPLimit = func() int64 { return 600_000 }
+		o.Limits = func() SpeedLimits { return SpeedLimits{Direct: 600_000} }
 	}
 	stop := v.start(v.engine(slow))
 	deadline := time.Now().Add(wait)

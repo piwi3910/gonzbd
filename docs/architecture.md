@@ -143,8 +143,10 @@ flowchart LR
   sweep removes those of jobs that are gone. Only the main process writes the
   database: the file list and, for a magnet link, the metainfo are recorded when
   the metadata is known. Rates are applied through the library's limiters
-  (`bandwidth_limit.torrent` for all torrents and both directions; the job's,
-  category's and the global limit for the download of a job). Bytes are counted
+  (`bandwidth_limit.torrent` and `bandwidth_limit.torrent_up` for all torrents; the job's and the
+  category's limit for the download of a job). The global limit is one budget shared with the other
+  protocols: the engine gives the client what the others leave of it, at least half, and books what the
+  torrents receive on the shared limiter (GONZBD-251). Bytes are counted
   per protocol `torrent`.
 - **Debrid downloads.** A job of kind `debrid` (GONZBD-227) sends its item
   (a magnet link, a `.torrent` file or a hoster link) to the account's service

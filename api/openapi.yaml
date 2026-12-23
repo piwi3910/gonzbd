@@ -1594,6 +1594,41 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DownloadSettings" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/speed-limits:
+    get:
+      x-required-scope: read
+      summary: Speed limits
+      description: >
+        The global download limit, the limit of each protocol group (Usenet; direct: web files, remote
+        files and debrid; BitTorrent download) and the BitTorrent upload limit, each with an alternative
+        value, and whether the alternative speeds are on (GONZBD-251). A protocol limit is never above
+        the global limit in force.
+      responses:
+        "200":
+          description: The limits.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpeedLimits" }
+    put:
+      x-required-scope: admin
+      summary: Set speed limits
+      description: >
+        A body names what to change: limits (the normal limits, global included; the global one is the
+        bandwidth_limit of the status), alt (the alternative limits; 0 is none) and alt_active (switch the
+        alternative speeds on or off). Everything not named keeps its value. A change by hand holds against
+        a schedule rule until that rule's next boundary.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SpeedLimitsUpdate" }
+      responses:
+        "200":
+          description: The limits now stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpeedLimits" }
+        "400": { $ref: "#/components/responses/Error" }
   /api/v1/settings/http-sites:
     get:
       x-required-scope: read
@@ -11487,13 +11522,16 @@ components:
               pause,
               resume,
               bandwidth,
+              alt_speed,
               pause_postprocessing,
               resume_postprocessing,
               disable_server,
               refresh_passwords,
             ]
           description: >
-            refresh_passwords fetches the archive password list sources
+            alt_speed switches the alternative speeds on for the window of the
+            rule and off at its end (GONZBD-251); it takes no value, percent or
+            categories. refresh_passwords fetches the archive password list sources
             (GONZBD-235) at from on the days of the rule, once. It is an event,
             not a state: it takes no until, value, percent, servers or
             categories, and never changes a switch of the schedule. A time that
@@ -11510,6 +11548,17 @@ components:
           description: >
             Bandwidth rule only, instead of value: limit to this percent of the
             measured line speed. It does nothing until a line speed is measured.
+        target:
+          type: string
+          enum: [global, usenet, direct, torrent, torrent_up]
+          description: >
+            Bandwidth rule only: which limit it sets (GONZBD-251). Empty or
+            global is the global limit, as before. usenet, direct (web files,
+            remote files, debrid), torrent (the BitTorrent download) and
+            torrent_up (its upload) set that limit alone, in bytes per second
+            (value); a percent and categories are for the global limit only.
+            Each has its own switch: a rule for one never changes another, and
+            the limit goes back to none when its last rule's window ends.
         servers:
           type: array
           maxItems: 50
@@ -11990,6 +12039,33 @@ components:
         cookie:
           type: string
           description: The Cookie header sent to the host; shown as ******** when set.
+    SpeedValues:
+      type: object
+      description: One limit per target in bytes per second; 0 is none.
+      properties:
+        global: { type: integer, format: int64, minimum: 0 }
+        usenet: { type: integer, format: int64, minimum: 0 }
+        direct: { type: integer, format: int64, minimum: 0 }
+        torrent: { type: integer, format: int64, minimum: 0 }
+        torrent_up: { type: integer, format: int64, minimum: 0 }
+    SpeedLimits:
+      type: object
+      properties:
+        limits: { $ref: "#/components/schemas/SpeedValues" }
+        alt: { $ref: "#/components/schemas/SpeedValues" }
+        alt_active: { type: boolean }
+        effective:
+          allOf: [{ $ref: "#/components/schemas/SpeedValues" }]
+          description: >
+            What applies now: the alternative values while the alternative speeds are on, and no protocol
+            limit above the global limit (a protocol without a limit is limited by it). The upload is not
+            capped by the global limit.
+    SpeedLimitsUpdate:
+      type: object
+      properties:
+        limits: { $ref: "#/components/schemas/SpeedValues" }
+        alt: { $ref: "#/components/schemas/SpeedValues" }
+        alt_active: { type: boolean }
     DownloadSettings:
       type: object
       properties:
@@ -12001,25 +12077,6 @@ components:
           description: >
             How many connections web file downloads open to one host at once,
             across every job (default 4). A configured number is a ceiling.
-        http_bandwidth_limit:
-          type: integer
-          minimum: 0
-          description: >
-            Speed limit of the web file downloads in bytes per second, next to
-            the global limit (the stored bandwidth_limit.http); 0 is no limit.
-        remote_bandwidth_limit:
-          type: integer
-          minimum: 0
-          description: >
-            Speed limit of the remote file downloads (FTP, FTPS, SFTP, WebDAV,
-            S3) in bytes per second, next to the global limit (the stored
-            bandwidth_limit.remote); 0 is no limit.
-        torrent_bandwidth_limit:
-          type: integer
-          minimum: 0
-          description: >
-            Speed limit of the torrent downloads in bytes per second, for download and upload each, next to
-            the global limit on the download side (the stored bandwidth_limit.torrent); 0 is no limit.
         torrent_listen_port:
           type: integer
           minimum: 1024
@@ -13114,6 +13171,9 @@ components:
           description: >
             Who set the limit in force: a person or client (manual) or a
             schedule rule. Absent while there is no limit.
+        speed:
+          allOf: [{ $ref: "#/components/schemas/SpeedLimits" }]
+          description: The limits per protocol and what applies now (GONZBD-251).
     QueueOrder:
       type: object
       properties:

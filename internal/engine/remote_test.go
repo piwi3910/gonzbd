@@ -294,7 +294,7 @@ func TestRemoteResume(t *testing.T) {
 			j := v.submitRemote("Resumed", src.ID, "Big", false)
 			stop := v.start(v.engine(func(o *Options) {
 				o.Remote = dl1
-				o.RemoteLimit = func() int64 { return 700_000 }
+				o.Limits = func() SpeedLimits { return SpeedLimits{Direct: 700_000} }
 			}))
 			var doneAtStop int64
 			deadline := time.Now().Add(wait)
@@ -345,7 +345,10 @@ func TestRemoteResume(t *testing.T) {
 		src := f.src
 		_ = srcs.Save(context.Background(), &src)
 		j := v.submitRemote("Changed", src.ID, "Moving", false)
-		stop := v.start(v.engine(func(o *Options) { o.Remote = dl1; o.RemoteLimit = func() int64 { return 700_000 } }))
+		stop := v.start(v.engine(func(o *Options) {
+			o.Remote = dl1
+			o.Limits = func() SpeedLimits { return SpeedLimits{Direct: 700_000} }
+		}))
 		deadline := time.Now().Add(wait)
 		for {
 			var n int64

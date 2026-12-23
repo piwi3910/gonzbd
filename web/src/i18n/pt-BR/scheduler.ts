@@ -59,6 +59,11 @@ export const ptBRScheduler = {
   "scheduler.editor.until.hint": "Vazio mantém até a próxima regra",
   "scheduler.editor.until.hintServer": "O servidor é religado nesse momento",
   "scheduler.editor.action": "Ação",
+  "scheduler.editor.target": "Limite para",
+  "scheduler.editor.limit.hintTarget":
+    "Uma velocidade, por exemplo 40 MiB/s. O limite de um protocolo nunca passa do limite global.",
+  "scheduler.editor.altspeed.hint":
+    "Enquanto a regra valer, as velocidades alternativas de Configurações, Downloads ficam ativadas.",
   "scheduler.editor.limit": "Limite de velocidade",
   "scheduler.editor.limit.hint":
     "Ou uma % da velocidade medida da linha, ex.: 40%",
@@ -126,6 +131,13 @@ export const ptBRScheduler = {
   "scheduler.model.action.limit.verb": "limita a {limit}",
   "scheduler.model.action.full": "Velocidade total, sem limite",
   "scheduler.model.action.full.verb": "roda em velocidade total",
+  "scheduler.model.target.global": "Limite global",
+  "scheduler.model.action.targetLimit": "{name}: {limit}",
+  "scheduler.model.action.targetLimit.verb": "limita {name} a {limit}",
+  "scheduler.model.action.targetFull": "{name}: sem limite",
+  "scheduler.model.action.targetFull.verb": "remove o limite de {name}",
+  "scheduler.model.action.altspeed": "Velocidades alternativas",
+  "scheduler.model.action.altspeed.verb": "ativa as velocidades alternativas",
   "scheduler.model.action.pause": "Pausar downloads",
   "scheduler.model.action.pause.verb": "pausa os downloads",
   "scheduler.model.action.resume": "Retomar downloads",

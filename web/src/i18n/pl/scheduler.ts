@@ -61,6 +61,11 @@ export const plScheduler = {
   "scheduler.editor.until.hintServer":
     "Wtedy serwer zostanie ponownie włączony",
   "scheduler.editor.action": "Akcja",
+  "scheduler.editor.target": "Limit dla",
+  "scheduler.editor.limit.hintTarget":
+    "Prędkość, na przykład 40 MiB/s. Limit protokołu nigdy nie przekracza limitu globalnego.",
+  "scheduler.editor.altspeed.hint":
+    "Dopóki reguła obowiązuje, alternatywne prędkości z Ustawień, Pobieranie są włączone.",
   "scheduler.editor.limit": "Limit prędkości",
   "scheduler.editor.limit.hint": "Lub % zmierzonej prędkości łącza, np. 40%",
   "scheduler.editor.servers": "Serwery do wyłączenia",
@@ -125,6 +130,13 @@ export const plScheduler = {
   "scheduler.model.action.limit.verb": "ogranicza prędkość do {limit}",
   "scheduler.model.action.full": "Pełna prędkość, bez limitu",
   "scheduler.model.action.full.verb": "przełącza na pełną prędkość",
+  "scheduler.model.target.global": "Limit globalny",
+  "scheduler.model.action.targetLimit": "{name}: {limit}",
+  "scheduler.model.action.targetLimit.verb": "ogranicza {name} do {limit}",
+  "scheduler.model.action.targetFull": "{name}: bez limitu",
+  "scheduler.model.action.targetFull.verb": "zdejmuje limit dla {name}",
+  "scheduler.model.action.altspeed": "Prędkości alternatywne",
+  "scheduler.model.action.altspeed.verb": "włącza prędkości alternatywne",
   "scheduler.model.action.pause": "Wstrzymaj pobieranie",
   "scheduler.model.action.pause.verb": "wstrzymuje pobieranie",
   "scheduler.model.action.resume": "Wznów pobieranie",

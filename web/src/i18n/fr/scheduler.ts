@@ -60,6 +60,11 @@ export const frScheduler = {
   "scheduler.editor.until.hint": "Vide, la règle tient jusqu’à la suivante",
   "scheduler.editor.until.hintServer": "Le serveur est alors réactivé",
   "scheduler.editor.action": "Action",
+  "scheduler.editor.target": "Limite pour",
+  "scheduler.editor.limit.hintTarget":
+    "Une vitesse, par exemple 40 MiB/s. La limite d'un protocole ne dépasse jamais la limite globale.",
+  "scheduler.editor.altspeed.hint":
+    "Tant que la règle s'applique, les vitesses alternatives de Réglages, Téléchargements sont actives.",
   "scheduler.editor.limit": "Limite de vitesse",
   "scheduler.editor.limit.hint":
     "Ou un % de la vitesse mesurée de la ligne, p. ex. 40 %",
@@ -130,6 +135,13 @@ export const frScheduler = {
   "scheduler.model.action.limit.verb": "limite à {limit}",
   "scheduler.model.action.full": "Pleine vitesse, sans limite",
   "scheduler.model.action.full.verb": "passe à pleine vitesse",
+  "scheduler.model.target.global": "Limite globale",
+  "scheduler.model.action.targetLimit": "{name} : {limit}",
+  "scheduler.model.action.targetLimit.verb": "limite {name} à {limit}",
+  "scheduler.model.action.targetFull": "{name} : aucune limite",
+  "scheduler.model.action.targetFull.verb": "lève la limite de {name}",
+  "scheduler.model.action.altspeed": "Vitesses alternatives",
+  "scheduler.model.action.altspeed.verb": "active les vitesses alternatives",
   "scheduler.model.action.pause": "Mettre les téléchargements en pause",
   "scheduler.model.action.pause.verb": "met les téléchargements en pause",
   "scheduler.model.action.resume": "Reprendre les téléchargements",
