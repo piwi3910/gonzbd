@@ -179,6 +179,7 @@ export const ptBRDashboard = {
   "dashboard.storage.title": "Armazenamento",
   "dashboard.dashboard.last.d": "últimos {n} d",
   "dashboard.dashboard.step.d": "{n} d",
+  "dashboard.dashboard.protocols.table": "Velocidade e volume por protocolo",
   "dashboard.dashboard.volume.title": "Baixado por servidor",
   "dashboard.dashboard.volume.sub":
     "Decodificado: o que foi realmente baixado. Rede: o que passou pela rede.",

@@ -38,6 +38,12 @@ func (f ListFilter) where() (string, []any) {
 			args = append(args, string(s))
 		}
 	}
+	if len(f.Kinds) > 0 {
+		conds = append(conds, `kind IN (?`+strings.Repeat(`,?`, len(f.Kinds)-1)+`)`)
+		for _, k := range f.Kinds {
+			args = append(args, string(k))
+		}
+	}
 	if f.Owner != nil {
 		conds = append(conds, `owner_id = ?`)
 		args = append(args, *f.Owner)

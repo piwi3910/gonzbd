@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+
+	"github.com/piwi3910/gonzbd/internal/job"
 )
 
 var resetStatements = []string{
@@ -12,6 +14,7 @@ var resetStatements = []string{
 	`DELETE FROM stats_day_duration`,
 	`DELETE FROM stats_day_failure`,
 	`DELETE FROM stats_day_heat`,
+	`DELETE FROM stats_day_protocol`,
 	`DELETE FROM stats_hour_server`,
 }
 
@@ -37,6 +40,7 @@ func (s *Service) Reset(ctx context.Context) error {
 	s.mu.Lock()
 	s.pend = newPending()
 	s.prev = map[string]ServerInfo{}
+	s.prevKind = map[job.Kind]int64{}
 	s.havePrev = false
 	s.mu.Unlock()
 	return nil

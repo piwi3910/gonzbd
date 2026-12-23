@@ -92,7 +92,7 @@ export const ptBRQueue = {
   "queue.priority.high": "Alta",
   "queue.priority.low": "Baixa",
   "queue.priority.normal": "Normal",
-  "queue.queue.addNzb": "Adicionar NZB",
+  "queue.queue.addNzb": "Adicionar download",
   "queue.queue.allCategories": "Todas as categorias",
   "queue.queue.bulk.aria": "Ações para as tarefas selecionadas",
   "queue.queue.bulk.category": "Categoria",

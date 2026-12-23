@@ -132,6 +132,7 @@ func (r *Repo) Create(ctx context.Context, n NewJob) (Job, error) {
 // applyIntake copies the intake fields of n onto j.
 func (j *Job) applyIntake(n NewJob) {
 	j.OutputDir, j.Source, j.NZBHash, j.ViaAPI = n.OutputDir, n.Source, n.NZBHash, n.ViaAPI
+	j.Kind = n.Kind.OrNZB()
 	j.NotifyOnCompletion = true
 	j.PostProcess = DefaultPostProcess
 	if n.PostProcess != nil {
@@ -141,12 +142,15 @@ func (j *Job) applyIntake(n NewJob) {
 
 // insertJob writes the jobs row of j, with the stored (compressed) NZB.
 func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte, client string) error {
+	if err := checkKind(j.Kind); err != nil {
+		return err
+	}
 	_, err := tx.ExecContext(ctx,
 		`INSERT INTO jobs(id, name, category, priority, state, explanation, password, bytes, position,
-		                  output_dir, post_process, source, nzb_hash, created_at, updated_at, post_date, via_api, owner_id)
-		 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		                  output_dir, post_process, source, nzb_hash, created_at, updated_at, post_date, via_api, owner_id, kind)
+		 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		j.ID, j.Name, j.Category, j.Priority, string(j.State), j.Password, j.Bytes, pos,
-		j.OutputDir, j.PostProcess, j.Source, j.NZBHash, ts(j.CreatedAt), ts(j.UpdatedAt), j.PostDate, b2i(j.ViaAPI), j.OwnerID)
+		j.OutputDir, j.PostProcess, j.Source, j.NZBHash, ts(j.CreatedAt), ts(j.UpdatedAt), j.PostDate, b2i(j.ViaAPI), j.OwnerID, string(j.Kind))
 	if err != nil {
 		return err
 	}
@@ -171,7 +175,7 @@ func storeNZB(ctx context.Context, tx *sql.Tx, id string, blob []byte) error {
 	return err
 }
 
-const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at, direct_unpack, notify_on_completion, post_date, archived_at != '', manual_completed_at != '', via_api, reason_code, reason_params, owner_id, speed_limit`
+const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at, direct_unpack, notify_on_completion, post_date, archived_at != '', manual_completed_at != '', via_api, reason_code, reason_params, owner_id, speed_limit, kind`
 
 type scanner interface{ Scan(...any) error }
 
@@ -179,11 +183,12 @@ func scanJob(sc scanner) (Job, error) {
 	var j Job
 	var state, created, updated string
 	var du, notify, arch, manual, api int
-	var reasonCode, reasonParams string
-	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated, &du, &notify, &j.PostDate, &arch, &manual, &api, &reasonCode, &reasonParams, &j.OwnerID, &j.SpeedLimit); err != nil {
+	var reasonCode, reasonParams, kind string
+	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated, &du, &notify, &j.PostDate, &arch, &manual, &api, &reasonCode, &reasonParams, &j.OwnerID, &j.SpeedLimit, &kind); err != nil {
 		return Job{}, err
 	}
 	j.NotifyOnCompletion = notify != 0
+	j.Kind = Kind(kind)
 	j.Reason = Reason{Code: ReasonCode(reasonCode), Params: unmarshalParams(reasonParams)}
 	j.Archived, j.MarkedCompleted, j.ViaAPI = arch != 0, manual != 0, api != 0
 	if du >= 0 {

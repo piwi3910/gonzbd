@@ -94,7 +94,7 @@ export const frQueue = {
   "queue.priority.high": "Haute",
   "queue.priority.low": "Basse",
   "queue.priority.normal": "Normale",
-  "queue.queue.addNzb": "Ajouter un NZB",
+  "queue.queue.addNzb": "Ajouter un téléchargement",
   "queue.queue.allCategories": "Toutes les catégories",
   "queue.queue.bulk.aria": "Actions pour les tâches sélectionnées",
   "queue.queue.bulk.category": "Catégorie",

@@ -91,7 +91,7 @@ export const csQueue = {
   "queue.priority.high": "Vysoká",
   "queue.priority.low": "Nízká",
   "queue.priority.normal": "Normální",
-  "queue.queue.addNzb": "Přidat NZB",
+  "queue.queue.addNzb": "Přidat stahování",
   "queue.queue.allCategories": "Všechny kategorie",
   "queue.queue.bulk.aria": "Akce pro vybrané úlohy",
   "queue.queue.bulk.category": "Kategorie",

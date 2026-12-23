@@ -5,7 +5,7 @@ export const plShell = {
   "app.route.dashboard": "Panel",
   "app.route.queue": "Kolejka",
   "app.route.job": "Zadanie",
-  "app.route.addNzb": "Dodaj NZB",
+  "app.route.addNzb": "Dodaj pobieranie",
   "app.route.history": "Historia",
   "app.route.servers": "Serwery",
   "app.route.statistics": "Statystyki",
@@ -63,13 +63,13 @@ export const plShell = {
   "shell.app.resumeAll": "Wznów wszystko",
   "shell.app.pauseAllTitle": "Wstrzymaj wszystkie pobierania",
   "shell.app.pauseAll": "Wstrzymaj wszystko",
-  "shell.app.addNzb": "Dodaj NZB",
+  "shell.app.addNzb": "Dodaj pobieranie",
   "shell.app.statusError": "Nie udało się zmienić stanu pobierania",
   "shell.commandMenu.resumeAll": "Wznów wszystkie pobierania",
   "shell.commandMenu.pauseAll": "Wstrzymaj wszystkie pobierania",
   "shell.commandMenu.pauseKeywords":
     "pauza wstrzymaj wznów stop start pobieranie pobierania pause resume downloads",
-  "shell.commandMenu.addNzb": "Dodaj NZB",
+  "shell.commandMenu.addNzb": "Dodaj pobieranie",
   "shell.commandMenu.addKeywords":
     "wgraj nzb plik url nowy dodaj upload file new",
   "shell.commandMenu.switchTheme": "Przełącz jasny lub ciemny motyw",
@@ -116,7 +116,7 @@ export const plShell = {
   "shell.shortcuts.description": "Skróty nie działają, gdy piszesz w polu",
   "shell.shortcuts.groupAnywhere": "Wszędzie",
   "shell.shortcuts.palette": "Paleta poleceń",
-  "shell.shortcuts.addNzb": "Dodaj NZB",
+  "shell.shortcuts.addNzb": "Dodaj pobieranie",
   "shell.shortcuts.pauseResume": "Wstrzymaj lub wznów wszystko",
   "shell.shortcuts.pausePresets": "Wstrzymaj na 15 min, 1 godz., 3 godz.",
   "shell.shortcuts.thisSheet": "Ta ściągawka",
@@ -151,7 +151,7 @@ export const plShell = {
   "states.states.emptyQueueTitle": "Kolejka jest pusta",
   "states.states.emptyQueueBody":
     "Upuść tutaj pliki .nzb, wklej adres URL przez ⌘V lub połącz aplikację z API, aby sama wysyłała zadania.",
-  "states.states.addNzb": "Dodaj NZB",
+  "states.states.addNzb": "Dodaj pobieranie",
   "states.states.noServersTitle": "Dodaj serwer Usenet, aby zacząć",
   "states.states.noServersBody":
     "Zadania czekają w kolejce, dopóki serwer nie zostanie skonfigurowany i nie przejdzie testu.",
@@ -185,7 +185,7 @@ export const plShell = {
   "mobile.mobileDashboard.left": "pozostało {size}",
   "mobile.mobileDashboard.resumeAll": "Wznów wszystko",
   "mobile.mobileDashboard.pauseAll": "Wstrzymaj wszystko",
-  "mobile.mobileDashboard.addNzb": "Dodaj NZB",
+  "mobile.mobileDashboard.addNzb": "Dodaj pobieranie",
   "mobile.mobileDashboard.loadError": "Nie udało się załadować panelu",
   "mobile.mobileDashboard.volumeAt":
     "Wolumen plików niekompletnych zapełniony w {percent}%",

@@ -182,6 +182,7 @@ export const frDashboard = {
   "dashboard.storage.title": "Stockage",
   "dashboard.dashboard.last.d": "derniers {n} j",
   "dashboard.dashboard.step.d": "{n} j",
+  "dashboard.dashboard.protocols.table": "Vitesse et volume par protocole",
   "dashboard.dashboard.volume.title": "Téléchargé par serveur",
   "dashboard.dashboard.volume.sub":
     "Décodé : ce qui a réellement été téléchargé. Réseau : ce qui a transité sur le réseau.",

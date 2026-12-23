@@ -186,7 +186,7 @@ describe("Shell", () => {
       "Notifications",
       "Switch theme",
       "Pause all",
-      "Add NZB",
+      "Add download",
     ]) {
       expect(within(bar).getByRole("button", { name })).toBeTruthy();
     }
@@ -528,7 +528,7 @@ describe("drop and paste", () => {
         ],
       },
     });
-    const dialog = await screen.findByRole("dialog", { name: "Add NZBs" });
+    const dialog = await screen.findByRole("dialog", { name: "Add download" });
     expect(window.location.hash).toBe("#/add");
     const list = await within(dialog).findByRole("list", {
       name: "Files to add",
@@ -544,7 +544,7 @@ describe("drop and paste", () => {
       dataTransfer: { types: ["Files"], files: [new File(["x"], "notes.txt")] },
     });
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByRole("dialog", { name: "Add NZBs" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Add download" })).toBeNull();
   });
 
   // Fails if Cmd+V / Ctrl+V of an NZB URL on a page outside a text field is ignored, or the URL is sent without the dialog.
@@ -557,7 +557,7 @@ describe("drop and paste", () => {
         getData: () => "https://indexer.example/get/abc.nzb?apikey=secret",
       },
     });
-    const dialog = await screen.findByRole("dialog", { name: "Add NZBs" });
+    const dialog = await screen.findByRole("dialog", { name: "Add download" });
     const list = await within(dialog).findByRole("list", {
       name: "Files to add",
     });
@@ -587,7 +587,7 @@ describe("drop and paste", () => {
     });
     field.remove();
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByRole("dialog", { name: "Add NZBs" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Add download" })).toBeNull();
   });
 });
 

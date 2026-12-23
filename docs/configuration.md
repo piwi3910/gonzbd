@@ -311,6 +311,14 @@ environment sets wins where the section above says so.
 
 The speed unit applies to every speed in the app. Each quantity (download speed, wire speed, write speed, per server) has one source and shows the same figure on every screen; see [Which speed is which](usage.md#which-speed-is-which).
 
+The bandwidth limit is kept per protocol, the source kind of the jobs
+(GONZBD-223). The limit in the table is the limit of the Usenet downloads
+(`nzb`), the only downloads there are today, and it works as it always did. The
+other protocols (`http`, `torrent`, `remote`, `debrid`) have a stored limit of
+their own, in bytes per second and unlimited by default, kept as
+`bandwidth_limit.<protocol>`; it is not applied yet, and the downloaders of
+those kinds find it there when they arrive.
+
 ### Server endpoints
 
 A provider with a US and an EU front end is one server entry with two

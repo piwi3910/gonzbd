@@ -6,6 +6,7 @@ import type {
   StatsDurations,
   StatsFailures,
   StatsHeatmap,
+  StatsProtocols,
   StatsSummary,
   StatsVolume,
 } from "../api/types.ts";
@@ -91,18 +92,18 @@ export function useStatistics(range: RangeValue): {
   return { data, error, reload };
 }
 
-/** The volume split by category, loaded once the chart is switched to it. */
-export function useCategoryVolume(
+/** The volume split by category or protocol, loaded once the chart is switched to it. */
+export function useSplitVolume(
   range: RangeValue,
-  enabled: boolean,
+  by: "category" | "protocol" | null,
 ): StatsVolume | null {
   const [vol, setVol] = useState<StatsVolume | null>(null);
   useEffect(() => {
-    if (!enabled) return;
+    if (!by) return;
     let alive = true;
     const { from, to, bucket } = rangeBounds(range);
     api<StatsVolume>(
-      `/api/v1/stats/volume?${q(from, to)}&bucket=${bucket}&by=category`,
+      `/api/v1/stats/volume?${q(from, to)}&bucket=${bucket}&by=${by}`,
     ).then(
       (v) => alive && setVol(v),
       () => alive && setVol(null),
@@ -110,6 +111,27 @@ export function useCategoryVolume(
     return () => {
       alive = false;
     };
-  }, [range, enabled]);
-  return enabled ? vol : null;
+  }, [range, by]);
+  return by && vol?.by === by ? vol : null;
+}
+
+/** Bytes and jobs per protocol; null while loading and from a server that has no such route. */
+export function useProtocolStats(range: RangeValue): StatsProtocols | null {
+  const [data, setData] = useState<StatsProtocols | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const { from, to } = rangeBounds(range);
+    const load = () =>
+      api<StatsProtocols>(`/api/v1/stats/protocols?${q(from, to)}`).then(
+        (d) => alive && setData(d),
+        () => alive && setData(null),
+      );
+    void load();
+    const timer = setInterval(() => void load(), POLL_MS);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [range]);
+  return data;
 }

@@ -39,16 +39,24 @@ export const svAdd = {
     "Samma utgåva ({detail}) som {job} ({where}). Den kommer att {action}.",
   "add.dialog.tooMany":
     "En begäran tar högst {max} filer och URL:er; {room} till ryms.",
-  "add.dialog.urlEmpty": "Ange en http- eller https-URL per rad",
-  "add.dialog.urlBad": "Inte en http- eller https-URL: {url}",
+  "add.dialog.urlEmpty":
+    "Ange en länk per rad: en http- eller https-URL eller en magnetlänk",
+  "add.dialog.urlBad": "Varken en URL eller en magnetlänk: {url}",
   "add.dialog.descriptionEmpty":
-    "Lägg till NZB-filer, URL:er eller en inklistrad NZB",
+    "Lägg till NZB-filer, torrents, magnetlänkar eller URL:er",
   "add.dialog.checking": "Söker efter dubbletter…",
   "add.dialog.ready":
     "{count, plural, one {# fil} other {# filer}} redo · {size}",
   "add.dialog.categoryDefaultWith": "Kategorins standard: {level}",
   "add.dialog.categoryDefault": "Kategorins standard",
-  "add.dialog.title": "Lägg till NZB",
+  "add.dialog.title": "Lägg till nedladdning",
+  "add.kind.unsupportedNote":
+    "Nedladdningar av typen {kinds} stöds inte ännu. Ta bort dem för att lägga till resten.",
+  "add.kind.notSupported": "Stöds inte ännu",
+  "add.kind.remote": "Fjärrfil",
+  "add.kind.torrent": "Torrent",
+  "add.kind.nzbUrl": "NZB från URL",
+  "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Lägg till pausad",
   "add.dialog.addCount":
     "{count, plural, one {Lägg till # NZB} other {Lägg till # NZB:er}}",
@@ -56,15 +64,16 @@ export const svAdd = {
   "add.tabs.upload": "Ladda upp",
   "add.tabs.url": "Från URL",
   "add.tabs.paste": "Klistra in NZB",
-  "add.dropzone.title": "Släpp .nzb-, .nzb.gz-, .zip-, .7z- eller .rar-filer",
+  "add.dropzone.title":
+    "Släpp .nzb-, .nzb.gz-, .zip-, .7z-, .rar- eller .torrent-filer",
   "add.dropzone.or": "eller",
   "add.dropzone.browse": "bläddra",
   "add.dropzone.limit":
     "upp till {count, plural, one {# fil} other {# filer}} åt gången",
   "add.dropzone.files.aria": "NZB-filer",
-  "add.url.label": "NZB-URL:er",
+  "add.url.label": "URL:er och magnetlänkar",
   "add.url.hint":
-    "En http- eller https-URL per rad. NZB:n hämtas när jobbet läggs till, så dubbletter matchas bara på namn.",
+    "En länk per rad. En http- eller https-URL hämtas som NZB när jobbet läggs till, så dubbletter matchas bara på namn. Torrents upptäcks men stöds inte ännu.",
   "add.url.add": "Lägg till URL:er",
   "add.paste.name": "Namn",
   "add.paste.name.placeholder": "inklistrad",

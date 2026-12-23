@@ -296,6 +296,8 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusServiceUnavailable, "shutting down", "gonzbd is stopping and accepts no new jobs")
 		case errors.As(err, &dup):
 			writeJSON(w, http.StatusConflict, errorBody{Error: "duplicate NZB", Detail: dup.Error(), ExistingID: dup.ExistingID, Reason: "duplicate"})
+		case errors.As(err, &in) && in.Code == intake.CodeKindNotSupported:
+			writeJSON(w, http.StatusUnprocessableEntity, errorBody{Error: in.Title, Detail: in.Detail, Reason: in.Code})
 		case errors.As(err, &in) && in.Forbidden:
 			writeErr(w, http.StatusForbidden, in.Title, in.Detail)
 		case errors.As(err, &in):

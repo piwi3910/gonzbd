@@ -5,7 +5,7 @@ export const frShell = {
   "app.route.dashboard": "Tableau de bord",
   "app.route.queue": "File d'attente",
   "app.route.job": "Tâche",
-  "app.route.addNzb": "Ajouter un NZB",
+  "app.route.addNzb": "Ajouter un téléchargement",
   "app.route.history": "Historique",
   "app.route.servers": "Serveurs",
   "app.route.statistics": "Statistiques",
@@ -63,13 +63,13 @@ export const frShell = {
   "shell.app.resumeAll": "Tout reprendre",
   "shell.app.pauseAllTitle": "Mettre en pause tous les téléchargements",
   "shell.app.pauseAll": "Tout mettre en pause",
-  "shell.app.addNzb": "Ajouter un NZB",
+  "shell.app.addNzb": "Ajouter un téléchargement",
   "shell.app.statusError": "Impossible de changer l'état des téléchargements",
   "shell.commandMenu.resumeAll": "Reprendre tous les téléchargements",
   "shell.commandMenu.pauseAll": "Mettre en pause tous les téléchargements",
   "shell.commandMenu.pauseKeywords":
     "pause reprendre reprise arrêter stop démarrer téléchargements resume start downloads",
-  "shell.commandMenu.addNzb": "Ajouter un NZB",
+  "shell.commandMenu.addNzb": "Ajouter un téléchargement",
   "shell.commandMenu.addKeywords":
     "téléverser envoyer nzb fichier url nouveau upload file new",
   "shell.commandMenu.switchTheme": "Basculer entre thème clair et sombre",
@@ -117,7 +117,7 @@ export const frShell = {
     "Les raccourcis ne se déclenchent jamais pendant la saisie dans un champ",
   "shell.shortcuts.groupAnywhere": "Partout",
   "shell.shortcuts.palette": "Palette de commandes",
-  "shell.shortcuts.addNzb": "Ajouter un NZB",
+  "shell.shortcuts.addNzb": "Ajouter un téléchargement",
   "shell.shortcuts.pauseResume": "Tout mettre en pause ou reprendre",
   "shell.shortcuts.pausePresets": "Pause de 15 min, 1 h, 3 h",
   "shell.shortcuts.thisSheet": "Cette fiche",
@@ -153,7 +153,7 @@ export const frShell = {
   "states.states.emptyQueueTitle": "Rien dans la file d'attente",
   "states.states.emptyQueueBody":
     "Déposez des fichiers .nzb ici, collez une URL avec ⌘V, ou connectez une application à l'API pour qu'elle envoie des tâches d'elle-même.",
-  "states.states.addNzb": "Ajouter un NZB",
+  "states.states.addNzb": "Ajouter un téléchargement",
   "states.states.noServersTitle": "Ajoutez un serveur Usenet pour commencer",
   "states.states.noServersBody":
     "Les tâches attendent dans la file d'attente tant qu'un serveur n'est pas configuré et n'a pas réussi son test.",
@@ -187,7 +187,7 @@ export const frShell = {
   "mobile.mobileDashboard.left": "{size} restants",
   "mobile.mobileDashboard.resumeAll": "Tout reprendre",
   "mobile.mobileDashboard.pauseAll": "Tout mettre en pause",
-  "mobile.mobileDashboard.addNzb": "Ajouter un NZB",
+  "mobile.mobileDashboard.addNzb": "Ajouter un téléchargement",
   "mobile.mobileDashboard.loadError":
     "Impossible de charger le tableau de bord",
   "mobile.mobileDashboard.volumeAt":

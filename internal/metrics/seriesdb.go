@@ -34,6 +34,8 @@ const (
 
 	globalScope  = "global"
 	serverPrefix = "s:"
+	// protocolPrefix is the scope of a protocol's history (GONZBD-223): "p:nzb".
+	protocolPrefix = "p:"
 )
 
 // SeriesStore saves and loads a Series.
@@ -130,6 +132,11 @@ func (p *SeriesStore) Load(ctx context.Context, s *Series, now time.Time) error 
 			t.r[i].saved = t.r[i].slot - 1
 		}
 	}
+	for _, t := range s.protocols {
+		for i := range t.r {
+			t.r[i].saved = t.r[i].slot - 1
+		}
+	}
 	return nil
 }
 
@@ -155,6 +162,12 @@ func (p *SeriesStore) loadTier(ctx context.Context, s *Series, tier int, q strin
 			if t = s.servers[id]; t == nil {
 				t = newTiered(serverChannels, s.slots, serverSumFrom)
 				s.servers[id] = t
+			}
+		case len(scope) > len(protocolPrefix) && scope[:len(protocolPrefix)] == protocolPrefix:
+			name := scope[len(protocolPrefix):]
+			if t = s.protocols[name]; t == nil {
+				t = newTiered(protocolChannels, s.slots, protocolSumFrom)
+				s.protocols[name] = t
 			}
 		default:
 			continue
@@ -203,6 +216,9 @@ func (p *SeriesStore) Flush(ctx context.Context, s *Series, final bool) error {
 	add(globalScope, s.global)
 	for id, r := range s.servers {
 		add(serverPrefix+id, r)
+	}
+	for name, r := range s.protocols {
+		add(protocolPrefix+name, r)
 	}
 	var newest [numTiers]int64
 	var keepSlots [numTiers]int64

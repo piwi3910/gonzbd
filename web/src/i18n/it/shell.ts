@@ -5,7 +5,7 @@ export const itShell = {
   "app.route.dashboard": "Dashboard",
   "app.route.queue": "Coda",
   "app.route.job": "Job",
-  "app.route.addNzb": "Aggiungi NZB",
+  "app.route.addNzb": "Aggiungi download",
   "app.route.history": "Cronologia",
   "app.route.servers": "Server",
   "app.route.statistics": "Statistiche",
@@ -63,13 +63,13 @@ export const itShell = {
   "shell.app.resumeAll": "Riprendi tutti",
   "shell.app.pauseAllTitle": "Metti in pausa tutti i download",
   "shell.app.pauseAll": "Pausa a tutti",
-  "shell.app.addNzb": "Aggiungi NZB",
+  "shell.app.addNzb": "Aggiungi download",
   "shell.app.statusError": "Impossibile cambiare lo stato dei download",
   "shell.commandMenu.resumeAll": "Riprendi tutti i download",
   "shell.commandMenu.pauseAll": "Metti in pausa tutti i download",
   "shell.commandMenu.pauseKeywords":
     "pausa riprendi ferma avvia download pause resume stop start downloads",
-  "shell.commandMenu.addNzb": "Aggiungi NZB",
+  "shell.commandMenu.addNzb": "Aggiungi download",
   "shell.commandMenu.addKeywords": "carica nzb file url nuovo upload new",
   "shell.commandMenu.switchTheme": "Passa al tema chiaro o scuro",
   "shell.commandMenu.themeKeywords":
@@ -116,7 +116,7 @@ export const itShell = {
     "Le scorciatoie non scattano mai mentre si digita in un campo",
   "shell.shortcuts.groupAnywhere": "Ovunque",
   "shell.shortcuts.palette": "Tavolozza dei comandi",
-  "shell.shortcuts.addNzb": "Aggiungi NZB",
+  "shell.shortcuts.addNzb": "Aggiungi download",
   "shell.shortcuts.pauseResume": "Pausa o ripresa di tutti",
   "shell.shortcuts.pausePresets": "Pausa 15 min, 1 h, 3 h",
   "shell.shortcuts.thisSheet": "Questa scheda",
@@ -151,7 +151,7 @@ export const itShell = {
   "states.states.emptyQueueTitle": "Nulla in coda",
   "states.states.emptyQueueBody":
     "Trascinare qui file .nzb, incollare un URL con ⌘V, oppure collegare un’app all’API perché invii i job da sola.",
-  "states.states.addNzb": "Aggiungi NZB",
+  "states.states.addNzb": "Aggiungi download",
   "states.states.noServersTitle": "Aggiungere un server Usenet per iniziare",
   "states.states.noServersBody":
     "I job restano in coda finché un server non è configurato e supera la prova.",
@@ -186,7 +186,7 @@ export const itShell = {
   "mobile.mobileDashboard.left": "{size} rimanenti",
   "mobile.mobileDashboard.resumeAll": "Riprendi tutti",
   "mobile.mobileDashboard.pauseAll": "Pausa a tutti",
-  "mobile.mobileDashboard.addNzb": "Aggiungi NZB",
+  "mobile.mobileDashboard.addNzb": "Aggiungi download",
   "mobile.mobileDashboard.loadError": "Impossibile caricare la dashboard",
   "mobile.mobileDashboard.volumeAt": "Volume dei file incompleti al {percent}%",
   "mobile.mobileDashboard.volumeLow":

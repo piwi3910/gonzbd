@@ -39,15 +39,24 @@ export const ruAdd = {
     "Тот же релиз ({detail}), что и {job} ({where}). Он будет {action}.",
   "add.dialog.tooMany":
     "В одном запросе не больше {max} файлов и URL; поместится ещё {room}.",
-  "add.dialog.urlEmpty": "Введите по одному URL http или https в строке",
-  "add.dialog.urlBad": "Это не URL http или https: {url}",
-  "add.dialog.descriptionEmpty": "Добавьте файлы NZB, URL или вставьте NZB",
+  "add.dialog.urlEmpty":
+    "Введите по одной ссылке в строке: URL http или https либо magnet-ссылку",
+  "add.dialog.urlBad": "Это не URL и не magnet-ссылка: {url}",
+  "add.dialog.descriptionEmpty":
+    "Добавьте файлы NZB, торренты, magnet-ссылки или URL",
   "add.dialog.checking": "Проверка на дубликаты…",
   "add.dialog.ready":
     "Готово: {count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}} · {size}",
   "add.dialog.categoryDefaultWith": "Категория по умолчанию: {level}",
   "add.dialog.categoryDefault": "Категория по умолчанию",
-  "add.dialog.title": "Добавить NZB",
+  "add.dialog.title": "Добавить загрузку",
+  "add.kind.unsupportedNote":
+    "Загрузки типа {kinds} пока не поддерживаются. Удалите их, чтобы добавить остальные.",
+  "add.kind.notSupported": "Пока не поддерживается",
+  "add.kind.remote": "Удалённый файл",
+  "add.kind.torrent": "Торрент",
+  "add.kind.nzbUrl": "NZB по URL",
+  "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Добавить на паузе",
   "add.dialog.addCount":
     "{count, plural, one {Добавить # NZB} few {Добавить # NZB} many {Добавить # NZB} other {Добавить # NZB}}",
@@ -55,15 +64,16 @@ export const ruAdd = {
   "add.tabs.upload": "Загрузка",
   "add.tabs.url": "По URL",
   "add.tabs.paste": "Вставить NZB",
-  "add.dropzone.title": "Перетащите файлы .nzb, .nzb.gz, .zip, .7z или .rar",
+  "add.dropzone.title":
+    "Перетащите файлы .nzb, .nzb.gz, .zip, .7z, .rar или .torrent",
   "add.dropzone.or": "или",
   "add.dropzone.browse": "выберите",
   "add.dropzone.limit":
     "до {count, plural, one {# файла} few {# файлов} many {# файлов} other {# файла}} за раз",
   "add.dropzone.files.aria": "Файлы NZB",
-  "add.url.label": "URL NZB",
+  "add.url.label": "URL и magnet-ссылки",
   "add.url.hint":
-    "По одному URL http или https в строке. NZB загружается при добавлении задания, поэтому дубликаты определяются только по имени.",
+    "Одна ссылка в строке. URL http или https загружается как NZB при добавлении задания, поэтому дубликаты определяются только по имени. Торренты распознаются, но пока не поддерживаются.",
   "add.url.add": "Добавить URL",
   "add.paste.name": "Имя",
   "add.paste.name.placeholder": "вставлено",

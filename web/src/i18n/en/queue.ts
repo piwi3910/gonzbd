@@ -87,7 +87,7 @@ export const queue = {
   "queue.priority.high": "High",
   "queue.priority.low": "Low",
   "queue.priority.normal": "Normal",
-  "queue.queue.addNzb": "Add NZB",
+  "queue.queue.addNzb": "Add download",
   "queue.queue.allCategories": "All categories",
   "queue.queue.bulk.aria": "Actions for the selected jobs",
   "queue.queue.bulk.category": "Category",

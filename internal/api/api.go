@@ -537,13 +537,19 @@ type jobDTO struct {
 	Owner   string `json:"owner,omitempty"`
 	// SpeedLimit is the job's own speed limit in bytes per second; 0 is none (GONZBD-252).
 	SpeedLimit int64 `json:"speed_limit"`
+	// SourceKind is where the job's data comes from: nzb, http, torrent, remote or debrid
+	// (GONZBD-223). Every job recorded before kinds existed is nzb.
+	SourceKind job.Kind `json:"source_kind"`
 }
 
 func toDTO(j job.Job) jobDTO {
 	d := jobDTO{
 		ID: j.ID, Name: j.Name, Category: j.Category, Priority: j.Priority, State: j.State,
 		Explanation: j.Explanation, Bytes: j.Bytes, CreatedAt: j.CreatedAt, UpdatedAt: j.UpdatedAt,
-		OwnerID: j.OwnerID, SpeedLimit: j.SpeedLimit,
+		OwnerID: j.OwnerID, SpeedLimit: j.SpeedLimit, SourceKind: j.Kind,
+	}
+	if d.SourceKind == "" {
+		d.SourceKind = job.KindNZB
 	}
 	if j.State == job.Failed || j.State == job.Cancelled {
 		d.Failure = toReasonDTO(j.Reason)

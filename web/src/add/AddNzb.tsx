@@ -23,7 +23,7 @@ import {
   Tabs,
   Textarea,
 } from "../ds/index.ts";
-import { formatBytes } from "../format.ts";
+import { formatBytes, formatList } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { hrefFor } from "../router.ts";
 import type { Incoming } from "../shell/incoming.ts";
@@ -31,9 +31,12 @@ import {
   checkDuplicates,
   checkHealth,
   dupBadge,
+  detectKind,
   dupSentence,
   fetchCategories,
   healthText,
+  isLink,
+  kindLabel,
   linkLines,
   MAX_ITEMS,
   MAX_LINK_FILE_BYTES,
@@ -46,6 +49,7 @@ import {
   submitAll,
   submitLinks,
   type CheckItem,
+  type Detected,
   type DupAction,
   type HealthItem,
   type ItemOptions,
@@ -63,6 +67,8 @@ type Tab = "upload" | "url" | "paste" | "links";
 interface Entry {
   id: number;
   source: Source;
+  /** What it is (NZB, torrent, ...), worked out before anything is sent. */
+  kind: Detected;
   /** File name, or the URL with its query dropped. */
   label: string;
   size: number;
@@ -93,6 +99,11 @@ const describe = (e: unknown) =>
 
 /** A URL as shown in a row: no query string, which may hold the indexer key. */
 function urlLabel(u: string): string {
+  if (/^magnet:/i.test(u)) {
+    // The name or the hash only: the trackers may carry a key.
+    const q = new URLSearchParams(u.slice(u.indexOf("?") + 1));
+    return "magnet:" + (q.get("dn") ?? q.get("xt") ?? "");
+  }
   try {
     const p = new URL(u);
     return p.host + p.pathname;
@@ -109,15 +120,16 @@ const HEALTH_TONE: Record<HealthItem["verdict"], "good" | "warn" | "bad"> = {
   unknown: "good",
 };
 
-const isHttp = (u: string) => /^https?:\/\/\S+$/i.test(u);
-
 const duplicates = (e: Entry) =>
   e.check != null &&
   !e.check.error &&
   (e.check.matches.length > 0 || e.check.duplicate_of !== undefined);
 
 const sendable = (e: Entry) =>
-  !e.checking && !e.check?.error && (!duplicates(e) || e.force);
+  e.kind.supported &&
+  !e.checking &&
+  !e.check?.error &&
+  (!duplicates(e) || e.force);
 
 export interface AddNzbProps {
   open: boolean;
@@ -220,22 +232,28 @@ export function AddNzb({
         sources = sources.slice(0, Math.max(0, room));
         if (sources.length === 0) return;
       }
-      const fresh: Entry[] = sources.map((source) => ({
-        id: nextId++,
-        source,
-        label: source.kind === "file" ? source.file.name : urlLabel(source.url),
-        size: source.kind === "file" ? source.file.size : 0,
-        check: null,
-        checking: true,
-        checkError: "",
-        health: null,
-        cat: "",
-        prio: "",
-        force: false,
-      }));
+      const fresh: Entry[] = sources.map((source) => {
+        const kind = detectKind(source);
+        return {
+          id: nextId++,
+          source,
+          kind,
+          label:
+            source.kind === "file" ? source.file.name : urlLabel(source.url),
+          size: source.kind === "file" ? source.file.size : 0,
+          check: null,
+          // A kind without a downloader is never checked or sent.
+          checking: kind.supported,
+          checkError: "",
+          health: null,
+          cat: "",
+          prio: "",
+          force: false,
+        };
+      });
       setEntries((es) => [...es, ...fresh]);
       // The server answers in its own order: files, then URLs.
-      const ordered = serverOrder(fresh);
+      const ordered = serverOrder(fresh.filter((e) => e.kind.supported));
       // The availability check runs next to the duplicate check; it never
       // holds back the buttons, and a failed one just leaves no health figure.
       if (ordered.length > 0) {
@@ -254,6 +272,7 @@ export function AddNzb({
           () => undefined,
         );
       }
+      if (ordered.length === 0) return;
       checkDuplicates(ordered.map((e) => e.source)).then(
         ({ items, duplicate_actions }) => {
           setDupActions(duplicate_actions);
@@ -364,7 +383,7 @@ export function AddNzb({
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter(Boolean);
-    const bad = lines.find((l) => !isHttp(l));
+    const bad = lines.find((l) => !isLink(l));
     if (lines.length === 0) {
       setUrlError(t("add.dialog.urlEmpty"));
       return;
@@ -437,8 +456,10 @@ export function AddNzb({
   const forced = entries.filter((e) => duplicates(e) && e.force);
   const toSend = entries.filter(sendable);
   const checking = entries.some((e) => e.checking);
+  const unsupported = entries.filter((e) => !e.kind.supported);
   const totalBytes = entries.reduce(
-    (n, e) => n + (e.check?.error ? 0 : e.check?.bytes || e.size),
+    (n, e) =>
+      n + (e.check?.error || !e.kind.supported ? 0 : e.check?.bytes || e.size),
     0,
   );
 
@@ -462,7 +483,7 @@ export function AddNzb({
   const fileDescription = useMemo(() => {
     if (entries.length === 0) return t("add.dialog.descriptionEmpty");
     if (checking) return t("add.dialog.checking");
-    const n = entries.filter((e) => !e.check?.error).length;
+    const n = entries.filter((e) => e.kind.supported && !e.check?.error).length;
     return t("add.dialog.ready", { count: n, size: formatBytes(totalBytes) });
   }, [entries, checking, totalBytes]);
   const description = linkMode ? linkDescription : fileDescription;
@@ -559,7 +580,7 @@ export function AddNzb({
           <input
             ref={input}
             type="file"
-            accept=".nzb,.gz,.zip,.7z,.rar,.bz2,application/x-nzb,text/xml"
+            accept=".nzb,.gz,.zip,.7z,.rar,.bz2,.torrent,application/x-nzb,application/x-bittorrent,text/xml"
             multiple
             hidden
             onChange={onPick}
@@ -746,50 +767,58 @@ export function AddNzb({
                     : e.label}
                 </span>
                 <span className="gz-add-sub">
+                  <span className="gz-chip gz-add-kind">
+                    {kindLabel(e.kind)}
+                  </span>{" "}
                   <span
                     className={
                       e.check?.error || e.checkError ? "gz-add-bad" : undefined
                     }
                   >
-                    {e.check?.error
-                      ? e.check.error
-                      : e.checkError
-                        ? t("add.row.couldNotCheck", { error: e.checkError })
-                        : [
-                            e.source.kind === "url"
-                              ? e.health?.error
-                                ? t("add.row.healthErrorAdd", {
-                                    error: e.health.error,
-                                  })
-                                : t("add.row.fetchedWhenAdded")
-                              : [
-                                  formatBytes(e.check?.bytes || e.size),
-                                  e.check?.entries?.length
-                                    ? t("add.row.entries", {
-                                        count: e.check.entries.length,
-                                      })
-                                    : "",
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · "),
-                            e.checking
-                              ? t("add.row.checking")
-                              : guessOf(e)
-                                ? t("add.row.categoryGuess", {
-                                    category: guessOf(e),
-                                  })
-                                : t("add.row.noGuess"),
-                            // A healthy file needs no comment; any other verdict says why.
-                            e.health?.health != null &&
-                            e.health.verdict !== "healthy"
-                              ? e.health.detail
-                              : "",
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
+                    {!e.kind.supported
+                      ? ""
+                      : e.check?.error
+                        ? e.check.error
+                        : e.checkError
+                          ? t("add.row.couldNotCheck", { error: e.checkError })
+                          : [
+                              e.source.kind === "url"
+                                ? e.health?.error
+                                  ? t("add.row.healthErrorAdd", {
+                                      error: e.health.error,
+                                    })
+                                  : t("add.row.fetchedWhenAdded")
+                                : [
+                                    formatBytes(e.check?.bytes || e.size),
+                                    e.check?.entries?.length
+                                      ? t("add.row.entries", {
+                                          count: e.check.entries.length,
+                                        })
+                                      : "",
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · "),
+                              e.checking
+                                ? t("add.row.checking")
+                                : guessOf(e)
+                                  ? t("add.row.categoryGuess", {
+                                      category: guessOf(e),
+                                    })
+                                  : t("add.row.noGuess"),
+                              // A healthy file needs no comment; any other verdict says why.
+                              e.health?.health != null &&
+                              e.health.verdict !== "healthy"
+                                ? e.health.detail
+                                : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                   </span>
                 </span>
-                <span className="gz-add-pick" hidden={!!e.check?.error}>
+                <span
+                  className="gz-add-pick"
+                  hidden={!!e.check?.error || !e.kind.supported}
+                >
                   <Select
                     size="sm"
                     aria-label={t("add.row.categoryFor.aria", {
@@ -879,7 +908,11 @@ export function AddNzb({
                   </span>
                 )}
               </span>
-              {e.checking ? (
+              {!e.kind.supported ? (
+                <Badge tone="warn" icon="circle-x">
+                  {t("add.kind.notSupported")}
+                </Badge>
+              ) : e.checking ? (
                 <Badge tone="neutral">{t("add.badge.checking")}</Badge>
               ) : e.check?.error ? (
                 <Badge tone="bad" icon="circle-x">
@@ -967,6 +1000,15 @@ export function AddNzb({
           }
         >
           {t("add.forced.body")}
+        </Alert>
+      )}
+      {!linkMode && unsupported.length > 0 && (
+        <Alert tone="warn" title={t("add.kind.notSupported")}>
+          {t("add.kind.unsupportedNote", {
+            kinds: formatList([
+              ...new Set(unsupported.map((e) => kindLabel(e.kind))),
+            ]),
+          })}
         </Alert>
       )}
       {shareNote && (

@@ -40,16 +40,24 @@ export const deAdd = {
     "Gleiches Release ({detail}) wie {job} ({where}). Es wird {action}.",
   "add.dialog.tooMany":
     "Eine Anfrage nimmt höchstens {max} Dateien und URLs an; {room} weitere passen noch hinein.",
-  "add.dialog.urlEmpty": "Geben Sie eine http- oder https-URL pro Zeile ein",
-  "add.dialog.urlBad": "Keine http- oder https-URL: {url}",
+  "add.dialog.urlEmpty":
+    "Geben Sie einen Link pro Zeile ein: eine http- oder https-URL oder einen Magnet-Link",
+  "add.dialog.urlBad": "Keine URL und kein Magnet-Link: {url}",
   "add.dialog.descriptionEmpty":
-    "NZB-Dateien, URLs oder eine eingefügte NZB hinzufügen",
+    "NZB-Dateien, Torrents, Magnet-Links oder URLs hinzufügen",
   "add.dialog.checking": "Es wird auf Duplikate geprüft…",
   "add.dialog.ready":
     "{count, plural, one {# Datei} other {# Dateien}} bereit · {size}",
   "add.dialog.categoryDefaultWith": "Standard der Kategorie: {level}",
   "add.dialog.categoryDefault": "Standard der Kategorie",
-  "add.dialog.title": "NZBs hinzufügen",
+  "add.dialog.title": "Download hinzufügen",
+  "add.kind.unsupportedNote":
+    "{kinds}-Downloads werden noch nicht unterstützt. Entfernen Sie sie, um den Rest hinzuzufügen.",
+  "add.kind.notSupported": "Noch nicht unterstützt",
+  "add.kind.remote": "Remote-Datei",
+  "add.kind.torrent": "Torrent",
+  "add.kind.nzbUrl": "NZB per URL",
+  "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Pausiert hinzufügen",
   "add.dialog.addCount":
     "{count, plural, one {# NZB hinzufügen} other {# NZBs hinzufügen}}",
@@ -58,15 +66,15 @@ export const deAdd = {
   "add.tabs.url": "Von URL",
   "add.tabs.paste": "NZB einfügen",
   "add.dropzone.title":
-    ".nzb-, .nzb.gz-, .zip-, .7z- oder .rar-Dateien ablegen",
+    ".nzb-, .nzb.gz-, .zip-, .7z-, .rar- oder .torrent-Dateien ablegen",
   "add.dropzone.or": "oder",
   "add.dropzone.browse": "durchsuchen",
   "add.dropzone.limit":
     "bis zu {count, plural, one {# Datei} other {# Dateien}} auf einmal",
   "add.dropzone.files.aria": "NZB-Dateien",
-  "add.url.label": "NZB-URLs",
+  "add.url.label": "URLs und Magnet-Links",
   "add.url.hint":
-    "Eine http- oder https-URL pro Zeile. Die NZB wird beim Hinzufügen des Auftrags abgerufen, daher werden Duplikate nur nach Namen erkannt.",
+    "Ein Link pro Zeile. Eine http- oder https-URL wird beim Hinzufügen des Auftrags als NZB abgerufen, daher werden Duplikate nur nach Namen erkannt. Torrents werden erkannt, aber noch nicht unterstützt.",
   "add.url.add": "URLs hinzufügen",
   "add.paste.name": "Name",
   "add.paste.name.placeholder": "eingefügt",

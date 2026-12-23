@@ -174,6 +174,7 @@ export const jaDashboard = {
   "dashboard.storage.title": "ストレージ",
   "dashboard.dashboard.last.d": "直近 {n} 日",
   "dashboard.dashboard.step.d": "{n} 日",
+  "dashboard.dashboard.protocols.table": "プロトコル別の速度とボリューム",
   "dashboard.dashboard.volume.title": "サーバー別ダウンロード量",
   "dashboard.dashboard.volume.sub":
     "デコード済み: 実際にダウンロードした量。ネットワーク: 回線を流れた量。",

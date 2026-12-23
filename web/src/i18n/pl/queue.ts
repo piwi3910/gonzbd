@@ -89,7 +89,7 @@ export const plQueue = {
   "queue.priority.high": "Wysoki",
   "queue.priority.low": "Niski",
   "queue.priority.normal": "Normalny",
-  "queue.queue.addNzb": "Dodaj NZB",
+  "queue.queue.addNzb": "Dodaj pobieranie",
   "queue.queue.allCategories": "Wszystkie kategorie",
   "queue.queue.bulk.aria": "Akcje dla zaznaczonych zadań",
   "queue.queue.bulk.category": "Kategoria",

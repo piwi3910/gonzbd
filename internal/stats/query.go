@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
@@ -22,6 +24,8 @@ const (
 const (
 	ByServer   = "server"
 	ByCategory = "category"
+	// ByProtocol splits the bytes by protocol, the source kind of the jobs (GONZBD-223).
+	ByProtocol = "protocol"
 )
 
 // ErrBadRange is returned for a range that is empty or longer than the
@@ -117,7 +121,7 @@ func (s *Service) Volume(ctx context.Context, r Range, bucket, by string) (Volum
 	if bucket != BucketDay && bucket != BucketWeek && bucket != BucketMonth {
 		return VolumeResult{}, fmt.Errorf("%w: bucket", ErrBadRange)
 	}
-	if by != ByServer && by != ByCategory {
+	if by != ByServer && by != ByCategory && by != ByProtocol {
 		return VolumeResult{}, fmt.Errorf("%w: by", ErrBadRange)
 	}
 	res := VolumeResult{From: r.From, To: r.To, Bucket: bucket, By: by, Buckets: []string{}, Series: []Series{}}
@@ -218,6 +222,27 @@ func (s *Service) Volume(ctx context.Context, r Range, bucket, by string) (Volum
 			}
 			return a.Key < b.Key
 		})
+	} else if by == ByProtocol {
+		rows, err := s.o.Store.Read().QueryContext(ctx, `SELECT day, protocol, bytes FROM stats_day_protocol
+			WHERE day BETWEEN ? AND ? AND bytes > 0 ORDER BY day`, r.From, r.To)
+		if err != nil {
+			return VolumeResult{}, fmt.Errorf("stats: volume: %w", err)
+		}
+		defer func() { _ = rows.Close() }()
+		for rows.Next() {
+			var day, proto string
+			var bytes int64
+			if err := rows.Scan(&day, &proto, &bytes); err != nil {
+				return VolumeResult{}, fmt.Errorf("stats: volume: %w", err)
+			}
+			if i := at(day); i >= 0 {
+				add(get(proto, proto, false), i, bytes)
+			}
+		}
+		if err := rows.Err(); err != nil {
+			return VolumeResult{}, fmt.Errorf("stats: volume: %w", err)
+		}
+		sort.Slice(order, func(i, j int) bool { return order[i] < order[j] })
 	} else {
 		rows, err := s.o.Store.Read().QueryContext(ctx, `SELECT day, category, bytes FROM stats_day_category
 			WHERE day BETWEEN ? AND ? AND bytes > 0 ORDER BY day`, r.From, r.To)
@@ -488,6 +513,70 @@ func (s *Service) Categories(ctx context.Context, r Range) (CategoriesResult, er
 			return a.Bytes > b.Bytes
 		}
 		return a.Category < b.Category
+	})
+	return res, nil
+}
+
+// ---- protocols ----
+
+// ProtocolRow is what one protocol did in the range.
+type ProtocolRow struct {
+	Protocol string `json:"protocol"`
+	// Bytes is what the downloaders of the protocol transferred.
+	Bytes     int64 `json:"bytes"`
+	Jobs      int64 `json:"jobs"`
+	Succeeded int64 `json:"succeeded"`
+	Failed    int64 `json:"failed"` // failed and cancelled
+	// SuccessRate is Succeeded / Jobs; null without jobs.
+	SuccessRate *float64 `json:"success_rate"`
+}
+
+// ProtocolsResult is the bytes and the job outcomes of every protocol over the range, nzb first.
+type ProtocolsResult struct {
+	From      string        `json:"from"`
+	To        string        `json:"to"`
+	Protocols []ProtocolRow `json:"protocols"`
+}
+
+// Protocols returns the bytes and the job outcomes per protocol over the range. nzb is always listed.
+func (s *Service) Protocols(ctx context.Context, r Range) (ProtocolsResult, error) {
+	if _, _, err := r.check(); err != nil {
+		return ProtocolsResult{}, err
+	}
+	res := ProtocolsResult{From: r.From, To: r.To, Protocols: []ProtocolRow{}}
+	rows, err := s.o.Store.Read().QueryContext(ctx, `SELECT protocol, SUM(bytes), SUM(jobs_ok), SUM(jobs_failed + jobs_cancelled)
+		FROM stats_day_protocol WHERE day BETWEEN ? AND ? GROUP BY protocol`, r.From, r.To)
+	if err != nil {
+		return res, fmt.Errorf("stats: protocols: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var p ProtocolRow
+		if err := rows.Scan(&p.Protocol, &p.Bytes, &p.Succeeded, &p.Failed); err != nil {
+			return res, fmt.Errorf("stats: protocols: %w", err)
+		}
+		res.Protocols = append(res.Protocols, p)
+	}
+	if err := rows.Err(); err != nil {
+		return res, fmt.Errorf("stats: protocols: %w", err)
+	}
+	if !slices.ContainsFunc(res.Protocols, func(p ProtocolRow) bool { return p.Protocol == string(job.KindNZB) }) {
+		res.Protocols = append(res.Protocols, ProtocolRow{Protocol: string(job.KindNZB)})
+	}
+	for i := range res.Protocols {
+		p := &res.Protocols[i]
+		if p.Jobs = p.Succeeded + p.Failed; p.Jobs > 0 {
+			v := float64(p.Succeeded) / float64(p.Jobs)
+			p.SuccessRate = &v
+		}
+	}
+	// nzb first, then the rest by name.
+	sort.Slice(res.Protocols, func(i, j int) bool {
+		a, b := res.Protocols[i].Protocol, res.Protocols[j].Protocol
+		if (a == string(job.KindNZB)) != (b == string(job.KindNZB)) {
+			return a == string(job.KindNZB)
+		}
+		return a < b
 	})
 	return res, nil
 }

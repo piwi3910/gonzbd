@@ -39,15 +39,24 @@ export const plAdd = {
     "To samo wydanie ({detail}) co {job} ({where}). Zostanie ono: {action}.",
   "add.dialog.tooMany":
     "Jedno żądanie przyjmuje najwyżej {max} plików i adresów URL; zmieści się jeszcze {room}.",
-  "add.dialog.urlEmpty": "Wpisz jeden adres URL http lub https w wierszu",
-  "add.dialog.urlBad": "To nie jest adres URL http ani https: {url}",
-  "add.dialog.descriptionEmpty": "Dodaj pliki NZB, adresy URL lub wklejony NZB",
+  "add.dialog.urlEmpty":
+    "Wpisz jeden link w wierszu: adres URL http lub https albo link magnet",
+  "add.dialog.urlBad": "To nie jest adres URL ani link magnet: {url}",
+  "add.dialog.descriptionEmpty":
+    "Dodaj pliki NZB, torrenty, linki magnet lub adresy URL",
   "add.dialog.checking": "Sprawdzanie duplikatów…",
   "add.dialog.ready":
     "Gotowe: {count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}} · {size}",
   "add.dialog.categoryDefaultWith": "Domyślne kategorii: {level}",
   "add.dialog.categoryDefault": "Domyślne kategorii",
-  "add.dialog.title": "Dodaj NZB",
+  "add.dialog.title": "Dodaj pobieranie",
+  "add.kind.unsupportedNote":
+    "Pobrania typu {kinds} nie są jeszcze obsługiwane. Usuń je, aby dodać resztę.",
+  "add.kind.notSupported": "Jeszcze nieobsługiwany",
+  "add.kind.remote": "Plik zdalny",
+  "add.kind.torrent": "Torrent",
+  "add.kind.nzbUrl": "NZB z adresu URL",
+  "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Dodaj jako wstrzymane",
   "add.dialog.addCount":
     "{count, plural, one {Dodaj # NZB} few {Dodaj # NZB} many {Dodaj # NZB} other {Dodaj # NZB}}",
@@ -55,15 +64,16 @@ export const plAdd = {
   "add.tabs.upload": "Wgraj",
   "add.tabs.url": "Z adresu URL",
   "add.tabs.paste": "Wklej NZB",
-  "add.dropzone.title": "Upuść pliki .nzb, .nzb.gz, .zip, .7z lub .rar",
+  "add.dropzone.title":
+    "Upuść pliki .nzb, .nzb.gz, .zip, .7z, .rar lub .torrent",
   "add.dropzone.or": "lub",
   "add.dropzone.browse": "przeglądaj",
   "add.dropzone.limit":
     "naraz do {count, plural, one {# pliku} few {# plików} many {# plików} other {# pliku}}",
   "add.dropzone.files.aria": "Pliki NZB",
-  "add.url.label": "Adresy URL NZB",
+  "add.url.label": "Adresy URL i linki magnet",
   "add.url.hint":
-    "Jeden adres URL http lub https w wierszu. NZB jest pobierany po dodaniu zadania, więc duplikaty są dopasowywane tylko według nazwy.",
+    "Jeden link w wierszu. Adres URL http lub https jest pobierany jako NZB po dodaniu zadania, więc duplikaty są dopasowywane tylko według nazwy. Torrenty są wykrywane, ale jeszcze nieobsługiwane.",
   "add.url.add": "Dodaj adresy URL",
   "add.paste.name": "Nazwa",
   "add.paste.name.placeholder": "wklejony",

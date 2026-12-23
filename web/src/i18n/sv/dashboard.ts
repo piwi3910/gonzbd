@@ -179,6 +179,7 @@ export const svDashboard = {
   "dashboard.storage.title": "Lagring",
   "dashboard.dashboard.last.d": "senaste {n} d",
   "dashboard.dashboard.step.d": "{n} d",
+  "dashboard.dashboard.protocols.table": "Hastighet och volym per protokoll",
   "dashboard.dashboard.volume.title": "Nedladdat per server",
   "dashboard.dashboard.volume.sub":
     "Avkodat: vad som faktiskt laddades ned. Nätverk: vad som passerade nätet.",

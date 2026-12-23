@@ -446,6 +446,11 @@ Docker's default of 10 seconds is shorter than the default shutdown timeout.
 `gonzbd version` (for example `docker compose run --rm --no-deps gonzbd
 version`) prints the version of an image.
 
+Schema 0460 gives every job a source kind (`jobs.kind`): the jobs already in the
+database become `nzb`, and the daily byte and job counts of the statistics are
+copied into the new per-protocol rollup as `nzb`. An older version does not
+read the new column and ignores the new table.
+
 ### Rollback limits
 
 - **Downgrading is not supported after a migration ran.** Migrations only go

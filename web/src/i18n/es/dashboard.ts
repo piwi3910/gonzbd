@@ -183,6 +183,7 @@ export const esDashboard = {
   "dashboard.storage.title": "Almacenamiento",
   "dashboard.dashboard.last.d": "últimos {n} d",
   "dashboard.dashboard.step.d": "{n} d",
+  "dashboard.dashboard.protocols.table": "Velocidad y volumen por protocolo",
   "dashboard.dashboard.volume.title": "Descargado por servidor",
   "dashboard.dashboard.volume.sub":
     "Decodificado: lo que realmente se descargó. Red: lo que pasó por la conexión.",

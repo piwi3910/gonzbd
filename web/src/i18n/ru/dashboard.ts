@@ -182,6 +182,7 @@ export const ruDashboard = {
   "dashboard.storage.title": "Хранилище",
   "dashboard.dashboard.last.d": "последние {n} дн.",
   "dashboard.dashboard.step.d": "{n} дн.",
+  "dashboard.dashboard.protocols.table": "Скорость и объём по протоколам",
   "dashboard.dashboard.volume.title": "Загружено по серверам",
   "dashboard.dashboard.volume.sub":
     "Декодировано: что фактически загружено. Сеть: что прошло по сети.",

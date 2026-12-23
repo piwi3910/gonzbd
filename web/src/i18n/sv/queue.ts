@@ -91,7 +91,7 @@ export const svQueue = {
   "queue.priority.high": "Hög",
   "queue.priority.low": "Låg",
   "queue.priority.normal": "Normal",
-  "queue.queue.addNzb": "Lägg till NZB",
+  "queue.queue.addNzb": "Lägg till nedladdning",
   "queue.queue.allCategories": "Alla kategorier",
   "queue.queue.bulk.aria": "Åtgärder för de markerade jobben",
   "queue.queue.bulk.category": "Kategori",

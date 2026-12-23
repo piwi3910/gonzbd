@@ -182,6 +182,7 @@ export const nlDashboard = {
   "dashboard.storage.title": "Opslag",
   "dashboard.dashboard.last.d": "laatste {n} d",
   "dashboard.dashboard.step.d": "{n} d",
+  "dashboard.dashboard.protocols.table": "Snelheid en volume per protocol",
   "dashboard.dashboard.volume.title": "Gedownload per server",
   "dashboard.dashboard.volume.sub":
     "Gedecodeerd: wat echt is binnengehaald. Netwerk: wat over de lijn ging.",

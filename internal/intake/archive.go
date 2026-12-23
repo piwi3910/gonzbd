@@ -103,6 +103,9 @@ func nestedArchiveName(name string) bool {
 // unchanged. It is safe to call twice: an expanded submission is not expanded
 // again.
 func (s *Service) ExpandArchives(ctx context.Context, subs []Submission) ([]Submission, error) {
+	if err := CheckKinds(subs); err != nil {
+		return nil, err
+	}
 	var out []Submission
 	for i, sub := range subs {
 		exp, err := s.expandArchive(ctx, sub)

@@ -5,7 +5,7 @@ export const ptBRShell = {
   "app.route.dashboard": "Painel",
   "app.route.queue": "Fila",
   "app.route.job": "Tarefa",
-  "app.route.addNzb": "Adicionar NZB",
+  "app.route.addNzb": "Adicionar download",
   "app.route.history": "Histórico",
   "app.route.servers": "Servidores",
   "app.route.statistics": "Estatísticas",
@@ -63,13 +63,13 @@ export const ptBRShell = {
   "shell.app.resumeAll": "Retomar tudo",
   "shell.app.pauseAllTitle": "Pausar todos os downloads",
   "shell.app.pauseAll": "Pausar tudo",
-  "shell.app.addNzb": "Adicionar NZB",
+  "shell.app.addNzb": "Adicionar download",
   "shell.app.statusError": "Não foi possível alterar o status dos downloads",
   "shell.commandMenu.resumeAll": "Retomar todos os downloads",
   "shell.commandMenu.pauseAll": "Pausar todos os downloads",
   "shell.commandMenu.pauseKeywords":
     "pausar retomar parar iniciar downloads pause resume stop start",
-  "shell.commandMenu.addNzb": "Adicionar NZB",
+  "shell.commandMenu.addNzb": "Adicionar download",
   "shell.commandMenu.addKeywords":
     "enviar nzb arquivo url novo upload file new",
   "shell.commandMenu.switchTheme": "Alternar entre tema claro e escuro",
@@ -117,7 +117,7 @@ export const ptBRShell = {
     "Os atalhos nunca disparam enquanto você digita em um campo",
   "shell.shortcuts.groupAnywhere": "Em qualquer lugar",
   "shell.shortcuts.palette": "Paleta de comandos",
-  "shell.shortcuts.addNzb": "Adicionar NZB",
+  "shell.shortcuts.addNzb": "Adicionar download",
   "shell.shortcuts.pauseResume": "Pausar ou retomar tudo",
   "shell.shortcuts.pausePresets": "Pausar 15 min, 1 h, 3 h",
   "shell.shortcuts.thisSheet": "Esta folha",
@@ -152,7 +152,7 @@ export const ptBRShell = {
   "states.states.emptyQueueTitle": "Nada na fila",
   "states.states.emptyQueueBody":
     "Solte arquivos .nzb aqui, cole uma URL com ⌘V ou conecte um app à API para que ele envie tarefas sozinho.",
-  "states.states.addNzb": "Adicionar NZB",
+  "states.states.addNzb": "Adicionar download",
   "states.states.noServersTitle": "Adicione um servidor Usenet para começar",
   "states.states.noServersBody":
     "As tarefas esperam na fila até que um servidor seja configurado e passe no teste.",
@@ -187,7 +187,7 @@ export const ptBRShell = {
   "mobile.mobileDashboard.left": "{size} restantes",
   "mobile.mobileDashboard.resumeAll": "Retomar tudo",
   "mobile.mobileDashboard.pauseAll": "Pausar tudo",
-  "mobile.mobileDashboard.addNzb": "Adicionar NZB",
+  "mobile.mobileDashboard.addNzb": "Adicionar download",
   "mobile.mobileDashboard.loadError": "Não foi possível carregar o painel",
   "mobile.mobileDashboard.volumeAt": "Volume de incompletos em {percent}%",
   "mobile.mobileDashboard.volumeLow":

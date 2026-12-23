@@ -167,6 +167,7 @@ export const zhCNDashboard = {
   "dashboard.storage.title": "存储",
   "dashboard.dashboard.last.d": "最近 {n} 天",
   "dashboard.dashboard.step.d": "{n} 天",
+  "dashboard.dashboard.protocols.table": "按协议划分的速度和流量",
   "dashboard.dashboard.volume.title": "各服务器下载量",
   "dashboard.dashboard.volume.sub":
     "已解码：实际下载的数据。网络：线路上传输的数据。",

@@ -93,6 +93,7 @@ func (s *Service) Backfill(ctx context.Context) error {
 			return fmt.Errorf("stats: backfill servers: %w", err)
 		}
 		p.srv[srvKey{day, id}] = &srvAcc{name: name, fallback: fb, bytes: bytes}
+		p.transferred(day, job.KindNZB, bytes) // the servers are Usenet
 	}
 	if err := srows.Err(); err != nil {
 		_ = srows.Close()

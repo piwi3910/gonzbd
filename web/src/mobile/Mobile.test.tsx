@@ -72,7 +72,7 @@ describe("MobileDashboard", () => {
     render(<MobileDashboard />);
     expect(screen.getByText("Downloading")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Pause all/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Add NZB/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Add download/ })).toBeTruthy();
     expect(await screen.findByText("Blender.Open.Movie")).toBeTruthy();
     expect(screen.getByText("Podcast.Archive")).toBeTruthy();
     expect(screen.getByText("1 of 1 up")).toBeTruthy();

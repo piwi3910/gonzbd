@@ -53,8 +53,10 @@ type (
 	hourAcc struct {
 		bytes, activeMs, ok, missing, failed int64
 	}
-	srvKey struct{ day, id string }
-	srvAcc struct {
+	protoKey struct{ day, protocol string }
+	protoAcc struct{ bytes, ok, failed, cancelled int64 }
+	srvKey   struct{ day, id string }
+	srvAcc   struct {
 		name                     string
 		fallback                 bool
 		bytes, articles, missing int64
@@ -77,6 +79,7 @@ type pending struct {
 	heat  map[heatKey]*heatAcc
 	srv   map[srvKey]*srvAcc
 	hours map[hourKey]*hourAcc
+	proto map[protoKey]*protoAcc
 	dones []done
 }
 
@@ -84,11 +87,12 @@ func newPending() pending {
 	return pending{
 		cat: map[catKey]*catAcc{}, dur: map[durKey]int64{}, fail: map[failKey]int64{},
 		heat: map[heatKey]*heatAcc{}, srv: map[srvKey]*srvAcc{}, hours: map[hourKey]*hourAcc{},
+		proto: map[protoKey]*protoAcc{},
 	}
 }
 
 func (p *pending) empty() bool {
-	return len(p.cat) == 0 && len(p.dur) == 0 && len(p.fail) == 0 && len(p.heat) == 0 && len(p.srv) == 0 && len(p.hours) == 0
+	return len(p.cat) == 0 && len(p.dur) == 0 && len(p.fail) == 0 && len(p.heat) == 0 && len(p.srv) == 0 && len(p.hours) == 0 && len(p.proto) == 0
 }
 
 func (p *pending) catAcc(day, category string) *catAcc {
@@ -101,8 +105,34 @@ func (p *pending) catAcc(day, category string) *catAcc {
 	return a
 }
 
+func (p *pending) protoAcc(day string, kind job.Kind) *protoAcc {
+	k := protoKey{day, string(kind.OrNZB())}
+	a := p.proto[k]
+	if a == nil {
+		a = &protoAcc{}
+		p.proto[k] = a
+	}
+	return a
+}
+
+// transferred counts the bytes a protocol moved.
+func (p *pending) transferred(day string, kind job.Kind, bytes int64) {
+	if bytes > 0 {
+		p.protoAcc(day, kind).bytes += bytes
+	}
+}
+
 // job counts a finished job. day is its terminal day.
 func (p *pending) job(day string, j job.Job, out outcome) {
+	pa := p.protoAcc(day, j.Kind)
+	switch out {
+	case outOK:
+		pa.ok++
+	case outFailed:
+		pa.failed++
+	case outCancelled:
+		pa.cancelled++
+	}
 	a := p.catAcc(day, j.Category)
 	switch out {
 	case outOK:
@@ -215,6 +245,13 @@ func (p *pending) merge(o pending) {
 		a.missing += v.missing
 		a.failed += v.failed
 	}
+	for k, v := range o.proto {
+		a := p.protoAcc(k.day, job.Kind(k.protocol))
+		a.bytes += v.bytes
+		a.ok += v.ok
+		a.failed += v.failed
+		a.cancelled += v.cancelled
+	}
 	p.dones = append(p.dones, o.dones...)
 }
 
@@ -285,6 +322,15 @@ func (p *pending) write(ctx context.Context, tx *sql.Tx, repaired map[string]boo
 			VALUES (?,?,?,?,?,?,?) ON CONFLICT(day, server_id) DO UPDATE SET name = excluded.name, fallback = excluded.fallback,
 			bytes = bytes + excluded.bytes, articles = articles + excluded.articles, missing = missing + excluded.missing`,
 			k.day, k.id, a.name, a.fallback, a.bytes, a.articles, a.missing); err != nil {
+			return err
+		}
+	}
+	for k, a := range p.proto {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO stats_day_protocol (day, protocol, bytes, jobs_ok, jobs_failed, jobs_cancelled)
+			VALUES (?,?,?,?,?,?) ON CONFLICT(day, protocol) DO UPDATE SET bytes = bytes + excluded.bytes,
+			jobs_ok = jobs_ok + excluded.jobs_ok, jobs_failed = jobs_failed + excluded.jobs_failed,
+			jobs_cancelled = jobs_cancelled + excluded.jobs_cancelled`,
+			k.day, k.protocol, a.bytes, a.ok, a.failed, a.cancelled); err != nil {
 			return err
 		}
 	}

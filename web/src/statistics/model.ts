@@ -160,3 +160,21 @@ export function volumeCsv(v: StatsVolume): string {
   );
   return [head, ...rows].join("\n") + "\n";
 }
+
+/** What a protocol (the source kind of a job) is called. */
+export function protocolName(p: string): string {
+  switch (p) {
+    case "nzb":
+      return t("statistics.protocol.name.nzb");
+    case "http":
+      return t("statistics.protocol.name.http");
+    case "torrent":
+      return t("statistics.protocol.name.torrent");
+    case "remote":
+      return t("statistics.protocol.name.remote");
+    case "debrid":
+      return t("statistics.protocol.name.debrid");
+    default:
+      return p;
+  }
+}

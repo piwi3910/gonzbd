@@ -106,7 +106,8 @@ icon come back at once. Viewers see it too.
 
 ## Adding NZBs
 
-- the **Add** button (upload, URL or paste),
+- the **Add download** button (upload, URL or paste; also `.torrent` files and
+  magnet links, which are detected but not downloaded yet),
 - the **watched folder** (`GONZBD_WATCH_DIR`): drop `.nzb` files into it; a
   sub-folder name selects the category; handled files move to `.processed/` or
   `.failed/` ([Configuration](configuration.md)),
@@ -139,6 +140,17 @@ the archive in `.processed/` and in the activity log, and the other NZBs are
 added. An archive of nothing but copies goes to `.failed/`. The jobs are
 recorded together in one step, and a watched archive that is seen again after a
 crash adds nothing twice.
+
+Every download has a **source kind** (Usenet NZB, web file, torrent, remote
+file or debrid), and the Add download dialog shows the kind it detected for
+each file and link before anything is added: an NZB file is "NZB", an `http` or
+`https` link is "NZB from URL" (it is fetched as an NZB), a `.torrent` file, a
+link to one or a magnet link is "Torrent" and an `ftp`, `sftp`, `webdav` or `s3`
+link is "Remote file". Only NZBs can be added today: the other kinds are marked
+"Not supported yet", are left out of the checks and cannot be sent, and the API
+refuses them the same way ([API](api.md#source-kinds)). Everything after the
+download is the same for every kind, and only Usenet jobs appear in the
+SABnzbd-compatible API.
 
 ### A list of links
 
@@ -329,8 +341,11 @@ will download, or that everything downloads again), **Mark as completed** (turns
 a failed job into a completed one by hand; its files stay as they are), delete
 entries (optionally with their files) and export to CSV. Retention can be set so
 history does not grow without bound, and an **Archive** view holds finished
-jobs older than the age you set under Settings, Downloads. Statistics (volume per day, per server and category, durations,
-failures, a heat map) are on the **Statistics** screen.
+jobs older than the age you set under Settings, Downloads. Statistics (volume per day, per server, category and protocol, durations,
+failures, a heat map) are on the **Statistics** screen. A **By protocol** table
+there, and the **By protocol** speed and volume table under the Dashboard
+chart, split the bytes, the speed and the job outcomes by the source kind of the jobs
+(Usenet is the only protocol with data today).
 
 ### Output nobody imported
 

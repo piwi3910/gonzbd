@@ -90,7 +90,7 @@ export const jaQueue = {
   "queue.priority.high": "高",
   "queue.priority.low": "低",
   "queue.priority.normal": "標準",
-  "queue.queue.addNzb": "NZB を追加",
+  "queue.queue.addNzb": "ダウンロードを追加",
   "queue.queue.allCategories": "すべてのカテゴリ",
   "queue.queue.bulk.aria": "選択したジョブの操作",
   "queue.queue.bulk.category": "カテゴリ",

@@ -33,6 +33,8 @@ export interface Job {
   owner_id?: number;
   /** The username of owner_id, in the lists; absent for the system. */
   owner?: string;
+  /** Where the job's data comes from (GONZBD-223); absent from an older server, which only has nzb. */
+  source_kind?: Protocol;
 }
 
 /** One choice of the owner filter an admin or viewer sees. */
@@ -586,6 +588,23 @@ export interface MetricsSeriesServers {
   network_bytes_total: number;
 }
 
+/** GET /api/v1/metrics/series/protocols: speed and bytes of every protocol per step (GONZBD-223). */
+export interface MetricsSeriesProtocols {
+  start: string;
+  window_seconds: number;
+  step_seconds: number;
+  points: number;
+  protocols: {
+    protocol: Protocol;
+    network_bytes_per_sec: (number | null)[];
+    decoded_bytes_per_sec: (number | null)[];
+    decoded_bytes: (number | null)[];
+    network_bytes: (number | null)[];
+    decoded_bytes_total: number;
+    network_bytes_total: number;
+  }[];
+}
+
 export type Role = "primary" | "fallback";
 export type QuotaPeriod = "none" | "daily" | "weekly" | "monthly" | "block";
 
@@ -954,7 +973,7 @@ export interface StatsVolume {
   from: string;
   to: string;
   bucket: "day" | "week" | "month";
-  by: "server" | "category";
+  by: "server" | "category" | "protocol";
   buckets: string[];
   totals: number[];
   series: StatsSeries[];
@@ -989,6 +1008,25 @@ export interface StatsCategory {
   succeeded: number;
   failed: number;
   success_rate: number | null;
+}
+
+/** The source kinds of a job (GONZBD-ADR-19): the protocols the statistics are split by. */
+export type Protocol = "nzb" | "http" | "torrent" | "remote" | "debrid";
+
+/** One protocol of GET /api/v1/stats/protocols. */
+export interface StatsProtocol {
+  protocol: Protocol;
+  bytes: number;
+  jobs: number;
+  succeeded: number;
+  failed: number;
+  success_rate: number | null;
+}
+
+export interface StatsProtocols {
+  from: string;
+  to: string;
+  protocols: StatsProtocol[];
 }
 
 export interface StatsCategories {
