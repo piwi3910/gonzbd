@@ -96,6 +96,17 @@ func (c *completion) verified() int {
 	return n
 }
 
+// verifiedPieces returns which pieces are verified, as a copy.
+func (c *completion) verifiedPieces() []bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	out := make([]bool, len(c.state))
+	for i, v := range c.state {
+		out[i] = v.Ok && v.Value
+	}
+	return out
+}
+
 // isDirty reports whether a piece was verified (or lost) since the last write.
 func (c *completion) isDirty() bool {
 	c.mu.Lock()

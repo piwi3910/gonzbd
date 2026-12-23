@@ -387,11 +387,8 @@ func (r *run) applySequential() {
 	defer r.mu.Unlock()
 	var want []int
 	if r.sequential.Load() {
-		r.comp.mu.Lock()
-		want = sequentialPlan(r.order, func(p int) bool {
-			return p < len(r.comp.state) && r.comp.state[p].Ok && r.comp.state[p].Value
-		}, window(r.info.PieceLength))
-		r.comp.mu.Unlock()
+		have := r.comp.verifiedPieces()
+		want = sequentialPlan(r.order, func(p int) bool { return p < len(have) && have[p] }, window(r.info.PieceLength))
 	}
 	next := map[int]bool{}
 	for i, p := range want {
