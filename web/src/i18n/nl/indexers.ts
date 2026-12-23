@@ -146,7 +146,6 @@ export const nlIndexers = {
   "search.cut":
     "{shown} van {total} resultaten getoond. Verfijn de zoekopdracht om de rest te zien.",
   "search.col.title": "Release",
-  "search.col.protocol": "Protocol",
   "search.col.category": "Categorie",
   "search.col.size": "Grootte",
   "search.col.age": "Leeftijd",

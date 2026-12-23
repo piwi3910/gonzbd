@@ -141,7 +141,6 @@ export const esIndexers = {
   "search.cut":
     "Se muestran {shown} de {total} resultados. Acote la búsqueda para ver el resto.",
   "search.col.title": "Versión",
-  "search.col.protocol": "Protocolo",
   "search.col.category": "Categoría",
   "search.col.size": "Tamaño",
   "search.col.age": "Antigüedad",

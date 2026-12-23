@@ -141,7 +141,6 @@ export const deIndexers = {
   "search.cut":
     "{shown} von {total} Ergebnissen angezeigt. Engen Sie die Suche ein, um den Rest zu sehen.",
   "search.col.title": "Release",
-  "search.col.protocol": "Protokoll",
   "search.col.category": "Kategorie",
   "search.col.size": "Größe",
   "search.col.age": "Alter",

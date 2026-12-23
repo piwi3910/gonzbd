@@ -138,7 +138,6 @@ export const jaIndexers = {
   "search.cut":
     "{total} 件中 {shown} 件を表示しています。残りを見るには検索条件を絞り込んでください。",
   "search.col.title": "リリース",
-  "search.col.protocol": "プロトコル",
   "search.col.category": "カテゴリ",
   "search.col.size": "サイズ",
   "search.col.age": "経過",

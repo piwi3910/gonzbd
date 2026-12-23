@@ -255,7 +255,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await page.getByLabel("Prowlarr API key").fill("PROWLARRKEY");
     await page.getByRole("button", { name: "List indexers" }).click();
     await expect(
-      page.getByRole("table", { name: "Usenet indexers of Prowlarr" }),
+      page.getByRole("table", { name: "Indexers of Prowlarr" }),
     ).toBeVisible();
     await audit(page);
     await shot(page, "prowlarr-import", theme);

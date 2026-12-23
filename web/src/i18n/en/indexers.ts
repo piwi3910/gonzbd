@@ -140,7 +140,6 @@ export const indexers = {
   "search.cut":
     "Showing {shown} of {total} results. Narrow the search to see the rest.",
   "search.col.title": "Release",
-  "search.col.protocol": "Protocol",
   "search.col.category": "Category",
   "search.col.size": "Size",
   "search.col.age": "Age",

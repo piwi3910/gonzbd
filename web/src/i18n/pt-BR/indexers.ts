@@ -142,7 +142,6 @@ export const ptBRIndexers = {
   "search.cut":
     "Mostrando {shown} de {total} resultados. Refine a pesquisa para ver o restante.",
   "search.col.title": "Lançamento",
-  "search.col.protocol": "Protocolo",
   "search.col.category": "Categoria",
   "search.col.size": "Tamanho",
   "search.col.age": "Idade",

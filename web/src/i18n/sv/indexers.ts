@@ -139,7 +139,6 @@ export const svIndexers = {
   "search.cut":
     "Visar {shown} av {total} resultat. Avgränsa sökningen för att se resten.",
   "search.col.title": "Release",
-  "search.col.protocol": "Protokoll",
   "search.col.category": "Kategori",
   "search.col.size": "Storlek",
   "search.col.age": "Ålder",

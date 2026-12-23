@@ -44,3 +44,13 @@
   color: var(--az-muted);
   font-size: var(--az-text-sm);
 }
+/* Two more columns (seeders, peers) than a usenet-only list had: tighter cells keep the table inside its card. */
+.gz-srch-table th,
+.gz-srch-table td {
+  padding-inline: 10px;
+}
+/* The results have no row menu that opens out of the card, so a table wider than the card scrolls inside it. */
+.gz-scroll.gz-srch-scroll {
+  overflow-x: auto;
+  position: relative; /* the screen-reader-only header of the last column is positioned inside it */
+}

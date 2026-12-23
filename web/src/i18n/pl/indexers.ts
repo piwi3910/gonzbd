@@ -141,7 +141,6 @@ export const plIndexers = {
   "search.cut":
     "Pokazano {shown} z {total} wyników. Zawęź wyszukiwanie, aby zobaczyć resztę.",
   "search.col.title": "Wydanie",
-  "search.col.protocol": "Protokół",
   "search.col.category": "Kategoria",
   "search.col.size": "Rozmiar",
   "search.col.age": "Wiek",
