@@ -9,7 +9,8 @@ The first-run setup creates an admin. Admins add users under **Settings, Users**
 
 - **Admin** changes anything and sees every job.
 - **User** adds downloads and sees and manages only its own: pause, resume,
-  retry, reorder (among its own jobs), cancel, and delete its own history. It
+  retry, reorder (among its own jobs), cancel, stop the seeding of its own
+  finished torrents, and delete its own history. It
   can use only the categories an admin allows it, and it changes no setting.
 - **Viewer** sees every screen and every job and changes nothing.
 

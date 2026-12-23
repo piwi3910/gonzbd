@@ -973,6 +973,9 @@ export async function mockApi(
       }
       case "GET /api/v1/queue/summary":
         return json(route, queueSummary);
+      // GONZBD-229: finished torrents that still upload; none in the standard data.
+      case "GET /api/v1/seeding":
+        return json(route, { total: 0, jobs: [] });
       // GONZBD-157: the Queue order card, the measured line speed and the folder import.
       case "GET /api/v1/queue/order":
         return json(route, {

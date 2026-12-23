@@ -633,6 +633,7 @@ var routeRules = []routeRule{
 		"GET /api/v1/history/export.csv", "GET /api/v1/search", "GET /api/v1/widget", "GET /api/v1/events", "GET /api/v1/status",
 		"GET /api/v1/categories", "GET /api/v1/stats/summary", "GET /api/v1/stats/categories", "GET /api/v1/stats/failures",
 		"GET /api/v1/stats/users", // GONZBD-242: figures per user, a user gets its own row
+		"GET /api/v1/seeding",     // GONZBD-229: the seeding torrents of the jobs the caller may see
 		"POST /api/v1/jobs", "POST /api/v1/jobs/bulk", "POST /api/v1/jobs/check-duplicates", "POST /api/v1/jobs/check-health",
 		"POST /api/v1/jobs/links", "DELETE /api/v1/history")},
 	{"account", func(method, path string) bool {
