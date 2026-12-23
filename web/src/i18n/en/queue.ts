@@ -259,4 +259,13 @@ export const queue = {
   "queue.queue.order.betweenHint":
     "One job per user, then the next user; weights come from each user's allowance settings. Force and the Force priority still go first.",
   "queue.queueTable.heldNetwork": "Paused: VPN or proxy down ({reason})",
+  "queue.queue.tab.seeding": "Seeding",
+  "queue.seeding.none": "No torrent is seeding.",
+  "queue.seeding.caption": "Torrents seeding from their own files",
+  "queue.seeding.uploaded": "Uploaded",
+  "queue.seeding.ratio": "Ratio",
+  "queue.seeding.time": "Time",
+  "queue.seeding.peers": "Peers",
+  "queue.seeding.ratioOf": "{ratio} of {limit}",
+  "queue.seeding.timeOf": "{time} of {limit}",
 } as const;

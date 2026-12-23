@@ -192,4 +192,20 @@ export const csJob = {
     "Stahuje části od začátku do konce souborů, takže lze video přehrávat už během stahování. Může to být pomalejší.",
   "job.torrent.sequentialFailed": "Pořadí stahování se nepodařilo změnit",
   "job.torrent.hash": "Hash informací",
+  "job.torrent.seeding.title": "Seedování",
+  "job.torrent.seeding.active":
+    "Odesílání z vlastních souborů úlohy. Odesláno {uploaded}, poměr {ratio}, seedování {time}, peerů {peers}.",
+  "job.torrent.seeding.done.ratio":
+    "Zastaveno na limitu poměru. Odesláno {uploaded}, poměr {ratio}, po {time}. Kopie pro seedování byla odstraněna; zveřejněné soubory zůstaly nedotčeny.",
+  "job.torrent.seeding.done.time":
+    "Zastaveno na limitu doby seedování. Odesláno {uploaded}, poměr {ratio}, po {time}. Kopie pro seedování byla odstraněna; zveřejněné soubory zůstaly nedotčeny.",
+  "job.torrent.seeding.done.user":
+    "Seedování bylo zastaveno. Odesláno {uploaded}, poměr {ratio}, po {time}.",
+  "job.torrent.seeding.done.removed":
+    "Úloha byla odstraněna, seedování tedy skončilo. Odesláno {uploaded}, poměr {ratio}, po {time}.",
+  "job.torrent.seeding.done.missing":
+    "Seedování skončilo, protože vlastní soubory úlohy zmizely. Odesláno {uploaded}, poměr {ratio}, po {time}.",
+  "job.torrent.seeding.stop": "Zastavit a odstranit kopii pro seedování",
+  "job.torrent.seeding.stopKeep": "Zastavit a ponechat soubory",
+  "job.torrent.seeding.stopFailed": "Seedování se nepodařilo zastavit",
 } satisfies Record<keyof typeof job, string>;

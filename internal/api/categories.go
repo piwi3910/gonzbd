@@ -99,20 +99,22 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Dir              string       `json:"dir"`
-		Priority         int          `json:"priority"`
-		PostProcess      *int         `json:"post_process"`
-		SpeedCap         *int64       `json:"speed_cap"`
-		DirectUnpack     nullableBool `json:"direct_unpack"`
-		Deobfuscate      nullableBool `json:"deobfuscate"`
-		RemoveSamples    nullableBool `json:"remove_samples"`
-		HardLink         nullableBool `json:"hardlink"`
-		MatchPatterns    *[]string    `json:"match_patterns"`
-		Aliases          *[]string    `json:"aliases"`
-		StartBeforeLower *bool        `json:"start_before_lower"`
-		EncryptedAction  *string      `json:"encrypted_action"`
-		DuplicateAction  *string      `json:"duplicate_action"`
-		DebridAccount    *string      `json:"debrid_account"`
+		Dir              string               `json:"dir"`
+		Priority         int                  `json:"priority"`
+		PostProcess      *int                 `json:"post_process"`
+		SpeedCap         *int64               `json:"speed_cap"`
+		DirectUnpack     nullableBool         `json:"direct_unpack"`
+		Deobfuscate      nullableBool         `json:"deobfuscate"`
+		RemoveSamples    nullableBool         `json:"remove_samples"`
+		HardLink         nullableBool         `json:"hardlink"`
+		MatchPatterns    *[]string            `json:"match_patterns"`
+		Aliases          *[]string            `json:"aliases"`
+		StartBeforeLower *bool                `json:"start_before_lower"`
+		EncryptedAction  *string              `json:"encrypted_action"`
+		DuplicateAction  *string              `json:"duplicate_action"`
+		DebridAccount    *string              `json:"debrid_account"`
+		SeedRatio        nullableNum[float64] `json:"seed_ratio"`
+		SeedMinutes      nullableNum[int]     `json:"seed_minutes"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
 	dec.DisallowUnknownFields()
@@ -128,6 +130,13 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		c.Deobfuscate, c.RemoveSamples, c.HardLink = old.Deobfuscate, old.RemoveSamples, old.HardLink
 		c.EncryptedAction, c.DuplicateAction, c.DebridAccount = old.EncryptedAction, old.DuplicateAction, old.DebridAccount
 		c.Aliases = old.Aliases
+		c.SeedRatio, c.SeedMinutes = old.SeedRatio, old.SeedMinutes
+	}
+	if body.SeedRatio.set {
+		c.SeedRatio = body.SeedRatio.v
+	}
+	if body.SeedMinutes.set {
+		c.SeedMinutes = body.SeedMinutes.v
 	}
 	if body.PostProcess != nil {
 		c.PostProcess = *body.PostProcess

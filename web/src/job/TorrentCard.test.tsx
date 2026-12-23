@@ -82,4 +82,85 @@ describe("TorrentCard", () => {
       ).disabled,
     ).toBe(true);
   });
+
+  it("shows the upload of a seeding torrent and stops it, keeping or removing the seeding copy as chosen", async () => {
+    // Fails if the upload, the ratio against its limit or the time is not shown, or the buttons POST anything but remove_files=true / false.
+    const seeding = {
+      state: "seeding" as const,
+      uploaded_bytes: 1500,
+      size_bytes: 1000,
+      ratio: 1.5,
+      seconds: 90,
+      started_at: "2026-12-23T10:00:00Z",
+      ended_at: null,
+      peers: 2,
+      ratio_limit: 2,
+      minutes_limit: 0,
+    };
+    const api = mockApi({
+      "POST /api/v1/jobs/nzo_1/seeding/stop": () => ({
+        ...seeding,
+        state: "done",
+      }),
+    });
+    vi.stubGlobal("fetch", api.fetch);
+    const changed = vi.fn();
+    render(
+      <TorrentCard
+        jobId="nzo_1"
+        state="completed"
+        torrent={{ ...torrent, seeding }}
+        notify={() => undefined}
+        onChanged={changed}
+      />,
+    );
+    const group = screen.getByRole("group", { name: "Seeding" });
+    expect(
+      within(group).getByText(
+        /Uploaded 1\.5 KiB, ratio 1\.50 of 2\.00, seeding for 1m 30s, peers 2/,
+      ),
+    ).toBeTruthy();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Stop and keep the files" }),
+    );
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Stop and remove the seeding copy" }),
+    );
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(2));
+    const posts = api.calls
+      .filter((c) => c.method === "POST")
+      .map((c) => c.search);
+    expect(posts).toEqual(["?remove_files=false", "?remove_files=true"]);
+  });
+
+  it("says why a finished seeding ended and offers no stop", () => {
+    // Fails if an ended seeding still offers to stop, or does not name the limit that ended it.
+    render(
+      <TorrentCard
+        jobId="nzo_1"
+        state="completed"
+        torrent={{
+          ...torrent,
+          seeding: {
+            state: "done",
+            reason: "ratio",
+            uploaded_bytes: 2000,
+            size_bytes: 1000,
+            ratio: 2,
+            seconds: 3600,
+            started_at: "2026-12-23T10:00:00Z",
+            ended_at: "2026-12-23T11:00:00Z",
+            peers: 0,
+            ratio_limit: 0,
+            minutes_limit: 0,
+          },
+        }}
+        notify={() => undefined}
+        onChanged={() => undefined}
+      />,
+    );
+    expect(screen.getByText(/Stopped at the ratio limit/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Stop and/ })).toBeNull();
+  });
 });

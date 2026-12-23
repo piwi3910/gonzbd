@@ -262,4 +262,13 @@ export const svQueue = {
   "queue.queue.order.betweenHint":
     "Ett jobb per användare, sedan nästa användare; vikterna kommer från varje användares kvotinställningar. Tvinga och prioriteten Tvinga går fortfarande först.",
   "queue.queueTable.heldNetwork": "Pausad: VPN eller proxy nere ({reason})",
+  "queue.queue.tab.seeding": "Seedning",
+  "queue.seeding.none": "Ingen torrent seedas.",
+  "queue.seeding.caption": "Torrents som seedas från sina egna filer",
+  "queue.seeding.uploaded": "Uppladdat",
+  "queue.seeding.ratio": "Kvot",
+  "queue.seeding.time": "Tid",
+  "queue.seeding.peers": "Peers",
+  "queue.seeding.ratioOf": "{ratio} av {limit}",
+  "queue.seeding.timeOf": "{time} av {limit}",
 } satisfies Record<keyof typeof queue, string>;

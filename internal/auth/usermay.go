@@ -18,7 +18,7 @@ import (
 // userRead lists the reads, by path prefix and suffix; a path ending in "/" is a prefix. The
 // job routes are matched by the shape /api/v1/jobs/{id}/{tail}.
 var userRead = map[string]bool{
-	"/api/v1/queue": true, "/api/v1/queue/summary": true,
+	"/api/v1/queue": true, "/api/v1/queue/summary": true, "/api/v1/seeding": true,
 	"/api/v1/history": true, "/api/v1/history/summary": true, "/api/v1/history/export.csv": true,
 	"/api/v1/status": true, "/api/v1/widget": true, "/api/v1/events": true, "/api/v1/search": true,
 	"/api/v1/categories":    true,
@@ -33,7 +33,7 @@ var userRead = map[string]bool{
 var userJobTails = map[string]map[string]bool{
 	http.MethodGet: {"": true, "files": true, "articles": true, "servers": true, "explain": true, "forecast": true, "logs": true,
 		"stream": true, "stream/file": true, "stream-link": true, "stream-playlist": true},
-	http.MethodPost:  {"force": true, "pause": true, "resume": true, "cancel": true, "retry": true, "healthcheck": true, "postprocess": true},
+	http.MethodPost:  {"force": true, "pause": true, "resume": true, "cancel": true, "retry": true, "healthcheck": true, "postprocess": true, "seeding/stop": true},
 	http.MethodPatch: {"": true, "torrent": true},
 }
 

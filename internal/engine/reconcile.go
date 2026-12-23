@@ -88,7 +88,7 @@ func (e *Engine) Reconcile(ctx context.Context) (ReconcileReport, error) {
 			if r.out != "" && exists(r.out) {
 				err = e.o.Jobs.Transition(ctx, r.id, job.Completed, "")
 				rep.Recovered = append(rep.Recovered, r.id)
-				if err == nil && hasDir {
+				if err == nil && hasDir && !e.o.Jobs.IsSeeding(ctx, r.id) {
 					err = e.cleanPublished(ctx, &rep, r.id)
 				}
 			} else if e.o.PostProcessReconciles && hasDir {
@@ -102,7 +102,8 @@ func (e *Engine) Reconcile(ctx context.Context) (ReconcileReport, error) {
 		case job.Completed:
 			if r.out == "" || !exists(r.out) {
 				rep.MissingOutput = append(rep.MissingOutput, r.id)
-			} else if hasDir {
+			} else if hasDir && !e.o.Jobs.IsSeeding(ctx, r.id) {
+				// A torrent that still seeds keeps its folder: the files in it are what it uploads.
 				err = e.cleanPublished(ctx, &rep, r.id)
 			}
 		}

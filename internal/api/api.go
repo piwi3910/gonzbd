@@ -97,6 +97,8 @@ type Options struct {
 	// Torrent controls the torrent downloader (GONZBD-228); nil leaves the live file progress and the
 	// download order of a running job out.
 	Torrent TorrentControl
+	// Seeding is the seeding of finished torrents (GONZBD-229); nil leaves it out of the API.
+	Seeding SeedingControl
 	// RemoteSources holds the saved remote sources of remote file downloads (GONZBD-226); nil answers 501.
 	RemoteSources *remotedl.Sources
 	// RemoteEnv is what the remote file clients take from the running application (the outbound proxy of S3
@@ -269,6 +271,7 @@ type API struct {
 	httpSites     *httpdl.Sites
 	debrid        *debrid.Manager
 	torrent       TorrentControl
+	seeding       SeedingControl                     // GONZBD-229
 	torrentIfaces func() ([]torrentnet.Iface, error) // tests; nil lists the system's interfaces
 	schedule      *schedule.Scheduler
 	hours         *tuning.HourTuner
@@ -366,6 +369,7 @@ func New(o Options) *API {
 	a.httpSites = o.HTTPSites
 	a.debrid = o.Debrid
 	a.torrent = o.Torrent
+	a.seeding = o.Seeding
 	a.remoteSources, a.remoteEnv = o.RemoteSources, o.RemoteEnv
 	if a.intake == nil {
 		a.intake = intake.New(intake.Options{Jobs: o.Jobs, Logger: a.log})
@@ -491,6 +495,7 @@ func (a *API) Routes(mux interface {
 	h("PUT /api/v1/history/retention", a.putRetention)
 	a.detailRoutes(h)
 	a.torrentRoutes(h) // GONZBD-228
+	a.seedingRoutes(h) // GONZBD-229
 	a.streamRoutes(h)  // GONZBD-205
 	a.historyRoutes(h)
 	h("GET /api/v1/jobs/{id}/logs", a.jobLogs)

@@ -265,4 +265,13 @@ export const csQueue = {
     "Jedna úloha na uživatele, poté další uživatel; váhy vycházejí z nastavení kvót jednotlivých uživatelů. Vynucení a priorita Vynutit mají stále přednost.",
   "queue.queueTable.heldNetwork":
     "Pozastaveno: VPN nebo proxy nefunguje ({reason})",
+  "queue.queue.tab.seeding": "Seedování",
+  "queue.seeding.none": "Žádný torrent se neseeduje.",
+  "queue.seeding.caption": "Torrenty seedované z vlastních souborů",
+  "queue.seeding.uploaded": "Odesláno",
+  "queue.seeding.ratio": "Poměr",
+  "queue.seeding.time": "Čas",
+  "queue.seeding.peers": "Peerů",
+  "queue.seeding.ratioOf": "{ratio} z {limit}",
+  "queue.seeding.timeOf": "{time} z {limit}",
 } satisfies Record<keyof typeof queue, string>;

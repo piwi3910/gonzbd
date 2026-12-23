@@ -881,4 +881,31 @@ export const svSettingsA = {
     "{count} inkommande peeranslutningar har setts.",
   "settings.torrentNet.save": "Spara torrentnätverket",
   "settings.torrentNet.saved": "Torrentnätverket sparades",
+  "settings.categoriesCard.seedRatio": "Kvotgräns för seedning",
+  "settings.categoriesCard.seedRatio.hint":
+    "Färdiga torrents i den här kategorin slutar seedas vid den här kvoten (uppladdat / storlek) och deras seedkopia tas bort. 0 är ingen gräns; tomt följer inställningen under Nedladdningar.",
+  "settings.categoriesCard.seedRatio.error":
+    "Ange en kvot från 0 till 1000 eller lämna tomt",
+  "settings.categoriesCard.seedMinutes": "Tidsgräns för seedning (minuter)",
+  "settings.categoriesCard.seedMinutes.hint":
+    "Färdiga torrents i den här kategorin slutar seedas så här lång tid efter publiceringen. 0 är ingen gräns; tomt följer inställningen under Nedladdningar.",
+  "settings.categoriesCard.seedMinutes.error":
+    "Ange hela minuter eller lämna tomt",
+  "settings.categoriesCard.seedFollow": "Inställningen under Nedladdningar",
+  "settings.downloadsPane.seeding.title": "Seedning av torrents",
+  "settings.downloadsPane.seeding.description":
+    "En färdig torrent publiceras som vilken nedladdning som helst och fortsätter ladda upp från sina egna filer tills en gräns nås; då tas filerna bort. Den publicerade kopian rörs aldrig. En kategori kan ha egna gränser.",
+  "settings.downloadsPane.seeding.enabled": "Fortsätt seeda färdiga torrents",
+  "settings.downloadsPane.seeding.enabled.hint":
+    "Av: en färdig torrent publiceras och stoppas.",
+  "settings.downloadsPane.seeding.ratio": "Kvotgräns",
+  "settings.downloadsPane.seeding.ratio.hint":
+    "Stoppa vid den här kvoten (uppladdat / storlek). 0 är ingen gräns.",
+  "settings.downloadsPane.seeding.minutes": "Tidsgräns för seedning (minuter)",
+  "settings.downloadsPane.seeding.minutes.hint":
+    "Stoppa så här lång tid efter publiceringen. 0 är ingen gräns.",
+  "settings.downloadsPane.seeding.save": "Spara seedningsinställningar",
+  "settings.downloadsPane.seeding.saved": "Seedningsinställningarna sparades",
+  "settings.downloadsPane.seeding.ratioError": "Ange en kvot från 0 till 1000",
+  "settings.downloadsPane.seeding.minutesError": "Ange hela minuter",
 } satisfies Record<keyof typeof settingsA, string>;

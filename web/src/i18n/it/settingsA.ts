@@ -894,4 +894,34 @@ export const itSettingsA = {
     "Sono state viste {count} connessioni in ingresso di peer.",
   "settings.torrentNet.save": "Salva la rete dei torrent",
   "settings.torrentNet.saved": "Rete dei torrent salvata",
+  "settings.categoriesCard.seedRatio": "Limite di rapporto del seeding",
+  "settings.categoriesCard.seedRatio.hint":
+    "I torrent completati di questa categoria smettono il seeding a questo rapporto (caricato / dimensione) e la loro copia di seeding viene rimossa. 0 significa nessun limite; vuoto segue l'impostazione di Download.",
+  "settings.categoriesCard.seedRatio.error":
+    "Inserisci un rapporto da 0 a 1000, oppure lascia vuoto",
+  "settings.categoriesCard.seedMinutes": "Limite di tempo di seeding (minuti)",
+  "settings.categoriesCard.seedMinutes.hint":
+    "I torrent completati di questa categoria smettono il seeding dopo questo tempo dalla pubblicazione. 0 significa nessun limite; vuoto segue l'impostazione di Download.",
+  "settings.categoriesCard.seedMinutes.error":
+    "Inserisci minuti interi, oppure lascia vuoto",
+  "settings.categoriesCard.seedFollow": "Impostazione di Download",
+  "settings.downloadsPane.seeding.title": "Seeding dei torrent",
+  "settings.downloadsPane.seeding.description":
+    "Un torrent completato viene pubblicato come qualsiasi download e continua a caricare dai propri file finché non raggiunge un limite; poi quei file vengono rimossi. La copia pubblicata non viene mai toccata. Una categoria può impostare limiti propri.",
+  "settings.downloadsPane.seeding.enabled":
+    "Mantieni in seeding i torrent completati",
+  "settings.downloadsPane.seeding.enabled.hint":
+    "Disattivato: un torrent completato viene pubblicato e fermato.",
+  "settings.downloadsPane.seeding.ratio": "Limite di rapporto",
+  "settings.downloadsPane.seeding.ratio.hint":
+    "Ferma a questo rapporto (caricato / dimensione). 0 significa nessun limite.",
+  "settings.downloadsPane.seeding.minutes":
+    "Limite di tempo di seeding (minuti)",
+  "settings.downloadsPane.seeding.minutes.hint":
+    "Ferma dopo questo tempo dalla pubblicazione. 0 significa nessun limite.",
+  "settings.downloadsPane.seeding.save": "Salva le impostazioni di seeding",
+  "settings.downloadsPane.seeding.saved": "Impostazioni di seeding salvate",
+  "settings.downloadsPane.seeding.ratioError":
+    "Inserisci un rapporto da 0 a 1000",
+  "settings.downloadsPane.seeding.minutesError": "Inserisci minuti interi",
 } satisfies Record<keyof typeof settingsA, string>;

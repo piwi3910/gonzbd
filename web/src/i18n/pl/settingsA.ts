@@ -881,4 +881,32 @@ export const plSettingsA = {
     "Widziano połączeń przychodzących od peerów: {count}.",
   "settings.torrentNet.save": "Zapisz sieć torrentów",
   "settings.torrentNet.saved": "Zapisano sieć torrentów",
+  "settings.categoriesCard.seedRatio": "Limit współczynnika seedowania",
+  "settings.categoriesCard.seedRatio.hint":
+    "Ukończone torrenty tej kategorii przestają być seedowane przy tym współczynniku (wysłano / rozmiar), a ich kopia do seedowania jest usuwana. 0 oznacza brak limitu; puste pole stosuje ustawienie z Pobierania.",
+  "settings.categoriesCard.seedRatio.error":
+    "Podaj współczynnik od 0 do 1000 albo zostaw puste pole",
+  "settings.categoriesCard.seedMinutes": "Limit czasu seedowania (minuty)",
+  "settings.categoriesCard.seedMinutes.hint":
+    "Ukończone torrenty tej kategorii przestają być seedowane po tym czasie od publikacji. 0 oznacza brak limitu; puste pole stosuje ustawienie z Pobierania.",
+  "settings.categoriesCard.seedMinutes.error":
+    "Podaj pełne minuty albo zostaw puste pole",
+  "settings.categoriesCard.seedFollow": "Ustawienie z Pobierania",
+  "settings.downloadsPane.seeding.title": "Seedowanie torrentów",
+  "settings.downloadsPane.seeding.description":
+    "Ukończony torrent jest publikowany jak każde pobranie i wysyła dalej z własnych plików, aż osiągnie limit; wtedy te pliki są usuwane. Opublikowana kopia nigdy nie jest ruszana. Kategoria może ustawić własne limity.",
+  "settings.downloadsPane.seeding.enabled": "Seeduj ukończone torrenty dalej",
+  "settings.downloadsPane.seeding.enabled.hint":
+    "Wyłączone: ukończony torrent jest publikowany i zatrzymywany.",
+  "settings.downloadsPane.seeding.ratio": "Limit współczynnika",
+  "settings.downloadsPane.seeding.ratio.hint":
+    "Zatrzymaj przy tym współczynniku (wysłano / rozmiar). 0 oznacza brak limitu.",
+  "settings.downloadsPane.seeding.minutes": "Limit czasu seedowania (minuty)",
+  "settings.downloadsPane.seeding.minutes.hint":
+    "Zatrzymaj po tym czasie od publikacji. 0 oznacza brak limitu.",
+  "settings.downloadsPane.seeding.save": "Zapisz ustawienia seedowania",
+  "settings.downloadsPane.seeding.saved": "Zapisano ustawienia seedowania",
+  "settings.downloadsPane.seeding.ratioError":
+    "Podaj współczynnik od 0 do 1000",
+  "settings.downloadsPane.seeding.minutesError": "Podaj pełne minuty",
 } satisfies Record<keyof typeof settingsA, string>;

@@ -1,10 +1,14 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/seeding"
 )
 
 // cachedInt64 returns f, read at most once every ttl: the web file downloads ask for their limits
@@ -45,4 +49,20 @@ func (a *app) protocolBytes() map[job.Kind]int64 {
 		out[job.KindTorrent] = a.torrentDL.Bytes() // GONZBD-228
 	}
 	return out
+}
+
+// seedProxy hands the post-processing stages the seeding manager, which is built after them (it needs
+// the torrent downloader). Until it exists no job seeds.
+type seedProxy struct {
+	p *atomic.Pointer[seeding.Manager]
+}
+
+func (s seedProxy) Keeps(ctx context.Context, j job.Job) bool { return s.p.Load().Keeps(ctx, j) }
+
+func (s seedProxy) Begin(ctx context.Context, j job.Job, dir string, size int64) error {
+	m := s.p.Load()
+	if m == nil {
+		return errors.New("seeding is not available")
+	}
+	return m.Begin(ctx, j, dir, size)
 }

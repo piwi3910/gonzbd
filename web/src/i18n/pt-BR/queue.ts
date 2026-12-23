@@ -265,4 +265,13 @@ export const ptBRQueue = {
   "queue.queue.order.betweenHint":
     "Uma tarefa por usuário, depois o próximo usuário; os pesos vêm das configurações de franquia de cada usuário. Forçar e a prioridade Forçada ainda vão primeiro.",
   "queue.queueTable.heldNetwork": "Pausado: VPN ou proxy fora ({reason})",
+  "queue.queue.tab.seeding": "Semeadura",
+  "queue.seeding.none": "Nenhum torrent está sendo semeado.",
+  "queue.seeding.caption": "Torrents semeando a partir dos próprios arquivos",
+  "queue.seeding.uploaded": "Enviado",
+  "queue.seeding.ratio": "Razão",
+  "queue.seeding.time": "Tempo",
+  "queue.seeding.peers": "Pares",
+  "queue.seeding.ratioOf": "{ratio} de {limit}",
+  "queue.seeding.timeOf": "{time} de {limit}",
 } satisfies Record<keyof typeof queue, string>;

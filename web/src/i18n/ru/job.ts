@@ -192,4 +192,20 @@ export const ruJob = {
     "Получает части от начала до конца файлов, чтобы видео можно было смотреть во время загрузки. Это может быть медленнее.",
   "job.torrent.sequentialFailed": "Не удалось изменить порядок загрузки",
   "job.torrent.hash": "Инфохеш",
+  "job.torrent.seeding.title": "Раздача",
+  "job.torrent.seeding.active":
+    "Отдача из собственных файлов задания. Отдано {uploaded}, рейтинг {ratio}, раздаётся {time}, пиров {peers}.",
+  "job.torrent.seeding.done.ratio":
+    "Остановлено на лимите рейтинга. Отдано {uploaded}, рейтинг {ratio}, спустя {time}. Копия для раздачи удалена; опубликованные файлы не тронуты.",
+  "job.torrent.seeding.done.time":
+    "Остановлено на лимите времени раздачи. Отдано {uploaded}, рейтинг {ratio}, спустя {time}. Копия для раздачи удалена; опубликованные файлы не тронуты.",
+  "job.torrent.seeding.done.user":
+    "Раздача остановлена. Отдано {uploaded}, рейтинг {ratio}, спустя {time}.",
+  "job.torrent.seeding.done.removed":
+    "Задание удалено, поэтому раздача закончилась. Отдано {uploaded}, рейтинг {ratio}, спустя {time}.",
+  "job.torrent.seeding.done.missing":
+    "Раздача закончилась, потому что собственных файлов задания больше нет. Отдано {uploaded}, рейтинг {ratio}, спустя {time}.",
+  "job.torrent.seeding.stop": "Остановить и удалить копию для раздачи",
+  "job.torrent.seeding.stopKeep": "Остановить и сохранить файлы",
+  "job.torrent.seeding.stopFailed": "Не удалось остановить раздачу",
 } satisfies Record<keyof typeof job, string>;

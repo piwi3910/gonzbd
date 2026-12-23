@@ -2,7 +2,8 @@ import { t } from "../i18n/index.ts";
 import { useState } from "react";
 import { api } from "../api/client.ts";
 import type { JobState, TorrentInfo } from "../api/types.ts";
-import { Badge, Meter, Switch } from "../ds/index.ts";
+import { Badge, Button, Meter, Switch } from "../ds/index.ts";
+import { ratioText, timeText } from "../queue/Seeding.tsx";
 import { formatBytes } from "../format.ts";
 
 const pct = (done: number, size: number) =>
@@ -41,6 +42,22 @@ export function TorrentCard({
     }
   }
 
+  async function stopSeeding(removeFiles: boolean) {
+    setBusy(true);
+    try {
+      await api(
+        `/api/v1/jobs/${encodeURIComponent(jobId)}/seeding/stop?remove_files=${removeFiles}`,
+        { method: "POST" },
+      );
+      await onChanged();
+    } catch {
+      notify({ tone: "bad", title: t("job.torrent.seeding.stopFailed") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const seeding = torrent.seeding;
   return (
     <section className="az-card gz-filescard" aria-labelledby="job-torrent">
       <div className="gz-filescard__head">
@@ -70,6 +87,53 @@ export function TorrentCard({
           onChange={(e) => void toggle(e.target.checked)}
         />
       </div>
+      {seeding && (
+        <div
+          className="gz-filescard__head"
+          role="group"
+          aria-label={t("job.torrent.seeding.title")}
+        >
+          <div>
+            <h3 className="gz-panel__title">
+              {t("job.torrent.seeding.title")}
+            </h3>
+            <p className="gz-panel__sub">
+              {seeding.state === "seeding"
+                ? t("job.torrent.seeding.active", {
+                    uploaded: formatBytes(seeding.uploaded_bytes),
+                    ratio: ratioText(seeding),
+                    time: timeText(seeding),
+                    peers: seeding.peers,
+                  })
+                : t(`job.torrent.seeding.done.${seeding.reason ?? "user"}`, {
+                    uploaded: formatBytes(seeding.uploaded_bytes),
+                    ratio: ratioText(seeding),
+                    time: timeText(seeding),
+                  })}
+            </p>
+          </div>
+          {seeding.state === "seeding" && (
+            <div style={{ display: "flex", gap: 8 }}>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => void stopSeeding(true)}
+              >
+                {t("job.torrent.seeding.stop")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => void stopSeeding(false)}
+              >
+                {t("job.torrent.seeding.stopKeep")}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
       {torrent.files.length > 0 && (
         <div className="gz-scroll">
           <table className="az-table gz-ft">

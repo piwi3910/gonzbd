@@ -804,4 +804,26 @@ export const zhCNSettingsA = {
   "settings.torrentNet.check.inbound": "已看到 {count} 个传入的对等连接。",
   "settings.torrentNet.save": "保存种子网络",
   "settings.torrentNet.saved": "种子网络已保存",
+  "settings.categoriesCard.seedRatio": "做种分享率上限",
+  "settings.categoriesCard.seedRatio.hint":
+    "此分类中已完成的种子达到该分享率（已上传 / 大小）后停止做种，其做种副本将被删除。0 表示不限制；留空则沿用“下载”中的设置。",
+  "settings.categoriesCard.seedRatio.error": "请输入 0 到 1000 之间的分享率，或留空",
+  "settings.categoriesCard.seedMinutes": "做种时间上限（分钟）",
+  "settings.categoriesCard.seedMinutes.hint":
+    "此分类中已完成的种子在发布后经过这段时间即停止做种。0 表示不限制；留空则沿用“下载”中的设置。",
+  "settings.categoriesCard.seedMinutes.error": "请输入整数分钟，或留空",
+  "settings.categoriesCard.seedFollow": "“下载”中的设置",
+  "settings.downloadsPane.seeding.title": "种子做种",
+  "settings.downloadsPane.seeding.description":
+    "已完成的种子会像其他下载一样发布，并继续从自己的文件上传，直到达到上限；之后这些文件会被删除。已发布的副本不会被改动。分类可以设置自己的上限。",
+  "settings.downloadsPane.seeding.enabled": "让已完成的种子继续做种",
+  "settings.downloadsPane.seeding.enabled.hint": "关闭：已完成的种子发布后即停止。",
+  "settings.downloadsPane.seeding.ratio": "分享率上限",
+  "settings.downloadsPane.seeding.ratio.hint": "达到此分享率（已上传 / 大小）时停止。0 表示不限制。",
+  "settings.downloadsPane.seeding.minutes": "做种时间上限（分钟）",
+  "settings.downloadsPane.seeding.minutes.hint": "发布后经过这段时间即停止。0 表示不限制。",
+  "settings.downloadsPane.seeding.save": "保存做种设置",
+  "settings.downloadsPane.seeding.saved": "做种设置已保存",
+  "settings.downloadsPane.seeding.ratioError": "请输入 0 到 1000 之间的分享率",
+  "settings.downloadsPane.seeding.minutesError": "请输入整数分钟",
 } satisfies Record<keyof typeof settingsA, string>;

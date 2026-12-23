@@ -109,6 +109,10 @@ type Request struct {
 	// Usage receives the bytes downloaded since the last call, at the progress interval and when the
 	// run ends.
 	Usage func(n int64)
+	// KeepState leaves the state of the verified pieces in the state directory when the download
+	// is over: the torrent seeds from the same files next (GONZBD-229) and trusts it instead of
+	// hashing them again.
+	KeepState bool
 }
 
 // Progress is the state of a running download. BytesDone counts verified pieces only.
@@ -155,6 +159,7 @@ type Downloader struct {
 	log *slog.Logger
 
 	bytes atomic.Int64 // cumulative bytes received, for the statistics of the protocol
+	sent  atomic.Int64 // cumulative payload bytes uploaded, for the same statistics
 
 	inbound atomic.Int64 // peers that connected to us, since start
 
@@ -187,11 +192,25 @@ func New(o Options) *Downloader {
 // statistics and the speed graph read for the protocol torrent. Never per piece.
 func (d *Downloader) Bytes() int64 { return d.bytes.Load() }
 
+// Uploaded is the number of payload bytes this downloader has uploaded since it started, while
+// downloading and while seeding: the counter of the upload side of the statistics of the protocol.
+func (d *Downloader) Uploaded() int64 { return d.sent.Load() }
+
 // Running reports whether the torrent client exists: it does only while a torrent job runs.
 func (d *Downloader) Running() bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.sess != nil
+}
+
+// LocalPort is the port the torrent client listens on right now; 0 while no client runs.
+func (d *Downloader) LocalPort() int {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.sess == nil {
+		return 0
+	}
+	return d.sess.cl.LocalPort()
 }
 
 // SetSequential changes, while the job runs, whether it downloads in order.
@@ -258,7 +277,7 @@ func (d *Downloader) config(rt torrentnet.Route) *torrent.ClientConfig {
 	cfg.DisableWebseeds = true         // an HTTP address a torrent names would bypass the outbound policy
 	cfg.DisableWebtorrent = true
 	cfg.LocalServiceDiscovery = nil
-	cfg.Seed = false
+	cfg.Seed = true                             // a finished torrent keeps uploading until gonzbd drops it (GONZBD-229)
 	cfg.Slogger = slog.New(slog.DiscardHandler) // the library logs tracker addresses, which can carry a passkey
 	cfg.ExtendedHandshakeClientVersion = "gonzbd"
 	cfg.HeaderObfuscationPolicy = torrent.HeaderObfuscationPolicy{Preferred: true} // encryption on, plain peers still accepted

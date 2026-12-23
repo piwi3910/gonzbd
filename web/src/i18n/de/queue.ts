@@ -271,4 +271,13 @@ export const deQueue = {
   "queue.queue.order.betweenHint":
     "Ein Auftrag pro Benutzer, dann der nächste Benutzer; die Gewichte stammen aus den Kontingenteinstellungen jedes Benutzers. „Erzwingen“ und die Priorität „Erzwingen“ gehen weiterhin zuerst.",
   "queue.queueTable.heldNetwork": "Pausiert: VPN oder Proxy aus ({reason})",
+  "queue.queue.tab.seeding": "Seeding",
+  "queue.seeding.none": "Kein Torrent im Seeding.",
+  "queue.seeding.caption": "Torrents, die aus ihren eigenen Dateien seeden",
+  "queue.seeding.uploaded": "Hochgeladen",
+  "queue.seeding.ratio": "Ratio",
+  "queue.seeding.time": "Zeit",
+  "queue.seeding.peers": "Peers",
+  "queue.seeding.ratioOf": "{ratio} von {limit}",
+  "queue.seeding.timeOf": "{time} von {limit}",
 } satisfies Record<keyof typeof queue, string>;

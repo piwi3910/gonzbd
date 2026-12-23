@@ -50,6 +50,7 @@ type run struct {
 	pausedNow bool
 	synced    map[int]int64 // per file index: verified bytes at the last fsync; -1 unknown
 	lastRecv  int64
+	lastSent  int64
 	recvRun   int64
 	usageSent int64
 	limDown   *rate.Limiter
@@ -355,7 +356,9 @@ func (r *run) download(ctx context.Context) (Result, error) {
 	if err := r.finish(); err != nil {
 		return Result{}, err
 	}
-	_ = removeRecord(r.statePath)
+	if !r.req.KeepState {
+		_ = removeRecord(r.statePath)
+	}
 	return Result{Size: r.total, Files: r.selected(), InfoHash: r.t.InfoHash().HexString()}, nil
 }
 
@@ -368,6 +371,10 @@ func (r *run) account() {
 		r.recvRun += n - r.lastRecv
 	}
 	r.lastRecv = n
+	if u := st.BytesWrittenData.Int64(); u > r.lastSent {
+		r.d.sent.Add(u - r.lastSent)
+		r.lastSent = u
+	}
 }
 
 func (r *run) reportUsage() {

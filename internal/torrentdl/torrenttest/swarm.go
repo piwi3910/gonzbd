@@ -6,9 +6,11 @@ package torrenttest
 import (
 	"bytes"
 	"encoding/binary"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -125,3 +127,82 @@ func NewLimited(t *testing.T, name string, files map[string][]byte, pieceLen, up
 
 // Stop shuts the seeder down: the swarm has no peer any more.
 func (s *Swarm) Stop() { s.seeder.Close() }
+
+// Leecher is a client that downloads a torrent from the peers it is given, to test what a peer sees of
+// the client under test (what it uploads, how fast).
+type Leecher struct {
+	cl *torrent.Client
+	t  *torrent.Torrent
+}
+
+// NewLeecher starts a client that downloads the torrent in raw from the peer at addr ("host:port"). It
+// stops with the test.
+func NewLeecher(t *testing.T, raw []byte, addr string) *Leecher {
+	t.Helper()
+	cfg := torrent.NewDefaultClientConfig()
+	cfg.NoDHT, cfg.NoDefaultPortForwarding, cfg.DisableIPv6, cfg.DisableWebseeds = true, true, true, true
+	cfg.NoUpload = true
+	cfg.ListenPort = 0
+	cfg.ListenHost = func(string) string { return "127.0.0.1" }
+	cfg.DataDir = t.TempDir()
+	cfg.DefaultStorage = storage.NewFileOpts(storage.NewFileClientOpts{ClientBaseDir: cfg.DataDir, PieceCompletion: storage.NewMapPieceCompletion(), UsePartFiles: g.Some(false), DisableMmap: true})
+	cl, err := torrent.NewClient(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { cl.Close() })
+	mi, err := metainfo.Load(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mi.Announce, mi.AnnounceList = "", nil // the only peer is the one it is given, not the swarm's seeder
+	tt, err := cl.AddTorrent(mi)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tt.AddPeers([]torrent.PeerInfo{{Addr: peerAddr(addr), Trusted: true}})
+	tt.DownloadAll()
+	return &Leecher{cl: cl, t: tt}
+}
+
+// Have is the bytes of the torrent the leecher has verified.
+func (l *Leecher) Have() int64 { return l.t.BytesCompleted() }
+
+// Wait blocks until the leecher has every byte, or the timeout passes; it reports which.
+func (l *Leecher) Wait(timeout time.Duration) bool {
+	deadline := time.Now().Add(timeout)
+	for l.t.BytesMissing() > 0 {
+		if time.Now().After(deadline) {
+			return false
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	return true
+}
+
+// Read returns the content of the file at rel (slash-separated, below the torrent's name) once the
+// leecher has it.
+func (l *Leecher) Read(t *testing.T, rel string) []byte {
+	t.Helper()
+	for _, f := range l.t.Files() {
+		if filepath.ToSlash(f.DisplayPath()) == rel || filepath.ToSlash(f.Path()) == rel {
+			r := f.NewReader()
+			defer func() { _ = r.Close() }()
+			b := make([]byte, f.Length())
+			if _, err := io.ReadFull(r, b); err != nil {
+				t.Fatal(err)
+			}
+			return b
+		}
+	}
+	t.Fatalf("the torrent has no file %q", rel)
+	return nil
+}
+
+func peerAddr(addr string) netip.AddrPort {
+	ap, err := netip.ParseAddrPort(addr)
+	if err != nil {
+		panic(err)
+	}
+	return ap
+}

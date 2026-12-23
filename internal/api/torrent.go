@@ -35,6 +35,8 @@ type torrentDTO struct {
 	InfoHash   string           `json:"info_hash"`
 	Sequential bool             `json:"sequential"`
 	Files      []torrentFileDTO `json:"files"`
+	// Seeding is the state of the upload of a finished torrent (GONZBD-229); absent for a job that never seeded.
+	Seeding *seedingDTO `json:"seeding,omitempty"`
 }
 
 func (a *API) torrentRoutes(h func(string, http.HandlerFunc)) {
@@ -64,6 +66,7 @@ func (a *API) torrentOf(ctx context.Context, j job.Job) *torrentDTO {
 		}
 		out.Files = append(out.Files, torrentFileDTO{Index: f.Index, Path: f.Path, Size: f.Size, Selected: sel, Done: min(d, f.Size)})
 	}
+	out.Seeding = a.seedingOf(ctx, j)
 	return out
 }
 

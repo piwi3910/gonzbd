@@ -147,12 +147,32 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 	if err := s.deleteCheckpoints(ctx, j.ID); err != nil {
 		s.log.Warn("deleting checkpoints", "job", j.ID, "err", err)
 	}
+	if s.keeps(ctx, j) {
+		// A torrent that seeds keeps its folder: the files in it are what the torrent's hashes
+		// describe, and the output is another name for them (or a copy). Only what this stage made
+		// there goes; the files themselves are removed when the seeding ends.
+		s.dropWorkDirs(src)
+		if err := s.o.Seeding.Begin(ctx, j, src, j.Bytes); err != nil {
+			s.log.Error("starting to seed", "job", j.ID, "err", err)
+		}
+		return nil
+	}
 	for _, root := range s.o.Folders.IncompleteRoots() {
 		if err := storage.RemoveJobDir(root, j.ID); err != nil {
 			s.log.Warn("removing published job data", "job", j.ID, "err", err)
 		}
 	}
 	return nil
+}
+
+// dropWorkDirs removes what the stages made in the job's folder (the extracted files, the staging
+// tree, the links of direct unpack) and nothing else: the downloaded files stay.
+func (s *Set) dropWorkDirs(src string) {
+	for _, d := range []string{StagingDir, UnpackedDir, LinksDir} {
+		if err := os.RemoveAll(filepath.Join(src, d)); err != nil {
+			s.log.Warn("removing what post-processing made in the job's folder", "dir", d, "err", err)
+		}
+	}
 }
 
 // assemble links the files to publish into stage and returns how many.

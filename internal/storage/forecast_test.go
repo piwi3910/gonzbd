@@ -105,3 +105,34 @@ func TestProjectQueueOrder(t *testing.T) {
 		t.Fatalf("first job's bytes missing at +3s: %v", s)
 	}
 }
+
+// Fails if the forecast hands back the downloaded files of a torrent that seeds after its publish (they
+// stay), or counts its output as new data when it is a hard link on the same filesystem, or fails to
+// count the copy when the output goes to another filesystem.
+func TestProjectSeedingJob(t *testing.T) {
+	now := time.Now()
+	job := func(seeds bool) []ForecastJob {
+		return []ForecastJob{{ID: "a", Total: 2000, Remaining: 1000, Seeds: seeds}}
+	}
+	one := ForecastVolume{ID: "incomplete+complete", Roles: []string{"incomplete", "complete"}, Free: 10000, Known: true, Incomplete: true, Complete: true}
+	run := func(jobs []ForecastJob, vols ...ForecastVolume) []VolumeForecast {
+		return Project(ForecastInput{Now: now, Horizon: 10 * time.Second, Step: time.Second, Speed: 1000, Jobs: jobs, Volumes: vols}).Volumes
+	}
+	// One filesystem: the 1000 bytes still to download stay, the output adds nothing.
+	if got := run(job(true), one)[0].FreeSeries; !near(got[len(got)-1], 10000-1000, 2) {
+		t.Errorf("seeding on one filesystem ends at %d free, want 9000 (the downloaded files stay; the link adds nothing)", got[len(got)-1])
+	}
+	if got := run(job(false), one)[0].FreeSeries; !near(got[len(got)-1], 10000-2200+1000, 2) {
+		t.Errorf("a job that does not seed ends at %d free", got[len(got)-1])
+	}
+	// Two filesystems: the files stay on the incomplete one and the output is a copy on the complete one.
+	inc := ForecastVolume{ID: "incomplete", Roles: []string{"incomplete"}, Free: 10000, Known: true, Incomplete: true}
+	comp := ForecastVolume{ID: "complete", Roles: []string{"complete"}, Free: 10000, Known: true, Complete: true}
+	v := run(job(true), inc, comp)
+	if got := v[0].FreeSeries; !near(got[len(got)-1], 10000-1000, 2) {
+		t.Errorf("incomplete volume ends at %d free, want 9000", got[len(got)-1])
+	}
+	if got := v[1].FreeSeries; !near(got[len(got)-1], 10000-2000, 2) {
+		t.Errorf("complete volume ends at %d free, want 8000 (a copy of the payload)", got[len(got)-1])
+	}
+}

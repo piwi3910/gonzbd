@@ -189,4 +189,20 @@ export const job = {
     "Fetches the pieces from the start to the end of the files, so a video can be played while it downloads. This can be slower.",
   "job.torrent.sequentialFailed": "Could not change the download order",
   "job.torrent.hash": "Info hash",
+  "job.torrent.seeding.title": "Seeding",
+  "job.torrent.seeding.active":
+    "Uploading from the job's own files. Uploaded {uploaded}, ratio {ratio}, seeding for {time}, peers {peers}.",
+  "job.torrent.seeding.done.ratio":
+    "Stopped at the ratio limit. Uploaded {uploaded}, ratio {ratio}, after {time}. The seeding copy was removed; the published files are untouched.",
+  "job.torrent.seeding.done.time":
+    "Stopped at the seed time limit. Uploaded {uploaded}, ratio {ratio}, after {time}. The seeding copy was removed; the published files are untouched.",
+  "job.torrent.seeding.done.user":
+    "Seeding was stopped. Uploaded {uploaded}, ratio {ratio}, after {time}.",
+  "job.torrent.seeding.done.removed":
+    "The job was removed, so seeding ended. Uploaded {uploaded}, ratio {ratio}, after {time}.",
+  "job.torrent.seeding.done.missing":
+    "Seeding ended because the job's own files are gone. Uploaded {uploaded}, ratio {ratio}, after {time}.",
+  "job.torrent.seeding.stop": "Stop and remove the seeding copy",
+  "job.torrent.seeding.stopKeep": "Stop and keep the files",
+  "job.torrent.seeding.stopFailed": "Could not stop seeding",
 } as const;

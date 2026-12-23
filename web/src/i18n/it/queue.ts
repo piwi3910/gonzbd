@@ -265,4 +265,13 @@ export const itQueue = {
     "Un job per utente, poi l’utente successivo; i pesi derivano dalle impostazioni di quota di ciascun utente. Forzato e la priorità Forzata passano comunque per primi.",
   "queue.queueTable.heldNetwork":
     "In pausa: VPN o proxy non disponibile ({reason})",
+  "queue.queue.tab.seeding": "Seeding",
+  "queue.seeding.none": "Nessun torrent è in seeding.",
+  "queue.seeding.caption": "Torrent in seeding dai propri file",
+  "queue.seeding.uploaded": "Caricato",
+  "queue.seeding.ratio": "Rapporto",
+  "queue.seeding.time": "Tempo",
+  "queue.seeding.peers": "Peer",
+  "queue.seeding.ratioOf": "{ratio} di {limit}",
+  "queue.seeding.timeOf": "{time} di {limit}",
 } satisfies Record<keyof typeof queue, string>;

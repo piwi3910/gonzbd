@@ -194,4 +194,20 @@ export const plJob = {
     "Pobiera fragmenty od początku do końca plików, aby film można było oglądać w trakcie pobierania. Może to być wolniejsze.",
   "job.torrent.sequentialFailed": "Nie udało się zmienić kolejności pobierania",
   "job.torrent.hash": "Skrót informacji",
+  "job.torrent.seeding.title": "Seedowanie",
+  "job.torrent.seeding.active":
+    "Wysyłanie z własnych plików zadania. Wysłano {uploaded}, współczynnik {ratio}, seedowanie od {time}, peery {peers}.",
+  "job.torrent.seeding.done.ratio":
+    "Zatrzymano przy limicie współczynnika. Wysłano {uploaded}, współczynnik {ratio}, po {time}. Kopia do seedowania została usunięta; opublikowane pliki pozostały nietknięte.",
+  "job.torrent.seeding.done.time":
+    "Zatrzymano przy limicie czasu seedowania. Wysłano {uploaded}, współczynnik {ratio}, po {time}. Kopia do seedowania została usunięta; opublikowane pliki pozostały nietknięte.",
+  "job.torrent.seeding.done.user":
+    "Seedowanie zatrzymano. Wysłano {uploaded}, współczynnik {ratio}, po {time}.",
+  "job.torrent.seeding.done.removed":
+    "Zadanie usunięto, więc seedowanie się zakończyło. Wysłano {uploaded}, współczynnik {ratio}, po {time}.",
+  "job.torrent.seeding.done.missing":
+    "Seedowanie zakończyło się, bo własnych plików zadania już nie ma. Wysłano {uploaded}, współczynnik {ratio}, po {time}.",
+  "job.torrent.seeding.stop": "Zatrzymaj i usuń kopię do seedowania",
+  "job.torrent.seeding.stopKeep": "Zatrzymaj i zachowaj pliki",
+  "job.torrent.seeding.stopFailed": "Nie udało się zatrzymać seedowania",
 } satisfies Record<keyof typeof job, string>;

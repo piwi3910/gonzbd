@@ -197,4 +197,20 @@ export const frJob = {
   "job.torrent.sequentialFailed":
     "Impossible de changer l'ordre de téléchargement",
   "job.torrent.hash": "Hash d'information",
+  "job.torrent.seeding.title": "Partage",
+  "job.torrent.seeding.active":
+    "Envoi depuis les propres fichiers de la tâche. Envoyé {uploaded}, ratio {ratio}, partage depuis {time}, pairs {peers}.",
+  "job.torrent.seeding.done.ratio":
+    "Arrêté à la limite de ratio. Envoyé {uploaded}, ratio {ratio}, après {time}. La copie de partage a été supprimée ; les fichiers publiés n'ont pas été touchés.",
+  "job.torrent.seeding.done.time":
+    "Arrêté à la limite de durée de partage. Envoyé {uploaded}, ratio {ratio}, après {time}. La copie de partage a été supprimée ; les fichiers publiés n'ont pas été touchés.",
+  "job.torrent.seeding.done.user":
+    "Le partage a été arrêté. Envoyé {uploaded}, ratio {ratio}, après {time}.",
+  "job.torrent.seeding.done.removed":
+    "La tâche a été supprimée, le partage s'est donc terminé. Envoyé {uploaded}, ratio {ratio}, après {time}.",
+  "job.torrent.seeding.done.missing":
+    "Le partage s'est terminé car les propres fichiers de la tâche ont disparu. Envoyé {uploaded}, ratio {ratio}, après {time}.",
+  "job.torrent.seeding.stop": "Arrêter et supprimer la copie de partage",
+  "job.torrent.seeding.stopKeep": "Arrêter et conserver les fichiers",
+  "job.torrent.seeding.stopFailed": "Impossible d'arrêter le partage",
 } satisfies Record<keyof typeof job, string>;

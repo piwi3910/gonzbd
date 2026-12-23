@@ -913,4 +913,34 @@ export const frSettingsA = {
     "{count} connexions entrantes de pairs ont été vues.",
   "settings.torrentNet.save": "Enregistrer le réseau des torrents",
   "settings.torrentNet.saved": "Réseau des torrents enregistré",
+  "settings.categoriesCard.seedRatio": "Limite de ratio de partage",
+  "settings.categoriesCard.seedRatio.hint":
+    "Les torrents terminés de cette catégorie arrêtent le partage à ce ratio (envoyé / taille) et leur copie de partage est supprimée. 0 signifie aucune limite ; vide suit le réglage de Téléchargements.",
+  "settings.categoriesCard.seedRatio.error":
+    "Saisissez un ratio de 0 à 1000, ou laissez vide",
+  "settings.categoriesCard.seedMinutes": "Limite de durée de partage (minutes)",
+  "settings.categoriesCard.seedMinutes.hint":
+    "Les torrents terminés de cette catégorie arrêtent le partage ce temps après leur publication. 0 signifie aucune limite ; vide suit le réglage de Téléchargements.",
+  "settings.categoriesCard.seedMinutes.error":
+    "Saisissez un nombre entier de minutes, ou laissez vide",
+  "settings.categoriesCard.seedFollow": "Réglage de Téléchargements",
+  "settings.downloadsPane.seeding.title": "Partage des torrents",
+  "settings.downloadsPane.seeding.description":
+    "Un torrent terminé est publié comme n'importe quel téléchargement et continue d'envoyer depuis ses propres fichiers jusqu'à une limite ; ces fichiers sont alors supprimés. La copie publiée n'est jamais touchée. Une catégorie peut définir ses propres limites.",
+  "settings.downloadsPane.seeding.enabled":
+    "Continuer à partager les torrents terminés",
+  "settings.downloadsPane.seeding.enabled.hint":
+    "Désactivé : un torrent terminé est publié puis arrêté.",
+  "settings.downloadsPane.seeding.ratio": "Limite de ratio",
+  "settings.downloadsPane.seeding.ratio.hint":
+    "S'arrêter à ce ratio (envoyé / taille). 0 signifie aucune limite.",
+  "settings.downloadsPane.seeding.minutes":
+    "Limite de durée de partage (minutes)",
+  "settings.downloadsPane.seeding.minutes.hint":
+    "S'arrêter ce temps après la publication. 0 signifie aucune limite.",
+  "settings.downloadsPane.seeding.save": "Enregistrer les réglages de partage",
+  "settings.downloadsPane.seeding.saved": "Réglages de partage enregistrés",
+  "settings.downloadsPane.seeding.ratioError": "Saisissez un ratio de 0 à 1000",
+  "settings.downloadsPane.seeding.minutesError":
+    "Saisissez un nombre entier de minutes",
 } satisfies Record<keyof typeof settingsA, string>;

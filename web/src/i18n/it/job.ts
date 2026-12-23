@@ -196,4 +196,20 @@ export const itJob = {
     "Recupera i pezzi dall'inizio alla fine dei file, così un video può essere riprodotto mentre si scarica. Può essere più lento.",
   "job.torrent.sequentialFailed": "Impossibile cambiare l'ordine di download",
   "job.torrent.hash": "Hash info",
+  "job.torrent.seeding.title": "Seeding",
+  "job.torrent.seeding.active":
+    "Upload dai file propri del lavoro. Caricato {uploaded}, rapporto {ratio}, in seeding da {time}, peer {peers}.",
+  "job.torrent.seeding.done.ratio":
+    "Fermato al limite di rapporto. Caricato {uploaded}, rapporto {ratio}, dopo {time}. La copia di seeding è stata rimossa; i file pubblicati non sono stati toccati.",
+  "job.torrent.seeding.done.time":
+    "Fermato al limite di tempo di seeding. Caricato {uploaded}, rapporto {ratio}, dopo {time}. La copia di seeding è stata rimossa; i file pubblicati non sono stati toccati.",
+  "job.torrent.seeding.done.user":
+    "Il seeding è stato fermato. Caricato {uploaded}, rapporto {ratio}, dopo {time}.",
+  "job.torrent.seeding.done.removed":
+    "Il lavoro è stato rimosso, quindi il seeding è terminato. Caricato {uploaded}, rapporto {ratio}, dopo {time}.",
+  "job.torrent.seeding.done.missing":
+    "Il seeding è terminato perché i file propri del lavoro non ci sono più. Caricato {uploaded}, rapporto {ratio}, dopo {time}.",
+  "job.torrent.seeding.stop": "Ferma e rimuovi la copia di seeding",
+  "job.torrent.seeding.stopKeep": "Ferma e conserva i file",
+  "job.torrent.seeding.stopFailed": "Impossibile fermare il seeding",
 } satisfies Record<keyof typeof job, string>;

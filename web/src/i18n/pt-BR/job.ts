@@ -199,4 +199,20 @@ export const ptBRJob = {
   "job.torrent.sequentialFailed":
     "Não foi possível alterar a ordem de download",
   "job.torrent.hash": "Hash de informação",
+  "job.torrent.seeding.title": "Semeadura",
+  "job.torrent.seeding.active":
+    "Enviando a partir dos arquivos próprios da tarefa. Enviado {uploaded}, razão {ratio}, semeando há {time}, pares {peers}.",
+  "job.torrent.seeding.done.ratio":
+    "Parada ao atingir o limite de razão. Enviado {uploaded}, razão {ratio}, após {time}. A cópia de semeadura foi removida; os arquivos publicados não foram tocados.",
+  "job.torrent.seeding.done.time":
+    "Parada ao atingir o limite de tempo de semeadura. Enviado {uploaded}, razão {ratio}, após {time}. A cópia de semeadura foi removida; os arquivos publicados não foram tocados.",
+  "job.torrent.seeding.done.user":
+    "A semeadura foi interrompida. Enviado {uploaded}, razão {ratio}, após {time}.",
+  "job.torrent.seeding.done.removed":
+    "A tarefa foi removida, então a semeadura terminou. Enviado {uploaded}, razão {ratio}, após {time}.",
+  "job.torrent.seeding.done.missing":
+    "A semeadura terminou porque os arquivos próprios da tarefa sumiram. Enviado {uploaded}, razão {ratio}, após {time}.",
+  "job.torrent.seeding.stop": "Parar e remover a cópia de semeadura",
+  "job.torrent.seeding.stopKeep": "Parar e manter os arquivos",
+  "job.torrent.seeding.stopFailed": "Não foi possível parar a semeadura",
 } satisfies Record<keyof typeof job, string>;

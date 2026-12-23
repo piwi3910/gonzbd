@@ -105,7 +105,15 @@ bytes would not fit above that floor.
 `GET /api/v1/storage/forecast` projects free space per volume (directories on
 one filesystem share a volume) from the queue order, the current download
 speed and the extraction reserve, and says when the floor would be crossed;
-`GET /api/v1/storage` adds `projected_need_bytes` and the floor per volume. The
+`GET /api/v1/storage` adds `projected_need_bytes` and the floor per volume.
+Finished torrents that keep seeding hold their own files in the incomplete
+directory (GONZBD-229): `seeding_bytes` per volume and `seeding` in all say how
+much, counted once. Their published output is a hard link to the same bytes on one
+filesystem and adds nothing (a copy on another one, which the forecast counts),
+and the forecast of a queued torrent that will seed does not hand its downloaded
+files back after the publish. The free-space floors read the real free space, so
+they include the seeding files; they are removed when the seeding ends, and the
+orphan cleanup never lists them (a job owns its directory while it seeds). The
 event stream carries topic `storage` when free space crosses a floor or the
 forecast starts or stops crossing it.
 
@@ -388,6 +396,7 @@ jobs, missing outputs, orphan directories).
 | Verifying, repairing or extracting                                     | The interrupted stage runs again from its start on the data in the incomplete directory. If that data is gone the job fails with an explanation. Worker processes never write to the database; a half-finished stage leaves nothing published.                                                                                                 |
 | Publishing (`finalizing`)                                              | Output is published only after processing and validation succeed. If the final rename already happened the job is completed; otherwise the publish runs again from the data in the incomplete directory, without the job passing through `failed` (it fails with an explanation if the data is gone).                                          |
 | A completed job whose output has gone missing                          | Left as is and reported in the `startup reconciliation` log line (`missing_output`); gonzbd never invents or re-creates a completion.                                                                                                                                                                                                          |
+| A torrent that seeds (`completed`, seeding recorded) | Start-up reconciliation keeps its directory and its piece state, and seeding resumes from them once the client is up; if the files are gone it ends as `missing`. A crash between the publish and the seeding record leaves the output published and the job completed, without seeding. |
 | Directories in `incomplete` that match no job                          | Reported as `orphans`, never deleted. Remove them yourself if they are leftovers.                                                                                                                                                                                                                                                              |
 | Worker subprocesses                                                    | Started and supervised by gonzbd in their own process group. On shutdown the group gets SIGTERM, then SIGKILL after a 5 second grace, and is reaped, so none outlive gonzbd. After a hard kill of the whole container nothing survives, as the container's processes die with it.                                                              |
 

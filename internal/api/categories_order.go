@@ -29,6 +29,26 @@ func (o *nullableBool) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
+// nullableNum is a number that may be null: the field was sent (set) and is either a value or null.
+type nullableNum[T float64 | int] struct {
+	set bool
+	v   *T
+}
+
+func (o *nullableNum[T]) UnmarshalJSON(b []byte) error {
+	o.set = true
+	if bytes.Equal(bytes.TrimSpace(b), []byte("null")) {
+		o.v = nil
+		return nil
+	}
+	var v T
+	if err := json.Unmarshal(b, &v); err != nil {
+		return err
+	}
+	o.v = &v
+	return nil
+}
+
 func (a *API) categoryOrderRoutes(h func(string, http.HandlerFunc)) {
 	h("POST /api/v1/categories/reorder", a.reorderCategories)
 }

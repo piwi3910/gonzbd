@@ -22,7 +22,7 @@ var scopedMethods = []string{
 	"DuplicateCandidates", "DuplicateOf", "Duplicates", "Fail", "FailReason", "FailWith", "FindDuplicate", "Get", "HTTPSource", "RemoteSource",
 	"History", "HistoryBatch", "HistoryDetails", "HistoryTargets", "HistoryVersion", "Hold", "HoldOf", "HoldReleased", "List",
 	"ListHistory", "Move", "NZB", "NZBReader", "Note", "OutputFiles", "OutputPath", "Owners", "Pause", "PausedUntil", "QueueOrder",
-	"QueueTotals", "Resume", "SetPausedUntil", "SetPriority", "SetTorrentSequential", "TorrentSource", "Summary", "SubmitBatch", "Transition", "TransitionLazy", "Update", "WasRetried",
+	"QueueTotals", "Resume", "Seed", "Seeds", "SetPausedUntil", "SetPriority", "SetTorrentSequential", "TorrentSource", "Summary", "SubmitBatch", "Transition", "TransitionLazy", "Update", "WasRetried",
 }
 
 var exemptMethods = map[string]string{
@@ -32,6 +32,10 @@ var exemptMethods = map[string]string{
 	"CompleteFetchTo":         "see CompleteFetch",
 	"CompleteFetchWith":       "see CompleteFetch",
 	"CompleteFetchAsHTTP":     "see CompleteFetch: it turns the job CreateFetching just made into a web file download",
+	"StartSeed":               "written by the seeding manager for the torrent job it publishes",
+	"EndSeed":                 "see StartSeed",
+	"SetSeedUploaded":         "see StartSeed",
+	"IsSeeding":               "read by start-up reconciliation of the system",
 	"SetBytes":                "written by the downloader of the job, which knows its size",
 	"SetTorrentMeta":          "written by the torrent downloader for the job it runs, once the metadata is known",
 	"DebridCleanups":          "the debrid cleaner of the system deletes the items of finished and cancelled jobs",

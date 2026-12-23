@@ -67,6 +67,11 @@ type Options struct {
 	// Early, when set, completes an output folder that was started while the
 	// job downloaded (GONZBD-188). Nil means jobs never have one.
 	Early EarlyOutput
+	// Seeding, when set, keeps the folder of a finished torrent job that seeds (GONZBD-229): the
+	// output is published from links to its files (copies across filesystems), the files stay in the
+	// job's folder untouched (verify and repair do not run for it, nothing is renamed or removed
+	// there) and the seeding starts once the output is published. Nil means no job seeds.
+	Seeding SeedKeeper
 	// Sorting, when set, holds the sorters that place and rename a job's output inside its
 	// category's folder (GONZBD-191). Nil means nothing is sorted.
 	Sorting *sorting.Repo
@@ -76,6 +81,18 @@ type Options struct {
 	// another category) or an error; postproc.Permanent fails the job without a retry.
 	BeforePublish func(ctx context.Context, j job.Job, stage string) (job.Job, error)
 	Logger        *slog.Logger
+}
+
+// SeedKeeper decides which jobs seed after their publish and starts the seeding.
+type SeedKeeper interface {
+	// Keeps reports whether j seeds once it is published, so its own folder stays.
+	Keeps(ctx context.Context, j job.Job) bool
+	// Begin records that j seeds from dir and starts uploading. size is the bytes of its files.
+	Begin(ctx context.Context, j job.Job, dir string, size int64) error
+}
+
+func (s *Set) keeps(ctx context.Context, j job.Job) bool {
+	return s.o.Seeding != nil && s.o.Seeding.Keeps(ctx, j)
 }
 
 // EarlyOutput is the output folder of a job that hard-linked finished files
@@ -209,6 +226,9 @@ func (v verifyStage) Needed(ctx context.Context, j job.Job) (bool, error) {
 	if j.PostProcess < categories.PPRepair {
 		return false, nil // the job's category asked for download only
 	}
+	if v.s.keeps(ctx, j) {
+		return false, nil // every piece was checked against the torrent's hashes; the files seed as they are
+	}
 	dir, err := v.s.jobDir(j.ID)
 	if err != nil {
 		return false, err
@@ -287,7 +307,7 @@ func (repairStage) Name() string     { return "repair" }
 func (repairStage) State() job.State { return job.Repairing }
 
 func (r repairStage) Needed(ctx context.Context, j job.Job) (bool, error) {
-	if j.PostProcess < categories.PPRepair {
+	if j.PostProcess < categories.PPRepair || r.s.keeps(ctx, j) {
 		return false, nil
 	}
 	s := r.s

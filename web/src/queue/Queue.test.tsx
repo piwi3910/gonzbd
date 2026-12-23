@@ -51,6 +51,7 @@ function setup(extra: Record<string, unknown> = {}) {
       },
     }),
     "GET /api/v1/history": { total: 0, limit: 10, offset: 0, jobs: [] },
+    "GET /api/v1/seeding": { total: 0, jobs: [] },
     "GET /api/v1/queue/order": {
       placement: "priority",
       small_first: true,
@@ -152,6 +153,53 @@ describe("Queue screen", () => {
     expect(within(row("Show d")).getByText("Waiting for space")).toBeTruthy();
     expect(within(row("Show d")).getByText(/needs 31.0 GiB free/)).toBeTruthy();
     expect(screen.getByText(/all done around/)).toBeTruthy();
+  });
+
+  // GONZBD-229: a finished torrent that still uploads is a completed job; it is listed apart from the queue.
+  it("lists the seeding torrents on a tab of their own, with ratio and seed time", async () => {
+    // Fails if there is no Seeding tab when torrents seed, the tab leaves out the ratio against its limit or the
+    // time against its limit, the queue rows are mixed with the seeding ones, or the tab shows with nothing seeding.
+    const seeding = {
+      total: 1,
+      jobs: [
+        {
+          id: "t1",
+          name: "Some.Linux.ISO",
+          category: "iso",
+          seeding: {
+            state: "seeding",
+            uploaded_bytes: 3 * 1024 ** 3,
+            size_bytes: 2 * 1024 ** 3,
+            ratio: 1.5,
+            seconds: 7200,
+            started_at: "2026-12-23T10:00:00Z",
+            ended_at: null,
+            peers: 4,
+            ratio_limit: 2,
+            minutes_limit: 1440,
+          },
+        },
+      ],
+    };
+    setup({ "GET /api/v1/seeding": seeding });
+    await screen.findByRole("link", { name: "Show b" });
+    const tab = await screen.findByRole("tab", { name: /Seeding\s*1/ });
+    await userEvent.click(tab);
+    const r = (
+      await screen.findByRole("link", { name: "Some.Linux.ISO" })
+    ).closest("tr")!;
+    expect(within(r).getByText("3.0 GiB")).toBeTruthy();
+    expect(within(r).getByText("1.50 of 2.00")).toBeTruthy();
+    expect(within(r).getByText("2h 00m of 1d 0h")).toBeTruthy();
+    expect(within(r).getByText("4")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Show b" })).toBeNull();
+  });
+
+  it("has no Seeding tab while nothing seeds", async () => {
+    // Fails if the tab shows although no torrent seeds.
+    setup();
+    await screen.findByRole("link", { name: "Show b" });
+    expect(screen.queryByRole("tab", { name: /Seeding/ })).toBeNull();
   });
 
   // GONZBD-178: a job held for propagation is visibly waiting, with the time it starts.

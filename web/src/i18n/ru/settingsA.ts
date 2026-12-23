@@ -881,4 +881,32 @@ export const ruSettingsA = {
     "Замечено входящих соединений от пиров: {count}.",
   "settings.torrentNet.save": "Сохранить сеть торрентов",
   "settings.torrentNet.saved": "Сеть торрентов сохранена",
+  "settings.categoriesCard.seedRatio": "Лимит рейтинга раздачи",
+  "settings.categoriesCard.seedRatio.hint":
+    "Завершённые торренты этой категории прекращают раздачу при таком рейтинге (отдано / размер), и их копия для раздачи удаляется. 0 — без лимита; пустое поле следует настройке в разделе «Загрузки».",
+  "settings.categoriesCard.seedRatio.error":
+    "Введите рейтинг от 0 до 1000 или оставьте поле пустым",
+  "settings.categoriesCard.seedMinutes": "Лимит времени раздачи (минуты)",
+  "settings.categoriesCard.seedMinutes.hint":
+    "Завершённые торренты этой категории прекращают раздачу через это время после публикации. 0 — без лимита; пустое поле следует настройке в разделе «Загрузки».",
+  "settings.categoriesCard.seedMinutes.error":
+    "Введите целое число минут или оставьте поле пустым",
+  "settings.categoriesCard.seedFollow": "Настройка в разделе «Загрузки»",
+  "settings.downloadsPane.seeding.title": "Раздача торрентов",
+  "settings.downloadsPane.seeding.description":
+    "Завершённый торрент публикуется, как любая загрузка, и продолжает отдавать из собственных файлов, пока не достигнет лимита; затем эти файлы удаляются. Опубликованная копия никогда не затрагивается. Категория может задать свои лимиты.",
+  "settings.downloadsPane.seeding.enabled":
+    "Продолжать раздавать завершённые торренты",
+  "settings.downloadsPane.seeding.enabled.hint":
+    "Выключено: завершённый торрент публикуется и останавливается.",
+  "settings.downloadsPane.seeding.ratio": "Лимит рейтинга",
+  "settings.downloadsPane.seeding.ratio.hint":
+    "Остановить при таком рейтинге (отдано / размер). 0 — без лимита.",
+  "settings.downloadsPane.seeding.minutes": "Лимит времени раздачи (минуты)",
+  "settings.downloadsPane.seeding.minutes.hint":
+    "Остановить через это время после публикации. 0 — без лимита.",
+  "settings.downloadsPane.seeding.save": "Сохранить настройки раздачи",
+  "settings.downloadsPane.seeding.saved": "Настройки раздачи сохранены",
+  "settings.downloadsPane.seeding.ratioError": "Введите рейтинг от 0 до 1000",
+  "settings.downloadsPane.seeding.minutesError": "Введите целое число минут",
 } satisfies Record<keyof typeof settingsA, string>;

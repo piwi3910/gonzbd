@@ -264,4 +264,13 @@ export const ruQueue = {
     "Одно задание на пользователя, затем следующий пользователь; веса берутся из настроек квот каждого пользователя. Принудительный запуск и приоритет «Принудительно» по-прежнему идут первыми.",
   "queue.queueTable.heldNetwork":
     "Приостановлено: VPN или прокси недоступен ({reason})",
+  "queue.queue.tab.seeding": "Раздача",
+  "queue.seeding.none": "Ни один торрент не раздаётся.",
+  "queue.seeding.caption": "Торренты, раздаваемые из собственных файлов",
+  "queue.seeding.uploaded": "Отдано",
+  "queue.seeding.ratio": "Рейтинг",
+  "queue.seeding.time": "Время",
+  "queue.seeding.peers": "Пиры",
+  "queue.seeding.ratioOf": "{ratio} из {limit}",
+  "queue.seeding.timeOf": "{time} из {limit}",
 } satisfies Record<keyof typeof queue, string>;

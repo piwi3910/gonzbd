@@ -197,4 +197,20 @@ export const deJob = {
   "job.torrent.sequentialFailed":
     "Die Download-Reihenfolge konnte nicht geändert werden",
   "job.torrent.hash": "Info-Hash",
+  "job.torrent.seeding.title": "Seeding",
+  "job.torrent.seeding.active":
+    "Upload aus den eigenen Dateien des Auftrags. Hochgeladen {uploaded}, Ratio {ratio}, Seeding seit {time}, Peers {peers}.",
+  "job.torrent.seeding.done.ratio":
+    "Beim Ratio-Limit gestoppt. Hochgeladen {uploaded}, Ratio {ratio}, nach {time}. Die Seeding-Kopie wurde entfernt; die veröffentlichten Dateien blieben unberührt.",
+  "job.torrent.seeding.done.time":
+    "Beim Seed-Zeit-Limit gestoppt. Hochgeladen {uploaded}, Ratio {ratio}, nach {time}. Die Seeding-Kopie wurde entfernt; die veröffentlichten Dateien blieben unberührt.",
+  "job.torrent.seeding.done.user":
+    "Das Seeding wurde gestoppt. Hochgeladen {uploaded}, Ratio {ratio}, nach {time}.",
+  "job.torrent.seeding.done.removed":
+    "Der Auftrag wurde entfernt, daher endete das Seeding. Hochgeladen {uploaded}, Ratio {ratio}, nach {time}.",
+  "job.torrent.seeding.done.missing":
+    "Das Seeding endete, weil die eigenen Dateien des Auftrags fehlen. Hochgeladen {uploaded}, Ratio {ratio}, nach {time}.",
+  "job.torrent.seeding.stop": "Stoppen und Seeding-Kopie entfernen",
+  "job.torrent.seeding.stopKeep": "Stoppen und Dateien behalten",
+  "job.torrent.seeding.stopFailed": "Seeding konnte nicht gestoppt werden",
 } satisfies Record<keyof typeof job, string>;

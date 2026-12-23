@@ -191,4 +191,20 @@ export const svJob = {
   "job.torrent.sequentialFailed":
     "Det gick inte att ändra nedladdningsordningen",
   "job.torrent.hash": "Infohash",
+  "job.torrent.seeding.title": "Seedning",
+  "job.torrent.seeding.active":
+    "Laddar upp från jobbets egna filer. Uppladdat {uploaded}, kvot {ratio}, seedat i {time}, peers {peers}.",
+  "job.torrent.seeding.done.ratio":
+    "Stoppad vid kvotgränsen. Uppladdat {uploaded}, kvot {ratio}, efter {time}. Seedkopian har tagits bort; de publicerade filerna är orörda.",
+  "job.torrent.seeding.done.time":
+    "Stoppad vid tidsgränsen för seedning. Uppladdat {uploaded}, kvot {ratio}, efter {time}. Seedkopian har tagits bort; de publicerade filerna är orörda.",
+  "job.torrent.seeding.done.user":
+    "Seedningen stoppades. Uppladdat {uploaded}, kvot {ratio}, efter {time}.",
+  "job.torrent.seeding.done.removed":
+    "Jobbet togs bort, så seedningen avslutades. Uppladdat {uploaded}, kvot {ratio}, efter {time}.",
+  "job.torrent.seeding.done.missing":
+    "Seedningen avslutades eftersom jobbets egna filer är borta. Uppladdat {uploaded}, kvot {ratio}, efter {time}.",
+  "job.torrent.seeding.stop": "Stoppa och ta bort seedkopian",
+  "job.torrent.seeding.stopKeep": "Stoppa och behåll filerna",
+  "job.torrent.seeding.stopFailed": "Det gick inte att stoppa seedningen",
 } satisfies Record<keyof typeof job, string>;

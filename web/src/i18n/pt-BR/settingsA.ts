@@ -882,4 +882,34 @@ export const ptBRSettingsA = {
     "{count} conexões de entrada de pares foram vistas.",
   "settings.torrentNet.save": "Salvar a rede de torrents",
   "settings.torrentNet.saved": "Rede de torrents salva",
+  "settings.categoriesCard.seedRatio": "Limite de razão de semeadura",
+  "settings.categoriesCard.seedRatio.hint":
+    "Os torrents concluídos desta categoria param de semear nesta razão (enviado / tamanho) e a cópia de semeadura é removida. 0 é sem limite; vazio segue a configuração de Downloads.",
+  "settings.categoriesCard.seedRatio.error":
+    "Informe uma razão de 0 a 1000 ou deixe vazio",
+  "settings.categoriesCard.seedMinutes":
+    "Limite de tempo de semeadura (minutos)",
+  "settings.categoriesCard.seedMinutes.hint":
+    "Os torrents concluídos desta categoria param de semear depois deste tempo desde a publicação. 0 é sem limite; vazio segue a configuração de Downloads.",
+  "settings.categoriesCard.seedMinutes.error":
+    "Informe minutos inteiros ou deixe vazio",
+  "settings.categoriesCard.seedFollow": "Configuração de Downloads",
+  "settings.downloadsPane.seeding.title": "Semeadura de torrents",
+  "settings.downloadsPane.seeding.description":
+    "Um torrent concluído é publicado como qualquer download e continua enviando a partir dos próprios arquivos até atingir um limite; então esses arquivos são removidos. A cópia publicada nunca é tocada. Uma categoria pode definir limites próprios.",
+  "settings.downloadsPane.seeding.enabled":
+    "Manter os torrents concluídos semeando",
+  "settings.downloadsPane.seeding.enabled.hint":
+    "Desligado: um torrent concluído é publicado e parado.",
+  "settings.downloadsPane.seeding.ratio": "Limite de razão",
+  "settings.downloadsPane.seeding.ratio.hint":
+    "Parar nesta razão (enviado / tamanho). 0 é sem limite.",
+  "settings.downloadsPane.seeding.minutes":
+    "Limite de tempo de semeadura (minutos)",
+  "settings.downloadsPane.seeding.minutes.hint":
+    "Parar depois deste tempo desde a publicação. 0 é sem limite.",
+  "settings.downloadsPane.seeding.save": "Salvar as configurações de semeadura",
+  "settings.downloadsPane.seeding.saved": "Configurações de semeadura salvas",
+  "settings.downloadsPane.seeding.ratioError": "Informe uma razão de 0 a 1000",
+  "settings.downloadsPane.seeding.minutesError": "Informe minutos inteiros",
 } satisfies Record<keyof typeof settingsA, string>;

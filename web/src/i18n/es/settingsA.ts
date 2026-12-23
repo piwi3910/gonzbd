@@ -903,4 +903,34 @@ export const esSettingsA = {
     "Se han visto {count} conexiones entrantes de pares.",
   "settings.torrentNet.save": "Guardar la red de torrents",
   "settings.torrentNet.saved": "Red de torrents guardada",
+  "settings.categoriesCard.seedRatio": "Límite de ratio de siembra",
+  "settings.categoriesCard.seedRatio.hint":
+    "Los torrents terminados de esta categoría dejan de sembrar con este ratio (subido / tamaño) y se elimina su copia de siembra. 0 es sin límite; vacío sigue el ajuste de Descargas.",
+  "settings.categoriesCard.seedRatio.error":
+    "Introduce un ratio de 0 a 1000, o déjalo vacío",
+  "settings.categoriesCard.seedMinutes":
+    "Límite de tiempo de siembra (minutos)",
+  "settings.categoriesCard.seedMinutes.hint":
+    "Los torrents terminados de esta categoría dejan de sembrar pasado este tiempo desde su publicación. 0 es sin límite; vacío sigue el ajuste de Descargas.",
+  "settings.categoriesCard.seedMinutes.error":
+    "Introduce minutos enteros, o déjalo vacío",
+  "settings.categoriesCard.seedFollow": "Ajuste de Descargas",
+  "settings.downloadsPane.seeding.title": "Siembra de torrents",
+  "settings.downloadsPane.seeding.description":
+    "Un torrent terminado se publica como cualquier descarga y sigue subiendo desde sus propios archivos hasta alcanzar un límite; entonces esos archivos se eliminan. La copia publicada nunca se toca. Una categoría puede fijar sus propios límites.",
+  "settings.downloadsPane.seeding.enabled":
+    "Seguir sembrando los torrents terminados",
+  "settings.downloadsPane.seeding.enabled.hint":
+    "Desactivado: un torrent terminado se publica y se detiene.",
+  "settings.downloadsPane.seeding.ratio": "Límite de ratio",
+  "settings.downloadsPane.seeding.ratio.hint":
+    "Detener con este ratio (subido / tamaño). 0 es sin límite.",
+  "settings.downloadsPane.seeding.minutes":
+    "Límite de tiempo de siembra (minutos)",
+  "settings.downloadsPane.seeding.minutes.hint":
+    "Detener pasado este tiempo desde la publicación. 0 es sin límite.",
+  "settings.downloadsPane.seeding.save": "Guardar los ajustes de siembra",
+  "settings.downloadsPane.seeding.saved": "Ajustes de siembra guardados",
+  "settings.downloadsPane.seeding.ratioError": "Introduce un ratio de 0 a 1000",
+  "settings.downloadsPane.seeding.minutesError": "Introduce minutos enteros",
 } satisfies Record<keyof typeof settingsA, string>;

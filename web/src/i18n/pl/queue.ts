@@ -263,4 +263,13 @@ export const plQueue = {
     "Jedno zadanie na użytkownika, potem następny użytkownik; wagi pochodzą z ustawień limitu każdego użytkownika. Wymuszenie i priorytet Wymuś nadal idą pierwsze.",
   "queue.queueTable.heldNetwork":
     "Wstrzymano: VPN lub proxy nie działa ({reason})",
+  "queue.queue.tab.seeding": "Seedowanie",
+  "queue.seeding.none": "Żaden torrent nie jest seedowany.",
+  "queue.seeding.caption": "Torrenty seedowane z własnych plików",
+  "queue.seeding.uploaded": "Wysłano",
+  "queue.seeding.ratio": "Współczynnik",
+  "queue.seeding.time": "Czas",
+  "queue.seeding.peers": "Peery",
+  "queue.seeding.ratioOf": "{ratio} z {limit}",
+  "queue.seeding.timeOf": "{time} z {limit}",
 } satisfies Record<keyof typeof queue, string>;

@@ -15,6 +15,7 @@ import type { Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useSpeedMode } from "../format.ts";
 import { DebridSection } from "./DebridSection.tsx";
+import { SeedingSection } from "./SeedingSection.tsx";
 import { WebFilesSection } from "./WebFilesSection.tsx";
 import { TorrentNetworkSection } from "./TorrentNetworkSection.tsx";
 import { RemoteSourcesSection } from "./RemoteSourcesSection.tsx";
@@ -588,6 +589,7 @@ export function DownloadsPane({ push }: { push: Push }) {
       <DebridSection push={push} />
       <RemoteSourcesSection push={push} />
       <TorrentNetworkSection push={push} />
+      <SeedingSection push={push} />
       <FailHopelessSection push={push} />
       <PropagationSection push={push} />
       <RetentionSection push={push} />

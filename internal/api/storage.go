@@ -119,6 +119,7 @@ func (s *storageService) volumes() []storage.ForecastVolume {
 			i = len(out) - 1
 			if derr == nil {
 				byDev[dev] = i
+				out[i].Dev, out[i].DevKnown = dev, true
 			}
 			if free, err := s.free(d.Path); err == nil {
 				out[i].Free, out[i].Known = free, true
@@ -142,7 +143,9 @@ func (s *storageService) queue(ctx context.Context) (jobs []storage.ForecastJob,
 		return nil, 0, err
 	}
 	for _, j := range list {
-		fj := storage.ForecastJob{ID: j.ID, Total: j.Bytes}
+		// A torrent that seeds keeps its downloaded files in the incomplete folder after its publish
+		// (GONZBD-229), and its output is a link to them or a copy: the forecast does not hand that space back.
+		fj := storage.ForecastJob{ID: j.ID, Total: j.Bytes, Seeds: j.Kind == job.KindTorrent && s.a.seeding != nil && s.a.seeding.Keeps(ctx, j)}
 		switch j.State {
 		case job.Paused, job.FetchingNZB:
 			continue // not progressing, or its size is not known yet
@@ -195,6 +198,42 @@ type storageVolumeDTO struct {
 	PauseThresholdBytes int64    `json:"pause_threshold_bytes"`
 	ProjectedNeedBytes  int64    `json:"projected_need_bytes"`
 	IntakePaused        bool     `json:"intake_paused"`
+	// SeedingBytes is what the seeding torrents hold on the volume (GONZBD-229): their own files in the
+	// incomplete folder. The output published from them by hard link is the same data and adds
+	// nothing; it is counted here once.
+	SeedingBytes int64 `json:"seeding_bytes"`
+}
+
+// seedingTotalsDTO is the seeding torrents' share of the storage.
+type seedingTotalsDTO struct {
+	Jobs  int   `json:"jobs"`
+	Bytes int64 `json:"bytes"`
+}
+
+// seedingBytes returns the bytes the seeding torrents hold, in all and per volume id.
+func (s *storageService) seedingBytes(ctx context.Context) (seedingTotalsDTO, map[string]int64) {
+	var tot seedingTotalsDTO
+	by := map[string]int64{}
+	recs, err := s.a.jobs.Seeds(ctx, job.SeedSeeding)
+	if err != nil || len(recs) == 0 {
+		return tot, by
+	}
+	vols := s.volumes()
+	for _, rec := range recs {
+		tot.Jobs++
+		tot.Bytes += rec.Size
+		dev, err := storage.DeviceID(rec.Dir)
+		if err != nil {
+			continue
+		}
+		for _, v := range vols {
+			if v.DevKnown && v.Dev == dev {
+				by[v.ID] += rec.Size
+				break
+			}
+		}
+	}
+	return tot, by
 }
 
 func (a *API) getStorage(w http.ResponseWriter, r *http.Request) {
@@ -204,12 +243,13 @@ func (a *API) getStorage(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
+	seedTotal, seedBy := s.seedingBytes(r.Context())
 	vols := make([]storageVolumeDTO, 0, len(fc.Volumes))
 	byRole := map[string]storage.VolumeForecast{}
 	for _, v := range fc.Volumes {
 		vols = append(vols, storageVolumeDTO{
 			ID: v.ID, Roles: v.Roles, FreeBytes: v.FreeBytes, PauseThresholdBytes: v.PauseThresholdBytes,
-			ProjectedNeedBytes: v.ProjectedNeedBytes, IntakePaused: v.Paused,
+			ProjectedNeedBytes: v.ProjectedNeedBytes, IntakePaused: v.Paused, SeedingBytes: seedBy[v.ID],
 		})
 		for _, role := range v.Roles {
 			byRole[role] = v
@@ -241,7 +281,8 @@ func (a *API) getStorage(w http.ResponseWriter, r *http.Request) {
 		Volumes    []storageVolumeDTO `json:"volumes"`
 		Intake     intakeDTO          `json:"intake"`
 		Unimported unimported.Totals  `json:"unimported"`
-	}{dirs, vols, s.intake(r.Context(), fc), unimp})
+		Seeding    seedingTotalsDTO   `json:"seeding"`
+	}{dirs, vols, s.intake(r.Context(), fc), unimp, seedTotal})
 }
 
 // ---- GET /api/v1/storage/forecast ----

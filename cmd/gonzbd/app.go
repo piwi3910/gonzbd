@@ -66,6 +66,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/sabapi"
 	"github.com/piwi3910/gonzbd/internal/sabimport"
 	"github.com/piwi3910/gonzbd/internal/schedule"
+	"github.com/piwi3910/gonzbd/internal/seeding"
 	"github.com/piwi3910/gonzbd/internal/servers"
 	"github.com/piwi3910/gonzbd/internal/settings"
 	"github.com/piwi3910/gonzbd/internal/sorting"
@@ -495,7 +496,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	}
 	so.Policy = stagePolicy(catRepo, sets, logger) // GONZBD-174, GONZBD-176
-	sorters := sorting.NewRepo(st)                 // GONZBD-191
+	// GONZBD-229: finished torrents seed from their own folder; the manager exists once the torrent downloader does.
+	var seedPtr atomic.Pointer[seeding.Manager]
+	so.Seeding = seedProxy{&seedPtr}
+	sorters := sorting.NewRepo(st) // GONZBD-191
 	// The subscribed password lists (GONZBD-235) exist once intake does; the policy reads them through this.
 	var pwSvc atomic.Pointer[passwordsrc.Service]
 	so.Policy = withSubscribedPasswords(so.Policy, pwSvc.Load, logger)
@@ -680,12 +684,29 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		n, _ := sets.ProtocolBandwidthLimit(ctx, job.KindTorrent)
 		return n
 	})
+	// BEGIN seeding (GONZBD-229): a finished torrent is published like any job and keeps uploading from its own
+	// folder until its category's or the global ratio or seed time limit; the client stays up meanwhile.
+	seedMgr := seeding.New(ctx, seeding.Options{
+		Jobs: jobs, Torrents: torrentDL, Folders: folders, Logger: logger,
+		Policy: func(ctx context.Context, j job.Job) seeding.Policy {
+			g, err := sets.Seeding(ctx)
+			if err != nil {
+				return seeding.Policy{Enabled: true} // a failed read ends nothing
+			}
+			c, _ := catRepo.Get(ctx, j.Category)
+			return seeding.PolicyFor(g, c)
+		},
+		Limits: func() torrentdl.Limits { n := torrentLimit(); return torrentdl.Limits{ClientDown: n, ClientUp: n} },
+	})
+	seedPtr.Store(seedMgr)
+	a.goRun(logger, "seeding", func() error { seedMgr.Wait(); return nil })
+	// END seeding
 	// END torrents
 	engOpts := engine.Options{
-		Torrent: torrentDL, TorrentLimit: torrentLimit,
+		Torrent: torrentDL, TorrentLimit: torrentLimit, SeedKeeps: seedMgr.Keeps,
 		// A torrent job whose network path is down stays queued instead of taking a slot (GONZBD-230).
 		Admitters: []engine.Admitter{engine.NetworkAdmitter(torrentDL.PathDown)},
-		HTTP: httpDL, HTTPLimit: httpLimit, Debrid: debridMgr, DebridLimit: debridLimit, Remote: remoteDL, RemoteLimit: remoteLimit,
+		HTTP:      httpDL, HTTPLimit: httpLimit, Debrid: debridMgr, DebridLimit: debridLimit, Remote: remoteDL, RemoteLimit: remoteLimit,
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Articles: providers, Ranking: providers, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
@@ -1130,7 +1151,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	})
 	nativeAPI := api.New(api.Options{
-		HTTPSites: httpDL.Sites(), Debrid: debridMgr, RemoteSources: remoteSources, RemoteEnv: remoteEnv, Torrent: torrentDL,
+		HTTPSites: httpDL.Sites(), Debrid: debridMgr, RemoteSources: remoteSources, RemoteEnv: remoteEnv, Torrent: torrentDL, Seeding: seedMgr,
 		Profiling: cfg.ProfilingEnabled,
 		Stream:    streamSvc, StreamSigner: authSvc.StreamSigner(), PushActions: authSvc,
 		Health: health, SpeedTests: speedTests, Plugins: pluginMgr,
@@ -1220,10 +1241,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}).Routes(srv)
 	// BEGIN metrics (GONZBD-81, -82, -84)
 	tele.mount(srv, cfg.BaseURL, eng, mgr, so.Supervisor, bus, keys)
-	tele.reg.Register(collect.Protocol(string(job.KindHTTP), httpDL.Bytes))       // GONZBD-224
-	tele.reg.Register(collect.Protocol(string(job.KindDebrid), eng.DebridBytes))  // GONZBD-227
-	tele.reg.Register(collect.Protocol(string(job.KindRemote), remoteDL.Bytes))   // GONZBD-226
-	tele.reg.Register(collect.Protocol(string(job.KindTorrent), torrentDL.Bytes)) // GONZBD-228
+	tele.reg.Register(collect.Protocol(string(job.KindHTTP), httpDL.Bytes))                // GONZBD-224
+	tele.reg.Register(collect.Protocol(string(job.KindDebrid), eng.DebridBytes))           // GONZBD-227
+	tele.reg.Register(collect.Protocol(string(job.KindRemote), remoteDL.Bytes))            // GONZBD-226
+	tele.reg.Register(collect.Protocol(string(job.KindTorrent), torrentDL.Bytes))          // GONZBD-228
+	tele.reg.Register(collect.ProtocolUpload(string(job.KindTorrent), torrentDL.Uploaded)) // GONZBD-229
 	// END metrics
 	mountDiagnostics(srv, cfg, st, tele, eng, keys, a.diag, stageCounts) // GONZBD-134
 	// GONZBD-198: the pages and panels of plugins, outside /api so no session is read, under a strict CSP.
@@ -1239,11 +1261,15 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// stays, and the job resumes from it when it runs again.
 	torrentDL.Sweep(func(id string) bool {
 		j, err := jobs.Get(ctx, id)
-		return err == nil && j.State != job.Completed && j.State != job.Cancelled
+		// A finished torrent that still seeds keeps the state of its verified pieces (GONZBD-229).
+		return err == nil && (j.State != job.Completed && j.State != job.Cancelled || jobs.IsSeeding(ctx, id))
 	})
 	rep, err := eng.Reconcile(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("reconcile: %w", err)
+	}
+	if err := seedMgr.Start(ctx); err != nil { // GONZBD-229: the torrents that seeded before the restart seed again
+		return nil, fmt.Errorf("resume seeding: %w", err)
 	}
 	logger.Info("startup reconciliation",
 		"requeued", len(rep.Requeued), "failed", len(rep.Failed), "recovered", len(rep.Recovered),

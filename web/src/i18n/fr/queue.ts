@@ -270,4 +270,13 @@ export const frQueue = {
     "Une tâche par utilisateur, puis l'utilisateur suivant ; les poids viennent des paramètres de quota de chaque utilisateur. Forcer et la priorité Forcée passent toujours en premier.",
   "queue.queueTable.heldNetwork":
     "En pause : VPN ou proxy indisponible ({reason})",
+  "queue.queue.tab.seeding": "Partage",
+  "queue.seeding.none": "Aucun torrent n'est en partage.",
+  "queue.seeding.caption": "Torrents partagés depuis leurs propres fichiers",
+  "queue.seeding.uploaded": "Envoyé",
+  "queue.seeding.ratio": "Ratio",
+  "queue.seeding.time": "Durée",
+  "queue.seeding.peers": "Pairs",
+  "queue.seeding.ratioOf": "{ratio} sur {limit}",
+  "queue.seeding.timeOf": "{time} sur {limit}",
 } satisfies Record<keyof typeof queue, string>;

@@ -72,6 +72,7 @@ rules:
       - internal/remotedl/**
       - internal/torrentdl/**
       - internal/torrentmeta/**
+      - internal/seeding/**
       - internal/dl/**
       - internal/nntp/**
       - internal/tuning/**

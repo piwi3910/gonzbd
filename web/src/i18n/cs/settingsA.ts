@@ -867,4 +867,32 @@ export const csSettingsA = {
     "Počet příchozích spojení od peerů: {count}.",
   "settings.torrentNet.save": "Uložit síť torrentů",
   "settings.torrentNet.saved": "Síť torrentů uložena",
+  "settings.categoriesCard.seedRatio": "Limit poměru seedování",
+  "settings.categoriesCard.seedRatio.hint":
+    "Dokončené torrenty této kategorie přestanou seedovat při tomto poměru (odesláno / velikost) a jejich kopie pro seedování se odstraní. 0 znamená bez limitu; prázdné pole se řídí nastavením ve Stahování.",
+  "settings.categoriesCard.seedRatio.error":
+    "Zadejte poměr od 0 do 1000 nebo pole nechte prázdné",
+  "settings.categoriesCard.seedMinutes": "Limit doby seedování (minuty)",
+  "settings.categoriesCard.seedMinutes.hint":
+    "Dokončené torrenty této kategorie přestanou seedovat po této době od zveřejnění. 0 znamená bez limitu; prázdné pole se řídí nastavením ve Stahování.",
+  "settings.categoriesCard.seedMinutes.error":
+    "Zadejte celé minuty nebo pole nechte prázdné",
+  "settings.categoriesCard.seedFollow": "Nastavení ve Stahování",
+  "settings.downloadsPane.seeding.title": "Seedování torrentů",
+  "settings.downloadsPane.seeding.description":
+    "Dokončený torrent se zveřejní jako každé stahování a dál odesílá z vlastních souborů, dokud nedosáhne limitu; poté se tyto soubory odstraní. Zveřejněná kopie se nikdy nedotkne. Kategorie může mít vlastní limity.",
+  "settings.downloadsPane.seeding.enabled":
+    "Nechat dokončené torrenty seedovat",
+  "settings.downloadsPane.seeding.enabled.hint":
+    "Vypnuto: dokončený torrent se zveřejní a zastaví.",
+  "settings.downloadsPane.seeding.ratio": "Limit poměru",
+  "settings.downloadsPane.seeding.ratio.hint":
+    "Zastavit při tomto poměru (odesláno / velikost). 0 znamená bez limitu.",
+  "settings.downloadsPane.seeding.minutes": "Limit doby seedování (minuty)",
+  "settings.downloadsPane.seeding.minutes.hint":
+    "Zastavit po této době od zveřejnění. 0 znamená bez limitu.",
+  "settings.downloadsPane.seeding.save": "Uložit nastavení seedování",
+  "settings.downloadsPane.seeding.saved": "Nastavení seedování uloženo",
+  "settings.downloadsPane.seeding.ratioError": "Zadejte poměr od 0 do 1000",
+  "settings.downloadsPane.seeding.minutesError": "Zadejte celé minuty",
 } satisfies Record<keyof typeof settingsA, string>;
