@@ -120,7 +120,27 @@ without calling any outside service: `result` is `listening`, `free`, `in_use`,
 `no_listener`, `path_down` or `cannot_bind`, `inbound_seen` counts the peers that connected
 since start, and `external` is always `not_checked`. While the path is down a torrent job
 in the queue has `held_by.kind` `network` with the reason as `message`. See [Torrent
-network](torrents-network.md). An `ftp`, `ftps`, `sftp`, `webdav`, `webdavs` or `s3` URL is a remote
+network](torrents-network.md).
+
+#### Seeding
+
+A finished torrent job is completed once its output is published, and its own files
+keep uploading (GONZBD-229, [Usage](usage.md#seeding-finished-torrents)).
+`detail.torrent.seeding` carries the state: `state` (`seeding` or `done`), `reason`
+once done (`ratio`, `time`, `user`, `removed` or `missing`), `uploaded_bytes`,
+`size_bytes`, `ratio`, `seconds` (since the publish, or until it ended), `peers`
+and the limits that apply now, `ratio_limit` and `minutes_limit` (0 is none).
+`GET /api/v1/seeding` lists the jobs that seed right now with the same object.
+`POST /api/v1/jobs/{id}/seeding/stop` stops one and, unless `remove_files=false`,
+removes the job's seeding files; the published output is never touched (409 for a
+job that does not seed). `seeding_enabled`, `seed_ratio_limit` and
+`seed_minutes_limit` are part of `GET` and `PUT /api/v1/settings/downloads`, and
+`seed_ratio` and `seed_minutes` (null, or a number) of a category. `GET
+/api/v1/storage` has `seeding` (the number of jobs and their bytes) and
+`seeding_bytes` per volume.
+
+An `ftp`, `ftps`, `sftp`, `webdav`, `webdavs` or `s3` URL is a remote
+
 file only with `kind` `auto` or `remote` (below); without a kind it is still
 refused as `kind_not_supported`.
 

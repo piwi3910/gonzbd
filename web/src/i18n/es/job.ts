@@ -196,4 +196,20 @@ export const esJob = {
     "Obtiene las piezas del principio al final de los archivos, para poder reproducir un vídeo mientras se descarga. Puede ser más lento.",
   "job.torrent.sequentialFailed": "No se pudo cambiar el orden de descarga",
   "job.torrent.hash": "Hash de información",
+  "job.torrent.seeding.title": "Siembra",
+  "job.torrent.seeding.active":
+    "Subiendo desde los archivos propios de la tarea. Subido {uploaded}, ratio {ratio}, sembrando desde hace {time}, pares {peers}.",
+  "job.torrent.seeding.done.ratio":
+    "Detenida al alcanzar el límite de ratio. Subido {uploaded}, ratio {ratio}, tras {time}. Se eliminó la copia de siembra; los archivos publicados no se tocaron.",
+  "job.torrent.seeding.done.time":
+    "Detenida al alcanzar el límite de tiempo de siembra. Subido {uploaded}, ratio {ratio}, tras {time}. Se eliminó la copia de siembra; los archivos publicados no se tocaron.",
+  "job.torrent.seeding.done.user":
+    "Se detuvo la siembra. Subido {uploaded}, ratio {ratio}, tras {time}.",
+  "job.torrent.seeding.done.removed":
+    "Se eliminó la tarea, así que la siembra terminó. Subido {uploaded}, ratio {ratio}, tras {time}.",
+  "job.torrent.seeding.done.missing":
+    "La siembra terminó porque ya no están los archivos propios de la tarea. Subido {uploaded}, ratio {ratio}, tras {time}.",
+  "job.torrent.seeding.stop": "Detener y eliminar la copia de siembra",
+  "job.torrent.seeding.stopKeep": "Detener y conservar los archivos",
+  "job.torrent.seeding.stopFailed": "No se pudo detener la siembra",
 } satisfies Record<keyof typeof job, string>;

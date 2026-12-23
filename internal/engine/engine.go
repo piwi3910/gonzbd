@@ -236,6 +236,10 @@ type Options struct {
 	Remote *remotedl.Downloader
 	// Torrent downloads the jobs of source kind torrent (GONZBD-228); nil fails them.
 	Torrent *torrentdl.Downloader
+	// SeedKeeps, when set, says whether a finished torrent job seeds after its publish (GONZBD-229): its
+	// downloader then leaves the state of the verified pieces in place for the seeding to trust. It
+	// matters only with OnDownloaded, whose post-processing publishes the output and keeps the job's folder.
+	SeedKeeps func(ctx context.Context, j job.Job) bool
 	// TorrentLimit returns bandwidth_limit.torrent in bytes per second (0 = unlimited): the limit of
 	// all torrents together, for download and for upload. The global limit applies to the download as
 	// well. It is read a few times a second while a torrent job runs.

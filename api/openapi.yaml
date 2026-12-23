@@ -476,6 +476,21 @@ paths:
                     The debrid account (GONZBD-227) the category's torrents and
                     magnet links go to: an account id, "" to follow the default
                     category, "none" for no account. An unknown id is refused with 400.
+                seed_ratio:
+                  type: number
+                  nullable: true
+                  minimum: 0
+                  maximum: 1000
+                  description: >
+                    The ratio (uploaded / size) at which the category's finished torrents stop seeding (GONZBD-229).
+                    null follows the global seed_ratio_limit; 0 is no ratio limit.
+                seed_minutes:
+                  type: integer
+                  nullable: true
+                  minimum: 0
+                  description: >
+                    Minutes after the publish at which the category's finished torrents stop seeding (GONZBD-229).
+                    null follows the global seed_minutes_limit; 0 is no time limit.
       responses:
         "200":
           description: The stored category. A field the body leaves out keeps its stored value (a new category takes the default).
@@ -1038,6 +1053,56 @@ paths:
                   info_hash: { type: string }
                   sequential: { type: boolean }
                   files: { type: array, items: { type: object } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/seeding:
+    get:
+      x-required-scope: read
+      summary: The torrent jobs that seed right now (GONZBD-229)
+      description: >
+        A finished torrent job is published and completed at once; its own files stay in the job's folder and
+        keep uploading until the ratio or seed time limit of its category (else the global one) is reached, or
+        until the user stops it. This lists the jobs that are still seeding, the longest first, with the upload,
+        the ratio and the limits that apply.
+      responses:
+        "200":
+          description: The seeding jobs.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  jobs:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        category: { type: string }
+                        seeding: { $ref: "#/components/schemas/Seeding" }
+  /api/v1/jobs/{id}/seeding/stop:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    post:
+      x-required-scope: write
+      summary: Stop seeding a torrent job
+      description: >
+        Stops uploading and, unless remove_files is false, removes the job's seeding files (its own folder in
+        the incomplete folder). The published output is never touched. Answers the job's seeding state. A job
+        that does not seed is refused with 409.
+      parameters:
+        - name: remove_files
+          in: query
+          schema: { type: boolean, default: true }
+      responses:
+        "200":
+          description: The seeding state, now done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Seeding" }
         "400": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
@@ -2029,6 +2094,18 @@ paths:
                         pause_threshold_bytes: { type: integer, format: int64 }
                         projected_need_bytes: { type: integer, format: int64 }
                         intake_paused: { type: boolean }
+                        seeding_bytes:
+                          type: integer
+                          format: int64
+                          description: >
+                            What the seeding torrents hold on the volume (GONZBD-229): their own files in the incomplete
+                            folder, counted once. The output published from them by hard link is the same data.
+                  seeding:
+                    type: object
+                    description: The torrents that seed right now (GONZBD-229) and the bytes of their own files.
+                    properties:
+                      jobs: { type: integer }
+                      bytes: { type: integer, format: int64 }
                   intake: { $ref: "#/components/schemas/StorageIntake" }
                   unimported:
                     type: object
@@ -9556,6 +9633,8 @@ components:
                     type: integer
                     format: int64
                     description: Bytes of the file in verified pieces.
+            seeding:
+              $ref: "#/components/schemas/Seeding"
         direct_unpack:
           type: boolean
           description: >
@@ -10964,6 +11043,14 @@ components:
             links go to instead of being refused: an account id, "" to follow
             the default category (on the default category: none), "none" for no
             account.
+        seed_ratio:
+          type: number
+          nullable: true
+          description: The ratio at which the category's finished torrents stop seeding; null follows the global setting, 0 is no limit (GONZBD-229).
+        seed_minutes:
+          type: integer
+          nullable: true
+          description: Minutes after the publish at which the category's finished torrents stop seeding; null follows the global setting, 0 is no limit (GONZBD-229).
     JobDuplicate:
       type: object
       nullable: true
@@ -11849,6 +11936,20 @@ components:
           minimum: 1024
           maximum: 65535
           description: The TCP and UDP port the torrent client listens on while a torrent job runs (default 51413).
+        seeding_enabled:
+          type: boolean
+          description: >
+            Finished torrents keep uploading from their own folder (GONZBD-229, default on). Off, a finished torrent
+            is published and stopped.
+        seed_ratio_limit:
+          type: number
+          minimum: 0
+          maximum: 1000
+          description: Finished torrents stop seeding at this ratio (uploaded / size); 0 is no ratio limit (default 1). A category can set its own.
+        seed_minutes_limit:
+          type: integer
+          minimum: 0
+          description: Finished torrents stop seeding this many minutes after the publish; 0 is no time limit (default 0). A category can set its own.
         propagation_delay_minutes:
           type: integer
           minimum: 0
@@ -12486,6 +12587,26 @@ components:
                 { type: array, items: { type: integer, format: int64 } }
               intake_paused: { type: boolean }
               crosses_at: { type: string, format: date-time, nullable: true }
+    Seeding:
+      type: object
+      description: >
+        The seeding of a finished torrent job (GONZBD-229). The job is completed from its publish on; this is
+        its upload from its own files, which stay in the job's folder until a limit is reached.
+      properties:
+        state: { type: string, enum: [seeding, done] }
+        reason:
+          type: string
+          enum: [ratio, time, user, removed, missing]
+          description: Why seeding ended; absent while it seeds.
+        uploaded_bytes: { type: integer, format: int64 }
+        size_bytes: { type: integer, format: int64, description: The bytes of the selected files, the base of the ratio. }
+        ratio: { type: number }
+        seconds: { type: integer, format: int64, description: Time seeded, from the publish until now or until it stopped. }
+        started_at: { type: string, format: date-time }
+        ended_at: { type: string, format: date-time, nullable: true }
+        peers: { type: integer }
+        ratio_limit: { type: number, description: The ratio limit that applies now; 0 is none. }
+        minutes_limit: { type: integer, description: The seed time limit in minutes that applies now; 0 is none. }
     StorageSettings:
       type: object
       properties:

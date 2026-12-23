@@ -854,4 +854,31 @@ export const settingsA = {
     "{count} incoming peer connections have been seen.",
   "settings.torrentNet.save": "Save torrent network",
   "settings.torrentNet.saved": "Torrent network saved",
+  "settings.categoriesCard.seedRatio": "Seed ratio limit",
+  "settings.categoriesCard.seedRatio.hint":
+    "Finished torrents of this category stop seeding at this ratio (uploaded / size) and their seeding copy is removed. 0 is no limit; empty follows the Downloads setting.",
+  "settings.categoriesCard.seedRatio.error":
+    "Enter a ratio from 0 to 1000, or leave it empty",
+  "settings.categoriesCard.seedMinutes": "Seed time limit (minutes)",
+  "settings.categoriesCard.seedMinutes.hint":
+    "Finished torrents of this category stop seeding this long after they were published. 0 is no limit; empty follows the Downloads setting.",
+  "settings.categoriesCard.seedMinutes.error":
+    "Enter whole minutes, or leave it empty",
+  "settings.categoriesCard.seedFollow": "Downloads setting",
+  "settings.downloadsPane.seeding.title": "Seeding torrents",
+  "settings.downloadsPane.seeding.description":
+    "A finished torrent is published like any download and keeps uploading from its own files until it reaches a limit; then those files are removed. The published copy is never touched. A category can set its own limits.",
+  "settings.downloadsPane.seeding.enabled": "Keep finished torrents seeding",
+  "settings.downloadsPane.seeding.enabled.hint":
+    "Off: a finished torrent is published and stopped.",
+  "settings.downloadsPane.seeding.ratio": "Ratio limit",
+  "settings.downloadsPane.seeding.ratio.hint":
+    "Stop at this ratio (uploaded / size). 0 is no limit.",
+  "settings.downloadsPane.seeding.minutes": "Seed time limit (minutes)",
+  "settings.downloadsPane.seeding.minutes.hint":
+    "Stop this long after the publish. 0 is no limit.",
+  "settings.downloadsPane.seeding.save": "Save seeding settings",
+  "settings.downloadsPane.seeding.saved": "Seeding settings saved",
+  "settings.downloadsPane.seeding.ratioError": "Enter a ratio from 0 to 1000",
+  "settings.downloadsPane.seeding.minutesError": "Enter whole minutes",
 } as const;

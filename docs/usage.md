@@ -197,8 +197,8 @@ process, with DHT, peer exchange and the encrypted peer protocol, and it checks
 every piece against the torrent's hashes before the piece counts as written: the
 progress in the queue is the verified part, and a piece that fails its hash is
 fetched again. When all the files are in, the job goes through post-processing and
-is published like any other job (for now the torrent is stopped when that is
-done).
+is published like any other job, and then it keeps uploading from its own files
+(see [Seeding](#seeding-finished-torrents)).
 
 A `.torrent` file is read when you add it, so the job has its name, its size and
 its files at once, and a file with unsafe paths or too many files is refused. A
@@ -218,11 +218,66 @@ on disk, the data that is there is hashed again and what passes is kept; nothing
 is trusted without one of the two.
 
 **The client runs only while a torrent job does.** Nothing listens and nothing
-talks to a tracker until a torrent job starts, and the client stops after the last
-one. Its port is `torrent_listen_port` (51413 by default), and the speed is limited
+talks to a tracker until a torrent job starts (downloading or seeding), and the
+client stops after the last one has stopped downloading and seeding. Its port is `torrent_listen_port` (51413 by default), and the speed is limited
 by the torrent limit and the global limit ([Settings](configuration.md)). A torrent
 is only added from Add download and the native API: the SABnzbd API, the feeds and
 the watched folder never start one.
+
+#### Seeding finished torrents
+
+A finished torrent is **published and completed first**, then it keeps uploading.
+Nothing waits for the seeding: the job is completed in the history as soon as its
+output is published, and the history, the notifications and the plugins see an
+ordinary completed job.
+
+- **Where the files are.** The files the torrent downloaded stay where they were
+  written, in the job's own folder in the incomplete folder
+  (`<incomplete>/<job id>/`), and nothing but the torrent client ever writes
+  there. Post-processing does not touch them: verifying and repairing do not run
+  for a torrent (every piece was checked against its hashes), extraction writes
+  to a work folder, and sorting, clean-up and plugins work on a staged copy of the
+  output. If the payload is an archive, the extracted files are published and
+  the archive keeps seeding from the job's folder. Only what post-processing made
+  in that folder (the staging tree and the extracted files) is removed after the
+  publish.
+- **How it is published.** On one filesystem the published files are **hard
+  links** to the seeding files, so the data is on the disk once; across
+  filesystems (the incomplete and the complete folder are on different disks) the
+  output is a **copy**, staged, validated and then renamed into place as for every
+  job, and the seeding files stay where they are. Either way the published
+  output is yours: removing the seeding files never touches it.
+- **When it stops.** Seeding ends at the first limit that is reached: a **ratio**
+  (uploaded / the size of the selected files) or a **seed time** (since the
+  publish). The limits are set globally under **Settings, Downloads, Seeding
+  torrents** (default: a ratio of 1, no time limit) and per category in
+  **Settings, Storage and categories** (empty follows the global limit; 0 is no
+  limit of that kind, so a category can lift one). Both at 0 seeds until you stop
+  it. They are checked every few seconds and read each time, so a changed limit
+  applies to torrents that already seed. When one is reached the torrent is
+  stopped, then the job's own folder is removed (nothing else is, and only that
+  folder), and the job is marked done seeding.
+- **Where to see it.** The **Seeding** tab of the queue lists the torrents that
+  seed, with the upload, the ratio against its limit and the time against its
+  limit; the job's detail shows the same and has **Stop and remove the seeding
+  copy** and **Stop and keep the files** (the second leaves the job's folder
+  where it is, and it is removed with the job when you delete it from the
+  history). Switching **Keep finished torrents seeding** off makes a torrent be
+  published and stopped as before. Seeding is a record beside the job, not a
+  state of it: the job stays completed.
+- **Restart.** A torrent that seeds before a restart seeds again afterwards from
+  the same files. The verified-piece state is kept for it, so the files are not
+  hashed again; when that state is missing they are, and a file that is gone ends
+  the seeding with that reason.
+- **Speed and space.** The upload is limited by the torrent limit (Settings,
+  Downloads). The seeding files count as used space like any file: the free-space
+  forecast of a queued torrent that will seed does not hand its downloaded files
+  back, and the storage view shows the bytes the seeding torrents hold
+  (see [Operations](operations.md#2-volume-layout)).
+- **Sonarr and Radarr.** The SABnzbd-compatible API does not list torrent jobs, so
+  Sonarr and Radarr do not see them there (the qBittorrent-compatible API that will
+  carry them is a separate step). The state they will read is the one above:
+  completed, with the output published and seeding recorded beside it.
 
 **Your address is visible** unless you bind torrents to a VPN or a proxy in
 Settings, Downloads, "Torrent network": peers and trackers of a torrent see the

@@ -67,6 +67,7 @@ import {
 import { isUserRole, useSession } from "../auth/session.ts";
 import { ownerChoices, ownerOptions } from "../ui/owner.tsx";
 import { QueueTable } from "./QueueTable.tsx";
+import { SeedingTable, useSeeding } from "./Seeding.tsx";
 import { useQueueActions } from "./useQueueActions.tsx";
 import { useQueueData } from "./useQueueData.ts";
 import "./queue.css";
@@ -201,6 +202,9 @@ export function Queue() {
     [page, q, category, owner, sort, groups],
   );
   const { list, summary, error, loaded, reload } = useQueueData(query);
+  // Finished torrents that still upload are completed jobs: they are listed apart from the queue (GONZBD-229).
+  const seeding = useSeeding();
+  const seedingCount = seeding.list?.total ?? 0;
   const actions = useQueueActions(reload, () => setSelected(new Set()));
   const jobs = useMemo(() => list?.jobs ?? [], [list]);
   const total = list?.total ?? 0;
@@ -470,11 +474,18 @@ export function Queue() {
     count:
       x.id === "all" ? (summary?.total ?? 0) : groupCount(counts, x.groups),
   }));
+  if (seedingCount > 0 || tab === "seeding")
+    tabs.push({
+      id: "seeding",
+      label: t("queue.queue.tab.seeding"),
+      count: seedingCount,
+    });
   const catOptions = [
     { value: "", label: t("queue.queue.allCategories") },
     ...categories.map((c) => ({ value: c.name, label: c.name })),
   ];
-  const empty = loaded && !error && (summary?.total ?? total) === 0;
+  const empty =
+    loaded && !error && (summary?.total ?? total) === 0 && seedingCount === 0;
   const finish = summary?.finish_at ? hhmm(summary.finish_at) : null;
   const sub = summary
     ? t("queue.queue.sub", {
@@ -876,7 +887,9 @@ export function Queue() {
             </div>
           )}
           {picked.length > 0 && bulkBar}
-          {jobs.length === 0 ? (
+          {tab === "seeding" ? (
+            <SeedingTable jobs={seeding.list?.jobs ?? []} />
+          ) : jobs.length === 0 ? (
             <p className="gz-none">{t("queue.queue.noMatch")}</p>
           ) : (
             <QueueTable

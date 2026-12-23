@@ -891,4 +891,32 @@ export const nlSettingsA = {
     "{count} inkomende peerverbindingen gezien.",
   "settings.torrentNet.save": "Torrentnetwerk opslaan",
   "settings.torrentNet.saved": "Torrentnetwerk opgeslagen",
+  "settings.categoriesCard.seedRatio": "Ratiolimiet voor seeden",
+  "settings.categoriesCard.seedRatio.hint":
+    "Voltooide torrents van deze categorie stoppen met seeden bij deze ratio (geüpload / grootte) en hun seedkopie wordt verwijderd. 0 is geen limiet; leeg volgt de instelling bij Downloads.",
+  "settings.categoriesCard.seedRatio.error":
+    "Voer een ratio van 0 tot 1000 in, of laat het leeg",
+  "settings.categoriesCard.seedMinutes": "Seedtijdlimiet (minuten)",
+  "settings.categoriesCard.seedMinutes.hint":
+    "Voltooide torrents van deze categorie stoppen met seeden zo lang na de publicatie. 0 is geen limiet; leeg volgt de instelling bij Downloads.",
+  "settings.categoriesCard.seedMinutes.error":
+    "Voer hele minuten in, of laat het leeg",
+  "settings.categoriesCard.seedFollow": "Instelling bij Downloads",
+  "settings.downloadsPane.seeding.title": "Torrents seeden",
+  "settings.downloadsPane.seeding.description":
+    "Een voltooide torrent wordt gepubliceerd als elke download en blijft uploaden vanaf de eigen bestanden tot een limiet is bereikt; daarna worden die bestanden verwijderd. De gepubliceerde kopie wordt nooit aangeraakt. Een categorie kan eigen limieten instellen.",
+  "settings.downloadsPane.seeding.enabled": "Voltooide torrents blijven seeden",
+  "settings.downloadsPane.seeding.enabled.hint":
+    "Uit: een voltooide torrent wordt gepubliceerd en gestopt.",
+  "settings.downloadsPane.seeding.ratio": "Ratiolimiet",
+  "settings.downloadsPane.seeding.ratio.hint":
+    "Stop bij deze ratio (geüpload / grootte). 0 is geen limiet.",
+  "settings.downloadsPane.seeding.minutes": "Seedtijdlimiet (minuten)",
+  "settings.downloadsPane.seeding.minutes.hint":
+    "Stop zo lang na de publicatie. 0 is geen limiet.",
+  "settings.downloadsPane.seeding.save": "Seed-instellingen opslaan",
+  "settings.downloadsPane.seeding.saved": "Seed-instellingen opgeslagen",
+  "settings.downloadsPane.seeding.ratioError":
+    "Voer een ratio van 0 tot 1000 in",
+  "settings.downloadsPane.seeding.minutesError": "Voer hele minuten in",
 } satisfies Record<keyof typeof settingsA, string>;

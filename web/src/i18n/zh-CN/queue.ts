@@ -246,4 +246,13 @@ export const zhCNQueue = {
   "queue.queue.order.betweenHint":
     "每个用户一个任务，然后轮到下一个用户；权重来自每个用户的额度设置。强制和“强制”优先级仍然最先。",
   "queue.queueTable.heldNetwork": "已暂停：VPN 或代理已中断（{reason}）",
+  "queue.queue.tab.seeding": "做种",
+  "queue.seeding.none": "没有正在做种的种子。",
+  "queue.seeding.caption": "正在从自己的文件做种的种子",
+  "queue.seeding.uploaded": "已上传",
+  "queue.seeding.ratio": "分享率",
+  "queue.seeding.time": "时间",
+  "queue.seeding.peers": "连接数",
+  "queue.seeding.ratioOf": "{ratio}（上限 {limit}）",
+  "queue.seeding.timeOf": "{time}（上限 {limit}）",
 } satisfies Record<keyof typeof queue, string>;

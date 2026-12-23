@@ -50,8 +50,23 @@ All notable changes to gonzbd are recorded here. The format follows
   (download and upload each) and the global limit; the port is `torrent_listen_port`. The
   SABnzbd API, the feeds and the watched folder still take no torrent, and a category that
   routes torrents to debrid still does. The server's address is visible to peers: see
-  the Security page. Publishing by hard link while seeding, ratio and
-  seed-time limits, and binding the traffic to an interface or a proxy come later.
+  the Security page. Binding the traffic to an interface or a proxy comes later.
+- Seeding of finished torrents (GONZBD-229). A finished torrent is published by hard
+  link (a copy across filesystems) and completed at once, and keeps uploading from its
+  own files in the job's folder until a ratio or a seed time limit, set globally
+  (default ratio 1, no time limit) and per category, is reached, or until you stop
+  it; then the torrent is stopped, only the job's own seeding files are removed and
+  the published output is left alone. Post-processing does not touch the seeding
+  files (no verify or repair for a torrent, extraction and sorting work on links or
+  copies); the client stays up while any torrent seeds; seeding resumes after a
+  restart from the verified-piece state. The queue has a Seeding tab, the job shows
+  the upload, ratio and seed time with Stop buttons, Settings has the global limits
+  and each category its own, and `GET /api/v1/seeding`, `POST
+  /api/v1/jobs/{id}/seeding/stop`, `detail.torrent.seeding`, the `seed_*` settings and
+  `seeding_bytes` in `GET /api/v1/storage` carry it. The upload is limited by
+  `torrent_bandwidth_limit` and counted in `gonzbd_protocol_upload_bytes_total`. The
+  storage forecast does not hand back the downloaded files of a torrent that will seed
+  and counts the hard-linked output once.
 
 - Direct HTTP(S) downloads (GONZBD-224). A job of kind `http` downloads a web file in
   gonzbd itself, through the outbound proxy and its address policy: with parallel byte

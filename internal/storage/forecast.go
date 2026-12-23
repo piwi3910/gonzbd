@@ -16,6 +16,11 @@ type ForecastJob struct {
 	// Remaining is what is still to be downloaded; 0 for a job whose download
 	// is done and that is being post-processed.
 	Remaining int64
+	// Seeds says the job is a torrent that seeds once it is published (GONZBD-229): its downloaded
+	// files stay in the incomplete directory, so nothing is released there, and the output on the
+	// complete directory is a hard link to them when both are on one filesystem (it adds nothing) and
+	// a copy otherwise.
+	Seeds bool
 }
 
 // ForecastVolume is one filesystem and the managed directories on it.
@@ -30,6 +35,9 @@ type ForecastVolume struct {
 	PauseAt int64
 	// Incomplete and Complete say which of the download directories are here.
 	Incomplete, Complete bool
+	// Dev identifies the filesystem; DevKnown is false when it could not be read.
+	Dev      uint64
+	DevKnown bool
 }
 
 // ForecastInput describes the situation to project.
@@ -140,6 +148,8 @@ func Project(in ForecastInput) Forecast {
 // entry is one job placed on the timeline (seconds from now).
 type entry struct {
 	held, remaining, out  float64 // bytes on disk now, still to download, extraction estimate
+	total                 float64 // the job's size
+	seeds                 bool    // its files stay in the incomplete directory after the publish
 	dlStart, dlEnd, exEnd float64
 }
 
@@ -149,7 +159,7 @@ func schedule(jobs []ForecastJob, speed, factor float64) []entry {
 	for _, j := range jobs {
 		rem := float64(max(j.Remaining, 0))
 		e := entry{
-			held: math.Max(float64(j.Total)-rem, 0), remaining: rem,
+			held: math.Max(float64(j.Total)-rem, 0), remaining: rem, total: float64(j.Total), seeds: j.Seeds,
 			out: float64(EstimateExtractionFactor(j.Total, -1, factor).Bytes),
 		}
 		if rem > 0 {
@@ -188,6 +198,12 @@ func usage(sched []entry, v ForecastVolume, t, speed float64) int64 {
 		case t < e.exEnd:
 			if v.Incomplete {
 				u += e.remaining + e.out*(t-e.dlEnd)/math.Max(e.exEnd-e.dlEnd, 1e-9)
+			}
+		case e.seeds: // published; the downloaded files stay to seed, and the output is a link or a copy
+			if v.Incomplete {
+				u += e.remaining
+			} else if v.Complete {
+				u += e.total
 			}
 		default: // published and cleaned up
 			if v.Incomplete {

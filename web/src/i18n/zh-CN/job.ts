@@ -182,4 +182,20 @@ export const zhCNJob = {
     "从文件开头到末尾依次获取分块，这样视频可以边下载边播放。速度可能较慢。",
   "job.torrent.sequentialFailed": "无法更改下载顺序",
   "job.torrent.hash": "信息哈希",
+  "job.torrent.seeding.title": "做种",
+  "job.torrent.seeding.active":
+    "正在从任务自己的文件上传。已上传 {uploaded}，分享率 {ratio}，已做种 {time}，连接数 {peers}。",
+  "job.torrent.seeding.done.ratio":
+    "已在达到分享率上限时停止。已上传 {uploaded}，分享率 {ratio}，用时 {time}。做种副本已删除；已发布的文件未受影响。",
+  "job.torrent.seeding.done.time":
+    "已在达到做种时间上限时停止。已上传 {uploaded}，分享率 {ratio}，用时 {time}。做种副本已删除；已发布的文件未受影响。",
+  "job.torrent.seeding.done.user":
+    "做种已停止。已上传 {uploaded}，分享率 {ratio}，用时 {time}。",
+  "job.torrent.seeding.done.removed":
+    "任务已被删除，因此做种结束。已上传 {uploaded}，分享率 {ratio}，用时 {time}。",
+  "job.torrent.seeding.done.missing":
+    "任务自己的文件已不存在，因此做种结束。已上传 {uploaded}，分享率 {ratio}，用时 {time}。",
+  "job.torrent.seeding.stop": "停止并删除做种副本",
+  "job.torrent.seeding.stopKeep": "停止并保留文件",
+  "job.torrent.seeding.stopFailed": "无法停止做种",
 } satisfies Record<keyof typeof job, string>;

@@ -191,4 +191,20 @@ export const jaJob = {
     "ファイルの先頭から末尾へ順にピースを取得するため、ダウンロード中に動画を再生できます。遅くなることがあります。",
   "job.torrent.sequentialFailed": "ダウンロード順を変更できませんでした",
   "job.torrent.hash": "インフォハッシュ",
+  "job.torrent.seeding.title": "シード",
+  "job.torrent.seeding.active":
+    "ジョブ自身のファイルからアップロード中。アップロード済み {uploaded}、共有率 {ratio}、シード時間 {time}、ピア {peers}。",
+  "job.torrent.seeding.done.ratio":
+    "共有率の上限で停止しました。アップロード済み {uploaded}、共有率 {ratio}、経過 {time}。シード用のコピーは削除され、公開済みのファイルには手を付けていません。",
+  "job.torrent.seeding.done.time":
+    "シード時間の上限で停止しました。アップロード済み {uploaded}、共有率 {ratio}、経過 {time}。シード用のコピーは削除され、公開済みのファイルには手を付けていません。",
+  "job.torrent.seeding.done.user":
+    "シードを停止しました。アップロード済み {uploaded}、共有率 {ratio}、経過 {time}。",
+  "job.torrent.seeding.done.removed":
+    "ジョブが削除されたため、シードを終了しました。アップロード済み {uploaded}、共有率 {ratio}、経過 {time}。",
+  "job.torrent.seeding.done.missing":
+    "ジョブ自身のファイルがなくなったため、シードを終了しました。アップロード済み {uploaded}、共有率 {ratio}、経過 {time}。",
+  "job.torrent.seeding.stop": "停止してシード用のコピーを削除",
+  "job.torrent.seeding.stopKeep": "停止してファイルを残す",
+  "job.torrent.seeding.stopFailed": "シードを停止できませんでした",
 } satisfies Record<keyof typeof job, string>;

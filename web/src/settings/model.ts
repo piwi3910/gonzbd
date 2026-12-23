@@ -117,6 +117,8 @@ export function fullCategory(c: Category): Required<Category> {
     encrypted_action: c.encrypted_action ?? "",
     duplicate_action: c.duplicate_action ?? "",
     debrid_account: c.debrid_account ?? "",
+    seed_ratio: c.seed_ratio ?? null,
+    seed_minutes: c.seed_minutes ?? null,
   };
 }
 

@@ -264,4 +264,13 @@ export const esQueue = {
   "queue.queue.order.betweenHint":
     "Una tarea por usuario y luego el siguiente usuario; los pesos provienen de los ajustes de cuota de cada usuario. Forzar y la prioridad Forzar siguen yendo primero.",
   "queue.queueTable.heldNetwork": "En pausa: VPN o proxy caído ({reason})",
+  "queue.queue.tab.seeding": "Siembra",
+  "queue.seeding.none": "Ningún torrent se está sembrando.",
+  "queue.seeding.caption": "Torrents sembrando desde sus propios archivos",
+  "queue.seeding.uploaded": "Subido",
+  "queue.seeding.ratio": "Ratio",
+  "queue.seeding.time": "Tiempo",
+  "queue.seeding.peers": "Pares",
+  "queue.seeding.ratioOf": "{ratio} de {limit}",
+  "queue.seeding.timeOf": "{time} de {limit}",
 } satisfies Record<keyof typeof queue, string>;

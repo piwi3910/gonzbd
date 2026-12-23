@@ -91,6 +91,9 @@ interface Draft {
   encrypted: string;
   duplicate: string;
   debrid: string;
+  /** The seeding limits as typed; empty follows the global setting. */
+  seedRatio: string;
+  seedMinutes: string;
 }
 
 const emptyDraft: Draft = {
@@ -111,6 +114,8 @@ const emptyDraft: Draft = {
   encrypted: "",
   duplicate: "",
   debrid: "",
+  seedRatio: "",
+  seedMinutes: "",
 };
 
 const toDraft = (c: Category, mode: SpeedMode): Draft => {
@@ -132,6 +137,8 @@ const toDraft = (c: Category, mode: SpeedMode): Draft => {
     encrypted: f.encrypted_action,
     duplicate: f.duplicate_action,
     debrid: f.debrid_account,
+    seedRatio: f.seed_ratio === null ? "" : String(f.seed_ratio),
+    seedMinutes: f.seed_minutes === null ? "" : String(f.seed_minutes),
   };
 };
 
@@ -302,6 +309,15 @@ export function CategoriesCard({ push }: { push: Push }) {
       errs.name = t("settings.categoriesCard.nameExists");
     const aliasError = validateAliases(draft.aliases);
     if (aliasError) errs.aliases = aliasError;
+    const seedRatio = draft.seedRatio.trim();
+    if (
+      seedRatio !== "" &&
+      !(Number(seedRatio) >= 0 && Number(seedRatio) <= 1000)
+    )
+      errs.seed_ratio = t("settings.categoriesCard.seedRatio.error");
+    const seedMinutes = draft.seedMinutes.trim();
+    if (seedMinutes !== "" && !/^\d+$/.test(seedMinutes))
+      errs.seed_minutes = t("settings.categoriesCard.seedMinutes.error");
     let cap: number | null = 0;
     if (draft.capMode === "custom") {
       cap = draft.cap.trim() === "" ? null : parseCap(draft.cap, mode);
@@ -334,6 +350,8 @@ export function CategoriesCard({ push }: { push: Push }) {
           encrypted_action: draft.encrypted,
           duplicate_action: draft.duplicate,
           ...(debrids.length > 0 ? { debrid_account: draft.debrid } : {}),
+          seed_ratio: seedRatio === "" ? null : Number(seedRatio),
+          seed_minutes: seedMinutes === "" ? null : Number(seedMinutes),
         },
       });
       push({
@@ -764,6 +782,34 @@ export function CategoriesCard({ push }: { push: Push }) {
                   onChange={(e) => set({ debrid: e.target.value })}
                 />
               )}
+              <Input
+                label={t("settings.categoriesCard.seedRatio")}
+                mono
+                inputMode="decimal"
+                value={draft.seedRatio}
+                placeholder={t("settings.categoriesCard.seedFollow")}
+                error={errors.seed_ratio}
+                hint={
+                  errors.seed_ratio
+                    ? undefined
+                    : t("settings.categoriesCard.seedRatio.hint")
+                }
+                onChange={(e) => set({ seedRatio: e.target.value })}
+              />
+              <Input
+                label={t("settings.categoriesCard.seedMinutes")}
+                mono
+                inputMode="numeric"
+                value={draft.seedMinutes}
+                placeholder={t("settings.categoriesCard.seedFollow")}
+                error={errors.seed_minutes}
+                hint={
+                  errors.seed_minutes
+                    ? undefined
+                    : t("settings.categoriesCard.seedMinutes.hint")
+                }
+                onChange={(e) => set({ seedMinutes: e.target.value })}
+              />
               <TagInput
                 label={t("settings.categoriesCard.matchNames")}
                 mono

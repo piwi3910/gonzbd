@@ -46,11 +46,18 @@ type downloadSettingsDTO struct {
 	// TorrentListenPort is the TCP and UDP port the torrent client listens on while a torrent job runs
 	// (1024 to 65535, default 51413).
 	TorrentListenPort int `json:"torrent_listen_port"`
+	// SeedingEnabled keeps finished torrents uploading from their own folder (GONZBD-229); off, a
+	// finished torrent is published and stopped. SeedRatioLimit and SeedMinutesLimit are when seeding
+	// ends: the ratio (uploaded / size) and the minutes after the publish, 0 for no limit of that kind. A
+	// category can set its own.
+	SeedingEnabled   bool    `json:"seeding_enabled"`
+	SeedRatioLimit   float64 `json:"seed_ratio_limit"`
+	SeedMinutesLimit int     `json:"seed_minutes_limit"`
 }
 
 func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
 	if a.settings == nil {
-		writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: settings.CancelRetain, FailHopelessJobs: true, MaxActiveJobs: settings.DefaultActiveJobs, HTTPConnectionsPerHost: settings.DefaultHTTPConnsPerHost, TorrentListenPort: settings.DefaultTorrentListenPort})
+		writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: settings.CancelRetain, FailHopelessJobs: true, MaxActiveJobs: settings.DefaultActiveJobs, HTTPConnectionsPerHost: settings.DefaultHTTPConnsPerHost, TorrentListenPort: settings.DefaultTorrentListenPort, SeedingEnabled: true, SeedRatioLimit: settings.DefaultSeedRatioLimit})
 		return
 	}
 	p, err := a.settings.CancelPolicy(r.Context())
@@ -98,22 +105,31 @@ func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: p, PropagationDelayMinutes: n, FailHopelessJobs: fh, MaxActiveJobs: aj, HTTPConnectionsPerHost: hc, HTTPBandwidthLimit: hl, RemoteBandwidthLimit: rl, TorrentBandwidthLimit: tl, TorrentListenPort: tp})
+	sd, err := a.settings.Seeding(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: p, PropagationDelayMinutes: n, FailHopelessJobs: fh, MaxActiveJobs: aj, HTTPConnectionsPerHost: hc, HTTPBandwidthLimit: hl, RemoteBandwidthLimit: rl, TorrentBandwidthLimit: tl, TorrentListenPort: tp,
+		SeedingEnabled: sd.Enabled, SeedRatioLimit: sd.Ratio, SeedMinutesLimit: sd.Minutes})
 }
 
 // putDownloadSettings changes the fields the body names; the others keep
 // their stored value.
 func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		CancelPolicy            *string `json:"cancel_policy"`
-		PropagationDelayMinutes *int    `json:"propagation_delay_minutes"`
-		FailHopelessJobs        *bool   `json:"fail_hopeless_jobs"`
-		MaxActiveJobs           *int    `json:"max_active_jobs"`
-		HTTPConnectionsPerHost  *int    `json:"http_connections_per_host"`
-		HTTPBandwidthLimit      *int64  `json:"http_bandwidth_limit"`
-		RemoteBandwidthLimit    *int64  `json:"remote_bandwidth_limit"`
-		TorrentBandwidthLimit   *int64  `json:"torrent_bandwidth_limit"`
-		TorrentListenPort       *int    `json:"torrent_listen_port"`
+		CancelPolicy            *string  `json:"cancel_policy"`
+		PropagationDelayMinutes *int     `json:"propagation_delay_minutes"`
+		FailHopelessJobs        *bool    `json:"fail_hopeless_jobs"`
+		MaxActiveJobs           *int     `json:"max_active_jobs"`
+		HTTPConnectionsPerHost  *int     `json:"http_connections_per_host"`
+		HTTPBandwidthLimit      *int64   `json:"http_bandwidth_limit"`
+		RemoteBandwidthLimit    *int64   `json:"remote_bandwidth_limit"`
+		TorrentBandwidthLimit   *int64   `json:"torrent_bandwidth_limit"`
+		TorrentListenPort       *int     `json:"torrent_listen_port"`
+		SeedingEnabled          *bool    `json:"seeding_enabled"`
+		SeedRatioLimit          *float64 `json:"seed_ratio_limit"`
+		SeedMinutesLimit        *int     `json:"seed_minutes_limit"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
 	dec.DisallowUnknownFields()
@@ -123,7 +139,8 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.CancelPolicy == nil && body.PropagationDelayMinutes == nil && body.FailHopelessJobs == nil && body.MaxActiveJobs == nil &&
 		body.HTTPConnectionsPerHost == nil && body.HTTPBandwidthLimit == nil && body.RemoteBandwidthLimit == nil &&
-		body.TorrentBandwidthLimit == nil && body.TorrentListenPort == nil {
+		body.TorrentBandwidthLimit == nil && body.TorrentListenPort == nil &&
+		body.SeedingEnabled == nil && body.SeedRatioLimit == nil && body.SeedMinutesLimit == nil {
 		writeFieldErr(w, "invalid cancel policy", `use "retain" to keep the downloaded files or "delete" to remove them`, "cancel_policy")
 		return
 	}
@@ -157,6 +174,14 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if n := body.TorrentListenPort; n != nil && (*n < settings.MinTorrentListenPort || *n > settings.MaxTorrentListenPort) {
 		writeFieldErr(w, "invalid port", "use "+strconv.Itoa(settings.MinTorrentListenPort)+" to "+strconv.Itoa(settings.MaxTorrentListenPort), "torrent_listen_port")
+		return
+	}
+	if n := body.SeedRatioLimit; n != nil && settings.ValidSeedLimits(*n, 0) != nil {
+		writeFieldErr(w, "invalid ratio limit", "use 0 (no limit) to "+strconv.FormatFloat(settings.MaxSeedRatioLimit, 'f', -1, 64), "seed_ratio_limit")
+		return
+	}
+	if n := body.SeedMinutesLimit; n != nil && settings.ValidSeedLimits(0, *n) != nil {
+		writeFieldErr(w, "invalid seed time", "use 0 (no limit) to "+strconv.Itoa(settings.MaxSeedMinutesLimit)+" minutes", "seed_minutes_limit")
 		return
 	}
 	if a.settings == nil {
@@ -251,6 +276,36 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 			detail += "; "
 		}
 		detail += "Torrent listening port: " + strconv.Itoa(*body.TorrentListenPort)
+	}
+	if body.SeedingEnabled != nil {
+		if err := a.settings.SetSeedingEnabled(r.Context(), *body.SeedingEnabled); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if detail != "" {
+			detail += "; "
+		}
+		detail += "Seeding finished torrents: " + strconv.FormatBool(*body.SeedingEnabled)
+	}
+	if body.SeedRatioLimit != nil {
+		if err := a.settings.SetSeedRatioLimit(r.Context(), *body.SeedRatioLimit); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if detail != "" {
+			detail += "; "
+		}
+		detail += "Seed ratio limit: " + strconv.FormatFloat(*body.SeedRatioLimit, 'f', -1, 64)
+	}
+	if body.SeedMinutesLimit != nil {
+		if err := a.settings.SetSeedMinutesLimit(r.Context(), *body.SeedMinutesLimit); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if detail != "" {
+			detail += "; "
+		}
+		detail += "Seed time limit: " + strconv.Itoa(*body.SeedMinutesLimit) + " minutes"
 	}
 	a.note(r, "settings.downloads", "settings", "info", "Download settings changed", detail)
 	a.getDownloadSettings(w, r)

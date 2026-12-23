@@ -356,8 +356,18 @@ that is down stops the torrent client and keeps it from starting, and the torren
 jobs wait, to continue by themselves when the path is back. Port mapping applies
 to the direct mode only. See [Torrent network, VPN and kill switch](torrents-network.md). A torrent job's state
 is kept in `<state dir>/torrent/`, one file per job, which gonzbd removes when the
-job is published or cancelled. The files and size a torrent may hold are limited
+job is cancelled, or published and not seeding, or once it stopped seeding. The files and size a torrent may hold are limited
 to 20000 files and 8 TiB.
+
+Finished torrents keep seeding (GONZBD-229): `seeding_enabled` (default on),
+`seed_ratio_limit` (0 to 1000, default 1, 0 for none) and `seed_minutes_limit`
+(minutes after the publish, default 0 for none) in `/api/v1/settings/downloads`,
+also under Settings, Downloads, Seeding torrents. A category overrides the two
+limits with `seed_ratio` and `seed_minutes` (null follows the global value, 0 is
+no limit of that kind; Settings, Storage and categories). Seeding ends at the first
+limit reached; the job's own folder in the incomplete folder is then removed, and
+the published output never is. See [Usage](usage.md#seeding-finished-torrents). The upload of the seeding
+torrents is limited by `torrent_bandwidth_limit` like the upload of the downloading ones.
 
 The remote file downloads (`remote`, GONZBD-226) apply their limit, set as
 `remote_bandwidth_limit` in `/api/v1/settings/downloads` and stored as

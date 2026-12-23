@@ -109,6 +109,38 @@ export interface TorrentInfo {
   info_hash: string;
   sequential: boolean;
   files: TorrentFile[];
+  /** The upload of a finished torrent (GONZBD-229); absent for a job that never seeded. */
+  seeding?: Seeding;
+}
+
+/** The seeding of a finished torrent job: its own files keep uploading until a limit or the user ends it. */
+export interface Seeding {
+  state: "seeding" | "done";
+  /** Why it ended: a limit, the user, the job's removal or its missing files; absent while it seeds. */
+  reason?: "ratio" | "time" | "user" | "removed" | "missing";
+  uploaded_bytes: number;
+  size_bytes: number;
+  ratio: number;
+  /** Seconds since the publish, or until it ended. */
+  seconds: number;
+  started_at: string;
+  ended_at: string | null;
+  peers: number;
+  /** The limits that apply now; 0 is none. */
+  ratio_limit: number;
+  minutes_limit: number;
+}
+
+export interface SeedingJob {
+  id: string;
+  name: string;
+  category: string;
+  seeding: Seeding;
+}
+
+export interface SeedingList {
+  total: number;
+  jobs: SeedingJob[];
 }
 
 export type FileStatus =
@@ -242,6 +274,12 @@ export interface Category {
    * default category's choice, "none" for no account (GONZBD-227).
    */
   debrid_account?: string;
+  /**
+   * The ratio and the minutes after the publish at which the category's finished torrents stop seeding
+   * (GONZBD-229). null follows the global setting; 0 is no limit of that kind.
+   */
+  seed_ratio?: number | null;
+  seed_minutes?: number | null;
 }
 
 /** A debrid account (GONZBD-227); the token is always the mask. */

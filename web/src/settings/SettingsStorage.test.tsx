@@ -243,9 +243,45 @@ describe("Categories", () => {
         start_before_lower: false,
         encrypted_action: "",
         duplicate_action: "",
+        seed_ratio: null,
+        seed_minutes: null,
       }),
     );
     expect(await screen.findByText("Category software saved")).toBeTruthy();
+  });
+
+  // GONZBD-229: a category sets when its finished torrents stop seeding; empty follows the global setting.
+  it("sends the seeding limits of a category, and refuses a ratio that is not a number", async () => {
+    // Fails if the limits are not sent as numbers (null for empty), or a bad ratio is sent.
+    const api = setup({ "PUT /api/v1/categories/software": {} });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit category software" }),
+    );
+    const ratio = screen.getByLabelText("Seed ratio limit");
+    await userEvent.type(ratio, "abc");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save category" }),
+    );
+    expect(
+      await screen.findByText(
+        "Enter a ratio from 0 to 1000, or leave it empty",
+      ),
+    ).toBeTruthy();
+    expect(sent(api, "PUT", "/api/v1/categories/software")).toBeUndefined();
+    await userEvent.clear(ratio);
+    await userEvent.type(ratio, "2.5");
+    await userEvent.type(
+      screen.getByLabelText("Seed time limit (minutes)"),
+      "0",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save category" }),
+    );
+    await waitFor(() => {
+      const body = sent(api, "PUT", "/api/v1/categories/software");
+      expect(body?.seed_ratio).toBe(2.5);
+      expect(body?.seed_minutes).toBe(0);
+    });
   });
 
   // GONZBD-227: a category sends its torrents to a debrid account; the choice appears only with an account.

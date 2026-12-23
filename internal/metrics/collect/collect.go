@@ -193,6 +193,14 @@ func b2f(b bool) float64 {
 	return 0
 }
 
+// ProtocolUpload reports the bytes a downloader of a protocol has uploaded to its peers (GONZBD-229): the
+// seeding of finished torrents and what a downloading torrent sends back. bytes is a cumulative counter.
+func ProtocolUpload(protocol string, bytes func() int64) metrics.Collector {
+	return metrics.CollectorFunc(func() []metrics.Family {
+		return []metrics.Family{metrics.Counter(metrics.NameProtocolUploadBytes, "Bytes uploaded to peers by the downloader of a protocol.", float64(bytes()), metrics.Labels("protocol", protocol)...)}
+	})
+}
+
 // Protocol reports the bytes a downloader of a protocol other than Usenet has received (GONZBD-224),
 // for the traffic split by protocol. bytes is a cumulative counter.
 func Protocol(protocol string, bytes func() int64) metrics.Collector {

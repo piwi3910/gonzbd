@@ -260,4 +260,13 @@ export const jaQueue = {
     "ユーザーごとに 1 ジョブずつ、次のユーザーへと進みます。重みは各ユーザーの使用量設定から決まります。強制と優先度「強制」は引き続き最優先です。",
   "queue.queueTable.heldNetwork":
     "一時停止：VPN またはプロキシが停止中（{reason}）",
+  "queue.queue.tab.seeding": "シード",
+  "queue.seeding.none": "シード中のトレントはありません。",
+  "queue.seeding.caption": "自身のファイルからシード中のトレント",
+  "queue.seeding.uploaded": "アップロード済み",
+  "queue.seeding.ratio": "共有率",
+  "queue.seeding.time": "時間",
+  "queue.seeding.peers": "ピア",
+  "queue.seeding.ratioOf": "{ratio}（上限 {limit}）",
+  "queue.seeding.timeOf": "{time}（上限 {limit}）",
 } satisfies Record<keyof typeof queue, string>;

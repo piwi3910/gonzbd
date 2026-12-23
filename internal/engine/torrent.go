@@ -83,6 +83,7 @@ func (e *Engine) runTorrent(ctx, bg context.Context, j job.Job) {
 	lastT := time.Now()
 	req := torrentdl.Request{
 		JobID: j.ID, Name: j.Name, Dir: r.dir,
+		KeepState:          e.o.OnDownloaded != nil && e.o.SeedKeeps != nil && e.o.SeedKeeps(ctx, j),
 		Limits:             func() torrentdl.Limits { return e.torrentLimits(r) },
 		Paused:             func() bool { return e.isPaused() && !forced.Load() },
 		ProgressInterval:   e.o.ProgressInterval,

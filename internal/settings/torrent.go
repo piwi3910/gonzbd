@@ -88,3 +88,87 @@ func (st *Store) SetTorrentNet(ctx context.Context, n TorrentNet) error {
 	}
 	return nil
 }
+
+// Seeding of finished torrents (GONZBD-229). A category can override the limits (its own ratio and
+// seed time, 0 for no limit); the settings are the defaults of every category that does not.
+const (
+	// KeySeedingEnabled switches the seeding of finished torrents on. When it is off a finished
+	// torrent is published and stopped as before.
+	KeySeedingEnabled = "seeding_enabled"
+	// KeySeedRatioLimit stops seeding once uploaded / size reaches it; 0 is no ratio limit.
+	KeySeedRatioLimit = "seed_ratio_limit"
+	// KeySeedMinutesLimit stops seeding this many minutes after the publish; 0 is no time limit.
+	KeySeedMinutesLimit = "seed_minutes_limit"
+)
+
+// Seeding defaults and bounds.
+const (
+	DefaultSeedRatioLimit = 1.0
+	MaxSeedRatioLimit     = 1000.0
+	MaxSeedMinutesLimit   = 60 * 24 * 365 * 10 // ten years
+)
+
+// SeedingDefaults are the settings of the seeding of finished torrents.
+type SeedingDefaults struct {
+	Enabled bool
+	// Ratio and Minutes are the limits, 0 for none. Seeding ends at the first one that is reached.
+	Ratio   float64
+	Minutes int
+}
+
+// Seeding returns the seeding settings. Until they are stored, finished torrents seed to a ratio of 1.
+func (st *Store) Seeding(ctx context.Context) (SeedingDefaults, error) {
+	out := SeedingDefaults{Enabled: true, Ratio: DefaultSeedRatioLimit}
+	v, ok, err := st.Get(ctx, KeySeedingEnabled)
+	if err != nil {
+		return out, err
+	}
+	if ok {
+		out.Enabled = v == "true"
+	}
+	if out.Ratio, err = st.getFloat(ctx, KeySeedRatioLimit, DefaultSeedRatioLimit); err != nil {
+		return out, err
+	}
+	if out.Ratio < 0 || out.Ratio > MaxSeedRatioLimit {
+		out.Ratio = DefaultSeedRatioLimit // a damaged value keeps the default
+	}
+	if out.Minutes, err = st.getInt(ctx, KeySeedMinutesLimit, 0); err != nil {
+		return out, err
+	}
+	if out.Minutes < 0 || out.Minutes > MaxSeedMinutesLimit {
+		out.Minutes = 0
+	}
+	return out, nil
+}
+
+// ValidSeedLimits reports whether a ratio and a number of minutes can be stored as limits.
+func ValidSeedLimits(ratio float64, minutes int) error {
+	if ratio != ratio || ratio < 0 || ratio > MaxSeedRatioLimit { //nolint:staticcheck // NaN check
+		return fmt.Errorf("settings: the ratio limit %v is outside 0 to %v", ratio, MaxSeedRatioLimit)
+	}
+	if minutes < 0 || minutes > MaxSeedMinutesLimit {
+		return fmt.Errorf("settings: the seed time %d is outside 0 to %d minutes", minutes, MaxSeedMinutesLimit)
+	}
+	return nil
+}
+
+// SetSeedingEnabled stores whether finished torrents seed.
+func (st *Store) SetSeedingEnabled(ctx context.Context, on bool) error {
+	return st.Set(ctx, KeySeedingEnabled, strconv.FormatBool(on))
+}
+
+// SetSeedRatioLimit stores the global ratio limit.
+func (st *Store) SetSeedRatioLimit(ctx context.Context, ratio float64) error {
+	if err := ValidSeedLimits(ratio, 0); err != nil {
+		return err
+	}
+	return st.Set(ctx, KeySeedRatioLimit, strconv.FormatFloat(ratio, 'f', -1, 64))
+}
+
+// SetSeedMinutesLimit stores the global seed time limit in minutes.
+func (st *Store) SetSeedMinutesLimit(ctx context.Context, minutes int) error {
+	if err := ValidSeedLimits(0, minutes); err != nil {
+		return err
+	}
+	return st.Set(ctx, KeySeedMinutesLimit, strconv.Itoa(minutes))
+}

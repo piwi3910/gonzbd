@@ -913,4 +913,32 @@ export const deSettingsA = {
     "{count} eingehende Peer-Verbindungen wurden gesehen.",
   "settings.torrentNet.save": "Torrent-Netzwerk speichern",
   "settings.torrentNet.saved": "Torrent-Netzwerk gespeichert",
+  "settings.categoriesCard.seedRatio": "Ratio-Limit für das Seeding",
+  "settings.categoriesCard.seedRatio.hint":
+    "Fertige Torrents dieser Kategorie hören bei dieser Ratio (hochgeladen / Größe) auf zu seeden, und ihre Seeding-Kopie wird entfernt. 0 bedeutet kein Limit; leer folgt der Einstellung unter Downloads.",
+  "settings.categoriesCard.seedRatio.error":
+    "Gib eine Ratio von 0 bis 1000 ein oder lass das Feld leer",
+  "settings.categoriesCard.seedMinutes": "Seed-Zeit-Limit (Minuten)",
+  "settings.categoriesCard.seedMinutes.hint":
+    "Fertige Torrents dieser Kategorie hören so lange nach der Veröffentlichung auf zu seeden. 0 bedeutet kein Limit; leer folgt der Einstellung unter Downloads.",
+  "settings.categoriesCard.seedMinutes.error":
+    "Gib ganze Minuten ein oder lass das Feld leer",
+  "settings.categoriesCard.seedFollow": "Einstellung unter Downloads",
+  "settings.downloadsPane.seeding.title": "Torrents seeden",
+  "settings.downloadsPane.seeding.description":
+    "Ein fertiger Torrent wird wie jeder Download veröffentlicht und lädt weiter aus seinen eigenen Dateien hoch, bis ein Limit erreicht ist; danach werden diese Dateien entfernt. Die veröffentlichte Kopie wird nie angetastet. Eine Kategorie kann eigene Limits setzen.",
+  "settings.downloadsPane.seeding.enabled": "Fertige Torrents weiter seeden",
+  "settings.downloadsPane.seeding.enabled.hint":
+    "Aus: Ein fertiger Torrent wird veröffentlicht und gestoppt.",
+  "settings.downloadsPane.seeding.ratio": "Ratio-Limit",
+  "settings.downloadsPane.seeding.ratio.hint":
+    "Bei dieser Ratio stoppen (hochgeladen / Größe). 0 bedeutet kein Limit.",
+  "settings.downloadsPane.seeding.minutes": "Seed-Zeit-Limit (Minuten)",
+  "settings.downloadsPane.seeding.minutes.hint":
+    "So lange nach der Veröffentlichung stoppen. 0 bedeutet kein Limit.",
+  "settings.downloadsPane.seeding.save": "Seeding-Einstellungen speichern",
+  "settings.downloadsPane.seeding.saved": "Seeding-Einstellungen gespeichert",
+  "settings.downloadsPane.seeding.ratioError":
+    "Gib eine Ratio von 0 bis 1000 ein",
+  "settings.downloadsPane.seeding.minutesError": "Gib ganze Minuten ein",
 } satisfies Record<keyof typeof settingsA, string>;

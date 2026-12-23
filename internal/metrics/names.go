@@ -9,6 +9,9 @@ const (
 	NameWrittenBytes = "gonzbd_written_bytes_total" // bytes the writer put into files
 	// NameProtocolBytes is what a downloader other than Usenet received (GONZBD-224); label protocol.
 	NameProtocolBytes = "gonzbd_protocol_bytes_total"
+	// NameProtocolUploadBytes is what a downloader uploaded to its peers (GONZBD-229); label protocol. Only the
+	// torrent downloader uploads.
+	NameProtocolUploadBytes = "gonzbd_protocol_upload_bytes_total"
 
 	// Articles and retries (engine view, all servers).
 	NameArticles = "gonzbd_articles_total" // label outcome: ok, missing, failed

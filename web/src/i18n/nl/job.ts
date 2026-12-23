@@ -196,4 +196,20 @@ export const nlJob = {
     "Haalt de delen van het begin naar het einde van de bestanden op, zodat je een video kunt afspelen terwijl die downloadt. Dit kan trager zijn.",
   "job.torrent.sequentialFailed": "Kon de downloadvolgorde niet wijzigen",
   "job.torrent.hash": "Infohash",
+  "job.torrent.seeding.title": "Seeden",
+  "job.torrent.seeding.active":
+    "Uploaden vanaf de eigen bestanden van de taak. Geüpload {uploaded}, ratio {ratio}, {time} aan het seeden, peers {peers}.",
+  "job.torrent.seeding.done.ratio":
+    "Gestopt bij de ratiolimiet. Geüpload {uploaded}, ratio {ratio}, na {time}. De seedkopie is verwijderd; de gepubliceerde bestanden zijn niet aangeraakt.",
+  "job.torrent.seeding.done.time":
+    "Gestopt bij de seedtijdlimiet. Geüpload {uploaded}, ratio {ratio}, na {time}. De seedkopie is verwijderd; de gepubliceerde bestanden zijn niet aangeraakt.",
+  "job.torrent.seeding.done.user":
+    "Het seeden is gestopt. Geüpload {uploaded}, ratio {ratio}, na {time}.",
+  "job.torrent.seeding.done.removed":
+    "De taak is verwijderd, dus het seeden is beëindigd. Geüpload {uploaded}, ratio {ratio}, na {time}.",
+  "job.torrent.seeding.done.missing":
+    "Het seeden is beëindigd omdat de eigen bestanden van de taak weg zijn. Geüpload {uploaded}, ratio {ratio}, na {time}.",
+  "job.torrent.seeding.stop": "Stoppen en de seedkopie verwijderen",
+  "job.torrent.seeding.stopKeep": "Stoppen en de bestanden bewaren",
+  "job.torrent.seeding.stopFailed": "Kon het seeden niet stoppen",
 } satisfies Record<keyof typeof job, string>;

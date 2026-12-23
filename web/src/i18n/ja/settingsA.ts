@@ -879,4 +879,27 @@ export const jaSettingsA = {
     "着信ピア接続を {count} 件確認しました。",
   "settings.torrentNet.save": "トレントのネットワークを保存",
   "settings.torrentNet.saved": "トレントのネットワークを保存しました",
+  "settings.categoriesCard.seedRatio": "シードの共有率上限",
+  "settings.categoriesCard.seedRatio.hint":
+    "このカテゴリーの完了したトレントは、この共有率（アップロード済み / サイズ）に達するとシードを止め、シード用のコピーが削除されます。0 は上限なし、空欄は「ダウンロード」の設定に従います。",
+  "settings.categoriesCard.seedRatio.error": "0 から 1000 の共有率を入力するか、空欄にしてください",
+  "settings.categoriesCard.seedMinutes": "シード時間の上限（分）",
+  "settings.categoriesCard.seedMinutes.hint":
+    "このカテゴリーの完了したトレントは、公開からこの時間が経つとシードを止めます。0 は上限なし、空欄は「ダウンロード」の設定に従います。",
+  "settings.categoriesCard.seedMinutes.error": "整数の分を入力するか、空欄にしてください",
+  "settings.categoriesCard.seedFollow": "「ダウンロード」の設定",
+  "settings.downloadsPane.seeding.title": "トレントのシード",
+  "settings.downloadsPane.seeding.description":
+    "完了したトレントは他のダウンロードと同様に公開され、上限に達するまで自身のファイルからアップロードを続けます。その後、それらのファイルは削除されます。公開済みのコピーには一切手を付けません。カテゴリーごとに独自の上限を設定できます。",
+  "settings.downloadsPane.seeding.enabled": "完了したトレントのシードを続ける",
+  "settings.downloadsPane.seeding.enabled.hint": "オフ：完了したトレントは公開後に停止します。",
+  "settings.downloadsPane.seeding.ratio": "共有率の上限",
+  "settings.downloadsPane.seeding.ratio.hint":
+    "この共有率（アップロード済み / サイズ）で停止します。0 は上限なし。",
+  "settings.downloadsPane.seeding.minutes": "シード時間の上限（分）",
+  "settings.downloadsPane.seeding.minutes.hint": "公開からこの時間が経つと停止します。0 は上限なし。",
+  "settings.downloadsPane.seeding.save": "シード設定を保存",
+  "settings.downloadsPane.seeding.saved": "シード設定を保存しました",
+  "settings.downloadsPane.seeding.ratioError": "0 から 1000 の共有率を入力してください",
+  "settings.downloadsPane.seeding.minutesError": "整数の分を入力してください",
 } satisfies Record<keyof typeof settingsA, string>;

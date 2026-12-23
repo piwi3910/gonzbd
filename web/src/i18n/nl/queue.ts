@@ -265,4 +265,13 @@ export const nlQueue = {
   "queue.queue.order.betweenHint":
     "Eén download per gebruiker, dan de volgende gebruiker; de gewichten komen uit de instellingen van elke gebruiker. Forceren en de prioriteit Forceren gaan nog steeds voorop.",
   "queue.queueTable.heldNetwork": "Gepauzeerd: VPN of proxy uit ({reason})",
+  "queue.queue.tab.seeding": "Seeden",
+  "queue.seeding.none": "Geen torrent is aan het seeden.",
+  "queue.seeding.caption": "Torrents die seeden vanaf hun eigen bestanden",
+  "queue.seeding.uploaded": "Geüpload",
+  "queue.seeding.ratio": "Ratio",
+  "queue.seeding.time": "Tijd",
+  "queue.seeding.peers": "Peers",
+  "queue.seeding.ratioOf": "{ratio} van {limit}",
+  "queue.seeding.timeOf": "{time} van {limit}",
 } satisfies Record<keyof typeof queue, string>;
