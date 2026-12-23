@@ -35,7 +35,7 @@ compacted, so no old value is left in free pages) and written to
 - server passwords, API keys (main and NZB-only), the tokens, API keys and signing secrets of integrations,
   named secrets for custom webhook headers, the credentials of the backup destinations and of the remote sources of remote file downloads (SFTP, FTP, SMB and WebDAV passwords, an SSH private key, an S3 secret key), notification channel configuration (it can hold a
   token or SMTP password), the archive password of a job, the TOTP secret of a
-  user, the web push private key, the outbound and news server proxy URLs, and each server's own proxy
+  user, the web push private key, the outbound, news server and torrent SOCKS5 proxy URLs, and each server's own proxy
   URL (they can carry credentials), the signing secret of a remote plugin and the address a plugin was installed from,
   and, for web file downloads, the address of each download and the mirrors of a Metalink download (they can carry a login or a token) and the headers and cookie stored per site, and, for torrents, the magnet link or `.torrent` file of each torrent job (they can carry a tracker passkey), and, for debrid services, the API token of each account and what a debrid job sent to its service (a magnet link, a `.torrent` file or a hoster link can carry a tracker passkey or a token).
 
