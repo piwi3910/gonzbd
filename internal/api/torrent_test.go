@@ -1,0 +1,119 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/anacrolix/torrent/bencode"
+	"github.com/anacrolix/torrent/metainfo"
+
+	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzbd/internal/job"
+)
+
+type fakeTorrent struct {
+	seq  map[string]bool
+	done map[int]int64
+}
+
+func (f *fakeTorrent) SetSequential(id string, on bool)  { f.seq[id] = on }
+func (f *fakeTorrent) FileProgress(string) map[int]int64 { return f.done }
+
+func torrentEnv(t *testing.T, ctl TorrentControl) *env {
+	t.Helper()
+	e := newEnv(t, 0)
+	cats := categories.NewRepo(e.st)
+	e.api = New(Options{
+		Jobs: e.jobs, Control: e.ctl, Settings: e.set, Torrent: ctl,
+		Intake: intake.New(intake.Options{Jobs: e.jobs, Categories: cats, Torrents: true}),
+	})
+	e.mux = http.NewServeMux()
+	e.api.Routes(e.mux)
+	return e
+}
+
+func torrentBytes(t *testing.T) string {
+	t.Helper()
+	info := metainfo.Info{Name: "Show", PieceLength: 16384, Pieces: make([]byte, 20*8), Files: []metainfo.FileInfo{
+		{Length: 100, Path: []string{"a.mkv"}}, {Length: 40, Path: []string{"b.nfo"}},
+	}}
+	ib, err := bencode.Marshal(info)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := bencode.Marshal(metainfo.MetaInfo{InfoBytes: ib})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// TestTorrentAPI: a magnet link and a .torrent file sent to the native API become torrent jobs with the
+// file selection and download order given, the detail lists the files with their progress, and the order
+// can be changed while the job runs.
+func TestTorrentAPI(t *testing.T) {
+	fake := &fakeTorrent{seq: map[string]bool{}, done: map[int]int64{0: 60}}
+	e := torrentEnv(t, fake)
+	ctx := context.Background()
+	body, ct := form(t, map[string]string{"files": "[0]", "sequential": "true"}, nil, [2]string{"Show.torrent", torrentBytes(t)})
+	rec := e.do(http.MethodPost, "/api/v1/jobs", body, ct)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	var resp addResp
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil || len(resp.Items) != 1 {
+		t.Fatalf("%v %s", err, rec.Body)
+	}
+	id := resp.Items[0].ID
+	j, _ := e.jobs.Get(ctx, id)
+	if j.Kind != job.KindTorrent || j.Bytes != 100 {
+		t.Fatalf("job %+v", j)
+	}
+	var detail struct {
+		Detail struct {
+			Torrent *torrentDTO `json:"torrent"`
+		} `json:"detail"`
+	}
+	e.json(t, http.MethodGet, "/api/v1/jobs/"+id, "", http.StatusOK, &detail)
+	tor := detail.Detail.Torrent
+	if tor == nil || !tor.Sequential || len(tor.Files) != 2 || !tor.Files[0].Selected || tor.Files[1].Selected || tor.Files[0].Done != 60 || tor.Files[1].Path != "b.nfo" {
+		t.Fatalf("detail %+v", tor)
+	}
+	e.json(t, http.MethodPatch, "/api/v1/jobs/"+id+"/torrent", `{"sequential":false}`, http.StatusOK, &tor)
+	if fake.seq[id] || tor.Sequential {
+		t.Fatalf("the order was not changed: %v %+v", fake.seq, tor)
+	}
+	src, _ := e.jobs.TorrentSource(ctx, id)
+	if src.Sequential {
+		t.Fatal("the order was not stored")
+	}
+	e.json(t, http.MethodPatch, "/api/v1/jobs/"+id+"/torrent", `{}`, http.StatusBadRequest, nil)
+
+	// A magnet link in url needs no kind; a selection that names no file is refused.
+	body, ct = form(t, nil, []string{"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Mag"})
+	rec = e.do(http.MethodPost, "/api/v1/jobs", body, ct)
+	if rec.Code != http.StatusCreated || !strings.Contains(rec.Body.String(), "Mag") {
+		t.Fatalf("magnet: %d %s", rec.Code, rec.Body)
+	}
+	body, ct = form(t, map[string]string{"files": "[5]"}, nil, [2]string{"Other.torrent", strings.Replace(torrentBytes(t), "Show", "Shaw", 1)})
+	if rec = e.do(http.MethodPost, "/api/v1/jobs", body, ct); rec.Code != http.StatusBadRequest {
+		t.Fatalf("a selection of a missing file: %d %s", rec.Code, rec.Body)
+	}
+	// Not a torrent job: no order to change.
+	body, ct = form(t, nil, nil, [2]string{"plain.nzb", nzbWith("z")})
+	rec = e.do(http.MethodPost, "/api/v1/jobs", body, ct)
+	_ = json.Unmarshal(rec.Body.Bytes(), &resp)
+	e.json(t, http.MethodPatch, "/api/v1/jobs/"+resp.Items[0].ID+"/torrent", `{"sequential":true}`, http.StatusConflict, nil)
+
+	// The settings of the torrent downloads.
+	var ds downloadSettingsDTO
+	e.json(t, http.MethodPut, "/api/v1/settings/downloads", `{"torrent_bandwidth_limit":1048576,"torrent_listen_port":50000}`, http.StatusOK, &ds)
+	if ds.TorrentBandwidthLimit != 1<<20 || ds.TorrentListenPort != 50000 {
+		t.Fatalf("settings %+v", ds)
+	}
+	e.json(t, http.MethodPut, "/api/v1/settings/downloads", `{"torrent_listen_port":80}`, http.StatusBadRequest, nil)
+}

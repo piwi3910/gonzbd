@@ -88,6 +88,22 @@ func (s *Service) SubmitLinks(ctx context.Context, subs []Submission) ([]LinkRes
 		}
 		if unsupportedLink(raw) {
 			acct, err := s.debridTarget(ctx, subs[i])
+			if err == nil && acct == "" && s.o.Torrents {
+				// The link list is the user's own route (GONZBD-228): the torrent downloader takes it.
+				sub := subs[i]
+				sub.Kind = SubmitTorrent
+				n, err := s.prepareTorrent(ctx, sub)
+				if err != nil {
+					out[i] = LinkResult{Status: LinkInvalid, Reason: RedactText(err.Error())}
+					continue
+				}
+				r, err := s.storeLink(ctx, n, subs[i].AllowDuplicate)
+				if err != nil {
+					return nil, err
+				}
+				out[i] = r
+				continue
+			}
 			if err != nil || acct == "" {
 				out[i] = LinkResult{Status: LinkUnsupported, Reason: UnsupportedLinkReason}
 				continue

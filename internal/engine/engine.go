@@ -35,6 +35,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/remotedl"
 	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzbd/internal/torrentdl"
 )
 
 // Options configures an Engine. Zero values select the documented defaults.
@@ -233,6 +234,12 @@ type Options struct {
 	HTTP *httpdl.Downloader
 	// Remote downloads the jobs of source kind remote (GONZBD-226); nil fails them.
 	Remote *remotedl.Downloader
+	// Torrent downloads the jobs of source kind torrent (GONZBD-228); nil fails them.
+	Torrent *torrentdl.Downloader
+	// TorrentLimit returns bandwidth_limit.torrent in bytes per second (0 = unlimited): the limit of
+	// all torrents together, for download and for upload. The global limit applies to the download as
+	// well. It is read a few times a second while a torrent job runs.
+	TorrentLimit func() int64
 	// RemoteLimit returns the bandwidth limit of the remote file downloads in bytes per second
 	// (bandwidth_limit.remote; 0 = unlimited). It is read at start and every state-watch tick.
 	RemoteLimit func() int64
@@ -348,6 +355,7 @@ type Engine struct {
 	lim         *limiter
 	httpLim     *limiter     // bandwidth_limit.http (GONZBD-224)
 	remoteLim   *limiter     // bandwidth_limit.remote (GONZBD-226)
+	torrentLim  *limiter     // bandwidth_limit.torrent (GONZBD-228): read for its rate only
 	debridLim   *limiter     // bandwidth_limit.debrid (GONZBD-227)
 	debridBytes atomic.Int64 // bytes the debrid downloads received, for the statistics of the protocol
 	caps        categoryCaps // per-category speed caps (GONZBD-137)
@@ -496,20 +504,21 @@ func New(o Options) *Engine {
 	}
 	e := &Engine{
 		o: o, log: log,
-		lim:       &limiter{},
-		httpLim:   &limiter{},
-		debridLim: &limiter{},
-		remoteLim: &limiter{},
-		mem:       newSem(o.MemoryBudget),
-		running:   map[string]*runHandle{},
-		forced:    map[string]bool{},
-		runs:      map[*jobRun]struct{}{},
-		slots:     map[string]*sem{},
-		resume:    make(chan struct{}),
-		wake:      make(chan struct{}, 1),
-		space:     newSpaceGuard(o.FreeSpace, o.SpaceCheckInterval),
-		st:        newStats(o.DisableStats),
-		health:    newHealth(log, o.DownAfter, o.DownBase, o.DownMax, o.DownGiveUp),
+		lim:        &limiter{},
+		httpLim:    &limiter{},
+		debridLim:  &limiter{},
+		remoteLim:  &limiter{},
+		torrentLim: &limiter{},
+		mem:        newSem(o.MemoryBudget),
+		running:    map[string]*runHandle{},
+		forced:     map[string]bool{},
+		runs:       map[*jobRun]struct{}{},
+		slots:      map[string]*sem{},
+		resume:     make(chan struct{}),
+		wake:       make(chan struct{}, 1),
+		space:      newSpaceGuard(o.FreeSpace, o.SpaceCheckInterval),
+		st:         newStats(o.DisableStats),
+		health:     newHealth(log, o.DownAfter, o.DownBase, o.DownMax, o.DownGiveUp),
 	}
 	if o.OptionalBase > 0 {
 		e.health.optBase = o.OptionalBase

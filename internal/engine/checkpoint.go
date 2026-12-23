@@ -532,6 +532,12 @@ func (r *jobRun) checkpointLoop(ctx context.Context) {
 // completion that follows is not, and a row that survives a power failure
 // before it is removed again by startup reconciliation (cleanPublished).
 func (e *Engine) deleteCheckpoints(ctx context.Context, jobID string) error {
+	if e.o.Torrent != nil {
+		// A torrent job's verified pieces are a file in the state directory (GONZBD-228).
+		if err := e.o.Torrent.Forget(jobID); err != nil {
+			e.log.Warn("engine: removing the torrent state", "job", jobID, "err", err)
+		}
+	}
 	return e.o.Store.TxLazy(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM download_files WHERE job_id = ?`, jobID); err != nil {
 			return err

@@ -13,6 +13,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzbd/internal/job"
 )
 
 // maxSubmitItems bounds the files and URLs of one submit or duplicate check
@@ -66,6 +67,10 @@ type itemOptions struct {
 	// Debrid is the id of the debrid account (GONZBD-227) that fetches this file or link: a torrent,
 	// a magnet link, a .torrent file or a link to a file hoster.
 	Debrid *string `json:"debrid"`
+	// Files, for a torrent (GONZBD-228), are the indexes of the files to download; Sequential
+	// downloads its pieces in order.
+	Files      *[]int `json:"files"`
+	Sequential *bool  `json:"sequential"`
 }
 
 // optInt parses an optional integer form field.
@@ -223,10 +228,24 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 	if total == 1 {
 		name = r.FormValue("name")
 	}
+	// GONZBD-228: for a torrent, the files to download (a JSON array of indexes) and whether to download
+	// in order.
+	var torrentFiles []int
+	if v := strings.TrimSpace(r.FormValue("files")); v != "" {
+		if err := json.Unmarshal([]byte(v), &torrentFiles); err != nil || torrentFiles == nil {
+			writeFieldErr(w, "invalid files", `files is a JSON array of file indexes, for example [0,2]`, "files")
+			return
+		}
+	}
+	sequential, _, err := optBool(r, "sequential")
+	if err != nil {
+		writeFieldErr(w, "invalid sequential", "use true or false", "sequential")
+		return
+	}
 	debridAccount := r.FormValue("debrid") // GONZBD-227: the account every file and link of the request goes to
 	base := intake.Submission{
-		Debrid: debridAccount,
-		Name:   name, Category: r.FormValue("category"), Password: r.FormValue("password"),
+		Debrid: debridAccount, Files: torrentFiles, Sequential: sequential,
+		Name: name, Category: r.FormValue("category"), Password: r.FormValue("password"),
 		Priority: priority, PostProcess: pp, AllowDuplicate: allowDup, StartPaused: startPaused,
 		ViaAPI: viaAPIKey(r), // GONZBD-191: a key or token is another tool; a signed-in session is the GUI
 	}
@@ -255,6 +274,9 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		sub := base
 		sub.URL = u
 		sub.Kind, sub.Checksum = urlKind, urlChecksum
+		if urlKind == "" && intake.DetectKind(sub) == job.KindTorrent {
+			sub.Kind = intake.SubmitTorrent // a magnet link or .torrent address sent here is meant as a torrent (GONZBD-228)
+		}
 		subs = append(subs, sub)
 	}
 	for _, raw := range remotes {
@@ -304,6 +326,12 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		}
 		if it.Debrid != nil {
 			sub.Debrid = *it.Debrid
+		}
+		if it.Files != nil {
+			sub.Files = *it.Files
+		}
+		if it.Sequential != nil {
+			sub.Sequential = *it.Sequential
 		}
 	}
 	for _, sub := range subs {

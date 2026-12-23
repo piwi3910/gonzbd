@@ -22,7 +22,8 @@ import (
 //   - it is a torrent or magnet link and the category it is filed under (or, when the category says
 //     nothing, the default category) sends torrents to an account (Category.DebridAccount).
 //
-// Without either, a torrent stays refused with kind_not_supported until the torrent engine exists.
+// Without either, a torrent is downloaded by the torrent engine (torrent.go) when there is one, and refused
+// with kind_not_supported when there is not.
 
 // maxTorrentBytes caps a .torrent file sent to a service.
 const maxTorrentBytes = 8 << 20
@@ -102,7 +103,7 @@ func (s *Service) checkKinds(ctx context.Context, subs []Submission) error {
 			subs[i].Debrid = acct
 			continue
 		}
-		if err := CheckKinds(subs[i : i+1]); err != nil {
+		if err := checkKinds(subs[i:i+1], s.o.Torrents); err != nil {
 			return err
 		}
 	}
