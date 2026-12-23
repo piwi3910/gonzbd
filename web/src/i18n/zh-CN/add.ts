@@ -46,6 +46,13 @@ export const zhCNAdd = {
     "尚不支持 {kinds} 下载。请移除它们以添加其余项目。",
   "add.kind.notSupported": "暂不支持",
   "add.kind.remote": "远程文件",
+  "add.kind.http": "网页文件",
+  "add.url.webHint":
+    "指向非 NZB 文件（例如压缩包、磁盘镜像或视频）的链接会先按网页文件处理。如果不对，请在它所在的行切换。",
+  "add.row.webFile": "作为网页文件下载",
+  "add.row.webFile.hint": "按原样下载该链接，不把它当作 NZB 读取。",
+  "add.row.checksumFor.aria": "{name} 的校验和",
+  "add.row.checksum.placeholder": "校验和，可选（sha256:…）",
   "add.kind.torrent": "种子",
   "add.kind.nzbUrl": "来自 URL 的 NZB",
   "add.kind.nzb": "NZB",

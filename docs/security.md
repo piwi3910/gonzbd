@@ -35,8 +35,12 @@ Details: [Users and API keys](users.md).
 - The **MCP server** is read-only and off by default; it takes a Bearer key
   only and validates the `Origin` header ([MCP server](mcp.md)). Links to
   stream a job's media are signed and expire ([Streaming](streaming.md)).
-- Keys are masked in the UI. Masking is not encryption. In a backup, keys and
-  provider passwords are in a separately encrypted part
+- Keys are masked in the UI. Masking is not encryption. The addresses of web
+  file downloads (they may carry a login or a token) and the headers and cookies
+  stored per site for them are treated as keys. Web file downloads go through the
+  outbound proxy and the address policy like every other fetch, and a site's
+  credentials are sent to that host only, also after a redirect. In a backup,
+  keys and provider passwords are in a separately encrypted part
   ([Backup and restore](backup.md)); the database itself is not encrypted.
 - Credentials, API keys and sensitive URL parameters are redacted from logs
   and diagnostics bundles.

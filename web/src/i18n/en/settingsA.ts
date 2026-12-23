@@ -740,6 +740,37 @@ export const settingsA = {
   "settings.downloadsPane.keepDays.hint": "Older entries go",
   "settings.downloadsPane.keepCount": "Keep at most (entries)",
   "settings.downloadsPane.keepCount.hint": "The oldest entries go first",
+  "settings.downloadsPane.web.title": "Web file downloads",
+  "settings.downloadsPane.web.description":
+    "Links added as web files download over HTTP or HTTPS, in several parts at once when the server allows it. The bandwidth limit above applies to them as well.",
+  "settings.downloadsPane.web.save": "Save web file settings",
+  "settings.downloadsPane.web.saved": "Web file settings saved",
+  "settings.downloadsPane.web.conns": "Connections per host",
+  "settings.downloadsPane.web.conns.hint":
+    "Open to one host at once, across all jobs.",
+  "settings.downloadsPane.web.connsError": "Enter a whole number from 1 to 16.",
+  "settings.downloadsPane.web.limit": "Speed limit",
+  "settings.downloadsPane.sites.title": "Logins for web file sites",
+  "settings.downloadsPane.sites.description":
+    "Headers and a cookie sent to one site when a web file is downloaded from it, for example an Authorization header. They go to that site only. They are shown masked here; masking is not encryption.",
+  "settings.downloadsPane.sites.none": "No site has a login.",
+  "settings.downloadsPane.sites.summary":
+    "Headers: {headers} · Cookie: {cookie, select, yes {set} other {none}}",
+  "settings.downloadsPane.sites.remove": "Remove",
+  "settings.downloadsPane.sites.removeAria": "Remove the login for {host}",
+  "settings.downloadsPane.sites.removed": "Login removed",
+  "settings.downloadsPane.sites.saved": "Login saved",
+  "settings.downloadsPane.sites.host": "Site",
+  "settings.downloadsPane.sites.host.hint":
+    "A host name such as files.example.org, with the port if it is not the default. Saving a site again replaces its login.",
+  "settings.downloadsPane.sites.hostError": "Enter the host name of the site.",
+  "settings.downloadsPane.sites.headers": "Headers",
+  "settings.downloadsPane.sites.headers.hint": "One per line, as Name: value",
+  "settings.downloadsPane.sites.headerError":
+    "Write each header as Name: value.",
+  "settings.downloadsPane.sites.cookie": "Cookie",
+  "settings.downloadsPane.sites.cookie.hint": "For example session=abc123",
+  "settings.downloadsPane.sites.save": "Save login",
   "settings.clientKeysBox.owner": "Belongs to",
   "settings.clientKeysBox.owner.none": "Nobody: a global key",
   "settings.clientKeysBox.owner.hint":

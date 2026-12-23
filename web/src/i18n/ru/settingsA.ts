@@ -763,6 +763,40 @@ export const ruSettingsA = {
   "settings.downloadsPane.keepCount": "Хранить не более (записей)",
   "settings.downloadsPane.keepCount.hint":
     "Сначала удаляются самые старые записи",
+  "settings.downloadsPane.web.title": "Загрузка веб-файлов",
+  "settings.downloadsPane.web.description":
+    "Ссылки, добавленные как веб-файлы, скачиваются по HTTP или HTTPS, в несколько частей одновременно, если сервер это позволяет. Ограничение пропускной способности выше действует и на них.",
+  "settings.downloadsPane.web.save": "Сохранить настройки веб-файлов",
+  "settings.downloadsPane.web.saved": "Настройки веб-файлов сохранены",
+  "settings.downloadsPane.web.conns": "Соединений на хост",
+  "settings.downloadsPane.web.conns.hint":
+    "Одновременно открытых к одному хосту, для всех заданий вместе.",
+  "settings.downloadsPane.web.connsError": "Введите целое число от 1 до 16.",
+  "settings.downloadsPane.web.limit": "Ограничение скорости",
+  "settings.downloadsPane.sites.title": "Входы на сайты с веб-файлами",
+  "settings.downloadsPane.sites.description":
+    "Заголовки и cookie, которые отправляются на сайт при скачивании с него веб-файла, например заголовок Authorization. Они уходят только на этот сайт. Здесь они показаны скрытыми; скрытие — это не шифрование.",
+  "settings.downloadsPane.sites.none":
+    "Ни у одного сайта нет данных для входа.",
+  "settings.downloadsPane.sites.summary":
+    "Заголовки: {headers} · Cookie: {cookie, select, yes {задан} other {нет}}",
+  "settings.downloadsPane.sites.remove": "Удалить",
+  "settings.downloadsPane.sites.removeAria":
+    "Удалить данные для входа на {host}",
+  "settings.downloadsPane.sites.removed": "Данные для входа удалены",
+  "settings.downloadsPane.sites.saved": "Данные для входа сохранены",
+  "settings.downloadsPane.sites.host": "Сайт",
+  "settings.downloadsPane.sites.host.hint":
+    "Имя хоста, например files.example.org, с портом, если он не стандартный. Повторное сохранение сайта заменяет его данные для входа.",
+  "settings.downloadsPane.sites.hostError": "Введите имя хоста сайта.",
+  "settings.downloadsPane.sites.headers": "Заголовки",
+  "settings.downloadsPane.sites.headers.hint":
+    "По одному в строке, в виде Имя: значение",
+  "settings.downloadsPane.sites.headerError":
+    "Пишите каждый заголовок в виде Имя: значение.",
+  "settings.downloadsPane.sites.cookie": "Cookie",
+  "settings.downloadsPane.sites.cookie.hint": "Например, session=abc123",
+  "settings.downloadsPane.sites.save": "Сохранить данные для входа",
   "settings.clientKeysBox.owner": "Принадлежит",
   "settings.clientKeysBox.owner.none": "Никому: глобальный ключ",
   "settings.clientKeysBox.owner.hint":

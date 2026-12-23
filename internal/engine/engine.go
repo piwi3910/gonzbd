@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzbd/internal/httpdl"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/par2"
 	"github.com/piwi3910/gonzbd/internal/storage"
@@ -226,6 +227,13 @@ type Options struct {
 	// (test seam: a slow disk).
 	SyncFile func(f *os.File) error
 
+	// HTTP downloads the jobs of source kind http (GONZBD-224); nil fails them.
+	HTTP *httpdl.Downloader
+	// HTTPLimit returns the bandwidth limit of the web file downloads in bytes per second
+	// (bandwidth_limit.http, 0 = none). It is read while an http job runs, a few times a second at most;
+	// the global limit applies as well.
+	HTTPLimit func() int64
+
 	// DisableStats turns the telemetry counters (Engine.Stats) into no-ops.
 	// It exists to measure the cost of collection; production leaves it off.
 	DisableStats bool
@@ -316,13 +324,14 @@ type Engine struct {
 	stallNs   atomic.Int64 // writer time held in throttleDirty (Pressure.StallNanos)
 	runEvents atomic.Int64 // job runs started plus ended (Pressure.RunEvents)
 
-	lim    *limiter
-	caps   categoryCaps // per-category speed caps (GONZBD-137)
-	scopes scopeState   // schedule rules scoped to categories (GONZBD-144)
-	mem    *sem
-	budget atomic.Pointer[BudgetInfo] // how the memory budget was sized (GONZBD-259)
-	health *health                    // per-server connection health (GONZBD-107)
-	prio   flushPrio                  // final flushes in progress (GONZBD-112)
+	lim     *limiter
+	httpLim *limiter     // bandwidth_limit.http (GONZBD-224)
+	caps    categoryCaps // per-category speed caps (GONZBD-137)
+	scopes  scopeState   // schedule rules scoped to categories (GONZBD-144)
+	mem     *sem
+	budget  atomic.Pointer[BudgetInfo] // how the memory budget was sized (GONZBD-259)
+	health  *health                    // per-server connection health (GONZBD-107)
+	prio    flushPrio                  // final flushes in progress (GONZBD-112)
 
 	mu      sync.Mutex
 	running map[string]*runHandle
@@ -460,6 +469,7 @@ func New(o Options) *Engine {
 	e := &Engine{
 		o: o, log: log,
 		lim:     &limiter{},
+		httpLim: &limiter{},
 		mem:     newSem(o.MemoryBudget),
 		running: map[string]*runHandle{},
 		forced:  map[string]bool{},
@@ -741,6 +751,9 @@ func (e *Engine) watchState(ctx context.Context, id string, h *runHandle) {
 		// A changed speed limit reaches the running job within this interval.
 		if r := h.run.Load(); r != nil {
 			r.setSpeedLimit(cur.SpeedLimit)
+		}
+		if cur.Kind == job.KindHTTP && e.o.HTTPLimit != nil {
+			e.httpLim.setRate(e.o.HTTPLimit())
 		}
 	}
 }

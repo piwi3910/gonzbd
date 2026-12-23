@@ -764,6 +764,39 @@ export const plSettingsA = {
   "settings.downloadsPane.keepDays.hint": "Starsze wpisy znikają",
   "settings.downloadsPane.keepCount": "Przechowuj najwyżej (wpisów)",
   "settings.downloadsPane.keepCount.hint": "Najstarsze wpisy znikają pierwsze",
+  "settings.downloadsPane.web.title": "Pobieranie plików sieciowych",
+  "settings.downloadsPane.web.description":
+    "Linki dodane jako pliki sieciowe są pobierane przez HTTP lub HTTPS, w kilku częściach naraz, jeśli serwer na to pozwala. Limit przepustowości powyżej obowiązuje również je.",
+  "settings.downloadsPane.web.save": "Zapisz ustawienia plików sieciowych",
+  "settings.downloadsPane.web.saved": "Ustawienia plików sieciowych zapisane",
+  "settings.downloadsPane.web.conns": "Połączenia na hosta",
+  "settings.downloadsPane.web.conns.hint":
+    "Otwarte naraz do jednego hosta, łącznie dla wszystkich zadań.",
+  "settings.downloadsPane.web.connsError": "Wpisz liczbę całkowitą od 1 do 16.",
+  "settings.downloadsPane.web.limit": "Limit prędkości",
+  "settings.downloadsPane.sites.title":
+    "Dane logowania do witryn z plikami sieciowymi",
+  "settings.downloadsPane.sites.description":
+    "Nagłówki i plik cookie wysyłane do witryny przy pobieraniu z niej pliku sieciowego, na przykład nagłówek Authorization. Trafiają tylko do tej witryny. Tutaj są pokazane zamaskowane; maskowanie to nie szyfrowanie.",
+  "settings.downloadsPane.sites.none": "Żadna witryna nie ma danych logowania.",
+  "settings.downloadsPane.sites.summary":
+    "Nagłówki: {headers} · Cookie: {cookie, select, yes {ustawiony} other {brak}}",
+  "settings.downloadsPane.sites.remove": "Usuń",
+  "settings.downloadsPane.sites.removeAria": "Usuń dane logowania dla {host}",
+  "settings.downloadsPane.sites.removed": "Dane logowania usunięte",
+  "settings.downloadsPane.sites.saved": "Dane logowania zapisane",
+  "settings.downloadsPane.sites.host": "Witryna",
+  "settings.downloadsPane.sites.host.hint":
+    "Nazwa hosta, na przykład files.example.org, z portem, jeśli nie jest domyślny. Ponowne zapisanie witryny zastępuje jej dane logowania.",
+  "settings.downloadsPane.sites.hostError": "Wpisz nazwę hosta witryny.",
+  "settings.downloadsPane.sites.headers": "Nagłówki",
+  "settings.downloadsPane.sites.headers.hint":
+    "Jeden w wierszu, w postaci Nazwa: wartość",
+  "settings.downloadsPane.sites.headerError":
+    "Zapisz każdy nagłówek w postaci Nazwa: wartość.",
+  "settings.downloadsPane.sites.cookie": "Cookie",
+  "settings.downloadsPane.sites.cookie.hint": "Na przykład session=abc123",
+  "settings.downloadsPane.sites.save": "Zapisz dane logowania",
   "settings.clientKeysBox.owner": "Należy do",
   "settings.clientKeysBox.owner.none": "Nikogo: klucz globalny",
   "settings.clientKeysBox.owner.hint":

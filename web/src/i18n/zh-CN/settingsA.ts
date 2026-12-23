@@ -693,6 +693,36 @@ export const zhCNSettingsA = {
   "settings.downloadsPane.keepDays.hint": "较早的条目将被移除",
   "settings.downloadsPane.keepCount": "最多保留条目数",
   "settings.downloadsPane.keepCount.hint": "最早的条目最先移除",
+  "settings.downloadsPane.web.title": "网页文件下载",
+  "settings.downloadsPane.web.description":
+    "作为网页文件添加的链接通过 HTTP 或 HTTPS 下载，服务器允许时会同时分成多个部分下载。上面的带宽限制同样适用于它们。",
+  "settings.downloadsPane.web.save": "保存网页文件设置",
+  "settings.downloadsPane.web.saved": "网页文件设置已保存",
+  "settings.downloadsPane.web.conns": "每个主机的连接数",
+  "settings.downloadsPane.web.conns.hint":
+    "同时对一个主机打开的连接数，所有任务合计。",
+  "settings.downloadsPane.web.connsError": "请输入 1 到 16 之间的整数。",
+  "settings.downloadsPane.web.limit": "速度限制",
+  "settings.downloadsPane.sites.title": "网页文件站点的登录信息",
+  "settings.downloadsPane.sites.description":
+    "从某个站点下载网页文件时发送给该站点的标头和 Cookie，例如 Authorization 标头。它们只会发给该站点。这里以遮蔽形式显示；遮蔽不是加密。",
+  "settings.downloadsPane.sites.none": "没有站点设置登录信息。",
+  "settings.downloadsPane.sites.summary":
+    "标头：{headers} · Cookie：{cookie, select, yes {已设置} other {无}}",
+  "settings.downloadsPane.sites.remove": "移除",
+  "settings.downloadsPane.sites.removeAria": "移除 {host} 的登录信息",
+  "settings.downloadsPane.sites.removed": "登录信息已移除",
+  "settings.downloadsPane.sites.saved": "登录信息已保存",
+  "settings.downloadsPane.sites.host": "站点",
+  "settings.downloadsPane.sites.host.hint":
+    "主机名，例如 files.example.org；端口不是默认值时需带上端口。再次保存同一站点会替换其登录信息。",
+  "settings.downloadsPane.sites.hostError": "请输入站点的主机名。",
+  "settings.downloadsPane.sites.headers": "标头",
+  "settings.downloadsPane.sites.headers.hint": "每行一个，格式为 名称: 值",
+  "settings.downloadsPane.sites.headerError": "请把每个标头写成 名称: 值。",
+  "settings.downloadsPane.sites.cookie": "Cookie",
+  "settings.downloadsPane.sites.cookie.hint": "例如 session=abc123",
+  "settings.downloadsPane.sites.save": "保存登录信息",
   "settings.clientKeysBox.owner": "所属用户",
   "settings.clientKeysBox.owner.none": "无人：全局密钥",
   "settings.clientKeysBox.owner.hint":

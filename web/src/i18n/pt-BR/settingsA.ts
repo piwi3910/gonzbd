@@ -765,6 +765,38 @@ export const ptBRSettingsA = {
   "settings.downloadsPane.keepDays.hint": "As mais antigas são removidas",
   "settings.downloadsPane.keepCount": "Manter no máximo (entradas)",
   "settings.downloadsPane.keepCount.hint": "As mais antigas saem primeiro",
+  "settings.downloadsPane.web.title": "Downloads de arquivos web",
+  "settings.downloadsPane.web.description":
+    "Links adicionados como arquivos web são baixados por HTTP ou HTTPS, em várias partes ao mesmo tempo quando o servidor permite. O limite de banda acima também vale para eles.",
+  "settings.downloadsPane.web.save": "Salvar configurações de arquivos web",
+  "settings.downloadsPane.web.saved": "Configurações de arquivos web salvas",
+  "settings.downloadsPane.web.conns": "Conexões por host",
+  "settings.downloadsPane.web.conns.hint":
+    "Abertas ao mesmo tempo com um host, somando todas as tarefas.",
+  "settings.downloadsPane.web.connsError":
+    "Digite um número inteiro de 1 a 16.",
+  "settings.downloadsPane.web.limit": "Limite de velocidade",
+  "settings.downloadsPane.sites.title": "Logins de sites de arquivos web",
+  "settings.downloadsPane.sites.description":
+    "Cabeçalhos e um cookie enviados a um site quando um arquivo web é baixado dele, por exemplo um cabeçalho Authorization. Vão apenas para esse site. Aqui são mostrados mascarados; mascarar não é criptografar.",
+  "settings.downloadsPane.sites.none": "Nenhum site tem login.",
+  "settings.downloadsPane.sites.summary":
+    "Cabeçalhos: {headers} · Cookie: {cookie, select, yes {definido} other {nenhum}}",
+  "settings.downloadsPane.sites.remove": "Remover",
+  "settings.downloadsPane.sites.removeAria": "Remover o login de {host}",
+  "settings.downloadsPane.sites.removed": "Login removido",
+  "settings.downloadsPane.sites.saved": "Login salvo",
+  "settings.downloadsPane.sites.host": "Site",
+  "settings.downloadsPane.sites.host.hint":
+    "Um nome de host como files.example.org, com a porta se não for a padrão. Salvar um site de novo substitui o login dele.",
+  "settings.downloadsPane.sites.hostError": "Digite o nome de host do site.",
+  "settings.downloadsPane.sites.headers": "Cabeçalhos",
+  "settings.downloadsPane.sites.headers.hint": "Um por linha, como Nome: valor",
+  "settings.downloadsPane.sites.headerError":
+    "Escreva cada cabeçalho como Nome: valor.",
+  "settings.downloadsPane.sites.cookie": "Cookie",
+  "settings.downloadsPane.sites.cookie.hint": "Por exemplo session=abc123",
+  "settings.downloadsPane.sites.save": "Salvar login",
   "settings.clientKeysBox.owner": "Pertence a",
   "settings.clientKeysBox.owner.none": "Ninguém: uma chave global",
   "settings.clientKeysBox.owner.hint":

@@ -1092,6 +1092,10 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 			return
 		}
 	}
+	if j.Kind == job.KindHTTP {
+		e.runHTTP(ctx, bg, j)
+		return
+	}
 	r, err := e.prepare(ctx, j)
 	if err != nil {
 		if ctx.Err() == nil {

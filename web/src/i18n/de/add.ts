@@ -55,6 +55,14 @@ export const deAdd = {
     "{kinds}-Downloads werden noch nicht unterstützt. Entfernen Sie sie, um den Rest hinzuzufügen.",
   "add.kind.notSupported": "Noch nicht unterstützt",
   "add.kind.remote": "Remote-Datei",
+  "add.kind.http": "Webdatei",
+  "add.url.webHint":
+    "Ein Link auf eine Datei, die keine NZB ist, etwa ein Archiv, ein Datenträgerabbild oder ein Video, beginnt als Webdatei. Stellen Sie ihn in der Zeile um, falls das nicht stimmt.",
+  "add.row.webFile": "Als Webdatei herunterladen",
+  "add.row.webFile.hint":
+    "Lädt den Link unverändert herunter, ohne ihn als NZB zu lesen.",
+  "add.row.checksumFor.aria": "Prüfsumme von {name}",
+  "add.row.checksum.placeholder": "Prüfsumme, optional (sha256:…)",
   "add.kind.torrent": "Torrent",
   "add.kind.nzbUrl": "NZB per URL",
   "add.kind.nzb": "NZB",

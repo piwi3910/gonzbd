@@ -102,12 +102,29 @@ export type SourceKind = "nzb" | "http" | "torrent" | "remote" | "debrid";
 
 /** What a file or a link is, worked out in the browser before anything is sent. */
 export interface Detected {
-  kind: "nzb" | "torrent" | "remote";
-  /** Only NZBs have a downloader today. */
+  kind: "nzb" | "http" | "torrent" | "remote";
+  /** NZBs and web files have a downloader. */
   supported: boolean;
-  /** An http(s) link stays the NZB-URL path: the server fetches it as an NZB. */
+  /** An http(s) link is fetched by the server: as an NZB, or downloaded as a web file. */
   viaUrl?: boolean;
 }
+
+/** An http(s) link as an NZB (fetched and checked) or as a web file (downloaded as it is). */
+export const asNzbLink: Detected = {
+  kind: "nzb",
+  supported: true,
+  viaUrl: true,
+};
+export const asWebFile: Detected = {
+  kind: "http",
+  supported: true,
+  viaUrl: true,
+};
+
+// A path that names a file, not an NZB. It only sets the first choice of the "web file" switch of a link.
+const WEB_FILE =
+  /\.(zip|7z|rar|r\d\d|iso|img|mkv|mp4|avi|mov|m4v|mp3|flac|pdf|epub|exe|dmg|msi|deb|rpm|apk|tar|tgz|gz|bz2|xz|zst|bin|jpe?g|png|gif)$/i;
+const NZB_NAME = /\.nzb(\.\w+)?$/i;
 
 const REMOTE_SCHEME = /^(ftps?|sftp|webdavs?|s3):\/\//i;
 const LINK = /^(https?|ftps?|sftp|webdavs?|s3):\/\/\S+$/i;
@@ -119,7 +136,8 @@ export const isLink = (u: string) => LINK.test(u) || MAGNET.test(u);
 /**
  * The kind of a file or link, as the server tells it (internal/intake/kind.go): a magnet
  * link, a .torrent file or a link to one is a torrent, an ftp, sftp, webdav or s3 link a
- * remote file, and everything else an NZB.
+ * remote file, and everything else an NZB. An http(s) link whose path names a file (an
+ * archive, a disk image, a video) starts as a web file; the switch of its row changes it.
  */
 export function detectKind(s: Source): Detected {
   if (s.kind === "file") {
@@ -137,13 +155,15 @@ export function detectKind(s: Source): Detected {
     // Not parseable: the server reports it.
   }
   if (/\.torrent$/i.test(path)) return { kind: "torrent", supported: false };
-  return { kind: "nzb", supported: true, viaUrl: true };
+  if (WEB_FILE.test(path) && !NZB_NAME.test(path)) return asWebFile;
+  return asNzbLink;
 }
 
 /** What the kind is called in the dialog. */
 export function kindLabel(d: Detected): string {
   if (d.kind === "torrent") return t("add.kind.torrent");
   if (d.kind === "remote") return t("add.kind.remote");
+  if (d.kind === "http") return t("add.kind.http");
   return d.viaUrl ? t("add.kind.nzbUrl") : t("add.kind.nzb");
 }
 
@@ -209,6 +229,9 @@ export interface ItemOptions {
   category?: string;
   priority?: number;
   force_duplicate?: boolean;
+  /** "http" downloads the URL as a web file; the checksum is verified before it is published. */
+  kind?: "http";
+  checksum?: string;
 }
 
 export interface SubmitOptions {

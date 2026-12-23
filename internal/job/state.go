@@ -147,6 +147,9 @@ type NewJob struct {
 	NZBHash     string
 	// Kind is the source kind; the zero value is nzb.
 	Kind Kind
+	// HTTP is where a job of kind http downloads from (GONZBD-224); it is recorded in the same
+	// transaction as the job.
+	HTTP *HTTPSource
 	// ViaAPI records that another tool added the job through an API.
 	ViaAPI bool
 	// Client names the tool that added the job, as the history shows it

@@ -533,7 +533,12 @@ func (r *jobRun) checkpointLoop(ctx context.Context) {
 // before it is removed again by startup reconciliation (cleanPublished).
 func (e *Engine) deleteCheckpoints(ctx context.Context, jobID string) error {
 	return e.o.Store.TxLazy(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `DELETE FROM download_files WHERE job_id = ?`, jobID)
+		if _, err := tx.ExecContext(ctx, `DELETE FROM download_files WHERE job_id = ?`, jobID); err != nil {
+			return err
+		}
+		// An http job keeps its chunk bitmap in job_http (GONZBD-224).
+		_, err := tx.ExecContext(ctx,
+			`UPDATE job_http SET filename = '', size = 0, etag = '', last_modified = '', ranges = 0, chunk_size = 0, done = x'' WHERE job_id = ?`, jobID)
 		return err
 	})
 }

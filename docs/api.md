@@ -66,15 +66,46 @@ and so is every job that can be added today.
 
 ### Source kinds
 
-A job comes from one kind of source. Only `nzb` has a downloader today, so
-`POST /api/v1/jobs` refuses a submission of any other kind with **422** and the
-error reason `kind_not_supported` ("torrent downloads are not supported yet").
-Nothing in that request is stored, and a magnet link or a `.torrent` file is
-never taken for an NZB. What is refused is told by the name or the content
-alone: a `magnet:` link, a URL whose path ends in `.torrent`, an upload named
-`.torrent` or holding a bencoded torrent, and an `ftp`, `ftps`, `sftp`,
-`webdav`, `webdavs` or `s3` URL. An `http` or `https` URL stays an NZB URL: it
-is fetched as an NZB. The statistics and the chart history are split by
+A job comes from one kind of source. `nzb` (Usenet) and `http` (a web file,
+GONZBD-224) have a downloader, so `POST /api/v1/jobs` refuses a submission of
+any other kind with **422** and the error reason `kind_not_supported`
+("torrent downloads are not supported yet"). Nothing in that request is stored,
+and a magnet link or a `.torrent` file is never taken for an NZB. What is
+refused is told by the name or the content alone: a `magnet:` link, a URL whose
+path ends in `.torrent`, an upload named `.torrent` or holding a bencoded
+torrent, and an `ftp`, `ftps`, `sftp`, `webdav`, `webdavs` or `s3` URL.
+
+What an `http` or `https` URL is depends on the `kind` field of the request
+(or of its entry in `items`):
+
+- without it, or `nzb`: the URL is fetched as an NZB, as it always was. This is
+  what indexer links, RSS feeds and the watched folder do, and the
+  SABnzbd-compatible `addurl` always means this;
+- `http`: the URL is downloaded as a web file. The job is recorded at once, in
+  the `queued` state, with `source_kind` `http`, and gonzbd downloads it itself;
+- `auto`: the server's answer decides. A response that is an NZB (an NZB content
+  type, a `.nzb` name in the `Content-Disposition` header or the path, or a body
+  that opens like an NZB, also inside gzip or bzip2) stays the NZB-URL path;
+  anything else becomes a web file. An error page (HTML or JSON) stays an NZB
+  that fails as it always did.
+
+`checksum` (`sha256:<hex>`, also `md5`, `sha1` and `sha512`, or bare hex whose
+length names the algorithm) belongs to a web file. The download is verified
+against it before anything is published; a mismatch fails the job with the
+reason `download.checksum_mismatch`, removes the file and publishes nothing.
+Without one the checksum the server states (a `Digest` or `Repr-Digest`
+header, `Content-MD5`) or a `.sha256` or `.sha512` file next to the address is
+used when there is one. The file is named from `Content-Disposition` or the
+address, reduced to a plain file name.
+
+The credentials a site wants are kept apart from the job:
+`GET /api/v1/settings/http-sites` lists them (values shown as `********`),
+`PUT /api/v1/settings/http-sites` sets the request headers and the cookie sent to
+one host (`{"host": "files.example.org", "headers": {"Authorization": "..."},
+"cookie": "..."}`; `********` keeps the stored value) and `DELETE
+/api/v1/settings/http-sites/{host}` removes them. They are sent to that host
+only, also after a redirect. `GET`/`PUT /api/v1/settings/downloads` gained
+`http_connections_per_host` and `http_bandwidth_limit`. The statistics and the chart history are split by
 protocol, which is the kind of the jobs: `GET /api/v1/stats/protocols`,
 `by=protocol` on `GET /api/v1/stats/volume` and `GET
 /api/v1/metrics/series/protocols`. The SABnzbd-compatible API lists the `nzb`

@@ -29,6 +29,8 @@ export const itFailureReasons = {
     "Il disco è pieno o non è scrivibile durante il download.",
   "history.reason.download.failed":
     "Il download si è interrotto con un errore.",
+  "history.reason.download.checksum_mismatch":
+    "Il file scaricato non corrisponde al suo checksum, quindi non è stato pubblicato nulla.",
   "history.reason.verify.failed":
     "La verifica dei file scaricati non è riuscita.",
   "history.reason.repair.insufficient":

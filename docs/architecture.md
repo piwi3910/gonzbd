@@ -118,9 +118,26 @@ flowchart LR
   or `debrid`, GONZBD-ADR-19), stored in `jobs.kind`; jobs recorded before it
   are `nzb`. Only the download differs by kind: categories, priorities,
   duplicates, sorting, extraction, plugins, integrations, notifications,
-  history, statistics and the publish step are shared. Only `nzb` has a
-  downloader today, so a submission of another kind is refused with "not
-  supported yet" instead of becoming a job that cannot run.
+  history, statistics and the publish step are shared. `nzb` and `http` have a
+  downloader, so a submission of another kind is refused with "not supported
+  yet" instead of becoming a job that cannot run.
+- **Web file downloads.** A job of kind `http` (GONZBD-224) runs through the
+  same engine scheduler as a Usenet job (queue order, slots, pause, speed
+  limits, cancel, shutdown, start-up reconciliation). `engine.runJob` hands it
+  to `internal/httpdl`, in the same process: every request goes through the
+  outbound proxy and its address policy (`outbound.Guard`). With byte ranges the
+  file is fetched in chunks by several connections, bounded by the per-host
+  limit, and each connection streams into its place in the file (no queue of
+  buffers: a read waits for the bandwidth limits, then writes, so memory stays at
+  one small buffer per connection). The chunk bitmap lives in `job_http`. The
+  file is fsynced, and only then is the bitmap committed (lazily, like the NZB
+  engine's checkpoints; the hand-off to post-processing syncs the log behind
+  it), so a chunk the database names is on disk. A restart requeues the job and
+  the next run resumes from the bitmap when the remote file has the same size
+  and the same ETag (else Last-Modified) and still serves ranges; otherwise it
+  starts over. The checksum is verified on the finished file before it is
+  handed on, and a mismatch removes it and fails the job. Only the main process
+  writes to the database.
 
 ## Picking the next job
 

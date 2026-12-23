@@ -53,6 +53,13 @@ export const csAdd = {
     "Stahování typu {kinds} zatím není podporováno. Odeberte je a přidejte zbytek.",
   "add.kind.notSupported": "Zatím nepodporováno",
   "add.kind.remote": "Vzdálený soubor",
+  "add.kind.http": "Webový soubor",
+  "add.url.webHint":
+    "Odkaz na soubor, který není NZB, například archiv, obraz disku nebo video, začíná jako webový soubor. Pokud to neplatí, přepněte ho v jeho řádku.",
+  "add.row.webFile": "Stáhnout jako webový soubor",
+  "add.row.webFile.hint": "Stáhne odkaz tak, jak je, aniž by ho četl jako NZB.",
+  "add.row.checksumFor.aria": "Kontrolní součet souboru {name}",
+  "add.row.checksum.placeholder": "Kontrolní součet, volitelný (sha256:…)",
   "add.kind.torrent": "Torrent",
   "add.kind.nzbUrl": "NZB z URL",
   "add.kind.nzb": "NZB",

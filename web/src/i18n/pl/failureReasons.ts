@@ -27,6 +27,8 @@ export const plFailureReasons = {
   "history.reason.download.disk_full":
     "Dysk jest pełny lub nie można na nim zapisywać podczas pobierania.",
   "history.reason.download.failed": "Pobieranie zatrzymało się z błędem.",
+  "history.reason.download.checksum_mismatch":
+    "Pobrany plik nie zgadza się ze swoją sumą kontrolną, więc nic nie opublikowano.",
   "history.reason.verify.failed":
     "Weryfikacja pobranych plików nie powiodła się.",
   "history.reason.repair.insufficient":

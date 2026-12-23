@@ -26,6 +26,8 @@ export const jaFailureReasons = {
   "history.reason.download.disk_full":
     "ダウンロード中にディスクがいっぱいになったか、書き込みできませんでした。",
   "history.reason.download.failed": "ダウンロードがエラーで停止しました。",
+  "history.reason.download.checksum_mismatch":
+    "ダウンロードしたファイルがチェックサムと一致しないため、何も公開されませんでした。",
   "history.reason.verify.failed":
     "ダウンロードしたファイルの検証に失敗しました。",
   "history.reason.repair.insufficient":

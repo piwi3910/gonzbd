@@ -84,7 +84,15 @@ paths:
         name or its content) and an ftp, ftps, sftp, webdav, webdavs or s3 URL
         are refused with 422 and reason kind_not_supported ("not supported
         yet"), and nothing in the request is stored; they are never taken for
-        an NZB. An http or https URL stays an NZB URL: it is fetched as an NZB.
+        an NZB. What a http or https URL is depends on kind: without it (or
+        with nzb) the URL is fetched as an NZB, as it always was; with http it
+        is downloaded as a web file (a job of source_kind http, queued at once,
+        downloaded by gonzbd with parallel byte ranges when the server allows
+        them, resumed after a restart, and verified against checksum when there
+        is one); with auto the server's answer decides: an NZB (an NZB content
+        type, a .nzb name, or a body that opens like an NZB) stays the NZB-URL
+        path, anything else becomes a web file. The SABnzbd-compatible addurl
+        always means an NZB.
       requestBody:
         required: true
         content:
@@ -118,6 +126,25 @@ paths:
                   type: boolean
                   default: false
                   description: Alias of allow_duplicate; either one submits a duplicate anyway.
+                kind:
+                  type: string
+                  enum: [nzb, http, auto]
+                  description: >
+                    What the urls are: nzb (the default) fetches them as NZBs,
+                    http downloads them as web files, auto lets the server's
+                    answer decide. An unknown value is refused with 400.
+                checksum:
+                  type: string
+                  example: "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                  description: >
+                    The digest of a web file, sha256:<hex> (also md5, sha1,
+                    sha512) or bare hex whose length names the algorithm. The
+                    download is verified against it before anything is
+                    published; a mismatch fails the job with reason
+                    download.checksum_mismatch. Without one, the digest the
+                    server states (Digest or Repr-Digest header, Content-MD5) or
+                    a .sha256 / .sha512 file next to the address is used when
+                    there is one. Only for kind http and auto.
                 start_paused:
                   type: boolean
                   default: false
@@ -136,7 +163,8 @@ paths:
                     JSON array of per-file options, in the order of the files and
                     then the URLs; may be shorter than the request. Each entry may
                     hold name, category, priority, post_process, password,
-                    output_dir and force_duplicate; unknown keys are refused.
+                    output_dir, force_duplicate, kind and checksum; unknown keys
+                    are refused.
                   example: '[{"category":"tv","priority":1},{"force_duplicate":true}]'
       responses:
         "201":
@@ -158,7 +186,7 @@ paths:
           description: >
             A submission is of a source kind that has no downloader yet (a
             torrent: magnet link or .torrent; a remote file: FTP, FTPS, SFTP,
-            WebDAV or S3). reason is kind_not_supported and the error says "not
+            WebDAV or S3; web files have one). reason is kind_not_supported and the error says "not
             supported yet". Nothing in the request is stored.
           content:
             application/json:
@@ -1405,6 +1433,59 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DownloadSettings" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/http-sites:
+    get:
+      x-required-scope: read
+      summary: Credentials of the sites web file downloads log in to
+      description: >
+        The headers and the cookie sent with a web file download to one host
+        (GONZBD-224). Header values and cookies are shown as ******** (masking
+        is not encryption: gonzbd stores them as they are, and the backup holds
+        them only in its sealed secrets entry).
+      responses:
+        "200":
+          description: The sites, by host.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sites]
+                properties:
+                  sites:
+                    type: array
+                    items: { $ref: "#/components/schemas/HTTPSite" }
+    put:
+      x-required-scope: admin
+      summary: Set the credentials of a site
+      description: >
+        Replaces the site of host (a host name, with the port when it is not the
+        default; a request to a host with a port also uses the site of the host
+        name without it). A value of ******** keeps the stored one. The headers
+        Host, Range, If-Range, Content-Length, Transfer-Encoding, Connection,
+        Upgrade, TE, Trailer, Accept-Encoding and Cookie cannot be set (the
+        cookie has its own field). The credentials go to that host only, also
+        after a redirect.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HTTPSite" }
+      responses:
+        "200":
+          description: The site, masked.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HTTPSite" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/http-sites/{host}:
+    delete:
+      x-required-scope: admin
+      summary: Remove the credentials of a site
+      parameters:
+        - { name: host, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Removed. }
+        "404": { $ref: "#/components/responses/Error" }
   /api/v1/settings/general:
     get:
       x-required-scope: read
@@ -10701,6 +10782,7 @@ components:
             - download.servers_unavailable
             - download.disk_full
             - download.failed
+            - download.checksum_mismatch
             - verify.failed
             - repair.insufficient
             - repair.failed
@@ -11208,10 +11290,35 @@ components:
               licence: { type: string }
               note: { type: string }
         updates: { $ref: "#/components/schemas/UpdateStatus" }
+    HTTPSite:
+      type: object
+      required: [host]
+      properties:
+        host: { type: string, example: files.example.org }
+        headers:
+          type: object
+          additionalProperties: { type: string }
+          description: Request headers sent to the host; the values are shown as ********.
+        cookie:
+          type: string
+          description: The Cookie header sent to the host; shown as ******** when set.
     DownloadSettings:
       type: object
       properties:
         cancel_policy: { type: string, enum: [retain, delete] }
+        http_connections_per_host:
+          type: integer
+          minimum: 1
+          maximum: 16
+          description: >
+            How many connections web file downloads open to one host at once,
+            across every job (default 4). A configured number is a ceiling.
+        http_bandwidth_limit:
+          type: integer
+          minimum: 0
+          description: >
+            Speed limit of the web file downloads in bytes per second, next to
+            the global limit (the stored bandwidth_limit.http); 0 is no limit.
         propagation_delay_minutes:
           type: integer
           minimum: 0

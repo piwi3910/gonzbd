@@ -157,7 +157,7 @@ func (s *Service) fetchLink(ctx context.Context, sub Submission) fetched {
 	}
 	fctx, cancel := context.WithTimeout(WithTrustedHosts(ctx, sub.TrustHosts...), s.o.FetchTimeout)
 	defer cancel()
-	body, filename, err := s.download(fctx, u)
+	body, filename, err := s.download(fctx, u, false)
 	if err != nil {
 		return fetched{err: clean(err.Error())}
 	}

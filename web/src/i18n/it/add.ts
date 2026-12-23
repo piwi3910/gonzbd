@@ -53,6 +53,14 @@ export const itAdd = {
     "I download {kinds} non sono ancora supportati. Rimuoverli per aggiungere il resto.",
   "add.kind.notSupported": "Non ancora supportato",
   "add.kind.remote": "File remoto",
+  "add.kind.http": "File web",
+  "add.url.webHint":
+    "Un link a un file che non è un NZB, come un archivio, un’immagine disco o un video, parte come file web. Cambialo nella sua riga se non è corretto.",
+  "add.row.webFile": "Scarica come file web",
+  "add.row.webFile.hint":
+    "Scarica il link così com’è, senza leggerlo come NZB.",
+  "add.row.checksumFor.aria": "Checksum di {name}",
+  "add.row.checksum.placeholder": "Checksum, facoltativo (sha256:…)",
   "add.kind.torrent": "Torrent",
   "add.kind.nzbUrl": "NZB da URL",
   "add.kind.nzb": "NZB",

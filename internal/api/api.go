@@ -23,6 +23,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/forecast"
+	"github.com/piwi3910/gonzbd/internal/httpdl"
 	"github.com/piwi3910/gonzbd/internal/indexers"
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/integrations"
@@ -84,6 +85,9 @@ type Options struct {
 	// StageLogs returns the job's post-processing attempts with their logs
 	// (GET /api/v1/jobs/{id}/logs). Nil serves an empty list.
 	StageLogs func(ctx context.Context, jobID string) ([]postproc.AttemptLog, error)
+	// HTTPSites holds the credentials per site of web file downloads (GONZBD-224); nil serves an empty
+	// list.
+	HTTPSites *httpdl.Sites
 	// Intake validates and stores submissions (categories, duplicates, URL
 	// fetching). Nil means a plain service without categories.
 	Intake *intake.Service
@@ -248,6 +252,7 @@ type API struct {
 	maxBody  int64
 
 	intake       *intake.Service
+	httpSites    *httpdl.Sites
 	schedule     *schedule.Scheduler
 	hours        *tuning.HourTuner
 	storageDirs  []StorageDir
@@ -339,6 +344,7 @@ func New(o Options) *API {
 		a.maxBody = defaultMaxUpload
 	}
 	a.intake = o.Intake
+	a.httpSites = o.HTTPSites
 	if a.intake == nil {
 		a.intake = intake.New(intake.Options{Jobs: o.Jobs, Logger: a.log})
 	}

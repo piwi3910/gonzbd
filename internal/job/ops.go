@@ -121,6 +121,14 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 			if err := insertJob(ctx, tx, j, pos, blob, n.Client); err != nil {
 				return err
 			}
+			if n.HTTP != nil {
+				if j.Kind != KindHTTP {
+					return fmt.Errorf("job: an HTTP source on a job of kind %s", j.Kind)
+				}
+				if err := insertHTTPTx(ctx, tx, j.ID, *n.HTTP); err != nil {
+					return err
+				}
+			}
 			for _, h := range hist {
 				if _, err := tx.ExecContext(ctx,
 					`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, ?, ?, '', ?)`,

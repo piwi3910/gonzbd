@@ -63,6 +63,7 @@ rules:
   - name: download engine
     code:
       - internal/engine/**
+      - internal/httpdl/**
       - internal/dl/**
       - internal/nntp/**
       - internal/tuning/**

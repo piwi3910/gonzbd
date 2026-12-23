@@ -32,6 +32,8 @@ import {
   checkHealth,
   dupBadge,
   detectKind,
+  asNzbLink,
+  asWebFile,
   dupSentence,
   fetchCategories,
   healthText,
@@ -84,6 +86,8 @@ interface Entry {
   prio: string;
   /** Add although it duplicates a job. */
   force: boolean;
+  /** The checksum of a web file, verified before it is published; "" for none. */
+  checksum: string;
 }
 
 let nextId = 1;
@@ -242,8 +246,9 @@ export function AddNzb({
             source.kind === "file" ? source.file.name : urlLabel(source.url),
           size: source.kind === "file" ? source.file.size : 0,
           check: null,
-          // A kind without a downloader is never checked or sent.
-          checking: kind.supported,
+          // A kind without a downloader is never checked or sent, and a web file is not an NZB to check.
+          checking: kind.supported && kind.kind !== "http",
+          checksum: "",
           checkError: "",
           health: null,
           cat: "",
@@ -253,7 +258,9 @@ export function AddNzb({
       });
       setEntries((es) => [...es, ...fresh]);
       // The server answers in its own order: files, then URLs.
-      const ordered = serverOrder(fresh.filter((e) => e.kind.supported));
+      const ordered = serverOrder(
+        fresh.filter((e) => e.kind.supported && e.kind.kind !== "http"),
+      );
       // The availability check runs next to the duplicate check; it never
       // holds back the buttons, and a failed one just leaves no health figure.
       if (ordered.length > 0) {
@@ -518,6 +525,10 @@ export function AddNzb({
       const prio = e.prio || priority;
       if (prio !== null && prio !== "") it.priority = Number(prio);
       if (e.force && duplicates(e)) it.force_duplicate = true;
+      if (e.kind.kind === "http") {
+        it.kind = "http";
+        if (e.checksum.trim()) it.checksum = e.checksum.trim();
+      }
       if (ordered.length === 1 && rename.trim()) it.name = rename.trim();
       return it;
     });
@@ -597,7 +608,11 @@ export function AddNzb({
             placeholder="https://indexer.example/getnzb/…"
             value={urlText}
             error={urlError || undefined}
-            hint={urlError ? undefined : t("add.url.hint")}
+            hint={
+              urlError
+                ? undefined
+                : `${t("add.url.hint")} ${t("add.url.webHint")}`
+            }
             onChange={(e) => setUrlText(e.target.value)}
           />
           <Button
@@ -815,6 +830,40 @@ export function AddNzb({
                               .join(" · ")}
                   </span>
                 </span>
+                {e.source.kind === "url" && e.kind.supported && (
+                  <span className="gz-add-web">
+                    <Switch
+                      label={t("add.row.webFile")}
+                      hint={t("add.row.webFile.hint")}
+                      checked={e.kind.kind === "http"}
+                      onChange={(ev) =>
+                        patch(e.id, {
+                          kind: ev.target.checked ? asWebFile : asNzbLink,
+                          // A web file is not checked as an NZB; a link switched back is sent as it is.
+                          check: null,
+                          checking: false,
+                          checkError: "",
+                          health: null,
+                          force: false,
+                        })
+                      }
+                    />
+                    {e.kind.kind === "http" && (
+                      <Input
+                        size="sm"
+                        mono
+                        aria-label={t("add.row.checksumFor.aria", {
+                          name: e.label,
+                        })}
+                        placeholder={t("add.row.checksum.placeholder")}
+                        value={e.checksum}
+                        onChange={(ev) =>
+                          patch(e.id, { checksum: ev.target.value })
+                        }
+                      />
+                    )}
+                  </span>
+                )}
                 <span
                   className="gz-add-pick"
                   hidden={!!e.check?.error || !e.kind.supported}

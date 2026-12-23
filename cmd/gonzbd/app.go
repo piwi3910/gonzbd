@@ -37,6 +37,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/forecast"
 	"github.com/piwi3910/gonzbd/internal/hardlink"
+	"github.com/piwi3910/gonzbd/internal/httpdl"
 	"github.com/piwi3910/gonzbd/internal/httpserver"
 	"github.com/piwi3910/gonzbd/internal/indexers"
 	"github.com/piwi3910/gonzbd/internal/intake"
@@ -46,6 +47,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/linespeed"
 	"github.com/piwi3910/gonzbd/internal/membudget"
 	"github.com/piwi3910/gonzbd/internal/metrics"
+	"github.com/piwi3910/gonzbd/internal/metrics/collect"
 	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/notify"
 	"github.com/piwi3910/gonzbd/internal/outbound"
@@ -110,6 +112,7 @@ type app struct {
 	du      *directunpack.Manager
 	links   *hardlink.Manager
 	intake  *intake.Service
+	httpDL  *httpdl.Downloader    // web file downloads (GONZBD-224)
 	plugins *plugins.Manager      // GONZBD-197
 	diag    *diagnose.Runner      // GONZBD-83
 	tuner   *tuning.Tuner         // adaptive connection tuning (GONZBD-77..79)
@@ -574,7 +577,35 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	forecasts := forecast.New(st, nil, logger)
 	jobs.OnChange(forecasts.Observe)
 	// END provider ranking and completion forecast
+	// BEGIN web file downloads (GONZBD-224): through the outbound proxy and its address policy, like every
+	// other request gonzbd makes for the user.
+	httpDL := httpdl.New(httpdl.Options{
+		Store: st, Jobs: jobs, Logger: logger,
+		Client: httpdl.ClientOptions{
+			Guard: outbound.Guard{
+				Proxy: outProxy.Func(nil),
+				AllowPrivate: func(ctx context.Context) bool {
+					if v, ok, err := sets.URLFetchAllowPrivate(ctx); err == nil && ok {
+						return v
+					}
+					return cfg.URLFetchAllowPrivate
+				},
+			},
+			Marker: marker,
+		},
+		PerHost: cachedInt(time.Second, func() int {
+			n, _ := sets.HTTPConnsPerHost(ctx)
+			return n
+		}),
+	})
+	a.httpDL = httpDL
+	httpLimit := cachedInt64(time.Second, func() int64 {
+		n, _ := sets.ProtocolBandwidthLimit(ctx, job.KindHTTP)
+		return n
+	})
+	// END web file downloads
 	engOpts := engine.Options{
+		HTTP: httpDL, HTTPLimit: httpLimit,
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Articles: providers, Ranking: providers, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
@@ -960,7 +991,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	backupHandler := &backup.Handler{Store: st, AppVersion: buildinfo.Version, TempDir: cfg.TempDir, Logger: logger, Key: backupKey}
 	backupHandler.Routes(srv)
 	// BEGIN statistics (GONZBD-133)
-	statsSvc, err := newStats(ctx, st, jobs, mgr, tele, logger)
+	statsSvc, err := newStats(ctx, st, jobs, mgr, tele, a.protocolBytes, logger)
 	if err != nil {
 		return nil, err
 	}
@@ -1002,6 +1033,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	})
 	nativeAPI := api.New(api.Options{
+		HTTPSites: httpDL.Sites(),
 		Profiling: cfg.ProfilingEnabled,
 		Stream:    streamSvc, StreamSigner: authSvc.StreamSigner(), PushActions: authSvc,
 		Health: health, SpeedTests: speedTests, Plugins: pluginMgr,
@@ -1091,6 +1123,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}).Routes(srv)
 	// BEGIN metrics (GONZBD-81, -82, -84)
 	tele.mount(srv, cfg.BaseURL, eng, mgr, so.Supervisor, bus, keys)
+	tele.reg.Register(collect.Protocol(string(job.KindHTTP), httpDL.Bytes)) // GONZBD-224
 	// END metrics
 	mountDiagnostics(srv, cfg, st, tele, eng, keys, a.diag, stageCounts) // GONZBD-134
 	// GONZBD-198: the pages and panels of plugins, outside /api so no session is read, under a strict CSP.

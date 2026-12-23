@@ -794,6 +794,40 @@ export const deSettingsA = {
   "settings.downloadsPane.keepCount": "Höchstens behalten (Einträge)",
   "settings.downloadsPane.keepCount.hint":
     "Die ältesten Einträge werden zuerst entfernt",
+  "settings.downloadsPane.web.title": "Webdatei-Downloads",
+  "settings.downloadsPane.web.description":
+    "Links, die als Webdatei hinzugefügt wurden, werden über HTTP oder HTTPS heruntergeladen, in mehreren Teilen gleichzeitig, wenn der Server das erlaubt. Das Bandbreitenlimit oben gilt auch für sie.",
+  "settings.downloadsPane.web.save": "Webdatei-Einstellungen speichern",
+  "settings.downloadsPane.web.saved": "Webdatei-Einstellungen gespeichert",
+  "settings.downloadsPane.web.conns": "Verbindungen pro Host",
+  "settings.downloadsPane.web.conns.hint":
+    "Gleichzeitig zu einem Host geöffnet, über alle Aufträge hinweg.",
+  "settings.downloadsPane.web.connsError":
+    "Geben Sie eine ganze Zahl von 1 bis 16 ein.",
+  "settings.downloadsPane.web.limit": "Geschwindigkeitslimit",
+  "settings.downloadsPane.sites.title": "Anmeldungen für Webdatei-Sites",
+  "settings.downloadsPane.sites.description":
+    "Header und ein Cookie, die an eine Site gesendet werden, wenn von ihr eine Webdatei heruntergeladen wird, zum Beispiel ein Authorization-Header. Sie gehen nur an diese Site. Hier werden sie maskiert angezeigt; Maskierung ist keine Verschlüsselung.",
+  "settings.downloadsPane.sites.none": "Keine Site hat eine Anmeldung.",
+  "settings.downloadsPane.sites.summary":
+    "Header: {headers} · Cookie: {cookie, select, yes {gesetzt} other {keiner}}",
+  "settings.downloadsPane.sites.remove": "Entfernen",
+  "settings.downloadsPane.sites.removeAria": "Anmeldung für {host} entfernen",
+  "settings.downloadsPane.sites.removed": "Anmeldung entfernt",
+  "settings.downloadsPane.sites.saved": "Anmeldung gespeichert",
+  "settings.downloadsPane.sites.host": "Site",
+  "settings.downloadsPane.sites.host.hint":
+    "Ein Hostname wie files.example.org, mit Port, wenn er nicht der Standard ist. Wird eine Site erneut gespeichert, ersetzt das ihre Anmeldung.",
+  "settings.downloadsPane.sites.hostError":
+    "Geben Sie den Hostnamen der Site ein.",
+  "settings.downloadsPane.sites.headers": "Header",
+  "settings.downloadsPane.sites.headers.hint":
+    "Einer pro Zeile, als Name: Wert",
+  "settings.downloadsPane.sites.headerError":
+    "Schreiben Sie jeden Header als Name: Wert.",
+  "settings.downloadsPane.sites.cookie": "Cookie",
+  "settings.downloadsPane.sites.cookie.hint": "Zum Beispiel session=abc123",
+  "settings.downloadsPane.sites.save": "Anmeldung speichern",
   "settings.clientKeysBox.owner": "Gehört zu",
   "settings.clientKeysBox.owner.none": "Niemand: ein globaler Schlüssel",
   "settings.clientKeysBox.owner.hint":

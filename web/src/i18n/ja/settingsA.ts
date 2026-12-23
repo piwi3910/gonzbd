@@ -761,6 +761,39 @@ export const jaSettingsA = {
   "settings.downloadsPane.keepDays.hint": "これより古いエントリは削除されます",
   "settings.downloadsPane.keepCount": "保持する最大数 (エントリ)",
   "settings.downloadsPane.keepCount.hint": "古いエントリから削除されます",
+  "settings.downloadsPane.web.title": "Web ファイルのダウンロード",
+  "settings.downloadsPane.web.description":
+    "Web ファイルとして追加したリンクは HTTP または HTTPS でダウンロードされ、サーバーが許可していれば複数の部分を同時に取得します。上の帯域幅制限もこれらに適用されます。",
+  "settings.downloadsPane.web.save": "Web ファイルの設定を保存",
+  "settings.downloadsPane.web.saved": "Web ファイルの設定を保存しました",
+  "settings.downloadsPane.web.conns": "ホストごとの接続数",
+  "settings.downloadsPane.web.conns.hint":
+    "1 つのホストに同時に開く接続数です（すべてのジョブの合計）。",
+  "settings.downloadsPane.web.connsError":
+    "1 から 16 までの整数を入力してください。",
+  "settings.downloadsPane.web.limit": "速度制限",
+  "settings.downloadsPane.sites.title": "Web ファイルサイトのログイン情報",
+  "settings.downloadsPane.sites.description":
+    "サイトから Web ファイルをダウンロードするときにそのサイトへ送るヘッダーと Cookie です（例: Authorization ヘッダー）。そのサイトにだけ送られます。ここではマスクして表示されます。マスクは暗号化ではありません。",
+  "settings.downloadsPane.sites.none": "ログイン情報のあるサイトはありません。",
+  "settings.downloadsPane.sites.summary":
+    "ヘッダー: {headers} · Cookie: {cookie, select, yes {設定済み} other {なし}}",
+  "settings.downloadsPane.sites.remove": "削除",
+  "settings.downloadsPane.sites.removeAria": "{host} のログイン情報を削除",
+  "settings.downloadsPane.sites.removed": "ログイン情報を削除しました",
+  "settings.downloadsPane.sites.saved": "ログイン情報を保存しました",
+  "settings.downloadsPane.sites.host": "サイト",
+  "settings.downloadsPane.sites.host.hint":
+    "files.example.org のようなホスト名です。既定でないポートはポートも付けてください。同じサイトをもう一度保存すると、ログイン情報が置き換わります。",
+  "settings.downloadsPane.sites.hostError":
+    "サイトのホスト名を入力してください。",
+  "settings.downloadsPane.sites.headers": "ヘッダー",
+  "settings.downloadsPane.sites.headers.hint": "1 行に 1 つ、名前: 値 の形式",
+  "settings.downloadsPane.sites.headerError":
+    "各ヘッダーを 名前: 値 の形式で書いてください。",
+  "settings.downloadsPane.sites.cookie": "Cookie",
+  "settings.downloadsPane.sites.cookie.hint": "例: session=abc123",
+  "settings.downloadsPane.sites.save": "ログイン情報を保存",
   "settings.clientKeysBox.owner": "所有者",
   "settings.clientKeysBox.owner.none": "なし (グローバルキー)",
   "settings.clientKeysBox.owner.hint":

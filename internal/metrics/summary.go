@@ -208,6 +208,17 @@ func Summarize(fams, prev []Family, now, prevAt time.Time) Summary {
 	// Every byte the metrics count today came from a Usenet server. A downloader of another protocol
 	// adds its own ProtocolSummary here, from its own counters.
 	s.Protocols = []ProtocolSummary{{Protocol: string(job.KindNZB), NetworkBytesPerSec: s.NetworkBytesPerSec, DecodedBytesPerSec: s.DecodedBytesPerSec}}
+	if f := Find(fams, NameProtocolBytes); f != nil {
+		// A downloader of another protocol (GONZBD-224) reports the bytes it received.
+		for _, smp := range f.Samples {
+			proto := smp.LabelValue("protocol")
+			if proto == "" || proto == string(job.KindNZB) {
+				continue
+			}
+			r := rate(NameProtocolBytes + `{protocol="` + proto + `"}`)
+			s.Protocols = append(s.Protocols, ProtocolSummary{Protocol: proto, NetworkBytesPerSec: r, DecodedBytesPerSec: r})
+		}
+	}
 	s.Stages = summarizeStages(fams)
 	s.API = summarizeAPI(fams, prev)
 

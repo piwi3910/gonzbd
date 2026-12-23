@@ -66,6 +66,7 @@ func TestSabFailMessageReason(t *testing.T) {
 		job.ReasonUnpackLimit:      "Unpacking failed, archive exceeds the unpack limits [unpack.limit]",
 		job.ReasonUnpackFailed:     "Unpacking failed [unpack.failed]",
 		job.ReasonVerifyFailed:     "Verification failed [verify.failed]",
+		job.ReasonChecksumMismatch: "Verification failed, the checksum does not match [download.checksum_mismatch]",
 		job.ReasonDownloadFailed:   "Download failed [download.failed]",
 		job.ReasonUnknown:          "Download failed [system.unknown]",
 	}

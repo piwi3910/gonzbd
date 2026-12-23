@@ -59,6 +59,10 @@ type itemOptions struct {
 	// OutputDir is a folder under the complete folder for this file, the same
 	// value PATCH /jobs/{id} takes; it replaces the category's folder.
 	OutputDir *string `json:"output_dir"`
+	// Kind and Checksum apply to a URL (GONZBD-224): kind is "auto", "nzb" or "http", and the checksum
+	// of a web file is verified before the download goes on.
+	Kind     *string `json:"kind"`
+	Checksum *string `json:"checksum"`
 }
 
 // optInt parses an optional integer form field.
@@ -219,6 +223,10 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		Priority: priority, PostProcess: pp, AllowDuplicate: allowDup, StartPaused: startPaused,
 		ViaAPI: viaAPIKey(r), // GONZBD-191: a key or token is another tool; a signed-in session is the GUI
 	}
+	// A URL is an NZB to fetch unless the request says otherwise: "auto" lets the server's answer
+	// decide, "http" downloads a web file. The checksum is for a web file (GONZBD-224).
+	urlKind := r.FormValue("kind")
+	urlChecksum := r.FormValue("checksum")
 	if v := r.FormValue("output_dir"); v != "" {
 		base.OutputDir = &v
 	}
@@ -236,6 +244,7 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 	for _, u := range urls {
 		sub := base
 		sub.URL = u
+		sub.Kind, sub.Checksum = urlKind, urlChecksum
 		subs = append(subs, sub)
 	}
 	for i, it := range items {
@@ -260,6 +269,12 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		}
 		if it.OutputDir != nil {
 			sub.OutputDir = it.OutputDir
+		}
+		if it.Kind != nil {
+			sub.Kind = *it.Kind
+		}
+		if it.Checksum != nil {
+			sub.Checksum = *it.Checksum
 		}
 	}
 	for _, sub := range subs {

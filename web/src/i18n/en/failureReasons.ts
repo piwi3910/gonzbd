@@ -27,6 +27,8 @@ export const failureReasons = {
   "history.reason.download.disk_full":
     "The disk is full or cannot be written while downloading.",
   "history.reason.download.failed": "The download stopped with an error.",
+  "history.reason.download.checksum_mismatch":
+    "The downloaded file does not match its checksum, so nothing was published.",
   "history.reason.verify.failed": "Verifying the downloaded files failed.",
   "history.reason.repair.insufficient":
     "{bad} blocks are damaged or missing, but only {available} recovery blocks exist.",

@@ -772,6 +772,40 @@ export const nlSettingsA = {
   "settings.downloadsPane.keepDays.hint": "Oudere items worden verwijderd",
   "settings.downloadsPane.keepCount": "Maximaal bewaren (items)",
   "settings.downloadsPane.keepCount.hint": "De oudste items gaan als eerste",
+  "settings.downloadsPane.web.title": "Webbestanden downloaden",
+  "settings.downloadsPane.web.description":
+    "Links die als webbestand zijn toegevoegd, worden via HTTP of HTTPS gedownload, in meerdere delen tegelijk als de server dat toestaat. De bandbreedtelimiet hierboven geldt ook voor deze downloads.",
+  "settings.downloadsPane.web.save": "Webbestand-instellingen opslaan",
+  "settings.downloadsPane.web.saved": "Webbestand-instellingen opgeslagen",
+  "settings.downloadsPane.web.conns": "Verbindingen per host",
+  "settings.downloadsPane.web.conns.hint":
+    "Tegelijk open naar één host, voor alle taken samen.",
+  "settings.downloadsPane.web.connsError":
+    "Voer een geheel getal van 1 tot 16 in.",
+  "settings.downloadsPane.web.limit": "Snelheidslimiet",
+  "settings.downloadsPane.sites.title": "Aanmeldingen voor webbestandssites",
+  "settings.downloadsPane.sites.description":
+    "Headers en een cookie die naar één site worden gestuurd wanneer daar een webbestand van wordt gedownload, bijvoorbeeld een Authorization-header. Ze gaan alleen naar die site. Hier worden ze gemaskeerd getoond; maskeren is geen versleuteling.",
+  "settings.downloadsPane.sites.none": "Geen enkele site heeft een aanmelding.",
+  "settings.downloadsPane.sites.summary":
+    "Headers: {headers} · Cookie: {cookie, select, yes {ingesteld} other {geen}}",
+  "settings.downloadsPane.sites.remove": "Verwijderen",
+  "settings.downloadsPane.sites.removeAria":
+    "Aanmelding voor {host} verwijderen",
+  "settings.downloadsPane.sites.removed": "Aanmelding verwijderd",
+  "settings.downloadsPane.sites.saved": "Aanmelding opgeslagen",
+  "settings.downloadsPane.sites.host": "Site",
+  "settings.downloadsPane.sites.host.hint":
+    "Een hostnaam zoals files.example.org, met de poort als die niet de standaard is. Een site opnieuw opslaan vervangt de aanmelding.",
+  "settings.downloadsPane.sites.hostError": "Voer de hostnaam van de site in.",
+  "settings.downloadsPane.sites.headers": "Headers",
+  "settings.downloadsPane.sites.headers.hint":
+    "Eén per regel, als Naam: waarde",
+  "settings.downloadsPane.sites.headerError":
+    "Schrijf elke header als Naam: waarde.",
+  "settings.downloadsPane.sites.cookie": "Cookie",
+  "settings.downloadsPane.sites.cookie.hint": "Bijvoorbeeld session=abc123",
+  "settings.downloadsPane.sites.save": "Aanmelding opslaan",
   "settings.clientKeysBox.owner": "Hoort bij",
   "settings.clientKeysBox.owner.none": "Niemand: een algemene sleutel",
   "settings.clientKeysBox.owner.hint":

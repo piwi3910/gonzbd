@@ -15,11 +15,12 @@ import (
 // rollups from existing history on the first start, then counts every job
 // that finishes and samples the servers' counters and the download speed.
 // Run it with Service.Run.
-func newStats(ctx context.Context, st *store.Store, jobs *job.Repo, mgr *servers.Manager, tele *telemetry, logger *slog.Logger) (*stats.Service, error) {
+func newStats(ctx context.Context, st *store.Store, jobs *job.Repo, mgr *servers.Manager, tele *telemetry, protocols func() map[job.Kind]int64, logger *slog.Logger) (*stats.Service, error) {
 	svc := stats.New(stats.Options{
 		Store: st, Logger: logger,
-		Servers: func() []stats.ServerInfo { return statsServers(mgr) },
-		Speed:   func() float64 { return tele.sampler.Latest().DecodedBytesPerSec },
+		Servers:   func() []stats.ServerInfo { return statsServers(mgr) },
+		Speed:     func() float64 { return tele.sampler.Latest().DecodedBytesPerSec },
+		Protocols: protocols,
 	})
 	// Backfill first: the observer below must not see a job twice.
 	if err := svc.Backfill(ctx); err != nil {

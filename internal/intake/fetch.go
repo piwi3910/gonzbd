@@ -1,6 +1,10 @@
 package intake
 
 import (
+	"bufio"
+	"bytes"
+	"compress/bzip2"
+	"compress/gzip"
 	"context"
 	"errors"
 	"fmt"
@@ -15,6 +19,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/dscp"
+	"github.com/piwi3910/gonzbd/internal/httpdl"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/nzb"
 )
@@ -209,7 +214,7 @@ func (s *Service) FetchNZB(ctx context.Context, raw string) (body []byte, filena
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.o.FetchTimeout)
 	defer cancel()
-	body, filename, err = s.download(ctx, u)
+	body, filename, err = s.download(ctx, u, false)
 	if err != nil {
 		return nil, "", clean(err)
 	}
@@ -258,7 +263,11 @@ func (s *Service) fetchAndQueue(j job.Job, raw string, sub Submission, namedByCa
 	if err := checkScheme(u); err != nil {
 		return err
 	}
-	body, filename, err := s.download(ctx, u)
+	body, filename, err := s.download(ctx, u, sub.Kind == KindAuto)
+	var plain *notNZBError
+	if errors.As(err, &plain) {
+		return s.convertToHTTP(ctx, j, raw, sub)
+	}
 	if err != nil {
 		return err
 	}
@@ -299,6 +308,26 @@ func (s *Service) fetchAndQueue(j job.Job, raw string, sub Submission, namedByCa
 	return nil
 }
 
+// convertToHTTP makes the job of a URL that turned out not to be an NZB a web file download
+// (GONZBD-224): the same job, now of kind http and queued, with the address kept for the downloader.
+func (s *Service) convertToHTTP(ctx context.Context, j job.Job, raw string, sub Submission) error {
+	sum, err := httpdl.ParseChecksum(sub.Checksum)
+	if err != nil {
+		return err
+	}
+	src := job.HTTPSource{URL: raw, Checksum: sum.String()}
+	if err := s.o.Jobs.CompleteFetchAsHTTP(context.WithoutCancel(ctx), j.ID, src, sub.StartPaused); err != nil {
+		return err
+	}
+	s.log.Info("the URL is not an NZB, downloading it as a web file", "job", j.ID, "url", j.Source)
+	if s.o.OnStored != nil {
+		if stored, gerr := s.o.Jobs.Get(context.WithoutCancel(ctx), j.ID); gerr == nil {
+			s.o.OnStored(stored)
+		}
+	}
+	return nil
+}
+
 func firstNonEmpty(a, b string) string {
 	if a != "" {
 		return a
@@ -306,9 +335,15 @@ func firstNonEmpty(a, b string) string {
 	return b
 }
 
+// notNZBError says the response of a URL submitted with kind auto is not an NZB.
+type notNZBError struct{}
+
+func (*notNZBError) Error() string { return "the response is not an NZB" }
+
 // download fetches u and returns the body, capped at MaxNZBBytes, and the
-// file name the server suggested.
-func (s *Service) download(ctx context.Context, u *url.URL) (body []byte, filename string, err error) {
+// file name the server suggested. With auto set it returns *notNZBError, before
+// reading the body, for a response that is a plain file (see isNZBResponse).
+func (s *Service) download(ctx context.Context, u *url.URL, auto bool) (body []byte, filename string, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), http.NoBody)
 	if err != nil {
 		return nil, "", err
@@ -324,16 +359,6 @@ func (s *Service) download(ctx context.Context, u *url.URL) (body []byte, filena
 	if resp.StatusCode != http.StatusOK {
 		return nil, "", fmt.Errorf("the server answered %s", resp.Status)
 	}
-	if resp.ContentLength > s.o.MaxNZBBytes {
-		return nil, "", job.WithReason(job.Reason{Code: job.ReasonNZBTooLarge}, fmt.Errorf("the NZB is larger than the %d byte limit", s.o.MaxNZBBytes))
-	}
-	body, err = io.ReadAll(io.LimitReader(resp.Body, s.o.MaxNZBBytes+1))
-	if err != nil {
-		return nil, "", unwrapURLError(err)
-	}
-	if int64(len(body)) > s.o.MaxNZBBytes {
-		return nil, "", job.WithReason(job.Reason{Code: job.ReasonNZBTooLarge}, fmt.Errorf("the NZB is larger than the %d byte limit", s.o.MaxNZBBytes))
-	}
 	if _, params, perr := mime.ParseMediaType(resp.Header.Get("Content-Disposition")); perr == nil {
 		filename = params["filename"]
 	}
@@ -341,7 +366,74 @@ func (s *Service) download(ctx context.Context, u *url.URL) (body []byte, filena
 		// The final URL after redirects; its path often ends in the file name.
 		filename = resp.Request.URL.Path
 	}
+	var rd io.Reader = resp.Body
+	if auto {
+		br := bufio.NewReaderSize(resp.Body, 1024)
+		head, _ := br.Peek(512)
+		if !isNZBResponse(resp.Header.Get("Content-Type"), filename, head) {
+			return nil, "", &notNZBError{}
+		}
+		rd = br
+	}
+	if resp.ContentLength > s.o.MaxNZBBytes {
+		return nil, "", job.WithReason(job.Reason{Code: job.ReasonNZBTooLarge}, fmt.Errorf("the NZB is larger than the %d byte limit", s.o.MaxNZBBytes))
+	}
+	body, err = io.ReadAll(io.LimitReader(rd, s.o.MaxNZBBytes+1))
+	if err != nil {
+		return nil, "", unwrapURLError(err)
+	}
+	if int64(len(body)) > s.o.MaxNZBBytes {
+		return nil, "", job.WithReason(job.Reason{Code: job.ReasonNZBTooLarge}, fmt.Errorf("the NZB is larger than the %d byte limit", s.o.MaxNZBBytes))
+	}
 	return body, filename, nil
+}
+
+// isNZBResponse decides, for a URL submitted with kind auto, whether the response is an NZB (or
+// something that is meant to be one, such as an indexer's error page: that keeps failing as an NZB,
+// as it always did) and not a plain file. It looks at the content type, the file name, and the first
+// bytes of the body: an NZB document, also inside a gzip or bzip2 stream.
+func isNZBResponse(contentType, name string, head []byte) bool {
+	ct := strings.ToLower(contentType)
+	if mt, _, err := mime.ParseMediaType(contentType); err == nil {
+		ct = mt
+	}
+	switch {
+	case strings.Contains(ct, "nzb"):
+		return true
+	case ct == "text/html" || ct == "application/json" || ct == "text/plain" && len(head) < 64:
+		return true // an error page of an indexer
+	}
+	lower := strings.ToLower(name)
+	if strings.HasSuffix(lower, ".nzb") || strings.Contains(lower, ".nzb.") {
+		return true
+	}
+	return startsLikeXML(head) || startsLikeXML(inflatePrefix(head))
+}
+
+func startsLikeXML(b []byte) bool {
+	b = bytes.TrimLeft(bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")), " \t\r\n")
+	return bytes.HasPrefix(b, []byte("<?xml")) || bytes.HasPrefix(b, []byte("<nzb")) || bytes.HasPrefix(b, []byte("<!DOCTYPE nzb"))
+}
+
+// inflatePrefix returns the first bytes of a gzip or bzip2 stream given its start, nil for any other
+// data.
+func inflatePrefix(head []byte) []byte {
+	var r io.Reader
+	switch {
+	case len(head) > 2 && head[0] == 0x1f && head[1] == 0x8b:
+		zr, err := gzip.NewReader(bytes.NewReader(head))
+		if err != nil {
+			return nil
+		}
+		r = zr
+	case bytes.HasPrefix(head, []byte("BZh")):
+		r = bzip2.NewReader(bytes.NewReader(head))
+	default:
+		return nil
+	}
+	out := make([]byte, 256)
+	n, _ := io.ReadFull(r, out)
+	return out[:n]
 }
 
 // unwrapURLError drops the *url.Error wrapper, whose text repeats the full

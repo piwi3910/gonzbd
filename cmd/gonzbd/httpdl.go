@@ -1,0 +1,38 @@
+package main
+
+import (
+	"sync"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/job"
+)
+
+// cachedInt64 returns f, read at most once every ttl: the web file downloads ask for their limits
+// per request and per progress tick, and a setting need not be read from the database for each.
+func cachedInt64(ttl time.Duration, f func() int64) func() int64 {
+	var mu sync.Mutex
+	var at time.Time
+	var v int64
+	return func() int64 {
+		mu.Lock()
+		defer mu.Unlock()
+		if at.IsZero() || time.Since(at) >= ttl {
+			v, at = f(), time.Now()
+		}
+		return v
+	}
+}
+
+func cachedInt(ttl time.Duration, f func() int) func() int {
+	g := cachedInt64(ttl, func() int64 { return int64(f()) })
+	return func() int { return int(g()) }
+}
+
+// protocolBytes is what the downloaders other than Usenet have received, by the kind of their jobs
+// (the hook of the statistics, GONZBD-223).
+func (a *app) protocolBytes() map[job.Kind]int64 {
+	if a.httpDL == nil {
+		return nil
+	}
+	return map[job.Kind]int64{job.KindHTTP: a.httpDL.Bytes()}
+}

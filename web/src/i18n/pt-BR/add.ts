@@ -54,6 +54,13 @@ export const ptBRAdd = {
     "Downloads de {kinds} ainda não têm suporte. Remova-os para adicionar o restante.",
   "add.kind.notSupported": "Ainda sem suporte",
   "add.kind.remote": "Arquivo remoto",
+  "add.kind.http": "Arquivo web",
+  "add.url.webHint":
+    "Um link para um arquivo que não é um NZB, como um arquivo compactado, uma imagem de disco ou um vídeo, começa como arquivo web. Troque na linha dele se não estiver certo.",
+  "add.row.webFile": "Baixar como arquivo web",
+  "add.row.webFile.hint": "Baixa o link como ele é, sem lê-lo como NZB.",
+  "add.row.checksumFor.aria": "Checksum de {name}",
+  "add.row.checksum.placeholder": "Checksum, opcional (sha256:…)",
   "add.kind.torrent": "Torrent",
   "add.kind.nzbUrl": "NZB por URL",
   "add.kind.nzb": "NZB",
