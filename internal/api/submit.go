@@ -239,6 +239,9 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 	for i, raw := range raws {
 		sub := base
 		sub.NZB, sub.Filename = raw, headers[i].Filename
+		// An upload that is a Metalink (GONZBD-225) is accepted here; for any other file this changes
+		// nothing, and the SABnzbd API never sets it.
+		sub.Kind = intake.KindAuto
 		subs = append(subs, sub)
 	}
 	for _, u := range urls {

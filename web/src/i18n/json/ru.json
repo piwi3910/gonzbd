@@ -136,6 +136,7 @@
   "add.form.postProcessing": "Постобработка",
   "add.form.priority": "Приоритет",
   "add.kind.http": "Веб-файл",
+  "add.kind.metalink": "Metalink",
   "add.kind.notSupported": "Пока не поддерживается",
   "add.kind.nzb": "NZB",
   "add.kind.nzbUrl": "NZB по URL",

@@ -47,6 +47,7 @@ export const zhCNAdd = {
   "add.kind.notSupported": "暂不支持",
   "add.kind.remote": "远程文件",
   "add.kind.http": "网页文件",
+  "add.kind.metalink": "Metalink",
   "add.url.webHint":
     "指向非 NZB 文件（例如压缩包、磁盘镜像或视频）的链接会先按网页文件处理。如果不对，请在它所在的行切换。",
   "add.row.webFile": "作为网页文件下载",

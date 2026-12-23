@@ -19,14 +19,17 @@ type state struct {
 	Ranges       bool
 	ChunkSize    int64
 	Done         []byte // bit i set: chunk i is on disk (and was fsynced before this was committed)
+	// Dropped says which mirrors of a Metalink were dropped for good (they served the wrong bytes or a
+	// different file), as JSON; they are not asked again after a restart.
+	Dropped string
 }
 
 func loadState(ctx context.Context, st *store.Store, id string) (state, error) {
 	var s state
 	var ranges int
 	err := st.Read().QueryRowContext(ctx,
-		`SELECT filename, size, etag, last_modified, ranges, chunk_size, done FROM job_http WHERE job_id = ?`, id).
-		Scan(&s.Filename, &s.Size, &s.ETag, &s.LastModified, &ranges, &s.ChunkSize, &s.Done)
+		`SELECT filename, size, etag, last_modified, ranges, chunk_size, done, mirror_state FROM job_http WHERE job_id = ?`, id).
+		Scan(&s.Filename, &s.Size, &s.ETag, &s.LastModified, &ranges, &s.ChunkSize, &s.Done, &s.Dropped)
 	if err != nil {
 		return state{}, fmt.Errorf("httpdl: read state of %s: %w", id, err)
 	}
@@ -47,9 +50,9 @@ func saveState(ctx context.Context, st *store.Store, id string, s state, lazy bo
 			r = 1
 		}
 		_, err := tx.ExecContext(ctx,
-			`UPDATE job_http SET filename = ?, size = ?, etag = ?, last_modified = ?, ranges = ?, chunk_size = ?, done = ?, updated_at = ?
+			`UPDATE job_http SET filename = ?, size = ?, etag = ?, last_modified = ?, ranges = ?, chunk_size = ?, done = ?, mirror_state = ?, updated_at = ?
 			 WHERE job_id = ?`,
-			s.Filename, s.Size, s.ETag, s.LastModified, r, s.ChunkSize, s.Done, time.Now().UTC().Format(time.RFC3339Nano), id)
+			s.Filename, s.Size, s.ETag, s.LastModified, r, s.ChunkSize, s.Done, s.Dropped, time.Now().UTC().Format(time.RFC3339Nano), id)
 		return err
 	}
 	if lazy {

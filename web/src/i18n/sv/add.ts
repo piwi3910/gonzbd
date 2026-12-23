@@ -55,6 +55,7 @@ export const svAdd = {
   "add.kind.notSupported": "Stöds inte ännu",
   "add.kind.remote": "Fjärrfil",
   "add.kind.http": "Webbfil",
+  "add.kind.metalink": "Metalink",
   "add.url.webHint":
     "En länk till en fil som inte är en NZB, till exempel ett arkiv, en skivavbild eller en video, börjar som webbfil. Ändra det på raden om det inte stämmer.",
   "add.row.webFile": "Hämta som webbfil",

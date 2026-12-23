@@ -43,7 +43,8 @@ a test fails when a page or this list loses one.
   [quota forecasts](forecast-and-ranking.md), [RSS feeds](rss.md),
   [indexers and Prowlarr](indexers.md), [streaming](streaming.md) while a
   job downloads, and [direct HTTP(S) downloads](usage.md#adding-a-direct-download)
-  of web files with resume and checksums.
+  of web files with resume and checksums, also from a
+  [Metalink](usage.md#adding-a-metalink) with several mirrors.
 - **Post-processing:** [PAR2 verify and repair](usage.md), extraction of RAR,
   ZIP, 7z and tar with [direct unpack](archive-formats.md), and renaming of
   obfuscated files.

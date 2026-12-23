@@ -136,6 +136,7 @@
   "add.form.postProcessing": "Post-elaborazione",
   "add.form.priority": "Priorità",
   "add.kind.http": "File web",
+  "add.kind.metalink": "Metalink",
   "add.kind.notSupported": "Non ancora supportato",
   "add.kind.nzb": "NZB",
   "add.kind.nzbUrl": "NZB da URL",

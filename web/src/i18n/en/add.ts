@@ -48,6 +48,7 @@ export const add = {
   "add.kind.nzb": "NZB",
   "add.kind.nzbUrl": "NZB from URL",
   "add.kind.http": "Web file",
+  "add.kind.metalink": "Metalink",
   "add.url.webHint":
     "A link to a file that is not an NZB, such as an archive, a disk image or a video, starts as a web file. Switch it in its row if that is wrong.",
   "add.row.webFile": "Download as a web file",

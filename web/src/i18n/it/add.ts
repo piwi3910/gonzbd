@@ -54,6 +54,7 @@ export const itAdd = {
   "add.kind.notSupported": "Non ancora supportato",
   "add.kind.remote": "File remoto",
   "add.kind.http": "File web",
+  "add.kind.metalink": "Metalink",
   "add.url.webHint":
     "Un link a un file che non è un NZB, come un archivio, un’immagine disco o un video, parte come file web. Cambialo nella sua riga se non è corretto.",
   "add.row.webFile": "Scarica come file web",

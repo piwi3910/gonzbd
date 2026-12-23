@@ -136,6 +136,7 @@
   "add.form.postProcessing": "Efterbearbetning",
   "add.form.priority": "Prioritet",
   "add.kind.http": "Webbfil",
+  "add.kind.metalink": "Metalink",
   "add.kind.notSupported": "Stöds inte ännu",
   "add.kind.nzb": "NZB",
   "add.kind.nzbUrl": "NZB från URL",

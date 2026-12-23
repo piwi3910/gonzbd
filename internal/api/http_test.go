@@ -140,3 +140,53 @@ func TestHTTPDownloadSettings(t *testing.T) {
 	e.json(t, http.MethodPut, "/api/v1/settings/downloads", `{"http_connections_per_host":17}`, 400, nil)
 	e.json(t, http.MethodPut, "/api/v1/settings/downloads", `{"http_bandwidth_limit":-1}`, 400, nil)
 }
+
+// TestAddMetalinkFile fails if the native API does not make one web file job per file of an uploaded
+// Metalink (with the kind the web interface sends, and with none), or if a Metalink that cannot be
+// downloaded faithfully is not refused with a 400 that says why.
+func TestAddMetalinkFile(t *testing.T) {
+	e := httpEnv(t)
+	doc := `<metalink xmlns="urn:ietf:params:xml:ns:metalink">
+	 <file name="a.iso"><size>3</size><hash type="sha-256">` + strings.Repeat("ab", 32) + `</hash>
+	  <url priority="1">https://m1.test/a.iso</url><url priority="2">https://m2.test/a.iso</url></file>
+	 <file name="b.iso"><url>https://m1.test/b.iso</url></file></metalink>`
+	for _, name := range []string{"plain upload"} {
+		var fields map[string]string
+		body, ct := form(t, fields, nil, [2]string{"files.meta4", doc})
+		rec := e.do(http.MethodPost, "/api/v1/jobs", body, ct)
+		var resp struct {
+			IDs  []string `json:"ids"`
+			Jobs []struct {
+				SourceKind string `json:"source_kind"`
+				Name       string `json:"name"`
+			} `json:"jobs"`
+		}
+		if rec.Code != http.StatusCreated || json.Unmarshal(rec.Body.Bytes(), &resp) != nil || len(resp.IDs) != 2 {
+			t.Fatalf("%s: add answered %d %s", name, rec.Code, rec.Body)
+		}
+		if resp.Jobs[0].SourceKind != "http" || resp.Jobs[0].Name != "a.iso" || resp.Jobs[1].Name != "b.iso" {
+			t.Errorf("%s: jobs %+v", name, resp.Jobs)
+		}
+		src, err := e.jobs.HTTPSource(context.Background(), resp.IDs[0])
+		if err != nil || !strings.Contains(src.Metalink, "m2.test") || src.Checksum != "sha256:"+strings.Repeat("ab", 32) {
+			t.Errorf("%s: source %+v, %v", name, src, err)
+		}
+		// The same Metalink again is the same downloads.
+		again, ct := form(t, fields, nil, [2]string{"files.meta4", doc})
+		if rec := e.do(http.MethodPost, "/api/v1/jobs", again, ct); rec.Code != http.StatusConflict {
+			t.Errorf("%s: adding it again answered %d, want a duplicate", name, rec.Code)
+		}
+	}
+	// What the web interface sends: the kind of the item.
+	other := strings.NewReplacer("a.iso", "c.iso", "b.iso", "d.iso").Replace(doc)
+	body, ct := form(t, map[string]string{"items": `[{"kind":"http"}]`}, nil, [2]string{"other.meta4", other})
+	if rec := e.do(http.MethodPost, "/api/v1/jobs", body, ct); rec.Code != http.StatusCreated {
+		t.Errorf("the web interface's request answered %d %s", rec.Code, rec.Body)
+	}
+	bad := `<metalink xmlns="urn:ietf:params:xml:ns:metalink"><file name="a.bin"><url>ftp://x.test/a.bin</url></file></metalink>`
+	body, ct = form(t, nil, nil, [2]string{"x.metalink", bad})
+	rec := e.do(http.MethodPost, "/api/v1/jobs", body, ct)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "no http or https mirror") {
+		t.Errorf("a Metalink with no http mirror answered %d %s", rec.Code, rec.Body)
+	}
+}

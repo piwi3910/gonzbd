@@ -538,7 +538,7 @@ func (e *Engine) deleteCheckpoints(ctx context.Context, jobID string) error {
 		}
 		// An http job keeps its chunk bitmap in job_http (GONZBD-224).
 		_, err := tx.ExecContext(ctx,
-			`UPDATE job_http SET filename = '', size = 0, etag = '', last_modified = '', ranges = 0, chunk_size = 0, done = x'' WHERE job_id = ?`, jobID)
+			`UPDATE job_http SET filename = '', size = 0, etag = '', last_modified = '', ranges = 0, chunk_size = 0, done = x'', mirror_state = '' WHERE job_id = ?`, jobID)
 		return err
 	})
 }

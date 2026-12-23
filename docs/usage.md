@@ -190,6 +190,58 @@ for web file sites** per host. They are sent to that host only, also after a
 redirect, and are shown masked; masking is not encryption (the database holds
 them as they are, the backup carries them in its sealed secrets entry).
 
+### Adding a Metalink
+
+A **Metalink** file (`.meta4`, RFC 5854, or the older `.metalink`, Metalink 3.0)
+names a file, several **mirrors** that serve it, and **hashes** of it. Drop it
+into Add download or paste a link to it (a link whose path ends in `.meta4` or
+`.metalink`); through the API it is an upload or a URL with `kind=auto` or
+`kind=http` ([API](api.md#source-kinds)). The SABnzbd-compatible API, feeds and
+the watched folder stay NZB-only and refuse it.
+
+- **One job per file.** Every `<file>` of a Metalink becomes its own web file
+  job, with its own folder, so publishing and post-processing see one file per
+  job like for any other web file. The Add dialog shows the kind "Metalink".
+  File names go through the same reduction as other web files; a name with
+  directories keeps only its last element (every job has its own folder, so two
+  files cannot collide), and a name that is absolute or has a `..` part is
+  refused, with the whole Metalink.
+- **Mirrors.** Only `http` and `https` mirrors are used. `ftp`, magnet and
+  torrent sources are skipped (never fetched); a file with no `http` or `https`
+  mirror is refused. The ranges of the file are spread over the live mirrors of
+  the **best priority** (1 is best; in Metalink 3.0 a higher preference is a
+  better priority), each connection going to the mirror this job uses least, within
+  the per-host limit of each host. A worse priority is used only when every better
+  mirror has been dropped. The `location` of a mirror is read but not used.
+  Every request goes through the same outbound proxy and address policy as a web
+  file, and a site's login applies to its mirrors.
+- **A failing mirror is dropped.** A mirror is dropped when it keeps failing
+  (after the usual retries), answers a status such as 404 or 403, serves a file
+  of another size than the Metalink states, or serves bytes whose piece does not
+  match its hash; the piece is then fetched again from another mirror and the
+  bad bytes never count as downloaded. When no mirror is left the job fails with
+  a message that names each mirror's host and why it was dropped
+  (`download.checksum_mismatch` when they all served wrong bytes,
+  `download.failed` otherwise).
+- **Hashes.** Piece hashes (RFC 5854 `pieces`, or the 3.0 `<pieces>`) are
+  verified piece by piece as each part arrives, and the hash of the whole file
+  before anything is published; a mismatch fails the job with
+  `download.checksum_mismatch` and publishes nothing. The strongest supported
+  hash is used: sha-512, then sha-256, then sha-1 and md5 only when nothing
+  stronger is given. A Metalink whose hashes are all of a kind gonzbd cannot check
+  (for example sha3-256) is refused with a message saying so, instead of being
+  downloaded unchecked. A Metalink without any hash is downloaded as given and
+  falls back to the checks of a web file (the server's digest headers, a
+  `.sha256` file beside the mirror that answered first). A piece hash needs the file's size in
+  the Metalink. A signature in a Metalink is ignored.
+- **Resume.** The verified parts are checkpointed with the job. After a restart
+  the download continues from them, from any live mirror (mirrors differ in their
+  ETags, so the size and the hashes of the Metalink say it is the same file), and a mirror
+  dropped for serving wrong bytes or another file is not asked again. A mirror
+  dropped only because it could not be reached is tried again on the next run.
+- **Limits.** A Metalink is at most 8 MiB, lists at most 100 files with at most
+  64 mirrors each, and a document type declaration is refused.
+
 ### A list of links
 
 The **Link list** tab of the Add dialog takes many links at once: paste them,

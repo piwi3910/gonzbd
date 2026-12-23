@@ -136,6 +136,7 @@
   "add.form.postProcessing": "后处理",
   "add.form.priority": "优先级",
   "add.kind.http": "网页文件",
+  "add.kind.metalink": "Metalink",
   "add.kind.notSupported": "暂不支持",
   "add.kind.nzb": "NZB",
   "add.kind.nzbUrl": "来自 URL 的 NZB",

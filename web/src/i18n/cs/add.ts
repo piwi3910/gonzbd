@@ -54,6 +54,7 @@ export const csAdd = {
   "add.kind.notSupported": "Zatím nepodporováno",
   "add.kind.remote": "Vzdálený soubor",
   "add.kind.http": "Webový soubor",
+  "add.kind.metalink": "Metalink",
   "add.url.webHint":
     "Odkaz na soubor, který není NZB, například archiv, obraz disku nebo video, začíná jako webový soubor. Pokud to neplatí, přepněte ho v jeho řádku.",
   "add.row.webFile": "Stáhnout jako webový soubor",

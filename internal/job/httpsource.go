@@ -19,6 +19,10 @@ type HTTPSource struct {
 	// Checksum is the digest of the file the user gave, "algorithm:hex" ("" for none). The download
 	// is verified against it before anything is published.
 	Checksum string
+	// Metalink is the mirrors, hashes and piece hashes of a file of a Metalink (GONZBD-225) as the
+	// downloader wrote them (JSON, "" for a plain address). The mirror addresses may carry a token,
+	// so it is a secret like URL.
+	Metalink string
 }
 
 // Host is the lower-case host (with the port, when the address has one) of the address: the key of
@@ -44,8 +48,8 @@ func HTTPHash(rawURL string) string {
 
 func insertHTTPTx(ctx context.Context, tx *sql.Tx, id string, src HTTPSource) error {
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO job_http(job_id, url, host, checksum) VALUES (?, ?, ?, ?)`,
-		id, src.URL, src.Host(), src.Checksum); err != nil {
+		`INSERT INTO job_http(job_id, url, host, checksum, metalink) VALUES (?, ?, ?, ?, ?)`,
+		id, src.URL, src.Host(), src.Checksum, src.Metalink); err != nil {
 		return err
 	}
 	_, err := tx.ExecContext(ctx, `UPDATE jobs SET nzb_hash = ? WHERE id = ? AND nzb_hash = ''`, HTTPHash(src.URL), id)
@@ -61,7 +65,7 @@ func (r *Repo) HTTPSource(ctx context.Context, id string) (HTTPSource, error) {
 	if err := r.visible(ctx, id); err != nil {
 		return HTTPSource{}, err
 	}
-	err := r.s.Read().QueryRowContext(ctx, `SELECT url, checksum FROM job_http WHERE job_id = ?`, id).Scan(&s.URL, &s.Checksum)
+	err := r.s.Read().QueryRowContext(ctx, `SELECT url, checksum, metalink FROM job_http WHERE job_id = ?`, id).Scan(&s.URL, &s.Checksum, &s.Metalink)
 	if errors.Is(err, sql.ErrNoRows) {
 		return HTTPSource{}, ErrNoHTTPSource
 	}

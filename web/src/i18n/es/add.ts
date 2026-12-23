@@ -55,6 +55,7 @@ export const esAdd = {
   "add.kind.notSupported": "Aún no admitido",
   "add.kind.remote": "Archivo remoto",
   "add.kind.http": "Archivo web",
+  "add.kind.metalink": "Metalink",
   "add.url.webHint":
     "Un enlace a un archivo que no es un NZB, como un archivo comprimido, una imagen de disco o un vídeo, empieza como archivo web. Cámbialo en su fila si no es correcto.",
   "add.row.webFile": "Descargar como archivo web",

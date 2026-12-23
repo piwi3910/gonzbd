@@ -136,6 +136,7 @@
   "add.form.postProcessing": "Nabewerking",
   "add.form.priority": "Prioriteit",
   "add.kind.http": "Webbestand",
+  "add.kind.metalink": "Metalink",
   "add.kind.notSupported": "Nog niet ondersteund",
   "add.kind.nzb": "NZB",
   "add.kind.nzbUrl": "NZB via URL",

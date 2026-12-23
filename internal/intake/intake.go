@@ -81,6 +81,10 @@ type Submission struct {
 	// Checksum is the digest of a web file, "sha256:<hex>" or bare hex; the download is verified
 	// against it before it goes on. Only for the kinds http and auto.
 	Checksum string
+	// Metalink is one file of a Metalink file (GONZBD-225), with its mirrors, priorities and hashes:
+	// SubmitReport makes one from every <file> of an uploaded or fetched Metalink. The submission is
+	// then a web file (Kind http) whose address is its best mirror.
+	Metalink *httpdl.MetalinkFile
 	// TrustHosts are host:port values (see HostPort) whose private addresses
 	// this URL's fetch may reach although url_fetch_allow_private is off: the
 	// host of the indexer a search result came from (GONZBD-201). Redirects to
@@ -331,7 +335,11 @@ func (s *Service) SubmitReport(ctx context.Context, subs []Submission) (BatchRes
 	if err := CheckKinds(subs); err != nil {
 		return BatchResult{}, err
 	}
-	subs, err := s.ExpandArchives(ctx, subs)
+	subs, err := s.expandMetalinks(ctx, subs)
+	if err != nil {
+		return BatchResult{}, err
+	}
+	subs, err = s.ExpandArchives(ctx, subs)
 	if err != nil {
 		return BatchResult{}, err
 	}
@@ -642,11 +650,21 @@ func (s *Service) prepareHTTP(ctx context.Context, sub Submission) (job.NewJob, 
 	if err != nil {
 		return job.NewJob{}, &InputError{Title: "invalid checksum", Detail: err.Error()}
 	}
+	src := job.HTTPSource{URL: raw, Checksum: sum.String()}
+	if sub.Metalink != nil {
+		if src, err = sub.Metalink.Source(); err != nil {
+			return job.NewJob{}, &InputError{Title: "invalid Metalink", Detail: err.Error()}
+		}
+		raw = src.URL
+	}
 	category, dir, prio, pp, err := s.options(ctx, sub, nil)
 	if err != nil {
 		return job.NewJob{}, err
 	}
 	n := strings.TrimSpace(sub.Name)
+	if n == "" && sub.Metalink != nil {
+		n = sub.Metalink.Name
+	}
 	if n == "" {
 		n = httpName(u)
 	}
@@ -655,7 +673,7 @@ func (s *Service) prepareHTTP(ctx context.Context, sub Submission) (job.NewJob, 
 		Name: name, Category: category, Password: pw, Priority: prio, Kind: job.KindHTTP,
 		OutputDir: dir, PostProcess: &pp, Source: RedactURL(raw), NZBHash: job.HTTPHash(raw),
 		StartPaused: sub.StartPaused, ViaAPI: sub.ViaAPI, Client: sub.Client,
-		HTTP: &job.HTTPSource{URL: raw, Checksum: sum.String()},
+		HTTP: &src,
 	}, nil
 }
 
