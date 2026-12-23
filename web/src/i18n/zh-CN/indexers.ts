@@ -131,7 +131,6 @@ export const zhCNIndexers = {
   "search.cut":
     "显示 {total} 条结果中的 {shown} 条。缩小搜索范围可查看其余结果。",
   "search.col.title": "发布",
-  "search.col.protocol": "协议",
   "search.col.category": "分类",
   "search.col.size": "大小",
   "search.col.age": "发布时间",

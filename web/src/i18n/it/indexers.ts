@@ -141,7 +141,6 @@ export const itIndexers = {
   "search.cut":
     "Mostrati {shown} di {total} risultati. Restringere la ricerca per vedere il resto.",
   "search.col.title": "Release",
-  "search.col.protocol": "Protocollo",
   "search.col.category": "Categoria",
   "search.col.size": "Dimensione",
   "search.col.age": "Età",

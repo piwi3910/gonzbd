@@ -264,6 +264,7 @@ export function indexersRoute(
             name: "NZBGeek",
             enabled: true,
             implementation: "Newznab",
+            protocol: "usenet",
             imported: false,
           },
           {
@@ -271,6 +272,7 @@ export function indexersRoute(
             name: "Beta via Prowlarr",
             enabled: true,
             implementation: "Newznab",
+            protocol: "usenet",
             imported: true,
           },
           {
@@ -278,6 +280,7 @@ export function indexersRoute(
             name: "DrunkenSlug",
             enabled: false,
             implementation: "Newznab",
+            protocol: "usenet",
             imported: false,
           },
         ],

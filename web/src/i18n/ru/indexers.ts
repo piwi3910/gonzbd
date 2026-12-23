@@ -140,7 +140,6 @@ export const ruIndexers = {
   "search.cut":
     "Показано {shown} из {total} результатов. Уточните поиск, чтобы увидеть остальные.",
   "search.col.title": "Релиз",
-  "search.col.protocol": "Протокол",
   "search.col.category": "Категория",
   "search.col.size": "Размер",
   "search.col.age": "Возраст",

@@ -140,7 +140,6 @@ export const csIndexers = {
   "search.cut":
     "Zobrazeno {shown} z {total} výsledků. Zpřesněte hledání, abyste viděli zbytek.",
   "search.col.title": "Vydání",
-  "search.col.protocol": "Protokol",
   "search.col.category": "Kategorie",
   "search.col.size": "Velikost",
   "search.col.age": "Stáří",

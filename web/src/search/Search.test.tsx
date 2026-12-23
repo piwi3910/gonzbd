@@ -638,7 +638,6 @@ describe("TestTorznabSearch: torrent results next to usenet ones", () => {
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(5);
     const head = within(rows[0]!);
-    expect(head.getByRole("columnheader", { name: /Protocol/ })).toBeTruthy();
     expect(head.getByRole("button", { name: "Seeders" })).toBeTruthy();
     expect(head.getByRole("columnheader", { name: "Peers" })).toBeTruthy();
     const nzb = within(rows[2]!); // the newest first: the swarm, then the NZB

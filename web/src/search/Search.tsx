@@ -260,8 +260,7 @@ export function Search() {
     align?: "right";
     width?: string;
   }[] = [
-    { key: "title", label: t("search.col.title"), width: "32%" },
-    { key: null, label: t("search.col.protocol") },
+    { key: "title", label: t("search.col.title"), width: "34%" },
     { key: null, label: t("search.col.category") },
     { key: "size", label: t("search.col.size"), align: "right" },
     { key: "age", label: t("search.col.age"), align: "right" },
@@ -562,7 +561,7 @@ export function Search() {
                   : t("search.noMatch", { count: res.results.length })}
               </p>
             ) : (
-              <div className="gz-scroll">
+              <div className="gz-scroll gz-srch-scroll">
                 <table
                   className="az-table gz-t gz-srch-table"
                   style={{ width: "100%" }}
@@ -619,6 +618,11 @@ export function Search() {
                               {h.title}
                             </span>
                             <small>
+                              <Badge tone={isTorrent(h) ? "info" : "neutral"}>
+                                {isTorrent(h)
+                                  ? t("search.protocol.torrent")
+                                  : t("search.protocol.usenet")}
+                              </Badge>
                               {hc && <HealthBadge h={hc} />}
                               {added[h.id] && (
                                 <a href={`#/job/${added[h.id]}`}>
@@ -638,13 +642,6 @@ export function Search() {
                                 </a>
                               )}
                             </small>
-                          </td>
-                          <td>
-                            <Badge tone={isTorrent(h) ? "info" : "neutral"}>
-                              {isTorrent(h)
-                                ? t("search.protocol.torrent")
-                                : t("search.protocol.usenet")}
-                            </Badge>
                           </td>
                           <td>
                             {h.categories.length > 0 ? (
