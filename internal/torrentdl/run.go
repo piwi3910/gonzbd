@@ -16,7 +16,6 @@ import (
 	"github.com/anacrolix/torrent/bencode"
 	"github.com/anacrolix/torrent/metainfo"
 	"github.com/anacrolix/torrent/types"
-	"golang.org/x/time/rate"
 
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/torrentmeta"
@@ -36,16 +35,23 @@ type run struct {
 	src       job.TorrentSource
 
 	sequential atomic.Bool
+	lt         *liveTorrent
+
+	// editMu orders the changes of the files (a priority, a skipped file) against the set-up that reads
+	// them and against the end of the download, which closes the run to further changes.
+	editMu sync.Mutex
+	closed bool
 
 	// Known once the metadata is (set by setup, read by fileDone from the API goroutines).
 	mu      sync.Mutex
 	info    *metainfo.Info
 	sum     torrentmeta.Summary
-	sel     map[int]bool // selected file indexes
-	wanted  []int64      // per piece: bytes of the selected files in it
-	total   int64        // bytes of the selected files
-	order   []int        // pieces of the selected files, ascending
-	boosted map[int]bool // pieces the sequential mode raised
+	sel     map[int]bool   // selected file indexes
+	prio    map[int]string // the selected files that are not at normal priority
+	wanted  []int64        // per piece: bytes of the selected files in it
+	total   int64          // bytes of the selected files
+	order   []int          // pieces of the selected files, ascending
+	boosted map[int]bool   // pieces the sequential mode raised
 
 	pausedNow bool
 	synced    map[int]int64 // per file index: verified bytes at the last fsync; -1 unknown
@@ -53,8 +59,6 @@ type run struct {
 	lastSent  int64
 	recvRun   int64
 	usageSent int64
-	limDown   *rate.Limiter
-	limUp     *rate.Limiter
 }
 
 // sessionEnded is the error of a run whose client was closed by the kill switch or a change of the
@@ -65,6 +69,13 @@ func (r *run) sessionEnded() error {
 		return pe
 	}
 	return &pathError{}
+}
+
+// pieceCount is the number of pieces of the torrent.
+func (r *run) pieceCount() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return len(r.wanted)
 }
 
 // progress sends the state to the caller. metadata is false while a magnet link waits.
@@ -210,13 +221,22 @@ func (r *run) interval() time.Duration {
 	return 500 * time.Millisecond
 }
 
-// setup validates the metadata, records the file list, and tells the library which pieces to fetch.
+// setup validates the metadata, records the file list, and tells the library which pieces to fetch. It
+// reads the choice of the files from the job as it is now, and holds off the changes of it meanwhile
+// (editMu): a magnet link can wait for its metadata for minutes, and the choice may have changed.
 func (r *run) setup(ctx context.Context) error {
+	r.editMu.Lock()
+	defer r.editMu.Unlock()
 	info := r.t.Info()
 	ih := r.t.InfoHash()
 	sum, err := torrentmeta.Check(info, ih, r.d.o.Limits)
 	if err != nil {
 		return fail("the torrent cannot be used: %s", err)
+	}
+	if fresh, err := r.d.o.Jobs.TorrentSource(ctx, r.req.JobID); err == nil {
+		r.src.Selected, r.src.Priorities = fresh.Selected, fresh.Priorities
+	} else if ctx.Err() != nil {
+		return ctx.Err()
 	}
 	if err := checkSelection(r.src.Selected, &sum); err != nil {
 		return err
@@ -224,7 +244,6 @@ func (r *run) setup(ctx context.Context) error {
 	if err := r.applyUnwanted(ctx, &sum); err != nil {
 		return err
 	}
-	files := r.t.Files()
 	sel := map[int]bool{}
 	for _, f := range sum.Files {
 		sel[f.Index] = r.src.Selected == nil
@@ -232,39 +251,18 @@ func (r *run) setup(ctx context.Context) error {
 	for _, i := range r.src.Selected {
 		sel[i] = true
 	}
-	pl := info.PieceLength
-	wanted := make([]int64, info.NumPieces())
-	var total int64
-	var order []int
-	infos := info.UpvertedFiles()
-	for i, fi := range infos {
-		if !sel[i] || fi.Length == 0 {
-			continue
-		}
-		total += fi.Length
-		off := files[i].Offset()
-		for p := int(off / pl); int64(p)*pl < off+fi.Length; p++ {
-			lo, hi := max(int64(p)*pl, off), min(int64(p+1)*pl, off+fi.Length)
-			if len(order) == 0 || order[len(order)-1] != p {
-				order = append(order, p)
-			}
-			wanted[p] += hi - lo
-		}
-	}
-	// Selection to the library: nothing is fetched unless a selected file needs it.
-	for i, f := range files {
-		switch {
-		case sel[i]:
-			f.Download()
-		default:
-			f.SetPriority(types.PiecePriorityNone)
+	prio := map[int]string{}
+	for i, p := range r.src.Priorities {
+		if sel[i] {
+			prio[i] = p
 		}
 	}
 	r.mu.Lock()
-	r.info, r.sum, r.sel, r.wanted, r.total, r.order = info, sum, sel, wanted, total, order
-	r.boosted = map[int]bool{}
+	r.info, r.sum, r.boosted = info, sum, map[int]bool{}
 	r.mu.Unlock()
+	r.setPlan(sel, prio)
 	r.synced = map[int]int64{}
+	total := r.totalBytes()
 
 	var raw []byte
 	if len(r.src.Torrent) == 0 {
@@ -286,6 +284,87 @@ func (r *run) setup(ctx context.Context) error {
 		r.d.log.Warn("torrentdl: recording the size", "job", r.req.JobID, "err", err)
 	}
 	return nil
+}
+
+// The priorities of a file in the library's own scale. A piece takes the highest priority of the files
+// it is in, and the library asks for the pieces of the highest priority first. The scale has nothing
+// below "normal" but "not wanted", so the user's four steps sit one up: skip is not wanted, low is the
+// library's normal, normal is its high, and high is its readahead (which is also requested in order).
+// The sequential mode raises single pieces above that, as it did before.
+func libraryPriority(selected bool, prio string) types.PiecePriority {
+	switch {
+	case !selected:
+		return types.PiecePriorityNone
+	case prio == job.FilePrioLow:
+		return types.PiecePriorityNormal
+	case prio == job.FilePrioHigh:
+		return types.PiecePriorityReadahead
+	}
+	return types.PiecePriorityHigh
+}
+
+// setPlan makes sel (the files that are downloaded) and prio (those not at normal priority) what the run
+// works to: the bytes and pieces that count, and the priorities the library fetches by. The metadata
+// must be known.
+func (r *run) setPlan(sel map[int]bool, prio map[int]string) {
+	r.mu.Lock()
+	info := r.info
+	pl := info.PieceLength
+	files := r.t.Files()
+	wanted := make([]int64, info.NumPieces())
+	var total int64
+	var order []int
+	for i, fi := range info.UpvertedFiles() {
+		if !sel[i] || fi.Length == 0 {
+			continue
+		}
+		total += fi.Length
+		off := files[i].Offset()
+		for p := int(off / pl); int64(p)*pl < off+fi.Length; p++ {
+			lo, hi := max(int64(p)*pl, off), min(int64(p+1)*pl, off+fi.Length)
+			if len(order) == 0 || order[len(order)-1] != p {
+				order = append(order, p)
+			}
+			wanted[p] += hi - lo
+		}
+	}
+	r.sel, r.prio, r.wanted, r.total, r.order = sel, prio, wanted, total, order
+	r.mu.Unlock()
+	// Selection and priorities to the library: nothing is fetched unless a selected file needs it.
+	for i, f := range files {
+		f.SetPriority(libraryPriority(sel[i], prio[i]))
+	}
+}
+
+// totalBytes is the bytes of the files that are downloaded.
+func (r *run) totalBytes() int64 {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.total
+}
+
+// selection returns a copy of the files that are downloaded.
+func (r *run) selection() map[int]bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := make(map[int]bool, len(r.sel))
+	for i, on := range r.sel {
+		out[i] = on
+	}
+	return out
+}
+
+// closeIfDone ends the run's openness to changes of the files when every wanted piece is verified. A
+// change that came in just before is seen here: the run then goes on.
+func (r *run) closeIfDone() bool {
+	r.editMu.Lock()
+	defer r.editMu.Unlock()
+	done, _ := r.done()
+	if done < r.totalBytes() {
+		return false
+	}
+	r.closed = true
+	return true
 }
 
 // applyUnwanted narrows a job that names no files to the files the unwanted-extension rules do not
@@ -324,8 +403,6 @@ func (r *run) download(ctx context.Context) (Result, error) {
 	if ckEvery <= 0 {
 		ckEvery = 5 * time.Second
 	}
-	r.limDown, r.limUp = rate.NewLimiter(rate.Inf, 1<<20), rate.NewLimiter(rate.Inf, 1<<20)
-	r.t.SetRateLimiters(r.limDown, r.limUp)
 	lastProgress, lastCk := time.Time{}, time.Now()
 	tk := time.NewTicker(tick)
 	defer tk.Stop()
@@ -334,16 +411,17 @@ func (r *run) download(ctx context.Context) (Result, error) {
 		r.applyPause()
 		r.applySequential()
 		done, files := r.done()
+		total := r.totalBytes()
 		r.account()
 		select {
 		case err := <-r.js.failed:
 			return Result{}, fail("the torrent cannot be used: %s", err)
 		default:
 		}
-		if time.Since(lastProgress) >= every || done >= r.total {
+		if time.Since(lastProgress) >= every || done >= total {
 			lastProgress = time.Now()
-			p := Progress{BytesDone: done, BytesTotal: r.total, Run: r.recvRun, FilesDone: files, FilesTotal: r.selected(), Metadata: true,
-				Verified: r.comp.verified(), Pieces: len(r.wanted)}
+			p := Progress{BytesDone: done, BytesTotal: total, Run: r.recvRun, FilesDone: files, FilesTotal: r.selected(), Metadata: true,
+				Verified: r.comp.verified(), Pieces: r.pieceCount()}
 			st := r.t.Stats()
 			p.Peers, p.Seeds = st.ActivePeers, st.ConnectedSeeders
 			if r.req.Progress != nil {
@@ -351,7 +429,7 @@ func (r *run) download(ctx context.Context) (Result, error) {
 			}
 			r.reportUsage()
 		}
-		if done >= r.total {
+		if done >= total && r.closeIfDone() {
 			break
 		}
 		if time.Since(lastCk) >= ckEvery && r.comp.isDirty() {
@@ -391,7 +469,7 @@ func (r *run) download(ctx context.Context) (Result, error) {
 	if !r.req.KeepState {
 		_ = removeRecord(r.statePath)
 	}
-	return Result{Size: r.total, Files: r.selected(), InfoHash: r.t.InfoHash().HexString()}, nil
+	return Result{Size: r.totalBytes(), Files: r.selected(), InfoHash: r.t.InfoHash().HexString()}, nil
 }
 
 // account adds the bytes received since the last call to the downloader's counter.
@@ -424,8 +502,7 @@ func (r *run) applyLimits() {
 	if r.req.Limits != nil {
 		l = r.req.Limits()
 	}
-	setLimit(r.limDown, l.Down)
-	setLimit(r.limUp, 0)
+	r.lt.apply(l)
 	r.d.applyClientLimits(l.ClientDown, l.ClientUp)
 }
 
@@ -566,6 +643,7 @@ func (r *run) syncFile(path string) error {
 // belongs to files that were not selected (the library writes the part of a piece that lies in
 // them).
 func (r *run) finish() error {
+	sel := r.selection()
 	infos := r.info.UpvertedFiles()
 	for i := range infos {
 		f := infos[i]
@@ -577,7 +655,7 @@ func (r *run) finish() error {
 			return fail("the torrent cannot be used: %s", err)
 		}
 		p := filepath.Join(r.req.Dir, filepath.FromSlash(rel))
-		if !r.sel[i] {
+		if !sel[i] {
 			_ = os.Remove(p)
 			pruneEmpty(r.req.Dir, filepath.Dir(p))
 			continue

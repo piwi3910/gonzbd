@@ -21,6 +21,7 @@ import (
 	"github.com/anacrolix/torrent"
 	"github.com/anacrolix/torrent/bencode"
 	"github.com/anacrolix/torrent/metainfo"
+	pp "github.com/anacrolix/torrent/peer_protocol"
 	"github.com/anacrolix/torrent/storage"
 	"golang.org/x/time/rate"
 
@@ -104,6 +105,25 @@ func newTracker(t *testing.T) *tracker {
 
 func (tr *tracker) announceURL() string { return tr.URL + "/announce" }
 
+// announces is how many announces the tracker has answered.
+func (tr *tracker) announces() int {
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+	return len(tr.remotes)
+}
+
+// waitUntil polls cond every 10 ms until it holds or ctx ends, which fails the test with what it waited for.
+func waitUntil(t *testing.T, ctx context.Context, what string, cond func() bool) {
+	t.Helper()
+	for !cond() {
+		select {
+		case <-ctx.Done():
+			t.Fatalf("gave up waiting for %s", what)
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+}
+
 func (tr *tracker) setPeers(p ...string) {
 	tr.mu.Lock()
 	tr.peers = p
@@ -119,10 +139,31 @@ type seeder struct {
 type seedOpts struct {
 	upLimit    int64 // bytes per second, 0 = none
 	completion storage.PieceCompletion
+	// requests, when set, receives the piece of every request a peer sends the seeder.
+	requests *requestLog
 	// onPeer, when set, receives the remote address of every peer connection the seeder takes.
 	onPeer func(addr string)
 	// quiet keeps the seeder from announcing itself to the torrent's trackers.
 	quiet bool
+}
+
+// requestLog records the pieces a peer asked a seeder for, in the order the requests arrived.
+type requestLog struct {
+	mu     sync.Mutex
+	pieces []int
+}
+
+func (l *requestLog) add(p int) {
+	l.mu.Lock()
+	l.pieces = append(l.pieces, p)
+	l.mu.Unlock()
+}
+
+// snapshot returns a copy of the pieces requested so far.
+func (l *requestLog) snapshot() []int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return append([]int(nil), l.pieces...)
 }
 
 func startSeeder(t *testing.T, parent string, raw []byte, o seedOpts) *seeder {
@@ -143,6 +184,13 @@ func startSeeder(t *testing.T, parent string, raw []byte, o seedOpts) *seeder {
 	cfg.DefaultStorage = storage.NewFileOpts(storage.NewFileClientOpts{ClientBaseDir: parent, PieceCompletion: pc, UsePartFiles: g.Some(false), DisableMmap: true})
 	if o.upLimit > 0 {
 		cfg.UploadRateLimiter = rate.NewLimiter(rate.Limit(o.upLimit), int(max(o.upLimit, 64<<10)))
+	}
+	if o.requests != nil {
+		cfg.Callbacks.ReadMessage = func(_ *torrent.PeerConn, m *pp.Message) {
+			if m.Type == pp.Request {
+				o.requests.add(int(m.Index))
+			}
+		}
 	}
 	if o.onPeer != nil {
 		cfg.Callbacks.PeerConnAdded = append(cfg.Callbacks.PeerConnAdded, func(pc *torrent.PeerConn) { o.onPeer(pc.RemoteAddr.String()) })

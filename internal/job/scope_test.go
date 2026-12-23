@@ -22,7 +22,7 @@ var scopedMethods = []string{
 	"DuplicateCandidates", "DuplicateOf", "Duplicates", "Fail", "FailReason", "FailWith", "FindDuplicate", "Get", "HTTPSource", "RemoteSource",
 	"History", "HistoryBatch", "HistoryDetails", "HistoryTargets", "HistoryVersion", "Hold", "HoldOf", "HoldReleased", "List",
 	"ListHistory", "Move", "NZB", "NZBReader", "Note", "OutputFiles", "OutputPath", "Owners", "Pause", "PausedUntil", "QueueOrder",
-	"QueueTotals", "Resume", "Seed", "Seeds", "SetPausedUntil", "SetPriority", "SetTorrentSequential", "TorrentSource", "Summary", "SubmitBatch", "Transition", "TransitionLazy", "Update", "WasRetried",
+	"QueueTotals", "Resume", "Seed", "Seeds", "SetPausedUntil", "SetPriority", "SetTorrentSequential", "SetTorrentFiles", "SetTorrentLimits", "SetTorrentTrackers", "TorrentSource", "Summary", "SubmitBatch", "Transition", "TransitionLazy", "Update", "WasRetried",
 }
 
 var exemptMethods = map[string]string{
