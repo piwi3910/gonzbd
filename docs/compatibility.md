@@ -439,7 +439,7 @@ A torrent that the user stopped seeding before its limit is `stoppedUP` with a l
 
 ### 7.10 Deliberate differences from qBittorrent
 
-- No `torrents/pause` and the like for anything an application does not use beyond 7.2; no `sync/maindata`, `torrents/export`, `torrents/add` with `rename`, `autoTMM` or `savepath` (the path of a torrent is decided by gonzbd), no IP filter, RSS or search endpoints of qBittorrent.
+- No endpoint beyond 7.2: no `sync/maindata`, `torrents/export`, `torrents/setLocation`, `torrents/recheck`, no IP filter, RSS or search endpoints of qBittorrent. `savepath`, `autoTMM` and `rename` of `torrents/add` are ignored: the path of a torrent is decided by gonzbd.
 - No per-torrent limits (7.7), no force start of a single torrent, no "recheck", no `torrents/setLocation`; categories have no sub-categories (a name with a slash is refused).
-- A magnet link added without a category goes to the default category; one added to a category that does not exist is refused by intake (`Fails.`). Create the category first: the applications do, in their Test.
+- A torrent added without a category, or to a category gonzbd does not know, goes to the default category, as for the SABnzbd API. Create the category first (the applications do, in their Test): it decides the folder the output is published into.
 - The API is on while the Settings switch is on; torrents added through it are torrent jobs like those added in the web interface, with the same network path, kill switch and limits (Settings, Downloads, Torrent network) and the same ratio and seed time limits.

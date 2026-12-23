@@ -27,6 +27,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/mcp"
 	"github.com/piwi3910/gonzbd/internal/metrics"
+	"github.com/piwi3910/gonzbd/internal/qbitapi"
 	"github.com/piwi3910/gonzbd/internal/sabimport"
 	"github.com/piwi3910/gonzbd/internal/servers"
 	"github.com/piwi3910/gonzbd/internal/settings"
@@ -488,6 +489,8 @@ func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
 	(&metrics.Access{}).Routes(rm, nil) // GONZBD-150
 	// The MCP server's settings (GONZBD-209); the endpoint itself is outside /api/v1.
 	(&mcp.Access{}).Routes(rm, mcp.New(mcp.Options{}))
+	// The settings of the qBittorrent-compatible API (GONZBD-231); the API itself is at /api/v2.
+	(&qbitapi.Access{}).Routes(rm)
 	// So do the key management and backup routes.
 	(&apikeys.Handlers{}).Routes(rm)
 	(&backup.Handler{}).Routes(rm)
