@@ -11842,7 +11842,8 @@ components:
       properties:
         mode: { type: string, enum: [direct, interface, socks5] }
         interface: { type: string }
-        proxy: { type: string, description: The address with its password masked. }
+        proxy:
+          { type: string, description: The address with its password masked. }
         port_mapping: { type: boolean }
         port: { type: integer }
         interfaces:
@@ -12191,7 +12192,14 @@ components:
                 kind:
                   type: string
                   enum:
-                    [schedule_rule, low_disk, propagation, quota, user_limit, network]
+                    [
+                      schedule_rule,
+                      low_disk,
+                      propagation,
+                      quota,
+                      user_limit,
+                      network,
+                    ]
                   description: >
                     quota: the owner's download allowance is used up, or the
                     job would not fit what is left (GONZBD-242); user_limit:

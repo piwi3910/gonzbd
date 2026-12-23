@@ -3,6 +3,7 @@ package torrentdl
 import (
 	"context"
 	"errors"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/torrentdl/torrenttest"
+	"github.com/piwi3910/gonzbd/internal/torrentnet"
 )
 
 // seedFixture downloads a torrent through Run (keeping its state) and returns what a seed needs.
@@ -25,7 +27,7 @@ type seedFixture struct {
 	files content
 }
 
-func newSeedFixture(t *testing.T, files content, selected []int) *seedFixture {
+func newSeedFixture(t *testing.T, files content, selected []int, tweak ...func(*Options)) *seedFixture {
 	t.Helper()
 	tr := newTracker(t)
 	seedDir := t.TempDir()
@@ -33,7 +35,11 @@ func newSeedFixture(t *testing.T, files content, selected []int) *seedFixture {
 	sd := startSeeder(t, seedDir, raw, seedOpts{})
 	tr.setPeers(sd.addr())
 	e := newEnv(t)
-	d := e.downloader(nil)
+	var tw func(*Options)
+	if len(tweak) > 0 {
+		tw = tweak[0]
+	}
+	d := e.downloader(tw)
 	j := e.newJob(job.TorrentSource{Input: job.TorrentFile, Torrent: raw, InfoHash: ih.HexString(), Selected: selected})
 	req := e.request(j)
 	req.KeepState = true
@@ -165,5 +171,65 @@ func TestSeedFilesGone(t *testing.T) {
 	}
 	if f.d.Running() {
 		t.Error("the client runs after the seed failed")
+	}
+}
+
+// TestSeedKillSwitch fails if a torrent that seeds uploads over any route while the network path is
+// down (the kill switch closes the client and so ends the upload), if it does not resume by itself with
+// a client of its own when the path is back, or if a change of the route (the client is made again) ends
+// the seeding instead of continuing it (GONZBD-230 with GONZBD-229).
+func TestSeedKillSwitch(t *testing.T) {
+	data := payload(512<<10, 41)
+	path := newFakePath(torrentnet.Route{Mode: torrentnet.Interface, Iface: "vpn0", IPv4: net.ParseIP("127.0.0.1").To4()})
+	f := newSeedFixture(t, content{"big.bin": data}, nil, func(o *Options) { o.Path = path; o.PollInterval = 20 * time.Millisecond })
+	var ticks atomic.Int32
+	f.startSeed(t, SeedRequest{JobID: f.j.ID, Dir: f.req.Dir, Interval: 20 * time.Millisecond,
+		Tick: func(SeedStats) bool { ticks.Add(1); return false }})
+	waitFor := func(what string, cond func() bool) {
+		t.Helper()
+		deadline := time.Now().Add(20 * time.Second)
+		for !cond() {
+			if time.Now().After(deadline) {
+				t.Fatalf("timed out waiting for %s", what)
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}
+	waitFor("the client", f.d.Running)
+	first := f.leech(t)
+	if !first.Wait(20 * time.Second) {
+		t.Fatalf("with the path up the peer got %d bytes", first.Have())
+	}
+
+	// The path goes down: the client closes, nothing listens and nothing uploads.
+	oldPort := f.d.LocalPort()
+	path.setDown("interface vpn0 is down")
+	waitFor("the client to close", func() bool { return !f.d.Running() })
+	sent := f.d.Uploaded()
+	late := torrenttest.NewLeecher(t, f.raw, "127.0.0.1:"+strconv.Itoa(oldPort))
+	time.Sleep(600 * time.Millisecond)
+	if late.Have() != 0 || f.d.Uploaded() != sent || f.d.Running() {
+		t.Fatalf("with the path down a peer got %d bytes, uploaded %d -> %d, running %v", late.Have(), sent, f.d.Uploaded(), f.d.Running())
+	}
+
+	// The path is back: the seeding resumes by itself, in a new client.
+	path.setDown("")
+	waitFor("the client to come back", f.d.Running)
+	again := f.leech(t)
+	if !again.Wait(20 * time.Second) {
+		t.Fatalf("after the path came back the peer got %d bytes", again.Have())
+	}
+
+	// A change of the route restarts the client; the seeding goes on in the new one.
+	path.setRoute(torrentnet.Route{Mode: torrentnet.Interface, Iface: "vpn1", IPv4: net.ParseIP("127.0.0.1").To4()})
+	deadline := time.Now().Add(10 * time.Second)
+	var third *torrenttest.Leecher
+	for third == nil || !third.Wait(2*time.Second) {
+		if time.Now().After(deadline) {
+			t.Fatal("after the route changed the torrent no longer seeds")
+		}
+		if f.d.Running() {
+			third = torrenttest.NewLeecher(t, f.raw, "127.0.0.1:"+strconv.Itoa(f.d.LocalPort()))
+		}
 	}
 }
