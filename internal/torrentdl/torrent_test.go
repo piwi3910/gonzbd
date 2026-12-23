@@ -451,8 +451,11 @@ func TestTorrentClientConfig(t *testing.T) {
 	if cfg.NoDHT || cfg.DisablePEX || !cfg.HeaderObfuscationPolicy.Preferred || cfg.CryptoProvides == 0 {
 		t.Errorf("DHT, peer exchange or encryption is off: %+v", cfg.HeaderObfuscationPolicy)
 	}
-	if !cfg.NoDefaultPortForwarding || !cfg.DisableWebseeds || !cfg.DisableWebtorrent || cfg.LocalServiceDiscovery != nil || cfg.Seed {
-		t.Error("port mapping, web seeds, WebTorrent or local discovery is on, or the client seeds")
+	if !cfg.NoDefaultPortForwarding || !cfg.DisableWebseeds || !cfg.DisableWebtorrent || cfg.LocalServiceDiscovery != nil {
+		t.Error("port mapping, web seeds, WebTorrent or local discovery is on")
+	}
+	if !cfg.Seed {
+		t.Error("the client does not upload finished torrents: it must, for the ones gonzbd seeds (GONZBD-229)")
 	}
 	if cfg.ListenPort != 50123 || cfg.ListenHost("tcp") != "192.0.2.1" {
 		t.Errorf("listen %q:%d", cfg.ListenHost("tcp"), cfg.ListenPort)
