@@ -243,6 +243,38 @@ shows which files are selected. The rule's action (pause or fail) is about files
 found in an NZB or an archive and does not apply here: a torrent's unwanted files are
 simply not downloaded.
 
+**Settings of one torrent** (GONZBD-249). The torrent card of the job's detail has a
+**Files** tab and a **Trackers** tab, and the limits of the torrent.
+
+- **File priority.** Every file has a priority: skip, low, normal or high, which you can
+  change while the torrent downloads. The pieces of a file with a higher priority are asked
+  for first, so a high file arrives before a normal one and a low file after it. Skip means
+  the file is not downloaded and not published; it is the same choice as unticking it in the
+  add dialog, so there is one list of the files that are taken. At least one file has to stay,
+  and the files of a finished job cannot change. A piece that two files share is fetched at the
+  higher of the two priorities. With **Download in order** on, the pieces of the next stretch of
+  each file are still raised above the priorities.
+- **Trackers.** The Trackers tab lists the torrent's trackers tier by tier with the state of
+  each (working, updating, not contacted, or the error), the peers the last announce returned,
+  and **Re-announce**, which asks every tracker for peers at once. You can add a tracker (to the
+  first tier or a tier of its own), change a tracker's address and remove one; it applies to the
+  running torrent at once, is kept with the job and is what the torrent starts with after a
+  restart. The tracker addresses go where all the torrent traffic goes, so the address policy,
+  the outbound proxy, a bound interface or the SOCKS5 proxy of the [network
+  path](torrents-network.md) apply to them, and over SOCKS5 a UDP tracker shows the error that
+  it cannot be reached. A tracker address of a private tracker holds your passkey, so the list
+  shows it with the passkey replaced; to change a tracker you type the new address in full.
+  Peers, seeds and leechers are what the tracker answered to its last announce that worked (a
+  tracker that does not say how many seeds and leechers it knows shows 0; a dash means no
+  announce has worked yet). Whoever can see the job (its owner and the admins) can change its
+  trackers; a cancelled job cannot be changed.
+- **Limits.** A torrent can have its own download limit (the job's speed limit, as for any
+  job), its own upload limit and a maximum of peers. They apply at once. A limit never lets a
+  torrent go faster than the limits above it: the global limit, the limit of the BitTorrent
+  protocol (download and upload) and the category's limit are checked as well, and the lowest
+  holds. A torrent without limits of its own follows those, and 50 peers is the default
+  maximum.
+
 **Restart.** The pieces that are verified are kept in the state folder and written
 at a bounded interval, after the files are fsynced. After a restart (or a crash)
 the job continues from them. When that state is missing or does not fit the files

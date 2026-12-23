@@ -8,6 +8,21 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- Settings of one torrent (GONZBD-249). A torrent's detail has a **Trackers** tab: add, change and
+  remove trackers (applied to the running torrent at once and kept with the job, so they survive a
+  restart), **Re-announce**, and the state of each tracker (working, updating, not contacted or its
+  error) with the peers, seeds and leechers the tracker answered. Tracker addresses are checked (http, https, udp) and shown with the
+  passkey replaced, in the API, the logs and the errors; the list is blanked in a backup like the
+  magnet link. A torrent can have its own upload limit and maximum of peers next to its download limit
+  (the job's speed limit); the lowest of its own limit and the global, protocol and category limits
+  holds. Every file has a priority (skip, low, normal, high) that can change while the torrent
+  downloads, and the pieces of a higher priority file are asked for first; skip is the same choice as
+  not selecting the file. New: `GET`, `POST`, `PATCH`, `DELETE /api/v1/jobs/{id}/torrent/trackers`,
+  `POST /api/v1/jobs/{id}/torrent/reannounce`, and `file_priorities`, `upload_limit` and `max_peers` on
+  `PATCH /api/v1/jobs/{id}/torrent`. The qBittorrent-compatible API gets `torrents/trackers`,
+  `editTracker`, `setDownloadLimit`, `setUploadLimit`, `downloadLimit`, `uploadLimit` and `filePrio`
+  for tools other than Sonarr, Radarr and Prowlarr, which call none of them.
+
 - Speed limits per protocol (GONZBD-251). The global limit is now one budget for every protocol, torrents
   included (it capped a torrent's download before but was not shared with the Usenet jobs); under it
   there is a limit for Usenet, one for the direct downloads (web files, remote files and debrid together)

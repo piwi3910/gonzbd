@@ -131,7 +131,12 @@ is downloaded and shared stays with the user.
   local: no outside service is called.
 - A magnet link and a `.torrent` file can carry a tracker passkey: they are secrets
   (blanked in the database snapshot of a backup, sealed in its secrets entry) and
-  the job shows only the info hash. The torrent library's own log is not kept.
+  the job shows only the info hash. The torrent library's own log is not kept. The tracker
+  list a person makes of a torrent (GONZBD-249) is a secret the same way: its addresses can hold
+  a passkey, so the column is blanked in the database snapshot of a backup, the job's tracker list
+  shows every address with the passkey, the login and the secret parameters replaced, the same
+  goes for the error of a tracker, and no address is logged. Only the job's owner and admins can
+  read or change the list.
 
 ## Remote sources
 
