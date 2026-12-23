@@ -12599,14 +12599,24 @@ components:
           enum: [ratio, time, user, removed, missing]
           description: Why seeding ended; absent while it seeds.
         uploaded_bytes: { type: integer, format: int64 }
-        size_bytes: { type: integer, format: int64, description: The bytes of the selected files, the base of the ratio. }
+        size_bytes:
+          type: integer
+          format: int64
+          description: The bytes of the selected files, the base of the ratio.
         ratio: { type: number }
-        seconds: { type: integer, format: int64, description: Time seeded, from the publish until now or until it stopped. }
+        seconds:
+          type: integer
+          format: int64
+          description: Time seeded, from the publish until now or until it stopped.
         started_at: { type: string, format: date-time }
         ended_at: { type: string, format: date-time, nullable: true }
         peers: { type: integer }
-        ratio_limit: { type: number, description: The ratio limit that applies now; 0 is none. }
-        minutes_limit: { type: integer, description: The seed time limit in minutes that applies now; 0 is none. }
+        ratio_limit:
+          type: number
+          description: The ratio limit that applies now; 0 is none.
+        minutes_limit:
+          type: integer
+          description: The seed time limit in minutes that applies now; 0 is none.
     StorageSettings:
       type: object
       properties:

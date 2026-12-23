@@ -61,9 +61,9 @@ All notable changes to gonzbd are recorded here. The format follows
   copies); the client stays up while any torrent seeds; seeding resumes after a
   restart from the verified-piece state. The queue has a Seeding tab, the job shows
   the upload, ratio and seed time with Stop buttons, Settings has the global limits
-  and each category its own, and `GET /api/v1/seeding`, `POST
-  /api/v1/jobs/{id}/seeding/stop`, `detail.torrent.seeding`, the `seed_*` settings and
-  `seeding_bytes` in `GET /api/v1/storage` carry it. The upload is limited by
+  and each category its own. The native API carries it: `GET /api/v1/seeding`,
+  `POST /api/v1/jobs/{id}/seeding/stop`, `detail.torrent.seeding`, the `seed_*`
+  settings and `seeding_bytes` in `GET /api/v1/storage`. The upload is limited by
   `torrent_bandwidth_limit` and counted in `gonzbd_protocol_upload_bytes_total`. The
   storage forecast does not hand back the downloaded files of a torrent that will seed
   and counts the hard-linked output once.
