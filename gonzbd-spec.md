@@ -36,6 +36,29 @@ These choices may change during implementation without changing the product scop
 - Server-Sent Events (SSE) for live updates.
 - Mature external PAR2 and archive tools bundled in the image, subject to distribution licensing review.
 
+## 2a. Scope since GONZBD-ADR-19 (2026-12-15)
+
+This section widens the scope above; the rest of the specification, including its
+history, is kept as written. The decision is GONZBD-ADR-19 in Kuvryn Orbit project GONZBD.
+
+gonzbd is a multi-protocol downloader. Usenet stays first and is the product this
+specification describes: the NNTP engine, PAR2 repair, extraction, the
+SABnzbd-compatible API and the connection tuner are unchanged. Four more source
+kinds are downloaded by the same process, queue, post-processing, publishing and
+history, each job having one source kind:
+
+- HTTP(S) and Metalink downloads (`http`);
+- remote files over FTP, FTPS, SFTP, WebDAV and S3 (`remote`);
+- debrid services: Real-Debrid, AllDebrid, Premiumize and TorBox (`debrid`);
+- BitTorrent in the same process, with seeding and network safety (`torrent`).
+
+The fixed constraints still hold: one container, one Go process, SQLite as the
+only persistence, durable submission and atomic publishing. A qBittorrent-compatible
+API serves Sonarr, Radarr and Prowlarr as a second compatibility layer. Statements
+of performance for the new protocols need their own benchmarks; there are none yet.
+What a user downloads or shares over BitTorrent or a debrid service is the user's
+responsibility. User documentation: `docs/protocols/index.md`.
+
 ## 3. Product goals
 
 1. Sustain high useful download throughput with efficient CPU and memory usage.

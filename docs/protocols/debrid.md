@@ -1,0 +1,40 @@
+# Debrid services
+
+Reference for downloads through a debrid service. Source kind `debrid`.
+
+**Your responsibility.** What you ask a service to fetch and what you download
+through it is your responsibility and is subject to each service's terms. gonzbd
+only passes your request on and downloads the result.
+
+## What it does
+
+- Supports **Real-Debrid**, **AllDebrid**, **Premiumize** and **TorBox**.
+- Sends a torrent, a magnet link or a hoster link to the service, shows the
+  service's progress in the queue, and downloads the resulting HTTPS links itself
+  with the downloader of [web files](http.md) (outbound proxy, resume, per-host
+  limit).
+- Needs no incoming port. The peers of a torrent see the service, not your
+  address.
+- Can **route torrents per category** to a debrid account instead of the
+  BitTorrent client; a category that says nothing follows the default category.
+- Deletes the item at the service after the files are published, but only items
+  gonzbd added. A failed job keeps its item so a retry can use it.
+
+An API token is a secret: shown masked (which is not encryption), kept out of
+logs and diagnostics, sent to that service's host only, and sealed in backups.
+
+## Where it is described and configured
+
+| Topic                                | Page                                           |
+| ------------------------------------ | ---------------------------------------------- |
+| Accounts, sending, routing, failures | [Debrid services](../usage.md#debrid-services) |
+| Accounts                             | **Settings, Downloads, Debrid accounts**       |
+| API                                  | [API](../api.md#debrid-accounts)               |
+| Tokens and what a service sees       | [Security](../security.md)                     |
+
+Compare [BitTorrent](bittorrent.md), where gonzbd downloads and seeds the torrent
+itself.
+
+## Measurements
+
+There are no benchmark results for debrid downloads.

@@ -1,9 +1,24 @@
 # gonzbd
 
-**gonzbd is a self-hosted Usenet downloader** with a web interface and a
-SABnzbd-compatible API. It downloads NZBs from your Usenet providers, verifies
-and repairs them with PAR2, extracts the archives and hands the result to the
-tools that asked for it, such as Sonarr and Radarr.
+**gonzbd is a self-hosted multi-protocol downloader**, Usenet first, with a web
+interface and a SABnzbd-compatible API. It downloads NZBs from your Usenet
+providers, verifies and repairs them with PAR2, extracts the archives and hands
+the result to the tools that asked for it, such as Sonarr and Radarr. The same
+queue, post-processing and history also take HTTP(S) and Metalink downloads,
+remote files, debrid services and BitTorrent.
+
+## Protocols
+
+| Protocol                                         | Page                                      |
+| ------------------------------------------------ | ----------------------------------------- |
+| Usenet (first, and the Sonarr/Radarr path)       | [Usenet](protocols/usenet.md)             |
+| HTTP(S) and Metalink                             | [HTTP(S) and Metalink](protocols/http.md) |
+| Remote files over FTP, FTPS, SFTP, WebDAV and S3 | [Remote files](protocols/remote-files.md) |
+| Debrid services                                  | [Debrid services](protocols/debrid.md)    |
+| BitTorrent                                       | [BitTorrent](protocols/bittorrent.md)     |
+
+[Protocols](protocols/index.md) explains what each is for and what stays shared.
+What you download over BitTorrent or a debrid service is your responsibility.
 
 ## Why it exists
 
@@ -42,14 +57,14 @@ a test fails when a page or this list loses one.
   adaptive tuning, a [scheduler and speed limits](usage.md),
   [quota forecasts](forecast-and-ranking.md), [RSS feeds](rss.md),
   [indexers and Prowlarr](indexers.md), [streaming](streaming.md) while a
-  job downloads, and [direct HTTP(S) downloads](usage.md#adding-a-direct-download)
+  job downloads, and [direct HTTP(S) downloads](protocols/http.md)
   of web files with resume and checksums, also from a
-  [Metalink](usage.md#adding-a-metalink) with several mirrors,
-  [debrid services](usage.md#debrid-services) for torrents, magnet links and
-  hoster links, [torrent downloads](usage.md#torrents) in gonzbd itself, which Sonarr, Radarr and
+  [Metalink](protocols/http.md) with several mirrors,
+  [debrid services](protocols/debrid.md) for torrents, magnet links and
+  hoster links, [torrent downloads](protocols/bittorrent.md) in gonzbd itself, which Sonarr, Radarr and
   Prowlarr reach through the
   [qBittorrent-compatible API](compatibility.md#7-qbittorrent-api-internalqbitapi), and
-  [remote files](usage.md#adding-a-remote-file-or-folder) and folders from FTP,
+  [remote files](protocols/remote-files.md) and folders from FTP,
   FTPS, SFTP, WebDAV and S3 sources, with a watched folder.
 - **Post-processing:** [PAR2 verify and repair](usage.md), extraction of RAR,
   ZIP, 7z and tar with [direct unpack](archive-formats.md), and renaming of
@@ -74,6 +89,7 @@ a test fails when a page or this list loses one.
 | Get a first download working           | [Getting started](getting-started.md)                                                                                                                                    |
 | Run it                                 | [Docker](install-docker.md), [Kubernetes](install-kubernetes.md), [standalone](install-standalone.md), [container image](container.md)                                   |
 | Connect Sonarr or Radarr               | [Sonarr and Radarr](sonarr-radarr.md)                                                                                                                                    |
+| Pick a protocol                        | [Protocols](protocols/index.md)                                                                                                                                          |
 | Learn the interface and features       | [Using gonzbd](usage.md)                                                                                                                                                 |
 | Add and search from a phone or browser | [Mobile](mobile.md), [Browser extension](browser-extension.md), [Indexers](indexers.md), [RSS feeds](rss.md)                                                             |
 | Add users and API keys                 | [Users](users.md), [API](api.md)                                                                                                                                         |

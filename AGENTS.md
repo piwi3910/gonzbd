@@ -4,7 +4,7 @@ Shared guidance for AI coding agents working in this repository.
 
 ## Project status
 
-gonzbd is a self-hosted Usenet downloader (Go backend, React + TypeScript frontend) replacing SABnzbd as the download client for Sonarr/Radarr. `gonzbd-spec.md` is the original product spec; the living spec, ADRs and backlog are in Kuvryn Orbit project GONZBD (procoder's backlog backend, see `.procoder/config.toml`). Read the relevant ADR before changing an area it governs.
+gonzbd is a self-hosted multi-protocol downloader (Go backend, React + TypeScript frontend). Usenet comes first and replaces SABnzbd as the download client for Sonarr/Radarr; HTTP(S) and Metalink, remote files (FTP, FTPS, SFTP, WebDAV, S3), debrid services and BitTorrent are in scope per GONZBD-ADR-19 (2026-12-15). Every job has a source kind (`nzb`, `http`, `remote`, `debrid`, `torrent`) and shares the queue, post-processing and publishing. `gonzbd-spec.md` is the original product spec (its Usenet-only scope is widened by the section on GONZBD-ADR-19); the living spec, ADRs and backlog are in Kuvryn Orbit project GONZBD (procoder's backlog backend, see `.procoder/config.toml`). Read the relevant ADR before changing an area it governs.
 
 ## Commands
 
@@ -34,11 +34,14 @@ These cut across the whole design. Violating any of them is out of scope:
 - **Durability ordering:** an API submission is acknowledged only after it is durably recorded. Download progress is checkpointed at bounded intervals. Output is published only after processing and validation succeed. On the same filesystem that means an atomic rename. Across filesystems it means staging, validating, then publishing. At startup the app reconciles jobs, incomplete files, and interrupted worker stages.
 - **No arbitrary server-count limit.** Several server entries on the same provider account can share one connection allowance. Configured connection counts are ceilings, not targets. Adaptive tuning decides actual usage.
 - **The SABnzbd API is a compatibility layer, not full parity.** It covers what supported Sonarr/Radarr versions actually use (§11). It is validated through integration tests against real Sonarr/Radarr.
+- **The qBittorrent-compatible API (`internal/qbitapi`) is a second compatibility layer**, for Sonarr/Radarr/Prowlarr as torrent clients. Same rule: what those apps use, not full parity, validated against the real apps.
 - **SABnzbd import covers config only:** servers, credentials, API keys (main and NZB-only scopes kept separate), categories, and paths. It uses preview-then-apply with a rollback copy. It never migrates queue, partial downloads, or history, and never runs imported scripts.
 
 ## Safety rules that shape the code
 
 - Cleanup only touches files owned by the job. Source files needed for a retry are kept until output is published, unless the user explicitly asks for deletion.
+- A finished torrent keeps seeding from the job's own files after publish; cleanup removes only what the job's post-processing made there. Remote copies are deleted only when opted in, only after publish, and only the files that were fetched.
+- Torrent traffic uses the default route unless a network path (interface or SOCKS5) is chosen; with one chosen, the kill switch stops it when the path is down. Torrents added by feeds are opt-in per feed; web seeds are off; a `.torrent` file and magnet metadata are untrusted input.
 - Archive paths are guarded against traversal, symlink, and absolute-path writes. NZBs, filenames, and user-provided destinations are validated.
 - Credentials, API keys, and sensitive URL parameters are redacted from logs and diagnostics. Masking in the UI is not encryption, so do not describe it as encryption.
 - Unsupported NZB, encoding, or archive inputs fail clearly. They never silently corrupt output.

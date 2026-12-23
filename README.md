@@ -14,10 +14,12 @@
 [![last commit](https://img.shields.io/github/last-commit/piwi3910/gonzbd/main)](https://github.com/piwi3910/gonzbd/commits/main)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
 
-**gonzbd is a self-hosted Usenet downloader** with a web interface and a
-SABnzbd-compatible API. It downloads NZBs from your Usenet providers, verifies
-and repairs them with PAR2, extracts the archives and hands the result to the
-tools that asked for it, such as Sonarr and Radarr.
+**gonzbd is a self-hosted multi-protocol downloader, Usenet first**, with a web
+interface and a SABnzbd-compatible API. It downloads NZBs from your Usenet
+providers, verifies and repairs them with PAR2, extracts the archives and hands
+the result to the tools that asked for it, such as Sonarr and Radarr. Besides
+Usenet it downloads over HTTP(S) and Metalink, from remote files (FTP, FTPS,
+SFTP, WebDAV, S3), through debrid services and with BitTorrent.
 
 Documentation: **<https://piwi3910.github.io/gonzbd/>**
 
@@ -31,6 +33,21 @@ Open `http://localhost:8080`, create the admin account, add a Usenet server,
 then add gonzbd to Sonarr or Radarr as a **SABnzbd** download client
 ([guide](docs/sonarr-radarr.md)). More ways to run it are under
 [Deployment options](#deployment-options).
+
+## Protocols
+
+Usenet is first and unchanged: the NNTP engine, PAR2, extraction and the
+SABnzbd-compatible API. The others use the same queue, post-processing and
+history ([overview](docs/protocols/index.md)).
+
+- [Usenet](docs/protocols/usenet.md): NZBs from your providers, for Sonarr and Radarr.
+- [HTTP(S) and Metalink](docs/protocols/http.md): direct HTTP(S) downloads with resume and checksums, and Metalink with mirrors.
+- [Remote files](docs/protocols/remote-files.md): FTP, FTPS, SFTP, WebDAV and S3 sources, with a watched folder.
+- [Debrid services](docs/protocols/debrid.md): Real-Debrid, AllDebrid, Premiumize and TorBox.
+- [BitTorrent](docs/protocols/bittorrent.md): torrent downloads and seeding in gonzbd, a qBittorrent-compatible API for Sonarr, Radarr and Prowlarr, and a [network kill switch](docs/torrents-network.md).
+
+What you download or share over BitTorrent or a debrid service is your
+responsibility. The benchmarks below cover Usenet only.
 
 ## Why it exists
 

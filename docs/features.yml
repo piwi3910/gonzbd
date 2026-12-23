@@ -183,31 +183,47 @@ features:
     doc: docs/network-qos.md
     keywords: [DSCP, CAKE, MikroTik]
     mention: "DSCP traffic marking"
+  - name: "Usenet downloads"
+    doc: docs/protocols/usenet.md
+    keywords: [NNTP, PAR2, Sonarr]
+    mention: "Usenet"
+    readme: true
+  - name: "Protocols overview"
+    doc: docs/protocols/index.md
+    keywords: [source kind, Usenet, BitTorrent]
+    mention: "multi-protocol"
+    readme: true
   - name: "Debrid services"
-    doc: docs/usage.md
+    doc: docs/protocols/debrid.md
     keywords: [debrid, Real-Debrid, AllDebrid, Premiumize, TorBox]
     mention: "debrid services"
+    readme: true
 
   - name: "Direct HTTP(S) downloads"
-    doc: docs/usage.md
+    doc: docs/protocols/http.md
     keywords: [web file, checksum, "byte ranges"]
     mention: "direct HTTP(S) downloads"
+    readme: true
   - name: "Metalink downloads"
-    doc: docs/usage.md
+    doc: docs/protocols/http.md
     keywords: [Metalink, meta4, mirrors]
     mention: "Metalink"
+    readme: true
   - name: "Torrent downloads"
-    doc: docs/usage.md
+    doc: docs/protocols/bittorrent.md
     keywords: [torrent, magnet, "download in order"]
     mention: "torrent downloads"
+    readme: true
   - name: "qBittorrent-compatible API"
     doc: docs/compatibility.md
     keywords: [qBittorrent, qbitapi]
     mention: "qBittorrent-compatible API"
+    readme: true
   - name: "Remote file downloads"
-    doc: docs/usage.md
+    doc: docs/protocols/remote-files.md
     keywords: [remote source, SFTP, WebDAV]
     mention: "remote files"
+    readme: true
   - name: "Benchmarks"
     doc: docs/performance.md
     keywords: [SABnzbd, NZBGet]
