@@ -5543,6 +5543,9 @@ pre {
   gap: 16px;
   margin-bottom: 22px;
 }
+.az-modal__head > .az-iconbtn {
+  flex-shrink: 0;
+}
 .az-modal__title {
   margin: 0;
   font-size: var(--az-text-lg);

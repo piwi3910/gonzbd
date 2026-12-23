@@ -122,7 +122,9 @@ const screens: Screen[] = [
     hash: "#/add",
     ready: async (p) => {
       // The dialog of the AddNzb artboard: good files, a duplicate and a broken one.
-      await expect(p.getByRole("dialog", { name: "Add NZBs" })).toBeVisible();
+      await expect(
+        p.getByRole("dialog", { name: "Add download" }),
+      ).toBeVisible();
       await p
         .getByTestId("dropzone")
         .getByLabel("NZB files")
@@ -1963,16 +1965,19 @@ test("add NZB / the top bar, the queue page and the palette open the dialog, and
   await page.setViewportSize({ width: 1440, height: 900 });
   const writes = await mockApi(page);
   await page.goto("/#/queue");
-  const dialog = page.getByRole("dialog", { name: "Add NZBs" });
+  const dialog = page.getByRole("dialog", { name: "Add download" });
   await page
     .getByRole("banner")
-    .getByRole("button", { name: "Add NZB" })
+    .getByRole("button", { name: "Add download" })
     .click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/#\/queue$/);
-  await page.getByRole("main").getByRole("button", { name: "Add NZB" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "Add download" })
+    .click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
@@ -2889,7 +2894,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
   });
 
-  test(`${theme} an NZB dropped on the dashboard and a URL pasted on the history page open Add NZB`, async ({
+  test(`${theme} an NZB dropped on the dashboard and a URL pasted on the history page open Add download`, async ({
     page,
   }) => {
     // Files dropped or URLs pasted on a page other than the queue must reach Add NZB.
@@ -2914,7 +2919,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
         }),
       );
     });
-    const dialog = page.getByRole("dialog", { name: "Add NZBs" });
+    const dialog = page.getByRole("dialog", { name: "Add download" });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText("Dropped.Show.S01E01.nzb")).toBeVisible();
     await page.keyboard.press("Escape");
