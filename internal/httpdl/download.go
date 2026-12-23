@@ -136,6 +136,12 @@ type Request struct {
 	CheckpointInterval time.Duration
 	// Usage receives the bytes downloaded since the last call, at checkpoints and when the run ends.
 	Usage func(n int64)
+	// Counter, when set, counts the bytes of this request instead of the downloader's own counter:
+	// the statistics of another protocol that fetches through httpdl (debrid) read it.
+	Counter *atomic.Int64
+	// KeepJobSize leaves the job's recorded size alone: the job has several files and records the
+	// total itself.
+	KeepJobSize bool
 }
 
 // Progress is the state of a running download.
@@ -691,7 +697,11 @@ func (r *run) copyBody(ctx context.Context, body io.Reader, off, max int64, time
 			r.partial.Add(int64(n))
 			r.run.Add(int64(n))
 			r.usage.Add(int64(n))
-			r.d.bytes.Add(int64(n))
+			if r.req.Counter != nil {
+				r.req.Counter.Add(int64(n))
+			} else {
+				r.d.bytes.Add(int64(n))
+			}
 		}
 		if rerr != nil {
 			if timer != nil {
@@ -1043,7 +1053,7 @@ func (r *run) stream(ctx context.Context, p *probeResult, name string) error {
 	r.mu.Lock()
 	r.doneBytes = n
 	r.mu.Unlock()
-	if p.total < 0 {
+	if p.total < 0 && !r.req.KeepJobSize {
 		_ = r.d.o.Jobs.SetBytes(ctx, r.req.JobID, n)
 	}
 	r.st.Size = n
@@ -1062,7 +1072,7 @@ func (r *run) checkLength(want, got int64) error {
 
 // setBytes tells the job its size once the server has told us.
 func (r *run) setBytes(ctx context.Context) {
-	if r.size > 0 {
+	if r.size > 0 && !r.req.KeepJobSize {
 		if err := r.d.o.Jobs.SetBytes(ctx, r.req.JobID, r.size); err != nil {
 			r.d.log.Warn("httpdl: recording the size", "job", r.req.JobID, "err", err)
 		}

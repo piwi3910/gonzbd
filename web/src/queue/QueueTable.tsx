@@ -80,6 +80,9 @@ function figures(j: QueueJob, p: Progress | undefined) {
     filesTotal: live && p.filesTotal > 0 ? p.filesTotal : j.files_total,
     stageProgress:
       p?.stage && p.stage === j.stage ? p.stageProgress : j.stage_progress,
+    // A debrid job whose service is still working (GONZBD-227): ready is the end of that.
+    remote: live ? (p.remote ?? "") : (j.remote ?? ""),
+    remotePercent: live ? (p.remotePercent ?? 0) : (j.remote_percent ?? 0),
   };
 }
 
@@ -479,13 +482,18 @@ export function QueueTable({
                 : stateBadge(j.state);
             const post = POST_STATES.includes(j.state);
             const staged = post && j.state !== "finalizing";
-            const pct = post
-              ? staged
-                ? Math.round(f.stageProgress * 100)
-                : 100
-              : f.total > 0
-                ? Math.min(100, Math.round((f.done / f.total) * 100))
-                : 0;
+            const atService =
+              j.state === "downloading" &&
+              (f.remote === "queued" || f.remote === "downloading");
+            const pct = atService
+              ? Math.min(100, Math.round(f.remotePercent))
+              : post
+                ? staged
+                  ? Math.round(f.stageProgress * 100)
+                  : 100
+                : f.total > 0
+                  ? Math.min(100, Math.round((f.done / f.total) * 100))
+                  : 0;
             const n = notes(j, variant, f);
             const eta = post ? "—" : f.speed > 0 ? formatEta(f.eta) : "—";
             const cls = [
@@ -588,14 +596,18 @@ export function QueueTable({
                     value={pct}
                     tone={post ? "sky" : "mint"}
                     valueLabel={
-                      post
-                        ? staged
-                          ? t("queue.queueTable.stagePct", {
-                              stage: stageLabel(j.state),
-                              pct,
-                            })
-                          : stageLabel(j.state)
-                        : `${pct}%`
+                      atService
+                        ? f.remote === "queued"
+                          ? t("queue.queueTable.remote.queued")
+                          : t("queue.queueTable.remote.downloading", { pct })
+                        : post
+                          ? staged
+                            ? t("queue.queueTable.stagePct", {
+                                stage: stageLabel(j.state),
+                                pct,
+                              })
+                            : stageLabel(j.state)
+                          : `${pct}%`
                     }
                     className="gz-progress"
                   />

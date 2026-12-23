@@ -54,6 +54,14 @@ export const plAdd = {
     "Pobrania typu {kinds} nie są jeszcze obsługiwane. Usuń je, aby dodać resztę.",
   "add.kind.notSupported": "Jeszcze nieobsługiwany",
   "add.kind.remote": "Plik zdalny",
+  "add.kind.viaDebrid": "{kind} przez debrid",
+  "add.row.debrid": "Wyślij do usługi debrid",
+  "add.row.debrid.hint":
+    "Usługa debrid pobiera link, torrent lub link magnet po swojej stronie, a gonzbd pobiera stamtąd wynik.",
+  "add.form.debrid": "Konto debrid",
+  "add.form.debrid.byCategory": "Zgodnie z kategorią",
+  "add.form.debrid.hint":
+    "Konto, które pobiera to, co wysłano do debrid. Torrenty kategorii, która wysyła je na konto, trafiają tam bez pytania.",
   "add.kind.http": "Plik sieciowy",
   "add.kind.metalink": "Metalink",
   "add.url.webHint":

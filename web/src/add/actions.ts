@@ -245,6 +245,8 @@ export interface ItemOptions {
   /** "http" downloads the URL as a web file; the checksum is verified before it is published. */
   kind?: "http";
   checksum?: string;
+  /** The debrid account that fetches a torrent, a magnet link or a hoster link (GONZBD-227). */
+  debrid?: string;
 }
 
 export interface SubmitOptions {

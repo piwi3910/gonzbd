@@ -27,6 +27,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/debrid"
 	"github.com/piwi3910/gonzbd/internal/dl"
 	"github.com/piwi3910/gonzbd/internal/httpdl"
 	"github.com/piwi3910/gonzbd/internal/job"
@@ -233,6 +234,15 @@ type Options struct {
 	// (bandwidth_limit.http, 0 = none). It is read while an http job runs, a few times a second at most;
 	// the global limit applies as well.
 	HTTPLimit func() int64
+	// Debrid supplies the clients of the debrid accounts (GONZBD-227); the jobs of source kind debrid
+	// add their item to the account's service, poll it, and download its files through HTTP. Nil
+	// fails them.
+	Debrid *debrid.Manager
+	// DebridLimit is HTTPLimit for bandwidth_limit.debrid.
+	DebridLimit func() int64
+	// DebridPoll is the first pause between two polls of an item at the service (default 5s); it
+	// doubles while nothing changes, up to twelve times that and at most a minute.
+	DebridPoll time.Duration
 
 	// DisableStats turns the telemetry counters (Engine.Stats) into no-ops.
 	// It exists to measure the cost of collection; production leaves it off.
@@ -277,6 +287,11 @@ type Progress struct {
 	NeedsSpaceBytes int64 `json:"needs_space_bytes"`
 	// Forced is set once the job was forced to start (Engine.Force).
 	Forced bool `json:"forced,omitempty"`
+	// Remote is where a debrid job's item is at the service while the service works on it
+	// (GONZBD-227): "queued", "downloading" or "ready"; empty for every other job and once the
+	// files are downloaded. RemotePercent is how far the service is, 0 to 100.
+	Remote        string  `json:"remote,omitempty"`
+	RemotePercent float64 `json:"remote_percent,omitempty"`
 }
 
 // ProgressHealth is the article health of a running job.
@@ -324,14 +339,16 @@ type Engine struct {
 	stallNs   atomic.Int64 // writer time held in throttleDirty (Pressure.StallNanos)
 	runEvents atomic.Int64 // job runs started plus ended (Pressure.RunEvents)
 
-	lim     *limiter
-	httpLim *limiter     // bandwidth_limit.http (GONZBD-224)
-	caps    categoryCaps // per-category speed caps (GONZBD-137)
-	scopes  scopeState   // schedule rules scoped to categories (GONZBD-144)
-	mem     *sem
-	budget  atomic.Pointer[BudgetInfo] // how the memory budget was sized (GONZBD-259)
-	health  *health                    // per-server connection health (GONZBD-107)
-	prio    flushPrio                  // final flushes in progress (GONZBD-112)
+	lim         *limiter
+	httpLim     *limiter     // bandwidth_limit.http (GONZBD-224)
+	debridLim   *limiter     // bandwidth_limit.debrid (GONZBD-227)
+	debridBytes atomic.Int64 // bytes the debrid downloads received, for the statistics of the protocol
+	caps        categoryCaps // per-category speed caps (GONZBD-137)
+	scopes      scopeState   // schedule rules scoped to categories (GONZBD-144)
+	mem         *sem
+	budget      atomic.Pointer[BudgetInfo] // how the memory budget was sized (GONZBD-259)
+	health      *health                    // per-server connection health (GONZBD-107)
+	prio        flushPrio                  // final flushes in progress (GONZBD-112)
 
 	mu      sync.Mutex
 	running map[string]*runHandle
@@ -405,6 +422,10 @@ func (e *Engine) Wake() {
 
 // releaseSlot lets the next queued job start downloading. The job keeps its
 // run handle, so Cancel and shutdown still reach it.
+// DebridBytes is the number of bytes the debrid downloads have received since the engine started:
+// the counter the statistics and the speed graph read for the protocol debrid.
+func (e *Engine) DebridBytes() int64 { return e.debridBytes.Load() }
+
 func (e *Engine) releaseSlot(id string) {
 	e.mu.Lock()
 	h := e.running[id]
@@ -468,18 +489,19 @@ func New(o Options) *Engine {
 	}
 	e := &Engine{
 		o: o, log: log,
-		lim:     &limiter{},
-		httpLim: &limiter{},
-		mem:     newSem(o.MemoryBudget),
-		running: map[string]*runHandle{},
-		forced:  map[string]bool{},
-		runs:    map[*jobRun]struct{}{},
-		slots:   map[string]*sem{},
-		resume:  make(chan struct{}),
-		wake:    make(chan struct{}, 1),
-		space:   newSpaceGuard(o.FreeSpace, o.SpaceCheckInterval),
-		st:      newStats(o.DisableStats),
-		health:  newHealth(log, o.DownAfter, o.DownBase, o.DownMax, o.DownGiveUp),
+		lim:       &limiter{},
+		httpLim:   &limiter{},
+		debridLim: &limiter{},
+		mem:       newSem(o.MemoryBudget),
+		running:   map[string]*runHandle{},
+		forced:    map[string]bool{},
+		runs:      map[*jobRun]struct{}{},
+		slots:     map[string]*sem{},
+		resume:    make(chan struct{}),
+		wake:      make(chan struct{}, 1),
+		space:     newSpaceGuard(o.FreeSpace, o.SpaceCheckInterval),
+		st:        newStats(o.DisableStats),
+		health:    newHealth(log, o.DownAfter, o.DownBase, o.DownMax, o.DownGiveUp),
 	}
 	if o.OptionalBase > 0 {
 		e.health.optBase = o.OptionalBase
@@ -754,6 +776,9 @@ func (e *Engine) watchState(ctx context.Context, id string, h *runHandle) {
 		}
 		if cur.Kind == job.KindHTTP && e.o.HTTPLimit != nil {
 			e.httpLim.setRate(e.o.HTTPLimit())
+		}
+		if cur.Kind == job.KindDebrid && e.o.DebridLimit != nil {
+			e.debridLim.setRate(e.o.DebridLimit())
 		}
 	}
 }

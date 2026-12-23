@@ -225,6 +225,8 @@ export const queue = {
   "queue.queueTable.stage.finalize": "Finalize",
   "queue.queueTable.stage.repair": "Repair",
   "queue.queueTable.stage.verify": "Verify",
+  "queue.queueTable.remote.queued": "Waiting at the debrid service",
+  "queue.queueTable.remote.downloading": "At the debrid service {pct}%",
   "queue.queueTable.stagePct": "{stage} {pct}%",
   "queue.queueTable.viewLog": "View log of {name}",
   "queue.queueTable.waitingForSpace": "waiting for disk space",

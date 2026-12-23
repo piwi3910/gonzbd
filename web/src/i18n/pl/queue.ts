@@ -228,6 +228,8 @@ export const plQueue = {
   "queue.queueTable.stage.finalize": "Finalizacja",
   "queue.queueTable.stage.repair": "Naprawa",
   "queue.queueTable.stage.verify": "Weryfikacja",
+  "queue.queueTable.remote.queued": "Oczekiwanie w usłudze debrid",
+  "queue.queueTable.remote.downloading": "W usłudze debrid {pct}%",
   "queue.queueTable.stagePct": "{stage} {pct}%",
   "queue.queueTable.viewLog": "Pokaż dziennik: {name}",
   "queue.queueTable.waitingForSpace": "oczekiwanie na miejsce na dysku",

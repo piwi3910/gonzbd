@@ -54,6 +54,14 @@ export const frAdd = {
     "Les téléchargements {kinds} ne sont pas encore pris en charge. Retirez-les pour ajouter le reste.",
   "add.kind.notSupported": "Pas encore pris en charge",
   "add.kind.remote": "Fichier distant",
+  "add.kind.viaDebrid": "{kind} via debrid",
+  "add.row.debrid": "Envoyer à un service debrid",
+  "add.row.debrid.hint":
+    "Un service debrid récupère le lien, le torrent ou le lien magnet de son côté, et gonzbd télécharge le résultat depuis ce service.",
+  "add.form.debrid": "Compte debrid",
+  "add.form.debrid.byCategory": "Selon la catégorie",
+  "add.form.debrid.hint":
+    "Le compte qui récupère ce qui est envoyé à debrid. Les torrents d'une catégorie qui les envoie à un compte y vont sans demander.",
   "add.kind.http": "Fichier web",
   "add.kind.metalink": "Metalink",
   "add.url.webHint":

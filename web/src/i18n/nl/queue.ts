@@ -231,6 +231,8 @@ export const nlQueue = {
   "queue.queueTable.stage.finalize": "Afronden",
   "queue.queueTable.stage.repair": "Herstellen",
   "queue.queueTable.stage.verify": "Controleren",
+  "queue.queueTable.remote.queued": "Wacht bij de debrid-dienst",
+  "queue.queueTable.remote.downloading": "Bij de debrid-dienst {pct}%",
   "queue.queueTable.stagePct": "{stage} {pct}%",
   "queue.queueTable.viewLog": "Logboek van {name} bekijken",
   "queue.queueTable.waitingForSpace": "wacht op schijfruimte",

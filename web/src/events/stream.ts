@@ -23,6 +23,9 @@ export interface Progress {
   stageProgress: number;
   filesTotal: number;
   filesDone: number;
+  /** Where a debrid job's item is at the service ("" otherwise) and how far it is, 0 to 100. */
+  remote?: string;
+  remotePercent?: number;
   /** Client clock (ms) when the update arrived, to expire stale entries. */
   at: number;
 }
@@ -154,6 +157,8 @@ export function parseProgress(
     stageProgress: num(d, "stage_progress"),
     filesTotal: num(d, "files_total"),
     filesDone: num(d, "files_done"),
+    remote: typeof d.remote === "string" ? d.remote : "",
+    remotePercent: num(d, "remote_percent"),
     at: now,
   };
 }

@@ -47,6 +47,10 @@ rules:
       ]
     docs: [docs/api.md, docs/api-reference.md]
 
+  - name: debrid services
+    code: [internal/debrid/**, web/src/settings/DebridSection.tsx]
+    docs: [docs/usage.md, docs/security.md]
+
   - name: SABnzbd API
     code: [internal/sabapi/**]
     docs:
@@ -64,6 +68,7 @@ rules:
     code:
       - internal/engine/**
       - internal/httpdl/**
+      - internal/debrid/**
       - internal/dl/**
       - internal/nntp/**
       - internal/tuning/**

@@ -53,6 +53,14 @@ export const itAdd = {
     "I download {kinds} non sono ancora supportati. Rimuoverli per aggiungere il resto.",
   "add.kind.notSupported": "Non ancora supportato",
   "add.kind.remote": "File remoto",
+  "add.kind.viaDebrid": "{kind} tramite debrid",
+  "add.row.debrid": "Invia a un servizio debrid",
+  "add.row.debrid.hint":
+    "Un servizio debrid recupera il link, il torrent o il link magnet dal suo lato, e gonzbd scarica il risultato da lì.",
+  "add.form.debrid": "Account debrid",
+  "add.form.debrid.byCategory": "Come dice la categoria",
+  "add.form.debrid.hint":
+    "L'account che recupera ciò che viene inviato a debrid. I torrent di una categoria che li invia a un account vanno lì senza chiedere.",
   "add.kind.http": "File web",
   "add.kind.metalink": "Metalink",
   "add.url.webHint":

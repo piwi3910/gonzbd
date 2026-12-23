@@ -67,13 +67,41 @@ and so is every job that can be added today.
 ### Source kinds
 
 A job comes from one kind of source. `nzb` (Usenet) and `http` (a web file,
-GONZBD-224) have a downloader, so `POST /api/v1/jobs` refuses a submission of
-any other kind with **422** and the error reason `kind_not_supported`
+GONZBD-224) have a downloader, and a torrent, a magnet link or a hoster link can
+go to a debrid account (`debrid`, GONZBD-227, see [Debrid
+accounts](#debrid-accounts)), so `POST /api/v1/jobs` refuses a submission of
+any other kind, and a torrent no debrid account is routed for, with **422** and the error reason `kind_not_supported`
 ("torrent downloads are not supported yet"). Nothing in that request is stored,
 and a magnet link or a `.torrent` file is never taken for an NZB. What is
 refused is told by the name or the content alone: a `magnet:` link, a URL whose
 path ends in `.torrent`, an upload named `.torrent` or holding a bencoded
 torrent, and an `ftp`, `ftps`, `sftp`, `webdav`, `webdavs` or `s3` URL.
+
+### Debrid accounts
+
+`GET /api/v1/settings/debrid-accounts` lists the accounts (`id`, `name`,
+`service`, `created_at` and `token`, which is always `"********"`) and the
+services (`realdebrid`, `alldebrid`, `premiumize`, `torbox`). `POST` creates one
+(`{"name", "service", "token"}`, 201), `PUT /api/v1/settings/debrid-accounts/{id}`
+replaces it (a `token` of `"********"` keeps the stored one) and `DELETE` removes
+it and every category's route to it. `POST /api/v1/settings/debrid-accounts/test`
+takes `{"id"}` (a stored account) or `{"service", "token"}` (a form not saved yet)
+and answers `{"ok": true, "username", "premium", "expires_at"}`, or `{"ok": false,
+"error"}` when the service refused the token or could not be reached; it makes one
+call to the service's own account endpoint.
+
+To send something to an account, `POST /api/v1/jobs` takes `debrid` (an account id)
+as a form field for the whole request or in an entry of `items`: for a magnet link
+(`url`), a `.torrent` file (`nzb`) or link, or an `http` or `https` link to a hoster.
+The job has `source_kind` `debrid`; the answer never repeats the link. An NZB file
+cannot be sent to debrid (400), nor an unknown account. Without `debrid`, a torrent
+or magnet link goes to the account its category names (`debrid_account` of
+`PUT /api/v1/categories/{name}`: an account id, `""` to follow the default
+category, `"none"`), and is refused with 422 `kind_not_supported` when there is
+none; `POST /api/v1/jobs/links` follows the same routing. On the queue, a
+debrid job reports `remote` (`queued`, `downloading`, `ready`) and
+`remote_percent` while the service works, in the queue list and in the `job`
+events.
 
 What an `http` or `https` URL is depends on the `kind` field of the request
 (or of its entry in `items`):

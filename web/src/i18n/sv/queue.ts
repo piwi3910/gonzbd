@@ -229,6 +229,8 @@ export const svQueue = {
   "queue.queueTable.stage.finalize": "Slutför",
   "queue.queueTable.stage.repair": "Reparera",
   "queue.queueTable.stage.verify": "Verifiera",
+  "queue.queueTable.remote.queued": "Väntar hos debrid-tjänsten",
+  "queue.queueTable.remote.downloading": "Hos debrid-tjänsten {pct} %",
   "queue.queueTable.stagePct": "{stage} {pct}%",
   "queue.queueTable.viewLog": "Visa loggen för {name}",
   "queue.queueTable.waitingForSpace": "väntar på diskutrymme",

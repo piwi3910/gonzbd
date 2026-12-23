@@ -383,6 +383,10 @@ export const esSettingsA = {
   "settings.categoriesCard.duplicates": "Duplicados",
   "settings.categoriesCard.followDefault":
     "Seguir el valor predeterminado ({value})",
+  "settings.categoriesCard.debrid": "Enviar torrents a debrid",
+  "settings.categoriesCard.debrid.none": "No usar debrid",
+  "settings.categoriesCard.debrid.hint":
+    "Los torrents y enlaces magnet de esta categoría van a esta cuenta debrid en lugar de ser rechazados.",
   "settings.categoriesCard.matchNames": "Nombres coincidentes",
   "settings.categoriesCard.matchNames.hint":
     "Se usa cuando una tarea llega sin categoría",
@@ -819,6 +823,31 @@ export const esSettingsA = {
   "settings.downloadsPane.sites.cookie": "Cookie",
   "settings.downloadsPane.sites.cookie.hint": "Por ejemplo session=abc123",
   "settings.downloadsPane.sites.save": "Guardar credenciales",
+  "settings.debrid.title": "Cuentas debrid",
+  "settings.debrid.description":
+    "Un servicio debrid obtiene un torrent, un enlace magnet o un enlace de alojamiento por su lado y da a gonzbd enlaces HTTPS para descargar. No hace falta ningún puerto de entrada y los pares nunca ven tu dirección. Lo que descargas es responsabilidad tuya y está sujeto a las condiciones de cada servicio.",
+  "settings.debrid.none": "Aún no hay cuentas debrid.",
+  "settings.debrid.name": "Nombre",
+  "settings.debrid.service": "Servicio",
+  "settings.debrid.token": "Token de API",
+  "settings.debrid.token.hint":
+    "Cópialo de la página de cuenta del servicio. Se guarda como secreto: se muestra enmascarado, queda fuera de los registros y del diagnóstico, y solo se incluye en una copia de seguridad en su entrada sellada.",
+  "settings.debrid.nameError": "Escribe un nombre para la cuenta.",
+  "settings.debrid.tokenError": "Introduce el token de API.",
+  "settings.debrid.save": "Añadir cuenta",
+  "settings.debrid.saved": "Cuenta debrid añadida",
+  "settings.debrid.removed": "Cuenta debrid eliminada",
+  "settings.debrid.remove": "Eliminar",
+  "settings.debrid.removeAria": "Eliminar la cuenta debrid {name}",
+  "settings.debrid.test": "Probar",
+  "settings.debrid.testAria": "Probar la cuenta debrid {name}",
+  "settings.debrid.testToken": "Probar token",
+  "settings.debrid.testOk": "{service} aceptó el token",
+  "settings.debrid.testBody": "Cuenta {user}. {plan}",
+  "settings.debrid.testPremium": "Premium hasta {date}.",
+  "settings.debrid.testPremiumOpen": "Premium.",
+  "settings.debrid.testFree": "Sin suscripción premium activa.",
+  "settings.debrid.testBad": "No se aceptó el token",
   "settings.clientKeysBox.owner": "Pertenece a",
   "settings.clientKeysBox.owner.none": "Nadie: una clave global",
   "settings.clientKeysBox.owner.hint":

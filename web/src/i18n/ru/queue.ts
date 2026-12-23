@@ -229,6 +229,8 @@ export const ruQueue = {
   "queue.queueTable.stage.finalize": "Завершение",
   "queue.queueTable.stage.repair": "Восстановление",
   "queue.queueTable.stage.verify": "Проверка",
+  "queue.queueTable.remote.queued": "Ожидание в сервисе debrid",
+  "queue.queueTable.remote.downloading": "В сервисе debrid {pct}%",
   "queue.queueTable.stagePct": "{stage} {pct}%",
   "queue.queueTable.viewLog": "Показать журнал {name}",
   "queue.queueTable.waitingForSpace": "ожидание места на диске",

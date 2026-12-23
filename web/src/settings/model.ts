@@ -116,6 +116,7 @@ export function fullCategory(c: Category): Required<Category> {
     start_before_lower: c.start_before_lower ?? false,
     encrypted_action: c.encrypted_action ?? "",
     duplicate_action: c.duplicate_action ?? "",
+    debrid_account: c.debrid_account ?? "",
   };
 }
 

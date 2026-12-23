@@ -248,6 +248,48 @@ describe("Categories", () => {
     expect(await screen.findByText("Category software saved")).toBeTruthy();
   });
 
+  // GONZBD-227: a category sends its torrents to a debrid account; the choice appears only with an account.
+  it("sends the debrid account of a category to the server, and hides the choice without an account", async () => {
+    // Fails if the choice shows without an account, or the chosen account is not saved with the category.
+    const api = setup({
+      "PUT /api/v1/categories/software": {},
+      "GET /api/v1/settings/debrid-accounts": {
+        accounts: [
+          {
+            id: "deb_1",
+            name: "Main",
+            service: "realdebrid",
+            token: "********",
+            created_at: "",
+          },
+        ],
+        services: [],
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit category software" }),
+    );
+    const pick = await screen.findByLabelText("Send torrents to debrid");
+    await userEvent.selectOptions(pick, "deb_1");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save category" }),
+    );
+    await waitFor(() =>
+      expect(
+        sent(api, "PUT", "/api/v1/categories/software")?.debrid_account,
+      ).toBe("deb_1"),
+    );
+  });
+
+  it("has no debrid choice without a debrid account", async () => {
+    // Fails if the choice shows although no account exists.
+    setup();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit category software" }),
+    );
+    expect(screen.queryByLabelText("Send torrents to debrid")).toBeNull();
+  });
+
   // GONZBD-187: aliases show as chips, are added and removed, and reach the server.
   it("edits the aliases of a category", async () => {
     const api = setup({

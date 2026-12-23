@@ -19,6 +19,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/backup"
 	"github.com/piwi3910/gonzbd/internal/clients"
+	"github.com/piwi3910/gonzbd/internal/debrid"
 	"github.com/piwi3910/gonzbd/internal/dscp"
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/events"
@@ -88,6 +89,8 @@ type Options struct {
 	// HTTPSites holds the credentials per site of web file downloads (GONZBD-224); nil serves an empty
 	// list.
 	HTTPSites *httpdl.Sites
+	// Debrid builds the clients of the debrid accounts (GONZBD-227); nil serves no accounts.
+	Debrid *debrid.Manager
 	// Intake validates and stores submissions (categories, duplicates, URL
 	// fetching). Nil means a plain service without categories.
 	Intake *intake.Service
@@ -253,6 +256,7 @@ type API struct {
 
 	intake       *intake.Service
 	httpSites    *httpdl.Sites
+	debrid       *debrid.Manager
 	schedule     *schedule.Scheduler
 	hours        *tuning.HourTuner
 	storageDirs  []StorageDir
@@ -345,6 +349,7 @@ func New(o Options) *API {
 	}
 	a.intake = o.Intake
 	a.httpSites = o.HTTPSites
+	a.debrid = o.Debrid
 	if a.intake == nil {
 		a.intake = intake.New(intake.Options{Jobs: o.Jobs, Logger: a.log})
 	}

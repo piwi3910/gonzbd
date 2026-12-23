@@ -63,6 +63,9 @@ type itemOptions struct {
 	// of a web file is verified before the download goes on.
 	Kind     *string `json:"kind"`
 	Checksum *string `json:"checksum"`
+	// Debrid is the id of the debrid account (GONZBD-227) that fetches this file or link: a torrent,
+	// a magnet link, a .torrent file or a link to a file hoster.
+	Debrid *string `json:"debrid"`
 }
 
 // optInt parses an optional integer form field.
@@ -218,8 +221,10 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 	if total == 1 {
 		name = r.FormValue("name")
 	}
+	debridAccount := r.FormValue("debrid") // GONZBD-227: the account every file and link of the request goes to
 	base := intake.Submission{
-		Name: name, Category: r.FormValue("category"), Password: r.FormValue("password"),
+		Debrid: debridAccount,
+		Name:   name, Category: r.FormValue("category"), Password: r.FormValue("password"),
 		Priority: priority, PostProcess: pp, AllowDuplicate: allowDup, StartPaused: startPaused,
 		ViaAPI: viaAPIKey(r), // GONZBD-191: a key or token is another tool; a signed-in session is the GUI
 	}
@@ -278,6 +283,9 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		}
 		if it.Checksum != nil {
 			sub.Checksum = *it.Checksum
+		}
+		if it.Debrid != nil {
+			sub.Debrid = *it.Debrid
 		}
 	}
 	for _, sub := range subs {

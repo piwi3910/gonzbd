@@ -56,6 +56,14 @@ export const nlAdd = {
     "{kinds}-downloads worden nog niet ondersteund. Verwijder ze om de rest toe te voegen.",
   "add.kind.notSupported": "Nog niet ondersteund",
   "add.kind.remote": "Extern bestand",
+  "add.kind.viaDebrid": "{kind} via debrid",
+  "add.row.debrid": "Naar een debrid-dienst sturen",
+  "add.row.debrid.hint":
+    "Een debrid-dienst haalt de link, torrent of magneetlink op en gonzbd downloadt het resultaat daar vandaan.",
+  "add.form.debrid": "Debrid-account",
+  "add.form.debrid.byCategory": "Zoals de categorie zegt",
+  "add.form.debrid.hint":
+    "Het account dat ophaalt wat naar debrid wordt gestuurd. Torrents van een categorie die ze naar een account stuurt, gaan er zonder te vragen heen.",
   "add.kind.http": "Webbestand",
   "add.kind.metalink": "Metalink",
   "add.url.webHint":

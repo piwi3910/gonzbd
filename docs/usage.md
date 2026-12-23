@@ -147,9 +147,11 @@ each file and link before anything is added: an NZB file is "NZB", an `http` or
 `https` link is "NZB from URL" (it is fetched as an NZB) or, when its path names
 a file such as an archive, a disk image or a video, "Web file", a `.torrent`
 file, a link to one or a magnet link is "Torrent" and an `ftp`, `sftp`, `webdav`
-or `s3` link is "Remote file". NZBs and web files can be added: the other kinds
-are marked "Not supported yet", are left out of the checks and cannot be sent,
-and the API refuses them the same way ([API](api.md#source-kinds)). Everything
+or `s3` link is "Remote file". NZBs and web files can be added, and a torrent
+or magnet link can be sent to a [debrid service](#debrid-services); a torrent
+nothing routes to a debrid account, and the other kinds, are marked "Not
+supported yet", are left out of the checks and cannot be sent, and the API
+refuses them the same way ([API](api.md#source-kinds)). Everything
 after the download is the same for every kind, and only Usenet jobs appear in
 the SABnzbd-compatible API.
 
@@ -189,6 +191,59 @@ header or an API key) and a **cookie**, set under **Settings, Downloads, Logins
 for web file sites** per host. They are sent to that host only, also after a
 redirect, and are shown masked; masking is not encryption (the database holds
 them as they are, the backup carries them in its sealed secrets entry).
+
+### Debrid services
+
+A **debrid service** (Real-Debrid, AllDebrid, Premiumize or TorBox) takes a
+torrent, a magnet link or a link to a file hoster, fetches or caches it on its
+side and gives back HTTPS links. gonzbd sends the item to the service, shows the
+service's progress in the queue while it works, and downloads the resulting
+files itself with the same downloader as web files (through the outbound proxy,
+with resume and the per-host connection limit). No incoming port is needed, and
+the peers of a torrent see the service, not your address. What you download is
+your responsibility and is subject to each service's terms; gonzbd only passes
+your request on.
+
+**Accounts.** Under **Settings, Downloads, Debrid accounts**, add an account with
+a name, the service and the API token you copy from the service's account page.
+The token is stored as a secret: it is shown masked, kept out of logs and
+diagnostics, sent to that service's own host only (a redirect to another host is
+refused) and included in a backup only in its sealed secrets entry. Masking is
+not encryption; the database holds the token as it is. **Test** asks the service
+who the token belongs to and says whether it is premium and until when.
+
+**Sending something.** In **Add download**, a magnet link, a `.torrent` file or
+link, and any `http` or `https` link can be sent with the **Send to a debrid
+service** switch of its row; the **Debrid account** choice of the dialog picks
+the account (by default the one the category sends torrents to, else the first
+account). A hoster link is a link to a file on a hoster the service supports; the
+service unlocks it and gonzbd downloads the file. Through the API this is the
+`debrid` option, see [API](api.md#debrid-accounts).
+
+**Per category.** A category can **send torrents to debrid**: its torrents and
+magnet links then become debrid jobs instead of being refused ("Not supported
+yet"). A category that says nothing follows the default category's choice, and
+**Do not use debrid** opts one out. The same applies to torrents arriving through
+the API and the link list. A torrent nothing routes anywhere stays refused until
+gonzbd has a torrent engine of its own.
+
+**What the queue shows.** A debrid job is downloading from the moment it starts.
+While the service works its bar is the service's own progress: _Waiting at the
+debrid service_ while the item is queued there, _At the debrid service 42%_ while
+it downloads, then the files are downloaded by gonzbd and the bar is the usual
+one. The id of the item at the service is recorded before the first poll, so a
+restart continues polling it and never adds the torrent twice. The polls start a
+few seconds apart and slow down to once a minute while nothing changes, and a
+service that answers _rate limit reached_ is given time (its `Retry-After`).
+After the files are published, the item is deleted at the service (and a cancelled
+job's item too); a failed job keeps it, so a retry can use it. Only items gonzbd
+added are ever deleted.
+
+**When it fails.** A service that gives up on an item (no peers, a dead torrent,
+a file too big), a token it refuses or an account that was removed fails the job
+with the service's reason in its history; a link the service cannot handle fails
+at once. A retry adds the item again. A job waiting for the service counts as
+downloading for the limit of jobs at once, although it uses no connections.
 
 ### Adding a Metalink
 

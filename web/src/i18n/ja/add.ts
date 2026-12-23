@@ -52,6 +52,14 @@ export const jaAdd = {
     "{kinds} のダウンロードにはまだ対応していません。残りを追加するには、それらを削除してください。",
   "add.kind.notSupported": "未対応",
   "add.kind.remote": "リモートファイル",
+  "add.kind.viaDebrid": "debrid 経由の{kind}",
+  "add.row.debrid": "debrid サービスに送る",
+  "add.row.debrid.hint":
+    "debrid サービスがリンク、トレント、マグネットリンクを向こう側で取得し、gonzbd はそこから結果をダウンロードします。",
+  "add.form.debrid": "debrid アカウント",
+  "add.form.debrid.byCategory": "カテゴリーの設定に従う",
+  "add.form.debrid.hint":
+    "debrid に送られたものを取得するアカウントです。トレントをアカウントに送るカテゴリーのトレントは、確認なしでそこへ送られます。",
   "add.kind.http": "Web ファイル",
   "add.kind.metalink": "Metalink",
   "add.url.webHint":

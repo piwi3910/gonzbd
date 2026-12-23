@@ -121,6 +121,19 @@ flowchart LR
   history, statistics and the publish step are shared. `nzb` and `http` have a
   downloader, so a submission of another kind is refused with "not supported
   yet" instead of becoming a job that cannot run.
+- **Debrid downloads.** A job of kind `debrid` (GONZBD-227) sends its item
+  (a magnet link, a `.torrent` file or a hoster link) to the account's service
+  through `internal/debrid`, whose four clients (Real-Debrid, AllDebrid,
+  Premiumize, TorBox) share one HTTP client with the outbound proxy and address
+  policy and a redirect rule that never leaves the service's host. The engine adds
+  the item once, records its id before the first poll (a restart resumes polling),
+  polls with a bounded, backing-off interval, publishes the service's state and
+  percent as aggregated progress, then asks the service for an address per file
+  and downloads each file with `internal/httpdl`, the same downloader as web
+  files, one after the other. The number of files done is checkpointed after each
+  file; the file in progress resumes from httpdl's chunk checkpoints. A cleaner
+  deletes the item at the service after the job completed or was cancelled. Only
+  the main process writes the database; no worker is involved.
 - **Web file downloads.** A job of kind `http` (GONZBD-224) runs through the
   same engine scheduler as a Usenet job (queue order, slots, pause, speed
   limits, cancel, shutdown, start-up reconciliation). `engine.runJob` hands it

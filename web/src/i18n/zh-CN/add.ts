@@ -46,6 +46,14 @@ export const zhCNAdd = {
     "尚不支持 {kinds} 下载。请移除它们以添加其余项目。",
   "add.kind.notSupported": "暂不支持",
   "add.kind.remote": "远程文件",
+  "add.kind.viaDebrid": "通过 debrid 的{kind}",
+  "add.row.debrid": "发送到 debrid 服务",
+  "add.row.debrid.hint":
+    "debrid 服务在其一侧获取链接、种子或磁力链接，gonzbd 再从那里下载结果。",
+  "add.form.debrid": "debrid 账户",
+  "add.form.debrid.byCategory": "按分类设置",
+  "add.form.debrid.hint":
+    "获取发送到 debrid 内容的账户。分类设为发送到某个账户的种子会直接发往该账户，不再询问。",
   "add.kind.http": "网页文件",
   "add.kind.metalink": "Metalink",
   "add.url.webHint":

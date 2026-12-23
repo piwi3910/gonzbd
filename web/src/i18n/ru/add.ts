@@ -54,6 +54,14 @@ export const ruAdd = {
     "Загрузки типа {kinds} пока не поддерживаются. Удалите их, чтобы добавить остальные.",
   "add.kind.notSupported": "Пока не поддерживается",
   "add.kind.remote": "Удалённый файл",
+  "add.kind.viaDebrid": "{kind} через debrid",
+  "add.row.debrid": "Отправить в сервис debrid",
+  "add.row.debrid.hint":
+    "Сервис debrid получает ссылку, торрент или magnet-ссылку на своей стороне, а gonzbd скачивает результат оттуда.",
+  "add.form.debrid": "Аккаунт debrid",
+  "add.form.debrid.byCategory": "Как задано в категории",
+  "add.form.debrid.hint":
+    "Аккаунт, который получает то, что отправлено в debrid. Торренты категории, отправляющей их на аккаунт, идут туда без вопросов.",
   "add.kind.http": "Веб-файл",
   "add.kind.metalink": "Metalink",
   "add.url.webHint":

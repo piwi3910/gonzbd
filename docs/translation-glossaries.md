@@ -8,6 +8,9 @@ the catalogue in the same pull request. How translation works is in
 In every language "Metalink" is the name of a file format and stays "Metalink" (the kind label
 of a `.meta4` or `.metalink` file in Add download).
 
+In every language "debrid" is the name of a kind of service and stays "debrid"; the service names
+(Real-Debrid, AllDebrid, Premiumize, TorBox) come from the services themselves and are never translated.
+
 ## German (`de`)
 
 German glossary (formal "Sie"; buttons use the infinitive)

@@ -54,6 +54,14 @@ export const svAdd = {
     "Nedladdningar av typen {kinds} stöds inte ännu. Ta bort dem för att lägga till resten.",
   "add.kind.notSupported": "Stöds inte ännu",
   "add.kind.remote": "Fjärrfil",
+  "add.kind.viaDebrid": "{kind} via debrid",
+  "add.row.debrid": "Skicka till en debrid-tjänst",
+  "add.row.debrid.hint":
+    "En debrid-tjänst hämtar länken, torrenten eller magnetlänken på sin sida, och gonzbd laddar ner resultatet därifrån.",
+  "add.form.debrid": "Debrid-konto",
+  "add.form.debrid.byCategory": "Som kategorin anger",
+  "add.form.debrid.hint":
+    "Kontot som hämtar det som skickas till debrid. Torrenter i en kategori som skickar dem till ett konto går dit utan att fråga.",
   "add.kind.http": "Webbfil",
   "add.kind.metalink": "Metalink",
   "add.url.webHint":

@@ -1,7 +1,7 @@
 import { t } from "../i18n/index.ts";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client.ts";
-import type { Category } from "../api/types.ts";
+import type { Category, DebridAccount } from "../api/types.ts";
 import {
   Badge,
   Button,
@@ -90,6 +90,7 @@ interface Draft {
   sbl: boolean;
   encrypted: string;
   duplicate: string;
+  debrid: string;
 }
 
 const emptyDraft: Draft = {
@@ -109,6 +110,7 @@ const emptyDraft: Draft = {
   sbl: false,
   encrypted: "",
   duplicate: "",
+  debrid: "",
 };
 
 const toDraft = (c: Category, mode: SpeedMode): Draft => {
@@ -129,6 +131,7 @@ const toDraft = (c: Category, mode: SpeedMode): Draft => {
     sbl: f.start_before_lower,
     encrypted: f.encrypted_action,
     duplicate: f.duplicate_action,
+    debrid: f.debrid_account,
   };
 };
 
@@ -169,6 +172,16 @@ export function CategoriesCard({ push }: { push: Push }) {
   const opened = useRef(false);
   const editor = useRef<HTMLDivElement>(null);
   const [reveal, setReveal] = useState(0);
+  // The debrid accounts a category's torrents can go to (GONZBD-227); without any the choice is hidden.
+  const [debrids, setDebrids] = useState<DebridAccount[]>([]);
+  useEffect(() => {
+    api<{ accounts?: DebridAccount[] }>(
+      "/api/v1/settings/debrid-accounts",
+    ).then(
+      (r) => setDebrids(r.accounts ?? []),
+      () => undefined,
+    );
+  }, []);
 
   // Opening an editor from the list moves the view to it and its first field,
   // since it sits below a long table and would otherwise go unnoticed.
@@ -214,6 +227,12 @@ export function CategoriesCard({ push }: { push: Push }) {
     DUPLICATE_ACTIONS.find((a) => a.value === pp.data?.duplicate_action) ??
     DUPLICATE_ACTIONS[0]
   ).label.toLowerCase();
+
+  const defaultDebrid =
+    list.find((c) => c.name === DEFAULT_CATEGORY)?.debrid_account ?? "";
+  const debridDefault =
+    debrids.find((d) => d.id === defaultDebrid)?.name ??
+    t("settings.categoriesCard.debrid.none").toLowerCase();
 
   // The folder hint: is it writable, how much room, on which disk.
   const dirNow = draft?.dir;
@@ -314,6 +333,7 @@ export function CategoriesCard({ push }: { push: Push }) {
           start_before_lower: draft.sbl,
           encrypted_action: draft.encrypted,
           duplicate_action: draft.duplicate,
+          ...(debrids.length > 0 ? { debrid_account: draft.debrid } : {}),
         },
       });
       push({
@@ -714,6 +734,36 @@ export function CategoriesCard({ push }: { push: Push }) {
                 value={draft.duplicate}
                 onChange={(e) => set({ duplicate: e.target.value })}
               />
+              {debrids.length > 0 && (
+                <Select
+                  label={t("settings.categoriesCard.debrid")}
+                  hint={t("settings.categoriesCard.debrid.hint")}
+                  options={[
+                    draft.name === DEFAULT_CATEGORY
+                      ? {
+                          value: "",
+                          label: t("settings.categoriesCard.debrid.none"),
+                        }
+                      : {
+                          value: "",
+                          label: t("settings.categoriesCard.followDefault", {
+                            value: debridDefault,
+                          }),
+                        },
+                    ...(draft.name === DEFAULT_CATEGORY
+                      ? []
+                      : [
+                          {
+                            value: "none",
+                            label: t("settings.categoriesCard.debrid.none"),
+                          },
+                        ]),
+                    ...debrids.map((d) => ({ value: d.id, label: d.name })),
+                  ]}
+                  value={draft.debrid}
+                  onChange={(e) => set({ debrid: e.target.value })}
+                />
+              )}
               <TagInput
                 label={t("settings.categoriesCard.matchNames")}
                 mono

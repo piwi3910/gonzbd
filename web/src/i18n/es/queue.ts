@@ -230,6 +230,8 @@ export const esQueue = {
   "queue.queueTable.stage.finalize": "Finalizar",
   "queue.queueTable.stage.repair": "Reparar",
   "queue.queueTable.stage.verify": "Verificar",
+  "queue.queueTable.remote.queued": "Esperando en el servicio debrid",
+  "queue.queueTable.remote.downloading": "En el servicio debrid {pct} %",
   "queue.queueTable.stagePct": "{stage} {pct} %",
   "queue.queueTable.viewLog": "Ver el registro de {name}",
   "queue.queueTable.waitingForSpace": "esperando espacio en disco",

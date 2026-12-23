@@ -35,6 +35,21 @@ All notable changes to gonzbd are recorded here. The format follows
 - A URL can be added as a web file: `kind=http` (or `auto`, which keeps an NZB response an
   NZB) and `checksum` on `POST /api/v1/jobs`, a **Download as a web file** switch and a
   checksum field on a link in Add download. The SABnzbd-compatible `addurl` stays NZB-only.
+- Debrid services (GONZBD-227): Real-Debrid, AllDebrid, Premiumize and TorBox. A torrent,
+  a magnet link, a `.torrent` file or a link to a file hoster sent to a debrid account is
+  added at the service once (its id is recorded before the first poll, so a restart
+  resumes it), the service's state and percent show in the queue while it works, and the
+  resulting files are downloaded by the HTTP(S) downloader into the job folder and go
+  through the usual post-processing. The item is deleted at the service after the job is
+  published or cancelled. Accounts (name, service, API token) are under Settings,
+  Downloads, Debrid accounts with a Test button; the token is a secret (masked, sent only
+  to its service, kept out of logs and diagnostics, sealed in backups). A category can send
+  its torrents and magnet links to an account instead of having them refused, the default
+  category's choice applies to the rest, and Add download has a Send to a debrid service
+  switch per row and a Debrid account choice. `POST /api/v1/jobs` takes `debrid`,
+  `/api/v1/settings/debrid-accounts` manages the accounts, and a category has
+  `debrid_account`. Without a route a torrent stays refused with `kind_not_supported`.
+  What is downloaded is the user's responsibility and subject to each service's terms.
 - Metalink downloads (GONZBD-225). A `.meta4` (RFC 5854) or `.metalink` (Metalink 3.0)
   file, dropped into Add download or given as a link (`kind=http` or `auto`), adds one
   web file job per file with its mirrors, priorities and hashes. The ranges are spread

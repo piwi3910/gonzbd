@@ -1096,6 +1096,10 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 		e.runHTTP(ctx, bg, j)
 		return
 	}
+	if j.Kind == job.KindDebrid {
+		e.runDebrid(ctx, bg, j)
+		return
+	}
 	r, err := e.prepare(ctx, j)
 	if err != nil {
 		if ctx.Err() == nil {

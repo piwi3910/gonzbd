@@ -230,6 +230,8 @@ export const csQueue = {
   "queue.queueTable.stage.finalize": "Dokončení",
   "queue.queueTable.stage.repair": "Oprava",
   "queue.queueTable.stage.verify": "Ověření",
+  "queue.queueTable.remote.queued": "Čeká u služby debrid",
+  "queue.queueTable.remote.downloading": "U služby debrid {pct} %",
   "queue.queueTable.stagePct": "{stage} {pct} %",
   "queue.queueTable.viewLog": "Zobrazit protokol úlohy {name}",
   "queue.queueTable.waitingForSpace": "čeká na místo na disku",

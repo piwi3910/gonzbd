@@ -14,6 +14,7 @@ import { useLive } from "../events/useEventStream.ts";
 import type { Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useSpeedMode } from "../format.ts";
+import { DebridSection } from "./DebridSection.tsx";
 import { WebFilesSection } from "./WebFilesSection.tsx";
 import {
   DEFAULT_UNIT,
@@ -582,6 +583,7 @@ export function DownloadsPane({ push }: { push: Push }) {
       <CancelSection push={push} />
       <ActiveJobsSection push={push} />
       <WebFilesSection push={push} />
+      <DebridSection push={push} />
       <FailHopelessSection push={push} />
       <PropagationSection push={push} />
       <RetentionSection push={push} />

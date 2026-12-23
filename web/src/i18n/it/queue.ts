@@ -230,6 +230,8 @@ export const itQueue = {
   "queue.queueTable.stage.finalize": "Finalizzazione",
   "queue.queueTable.stage.repair": "Riparazione",
   "queue.queueTable.stage.verify": "Verifica",
+  "queue.queueTable.remote.queued": "In attesa presso il servizio debrid",
+  "queue.queueTable.remote.downloading": "Presso il servizio debrid {pct}%",
   "queue.queueTable.stagePct": "{stage} {pct}%",
   "queue.queueTable.viewLog": "Vedi il log di {name}",
   "queue.queueTable.waitingForSpace": "in attesa di spazio su disco",

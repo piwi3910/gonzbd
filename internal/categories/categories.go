@@ -72,7 +72,14 @@ type Category struct {
 	// another job: "allow", "pause", "fail", "backup" or "refuse"; empty follows
 	// the global default (GONZBD-181).
 	DuplicateAction string `json:"duplicate_action"`
+	// DebridAccount is the debrid account (GONZBD-227) the category's torrents and magnet links go
+	// to instead of being refused: an account id, "" to follow the default category's choice, or
+	// DebridNone to send them nowhere. On the default category "" is the same as DebridNone.
+	DebridAccount string `json:"debrid_account"`
 }
+
+// DebridNone is the value of Category.DebridAccount that sends torrents to no debrid account.
+const DebridNone = "none"
 
 // ValidDuplicateAction reports whether a is a duplicate action a category or
 // the global default can carry: "refuse" is the classic behaviour, a clear
@@ -130,6 +137,9 @@ func validate(c Category) error {
 	}
 	if c.DuplicateAction != "" && !ValidDuplicateAction(c.DuplicateAction) {
 		return fmt.Errorf("%w: duplicate_action %q", ErrInvalid, c.DuplicateAction)
+	}
+	if len(c.DebridAccount) > 100 || strings.ContainsAny(c.DebridAccount, "\x00\r\n") {
+		return fmt.Errorf("%w: debrid_account", ErrInvalid)
 	}
 	if len(c.MatchPatterns) > maxPatterns {
 		return fmt.Errorf("%w: at most %d match names", ErrInvalid, maxPatterns)
@@ -200,7 +210,7 @@ func directFromInt(n int) *bool {
 
 // selectCols are the columns scan reads.
 const selectCols = `name, dir, priority, post_process, position, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples` +
-	`, encrypted_action, duplicate_action, aliases, hardlink`
+	`, encrypted_action, duplicate_action, aliases, hardlink, debrid_account`
 
 type scanner interface{ Scan(...any) error }
 
@@ -209,7 +219,7 @@ func scan(sc scanner) (Category, error) {
 	var du, deob, samples, hl int
 	var pat, aliases string
 	if err := sc.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Order, &c.SpeedCap, &du, &pat, &c.StartBeforeLower, &deob, &samples,
-		&c.EncryptedAction, &c.DuplicateAction, &aliases, &hl); err != nil {
+		&c.EncryptedAction, &c.DuplicateAction, &aliases, &hl, &c.DebridAccount); err != nil {
 		return Category{}, err
 	}
 	c.DirectUnpack, c.MatchPatterns, c.Aliases = directFromInt(du), decodePatterns(pat), decodePatterns(aliases)
@@ -290,8 +300,8 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FRO
 }
 
 func setPolicyColumns(ctx context.Context, tx *sql.Tx, c Category) error {
-	_, err := tx.ExecContext(ctx, `UPDATE categories SET encrypted_action = ?, duplicate_action = ?, aliases = ?, hardlink = ? WHERE name = ? COLLATE NOCASE`,
-		c.EncryptedAction, c.DuplicateAction, encodeAliases(c.Aliases), directToInt(c.HardLink), c.Name)
+	_, err := tx.ExecContext(ctx, `UPDATE categories SET encrypted_action = ?, duplicate_action = ?, aliases = ?, hardlink = ?, debrid_account = ? WHERE name = ? COLLATE NOCASE`,
+		c.EncryptedAction, c.DuplicateAction, encodeAliases(c.Aliases), directToInt(c.HardLink), c.DebridAccount, c.Name)
 	return err
 }
 

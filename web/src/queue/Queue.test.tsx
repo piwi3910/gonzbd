@@ -1165,6 +1165,50 @@ describe("Queue live updates", () => {
     expect(within(row("Show a")).getByText("Repair 64%")).toBeTruthy();
   });
 
+  // GONZBD-227: while the debrid service works on an item, the bar is the service's progress.
+  it("shows how far the debrid service is on a debrid job, then the download", async () => {
+    // Fails if a job waiting at the service shows 0% of bytes instead of the service's state and percent.
+    setup({
+      "GET /api/v1/queue": queueList([
+        queueJob("a", { state: "downloading", remote: "queued" }),
+        queueJob("b", {
+          state: "downloading",
+          remote: "downloading",
+          remote_percent: 42,
+        }),
+      ]),
+    });
+    expect(
+      await within(
+        await screen
+          .findByRole("link", { name: "Show a" })
+          .then(() => row("Show a")),
+      ).findByText("Waiting at the debrid service"),
+    ).toBeTruthy();
+    expect(
+      within(row("Show b")).getByText("At the debrid service 42%"),
+    ).toBeTruthy();
+    act(() => {
+      FakeEventSource.last.emit("hello", { seq: 1, gap: false });
+      FakeEventSource.last.emit("batch", {
+        seq: 2,
+        items: [
+          {
+            topic: "job",
+            key: "b",
+            data: {
+              job_id: "b",
+              stage: "download",
+              bytes_done: 50,
+              bytes_total: 100,
+            },
+          },
+        ],
+      });
+    });
+    expect(await within(row("Show b")).findByText("50%")).toBeTruthy();
+  });
+
   // The queue.summary topic updates the counts and totals without a request.
   it("updates the tab counts from a queue.summary event", async () => {
     const { calls } = setup();
