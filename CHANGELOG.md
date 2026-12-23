@@ -6,6 +6,8 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-23
+
 ### Added
 
 - Eleven more interface languages: German, French, Spanish, Italian, Brazilian Portuguese, Polish, Swedish, Czech, Simplified Chinese, Japanese and Russian (GONZBD-216). Each is complete in every key, including the texts of health findings, failure reasons, forecast reasons and sorting skips, and follows the browser (`pt` is Brazilian Portuguese; `zh-TW` and `zh-Hant` stay on English instead of showing Simplified Chinese) or the choice in Settings, General. They are machine drafts, labelled so in the language picker, until a native speaker reviews one and a pull request flips its `reviewed` flag. Plural forms, dates, numbers, sizes and speeds follow each locale through `Intl`. Chinese, Japanese and Cyrillic text uses system fonts; nothing loads from a network.
@@ -1042,7 +1044,8 @@ First release.
   channels are secrets: masked in API answers and revealed only to admins where
   a reveal exists.
 
-[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.17.1...HEAD
+[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/piwi3910/gonzbd/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/piwi3910/gonzbd/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/piwi3910/gonzbd/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/piwi3910/gonzbd/compare/v0.15.0...v0.16.0

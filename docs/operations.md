@@ -32,7 +32,7 @@ a Usenet server under **Servers** and, for Sonarr/Radarr, follow
 The compose file runs gonzbd as `65532:65532` with a read-only root
 filesystem, all capabilities dropped, two named volumes and a graceful
 shutdown window of 45 seconds. Variables: `GONZBD_IMAGE` (default
-`ghcr.io/piwi3910/gonzbd:latest`; pin a version tag such as `v0.17.1`, or set
+`ghcr.io/piwi3910/gonzbd:latest`; pin a version tag such as `v0.18.0`, or set
 your own build), `GONZBD_PORT` (default `8080`), `GONZBD_USER` (default
 `65532:65532`). Settings go under `environment:` (see
 [configuration.md](configuration.md)).
