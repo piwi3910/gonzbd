@@ -71,6 +71,7 @@ func releaseTorrent(t *testing.T) []byte {
 func lookupEnv(t *testing.T, f *fakeLookup) *env {
 	t.Helper()
 	e := newEnv(t, 0)
+	f.TorrentControl = torrentdl.New(torrentdl.Options{Jobs: e.jobs, StateDir: t.TempDir()})
 	cats := categories.NewRepo(e.st)
 	e.api = New(Options{
 		Jobs: e.jobs, Control: e.ctl, Settings: e.set, Torrent: f,

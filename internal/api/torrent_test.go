@@ -13,9 +13,14 @@ import (
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/torrentdl"
 )
 
+// fakeTorrent answers the order and the progress from memory; the rest of the settings of a torrent
+// (trackers, priorities, limits) is the real downloader's, which only records them for a job that does
+// not run (torrentEnv sets it).
 type fakeTorrent struct {
+	TorrentControl
 	seq  map[string]bool
 	done map[int]int64
 }
@@ -26,6 +31,9 @@ func (f *fakeTorrent) FileProgress(string) map[int]int64 { return f.done }
 func torrentEnv(t *testing.T, ctl TorrentControl) *env {
 	t.Helper()
 	e := newEnv(t, 0)
+	if f, ok := ctl.(*fakeTorrent); ok {
+		f.TorrentControl = torrentdl.New(torrentdl.Options{Jobs: e.jobs, StateDir: t.TempDir()})
+	}
 	cats := categories.NewRepo(e.st)
 	e.api = New(Options{
 		Jobs: e.jobs, Control: e.ctl, Settings: e.set, Torrent: ctl,
