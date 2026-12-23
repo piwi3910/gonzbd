@@ -59,7 +59,26 @@ turns direct unpack off for 7z and ZIP sets alone, and finished output that no a
 imported is reported (`not_imported` on history rows and as a filter of
 `GET /api/v1/history`, `unimported` on `GET /api/v1/storage`,
 `unimported_after_minutes` in `/api/v1/storage/settings`, the `job.not_imported`
-event; see [Output nobody imported](usage.md#output-nobody-imported)).
+event; see [Output nobody imported](usage.md#output-nobody-imported)). Every job
+also reports its **source kind** in `source_kind`: `nzb`, `http`, `torrent`,
+`remote` or `debrid` (GONZBD-ADR-19). Jobs from before kinds existed are `nzb`,
+and so is every job that can be added today.
+
+### Source kinds
+
+A job comes from one kind of source. Only `nzb` has a downloader today, so
+`POST /api/v1/jobs` refuses a submission of any other kind with **422** and the
+error reason `kind_not_supported` ("torrent downloads are not supported yet").
+Nothing in that request is stored, and a magnet link or a `.torrent` file is
+never taken for an NZB. What is refused is told by the name or the content
+alone: a `magnet:` link, a URL whose path ends in `.torrent`, an upload named
+`.torrent` or holding a bencoded torrent, and an `ftp`, `ftps`, `sftp`,
+`webdav`, `webdavs` or `s3` URL. An `http` or `https` URL stays an NZB URL: it
+is fetched as an NZB. The statistics and the chart history are split by
+protocol, which is the kind of the jobs: `GET /api/v1/stats/protocols`,
+`by=protocol` on `GET /api/v1/stats/volume` and `GET
+/api/v1/metrics/series/protocols`. The SABnzbd-compatible API lists the `nzb`
+jobs only.
 
 ### Failure reasons
 

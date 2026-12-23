@@ -185,6 +185,8 @@ export const deDashboard = {
   "dashboard.storage.title": "Speicher",
   "dashboard.dashboard.last.d": "letzte {n} T.",
   "dashboard.dashboard.step.d": "{n} T.",
+  "dashboard.dashboard.protocols.table":
+    "Geschwindigkeit und Volumen pro Protokoll",
   "dashboard.dashboard.volume.title": "Heruntergeladen pro Server",
   "dashboard.dashboard.volume.sub":
     "Dekodiert: was tatsächlich heruntergeladen wurde. Netzwerk: was über die Leitung ging.",

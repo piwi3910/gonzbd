@@ -91,7 +91,7 @@ export const ruQueue = {
   "queue.priority.high": "Высокий",
   "queue.priority.low": "Низкий",
   "queue.priority.normal": "Обычный",
-  "queue.queue.addNzb": "Добавить NZB",
+  "queue.queue.addNzb": "Добавить загрузку",
   "queue.queue.allCategories": "Все категории",
   "queue.queue.bulk.aria": "Действия для выбранных заданий",
   "queue.queue.bulk.category": "Категория",

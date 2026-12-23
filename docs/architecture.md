@@ -113,7 +113,14 @@ flowchart LR
   `engine.Pressure`, whose cumulative disk-stall, speed-limit-wait and job-event
   totals let it skip windows the server did not set the speed of.
 - **Compatibility layer.** The SABnzbd API is a thin layer over the same job
-  model the native API uses.
+  model the native API uses. It lists the Usenet jobs only.
+- **Source kinds.** A job has a source kind (`nzb`, `http`, `torrent`, `remote`
+  or `debrid`, GONZBD-ADR-19), stored in `jobs.kind`; jobs recorded before it
+  are `nzb`. Only the download differs by kind: categories, priorities,
+  duplicates, sorting, extraction, plugins, integrations, notifications,
+  history, statistics and the publish step are shared. Only `nzb` has a
+  downloader today, so a submission of another kind is refused with "not
+  supported yet" instead of becoming a job that cannot run.
 
 ## Picking the next job
 

@@ -22,7 +22,9 @@ func (a *API) listJobs(ctx context.Context, states []job.State, category, search
 
 // listJobsIn is listJobs limited to the history or the archive (GONZBD-189).
 func (a *API) listJobsIn(ctx context.Context, states []job.State, category, search string, newestFirst bool, arch job.ArchiveMode, start, limit int) ([]job.Job, int, error) {
-	f := job.ListFilter{States: states, Search: search, NewestFirst: newestFirst, Archived: arch}
+	// The clients that speak this API download from Usenet only (GONZBD-223): jobs of the other source
+	// kinds stay in gonzbd's own views.
+	f := job.ListFilter{States: states, Search: search, NewestFirst: newestFirst, Archived: arch, Kinds: usenetKinds}
 	// A completed job whose notify flag is off is not listed for the client
 	// (GONZBD-158); it stays in gonzbd's own history.
 	f.HideSilent = slices.Contains(states, job.Completed)
@@ -275,7 +277,7 @@ func (a *API) removeFromQueue(w http.ResponseWriter, r *http.Request, value stri
 	ctx := r.Context()
 	var ids []string
 	if strings.EqualFold(strings.TrimSpace(value), "all") {
-		js, err := a.o.Jobs.List(ctx, job.ListFilter{States: queueStates})
+		js, err := a.o.Jobs.List(ctx, job.ListFilter{States: queueStates, Kinds: usenetKinds})
 		if err != nil {
 			a.fail(w, err)
 			return
@@ -403,3 +405,6 @@ func splitIDs(v string) []string {
 	}
 	return out
 }
+
+// usenetKinds is the source kinds the API lists.
+var usenetKinds = []job.Kind{job.KindNZB}

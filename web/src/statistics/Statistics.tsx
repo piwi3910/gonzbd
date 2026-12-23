@@ -3,6 +3,7 @@ import type {
   StatsCategory,
   StatsCost,
   StatsHeatmap,
+  StatsProtocol,
   StatsSeries,
   StatsSummary,
   StatsVolume,
@@ -39,7 +40,7 @@ const MBPS = 1e6;
 import { PageHead } from "../shell/PageHead.tsx";
 import { ErrorAlert, LoadingBlock } from "../states/States.tsx";
 import { UserUseCard } from "./UserUse.tsx";
-import { useCategoryVolume, useStatistics } from "./hooks.ts";
+import { useProtocolStats, useSplitVolume, useStatistics } from "./hooks.ts";
 import {
   axisLabels,
   bucketLabel,
@@ -47,6 +48,7 @@ import {
   fillGaps,
   limitSeries,
   longDate,
+  protocolName,
   RANGES,
   rangeSpan,
   reasonInfo,
@@ -77,16 +79,20 @@ const rateTick = (v: number) => {
 
 const money = formatMoney;
 
+/** What the volume chart is split by. */
+type VolumeBy = "server" | "category" | "protocol";
+
 /** Long-term statistics from the daily rollups. */
 export function Statistics() {
   const [range, setRange] = useState<RangeValue>("30d");
-  const [by, setBy] = useState<"server" | "category">("server");
+  const [by, setBy] = useState<VolumeBy>("server");
   const { data, error, reload } = useStatistics(range);
-  const catVolume = useCategoryVolume(range, by === "category");
+  const splitVolume = useSplitVolume(range, by === "server" ? null : by);
+  const protocols = useProtocolStats(range);
   const { providers, accuracy } = useForecastStats(range);
 
   const csv = () => {
-    const v = by === "category" && catVolume ? catVolume : data?.volume;
+    const v = by !== "server" && splitVolume ? splitVolume : data?.volume;
     if (!v) return;
     const url = URL.createObjectURL(
       new Blob([volumeCsv(v)], { type: "text/csv" }),
@@ -151,10 +157,12 @@ export function Statistics() {
           <Cards summary={data.summary} range={range} />
           <div className="gz-st-grid gz-st-grid--wide">
             <VolumeCard
-              volume={by === "category" && catVolume ? catVolume : data.volume}
+              volume={
+                by !== "server" && splitVolume ? splitVolume : data.volume
+              }
               by={by}
               onBy={setBy}
-              loading={by === "category" && !catVolume}
+              loading={by !== "server" && !splitVolume}
             />
             <MissingCard volume={data.volume} />
           </div>
@@ -162,6 +170,7 @@ export function Statistics() {
             <CategoryCard rows={data.categories.categories} />
             <HeatCard heat={data.heatmap} />
           </div>
+          {protocols && <ProtocolCard rows={protocols.protocols} />}
           <div className="gz-st-grid">
             <DurationCard
               buckets={data.durations.buckets}
@@ -307,11 +316,19 @@ function VolumeCard({
   loading,
 }: {
   volume: StatsVolume;
-  by: "server" | "category";
-  onBy: (v: "server" | "category") => void;
+  by: VolumeBy;
+  onBy: (v: VolumeBy) => void;
   loading: boolean;
 }) {
-  const series = useMemo(() => limitSeries(volume.series), [volume.series]);
+  const series = useMemo(
+    () =>
+      limitSeries(
+        volume.by === "protocol"
+          ? volume.series.map((s) => ({ ...s, label: protocolName(s.key) }))
+          : volume.series,
+      ),
+    [volume.series, volume.by],
+  );
   const bars = volume.buckets.map((b, i) => ({
     tip: t(
       volume.bucket === "week"
@@ -336,9 +353,10 @@ function VolumeCard({
             options={[
               { value: "server", label: t("statistics.volume.server") },
               { value: "category", label: t("statistics.volume.category") },
+              { value: "protocol", label: t("statistics.volume.protocol") },
             ]}
             value={by}
-            onChange={(v) => onBy(v as "server" | "category")}
+            onChange={(v) => onBy(v as VolumeBy)}
             aria-label={t("statistics.volume.splitAria")}
           />
           <ChartLegend
@@ -469,6 +487,70 @@ function CategoryCard({ rows }: { rows: StatsCategory[] }) {
                 </td>
               </tr>
             ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+/** Bytes and jobs per protocol, the source kind of the jobs (GONZBD-223). */
+function ProtocolCard({ rows }: { rows: StatsProtocol[] }) {
+  const total = rows.reduce((n, r) => n + r.bytes, 0);
+  return (
+    <section className="az-card gz-st-table" aria-labelledby="stats-protocols">
+      <div className="gz-st-tablehead">
+        <h2 id="stats-protocols" className="gz-st-title">
+          {t("statistics.protocol.title")}
+        </h2>
+      </div>
+      <div style={{ overflowX: "auto" }}>
+        <table className="az-table gz-st-t">
+          <thead>
+            <tr>
+              <th scope="col" style={{ width: "20%" }}>
+                {t("statistics.protocol.col.protocol")}
+              </th>
+              <th scope="col" style={{ width: "38%" }}>
+                {t("statistics.category.col.share")}
+              </th>
+              <th scope="col" style={{ width: "14%", textAlign: "right" }}>
+                {t("statistics.category.col.volume")}
+              </th>
+              <th scope="col" style={{ width: "12%", textAlign: "right" }}>
+                {t("statistics.category.col.jobs")}
+              </th>
+              <th scope="col" style={{ width: "16%", textAlign: "right" }}>
+                {t("statistics.category.col.success")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const share = total > 0 ? r.bytes / total : 0;
+              return (
+                <tr key={r.protocol}>
+                  <td>
+                    <span className="gz-chip gz-st-chip">
+                      {protocolName(r.protocol)}
+                    </span>
+                  </td>
+                  <td>
+                    <Meter
+                      value={share * 100}
+                      tone="mint"
+                      label={undefined}
+                      valueLabel={`${Math.round(share * 100)}%`}
+                    />
+                  </td>
+                  <td className="gz-st-num">{formatBytes(r.bytes)}</td>
+                  <td className="gz-st-num">{count(r.jobs)}</td>
+                  <td className="gz-st-num">
+                    {r.success_rate == null ? "—" : pct(r.success_rate)}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

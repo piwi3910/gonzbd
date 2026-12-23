@@ -97,6 +97,56 @@ export interface HealthItem {
 export type Source =
   { kind: "file"; file: File } | { kind: "url"; url: string };
 
+/** The source kinds of a job (GONZBD-ADR-19), as the API names them. */
+export type SourceKind = "nzb" | "http" | "torrent" | "remote" | "debrid";
+
+/** What a file or a link is, worked out in the browser before anything is sent. */
+export interface Detected {
+  kind: "nzb" | "torrent" | "remote";
+  /** Only NZBs have a downloader today. */
+  supported: boolean;
+  /** An http(s) link stays the NZB-URL path: the server fetches it as an NZB. */
+  viaUrl?: boolean;
+}
+
+const REMOTE_SCHEME = /^(ftps?|sftp|webdavs?|s3):\/\//i;
+const LINK = /^(https?|ftps?|sftp|webdavs?|s3):\/\/\S+$/i;
+const MAGNET = /^magnet:\?\S+$/i;
+
+/** A line the URL tab takes: an http(s), remote or magnet link. */
+export const isLink = (u: string) => LINK.test(u) || MAGNET.test(u);
+
+/**
+ * The kind of a file or link, as the server tells it (internal/intake/kind.go): a magnet
+ * link, a .torrent file or a link to one is a torrent, an ftp, sftp, webdav or s3 link a
+ * remote file, and everything else an NZB.
+ */
+export function detectKind(s: Source): Detected {
+  if (s.kind === "file") {
+    return /\.torrent$/i.test(s.file.name)
+      ? { kind: "torrent", supported: false }
+      : { kind: "nzb", supported: true };
+  }
+  const raw = s.url.trim();
+  if (/^magnet:/i.test(raw)) return { kind: "torrent", supported: false };
+  if (REMOTE_SCHEME.test(raw)) return { kind: "remote", supported: false };
+  let path = raw;
+  try {
+    path = new URL(raw).pathname;
+  } catch {
+    // Not parseable: the server reports it.
+  }
+  if (/\.torrent$/i.test(path)) return { kind: "torrent", supported: false };
+  return { kind: "nzb", supported: true, viaUrl: true };
+}
+
+/** What the kind is called in the dialog. */
+export function kindLabel(d: Detected): string {
+  if (d.kind === "torrent") return t("add.kind.torrent");
+  if (d.kind === "remote") return t("add.kind.remote");
+  return d.viaUrl ? t("add.kind.nzbUrl") : t("add.kind.nzb");
+}
+
 // The API answers {categories: [...]}.
 export const fetchCategories = () =>
   api<{ categories: Category[] }>("/api/v1/categories").then(

@@ -21,6 +21,7 @@ import { DEFAULT_CARDS } from "../prefs/prefs.tsx";
 import { FakeEventSource, mockApi, session } from "../test/helpers.ts";
 
 const GIB = 1024 ** 3;
+const MIB = 1024 ** 2;
 
 const jobs = queueList([
   queueJob("a", {
@@ -415,6 +416,68 @@ describe("Dashboard throughput", () => {
         ),
       ).toBe(true),
     );
+  });
+
+  // GONZBD-223: the speed and the volume of the range are split by protocol, Usenet alone or with others.
+  // Fails if the split is not asked for with the range of the chart, mixes the columns of two protocols,
+  // or shows an error on a server that has no such route.
+  it("splits the speed and the volume by protocol", async () => {
+    const { calls } = setup({
+      "GET /api/v1/metrics/series/protocols": {
+        start: "2026-01-01T11:00:00Z",
+        window_seconds: 3600,
+        step_seconds: 60,
+        points: 2,
+        protocols: [
+          {
+            protocol: "nzb",
+            network_bytes_per_sec: [50e6, 50e6],
+            decoded_bytes_per_sec: [40 * MIB, 60 * MIB],
+            decoded_bytes: [3 * GIB, 1 * GIB],
+            network_bytes: [3 * GIB, 1 * GIB],
+            decoded_bytes_total: 4 * GIB,
+            network_bytes_total: 4 * GIB,
+          },
+          {
+            protocol: "torrent",
+            network_bytes_per_sec: [null, 5e6],
+            decoded_bytes_per_sec: [null, 10 * MIB],
+            decoded_bytes: [null, GIB],
+            network_bytes: [null, GIB],
+            decoded_bytes_total: GIB,
+            network_bytes_total: GIB,
+          },
+        ],
+      },
+    });
+    await ready();
+    const table = await screen.findByRole("table", {
+      name: "Speed and volume per protocol",
+    });
+    const usenet = within(table).getAllByText("Usenet")[0]!.closest("tr")!;
+    const torrent = within(table).getAllByText("BitTorrent")[0]!.closest("tr")!;
+    expect(within(usenet).getByText("4.0 GiB")).toBeTruthy();
+    expect(within(usenet).getByText(/50\.0 MiB\/s/)).toBeTruthy();
+    expect(within(torrent).getByText("1.0 GiB")).toBeTruthy();
+    expect(within(torrent).getByText(/10\.0 MiB\/s/)).toBeTruthy();
+    expect(
+      calls.some(
+        (c) =>
+          c.path === "/api/v1/metrics/series/protocols" &&
+          c.search === "?window=3600s&step=60s",
+      ),
+    ).toBe(true);
+  });
+
+  it("shows no protocol split, and no error, when the server has none", async () => {
+    setup();
+    await ready();
+    await screen
+      .findByRole("table", { name: "Volume per server" })
+      .catch(() => null);
+    expect(
+      screen.queryByRole("table", { name: "Speed and volume per protocol" }),
+    ).toBeNull();
   });
 
   // A hidden tab's timers are throttled: coming back must refetch at once.

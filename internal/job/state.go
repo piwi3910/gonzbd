@@ -120,6 +120,9 @@ type Job struct {
 	// is created with and never changes, except that a deleted user's jobs go to
 	// the system.
 	OwnerID int64
+	// Kind is where the job's data comes from (GONZBD-223); jobs recorded before kinds existed
+	// are nzb.
+	Kind Kind
 	// SpeedLimit caps the job's download speed in decoded bytes per second; 0 is
 	// no limit (GONZBD-252). It holds under the global and category limits.
 	SpeedLimit int64
@@ -142,6 +145,8 @@ type NewJob struct {
 	PostProcess *int // nil = DefaultPostProcess
 	Source      string
 	NZBHash     string
+	// Kind is the source kind; the zero value is nzb.
+	Kind Kind
 	// ViaAPI records that another tool added the job through an API.
 	ViaAPI bool
 	// Client names the tool that added the job, as the history shows it
@@ -191,6 +196,9 @@ type ListFilter struct {
 	// does not look at it. The Repo overrides it with the actor of a scoped
 	// context, whatever the caller asked for.
 	Owner *int64
+	// Kinds keeps the jobs of these source kinds; empty does not look at it. The SABnzbd-compatible
+	// API asks for nzb only (GONZBD-223).
+	Kinds []Kind
 }
 
 // ArchiveMode says which side of the history archive a listing wants.

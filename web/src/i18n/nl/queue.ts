@@ -91,7 +91,7 @@ export const nlQueue = {
   "queue.priority.high": "Hoog",
   "queue.priority.low": "Laag",
   "queue.priority.normal": "Normaal",
-  "queue.queue.addNzb": "NZB toevoegen",
+  "queue.queue.addNzb": "Download toevoegen",
   "queue.queue.allCategories": "Alle categorieën",
   "queue.queue.bulk.aria": "Acties voor de geselecteerde taken",
   "queue.queue.bulk.category": "Categorie",

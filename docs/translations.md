@@ -308,6 +308,10 @@ English, without a full stop unless the English has one.
 The traffic marking texts keep the standard code point names (CS1, AF21, EF,
 LE) and "DSCP" untranslated; Dutch says "markeren" for marking.
 
+The Add download dialog and the protocol views keep "download" (the dialog is
+"Download toevoegen"), "torrent", "magnet" and "Usenet" as they are, and say
+"protocol" for the kind of source a download comes from ("per protocol").
+
 The pipelining texts of the Servers page use "pipelining" as the English term
 in Dutch too ("Pipelining: niet ondersteund"), with "diepte" for depth.
 

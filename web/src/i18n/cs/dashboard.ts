@@ -180,6 +180,7 @@ export const csDashboard = {
   "dashboard.storage.title": "Úložiště",
   "dashboard.dashboard.last.d": "posledních {n} d",
   "dashboard.dashboard.step.d": "{n} d",
+  "dashboard.dashboard.protocols.table": "Rychlost a objem podle protokolu",
   "dashboard.dashboard.volume.title": "Staženo podle serveru",
   "dashboard.dashboard.volume.sub":
     "Dekódováno: co se skutečně stáhlo. Síť: co prošlo po síti.",

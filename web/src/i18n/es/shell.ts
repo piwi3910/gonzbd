@@ -5,7 +5,7 @@ export const esShell = {
   "app.route.dashboard": "Panel",
   "app.route.queue": "Cola",
   "app.route.job": "Tarea",
-  "app.route.addNzb": "Añadir NZB",
+  "app.route.addNzb": "Añadir descarga",
   "app.route.history": "Historial",
   "app.route.servers": "Servidores",
   "app.route.statistics": "Estadísticas",
@@ -63,13 +63,13 @@ export const esShell = {
   "shell.app.resumeAll": "Reanudar todo",
   "shell.app.pauseAllTitle": "Pausar todas las descargas",
   "shell.app.pauseAll": "Pausar todo",
-  "shell.app.addNzb": "Añadir NZB",
+  "shell.app.addNzb": "Añadir descarga",
   "shell.app.statusError": "No se pudo cambiar el estado de descarga",
   "shell.commandMenu.resumeAll": "Reanudar todas las descargas",
   "shell.commandMenu.pauseAll": "Pausar todas las descargas",
   "shell.commandMenu.pauseKeywords":
     "pausar reanudar detener iniciar descargas pause resume stop start downloads",
-  "shell.commandMenu.addNzb": "Añadir NZB",
+  "shell.commandMenu.addNzb": "Añadir descarga",
   "shell.commandMenu.addKeywords":
     "subir nzb archivo url nuevo upload file new",
   "shell.commandMenu.switchTheme": "Cambiar entre tema claro y oscuro",
@@ -117,7 +117,7 @@ export const esShell = {
     "Los atajos nunca se activan mientras escribe en un campo",
   "shell.shortcuts.groupAnywhere": "En cualquier lugar",
   "shell.shortcuts.palette": "Paleta de comandos",
-  "shell.shortcuts.addNzb": "Añadir NZB",
+  "shell.shortcuts.addNzb": "Añadir descarga",
   "shell.shortcuts.pauseResume": "Pausar o reanudar todo",
   "shell.shortcuts.pausePresets": "Pausar 15 min, 1 h, 3 h",
   "shell.shortcuts.thisSheet": "Esta hoja",
@@ -152,7 +152,7 @@ export const esShell = {
   "states.states.emptyQueueTitle": "No hay nada en la cola",
   "states.states.emptyQueueBody":
     "Suelte archivos .nzb aquí, pegue una URL con ⌘V o conecte una aplicación a la API para que envíe tareas por sí sola.",
-  "states.states.addNzb": "Añadir NZB",
+  "states.states.addNzb": "Añadir descarga",
   "states.states.noServersTitle": "Añada un servidor Usenet para empezar",
   "states.states.noServersBody":
     "Las tareas esperan en la cola hasta que un servidor esté configurado y supere su prueba.",
@@ -186,7 +186,7 @@ export const esShell = {
   "mobile.mobileDashboard.left": "Quedan {size}",
   "mobile.mobileDashboard.resumeAll": "Reanudar todo",
   "mobile.mobileDashboard.pauseAll": "Pausar todo",
-  "mobile.mobileDashboard.addNzb": "Añadir NZB",
+  "mobile.mobileDashboard.addNzb": "Añadir descarga",
   "mobile.mobileDashboard.loadError": "No se pudo cargar el panel",
   "mobile.mobileDashboard.volumeAt": "Volumen de incompletos al {percent} %",
   "mobile.mobileDashboard.volumeLow":

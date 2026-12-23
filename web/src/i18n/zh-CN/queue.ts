@@ -83,7 +83,7 @@ export const zhCNQueue = {
   "queue.priority.high": "高",
   "queue.priority.low": "低",
   "queue.priority.normal": "普通",
-  "queue.queue.addNzb": "添加 NZB",
+  "queue.queue.addNzb": "添加下载",
   "queue.queue.allCategories": "所有分类",
   "queue.queue.bulk.aria": "所选任务的操作",
   "queue.queue.bulk.category": "分类",

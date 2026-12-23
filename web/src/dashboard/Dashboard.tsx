@@ -59,6 +59,7 @@ import {
 } from "./ExtraCards.tsx";
 import { PostProcessingCard } from "./PostProcessingCard.tsx";
 import { ServersCard } from "./ServersCard.tsx";
+import { ProtocolVolume } from "./ProtocolVolume.tsx";
 import { ServerVolume } from "./ServerVolume.tsx";
 import { incompleteVolume, StorageCard } from "./StorageCard.tsx";
 import { PluginPanels } from "../plugins/PluginPanels.tsx";
@@ -513,6 +514,7 @@ export function Dashboard() {
           <Bottleneck />
         </div>
         <ServerVolume range={range} />
+        <ProtocolVolume range={range} />
       </section>
     ),
     servers: () => <ServersCard />,

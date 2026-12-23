@@ -101,7 +101,7 @@ func TestURLSubmission(t *testing.T) {
 
 	t.Run("only http and https", func(t *testing.T) {
 		before := hits.Load()
-		for _, u := range []string{"ftp://example.com/x.nzb", "file:///etc/passwd", "gopher://example.com/", "javascript:alert(1)", "//example.com/x.nzb", "example.com/x.nzb"} {
+		for _, u := range []string{"file:///etc/passwd", "gopher://example.com/", "javascript:alert(1)", "//example.com/x.nzb", "example.com/x.nzb"} {
 			ids, err := e.svc.Submit(ctx, Submission{URL: u})
 			if err != nil {
 				t.Fatalf("%s: %v", u, err)

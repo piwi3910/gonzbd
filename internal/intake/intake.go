@@ -94,6 +94,9 @@ type InputError struct {
 	// Forbidden says the input is valid but the account may not do it (GONZBD-241): the API
 	// answers 403 and not 400.
 	Forbidden bool
+	// Code is a stable machine code for the refusal ("" for none); the API answers it as the
+	// "reason" of the error body and answers 422 (see CodeKindNotSupported).
+	Code string
 }
 
 func (e *InputError) Error() string {
@@ -315,6 +318,9 @@ type BatchResult struct {
 func (s *Service) SubmitReport(ctx context.Context, subs []Submission) (BatchResult, error) {
 	if s.stopped.Load() {
 		return BatchResult{}, ErrShuttingDown
+	}
+	if err := CheckKinds(subs); err != nil {
+		return BatchResult{}, err
 	}
 	subs, err := s.ExpandArchives(ctx, subs)
 	if err != nil {

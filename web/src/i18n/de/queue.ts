@@ -96,7 +96,7 @@ export const deQueue = {
   "queue.priority.high": "Hoch",
   "queue.priority.low": "Niedrig",
   "queue.priority.normal": "Normal",
-  "queue.queue.addNzb": "NZB hinzufügen",
+  "queue.queue.addNzb": "Download hinzufügen",
   "queue.queue.allCategories": "Alle Kategorien",
   "queue.queue.bulk.aria": "Aktionen für die ausgewählten Aufträge",
   "queue.queue.bulk.category": "Kategorie",

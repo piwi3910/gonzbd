@@ -5,7 +5,7 @@ export const deShell = {
   "app.route.dashboard": "Dashboard",
   "app.route.queue": "Warteschlange",
   "app.route.job": "Auftrag",
-  "app.route.addNzb": "NZB hinzufügen",
+  "app.route.addNzb": "Download hinzufügen",
   "app.route.history": "Verlauf",
   "app.route.servers": "Server",
   "app.route.statistics": "Statistiken",
@@ -63,13 +63,13 @@ export const deShell = {
   "shell.app.resumeAll": "Alle fortsetzen",
   "shell.app.pauseAllTitle": "Alle Downloads pausieren",
   "shell.app.pauseAll": "Alle pausieren",
-  "shell.app.addNzb": "NZB hinzufügen",
+  "shell.app.addNzb": "Download hinzufügen",
   "shell.app.statusError": "Der Download-Status konnte nicht geändert werden",
   "shell.commandMenu.resumeAll": "Alle Downloads fortsetzen",
   "shell.commandMenu.pauseAll": "Alle Downloads pausieren",
   "shell.commandMenu.pauseKeywords":
     "pausieren fortsetzen stoppen starten downloads pause resume stop start",
-  "shell.commandMenu.addNzb": "NZB hinzufügen",
+  "shell.commandMenu.addNzb": "Download hinzufügen",
   "shell.commandMenu.addKeywords":
     "hochladen nzb datei url neu hinzufügen upload file new",
   "shell.commandMenu.switchTheme":
@@ -118,7 +118,7 @@ export const deShell = {
     "Tastenkürzel werden nie ausgelöst, während Sie in ein Feld tippen",
   "shell.shortcuts.groupAnywhere": "Überall",
   "shell.shortcuts.palette": "Befehlspalette",
-  "shell.shortcuts.addNzb": "NZB hinzufügen",
+  "shell.shortcuts.addNzb": "Download hinzufügen",
   "shell.shortcuts.pauseResume": "Alle pausieren oder fortsetzen",
   "shell.shortcuts.pausePresets": "15 Min., 1 Std., 3 Std. pausieren",
   "shell.shortcuts.thisSheet": "Diese Übersicht",
@@ -155,7 +155,7 @@ export const deShell = {
   "states.states.emptyQueueTitle": "Nichts in der Warteschlange",
   "states.states.emptyQueueBody":
     "Legen Sie .nzb-Dateien hier ab, fügen Sie eine URL mit ⌘V ein oder verbinden Sie eine App mit der API, damit sie selbst Aufträge sendet.",
-  "states.states.addNzb": "NZB hinzufügen",
+  "states.states.addNzb": "Download hinzufügen",
   "states.states.noServersTitle":
     "Fügen Sie einen Usenet-Server hinzu, um zu starten",
   "states.states.noServersBody":
@@ -190,7 +190,7 @@ export const deShell = {
   "mobile.mobileDashboard.left": "noch {size}",
   "mobile.mobileDashboard.resumeAll": "Alle fortsetzen",
   "mobile.mobileDashboard.pauseAll": "Alle pausieren",
-  "mobile.mobileDashboard.addNzb": "NZB hinzufügen",
+  "mobile.mobileDashboard.addNzb": "Download hinzufügen",
   "mobile.mobileDashboard.loadError":
     "Das Dashboard konnte nicht geladen werden",
   "mobile.mobileDashboard.volumeAt":

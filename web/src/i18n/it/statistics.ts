@@ -45,21 +45,29 @@ export const itStatistics = {
   "statistics.volume.tipWeek": "{label} (settimana): {size}",
   "statistics.volume.title": "Volume giornaliero",
   "statistics.volume.sub":
-    "Volume per {per, select, day {giorno} week {settimana} other {mese}}, per {by, select, server {server} other {categoria}}",
+    "Volume per {per, select, day {giorno} week {settimana} other {mese}}, per {by, select, server {server} protocol {protocollo} other {categoria}}",
   "statistics.volume.server": "Server",
   "statistics.volume.category": "Categoria",
+  "statistics.volume.protocol": "Protocollo",
   "statistics.volume.splitAria": "Suddividi il volume per",
   "statistics.volume.loadingSplit": "Caricamento della suddivisione…",
   "statistics.volume.empty":
     "In questo intervallo non è stato scaricato nulla.",
   "statistics.volume.aria":
-    "Volume per {per, select, day {giorno} week {settimana} other {mese}} per {by, select, server {server} other {categoria}}, {series}",
+    "Volume per {per, select, day {giorno} week {settimana} other {mese}} per {by, select, server {server} protocol {protocollo} other {categoria}}, {series}",
   "statistics.missing.title": "Articoli mancanti per server",
   "statistics.missing.sub": "% degli articoli richiesti, giornaliera",
   "statistics.missing.aria":
     "Quota degli articoli richiesti segnalati come mancanti, per server",
   "statistics.missing.empty":
     "In questo intervallo non è ancora stato contato alcun risultato di articoli.",
+  "statistics.protocol.col.protocol": "Protocollo",
+  "statistics.protocol.title": "Per protocollo",
+  "statistics.protocol.name.nzb": "Usenet",
+  "statistics.protocol.name.http": "HTTP",
+  "statistics.protocol.name.torrent": "BitTorrent",
+  "statistics.protocol.name.remote": "File remoti",
+  "statistics.protocol.name.debrid": "Debrid",
   "statistics.category.title": "Per categoria",
   "statistics.category.col.category": "Categoria",
   "statistics.category.col.share": "Quota dei byte",

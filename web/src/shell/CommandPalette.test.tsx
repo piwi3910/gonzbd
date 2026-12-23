@@ -219,13 +219,13 @@ describe("shortcuts", () => {
     });
     await userEvent.keyboard("n");
     expect(window.location.hash).toBe("#/add");
-    await screen.findByRole("dialog", { name: "Add NZBs" });
+    await screen.findByRole("dialog", { name: "Add download" });
     // Shortcuts wait while the dialog is open; Escape closes it and returns to the page behind.
     await userEvent.keyboard("p");
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
     await userEvent.keyboard("{Escape}");
     expect(window.location.hash).toBe("#/dashboard");
-    expect(screen.queryByRole("dialog", { name: "Add NZBs" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Add download" })).toBeNull();
     await userEvent.keyboard("p");
     await screen.findByRole("button", { name: "Resume all" });
     expect(calls.some((c) => c.method === "PUT")).toBe(true);

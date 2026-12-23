@@ -11,7 +11,12 @@ import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
 import { AddNzb } from "./AddNzb.tsx";
-import { linkLines, type LinkListResult } from "./actions.ts";
+import {
+  detectKind,
+  linkLines,
+  type LinkListResult,
+  type Source,
+} from "./actions.ts";
 
 const categories = [
   { name: "*", dir: "", priority: 0, post_process: 3 },
@@ -231,5 +236,241 @@ describe("Add download: link list", () => {
     expect(
       (screen.getByLabelText("Links") as HTMLTextAreaElement).value,
     ).toContain("a.nzb");
+  });
+});
+
+// GONZBD-223: every download has a source kind, detected and shown before it is added.
+describe("detectKind", () => {
+  const url = (u: string): Source => ({ kind: "url", url: u });
+  const file = (name: string): Source => ({
+    kind: "file",
+    file: new File(["x"], name),
+  });
+  it("tells an NZB, an NZB URL, a torrent and a remote file apart", () => {
+    // Fails if a magnet link or a .torrent is taken for an NZB, or an http(s) URL for anything but the NZB-URL path.
+    expect(detectKind(file("a.nzb"))).toEqual({ kind: "nzb", supported: true });
+    expect(detectKind(file("a.NZB.gz"))).toEqual({
+      kind: "nzb",
+      supported: true,
+    });
+    expect(detectKind(url("https://x.test/getnzb/abc?apikey=k"))).toEqual({
+      kind: "nzb",
+      supported: true,
+      viaUrl: true,
+    });
+    expect(detectKind(url("https://x.test/files/movie.mkv"))).toMatchObject({
+      kind: "nzb",
+      viaUrl: true,
+    });
+    for (const torrent of [
+      file("show.torrent"),
+      url("magnet:?xt=urn:btih:abc"),
+      url("  MAGNET:?xt=urn:btih:abc"),
+      url("https://t.test/dl/show.TORRENT?pk=1"),
+    ])
+      expect(detectKind(torrent)).toMatchObject({
+        kind: "torrent",
+        supported: false,
+      });
+    for (const remote of [
+      "ftp://h.test/a",
+      "sftp://h.test/a",
+      "s3://bucket/key",
+      "webdavs://h.test/a",
+    ])
+      expect(detectKind(url(remote))).toMatchObject({
+        kind: "remote",
+        supported: false,
+      });
+  });
+});
+
+describe("Add download: source kind", () => {
+  function kindSetup() {
+    const onAdded = vi.fn();
+    const checked: string[][] = [];
+    const api = mockApi({
+      "GET /api/v1/categories": { categories },
+      "GET /api/v1/storage": { dirs: [] },
+      "POST /api/v1/jobs/check-health": ({ init }: { init?: RequestInit }) => {
+        const f = init?.body as FormData;
+        return {
+          items: [...f.getAll("nzb"), ...f.getAll("url")].map((_, i) => ({
+            index: i,
+            checked: false,
+            health: null,
+            verdict: "unknown",
+            sampled: 0,
+            par2_blocks: 0,
+          })),
+        };
+      },
+      "POST /api/v1/jobs/check-duplicates": ({
+        init,
+      }: {
+        init?: RequestInit;
+      }) => {
+        const f = init?.body as FormData;
+        const names = [
+          ...f.getAll("nzb").map((x) => (x as File).name),
+          ...f.getAll("url").map(String),
+        ];
+        checked.push(names);
+        return {
+          items: names.map((n, i) => ({
+            index: i,
+            name: n,
+            bytes: 1000,
+            hash: n,
+            category_guess: "",
+            matches: [],
+          })),
+          duplicate_actions: {},
+        };
+      },
+      "POST /api/v1/jobs": () =>
+        new Response(JSON.stringify({ ids: ["a"], jobs: [], items: [] }), {
+          status: 201,
+        }),
+    });
+    vi.stubGlobal("fetch", api.fetch);
+    render(<AddNzb open onClose={() => undefined} onAdded={onAdded} />);
+    return { ...api, onAdded, checked };
+  }
+
+  const rowOf = (text: string) =>
+    within(screen.getByRole("list", { name: "Files to add" }))
+      .getAllByRole("listitem")
+      .find((li) => li.textContent?.includes(text))!;
+
+  it("is the Add download dialog and names the kinds it takes", async () => {
+    // Fails if the dialog is still called Add NZBs or does not offer .torrent files and magnet links.
+    kindSetup();
+    expect(screen.getByRole("dialog", { name: "Add download" })).toBeTruthy();
+    expect(screen.getByText(/\.torrent/)).toBeTruthy();
+    const input = screen.getByLabelText("NZB files") as HTMLInputElement;
+    expect(input.accept).toContain(".torrent");
+  });
+
+  it("shows the kind of each URL before adding and sends only what can be downloaded", async () => {
+    // Fails if a magnet link is sent as an NZB URL, is not shown as a torrent that is not supported yet,
+    // or an NZB URL loses its kind or stops being sendable.
+    const { calls, checked, onAdded } = kindSetup();
+    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
+    await userEvent.click(screen.getByLabelText("URLs and magnet links"));
+    await userEvent.paste(
+      "https://x.test/getnzb/abc\nmagnet:?xt=urn:btih:abc\nhttps://t.test/a.torrent",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
+    const list = await screen.findByRole("list", { name: "Files to add" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(3);
+    const nzbRow = rowOf("x.test/getnzb/abc");
+    expect(within(nzbRow).getByText("NZB from URL")).toBeTruthy();
+    const magnet = rowOf("magnet:");
+    expect(within(magnet).getByText("Torrent")).toBeTruthy();
+    expect(within(magnet).getByText("Not supported yet")).toBeTruthy();
+    expect(within(rowOf("t.test/a.torrent")).getByText("Torrent")).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Add 1 NZB" })).toBeTruthy(),
+    );
+    // Only the NZB URL was looked at by the checks.
+    expect(checked).toEqual([["https://x.test/getnzb/abc"]]);
+    expect(
+      screen.getByText(
+        "Torrent downloads are not supported yet. Remove them to add the rest.",
+      ),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 NZB" }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(1, false));
+    const post = calls.find(
+      (c) => c.method === "POST" && c.path === "/api/v1/jobs",
+    )!;
+    const sent = post.body as FormData;
+    expect(sent.getAll("url")).toEqual(["https://x.test/getnzb/abc"]);
+    expect(sent.getAll("nzb")).toHaveLength(0);
+  });
+
+  it("shows a .torrent file as a torrent, an NZB file as an NZB, and cannot add only the torrent", async () => {
+    // Fails if a .torrent file is checked or sent as an NZB, or an NZB file shows no kind.
+    const { checked } = kindSetup();
+    const torrent = new File(["d4:infod4:name1:xee"], "show.torrent");
+    const nzb = new File(["<nzb/>"], "show.nzb");
+    fireEvent.drop(window, {
+      dataTransfer: { files: [torrent], types: ["Files"] },
+    });
+    await screen.findByRole("list", { name: "Files to add" });
+    expect(within(rowOf("show.torrent")).getByText("Torrent")).toBeTruthy();
+    expect(
+      within(rowOf("show.torrent")).getByText("Not supported yet"),
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Add 0 NZBs" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(checked).toEqual([]);
+    fireEvent.drop(window, {
+      dataTransfer: { files: [nzb], types: ["Files"] },
+    });
+    await waitFor(() =>
+      expect(within(rowOf("show.nzb")).getByText("NZB")).toBeTruthy(),
+    );
+    expect(checked).toEqual([["show.nzb"]]);
+  });
+
+  it("shows the refusal of the server for a kind it cannot take", async () => {
+    // Fails if a 422 from the API is swallowed instead of being shown with its reason.
+    const api = mockApi({
+      "GET /api/v1/categories": { categories },
+      "GET /api/v1/storage": { dirs: [] },
+      "POST /api/v1/jobs/check-health": {
+        items: [
+          {
+            index: 0,
+            checked: false,
+            health: null,
+            verdict: "unknown",
+            sampled: 0,
+            par2_blocks: 0,
+          },
+        ],
+      },
+      "POST /api/v1/jobs/check-duplicates": {
+        items: [
+          {
+            index: 0,
+            name: "a",
+            bytes: 1,
+            hash: "a",
+            category_guess: "",
+            matches: [],
+          },
+        ],
+        duplicate_actions: {},
+      },
+      "POST /api/v1/jobs": () =>
+        new Response(
+          JSON.stringify({
+            error: "torrent downloads are not supported yet",
+            detail: "only NZB downloads are supported yet",
+            reason: "kind_not_supported",
+          }),
+          { status: 422 },
+        ),
+    });
+    vi.stubGlobal("fetch", api.fetch);
+    render(<AddNzb open onClose={() => undefined} onAdded={() => undefined} />);
+    fireEvent.drop(window, {
+      dataTransfer: {
+        files: [new File(["<nzb/>"], "a.nzb")],
+        types: ["Files"],
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add 1 NZB" }),
+    );
+    expect(
+      await screen.findByText(/torrent downloads are not supported yet/),
+    ).toBeTruthy();
   });
 });

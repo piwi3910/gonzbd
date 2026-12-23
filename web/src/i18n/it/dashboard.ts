@@ -182,6 +182,7 @@ export const itDashboard = {
   "dashboard.storage.title": "Archiviazione",
   "dashboard.dashboard.last.d": "ultimi {n} g",
   "dashboard.dashboard.step.d": "{n} g",
+  "dashboard.dashboard.protocols.table": "Velocità e volume per protocollo",
   "dashboard.dashboard.volume.title": "Scaricato per server",
   "dashboard.dashboard.volume.sub":
     "Decodificato: ciò che è stato effettivamente scaricato. Rete: ciò che è transitato sulla rete.",

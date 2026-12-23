@@ -5,7 +5,7 @@ export const jaShell = {
   "app.route.dashboard": "ダッシュボード",
   "app.route.queue": "キュー",
   "app.route.job": "ジョブ",
-  "app.route.addNzb": "NZB を追加",
+  "app.route.addNzb": "ダウンロードを追加",
   "app.route.history": "履歴",
   "app.route.servers": "サーバー",
   "app.route.statistics": "統計",
@@ -62,13 +62,13 @@ export const jaShell = {
   "shell.app.resumeAll": "すべて再開",
   "shell.app.pauseAllTitle": "すべてのダウンロードを一時停止",
   "shell.app.pauseAll": "すべて一時停止",
-  "shell.app.addNzb": "NZB を追加",
+  "shell.app.addNzb": "ダウンロードを追加",
   "shell.app.statusError": "ダウンロードの状態を変更できませんでした",
   "shell.commandMenu.resumeAll": "すべてのダウンロードを再開",
   "shell.commandMenu.pauseAll": "すべてのダウンロードを一時停止",
   "shell.commandMenu.pauseKeywords":
     "一時停止 再開 停止 開始 ダウンロード pause resume stop start downloads",
-  "shell.commandMenu.addNzb": "NZB を追加",
+  "shell.commandMenu.addNzb": "ダウンロードを追加",
   "shell.commandMenu.addKeywords":
     "アップロード nzb ファイル url 新規 upload file new",
   "shell.commandMenu.switchTheme": "ライトテーマとダークテーマを切り替え",
@@ -116,7 +116,7 @@ export const jaShell = {
     "入力欄に入力中は、ショートカットは動作しません",
   "shell.shortcuts.groupAnywhere": "どこでも",
   "shell.shortcuts.palette": "コマンドパレット",
-  "shell.shortcuts.addNzb": "NZB を追加",
+  "shell.shortcuts.addNzb": "ダウンロードを追加",
   "shell.shortcuts.pauseResume": "すべて一時停止または再開",
   "shell.shortcuts.pausePresets": "15分、1時間、3時間の一時停止",
   "shell.shortcuts.thisSheet": "この一覧",
@@ -151,7 +151,7 @@ export const jaShell = {
   "states.states.emptyQueueTitle": "キューは空です",
   "states.states.emptyQueueBody":
     ".nzb ファイルをここにドロップするか、⌘V で URL を貼り付けるか、API にアプリを接続してジョブを自動で送信させてください。",
-  "states.states.addNzb": "NZB を追加",
+  "states.states.addNzb": "ダウンロードを追加",
   "states.states.noServersTitle": "Usenet サーバーを追加して開始",
   "states.states.noServersBody":
     "サーバーが設定されてテストに合格するまで、ジョブはキューで待機します。",
@@ -185,7 +185,7 @@ export const jaShell = {
   "mobile.mobileDashboard.left": "残り {size}",
   "mobile.mobileDashboard.resumeAll": "すべて再開",
   "mobile.mobileDashboard.pauseAll": "すべて一時停止",
-  "mobile.mobileDashboard.addNzb": "NZB を追加",
+  "mobile.mobileDashboard.addNzb": "ダウンロードを追加",
   "mobile.mobileDashboard.loadError": "ダッシュボードを読み込めませんでした",
   "mobile.mobileDashboard.volumeAt": "未完了ボリュームの使用率 {percent}%",
   "mobile.mobileDashboard.volumeLow":

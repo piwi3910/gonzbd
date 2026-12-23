@@ -91,7 +91,7 @@ export const itQueue = {
   "queue.priority.high": "Alta",
   "queue.priority.low": "Bassa",
   "queue.priority.normal": "Normale",
-  "queue.queue.addNzb": "Aggiungi NZB",
+  "queue.queue.addNzb": "Aggiungi download",
   "queue.queue.allCategories": "Tutte le categorie",
   "queue.queue.bulk.aria": "Azioni per i job selezionati",
   "queue.queue.bulk.category": "Categoria",

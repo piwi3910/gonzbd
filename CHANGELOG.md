@@ -6,6 +6,28 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Every job has a source kind: `nzb`, `http`, `torrent`, `remote` or `debrid`
+  (GONZBD-223, the foundation of the multi-protocol downloads). Jobs already in the
+  database become `nzb`. The native API reports it as `source_kind` on every job; the
+  SABnzbd-compatible API lists the `nzb` jobs only.
+- Only NZBs have a downloader, so a magnet link, a `.torrent` file or link, or an ftp,
+  sftp, webdav or s3 link is refused with 422 and the reason `kind_not_supported` ("not
+  supported yet") instead of becoming a job that cannot run; an http or https URL is
+  still fetched as an NZB.
+- The statistics and the chart history are split by protocol: `GET /api/v1/stats/protocols`,
+  `by=protocol` on `GET /api/v1/stats/volume` and `GET /api/v1/metrics/series/protocols`,
+  with a By protocol table on the Statistics screen, a split of the speed and volume under
+  the Dashboard chart, and a stored bandwidth limit per protocol (the Usenet limit is the
+  existing one and does not change).
+
+### Changed
+
+- Add NZB is now Add download. It detects the kind of each file and link before anything is
+  added and shows torrents and magnet links as not supported yet; it takes `.torrent` files
+  and magnet links in its list.
+
 ## [0.18.1] - 2026-12-23
 
 ### Changed

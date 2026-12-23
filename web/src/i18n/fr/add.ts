@@ -39,16 +39,24 @@ export const frAdd = {
     "Même version ({detail}) que {job} ({where}). Il sera {action}.",
   "add.dialog.tooMany":
     "Une requête accepte au plus {max} fichiers et URL ; il reste de la place pour {room} de plus.",
-  "add.dialog.urlEmpty": "Saisissez une URL http ou https par ligne",
-  "add.dialog.urlBad": "Ce n’est pas une URL http ou https : {url}",
+  "add.dialog.urlEmpty":
+    "Saisissez un lien par ligne : une URL http ou https ou un lien magnet",
+  "add.dialog.urlBad": "Ni une URL ni un lien magnet : {url}",
   "add.dialog.descriptionEmpty":
-    "Ajoutez des fichiers NZB, des URL ou un NZB collé",
+    "Ajoutez des fichiers NZB, des torrents, des liens magnet ou des URL",
   "add.dialog.checking": "Recherche de doublons…",
   "add.dialog.ready":
     "{count, plural, one {# fichier prêt} other {# fichiers prêts}} · {size}",
   "add.dialog.categoryDefaultWith": "Catégorie par défaut : {level}",
   "add.dialog.categoryDefault": "Catégorie par défaut",
-  "add.dialog.title": "Ajouter des NZB",
+  "add.dialog.title": "Ajouter un téléchargement",
+  "add.kind.unsupportedNote":
+    "Les téléchargements {kinds} ne sont pas encore pris en charge. Retirez-les pour ajouter le reste.",
+  "add.kind.notSupported": "Pas encore pris en charge",
+  "add.kind.remote": "Fichier distant",
+  "add.kind.torrent": "Torrent",
+  "add.kind.nzbUrl": "NZB depuis une URL",
+  "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Ajouter en pause",
   "add.dialog.addCount":
     "{count, plural, one {Ajouter # NZB} other {Ajouter # NZB}}",
@@ -56,15 +64,16 @@ export const frAdd = {
   "add.tabs.upload": "Téléverser",
   "add.tabs.url": "Depuis une URL",
   "add.tabs.paste": "Coller un NZB",
-  "add.dropzone.title": "Déposez des fichiers .nzb, .nzb.gz, .zip, .7z ou .rar",
+  "add.dropzone.title":
+    "Déposez des fichiers .nzb, .nzb.gz, .zip, .7z, .rar ou .torrent",
   "add.dropzone.or": "ou",
   "add.dropzone.browse": "parcourir",
   "add.dropzone.limit":
     "jusqu’à {count, plural, one {# fichier} other {# fichiers}} à la fois",
   "add.dropzone.files.aria": "Fichiers NZB",
-  "add.url.label": "URL de NZB",
+  "add.url.label": "URL et liens magnet",
   "add.url.hint":
-    "Une URL http ou https par ligne. Le NZB est récupéré à l’ajout de la tâche ; les doublons ne sont donc repérés que par le nom.",
+    "Un lien par ligne. Une URL http ou https est récupérée comme un NZB à l’ajout de la tâche ; les doublons ne sont donc repérés que par le nom. Les torrents sont détectés mais pas encore pris en charge.",
   "add.url.add": "Ajouter les URL",
   "add.paste.name": "Nom",
   "add.paste.name.placeholder": "collé",

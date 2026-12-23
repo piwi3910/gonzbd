@@ -5,7 +5,7 @@ export const csShell = {
   "app.route.dashboard": "Přehled",
   "app.route.queue": "Fronta",
   "app.route.job": "Úloha",
-  "app.route.addNzb": "Přidat NZB",
+  "app.route.addNzb": "Přidat stahování",
   "app.route.history": "Historie",
   "app.route.servers": "Servery",
   "app.route.statistics": "Statistiky",
@@ -62,13 +62,13 @@ export const csShell = {
   "shell.app.resumeAll": "Obnovit vše",
   "shell.app.pauseAllTitle": "Pozastavit všechna stahování",
   "shell.app.pauseAll": "Pozastavit vše",
-  "shell.app.addNzb": "Přidat NZB",
+  "shell.app.addNzb": "Přidat stahování",
   "shell.app.statusError": "Stav stahování se nepodařilo změnit",
   "shell.commandMenu.resumeAll": "Obnovit všechna stahování",
   "shell.commandMenu.pauseAll": "Pozastavit všechna stahování",
   "shell.commandMenu.pauseKeywords":
     "pozastavit obnovit zastavit spustit stahování pause resume stop start downloads",
-  "shell.commandMenu.addNzb": "Přidat NZB",
+  "shell.commandMenu.addNzb": "Přidat stahování",
   "shell.commandMenu.addKeywords": "nahrát nzb soubor url nový upload file new",
   "shell.commandMenu.switchTheme": "Přepnout světlý nebo tmavý motiv",
   "shell.commandMenu.themeKeywords":
@@ -113,7 +113,7 @@ export const csShell = {
   "shell.shortcuts.description": "Zkratky nefungují, když píšete do pole",
   "shell.shortcuts.groupAnywhere": "Kdekoli",
   "shell.shortcuts.palette": "Paleta příkazů",
-  "shell.shortcuts.addNzb": "Přidat NZB",
+  "shell.shortcuts.addNzb": "Přidat stahování",
   "shell.shortcuts.pauseResume": "Pozastavit nebo obnovit vše",
   "shell.shortcuts.pausePresets": "Pozastavit na 15 min, 1 h, 3 h",
   "shell.shortcuts.thisSheet": "Tento přehled",
@@ -148,7 +148,7 @@ export const csShell = {
   "states.states.emptyQueueTitle": "Ve frontě nic není",
   "states.states.emptyQueueBody":
     "Pusťte sem soubory .nzb, vložte URL pomocí ⌘V nebo připojte aplikaci k API, aby úlohy posílala sama.",
-  "states.states.addNzb": "Přidat NZB",
+  "states.states.addNzb": "Přidat stahování",
   "states.states.noServersTitle": "Pro začátek přidejte server Usenet",
   "states.states.noServersBody":
     "Úlohy čekají ve frontě, dokud není server nastaven a neprojde testem.",
@@ -182,7 +182,7 @@ export const csShell = {
   "mobile.mobileDashboard.left": "zbývá {size}",
   "mobile.mobileDashboard.resumeAll": "Obnovit vše",
   "mobile.mobileDashboard.pauseAll": "Pozastavit vše",
-  "mobile.mobileDashboard.addNzb": "Přidat NZB",
+  "mobile.mobileDashboard.addNzb": "Přidat stahování",
   "mobile.mobileDashboard.loadError": "Přehled se nepodařilo načíst",
   "mobile.mobileDashboard.volumeAt":
     "Svazek nedokončených stahování je plný z {percent} %",

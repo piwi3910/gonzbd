@@ -183,6 +183,7 @@ export const plDashboard = {
   "dashboard.storage.title": "Pamięć",
   "dashboard.dashboard.last.d": "ostatnie {n} d",
   "dashboard.dashboard.step.d": "{n} d",
+  "dashboard.dashboard.protocols.table": "Prędkość i wolumen wg protokołu",
   "dashboard.dashboard.volume.title": "Pobrano według serwera",
   "dashboard.dashboard.volume.sub":
     "Zdekodowane: to, co faktycznie pobrano. Sieć: to, co przeszło przez łącze.",

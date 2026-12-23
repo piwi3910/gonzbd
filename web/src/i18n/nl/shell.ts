@@ -5,7 +5,7 @@ export const nlShell = {
   "app.route.dashboard": "Dashboard",
   "app.route.queue": "Wachtrij",
   "app.route.job": "Taak",
-  "app.route.addNzb": "NZB toevoegen",
+  "app.route.addNzb": "Download toevoegen",
   "app.route.history": "Geschiedenis",
   "app.route.servers": "Servers",
   "app.route.statistics": "Statistieken",
@@ -62,13 +62,13 @@ export const nlShell = {
   "shell.app.resumeAll": "Alles hervatten",
   "shell.app.pauseAllTitle": "Alle downloads pauzeren",
   "shell.app.pauseAll": "Alles pauzeren",
-  "shell.app.addNzb": "NZB toevoegen",
+  "shell.app.addNzb": "Download toevoegen",
   "shell.app.statusError": "Kon de downloadstatus niet wijzigen",
   "shell.commandMenu.resumeAll": "Alle downloads hervatten",
   "shell.commandMenu.pauseAll": "Alle downloads pauzeren",
   "shell.commandMenu.pauseKeywords":
     "pauzeren hervatten stoppen starten downloads pause resume stop start",
-  "shell.commandMenu.addNzb": "NZB toevoegen",
+  "shell.commandMenu.addNzb": "Download toevoegen",
   "shell.commandMenu.addKeywords":
     "uploaden nzb bestand url nieuw upload file new",
   "shell.commandMenu.switchTheme": "Wisselen tussen licht en donker thema",
@@ -116,7 +116,7 @@ export const nlShell = {
     "Sneltoetsen werken niet terwijl je in een veld typt",
   "shell.shortcuts.groupAnywhere": "Overal",
   "shell.shortcuts.palette": "Opdrachtpalet",
-  "shell.shortcuts.addNzb": "NZB toevoegen",
+  "shell.shortcuts.addNzb": "Download toevoegen",
   "shell.shortcuts.pauseResume": "Alles pauzeren of hervatten",
   "shell.shortcuts.pausePresets": "15 min, 1 u of 3 u pauzeren",
   "shell.shortcuts.thisSheet": "Dit overzicht",
@@ -151,7 +151,7 @@ export const nlShell = {
   "states.states.emptyQueueTitle": "Niets in de wachtrij",
   "states.states.emptyQueueBody":
     "Sleep .nzb-bestanden hierheen, plak een URL met ⌘V, of koppel een app aan de API zodat die zelf taken stuurt.",
-  "states.states.addNzb": "NZB toevoegen",
+  "states.states.addNzb": "Download toevoegen",
   "states.states.noServersTitle": "Voeg een Usenet-server toe om te beginnen",
   "states.states.noServersBody":
     "Taken wachten in de wachtrij tot er een server is ingesteld en de test doorstaat.",
@@ -185,7 +185,7 @@ export const nlShell = {
   "mobile.mobileDashboard.left": "nog {size}",
   "mobile.mobileDashboard.resumeAll": "Alles hervatten",
   "mobile.mobileDashboard.pauseAll": "Alles pauzeren",
-  "mobile.mobileDashboard.addNzb": "NZB toevoegen",
+  "mobile.mobileDashboard.addNzb": "Download toevoegen",
   "mobile.mobileDashboard.loadError": "Kon het dashboard niet laden",
   "mobile.mobileDashboard.volumeAt":
     "Schijf voor onvolledige downloads is voor {percent}% vol",

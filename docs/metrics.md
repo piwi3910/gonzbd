@@ -295,6 +295,14 @@ their own tables and are unchanged. The Dashboard picks the step of the bars by
 range: 1 minute for 1h, 5 minutes for 6h, 15 minutes for 24h, 1 hour for 7d,
 1 day for 30d.
 
+`GET /api/v1/metrics/series/protocols?window=&step=` splits the speed and the
+bytes by protocol, the source kind of the jobs (GONZBD-223): per protocol the
+network and decoded bytes per second and the exact byte counters of each step,
+with the totals. `nzb` is the sum of the Usenet servers and is the only
+protocol with samples today; a downloader of another kind adds its own entry to
+the sampler's digest (`protocols`) and its own history, kept in the same tiers
+under the scope `p:<protocol>`. The global figures stay the Usenet figures.
+
 The history survives a restart or an upgrade. Once a minute, and once more
 when gonzbd stops, the main process writes the finished slots of every tier
 (the 10-second slots to `series_slots`, the rollups to `series_rollups`, one

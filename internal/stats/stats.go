@@ -73,6 +73,10 @@ type Options struct {
 	// Speed reports the current decoded download speed in bytes per second; a
 	// value of zero or less means nothing is downloading and takes no sample.
 	Speed func() float64
+	// Protocols reports the cumulative bytes each downloader other than Usenet has moved, by the kind
+	// of its jobs (GONZBD-223); nil when there is none. The Usenet bytes are the servers' (Servers),
+	// counted under nzb. Like the servers' counters, a value that goes down is a counter that was reset.
+	Protocols func() map[job.Kind]int64
 	// Now is the clock (default time.Now). Rollup days are dates in its
 	// location.
 	Now           func() time.Time
@@ -91,6 +95,7 @@ type Service struct {
 	pend     pending
 	seen     map[string]job.State // last state observed per job, for the duplicate guard
 	prev     map[string]ServerInfo
+	prevKind map[job.Kind]int64 // the last reading of Options.Protocols
 	havePrev bool
 	prevAt   time.Time // when the last Sample was taken
 	pruned   string    // day of the last prune
@@ -110,7 +115,7 @@ func New(o Options) *Service {
 	if o.SampleEvery <= 0 {
 		o.SampleEvery = defaultSample
 	}
-	return &Service{o: o, pend: newPending(), seen: map[string]job.State{}, prev: map[string]ServerInfo{}}
+	return &Service{o: o, pend: newPending(), seen: map[string]job.State{}, prev: map[string]ServerInfo{}, prevKind: map[job.Kind]int64{}}
 }
 
 func (s *Service) day(t time.Time) string { return t.In(s.o.Now().Location()).Format(DayFmt) }
@@ -198,6 +203,10 @@ func (s *Service) Sample() {
 	if s.o.Servers != nil {
 		infos = s.o.Servers()
 	}
+	var kinds map[job.Kind]int64
+	if s.o.Protocols != nil {
+		kinds = s.o.Protocols()
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if bps > 0 {
@@ -208,6 +217,7 @@ func (s *Service) Sample() {
 		elapsed = min(max(now.Sub(s.prevAt), 0), 4*s.o.SampleEvery)
 	}
 	s.prevAt = now
+	var usenet int64
 	for _, in := range infos {
 		p, known := s.prev[in.ID]
 		s.prev[in.ID] = in
@@ -217,8 +227,22 @@ func (s *Service) Sample() {
 		if !known {
 			p = ServerInfo{} // a server added since: all of its counters are new
 		}
+		usenet += delta(in.Bytes, p.Bytes)
 		s.pend.server(day, in, delta(in.Bytes, p.Bytes), delta(in.OK, p.OK), delta(in.Missing, p.Missing))
 		s.pend.hour(HourKey(now), in.ID, delta(in.Bytes, p.Bytes), elapsed, delta(in.OK, p.OK), delta(in.Missing, p.Missing), delta(in.Failed, p.Failed))
+	}
+	if s.havePrev {
+		s.pend.transferred(day, job.KindNZB, usenet)
+	}
+	for kind, cur := range kinds {
+		prev, known := s.prevKind[kind]
+		s.prevKind[kind] = cur
+		if s.havePrev {
+			if !known {
+				prev = 0 // a downloader added since: all of its counter is new
+			}
+			s.pend.transferred(day, kind, delta(cur, prev))
+		}
 	}
 	s.havePrev = true
 }
@@ -282,6 +306,7 @@ var pruneStatements = []string{
 	`DELETE FROM stats_day_duration WHERE day < ?`,
 	`DELETE FROM stats_day_failure WHERE day < ?`,
 	`DELETE FROM stats_day_heat WHERE day < ?`,
+	`DELETE FROM stats_day_protocol WHERE day < ?`,
 }
 
 // HourRetention is how long the per-server hourly rows are kept: enough for the
@@ -301,4 +326,4 @@ func (s *Service) pruneHours(ctx context.Context) error {
 }
 
 // rollupTables are the tables Prune covers (used by tests).
-var rollupTables = []string{"stats_day_server", "stats_day_category", "stats_day_duration", "stats_day_failure", "stats_day_heat"}
+var rollupTables = []string{"stats_day_server", "stats_day_category", "stats_day_duration", "stats_day_failure", "stats_day_heat", "stats_day_protocol"}

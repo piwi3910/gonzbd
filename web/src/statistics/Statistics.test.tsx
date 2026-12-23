@@ -24,7 +24,7 @@ const TIB = 1024 * GIB;
 
 const days = ["2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"];
 
-const volume = (by: "server" | "category" = "server") => ({
+const volume = (by: "server" | "category" | "protocol" = "server") => ({
   from: "2026-11-12",
   to: "2026-11-15",
   bucket: "day",
@@ -52,12 +52,71 @@ const volume = (by: "server" | "category" = "server") => ({
             total: 280 * GIB,
           },
         ]
+      : by === "protocol"
+        ? [
+            {
+              key: "nzb",
+              label: "nzb",
+              values: [300 * GIB, 260 * GIB, 0, 220 * GIB],
+              total: 780 * GIB,
+            },
+            {
+              key: "torrent",
+              label: "torrent",
+              values: [0, 0, 0, 100 * GIB],
+              total: 100 * GIB,
+            },
+          ]
+        : [
+            {
+              key: "movies",
+              label: "movies",
+              values: [300 * GIB, 260 * GIB, 0, 320 * GIB],
+              total: 880 * GIB,
+            },
+          ],
+});
+
+// GONZBD-223: bytes and jobs per protocol. Only Usenet has data today; the structure is per protocol.
+const protocols = (rows: "usenet" | "both" = "usenet") => ({
+  from: "2026-11-12",
+  to: "2026-12-11",
+  protocols:
+    rows === "usenet"
+      ? [
+          {
+            protocol: "nzb",
+            bytes: 9.8 * TIB,
+            jobs: 1284,
+            succeeded: 1261,
+            failed: 23,
+            success_rate: 1261 / 1284,
+          },
+        ]
       : [
           {
-            key: "movies",
-            label: "movies",
-            values: [300 * GIB, 260 * GIB, 0, 320 * GIB],
-            total: 880 * GIB,
+            protocol: "nzb",
+            bytes: 9 * TIB,
+            jobs: 1000,
+            succeeded: 990,
+            failed: 10,
+            success_rate: 0.99,
+          },
+          {
+            protocol: "torrent",
+            bytes: 0.5 * TIB,
+            jobs: 284,
+            succeeded: 271,
+            failed: 13,
+            success_rate: 271 / 284,
+          },
+          {
+            protocol: "debrid",
+            bytes: 0,
+            jobs: 0,
+            succeeded: 0,
+            failed: 0,
+            success_rate: null,
           },
         ],
 });
@@ -88,8 +147,11 @@ function routes(extra: Record<string, unknown> = {}) {
       fallback_bytes: 38 * GIB,
       fallback_share: 0.0041,
     },
-    "GET /api/v1/stats/volume": ({ url }: { url: URL }) =>
-      volume(url.searchParams.get("by") === "category" ? "category" : "server"),
+    "GET /api/v1/stats/volume": ({ url }: { url: URL }) => {
+      const by = url.searchParams.get("by");
+      return volume(by === "category" || by === "protocol" ? by : "server");
+    },
+    "GET /api/v1/stats/protocols": protocols(),
     "GET /api/v1/stats/heatmap": {
       from: "2026-11-12",
       to: "2026-12-11",
@@ -314,6 +376,56 @@ describe("Statistics screen", () => {
     expect(within(row).getByText("99.1%")).toBeTruthy();
     const none = within(t).getByText("uncategorized").closest("tr")!;
     expect(within(none).getByText("—")).toBeTruthy();
+  });
+
+  // GONZBD-223: the screen is split by protocol, with only Usenet data today and with more protocols.
+  // Fails if the per-protocol panel is missing, mixes the columns of two protocols, or the volume
+  // chart cannot be split by protocol.
+  it("shows the use per protocol, Usenet alone and next to other protocols", async () => {
+    const only = setup();
+    const t = await waitFor(() => section("By protocol"));
+    const usenet = within(t).getByText("Usenet").closest("tr")!;
+    expect(within(usenet).getByText("100%")).toBeTruthy();
+    expect(within(usenet).getByText("9.8 TiB")).toBeTruthy();
+    expect(within(usenet).getByText("1,284")).toBeTruthy();
+    expect(within(usenet).getByText("98.2%")).toBeTruthy();
+    expect(within(t).getAllByRole("row")).toHaveLength(2); // the head and Usenet
+    expect(only.calls.some((c) => c.path === "/api/v1/stats/protocols")).toBe(
+      true,
+    );
+    cleanup();
+    vi.unstubAllGlobals();
+    FakeEventSource.reset();
+    vi.stubGlobal("EventSource", FakeEventSource);
+    setup({ "GET /api/v1/stats/protocols": protocols("both") });
+    const both = await waitFor(() => {
+      const el = section("By protocol");
+      expect(within(el).getByText("BitTorrent")).toBeTruthy();
+      return el;
+    });
+    const nzbRow = within(both).getByText("Usenet").closest("tr")!;
+    const torrentRow = within(both).getByText("BitTorrent").closest("tr")!;
+    expect(within(nzbRow).getByText("9.0 TiB")).toBeTruthy();
+    expect(within(nzbRow).getByText("95%")).toBeTruthy();
+    expect(within(torrentRow).getByText("512 GiB")).toBeTruthy();
+    expect(within(torrentRow).getByText("5%")).toBeTruthy();
+    expect(within(torrentRow).getByText("95.4%")).toBeTruthy();
+    const idle = within(both).getByText("Debrid").closest("tr")!;
+    expect(within(idle).getByText("—")).toBeTruthy();
+  });
+
+  it("splits the daily volume by protocol on request", async () => {
+    const api = setup();
+    const vol = await waitFor(() => section("Daily volume"));
+    await userEvent.click(within(vol).getByRole("radio", { name: "Protocol" }));
+    await within(vol).findByText("Volume per day, by protocol");
+    await waitFor(() =>
+      expect(
+        within(section("Daily volume")).getByText("BitTorrent"),
+      ).toBeTruthy(),
+    );
+    expect(within(section("Daily volume")).getByText("Usenet")).toBeTruthy();
+    expect(api.calls.some((c) => c.search.includes("by=protocol"))).toBe(true);
   });
 
   // GONZBD-242: use per user, for the range the picker shows.

@@ -38,16 +38,24 @@ export const csAdd = {
     "Stejné vydání ({detail}) jako {job} ({where}). Bude {action}.",
   "add.dialog.tooMany":
     "Jeden požadavek přijme nejvýše {max} souborů a adres URL; vejde se ještě {room}.",
-  "add.dialog.urlEmpty": "Zadejte jednu adresu URL http nebo https na řádek",
-  "add.dialog.urlBad": "Není adresa URL http ani https: {url}",
+  "add.dialog.urlEmpty":
+    "Zadejte jeden odkaz na řádek: adresu URL http nebo https, nebo odkaz magnet",
+  "add.dialog.urlBad": "Není to adresa URL ani odkaz magnet: {url}",
   "add.dialog.descriptionEmpty":
-    "Přidejte soubory NZB, adresy URL nebo vložený NZB",
+    "Přidejte soubory NZB, torrenty, odkazy magnet nebo adresy URL",
   "add.dialog.checking": "Kontrola duplicit…",
   "add.dialog.ready":
     "{count, plural, one {# soubor} few {# soubory} many {# souboru} other {# souborů}} připraveno · {size}",
   "add.dialog.categoryDefaultWith": "Výchozí kategorie: {level}",
   "add.dialog.categoryDefault": "Výchozí kategorie",
-  "add.dialog.title": "Přidat NZB",
+  "add.dialog.title": "Přidat stahování",
+  "add.kind.unsupportedNote":
+    "Stahování typu {kinds} zatím není podporováno. Odeberte je a přidejte zbytek.",
+  "add.kind.notSupported": "Zatím nepodporováno",
+  "add.kind.remote": "Vzdálený soubor",
+  "add.kind.torrent": "Torrent",
+  "add.kind.nzbUrl": "NZB z URL",
+  "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Přidat pozastavené",
   "add.dialog.addCount":
     "{count, plural, one {Přidat # NZB} few {Přidat # NZB} many {Přidat # NZB} other {Přidat # NZB}}",
@@ -55,15 +63,16 @@ export const csAdd = {
   "add.tabs.upload": "Nahrát",
   "add.tabs.url": "Z adresy URL",
   "add.tabs.paste": "Vložit NZB",
-  "add.dropzone.title": "Přetáhněte soubory .nzb, .nzb.gz, .zip, .7z nebo .rar",
+  "add.dropzone.title":
+    "Přetáhněte soubory .nzb, .nzb.gz, .zip, .7z, .rar nebo .torrent",
   "add.dropzone.or": "nebo",
   "add.dropzone.browse": "procházet",
   "add.dropzone.limit":
     "najednou nejvýše {count, plural, one {# soubor} few {# soubory} many {# souboru} other {# souborů}}",
   "add.dropzone.files.aria": "Soubory NZB",
-  "add.url.label": "Adresy URL souborů NZB",
+  "add.url.label": "Adresy URL a odkazy magnet",
   "add.url.hint":
-    "Jedna adresa URL http nebo https na řádek. NZB se stáhne při přidání úlohy, proto se duplicity porovnávají jen podle názvu.",
+    "Jeden odkaz na řádek. Adresa URL http nebo https se při přidání úlohy stáhne jako NZB, proto se duplicity porovnávají jen podle názvu. Torrenty se rozpoznají, ale zatím nejsou podporovány.",
   "add.url.add": "Přidat adresy URL",
   "add.paste.name": "Název",
   "add.paste.name.placeholder": "vloženo",

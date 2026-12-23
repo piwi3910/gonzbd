@@ -39,15 +39,24 @@ export const ptBRAdd = {
     "Mesmo lançamento ({detail}) que {job} ({where}). Ele será {action}.",
   "add.dialog.tooMany":
     "Uma solicitação aceita no máximo {max} arquivos e URLs; cabem mais {room}.",
-  "add.dialog.urlEmpty": "Digite uma URL http ou https por linha",
-  "add.dialog.urlBad": "Não é uma URL http ou https: {url}",
-  "add.dialog.descriptionEmpty": "Adicione arquivos NZB, URLs ou um NZB colado",
+  "add.dialog.urlEmpty":
+    "Digite um link por linha: uma URL http ou https ou um link magnet",
+  "add.dialog.urlBad": "Não é uma URL nem um link magnet: {url}",
+  "add.dialog.descriptionEmpty":
+    "Adicione arquivos NZB, torrents, links magnet ou URLs",
   "add.dialog.checking": "Verificando duplicados…",
   "add.dialog.ready":
     "{count, plural, one {# arquivo pronto} other {# arquivos prontos}} · {size}",
   "add.dialog.categoryDefaultWith": "Padrão da categoria: {level}",
   "add.dialog.categoryDefault": "Padrão da categoria",
-  "add.dialog.title": "Adicionar NZBs",
+  "add.dialog.title": "Adicionar download",
+  "add.kind.unsupportedNote":
+    "Downloads de {kinds} ainda não têm suporte. Remova-os para adicionar o restante.",
+  "add.kind.notSupported": "Ainda sem suporte",
+  "add.kind.remote": "Arquivo remoto",
+  "add.kind.torrent": "Torrent",
+  "add.kind.nzbUrl": "NZB por URL",
+  "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Adicionar pausado",
   "add.dialog.addCount":
     "{count, plural, one {Adicionar # NZB} other {Adicionar # NZBs}}",
@@ -55,15 +64,16 @@ export const ptBRAdd = {
   "add.tabs.upload": "Enviar",
   "add.tabs.url": "Por URL",
   "add.tabs.paste": "Colar NZB",
-  "add.dropzone.title": "Solte arquivos .nzb, .nzb.gz, .zip, .7z ou .rar",
+  "add.dropzone.title":
+    "Solte arquivos .nzb, .nzb.gz, .zip, .7z, .rar ou .torrent",
   "add.dropzone.or": "ou",
   "add.dropzone.browse": "procure",
   "add.dropzone.limit":
     "até {count, plural, one {# arquivo} other {# arquivos}} por vez",
   "add.dropzone.files.aria": "Arquivos NZB",
-  "add.url.label": "URLs de NZB",
+  "add.url.label": "URLs e links magnet",
   "add.url.hint":
-    "Uma URL http ou https por linha. O NZB é buscado quando a tarefa é adicionada, então os duplicados são identificados apenas pelo nome.",
+    "Um link por linha. Uma URL http ou https é buscada como NZB quando a tarefa é adicionada, então os duplicados são identificados apenas pelo nome. Torrents são detectados, mas ainda não têm suporte.",
   "add.url.add": "Adicionar URLs",
   "add.paste.name": "Nome",
   "add.paste.name.placeholder": "colado",

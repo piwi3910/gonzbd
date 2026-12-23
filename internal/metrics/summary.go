@@ -4,6 +4,8 @@ import (
 	"context"
 	"sync"
 	"time"
+
+	"github.com/piwi3910/gonzbd/internal/job"
 )
 
 // Summary is the digest of the registry that the Diagnostics view shows: the
@@ -24,9 +26,12 @@ type Summary struct {
 	Process  ProcessSummary `json:"process"`
 
 	Servers []ServerSummary `json:"servers"`
-	Stages  []StageSummary  `json:"stages"`
-	API     []APISummary    `json:"api"`
-	Events  EventSummary    `json:"events"`
+	// Protocols is the traffic split by protocol, the kind of the jobs (GONZBD-223): nzb is the sum
+	// of the Usenet servers, every other downloader adds its own entry. nzb is always listed.
+	Protocols []ProtocolSummary `json:"protocols"`
+	Stages    []StageSummary    `json:"stages"`
+	API       []APISummary      `json:"api"`
+	Events    EventSummary      `json:"events"`
 }
 
 // ArticleSummary counts article fetch results.
@@ -106,6 +111,13 @@ type ServerSummary struct {
 	Reissues           float64 `json:"request_reissues"`
 	MissingPerSec      float64 `json:"missing_per_sec"`
 	RequestsPerSec     float64 `json:"requests_per_sec"`
+}
+
+// ProtocolSummary is the live traffic of one protocol.
+type ProtocolSummary struct {
+	Protocol           string  `json:"protocol"`
+	NetworkBytesPerSec float64 `json:"network_bytes_per_sec"`
+	DecodedBytesPerSec float64 `json:"decoded_bytes_per_sec"`
 }
 
 // StageSummary is the timing of one post-processing stage.
@@ -193,6 +205,9 @@ func Summarize(fams, prev []Family, now, prevAt time.Time) Summary {
 	s.Process = p
 
 	s.Servers = summarizeServers(fams, prev, dt)
+	// Every byte the metrics count today came from a Usenet server. A downloader of another protocol
+	// adds its own ProtocolSummary here, from its own counters.
+	s.Protocols = []ProtocolSummary{{Protocol: string(job.KindNZB), NetworkBytesPerSec: s.NetworkBytesPerSec, DecodedBytesPerSec: s.DecodedBytesPerSec}}
 	s.Stages = summarizeStages(fams)
 	s.API = summarizeAPI(fams, prev)
 

@@ -41,16 +41,24 @@ export const nlAdd = {
     "Dezelfde release ({detail}) als {job} ({where}). Hij wordt {action}.",
   "add.dialog.tooMany":
     "Een verzoek kan maximaal {max} bestanden en URL's bevatten; er passen nog {room}.",
-  "add.dialog.urlEmpty": "Voer één http- of https-URL per regel in",
-  "add.dialog.urlBad": "Geen http- of https-URL: {url}",
+  "add.dialog.urlEmpty":
+    "Voer één link per regel in: een http- of https-URL of een magnetlink",
+  "add.dialog.urlBad": "Geen URL of magnetlink: {url}",
   "add.dialog.descriptionEmpty":
-    "Voeg NZB-bestanden, URL's of een geplakte NZB toe",
+    "Voeg NZB-bestanden, torrents, magnetlinks of URL's toe",
   "add.dialog.checking": "Controleren op duplicaten…",
   "add.dialog.ready":
     "{count, plural, one {# bestand} other {# bestanden}} klaar · {size}",
   "add.dialog.categoryDefaultWith": "Standaard van de categorie: {level}",
   "add.dialog.categoryDefault": "Standaard van de categorie",
-  "add.dialog.title": "NZB's toevoegen",
+  "add.dialog.title": "Download toevoegen",
+  "add.kind.unsupportedNote":
+    "{kinds}-downloads worden nog niet ondersteund. Verwijder ze om de rest toe te voegen.",
+  "add.kind.notSupported": "Nog niet ondersteund",
+  "add.kind.remote": "Extern bestand",
+  "add.kind.torrent": "Torrent",
+  "add.kind.nzbUrl": "NZB via URL",
+  "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Gepauzeerd toevoegen",
   "add.dialog.addCount":
     "{count, plural, one {# NZB toevoegen} other {# NZB's toevoegen}}",
@@ -59,15 +67,15 @@ export const nlAdd = {
   "add.tabs.url": "Via URL",
   "add.tabs.paste": "NZB plakken",
   "add.dropzone.title":
-    "Zet .nzb-, .nzb.gz-, .zip-, .7z- of .rar-bestanden hier neer",
+    "Zet .nzb-, .nzb.gz-, .zip-, .7z-, .rar- of .torrent-bestanden hier neer",
   "add.dropzone.or": "of",
   "add.dropzone.browse": "blader",
   "add.dropzone.limit":
     "maximaal {count, plural, one {# bestand} other {# bestanden}} tegelijk",
   "add.dropzone.files.aria": "NZB-bestanden",
-  "add.url.label": "NZB-URL's",
+  "add.url.label": "URL's en magnetlinks",
   "add.url.hint":
-    "Eén http- of https-URL per regel. De NZB wordt opgehaald zodra de taak is toegevoegd, dus duplicaten worden alleen op naam herkend.",
+    "Eén link per regel. Een http- of https-URL wordt als NZB opgehaald zodra de taak is toegevoegd, dus duplicaten worden alleen op naam herkend. Torrents worden herkend maar nog niet ondersteund.",
   "add.url.add": "URL's toevoegen",
   "add.paste.name": "Naam",
   "add.paste.name.placeholder": "geplakt",

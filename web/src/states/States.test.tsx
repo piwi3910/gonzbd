@@ -26,7 +26,7 @@ describe("states", () => {
     expect(
       screen.getByText(/Drop .nzb files here, paste a URL with/),
     ).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Add NZB" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add download" }));
     expect(onAdd).toHaveBeenCalledOnce();
   });
 

@@ -37,6 +37,9 @@ func (a *API) statsRoutes(h func(string, http.HandlerFunc)) {
 	h("GET /api/v1/stats/categories", a.statsHandler(func(a *API, r *http.Request, rg stats.Range) (any, error) {
 		return a.stats.Categories(r.Context(), rg)
 	}))
+	h("GET /api/v1/stats/protocols", a.statsHandler(func(a *API, r *http.Request, rg stats.Range) (any, error) {
+		return a.stats.Protocols(r.Context(), rg)
+	}))
 	h("GET /api/v1/stats/cost", a.statsHandler(func(a *API, r *http.Request, rg stats.Range) (any, error) {
 		return a.stats.Cost(r.Context(), rg)
 	}))

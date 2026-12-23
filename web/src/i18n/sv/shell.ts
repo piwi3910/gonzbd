@@ -5,7 +5,7 @@ export const svShell = {
   "app.route.dashboard": "Översikt",
   "app.route.queue": "Kö",
   "app.route.job": "Jobb",
-  "app.route.addNzb": "Lägg till NZB",
+  "app.route.addNzb": "Lägg till nedladdning",
   "app.route.history": "Historik",
   "app.route.servers": "Servrar",
   "app.route.statistics": "Statistik",
@@ -62,13 +62,13 @@ export const svShell = {
   "shell.app.resumeAll": "Återuppta alla",
   "shell.app.pauseAllTitle": "Pausa alla nedladdningar",
   "shell.app.pauseAll": "Pausa alla",
-  "shell.app.addNzb": "Lägg till NZB",
+  "shell.app.addNzb": "Lägg till nedladdning",
   "shell.app.statusError": "Det gick inte att ändra nedladdningsstatusen",
   "shell.commandMenu.resumeAll": "Återuppta alla nedladdningar",
   "shell.commandMenu.pauseAll": "Pausa alla nedladdningar",
   "shell.commandMenu.pauseKeywords":
     "pausa återuppta stoppa starta nedladdningar pause resume stop start downloads",
-  "shell.commandMenu.addNzb": "Lägg till NZB",
+  "shell.commandMenu.addNzb": "Lägg till nedladdning",
   "shell.commandMenu.addKeywords": "ladda upp nzb fil url ny upload file new",
   "shell.commandMenu.switchTheme": "Byt mellan ljust och mörkt tema",
   "shell.commandMenu.themeKeywords":
@@ -115,7 +115,7 @@ export const svShell = {
     "Genvägar aktiveras aldrig medan du skriver i ett fält",
   "shell.shortcuts.groupAnywhere": "Överallt",
   "shell.shortcuts.palette": "Kommandopalett",
-  "shell.shortcuts.addNzb": "Lägg till NZB",
+  "shell.shortcuts.addNzb": "Lägg till nedladdning",
   "shell.shortcuts.pauseResume": "Pausa eller återuppta alla",
   "shell.shortcuts.pausePresets": "Pausa 15 min, 1 h, 3 h",
   "shell.shortcuts.thisSheet": "Den här översikten",
@@ -150,7 +150,7 @@ export const svShell = {
   "states.states.emptyQueueTitle": "Inget i kön",
   "states.states.emptyQueueBody":
     "Släpp .nzb-filer här, klistra in en URL med ⌘V eller anslut en app till API:et så att den skickar jobb själv.",
-  "states.states.addNzb": "Lägg till NZB",
+  "states.states.addNzb": "Lägg till nedladdning",
   "states.states.noServersTitle": "Lägg till en Usenet-server för att börja",
   "states.states.noServersBody":
     "Jobb väntar i kön tills en server har ställts in och klarat sitt test.",
@@ -184,7 +184,7 @@ export const svShell = {
   "mobile.mobileDashboard.left": "{size} kvar",
   "mobile.mobileDashboard.resumeAll": "Återuppta alla",
   "mobile.mobileDashboard.pauseAll": "Pausa alla",
-  "mobile.mobileDashboard.addNzb": "Lägg till NZB",
+  "mobile.mobileDashboard.addNzb": "Lägg till nedladdning",
   "mobile.mobileDashboard.loadError": "Det gick inte att läsa in översikten",
   "mobile.mobileDashboard.volumeAt":
     "Volymen för ofullständiga nedladdningar är {percent}% full",

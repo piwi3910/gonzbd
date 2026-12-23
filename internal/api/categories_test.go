@@ -139,7 +139,7 @@ func TestSubmitDuplicateAPI(t *testing.T) {
 // or an unsupported scheme does not end in a failed job with a reason.
 func TestSubmitURLAPI(t *testing.T) {
 	e := newCategoryEnv(t)
-	body, ct := upload(t, map[string]string{"url": "ftp://example.com/x.nzb?apikey=SECRETVALUE"})
+	body, ct := upload(t, map[string]string{"url": "gopher://example.com/x.nzb?apikey=SECRETVALUE"})
 	rec := e.do(http.MethodPost, "/api/v1/jobs", body, ct)
 	var resp submitResp
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil || rec.Code != http.StatusCreated || len(resp.IDs) != 1 {

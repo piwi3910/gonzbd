@@ -93,6 +93,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.gz-add-kind {
+  font-size: 10px;
+  margin-right: 2px;
+}
 .gz-add-bad {
   color: var(--az-bad-strong);
 }

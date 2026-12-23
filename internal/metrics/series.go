@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/piwi3910/gonzbd/internal/job"
 )
 
 // The series keeps the telemetry for the charts of the Dashboard, Servers and
@@ -75,6 +77,17 @@ const (
 	schDecBytes
 	serverChannels
 	serverSumFrom = schNetBytes
+)
+
+// Channels of a per-protocol ring (GONZBD-223): the traffic of one source kind, the sum of the
+// downloaders of that protocol. Usenet is protocol "nzb", the sum of the servers.
+const (
+	pchNetwork = iota
+	pchDecoded
+	pchNetBytes
+	pchDecBytes
+	protocolChannels
+	protocolSumFrom = pchNetBytes
 )
 
 // ring is a fixed-size ring of float32 channels indexed by slot number. Slots
@@ -288,13 +301,15 @@ type Series struct {
 	slots   int // tier-0 slots
 	global  *tiered
 	servers map[string]*tiered
+	// protocols holds the traffic per protocol; a protocol appears when a sample first reports it.
+	protocols map[string]*tiered
 }
 
 // NewSeries returns a series holding SeriesSlots slots.
 func NewSeries() *Series { return newSeries(SeriesSlots) }
 
 func newSeries(slots int) *Series {
-	return &Series{slots: slots, global: newTiered(globalChannels, slots, globalSumFrom), servers: map[string]*tiered{}}
+	return &Series{slots: slots, global: newTiered(globalChannels, slots, globalSumFrom), servers: map[string]*tiered{}, protocols: map[string]*tiered{}}
 }
 
 // Bytes is the memory the global scope and each server's scope hold, over all
@@ -335,6 +350,21 @@ func (s *Series) Observe(sum *Summary) {
 		v := [serverChannels]float64{
 			schNetwork: sv.NetworkBytesPerSec, schDecoded: sv.DecodedBytesPerSec, schConns: sv.ActiveConns, schLatency: sv.LatencyMs,
 			schNetBytes: sv.NetworkBytesPerSec * sum.IntervalSeconds, schDecBytes: sv.DecodedBytesPerSec * sum.IntervalSeconds,
+		}
+		r.r[0].add(slot, v[:])
+		r.roll(1)
+		r.roll(2)
+	}
+	for i := range sum.Protocols {
+		pr := &sum.Protocols[i]
+		r := s.protocols[pr.Protocol]
+		if r == nil {
+			r = newTiered(protocolChannels, s.slots, protocolSumFrom)
+			s.protocols[pr.Protocol] = r
+		}
+		v := [protocolChannels]float64{
+			pchNetwork: pr.NetworkBytesPerSec, pchDecoded: pr.DecodedBytesPerSec,
+			pchNetBytes: pr.NetworkBytesPerSec * sum.IntervalSeconds, pchDecBytes: pr.DecodedBytesPerSec * sum.IntervalSeconds,
 		}
 		r.r[0].add(slot, v[:])
 		r.roll(1)
@@ -448,18 +478,10 @@ func (s *Series) Query(window, step time.Duration, server string) (SeriesResult,
 	if window > SeriesWindow {
 		return SeriesResult{}, ErrBadWindow
 	}
-	tier := 0
-	for tier < numTiers-1 && window > time.Duration(tierSpecs[tier].slots)*time.Duration(tierSpecs[tier].seconds)*time.Second {
-		tier++
+	tier, step, per, nb, err := queryPlan(window, step)
+	if err != nil {
+		return SeriesResult{}, err
 	}
-	width := time.Duration(tierSpecs[tier].seconds) * time.Second
-	step = max(step, width)
-	step = (step + width - 1) / width * width
-	if window < step {
-		return SeriesResult{}, ErrBadWindow
-	}
-	per := int64(step / width) // slots per bucket
-	nb := int((window + step - 1) / step)
 
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -503,6 +525,20 @@ func (s *Series) Query(window, step time.Duration, server string) (SeriesResult,
 	return res, nil
 }
 
+// queryPlan picks the tier that answers a window and works out the step and the number of buckets.
+func queryPlan(window, step time.Duration) (tier int, rounded time.Duration, per int64, nb int, err error) {
+	for tier < numTiers-1 && window > time.Duration(tierSpecs[tier].slots)*time.Duration(tierSpecs[tier].seconds)*time.Second {
+		tier++
+	}
+	width := time.Duration(tierSpecs[tier].seconds) * time.Second
+	step = max(step, width)
+	step = (step + width - 1) / width * width
+	if window < step {
+		return 0, 0, 0, 0, ErrBadWindow
+	}
+	return tier, step, int64(step / width), int((window + step - 1) / step), nil
+}
+
 // QueryServers returns the bytes of every server per bucket over the window,
 // with the same tier choice and bucketing as Query.
 func (s *Series) QueryServers(window, step time.Duration) (BytesResult, error) {
@@ -530,4 +566,83 @@ func (s *Series) QueryServers(window, step time.Duration) (BytesResult, error) {
 		out.Servers = append(out.Servers, ServerBytes{ID: id, DecodedBytes: v.DecodedBytes, NetworkBytes: v.NetworkBytes, DecodedTotal: v.DecodedBytesTotal, NetworkTotal: v.NetworkBytesTotal})
 	}
 	return out, nil
+}
+
+// ProtocolBytes is the traffic of one protocol over a window.
+type ProtocolBytes struct {
+	Protocol           string  `json:"protocol"`
+	NetworkBytesPerSec Floats  `json:"network_bytes_per_sec"`
+	DecodedBytesPerSec Floats  `json:"decoded_bytes_per_sec"`
+	DecodedBytes       Floats  `json:"decoded_bytes"`
+	NetworkBytes       Floats  `json:"network_bytes"`
+	DecodedTotal       float64 `json:"decoded_bytes_total"`
+	NetworkTotal       float64 `json:"network_bytes_total"`
+}
+
+// ProtocolsResult is the body of GET /api/v1/metrics/series/protocols: the speed and the volume of every
+// protocol per bucket. The global figures of /api/v1/metrics/series are the sum of the protocols.
+type ProtocolsResult struct {
+	Start           time.Time       `json:"start"`
+	WindowSeconds   int             `json:"window_seconds"`
+	StepSeconds     int             `json:"step_seconds"`
+	IntervalSeconds int             `json:"sample_interval_seconds"`
+	Points          int             `json:"points"`
+	Protocols       []ProtocolBytes `json:"protocols"`
+}
+
+// QueryProtocols returns the speed and the bytes of every protocol per bucket over the window, with the
+// same tier choice and bucketing as Query. Protocols are listed in alphabetical order; nzb is listed
+// even before the first sample, with empty columns.
+func (s *Series) QueryProtocols(window, step time.Duration) (ProtocolsResult, error) {
+	if window > SeriesWindow {
+		return ProtocolsResult{}, ErrBadWindow
+	}
+	tier, step, per, nb, err := queryPlan(window, step)
+	if err != nil {
+		return ProtocolsResult{}, err
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	res := ProtocolsResult{
+		WindowSeconds: int(window / time.Second), StepSeconds: int(step / time.Second),
+		IntervalSeconds: int(tierSpecs[tier].seconds), Points: nb, Protocols: []ProtocolBytes{},
+	}
+	newest := s.global.r[0].slot
+	if newest < 0 {
+		newest = time.Now().Unix() / slotSeconds
+	}
+	end := newest * slotSeconds / tierSpecs[tier].seconds
+	first := end - int64(nb)*per + 1
+	res.Start = time.Unix(first*tierSpecs[tier].seconds, 0).UTC()
+	names := make([]string, 0, len(s.protocols)+1)
+	for name := range s.protocols {
+		names = append(names, name)
+	}
+	if _, ok := s.protocols[string(job.KindNZB)]; !ok {
+		names = append(names, string(job.KindNZB))
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		r := s.protocols[name]
+		col := func(c int) Floats {
+			out := make(Floats, nb)
+			for j := range out {
+				lo := first + int64(j)*per
+				if r == nil {
+					out[j] = float32(math.NaN())
+					continue
+				}
+				out[j] = r.value(tier, c, lo, lo+per-1)
+			}
+			return out
+		}
+		pb := ProtocolBytes{
+			Protocol:           name,
+			NetworkBytesPerSec: col(pchNetwork), DecodedBytesPerSec: col(pchDecoded),
+			NetworkBytes: col(pchNetBytes), DecodedBytes: col(pchDecBytes),
+		}
+		pb.NetworkTotal, pb.DecodedTotal = pb.NetworkBytes.sum(), pb.DecodedBytes.sum()
+		res.Protocols = append(res.Protocols, pb)
+	}
+	return res, nil
 }

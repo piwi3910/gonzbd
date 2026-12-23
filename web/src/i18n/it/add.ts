@@ -38,15 +38,24 @@ export const itAdd = {
     "Stessa release ({detail}) di {job} ({where}). Verrà {action}.",
   "add.dialog.tooMany":
     "Una richiesta accetta al massimo {max} file e URL; ne entrano ancora {room}.",
-  "add.dialog.urlEmpty": "Inserire un URL http o https per riga",
-  "add.dialog.urlBad": "Non è un URL http o https: {url}",
-  "add.dialog.descriptionEmpty": "Aggiungere file NZB, URL o un NZB incollato",
+  "add.dialog.urlEmpty":
+    "Inserire un link per riga: un URL http o https o un link magnet",
+  "add.dialog.urlBad": "Non è un URL né un link magnet: {url}",
+  "add.dialog.descriptionEmpty":
+    "Aggiungi file NZB, torrent, link magnet o URL",
   "add.dialog.checking": "Controllo dei duplicati…",
   "add.dialog.ready":
     "{count, plural, one {# file pronto} other {# file pronti}} · {size}",
   "add.dialog.categoryDefaultWith": "Predefinito della categoria: {level}",
   "add.dialog.categoryDefault": "Predefinito della categoria",
-  "add.dialog.title": "Aggiungi NZB",
+  "add.dialog.title": "Aggiungi download",
+  "add.kind.unsupportedNote":
+    "I download {kinds} non sono ancora supportati. Rimuoverli per aggiungere il resto.",
+  "add.kind.notSupported": "Non ancora supportato",
+  "add.kind.remote": "File remoto",
+  "add.kind.torrent": "Torrent",
+  "add.kind.nzbUrl": "NZB da URL",
+  "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Aggiungi in pausa",
   "add.dialog.addCount":
     "{count, plural, one {Aggiungi # NZB} other {Aggiungi # NZB}}",
@@ -54,15 +63,16 @@ export const itAdd = {
   "add.tabs.upload": "Carica",
   "add.tabs.url": "Da URL",
   "add.tabs.paste": "Incolla NZB",
-  "add.dropzone.title": "Trascinare qui file .nzb, .nzb.gz, .zip, .7z o .rar",
+  "add.dropzone.title":
+    "Trascinare qui file .nzb, .nzb.gz, .zip, .7z, .rar o .torrent",
   "add.dropzone.or": "oppure",
   "add.dropzone.browse": "sfogliare",
   "add.dropzone.limit":
     "fino a {count, plural, one {# file} other {# file}} alla volta",
   "add.dropzone.files.aria": "File NZB",
-  "add.url.label": "URL degli NZB",
+  "add.url.label": "URL e link magnet",
   "add.url.hint":
-    "Un URL http o https per riga. L’NZB viene scaricato quando il job viene aggiunto, quindi i duplicati sono riconosciuti solo dal nome.",
+    "Un link per riga. Un URL http o https viene scaricato come NZB quando il job viene aggiunto, quindi i duplicati sono riconosciuti solo dal nome. I torrent vengono rilevati ma non sono ancora supportati.",
   "add.url.add": "Aggiungi URL",
   "add.paste.name": "Nome",
   "add.paste.name.placeholder": "incollato",

@@ -91,7 +91,7 @@ export const esQueue = {
   "queue.priority.high": "Alta",
   "queue.priority.low": "Baja",
   "queue.priority.normal": "Normal",
-  "queue.queue.addNzb": "Añadir NZB",
+  "queue.queue.addNzb": "Añadir descarga",
   "queue.queue.allCategories": "Todas las categorías",
   "queue.queue.bulk.aria": "Acciones para las tareas seleccionadas",
   "queue.queue.bulk.category": "Categoría",

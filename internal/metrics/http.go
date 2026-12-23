@@ -38,16 +38,32 @@ func (s *Sampler) Routes(mux interface {
 	}))
 	mux.Handle("GET /api/v1/metrics/series", http.HandlerFunc(s.serveSeries))
 	mux.Handle("GET /api/v1/metrics/series/servers", http.HandlerFunc(s.serveSeriesServers))
+	mux.Handle("GET /api/v1/metrics/series/protocols", http.HandlerFunc(s.serveSeriesProtocols))
 }
 
 // serveSeries answers GET /api/v1/metrics/series?window=1h&step=60s&server=.
-func (s *Sampler) serveSeries(w http.ResponseWriter, r *http.Request) { s.series(w, r, false) }
+func (s *Sampler) serveSeries(w http.ResponseWriter, r *http.Request) { s.series(w, r, viewSeries) }
 
 // serveSeriesServers answers GET /api/v1/metrics/series/servers?window=&step=:
 // the bytes of every server per bucket.
-func (s *Sampler) serveSeriesServers(w http.ResponseWriter, r *http.Request) { s.series(w, r, true) }
+func (s *Sampler) serveSeriesServers(w http.ResponseWriter, r *http.Request) {
+	s.series(w, r, viewServers)
+}
 
-func (s *Sampler) series(w http.ResponseWriter, r *http.Request, bytesView bool) {
+// serveSeriesProtocols answers GET /api/v1/metrics/series/protocols?window=&step=: the speed and volume of
+// every protocol per bucket (GONZBD-223).
+func (s *Sampler) serveSeriesProtocols(w http.ResponseWriter, r *http.Request) {
+	s.series(w, r, viewProtocols)
+}
+
+// The views of the series routes.
+const (
+	viewSeries = iota
+	viewServers
+	viewProtocols
+)
+
+func (s *Sampler) series(w http.ResponseWriter, r *http.Request, view int) {
 	if s.Series == nil {
 		seriesError(w, http.StatusServiceUnavailable, "the metrics series is not enabled")
 		return
@@ -70,9 +86,12 @@ func (s *Sampler) series(w http.ResponseWriter, r *http.Request, bytesView bool)
 		step = max(SeriesInterval, window/120) // about 120 points
 	}
 	var res any
-	if bytesView {
+	switch view {
+	case viewProtocols:
+		res, err = s.Series.QueryProtocols(window, step)
+	case viewServers:
 		res, err = s.Series.QueryServers(window, step)
-	} else {
+	default:
 		res, err = s.Series.Query(window, step, q.Get("server"))
 	}
 	switch {

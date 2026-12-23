@@ -118,9 +118,9 @@ async function pasteInto(label: string, text: string) {
 describe("Add NZB dialog", () => {
   it("shows the artboard: drop zone, tabs, options, and the three actions", async () => {
     setup({});
-    expect(screen.getByRole("dialog", { name: "Add NZBs" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Add download" })).toBeTruthy();
     expect(
-      screen.getByText("Drop .nzb, .nzb.gz, .zip, .7z or .rar files"),
+      screen.getByText("Drop .nzb, .nzb.gz, .zip, .7z, .rar or .torrent files"),
     ).toBeTruthy();
     for (const t of ["Upload", "From URL", "Paste NZB"])
       expect(screen.getByRole("tab", { name: t })).toBeTruthy();
@@ -377,12 +377,12 @@ describe("Add NZB dialog", () => {
   it("adds URLs and pasted NZBs to the same list", async () => {
     const { calls } = setup({});
     await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
-    await pasteInto("NZB URLs", "ftp://nope.example/x.nzb");
+    await pasteInto("URLs and magnet links", "nope.example/x.nzb");
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
-    expect(screen.getByText(/Not an http or https URL/)).toBeTruthy();
-    await userEvent.clear(screen.getByLabelText("NZB URLs"));
+    expect(screen.getByText(/Not a URL or a magnet link/)).toBeTruthy();
+    await userEvent.clear(screen.getByLabelText("URLs and magnet links"));
     await pasteInto(
-      "NZB URLs",
+      "URLs and magnet links",
       "https://idx.example/getnzb/Show.nzb?apikey=SECRET",
     );
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
@@ -634,7 +634,7 @@ describe("Add NZB health and output folder", () => {
     const { calls } = setupHealth([health({ health: 98.4 })]);
     await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await userEvent.type(
-      screen.getByLabelText("NZB URLs"),
+      screen.getByLabelText("URLs and magnet links"),
       "https://idx.example/getnzb/Show.nzb?apikey=SECRET",
     );
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
@@ -662,7 +662,7 @@ describe("Add NZB health and output folder", () => {
     ]);
     await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await userEvent.type(
-      screen.getByLabelText("NZB URLs"),
+      screen.getByLabelText("URLs and magnet links"),
       "https://idx.example/getnzb/Show.nzb",
     );
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));

@@ -175,6 +175,7 @@ export const dashboard = {
   "dashboard.storage.title": "Storage",
   "dashboard.dashboard.last.d": "last {n} d",
   "dashboard.dashboard.step.d": "{n} d",
+  "dashboard.dashboard.protocols.table": "Speed and volume per protocol",
   "dashboard.dashboard.volume.title": "Downloaded per server",
   "dashboard.dashboard.volume.sub":
     "Decoded: what was actually downloaded. Network: what crossed the wire.",
