@@ -16,6 +16,7 @@ import { ptBRJob } from "./job.ts";
 import { ptBRPluginManager } from "./pluginManager.ts";
 import { ptBRPlugins } from "./plugins.ts";
 import { ptBRQueue } from "./queue.ts";
+import { ptBRRemote } from "./remote.ts";
 import { ptBRScheduler } from "./scheduler.ts";
 import { ptBRServers } from "./servers.ts";
 import { ptBRSettingsA } from "./settingsA.ts";
@@ -46,6 +47,7 @@ const ptBR = {
   ...ptBRPluginManager,
   ...ptBRPlugins,
   ...ptBRQueue,
+  ...ptBRRemote,
   ...ptBRScheduler,
   ...ptBRServers,
   ...ptBRSettingsA,

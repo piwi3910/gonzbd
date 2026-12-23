@@ -33,7 +33,7 @@ compacted, so no old value is left in free pages) and written to
 `secrets.enc`:
 
 - server passwords, API keys (main and NZB-only), the tokens, API keys and signing secrets of integrations,
-  named secrets for custom webhook headers, the credentials of the backup destinations (SFTP, FTP, SMB and WebDAV passwords, an SSH private key, an S3 secret key), notification channel configuration (it can hold a
+  named secrets for custom webhook headers, the credentials of the backup destinations and of the remote sources of remote file downloads (SFTP, FTP, SMB and WebDAV passwords, an SSH private key, an S3 secret key), notification channel configuration (it can hold a
   token or SMTP password), the archive password of a job, the TOTP secret of a
   user, the web push private key, the outbound and news server proxy URLs, and each server's own proxy
   URL (they can carry credentials), the signing secret of a remote plugin and the address a plugin was installed from,

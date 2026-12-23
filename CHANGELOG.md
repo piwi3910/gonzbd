@@ -68,6 +68,25 @@ All notable changes to gonzbd are recorded here. The format follows
   (`bandwidth_limit.http`, applied next to the global limit) are in the download settings.
   The web file bytes show in the By protocol statistics, the speed graph and
   `gonzbd_protocol_bytes_total`.
+- Remote files over FTP, FTPS, SFTP, WebDAV and S3 (GONZBD-226). **Remote sources** (Settings,
+  Downloads) are saved servers with their address, login, start folder and parallel transfers
+  (1 to 8, 2 by default); they reuse the clients of the remote backups, and their credentials are
+  sealed like the other secrets (masked in the API and the page, blanked in the backup snapshot,
+  scrubbed from errors). A **Test connection** button connects and lists the folder without
+  changing anything, and pins the SFTP host key. A job of kind `remote` names a source and a path:
+  one file, or a folder as one job (at most 16 levels and 10,000 files; symbolic links are not
+  followed and unsafe names fail the job). Files transfer in parallel, each on its own
+  connection, resume after a restart from checkpoints (FTP `REST`, SFTP offset reads, WebDAV and
+  S3 range requests) while the remote file is unchanged, and the size of each file is checked
+  before anything is published. Add download has a **Remote** tab, and a pasted `ftp://`,
+  `ftps://`, `sftp://`, `webdav(s)://` or `s3://` address is matched to the saved source of that
+  server (an address with a password, or for an unknown server, is refused with 422 and a reason,
+  never stored). The `remote` protocol has its own speed limit (`remote_bandwidth_limit`) and
+  appears in the statistics and `gonzbd_protocol_bytes_total`.
+- A source can watch a folder: each item that was the same at two checks in a row becomes a job
+  (a file still being written is left alone), remembered across restarts. **Delete the remote
+  copy once the download is published** is off by default and, when on, deletes only that job's
+  files on the server, only after the output was published and only while they are unchanged.
 
 ### Changed
 

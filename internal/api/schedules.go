@@ -18,6 +18,7 @@ func (a *API) scheduleRoutes(h func(string, http.HandlerFunc)) {
 	a.downloadSettingsRoutes(h)
 	a.httpSitesRoutes(h)
 	a.debridRoutes(h)
+	a.remoteSourceRoutes(h)
 }
 
 func writeFieldErr(w http.ResponseWriter, msg, detail, field string) {

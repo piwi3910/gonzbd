@@ -192,6 +192,51 @@ export function settingsRoute(
       });
     case "PUT /api/v1/settings/downloads":
       return ok({ cancel_policy: "retain", propagation_delay_minutes: 15 });
+    // GONZBD-226: one saved remote source with a watched folder; a credential reads as the mask.
+    case "GET /api/v1/remote-sources":
+      return ok({
+        kinds: ["ftp", "sftp", "webdav", "s3"],
+        sources: [
+          {
+            id: "rs_a1",
+            name: "Seedbox",
+            kind: "sftp",
+            max_parallel: 3,
+            config: {
+              host: "seed.example.net",
+              username: "me",
+              path: "/downloads",
+              host_key: "SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8",
+            },
+            secrets: {
+              password: "********",
+              private_key: "",
+              key_passphrase: "",
+              secret_key: "",
+            },
+            watch: {
+              enabled: true,
+              path: "complete",
+              category: "tv",
+              interval_seconds: 60,
+              delete_remote: false,
+            },
+            location: "sftp://seed.example.net:22/downloads",
+            created_at: "2026-12-01T10:00:00Z",
+          },
+        ],
+      });
+    case "POST /api/v1/remote-sources/test":
+      return ok({
+        ok: true,
+        steps: [
+          { name: "connect", ok: true },
+          { name: "list", ok: true },
+          { name: "watch", ok: true },
+        ],
+        host_key: "SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8",
+        host_key_matches_pin: true,
+      });
     case "GET /api/v1/apikeys":
       return ok({
         keys: [

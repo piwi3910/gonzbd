@@ -16,6 +16,7 @@ import { frJob } from "./job.ts";
 import { frPluginManager } from "./pluginManager.ts";
 import { frPlugins } from "./plugins.ts";
 import { frQueue } from "./queue.ts";
+import { frRemote } from "./remote.ts";
 import { frScheduler } from "./scheduler.ts";
 import { frServers } from "./servers.ts";
 import { frSettingsA } from "./settingsA.ts";
@@ -46,6 +47,7 @@ const fr = {
   ...frPluginManager,
   ...frPlugins,
   ...frQueue,
+  ...frRemote,
   ...frScheduler,
   ...frServers,
   ...frSettingsA,

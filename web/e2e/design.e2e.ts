@@ -452,6 +452,29 @@ const screens: Screen[] = [
       await expect(
         p.getByRole("heading", { name: "History retention" }),
       ).toBeVisible();
+      // GONZBD-226: the remote sources and the speed limit of remote files.
+      await expect(
+        p.getByRole("heading", { name: "Remote sources" }),
+      ).toBeVisible();
+      await expect(
+        p.getByText("sftp://seed.example.net:22/downloads"),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "settings remote source editor",
+    hash: "#/settings/downloads",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await p.getByRole("button", { name: "Edit Seedbox" }).click();
+      await expect(
+        p.getByRole("heading", { name: "Edit remote source · Seedbox" }),
+      ).toBeVisible();
+      await p.getByRole("button", { name: "Test connection" }).click();
+      await expect(p.getByText("The source can be reached.")).toBeVisible();
+      await expect(
+        p.getByRole("switch", { name: /Delete the remote copy once/ }),
+      ).not.toBeChecked();
     },
   },
   {
@@ -1616,8 +1639,9 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
 
     await page.goto("/#/settings/downloads");
-    await expect(page.getByLabel("Unit")).toHaveValue("Mbit/s");
-    await expect(page.getByLabel("Limit", { exact: true })).toHaveValue(
+    const bandwidth = page.getByRole("form", { name: "Bandwidth limit" });
+    await expect(bandwidth.getByLabel("Unit")).toHaveValue("Mbit/s");
+    await expect(bandwidth.getByLabel("Limit", { exact: true })).toHaveValue(
       "419.43",
     );
     await audit(page);

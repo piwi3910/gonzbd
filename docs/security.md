@@ -83,6 +83,37 @@ See [Reverse proxy](reverse-proxy.md).
 - Cleanup only touches files owned by the job. Unsupported input fails clearly
   instead of producing corrupt output.
 
+## Remote sources
+
+The saved servers that remote files are downloaded from (FTP, FTPS, SFTP,
+WebDAV, S3; [Adding a remote file or folder](usage.md#adding-a-remote-file-or-folder))
+reuse the clients of the remote backup destinations.
+
+- **Credentials** (a password, an SSH private key and its passphrase, an S3
+  secret key) are secrets like the other ones: masked in the API and the page
+  (masking is not encryption), blanked in the database snapshot of a backup and
+  carried in its sealed secrets entry, scrubbed from error messages, test
+  results and logs. A job holds only the id of its source and a path, never an
+  address with a login. A pasted address with a password in it is refused, not
+  stored, and its text is not repeated in the error.
+- **Hosts are pinned.** An SFTP source needs its host key pinned, which the first
+  connection test shows; FTPS, WebDAV over https and S3 verify the certificate
+  against the system roots, or against one pinned certificate.
+- **Paths stay inside the source.** A path with `..`, a backslash or a control
+  character is refused; the files of a folder are listed within limits (16
+  levels, 10,000 files); a symbolic link is never followed; a name that is not a
+  plain name fails the job instead of being written anywhere else. Files are
+  written under the job's own folder only.
+- **Deleting the remote copy is the one place gonzbd deletes anything on your
+  server.** It is off unless you switch it on for a watched folder; it happens
+  only after the job's output was published (the job is completed), only for the
+  files of that job by the paths they were fetched from, never for a folder,
+  and only while a file still has the size and time it had when it was fetched.
+  A failed or cancelled job deletes nothing, and what was not fetched is never
+  touched.
+- Remote sources are an admin's. The servers are ones you entered; the address
+  policy that keeps URL fetches off private addresses does not apply to them.
+
 ## Plugins
 
 A plugin is code someone else wrote, so it gets nothing by default. It never runs until

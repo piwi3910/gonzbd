@@ -16,6 +16,7 @@ import { csJob } from "./job.ts";
 import { csPluginManager } from "./pluginManager.ts";
 import { csPlugins } from "./plugins.ts";
 import { csQueue } from "./queue.ts";
+import { csRemote } from "./remote.ts";
 import { csScheduler } from "./scheduler.ts";
 import { csServers } from "./servers.ts";
 import { csSettingsA } from "./settingsA.ts";
@@ -46,6 +47,7 @@ const cs = {
   ...csPluginManager,
   ...csPlugins,
   ...csQueue,
+  ...csRemote,
   ...csScheduler,
   ...csServers,
   ...csSettingsA,

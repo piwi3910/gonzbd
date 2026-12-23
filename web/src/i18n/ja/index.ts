@@ -16,6 +16,7 @@ import { jaJob } from "./job.ts";
 import { jaPluginManager } from "./pluginManager.ts";
 import { jaPlugins } from "./plugins.ts";
 import { jaQueue } from "./queue.ts";
+import { jaRemote } from "./remote.ts";
 import { jaScheduler } from "./scheduler.ts";
 import { jaServers } from "./servers.ts";
 import { jaSettingsA } from "./settingsA.ts";
@@ -46,6 +47,7 @@ const ja = {
   ...jaPluginManager,
   ...jaPlugins,
   ...jaQueue,
+  ...jaRemote,
   ...jaScheduler,
   ...jaServers,
   ...jaSettingsA,

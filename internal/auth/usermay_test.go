@@ -38,6 +38,7 @@ func TestUserMayAllowlist(t *testing.T) {
 		{"GET", "/api/v1/notifications/channels", false}, {"GET", "/api/v1/activity", false}, {"GET", "/api/v1/logs", false},
 		{"GET", "/api/v1/storage", false}, {"GET", "/api/v1/fs/dirs", false}, {"GET", "/api/v1/stats/providers", false},
 		{"GET", "/api/v1/stats/cost", false}, {"GET", "/api/v1/stats/volume", false}, {"GET", "/api/v1/metrics", false},
+		{"GET", "/api/v1/remote-sources", false}, {"POST", "/api/v1/remote-sources/test", false}, {"PUT", "/api/v1/remote-sources/rs_1", false},
 		{"GET", "/api/v1/indexers", false}, {"POST", "/api/v1/indexers/results/x/add", false}, {"GET", "/api/v1/rss/feeds", false},
 		{"PUT", "/api/v1/categories/tv", false}, {"DELETE", "/api/v1/categories/tv", false}, {"GET", "/api/v1/categories/tv", false},
 		{"POST", "/api/v1/import/sabnzbd/apply", false}, {"POST", "/api/v1/stats/reset", false}, {"GET", "/api/v1/diagnostics/bundle", false},

@@ -15,6 +15,7 @@ import { job } from "./job.ts";
 import { pluginManager } from "./pluginManager.ts";
 import { plugins } from "./plugins.ts";
 import { queue } from "./queue.ts";
+import { remote } from "./remote.ts";
 import { scheduler } from "./scheduler.ts";
 import { servers } from "./servers.ts";
 import { settingsA } from "./settingsA.ts";
@@ -45,6 +46,7 @@ export const en = {
   ...pluginManager,
   ...plugins,
   ...queue,
+  ...remote,
   ...scheduler,
   ...servers,
   ...settingsA,

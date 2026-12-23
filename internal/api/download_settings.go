@@ -36,6 +36,9 @@ type downloadSettingsDTO struct {
 	// HTTPBandwidthLimit caps the web file downloads in bytes per second, besides the global limit
 	// (the stored bandwidth_limit.http); 0 is no limit.
 	HTTPBandwidthLimit int64 `json:"http_bandwidth_limit"`
+	// RemoteBandwidthLimit caps the remote file downloads (FTP, FTPS, SFTP, WebDAV, S3) in bytes per
+	// second, besides the global limit (the stored bandwidth_limit.remote); 0 is no limit.
+	RemoteBandwidthLimit int64 `json:"remote_bandwidth_limit"`
 }
 
 func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
@@ -73,7 +76,12 @@ func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: p, PropagationDelayMinutes: n, FailHopelessJobs: fh, MaxActiveJobs: aj, HTTPConnectionsPerHost: hc, HTTPBandwidthLimit: hl})
+	rl, err := a.settings.ProtocolBandwidthLimit(r.Context(), job.KindRemote)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: p, PropagationDelayMinutes: n, FailHopelessJobs: fh, MaxActiveJobs: aj, HTTPConnectionsPerHost: hc, HTTPBandwidthLimit: hl, RemoteBandwidthLimit: rl})
 }
 
 // putDownloadSettings changes the fields the body names; the others keep
@@ -86,6 +94,7 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		MaxActiveJobs           *int    `json:"max_active_jobs"`
 		HTTPConnectionsPerHost  *int    `json:"http_connections_per_host"`
 		HTTPBandwidthLimit      *int64  `json:"http_bandwidth_limit"`
+		RemoteBandwidthLimit    *int64  `json:"remote_bandwidth_limit"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
 	dec.DisallowUnknownFields()
@@ -94,7 +103,7 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.CancelPolicy == nil && body.PropagationDelayMinutes == nil && body.FailHopelessJobs == nil && body.MaxActiveJobs == nil &&
-		body.HTTPConnectionsPerHost == nil && body.HTTPBandwidthLimit == nil {
+		body.HTTPConnectionsPerHost == nil && body.HTTPBandwidthLimit == nil && body.RemoteBandwidthLimit == nil {
 		writeFieldErr(w, "invalid cancel policy", `use "retain" to keep the downloaded files or "delete" to remove them`, "cancel_policy")
 		return
 	}
@@ -116,6 +125,10 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if n := body.HTTPBandwidthLimit; n != nil && *n < 0 {
 		writeFieldErr(w, "invalid bandwidth limit", "must be 0 (unlimited) or more bytes per second", "http_bandwidth_limit")
+		return
+	}
+	if n := body.RemoteBandwidthLimit; n != nil && *n < 0 {
+		writeFieldErr(w, "invalid bandwidth limit", "must be 0 (unlimited) or more bytes per second", "remote_bandwidth_limit")
 		return
 	}
 	if a.settings == nil {
@@ -180,6 +193,16 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 			detail += "; "
 		}
 		detail += "Web file speed limit: " + strconv.FormatInt(*body.HTTPBandwidthLimit, 10) + " bytes/s"
+	}
+	if body.RemoteBandwidthLimit != nil {
+		if err := a.settings.SetProtocolBandwidthLimit(r.Context(), job.KindRemote, *body.RemoteBandwidthLimit); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if detail != "" {
+			detail += "; "
+		}
+		detail += "Remote file speed limit: " + strconv.FormatInt(*body.RemoteBandwidthLimit, 10) + " bytes/s"
 	}
 	a.note(r, "settings.downloads", "settings", "info", "Download settings changed", detail)
 	a.getDownloadSettings(w, r)

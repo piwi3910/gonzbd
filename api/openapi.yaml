@@ -79,15 +79,23 @@ paths:
         or an NZB over the size limit. A duplicate NZB inside an archive does not
         reject the request: it is skipped and reported as refused in its item
         (see the duplicate action of its category), and the others are added.
-        Every job has a source kind (the job's source_kind). Only nzb and http
-        have a downloader, so a magnet link, a .torrent file or URL (by its
-        name or its content) and an ftp, ftps, sftp, webdav, webdavs or s3 URL
-        are refused with 422 and reason kind_not_supported ("not supported
-        yet"), and nothing in the request is stored; they are never taken for
-        an NZB. A torrent, a magnet link, a .torrent file or an http or https
-        link to a hoster can go to a debrid account instead (GONZBD-227): with
-        debrid naming the account, or, for a torrent or magnet link, because its
-        category sends torrents to one; the job has source_kind debrid. What a http or https URL is depends on kind: without it (or
+        Every job has a source kind (the job's source_kind). Only nzb, http, remote and debrid have a
+        downloader, so a magnet link and a .torrent file or
+        URL (by its name or its content) that no debrid account takes are refused with 422 and reason
+        kind_not_supported ("not supported yet"), and nothing in the request is
+        stored; they are never taken for an NZB. A torrent, a magnet link, a .torrent file or an http or https link to a hoster can go to a debrid account instead (GONZBD-227): with debrid naming the account, or, for a torrent or magnet link, because its category sends torrents to one; the job has source_kind debrid. A file or folder of a saved
+        remote source (GONZBD-226) is added with the remote field, one JSON
+        object {"source_id", "path"} per item, or by pasting its ftp, ftps,
+        sftp, webdav, webdavs or s3 address in url with kind auto or remote:
+        the address is matched to the saved source of that server and the job
+        keeps only the source's id and the path. An address with a password in
+        it is refused with 422 and reason remote_credentials_in_url, one for a
+        server with no saved source with remote_source_unknown, one outside the
+        folder of the source with remote_outside_source, and one that fits more
+        than one source with remote_source_ambiguous; nothing is stored and the
+        credentials are never repeated. Remote downloads are for admins: a user
+        of the user role is refused with 403. Without kind, an ftp or sftp URL
+        is still refused as kind_not_supported. What a http or https URL is depends on kind: without it (or
         with nzb) the URL is fetched as an NZB, as it always was; with http it
         is downloaded as a web file (a job of source_kind http, queued at once,
         downloaded by gonzbd with parallel byte ranges when the server allows
@@ -132,13 +140,24 @@ paths:
                   type: boolean
                   default: false
                   description: Alias of allow_duplicate; either one submits a duplicate anyway.
+                remote:
+                  type: array
+                  items: { type: string }
+                  description: >
+                    Files and folders of saved remote sources (GONZBD-226), each
+                    a JSON object {"source_id": "rs_...", "path": "Show/ep1.mkv"}
+                    with the path relative to the source's root ("" is all of
+                    it). One job each; they come after the urls. Admins only.
+                  example: '{"source_id":"rs_1a2b3c4d5e6f","path":"Show"}'
                 kind:
                   type: string
-                  enum: [nzb, http, auto]
+                  enum: [nzb, http, auto, remote]
                   description: >
                     What the urls are: nzb (the default) fetches them as NZBs,
                     http downloads them as web files, auto lets the server's
-                    answer decide. An unknown value is refused with 400.
+                    answer decide (a pasted remote address is matched to a saved
+                    source), remote takes them as addresses of saved remote
+                    sources. An unknown value is refused with 400.
                 checksum:
                   type: string
                   example: "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
@@ -180,7 +199,7 @@ paths:
                     then the URLs; may be shorter than the request. Each entry may
                     hold name, category, priority, post_process, password,
                     output_dir, force_duplicate, kind, checksum and debrid; unknown keys
-                    are refused.
+                    are refused. Remote items come after the URLs.
                   example: '[{"category":"tv","priority":1},{"force_duplicate":true}]'
       responses:
         "201":
@@ -201,9 +220,12 @@ paths:
         "422":
           description: >
             A submission is of a source kind that has no downloader yet (a
-            torrent: magnet link or .torrent; a remote file: FTP, FTPS, SFTP,
-            WebDAV or S3; web files have one). reason is kind_not_supported and the error says "not
-            supported yet". Nothing in the request is stored.
+            torrent: magnet link or .torrent; a remote address without kind auto
+            or remote, or when remote downloads are unavailable), or a remote
+            address that cannot become a job (see the description). reason is
+            kind_not_supported, remote_credentials_in_url, remote_source_unknown,
+            remote_outside_source or remote_source_ambiguous. Nothing in the
+            request is stored.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -8199,6 +8221,142 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/BackupSettings" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/remote-sources:
+    get:
+      x-required-scope: admin
+      summary: Remote sources
+      description: >
+        The saved FTP, FTPS, SFTP, WebDAV and S3 servers that remote file
+        downloads pull from (GONZBD-226). Credentials are never returned: a set
+        one reads as "********" (masking is not encryption; they are sealed in
+        backups). kinds lists the supported kinds; FTPS is kind ftp with
+        config.tls.
+      responses:
+        "200":
+          description: The sources in the order they were added.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sources:
+                    type: array
+                    items: { $ref: "#/components/schemas/RemoteSource" }
+                  kinds:
+                    type: array
+                    items: { type: string, enum: [ftp, sftp, webdav, s3] }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      x-required-scope: admin
+      summary: Add a remote source
+      description: >
+        Saves a server. A job names the source by id and a path inside it
+        (relative to config.path, the collection or the bucket prefix). SFTP
+        needs config.host_key, the fingerprint a connection test reported. 400
+        with field names the setting that is wrong.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RemoteSourceInput" }
+      responses:
+        "201":
+          description: The source.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RemoteSource" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/remote-sources/test:
+    post:
+      x-required-scope: admin
+      summary: Test a remote source
+      description: >
+        Connects to the server described by the body (nothing is stored) and
+        lists the folder it names; with a watched folder that one is listed
+        too. Nothing is written or deleted. Pass id to test a stored source: a
+        credential sent as "********" is taken from it. For SFTP the host key
+        the server presented is returned as host_key and is what to keep in
+        config.host_key; for FTPS and WebDAV over https the certificate's
+        SHA-256 is returned as certificate (what config.cert_pin pins).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/RemoteSourceInput" }
+                - type: object
+                  properties:
+                    id: { type: string }
+      responses:
+        "200":
+          description: >
+            The result. steps lists connect, list and, with a watched folder,
+            watch, with the reason where one failed (credentials scrubbed).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  steps:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string, enum: [connect, list, watch] }
+                        ok: { type: boolean }
+                        error: { type: string }
+                  host_key: { type: string }
+                  certificate: { type: string }
+                  host_key_matches_pin: { type: boolean }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/remote-sources/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      x-required-scope: admin
+      summary: Change a remote source
+      description: >
+        Replaces the settings. A credential sent as "********" keeps the
+        stored one; an empty one clears it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RemoteSourceInput" }
+      responses:
+        "200":
+          description: The source.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RemoteSource" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      x-required-scope: admin
+      summary: Remove a remote source
+      description: >
+        Forgets the source and what its watcher remembered. Files on the server
+        are left alone; a job that names the source fails clearly when it runs.
+      responses:
+        "200":
+          description: Removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: string }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/backup-destinations:
     get:
       x-required-scope: admin
@@ -11486,6 +11644,13 @@ components:
           description: >
             Speed limit of the web file downloads in bytes per second, next to
             the global limit (the stored bandwidth_limit.http); 0 is no limit.
+        remote_bandwidth_limit:
+          type: integer
+          minimum: 0
+          description: >
+            Speed limit of the remote file downloads (FTP, FTPS, SFTP, WebDAV,
+            S3) in bytes per second, next to the global limit (the stored
+            bandwidth_limit.remote); 0 is no limit.
         propagation_delay_minutes:
           type: integer
           minimum: 0
@@ -13484,6 +13649,69 @@ components:
             bytes: { type: integer, format: int64 }
             millis: { type: integer, format: int64 }
             error: { type: string }
+    RemoteSourceWatch:
+      type: object
+      description: >
+        The optional watched folder of a source. Each item in it (a file, or a
+        folder as one job) that has had the same size and time at two polls in
+        a row becomes a job; hidden and temporary names (.part, .tmp and the
+        like) are never items. What was added is remembered, so a restart adds
+        nothing twice. delete_remote deletes the remote copy of an item's files
+        only after the job is published, only for the job's own files, and is
+        off unless set.
+      properties:
+        enabled: { type: boolean }
+        path:
+          {
+            type: string,
+            description: The folder,
+            relative to the source's root.,
+          }
+        category: { type: string }
+        interval_seconds:
+          { type: integer, minimum: 10, maximum: 86400, default: 60 }
+        delete_remote: { type: boolean, default: false }
+        checked_at: { type: string, format: date-time, readOnly: true }
+        error:
+          {
+            type: string,
+            readOnly: true,
+            description: Why the last poll failed.,
+          }
+    RemoteSourceInput:
+      type: object
+      required: [name, kind, config]
+      properties:
+        name: { type: string, maxLength: 80 }
+        kind: { type: string, enum: [ftp, sftp, webdav, s3] }
+        max_parallel:
+          type: integer
+          minimum: 1
+          maximum: 8
+          default: 2
+          description: >
+            How many transfers (connections) the downloads of this source have
+            open at once, across every job. A ceiling, not a target.
+        config: { $ref: "#/components/schemas/BackupDestinationConfig" }
+        secrets: { $ref: "#/components/schemas/BackupDestinationSecrets" }
+        watch: { $ref: "#/components/schemas/RemoteSourceWatch" }
+    RemoteSource:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [ftp, sftp, webdav, s3] }
+        max_parallel: { type: integer }
+        config: { $ref: "#/components/schemas/BackupDestinationConfig" }
+        secrets: { $ref: "#/components/schemas/BackupDestinationSecrets" }
+        watch: { $ref: "#/components/schemas/RemoteSourceWatch" }
+        location:
+          type: string
+          description: Where it reads, without credentials.
+        created_at: { type: string, format: date-time }
+        uses_proxy:
+          type: boolean
+          description: True for S3 and WebDAV, which go through the outbound proxy.
     BackupSettings:
       type: object
       properties:

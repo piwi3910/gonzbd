@@ -16,6 +16,7 @@ import { deJob } from "./job.ts";
 import { dePluginManager } from "./pluginManager.ts";
 import { dePlugins } from "./plugins.ts";
 import { deQueue } from "./queue.ts";
+import { deRemote } from "./remote.ts";
 import { deScheduler } from "./scheduler.ts";
 import { deServers } from "./servers.ts";
 import { deSettingsA } from "./settingsA.ts";
@@ -46,6 +47,7 @@ const de = {
   ...dePluginManager,
   ...dePlugins,
   ...deQueue,
+  ...deRemote,
   ...deScheduler,
   ...deServers,
   ...deSettingsA,

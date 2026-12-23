@@ -16,6 +16,7 @@ import { zhCNJob } from "./job.ts";
 import { zhCNPluginManager } from "./pluginManager.ts";
 import { zhCNPlugins } from "./plugins.ts";
 import { zhCNQueue } from "./queue.ts";
+import { zhCNRemote } from "./remote.ts";
 import { zhCNScheduler } from "./scheduler.ts";
 import { zhCNServers } from "./servers.ts";
 import { zhCNSettingsA } from "./settingsA.ts";
@@ -46,6 +47,7 @@ const zhCN = {
   ...zhCNPluginManager,
   ...zhCNPlugins,
   ...zhCNQueue,
+  ...zhCNRemote,
   ...zhCNScheduler,
   ...zhCNServers,
   ...zhCNSettingsA,

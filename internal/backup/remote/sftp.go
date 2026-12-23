@@ -53,9 +53,22 @@ func normalizeHostKey(s string) string {
 }
 
 func openSFTP(ctx context.Context, c Config, s Secrets, env Env) (Backend, error) {
+	sf, cl, err := dialSFTP(ctx, c, s, env)
+	if err != nil {
+		return nil, err
+	}
+	dir := cleanDir(c.Path)
+	if dir == "" {
+		dir = "."
+	}
+	return &fsBackend{api: sftpAPI{c: sf, ssh: cl}, dir: dir}, nil
+}
+
+// dialSFTP connects, checks the pinned host key and starts the SFTP subsystem.
+func dialSFTP(ctx context.Context, c Config, s Secrets, env Env) (*sftp.Client, *ssh.Client, error) {
 	pin := normalizeHostKey(c.HostKey)
 	if pin == "" && !env.AcceptUnpinned {
-		return nil, bad("host_key", "the server's host key is not pinned yet: test the connection and keep the key it shows")
+		return nil, nil, bad("host_key", "the server's host key is not pinned yet: test the connection and keep the key it shows")
 	}
 	var auth []ssh.AuthMethod
 	if s.PrivateKey != "" {
@@ -69,9 +82,9 @@ func openSFTP(ctx context.Context, c Config, s Secrets, env Env) (Backend, error
 		if err != nil {
 			var pm *ssh.PassphraseMissingError
 			if errors.As(err, &pm) {
-				return nil, bad("key_passphrase", "the private key is encrypted: enter its passphrase")
+				return nil, nil, bad("key_passphrase", "the private key is encrypted: enter its passphrase")
 			}
-			return nil, bad("private_key", "the private key cannot be read: "+err.Error())
+			return nil, nil, bad("private_key", "the private key cannot be read: "+err.Error())
 		}
 		auth = append(auth, ssh.PublicKeys(signer))
 	}
@@ -98,24 +111,20 @@ func openSFTP(ctx context.Context, c Config, s Secrets, env Env) (Backend, error
 	d := net.Dialer{Timeout: env.timeout()}
 	conn, err := d.DialContext(ctx, "tcp", addr)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	_ = conn.SetDeadline(deadlineFrom(ctx, env))
 	sc, chans, reqs, err := ssh.NewClientConn(conn, addr, cfg)
 	if err != nil {
 		_ = conn.Close()
-		return nil, err
+		return nil, nil, err
 	}
 	_ = conn.SetDeadline(zeroTime)
 	cl := ssh.NewClient(sc, chans, reqs)
 	sf, err := sftp.NewClient(cl)
 	if err != nil {
 		_ = cl.Close()
-		return nil, fmt.Errorf("starting the SFTP subsystem: %w", err)
+		return nil, nil, fmt.Errorf("starting the SFTP subsystem: %w", err)
 	}
-	dir := cleanDir(c.Path)
-	if dir == "" {
-		dir = "."
-	}
-	return &fsBackend{api: sftpAPI{c: sf, ssh: cl}, dir: dir}, nil
+	return sf, cl, nil
 }

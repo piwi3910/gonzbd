@@ -96,6 +96,11 @@ func openS3(c Config, s Secrets, env Env) (Backend, error) {
 
 // newRequest builds a signed request for key ("" addresses the bucket).
 func (b *s3Backend) newRequest(ctx context.Context, method, key string, query map[string][]string, body io.Reader, size int64, payloadHash string) (*http.Request, error) {
+	return b.newRequestH(ctx, method, key, query, body, size, payloadHash, nil)
+}
+
+// newRequestH is newRequest with extra headers, which are signed with the rest.
+func (b *s3Backend) newRequestH(ctx context.Context, method, key string, query map[string][]string, body io.Reader, size int64, payloadHash string, hdr map[string]string) (*http.Request, error) {
 	u := *b.endpoint
 	var p string
 	if b.pathStyle {
@@ -118,6 +123,9 @@ func (b *s3Backend) newRequest(ctx context.Context, method, key string, query ma
 	}
 	if body != nil {
 		req.ContentLength = size
+	}
+	for k, v := range hdr {
+		req.Header.Set(k, v)
 	}
 	signV4(req, payloadHash, b.access, b.secret, b.region, b.now())
 	return req, nil
@@ -188,6 +196,9 @@ func (b *s3Backend) Put(ctx context.Context, name string, r io.ReadSeeker) error
 }
 
 type listResult struct {
+	CommonPrefixes []struct {
+		Prefix string `xml:"Prefix"`
+	} `xml:"CommonPrefixes"`
 	IsTruncated           bool   `xml:"IsTruncated"`
 	NextContinuationToken string `xml:"NextContinuationToken"`
 	Contents              []struct {

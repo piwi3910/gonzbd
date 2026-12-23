@@ -69,6 +69,7 @@ rules:
       - internal/engine/**
       - internal/httpdl/**
       - internal/debrid/**
+      - internal/remotedl/**
       - internal/dl/**
       - internal/nntp/**
       - internal/tuning/**

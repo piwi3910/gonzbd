@@ -153,6 +153,9 @@ type NewJob struct {
 	// Debrid is where a job of kind debrid gets its files (GONZBD-227); it is recorded in the same
 	// transaction as the job.
 	Debrid *DebridSource
+	// Remote is where a job of kind remote downloads from (GONZBD-226); it is recorded in the same
+	// transaction as the job.
+	Remote *RemoteSource
 	// ViaAPI records that another tool added the job through an API.
 	ViaAPI bool
 	// Client names the tool that added the job, as the history shows it

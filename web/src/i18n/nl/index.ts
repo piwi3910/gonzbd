@@ -16,6 +16,7 @@ import { nlJob } from "./job.ts";
 import { nlPluginManager } from "./pluginManager.ts";
 import { nlPlugins } from "./plugins.ts";
 import { nlQueue } from "./queue.ts";
+import { nlRemote } from "./remote.ts";
 import { nlScheduler } from "./scheduler.ts";
 import { nlServers } from "./servers.ts";
 import { nlSettingsA } from "./settingsA.ts";
@@ -46,6 +47,7 @@ const nl = {
   ...nlPluginManager,
   ...nlPlugins,
   ...nlQueue,
+  ...nlRemote,
   ...nlScheduler,
   ...nlServers,
   ...nlSettingsA,

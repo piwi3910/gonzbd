@@ -31,12 +31,15 @@ func cachedInt(ttl time.Duration, f func() int) func() int {
 // protocolBytes is what the downloaders other than Usenet have received, by the kind of their jobs
 // (the hook of the statistics, GONZBD-223).
 func (a *app) protocolBytes() map[job.Kind]int64 {
-	if a.httpDL == nil {
+	if a.httpDL == nil || a.remoteDL == nil {
 		return nil
 	}
 	out := map[job.Kind]int64{job.KindHTTP: a.httpDL.Bytes()}
 	if a.engine != nil {
 		out[job.KindDebrid] = a.engine.DebridBytes() // GONZBD-227
+	}
+	if a.remoteDL != nil {
+		out[job.KindRemote] = a.remoteDL.Bytes() // GONZBD-226
 	}
 	return out
 }

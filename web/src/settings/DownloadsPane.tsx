@@ -16,6 +16,7 @@ import { errorField, errorText } from "./helpers.ts";
 import { useSpeedMode } from "../format.ts";
 import { DebridSection } from "./DebridSection.tsx";
 import { WebFilesSection } from "./WebFilesSection.tsx";
+import { RemoteSourcesSection } from "./RemoteSourcesSection.tsx";
 import {
   DEFAULT_UNIT,
   joinSpeed,
@@ -584,6 +585,7 @@ export function DownloadsPane({ push }: { push: Push }) {
       <ActiveJobsSection push={push} />
       <WebFilesSection push={push} />
       <DebridSection push={push} />
+      <RemoteSourcesSection push={push} />
       <FailHopelessSection push={push} />
       <PropagationSection push={push} />
       <RetentionSection push={push} />

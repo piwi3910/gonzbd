@@ -95,7 +95,10 @@ export interface HealthItem {
 
 /** What the user put into the dialog: a file or a URL, to be checked and sent. */
 export type Source =
-  { kind: "file"; file: File } | { kind: "url"; url: string };
+  | { kind: "file"; file: File }
+  | { kind: "url"; url: string }
+  /** A file or folder of a saved remote source (GONZBD-226); the label is what the row shows. */
+  | { kind: "remote"; sourceId: string; path: string; label: string };
 
 /** The source kinds of a job (GONZBD-ADR-19), as the API names them. */
 export type SourceKind = "nzb" | "http" | "torrent" | "remote" | "debrid";
@@ -103,7 +106,7 @@ export type SourceKind = "nzb" | "http" | "torrent" | "remote" | "debrid";
 /** What a file or a link is, worked out in the browser before anything is sent. */
 export interface Detected {
   kind: "nzb" | "http" | "torrent" | "remote";
-  /** NZBs and web files have a downloader. */
+  /** NZBs, web files and remote files have a downloader. */
   supported: boolean;
   /** An http(s) link is fetched by the server: as an NZB, or downloaded as a web file. */
   viaUrl?: boolean;
@@ -146,10 +149,11 @@ export const isLink = (u: string) => LINK.test(u) || MAGNET.test(u);
 /**
  * The kind of a file or link, as the server tells it (internal/intake/kind.go): a magnet
  * link, a .torrent file or a link to one is a torrent, an ftp, sftp, webdav or s3 link a
- * remote file, and everything else an NZB. An http(s) link whose path names a file (an
+ * remote file (the server matches it to a saved remote source), and everything else an NZB. An http(s) link whose path names a file (an
  * archive, a disk image, a video) starts as a web file; the switch of its row changes it.
  */
 export function detectKind(s: Source): Detected {
+  if (s.kind === "remote") return { kind: "remote", supported: true };
   if (s.kind === "file") {
     if (METALINK.test(s.file.name)) return asMetalink;
     return /\.torrent$/i.test(s.file.name)
@@ -158,7 +162,9 @@ export function detectKind(s: Source): Detected {
   }
   const raw = s.url.trim();
   if (/^magnet:/i.test(raw)) return { kind: "torrent", supported: false };
-  if (REMOTE_SCHEME.test(raw)) return { kind: "remote", supported: false };
+  // The server maps the address onto the saved source of that server, or refuses it with the reason.
+  if (REMOTE_SCHEME.test(raw))
+    return { kind: "remote", supported: true, viaUrl: true };
   let path = raw;
   try {
     path = new URL(raw).pathname;
@@ -188,10 +194,16 @@ export const fetchCategories = () =>
 
 function sourceForm(sources: Source[]): FormData {
   const form = new FormData();
-  // The server numbers files first, then URLs.
+  // The server numbers files first, then URLs, then remote files.
   for (const s of sources)
     if (s.kind === "file") form.append("nzb", s.file, s.file.name);
   for (const s of sources) if (s.kind === "url") form.append("url", s.url);
+  for (const s of sources)
+    if (s.kind === "remote")
+      form.append(
+        "remote",
+        JSON.stringify({ source_id: s.sourceId, path: s.path }),
+      );
   return form;
 }
 
@@ -199,6 +211,7 @@ function sourceForm(sources: Source[]): FormData {
 export const serverOrder = <T extends { source: Source }>(xs: T[]): T[] => [
   ...xs.filter((x) => x.source.kind === "file"),
   ...xs.filter((x) => x.source.kind === "url"),
+  ...xs.filter((x) => x.source.kind === "remote"),
 ];
 
 /** The answer of the duplicate check: the items, in server order, and the duplicate action of each category. */
@@ -242,8 +255,8 @@ export interface ItemOptions {
   category?: string;
   priority?: number;
   force_duplicate?: boolean;
-  /** "http" downloads the URL as a web file; the checksum is verified before it is published. */
-  kind?: "http";
+  /** "http" downloads the URL as a web file (the checksum is verified before it is published); "remote" takes it as the address of a saved remote source. */
+  kind?: "http" | "remote";
   checksum?: string;
   /** The debrid account that fetches a torrent, a magnet link or a hoster link (GONZBD-227). */
   debrid?: string;
