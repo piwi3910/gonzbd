@@ -288,8 +288,11 @@ func (d *Downloader) config() *torrent.ClientConfig {
 	cfg.TrackerDialContext = d.o.Network.DialContext
 	cfg.HTTPDialContext = d.o.Network.DialContext
 	cfg.HTTPProxy = d.o.Network.HTTPProxy
-	cfg.DownloadRateLimiter = rate.NewLimiter(rate.Inf, 0)
-	cfg.UploadRateLimiter = rate.NewLimiter(rate.Inf, 0)
+	// An unlimited limiter still needs a burst: the library does not open a connection while the
+	// download limiter has no tokens, and a limiter without a burst never has any (a magnet link then
+	// finds no peer to ask for its metadata).
+	cfg.DownloadRateLimiter = rate.NewLimiter(rate.Inf, 1<<20)
+	cfg.UploadRateLimiter = rate.NewLimiter(rate.Inf, 1<<20)
 	if d.o.Client != nil {
 		d.o.Client(cfg)
 	}

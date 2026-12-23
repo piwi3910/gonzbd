@@ -203,7 +203,7 @@ func TestDebridResumesAfterRestart(t *testing.T) {
 	stop()
 
 	// A new process: the service is ready now.
-	fake.QueuedPolls = 0
+	fake.SetQueuedPolls(0)
 	v.reopen()
 	m2 := debrid.NewManager(debrid.Options{
 		Accounts: debrid.NewAccounts(v.st),

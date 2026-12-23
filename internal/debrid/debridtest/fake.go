@@ -77,6 +77,14 @@ func (f *Fake) CallList() []string {
 	return append([]string(nil), f.Calls...)
 }
 
+// SetQueuedPolls changes how many polls answer queued while the service is being polled: a test
+// that does it after the server started must use this, not assign the field.
+func (f *Fake) SetQueuedPolls(n int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.QueuedPolls = n
+}
+
 // Snapshot returns copies of what was added and deleted.
 func (f *Fake) Snapshot() (added, deleted []string) {
 	f.mu.Lock()

@@ -87,4 +87,7 @@ the root refusal and the absence of forbidden binaries.
 The image carries the licence of every third-party component it includes at
 `/usr/share/doc/gonzbd/THIRD_PARTY_NOTICES.md`, the same file as
 `THIRD_PARTY_NOTICES.md` in the repository. `scripts/gen-notices.sh` writes it;
-`TestNoticesListEveryModule` fails when a Go module is missing from it.
+`TestNoticesListEveryModule` fails when a Go module is missing from it. The image build copies
+`third_party/llsqlite-stub` before `go mod download`, because `go.mod` replaces the torrent library's
+SQLite adapter with that stub (a second copy of the SQLite C library would not link next to the one
+gonzbd uses).

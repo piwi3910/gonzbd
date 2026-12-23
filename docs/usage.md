@@ -207,7 +207,7 @@ it arrives, and it fails with "no metadata arrived" when nothing delivers it wit
 3 minutes. The job's detail lists the files with the part of each that is verified;
 **Download in order** (a switch in the row of Add download and on the job) fetches
 the pieces from the start of the files to the end, so a video can be played while
-it downloads, which can be slower. A torrent can be added with only some of its files
+it downloads; the pieces then arrive in the order of the files instead of the order that suits the swarm. A torrent can be added with only some of its files
 through the API (`files`, see [API](api.md#torrents)); the files you leave out are
 not downloaded and not published.
 

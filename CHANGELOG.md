@@ -38,7 +38,7 @@ All notable changes to gonzbd are recorded here. The format follows
   (download and upload each) and the global limit; the port is `torrent_listen_port`. The
   SABnzbd API, the feeds and the watched folder still take no torrent, and a category that
   routes torrents to debrid still does. The server's address is visible to peers: see
-  [Security](docs/security.md#torrents). Publishing by hard link while seeding, ratio and
+  the Security page. Publishing by hard link while seeding, ratio and
   seed-time limits, and binding the traffic to an interface or a proxy come later.
 
 - Direct HTTP(S) downloads (GONZBD-224). A job of kind `http` downloads a web file in
