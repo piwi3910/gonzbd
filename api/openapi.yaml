@@ -30,7 +30,7 @@ info:
     with `x-deprecated-since` (the day) and `x-successor` (where to go), and listed in
     the changelog for at least one minor release. Responses of a deprecated
     operation carry `Deprecation: @<unix time>` (RFC 9745) and a `Link` header with
-    `rel="successor-version"`. Incompatible redesigns go to `/api/v2`.
+    `rel="successor-version"`. Incompatible redesigns get a new prefix (`/api/v2` is the qBittorrent-compatible API).
 
     **Errors** are `{"error": "...", "detail": "..."}`.
   license:
@@ -5845,6 +5845,56 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/McpSettings" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/qbittorrent:
+    get:
+      x-required-scope: admin
+      summary: qBittorrent-compatible API settings (GONZBD-231)
+      description: >
+        Whether the qBittorrent-compatible Web API (/api/v2, outside /api/v1)
+        answers, the user name of its own login and whether a password is set,
+        and the base URL it is served below. The password is never returned.
+        Admins only: a viewer, a read-only key or a read token does not see
+        the user name.
+      responses:
+        "200":
+          description: The settings; the API is on until switched off.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QbitSettings" }
+    put:
+      x-required-scope: admin
+      summary: Change the qBittorrent-compatible API settings
+      description: >
+        Applies at once, without a restart. A field that is absent stays as it
+        is; an empty password removes the stored one. Changing the user name
+        or the password ends the sessions that were opened with the old ones.
+        While the API is off, /api/v2 answers 404. Admins only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+                username:
+                  type: string
+                  maxLength: 64
+                  description: No control characters and no colon.
+                password:
+                  type: string
+                  minLength: 0
+                  maxLength: 128
+                  description: >
+                    8 to 128 characters; stored only as an argon2id hash. An
+                    empty string removes it.
+      responses:
+        "200":
+          description: The settings now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QbitSettings" }
+        "400": { $ref: "#/components/responses/Error" }
   /api/v1/metrics/dashboard:
     get:
       x-required-scope: read
@@ -10736,6 +10786,20 @@ components:
           items: { type: string }
           example:
             [get_server_status, list_queue, list_history, get_job, explain_job]
+    QbitSettings:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        username: { type: string }
+        password_set: { type: boolean }
+        path:
+          type: string
+          example: ""
+          description: >
+            The base URL the API is served below ("" for none): the "URL base"
+            of the client entry in Sonarr, Radarr or Prowlarr.
+        version: { type: string, example: v5.1.0 }
+        webapi_version: { type: string, example: 2.11.4 }
     MetricsAccess:
       type: object
       properties:

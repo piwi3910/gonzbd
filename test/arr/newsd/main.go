@@ -3,7 +3,9 @@
 // that fail in different ways (a missing article, an archive nobody has the
 // password for, an unwanted file) for a series and a movie, and an HTTP server with the NZBs and a minimal
 // Newznab indexer that lists them. It runs in a container next to gonzbd,
-// Sonarr and Radarr.
+// Sonarr and Radarr. For the qBittorrent-compatible API (GONZBD-231) it also
+// serves two torrent releases: a Torznab indexer, the torrent files, an HTTP
+// tracker and a seeder (torrent.go).
 //
 // The video inside the good releases is a short generated clip (ffmpeg) so
 // Sonarr and Radarr can probe it and do not mistake it for a sample.
@@ -70,6 +72,7 @@ func main() {
 	latency := flag.Duration("latency", 700*time.Millisecond, "delay per NNTP response, so progress is observable")
 	articleSize := flag.Int("article-size", 4000, "payload bytes per article")
 	encrypted := flag.String("encrypted-rar", "/fixtures/rar5-enc-data.rar", "a RAR archive protected by a password the suite never gives")
+	seedPort := flag.Int("seed-port", 6881, "port of the torrent seeder (GONZBD-231); 0 serves no torrents")
 	flag.Parse()
 
 	video, err := makeVideo()
@@ -123,7 +126,20 @@ func main() {
 	}
 	go forward(ln, ns.Addr())
 
-	f := &fixtures{base: *baseURL, hits: map[string]int{}}
+	f := &fixtures{base: *baseURL, hits: map[string]int{}, seedPort: *seedPort}
+	if *seedPort > 0 {
+		dir, err := os.MkdirTemp("", "seed")
+		if err != nil {
+			log.Fatalf("newsd: seeder dir: %v", err)
+		}
+		defer func() { _ = os.RemoveAll(dir) }()
+		sd, err := startSeeder(dir, video, *seedPort, *baseURL+"/announce")
+		if err != nil {
+			log.Fatalf("newsd: seeder: %v", err)
+		}
+		defer sd.close()
+		log.Printf("newsd: seeding %d torrents on %d", len(torrentDefs), *seedPort)
+	}
 	srv := &http.Server{Addr: *httpAddr, Handler: f.routes(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -180,9 +196,10 @@ func forward(ln net.Listener, target string) {
 }
 
 type fixtures struct {
-	base string
-	mu   sync.Mutex
-	hits map[string]int
+	base     string
+	seedPort int
+	mu       sync.Mutex
+	hits     map[string]int
 }
 
 func (f *fixtures) hit(k string) {
@@ -202,6 +219,9 @@ func (f *fixtures) routes() http.Handler {
 	})
 	mux.HandleFunc("GET /nzb/{name}", f.nzb)
 	mux.HandleFunc("GET /api", f.newznab)
+	mux.HandleFunc("GET /torznab/api", f.torznab)
+	mux.HandleFunc("GET /torrent/{name}", f.torrentFile)
+	mux.HandleFunc("GET /announce", f.announce)
 	return mux
 }
 

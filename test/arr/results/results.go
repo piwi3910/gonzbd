@@ -171,3 +171,37 @@ func allModes(run Run) []string {
 	sort.Strings(extra)
 	return append(out, extra...)
 }
+
+// ParseQbitEndpoints counts the requests to the qBittorrent-compatible API (GONZBD-231) in gonzbd's
+// JSON log output, by "METHOD /api/v2/..." with the base path cut off. Lines that are not request
+// records are ignored.
+func ParseQbitEndpoints(log string) map[string]ModeStat {
+	out := map[string]ModeStat{}
+	for _, line := range strings.Split(log, "\n") {
+		line = strings.TrimSpace(line)
+		if !strings.HasPrefix(line, "{") {
+			continue
+		}
+		var l struct {
+			Msg    string `json:"msg"`
+			Method string `json:"method"`
+			Path   string `json:"path"`
+			Status int    `json:"status"`
+		}
+		if json.Unmarshal([]byte(line), &l) != nil || l.Msg != "request" {
+			continue
+		}
+		_, p, ok := strings.Cut(l.Path, "/api/v2/")
+		if !ok {
+			continue
+		}
+		k := l.Method + " /api/v2/" + p
+		s := out[k]
+		s.Count++
+		if l.Status < 200 || l.Status > 299 {
+			s.Errors++
+		}
+		out[k] = s
+	}
+	return out
+}

@@ -271,6 +271,37 @@ export const frSettingsB = {
     "Impossible d'enregistrer les paramètres du serveur MCP",
   "settings.mcp.title": "Serveur MCP",
   "settings.mcp.tools": "Outils : {tools}",
+  "settings.qbit.address": "Adresse",
+  "settings.qbit.address.hint":
+    "Ajoutez gonzbd comme client de téléchargement qBittorrent dans l'application avec ces valeurs",
+  "settings.qbit.credentials": "Connexion",
+  "settings.qbit.description":
+    "Permet aux applications qui gèrent vos téléchargements d'utiliser gonzbd comme client de téléchargement qBittorrent pour les torrents. Elle couvre ce que ces applications utilisent, pas tout qBittorrent.",
+  "settings.qbit.enable": "Activer l'API compatible qBittorrent",
+  "settings.qbit.enable.hint":
+    "Activée par défaut. Tant qu'elle est désactivée, l'API répond 404.",
+  "settings.qbit.host": "Hôte",
+  "settings.qbit.keys":
+    "Le mot de passe peut aussi être une clé d'API principale ou par application : sa portée limite ce que le client peut faire, et le nom d'utilisateur est alors ignoré.",
+  "settings.qbit.loadFailed":
+    "Impossible de charger les réglages de l'API qBittorrent",
+  "settings.qbit.off": "L'API compatible qBittorrent est désactivée",
+  "settings.qbit.on": "L'API compatible qBittorrent est activée",
+  "settings.qbit.password": "Mot de passe",
+  "settings.qbit.password.hint":
+    "De 8 à 128 caractères. Il n'est plus jamais affiché.",
+  "settings.qbit.password.stored": "Un mot de passe est défini",
+  "settings.qbit.port": "Port",
+  "settings.qbit.removePassword": "Supprimer le mot de passe",
+  "settings.qbit.removed": "Le mot de passe a été supprimé",
+  "settings.qbit.save": "Enregistrer la connexion",
+  "settings.qbit.saveFailed":
+    "Impossible d'enregistrer les réglages de l'API qBittorrent",
+  "settings.qbit.saved": "La connexion a été enregistrée",
+  "settings.qbit.title": "API compatible qBittorrent",
+  "settings.qbit.urlBase": "Base de l'URL",
+  "settings.qbit.urlBase.empty": "(vide)",
+  "settings.qbit.username": "Nom d'utilisateur",
   "settings.metricsSection.description":
     "Format Prometheus sur /metrics pour Grafana ou tout autre collecteur",
   "settings.metricsSection.expose": "Exposer /metrics",

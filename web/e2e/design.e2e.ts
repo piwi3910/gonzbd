@@ -1323,6 +1323,33 @@ for (const theme of ["dark", "light"] as Theme[]) {
     ).toBe(true);
   });
 
+  test(`settings integrations / ${theme} the qBittorrent API section, its address and sign-in are axe clean`, async ({
+    page,
+  }) => {
+    // A section that does not save its credentials, or fails axe, fails here.
+    const writes = await open(page, theme, "#/settings/integrations");
+    const box = page.locator("section").filter({
+      has: page.getByRole("heading", { name: "qBittorrent-compatible API" }),
+    });
+    await expect(box.getByTestId("qbit-address")).toBeVisible();
+    await box.getByLabel("User name").fill("arr");
+    await box.getByLabel("Password", { exact: true }).fill("hunter2hunter2");
+    await audit(page);
+    await box.getByRole("button", { name: "Save sign-in" }).click();
+    await expect(
+      box.getByRole("button", { name: "Remove the password" }),
+    ).toBeVisible();
+    await audit(page);
+    expect(
+      writes.some(
+        (w) =>
+          w.method === "PUT" &&
+          w.path === "/api/v1/settings/qbittorrent" &&
+          /"username":"arr"/.test(w.body ?? ""),
+      ),
+    ).toBe(true);
+  });
+
   test(`settings integrations / ${theme} a viewer makes read tokens only`, async ({
     page,
   }) => {

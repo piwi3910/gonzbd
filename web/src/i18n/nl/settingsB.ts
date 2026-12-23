@@ -267,6 +267,37 @@ export const nlSettingsB = {
     "De instellingen van de MCP-server konden niet worden opgeslagen",
   "settings.mcp.title": "MCP-server",
   "settings.mcp.tools": "Hulpmiddelen: {tools}",
+  "settings.qbit.address": "Adres",
+  "settings.qbit.address.hint":
+    "Voeg gonzbd met deze waarden toe als qBittorrent-downloadclient in de app",
+  "settings.qbit.credentials": "Aanmelden",
+  "settings.qbit.description":
+    "Laat de apps die je downloads beheren gonzbd als qBittorrent-downloadclient voor torrents gebruiken. Het dekt wat die apps gebruiken, niet heel qBittorrent.",
+  "settings.qbit.enable": "De qBittorrent-compatibele API inschakelen",
+  "settings.qbit.enable.hint":
+    "Standaard aan. Zolang hij uit staat, antwoordt de API met 404.",
+  "settings.qbit.host": "Host",
+  "settings.qbit.keys":
+    "Het wachtwoord kan ook een hoofd- of app-API-sleutel zijn: het bereik van de sleutel bepaalt wat de client mag, en de gebruikersnaam wordt dan genegeerd.",
+  "settings.qbit.loadFailed":
+    "De instellingen van de qBittorrent-API konden niet worden geladen",
+  "settings.qbit.off": "De qBittorrent-compatibele API staat uit",
+  "settings.qbit.on": "De qBittorrent-compatibele API staat aan",
+  "settings.qbit.password": "Wachtwoord",
+  "settings.qbit.password.hint":
+    "8 tot 128 tekens. Het wordt nooit meer getoond.",
+  "settings.qbit.password.stored": "Er is een wachtwoord ingesteld",
+  "settings.qbit.port": "Poort",
+  "settings.qbit.removePassword": "Wachtwoord verwijderen",
+  "settings.qbit.removed": "Het wachtwoord is verwijderd",
+  "settings.qbit.save": "Aanmelding opslaan",
+  "settings.qbit.saveFailed":
+    "De instellingen van de qBittorrent-API konden niet worden opgeslagen",
+  "settings.qbit.saved": "De aanmelding is opgeslagen",
+  "settings.qbit.title": "qBittorrent-compatibele API",
+  "settings.qbit.urlBase": "URL-basis",
+  "settings.qbit.urlBase.empty": "(leeg)",
+  "settings.qbit.username": "Gebruikersnaam",
   "settings.metricsSection.description":
     "Prometheus-formaat op /metrics voor Grafana of een andere scraper",
   "settings.metricsSection.expose": "/metrics beschikbaar stellen",

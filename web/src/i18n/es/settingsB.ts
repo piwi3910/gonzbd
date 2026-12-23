@@ -270,6 +270,37 @@ export const esSettingsB = {
     "No se pudo guardar la configuración del servidor MCP",
   "settings.mcp.title": "Servidor MCP",
   "settings.mcp.tools": "Herramientas: {tools}",
+  "settings.qbit.address": "Dirección",
+  "settings.qbit.address.hint":
+    "Añade gonzbd como cliente de descarga qBittorrent en la aplicación con estos valores",
+  "settings.qbit.credentials": "Inicio de sesión",
+  "settings.qbit.description":
+    "Permite que las aplicaciones que gestionan tus descargas usen gonzbd como cliente de descarga qBittorrent para torrents. Cubre lo que esas aplicaciones usan, no todo qBittorrent.",
+  "settings.qbit.enable": "Activar la API compatible con qBittorrent",
+  "settings.qbit.enable.hint":
+    "Activada por defecto. Mientras esté desactivada, la API responde 404.",
+  "settings.qbit.host": "Host",
+  "settings.qbit.keys":
+    "La contraseña también puede ser una clave de API principal o por aplicación: su alcance limita lo que el cliente puede hacer, y el nombre de usuario se ignora.",
+  "settings.qbit.loadFailed":
+    "No se pudieron cargar los ajustes de la API de qBittorrent",
+  "settings.qbit.off": "La API compatible con qBittorrent está desactivada",
+  "settings.qbit.on": "La API compatible con qBittorrent está activada",
+  "settings.qbit.password": "Contraseña",
+  "settings.qbit.password.hint":
+    "De 8 a 128 caracteres. No se vuelve a mostrar.",
+  "settings.qbit.password.stored": "Hay una contraseña establecida",
+  "settings.qbit.port": "Puerto",
+  "settings.qbit.removePassword": "Quitar la contraseña",
+  "settings.qbit.removed": "Se quitó la contraseña",
+  "settings.qbit.save": "Guardar el inicio de sesión",
+  "settings.qbit.saveFailed":
+    "No se pudieron guardar los ajustes de la API de qBittorrent",
+  "settings.qbit.saved": "Se guardó el inicio de sesión",
+  "settings.qbit.title": "API compatible con qBittorrent",
+  "settings.qbit.urlBase": "Base de la URL",
+  "settings.qbit.urlBase.empty": "(vacía)",
+  "settings.qbit.username": "Nombre de usuario",
   "settings.metricsSection.description":
     "Formato Prometheus en /metrics para Grafana o cualquier recolector",
   "settings.metricsSection.expose": "Exponer /metrics",

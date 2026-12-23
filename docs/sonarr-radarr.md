@@ -7,9 +7,15 @@ layer, not full SABnzbd parity: the modes supported are inventoried in
 result of running real Sonarr and Radarr against gonzbd, including their
 versions, is in [compatibility-matrix.md](compatibility-matrix.md). The suite
 (`test/arr`, the `arr` workflow) runs pinned images, Sonarr 4.0.20.3014 and
-Radarr 5.28.0.10274, every Monday, on every change to `internal/sabapi` and on
+Radarr 5.28.0.10274, every Monday, on every change to `internal/sabapi` or `internal/qbitapi` and on
 manual request; other v4 and v5 releases are expected to work because they
 call the same modes, but are not tested.
+
+This page is about Usenet. For torrents, add gonzbd to Sonarr and Radarr as a
+**qBittorrent** client as well (gonzbd answers the qBittorrent Web API at
+`/api/v2`): see [3rd-party integrations](integrations.md#sonarr-radarr-and-prowlarr-as-torrent-clients).
+The same suite proves it, with a torrent grab and import (`TestArrQbittorrent`), on
+every change to `internal/qbitapi`.
 
 ## 1. In gonzbd
 

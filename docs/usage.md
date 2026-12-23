@@ -274,9 +274,12 @@ ordinary completed job.
   forecast of a queued torrent that will seed does not hand its downloaded files
   back, and the storage view shows the bytes the seeding torrents hold
   (see [Operations](operations.md#2-volume-layout)).
-- **Sonarr and Radarr.** The SABnzbd-compatible API does not list torrent jobs, so
-  Sonarr and Radarr do not see them there (the qBittorrent-compatible API that will
-  carry them is a separate step). The state they will read is the one above:
+- **Sonarr and Radarr.** The SABnzbd-compatible API does not list torrent jobs; the
+  qBittorrent-compatible API does. Add gonzbd to Sonarr, Radarr or Prowlarr as a
+  **qBittorrent** client ([3rd-party integrations](integrations.md#sonarr-radarr-and-prowlarr-as-torrent-clients))
+  and they send torrents to it, read the state below (`uploading` while it seeds, `stoppedUP`
+  once seeding is over), import from the published output while the torrent keeps
+  seeding, and remove it when its limit is reached. The state they read is the one above:
   completed, with the output published and seeding recorded beside it.
 
 **Your address is visible** unless you bind torrents to a VPN or a proxy in

@@ -269,6 +269,37 @@ export const ptBRSettingsB = {
     "Não foi possível salvar as configurações do servidor MCP",
   "settings.mcp.title": "Servidor MCP",
   "settings.mcp.tools": "Ferramentas: {tools}",
+  "settings.qbit.address": "Endereço",
+  "settings.qbit.address.hint":
+    "Adicione o gonzbd como cliente de download qBittorrent no aplicativo com estes valores",
+  "settings.qbit.credentials": "Login",
+  "settings.qbit.description":
+    "Permite que os aplicativos que gerenciam seus downloads usem o gonzbd como cliente de download qBittorrent para torrents. Cobre o que esses aplicativos usam, não todo o qBittorrent.",
+  "settings.qbit.enable": "Ativar a API compatível com qBittorrent",
+  "settings.qbit.enable.hint":
+    "Ativada por padrão. Enquanto estiver desativada, a API responde 404.",
+  "settings.qbit.host": "Host",
+  "settings.qbit.keys":
+    "A senha também pode ser uma chave de API principal ou por aplicativo: o escopo dela limita o que o cliente pode fazer, e o nome de usuário é ignorado.",
+  "settings.qbit.loadFailed":
+    "Não foi possível carregar as configurações da API do qBittorrent",
+  "settings.qbit.off": "A API compatível com qBittorrent está desligada",
+  "settings.qbit.on": "A API compatível com qBittorrent está ligada",
+  "settings.qbit.password": "Senha",
+  "settings.qbit.password.hint":
+    "De 8 a 128 caracteres. Ela nunca é mostrada de novo.",
+  "settings.qbit.password.stored": "Uma senha está definida",
+  "settings.qbit.port": "Porta",
+  "settings.qbit.removePassword": "Remover a senha",
+  "settings.qbit.removed": "A senha foi removida",
+  "settings.qbit.save": "Salvar o login",
+  "settings.qbit.saveFailed":
+    "Não foi possível salvar as configurações da API do qBittorrent",
+  "settings.qbit.saved": "O login foi salvo",
+  "settings.qbit.title": "API compatível com qBittorrent",
+  "settings.qbit.urlBase": "Base da URL",
+  "settings.qbit.urlBase.empty": "(vazia)",
+  "settings.qbit.username": "Nome de usuário",
   "settings.metricsSection.description":
     "Formato Prometheus em /metrics para o Grafana ou qualquer coletor",
   "settings.metricsSection.expose": "Expor /metrics",

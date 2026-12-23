@@ -608,12 +608,24 @@ const prowlarrSync = {
   skipped_manual: 0,
 };
 
+// GONZBD-231: the qBittorrent-compatible API, on by default.
+const initialQbit = {
+  enabled: true,
+  username: "",
+  password_set: false,
+  path: "",
+  version: "v5.1.0",
+  webapi_version: "2.11.4",
+};
+let qbit = { ...initialQbit };
+
 const initialMetrics = structuredClone(metrics);
 
 /** Puts the metrics settings back to their fixture, per test (see resetScheduleMock). */
 export function resetWebhooksMock(): void {
   metrics = structuredClone(initialMetrics);
   mcp = { ...mcp, enabled: false };
+  qbit = { ...initialQbit };
 }
 
 export function webhooksRoute(
@@ -632,6 +644,18 @@ export function webhooksRoute(
     case "PUT /api/v1/settings/mcp":
       mcp = { ...mcp, ...JSON.parse(body ?? "{}") };
       return ok(mcp);
+    case "GET /api/v1/settings/qbittorrent": // GONZBD-231
+      return ok(qbit);
+    case "PUT /api/v1/settings/qbittorrent": {
+      const b = JSON.parse(body ?? "{}");
+      qbit = {
+        ...qbit,
+        ...(b.enabled !== undefined && { enabled: b.enabled }),
+        ...(b.username !== undefined && { username: b.username }),
+        ...(b.password !== undefined && { password_set: b.password !== "" }),
+      };
+      return ok(qbit);
+    }
     case "GET /api/v1/integrations": // GONZBD-211
       return ok({ integrations, apps, triggers: triggerList });
     case "POST /api/v1/integrations":

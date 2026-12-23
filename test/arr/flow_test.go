@@ -48,6 +48,7 @@ type flow struct {
 	gonzbd    *container
 	gonzbdURL string
 	mainKey   string
+	clientKey string // a per-app key (the qBittorrent path of Sonarr)
 
 	arr       *container
 	api       *httpJSON
@@ -462,7 +463,10 @@ func (f *flow) addMovies(profile int) error {
 
 // searchAndGrab asks the application to search its indexers for the good
 // release and waits for it to show up in the queue.
-func (f *flow) searchAndGrab() error {
+func (f *flow) searchAndGrab() error { return f.searchAndGrabTitle(f.spec.good) }
+
+// searchAndGrabTitle is searchAndGrab for the release with this title.
+func (f *flow) searchAndGrabTitle(title string) error {
 	cmd := map[string]any{"name": "EpisodeSearch", "episodeIds": []int{f.episodeID}}
 	if f.spec.name == "radarr" {
 		cmd = map[string]any{"name": "MoviesSearch", "movieIds": []int{f.libraryID}}
@@ -470,8 +474,8 @@ func (f *flow) searchAndGrab() error {
 	if err := f.api.do("POST", "/api/v3/command", cmd, nil); err != nil {
 		return err
 	}
-	return poll(90*time.Second, 2*time.Second, "the indexer search to grab "+f.spec.good, func() (bool, error) {
-		rec, err := f.queueRecord(f.spec.good)
+	return poll(90*time.Second, 2*time.Second, "the indexer search to grab "+title, func() (bool, error) {
+		rec, err := f.queueRecord(title)
 		if err != nil {
 			return false, err
 		}
@@ -479,7 +483,7 @@ func (f *flow) searchAndGrab() error {
 			return true, nil
 		}
 		// A grab that has already completed and left the queue shows in history.
-		if h, _ := f.historyRecord(f.spec.good, "", "grabbed"); h != nil {
+		if h, _ := f.historyRecord(title, "", "grabbed"); h != nil {
 			return true, nil
 		}
 		f.refresh()

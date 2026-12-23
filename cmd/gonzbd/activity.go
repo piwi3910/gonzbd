@@ -20,6 +20,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/logring"
 	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzbd/internal/qbitapi"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
 	"github.com/piwi3910/gonzbd/internal/servers"
 	"github.com/piwi3910/gonzbd/internal/store"
@@ -195,6 +196,25 @@ func (p *activityParts) onAPICall(c auth.APICall) {
 	p.svc.Note(context.Background(), activity.Event{
 		Type: "audit.api.call", Source: activity.SourceAudit, Level: level, Title: title, Detail: detail, Actor: actor,
 		TargetType: "api_" + c.Credential.Kind, TargetID: c.Credential.ID,
+	})
+}
+
+// onQbitCall records a login to the qBittorrent-compatible API and the calls of it that change
+// something (GONZBD-231): who (the credential's name and prefix, never the secret), what and from where.
+func (p *activityParts) onQbitCall(e qbitapi.AuditEvent) {
+	title, typ, level := "qBittorrent API call", "audit.qbit.call", activity.LevelInfo
+	switch {
+	case e.Action == "login":
+		title, typ = "qBittorrent API login", "audit.qbit.login"
+	case e.Action == "login_failed":
+		title, typ, level = "qBittorrent API login failed", "audit.qbit.login_failed", activity.LevelWarn
+	case e.Denied:
+		title, level = "qBittorrent API call refused", activity.LevelWarn
+	}
+	detail := strings.Join(nonEmpty(e.Method+" "+e.Path+" "+strconv.Itoa(e.Status), e.Client, e.IP), " · ")
+	p.svc.Note(context.Background(), activity.Event{
+		Type: typ, Source: activity.SourceAudit, Level: level, Title: title, Detail: detail, Actor: e.Credential,
+		TargetType: "api_qbittorrent",
 	})
 }
 

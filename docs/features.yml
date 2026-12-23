@@ -200,6 +200,10 @@ features:
     doc: docs/usage.md
     keywords: [torrent, magnet, "download in order"]
     mention: "torrent downloads"
+  - name: "qBittorrent-compatible API"
+    doc: docs/compatibility.md
+    keywords: [qBittorrent, qbitapi]
+    mention: "qBittorrent-compatible API"
   - name: "Remote file downloads"
     doc: docs/usage.md
     keywords: [remote source, SFTP, WebDAV]

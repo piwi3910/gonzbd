@@ -87,7 +87,7 @@ var pollModes = map[string]bool{
 
 // requestLevel is the log level of a finished request. Successful routine
 // polls (health probes, read-only SABnzbd API calls without a name action,
-// GETs of the JSON API) go to debug: at one line per poll they would drown
+// GETs of the JSON API and of the qBittorrent-compatible API) go to debug: at one line per poll they would drown
 // the log, and writing them costs a measurable share of a poll's time behind
 // a container's log pipe (docs/spikes/api-latency.md). Changes, errors,
 // slow requests and page loads stay at info.
@@ -105,6 +105,8 @@ func requestLevel(r *http.Request, status int, took time.Duration) slog.Level {
 			return slog.LevelDebug
 		}
 	case strings.Contains(p, "/api/v1/") && !strings.HasSuffix(p, "/events"):
+		return slog.LevelDebug
+	case strings.Contains(p, "/api/v2/"): // the qBittorrent-compatible API (GONZBD-231): Sonarr and Radarr poll it
 		return slog.LevelDebug
 	}
 	return slog.LevelInfo
