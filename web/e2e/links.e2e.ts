@@ -59,7 +59,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     );
     const writes = await mockApi(page);
     await page.goto("/#/add");
-    const dialog = page.getByRole("dialog", { name: "Add NZBs" });
+    const dialog = page.getByRole("dialog", { name: "Add download" });
     await expect(dialog).toBeVisible();
     await dialog.getByRole("tab", { name: "Link list" }).click();
     await expect(
@@ -118,7 +118,7 @@ test("add link list / 390px / the tab and the result fit the phone", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await mockApi(page);
   await page.goto("/#/add");
-  const dialog = page.getByRole("dialog", { name: "Add NZBs" });
+  const dialog = page.getByRole("dialog", { name: "Add download" });
   await dialog.getByRole("tab", { name: "Link list" }).click();
   await dialog.getByLabel("Links", { exact: true }).fill(list);
   await dialog.getByRole("button", { name: "Add 5 links" }).click();

@@ -143,7 +143,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     page,
   }) => {
     await open(page, theme, "#/add");
-    const dialog = page.getByRole("dialog", { name: "Add NZBs" });
+    const dialog = page.getByRole("dialog", { name: "Add download" });
     await expect(dialog).toBeVisible();
     await page.waitForTimeout(500);
     await noOverflow(page);

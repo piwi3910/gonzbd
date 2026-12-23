@@ -73,7 +73,7 @@ test("several shared links land in the Link list tab and nothing is sent", async
     title: "Two releases",
     text: "https://idx.test/getnzb/a.nzb https://idx.test/getnzb/b.nzb",
   });
-  const dialog = page.getByRole("dialog", { name: "Add NZBs" });
+  const dialog = page.getByRole("dialog", { name: "Add download" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel("Links", { exact: true })).toHaveValue(
     "https://idx.test/getnzb/a.nzb\nhttps://idx.test/getnzb/b.nzb",
@@ -83,7 +83,9 @@ test("several shared links land in the Link list tab and nothing is sent", async
   expect(writes).toEqual([]);
   // A reload does not open the share a second time.
   await page.reload();
-  await expect(page.getByRole("dialog", { name: "Add NZBs" })).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "Add download" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("dialog").getByText("Shared to gonzbd"),
   ).toHaveCount(0);
@@ -92,7 +94,7 @@ test("several shared links land in the Link list tab and nothing is sent", async
 test("one shared URL lands in the URL tab", async ({ page }) => {
   await ready(page);
   await share(page, { title: "Show", url: "https://idx.test/getnzb/a.nzb" });
-  const dialog = page.getByRole("dialog", { name: "Add NZBs" });
+  const dialog = page.getByRole("dialog", { name: "Add download" });
   await expect(
     dialog.locator("textarea, input:not([type=file])").first(),
   ).toHaveValue("https://idx.test/getnzb/a.nzb");
@@ -106,7 +108,7 @@ test("a shared NZB file lands in the upload list; a torrent file is not supporte
     { name: "Show.S01E01.nzb", type: "application/x-nzb", body: "<nzb/>" },
     { name: "x.torrent", type: "application/x-bittorrent", body: "d8:" },
   ]);
-  const dialog = page.getByRole("dialog", { name: "Add NZBs" });
+  const dialog = page.getByRole("dialog", { name: "Add download" });
   await expect(
     dialog.getByRole("list", { name: "Files to add" }),
   ).toContainText("Show.S01E01.nzb");
@@ -127,7 +129,7 @@ test("the iOS bookmarklet address opens Add download with the page address and n
   await mockApi(page);
   const addr = "https://idx.test/details/42?x=1";
   await page.goto(`/?add=${encodeURIComponent(addr)}#/add`);
-  const dialog = page.getByRole("dialog", { name: "Add NZBs" });
+  const dialog = page.getByRole("dialog", { name: "Add download" });
   await expect(
     dialog.locator("textarea, input:not([type=file])").first(),
   ).toHaveValue(addr);
