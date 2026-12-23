@@ -103,14 +103,44 @@ export interface TorrentFile {
   size: number;
   selected: boolean;
   done: number;
+  /** "skip" is a file that is not selected. */
+  priority: FilePriority;
 }
+
+export type FilePriority = "skip" | "low" | "normal" | "high";
 
 export interface TorrentInfo {
   info_hash: string;
   sequential: boolean;
+  /** Bytes per second the torrent uploads at most; 0 is no limit of its own. */
+  upload_limit: number;
+  /** Peers the torrent connects to at most; 0 is no limit of its own. */
+  max_peers: number;
   files: TorrentFile[];
   /** The upload of a finished torrent (GONZBD-229); absent for a job that never seeded. */
   seeding?: Seeding;
+}
+
+export type TrackerStatus = "working" | "updating" | "not_contacted" | "error";
+
+/** One tracker of a torrent job; the address is redacted by the server. */
+export interface Tracker {
+  id: string;
+  url: string;
+  tier: number;
+  status: TrackerStatus;
+  message?: string;
+  /** Peers the last announce returned; null before one worked. */
+  peers: number | null;
+  /** What the tracker answered to the last announce that worked (0 when it does not say); null before one did. */
+  seeds: number | null;
+  leeches: number | null;
+}
+
+export interface TrackerList {
+  trackers: Tracker[];
+  /** False while the torrent is not in the client (queued or paused). */
+  running: boolean;
 }
 
 /** The seeding of a finished torrent job: its own files keep uploading until a limit or the user ends it. */

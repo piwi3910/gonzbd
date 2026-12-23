@@ -189,8 +189,6 @@ export const deJob = {
     "{selected} von {count} Dateien ausgewählt. Ein Teil zählt erst, wenn sein Hash geprüft ist.",
   "job.torrent.noFiles":
     "Die Dateien werden aufgelistet, sobald die Metadaten des Torrents eingetroffen sind.",
-  "job.torrent.selected": "Ausgewählt",
-  "job.torrent.skipped": "Nicht heruntergeladen",
   "job.torrent.sequential": "In Reihenfolge herunterladen",
   "job.torrent.sequential.hint":
     "Ruft die Teile vom Anfang bis zum Ende der Dateien ab, sodass ein Video schon während des Downloads abgespielt werden kann. Das kann langsamer sein.",
@@ -213,4 +211,59 @@ export const deJob = {
   "job.torrent.seeding.stop": "Stoppen und Seeding-Kopie entfernen",
   "job.torrent.seeding.stopKeep": "Stoppen und Dateien behalten",
   "job.torrent.seeding.stopFailed": "Seeding konnte nicht gestoppt werden",
+  "job.torrent.tab.files": "Dateien",
+  "job.torrent.tab.trackers": "Tracker",
+  "job.torrent.priority.column": "Priorität",
+  "job.torrent.priority.label": "Priorität von {file}",
+  "job.torrent.priority.skip": "Überspringen",
+  "job.torrent.priority.low": "Niedrig",
+  "job.torrent.priority.normal": "Normal",
+  "job.torrent.priority.high": "Hoch",
+  "job.torrent.priority.failed":
+    "Die Priorität der Datei konnte nicht geändert werden",
+  "job.torrent.limits.title": "Limits",
+  "job.torrent.limits.download": "Download-Limit ({unit})",
+  "job.torrent.limits.upload": "Upload-Limit ({unit})",
+  "job.torrent.limits.peers": "Maximale Peers",
+  "job.torrent.limits.none": "Kein Limit",
+  "job.torrent.limits.save": "Limits speichern",
+  "job.torrent.limits.saved": "Limits gespeichert",
+  "job.torrent.limits.failed": "Die Limits konnten nicht gespeichert werden",
+  "job.torrent.limits.hint":
+    "Leer oder 0 bedeutet kein eigenes Limit. Diese Limits liegen unter dem globalen Limit, dem Protokoll- und dem Kategorie-Limit: Das niedrigste gilt.",
+  "job.torrent.limits.invalidRate":
+    "Geben Sie eine Zahl ein oder lassen Sie das Feld für kein Limit leer",
+  "job.torrent.limits.invalidPeers":
+    "Geben Sie eine ganze Zahl von 0 bis {max} ein",
+  "job.torrent.trackers.url": "Tracker-Adresse",
+  "job.torrent.trackers.add": "Tracker hinzufügen",
+  "job.torrent.trackers.reannounce": "Erneut ankündigen",
+  "job.torrent.trackers.reannounceFailed": "Erneutes Ankündigen fehlgeschlagen",
+  "job.torrent.trackers.notRunning":
+    "Der Torrent läuft nicht, daher werden seine Tracker nicht kontaktiert und er kann nicht erneut angekündigt werden.",
+  "job.torrent.trackers.loadFailed": "Die Tracker konnten nicht geladen werden",
+  "job.torrent.trackers.empty": "Dieser Torrent hat keine Tracker.",
+  "job.torrent.trackers.tier": "Ebene",
+  "job.torrent.trackers.address": "Adresse",
+  "job.torrent.trackers.status": "Status",
+  "job.torrent.trackers.peers": "Peers",
+  "job.torrent.trackers.seeds": "Seeder",
+  "job.torrent.trackers.leeches": "Leecher",
+  "job.torrent.trackers.actions": "Aktionen",
+  "job.torrent.trackers.status.working": "Funktioniert",
+  "job.torrent.trackers.status.updating": "Aktualisierung läuft",
+  "job.torrent.trackers.status.not_contacted": "Nicht kontaktiert",
+  "job.torrent.trackers.status.error": "Fehler",
+  "job.torrent.trackers.editTracker": "Tracker {url} bearbeiten",
+  "job.torrent.trackers.removeTracker": "Tracker {url} entfernen",
+  "job.torrent.trackers.editTitle": "Tracker bearbeiten",
+  "job.torrent.trackers.editDescription":
+    "Aktuelle Adresse: {url}. Adressen werden ohne Passkeys und Zugangsdaten angezeigt, geben Sie daher die vollständige neue Adresse ein.",
+  "job.torrent.trackers.newUrl": "Neue Tracker-Adresse",
+  "job.torrent.trackers.removeTitle": "Tracker entfernen?",
+  "job.torrent.trackers.removeBody": "{url} von diesem Torrent entfernen?",
+  "job.torrent.trackers.removeFailed":
+    "Der Tracker konnte nicht entfernt werden",
+  "job.torrent.trackers.hint":
+    "Peers, Seeder und Leecher sind das, was der Tracker bei der letzten erfolgreichen Ankündigung geantwortet hat. Meldet ein Tracker keine Seeder und Leecher, steht dort 0; ein Strich bedeutet, dass noch keine Ankündigung geklappt hat.",
 } satisfies Record<keyof typeof job, string>;
