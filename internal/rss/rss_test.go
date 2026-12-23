@@ -56,6 +56,8 @@ type idx struct {
 	feed    string
 	hosts   []string
 	feedHit int
+	torrent []byte         // what /dl/file serves
+	dl      map[string]int // the hits of each /dl/ path
 }
 
 func (x *idx) set(f string) {
@@ -76,6 +78,16 @@ func (x *idx) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		_, _ = w.Write([]byte(x.feed))
+	case strings.HasPrefix(r.URL.Path, "/dl/"):
+		if x.dl == nil {
+			x.dl = map[string]int{}
+		}
+		x.dl[r.URL.Path]++
+		if r.URL.Path != "/dl/file" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write(x.torrent)
 	case strings.HasPrefix(r.URL.Path, "/getnzb/"):
 		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/getnzb/"), ".nzb")
 		_, _ = w.Write([]byte(nzbBody(id))) //nolint:gosec // test server
@@ -95,7 +107,10 @@ type env struct {
 	ev   []Event
 }
 
-func newEnv(t *testing.T) *env {
+func newEnv(t *testing.T) *env { return newEnvWith(t, nil) }
+
+// newEnvWith is newEnv with the options of the intake service adjusted.
+func newEnvWith(t *testing.T, mod func(*intake.Options)) *env {
 	t.Helper()
 	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "db"))
 	if err != nil {
@@ -111,7 +126,11 @@ func newEnv(t *testing.T) *env {
 	}
 	jobs := job.NewRepo(st)
 	cats := categories.NewRepo(st)
-	in := intake.New(intake.Options{Jobs: jobs, Categories: cats, CompleteDir: t.TempDir(), Proxy: p.Func(nil)})
+	iopts := intake.Options{Jobs: jobs, Categories: cats, CompleteDir: t.TempDir(), Proxy: p.Func(nil)}
+	if mod != nil {
+		mod(&iopts)
+	}
+	in := intake.New(iopts)
 	t.Cleanup(in.Wait)
 	e := &env{st: st, jobs: jobs, repo: NewRepo(st), idx: x, now: t0}
 	e.svc = New(Options{Repo: e.repo, Source: in, Now: func() time.Time { return e.now }, Rand: func() float64 { return 0 },
@@ -393,7 +412,7 @@ func TestRSSNoRepeat(t *testing.T) {
 	e.idx.set(both)
 
 	t.Run("the preview takes nothing", func(t *testing.T) {
-		pv, err := e.svc.Preview(ctx, e.feed.URL, mustRules(t, e), e.feed.ID)
+		pv, err := e.svc.Preview(ctx, e.feed.URL, mustRules(t, e), e.feed.ID, false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -441,7 +460,7 @@ func TestRSSNoRepeat(t *testing.T) {
 	if len(hist) != 1 || hist[0].Title != "New.Release" || hist[0].State != StateTaken || hist[0].JobID == "" || hist[0].Rule != 1 {
 		t.Fatalf("history = %+v", hist)
 	}
-	pv, _ := e.svc.Preview(ctx, e.feed.URL, mustRules(t, e), e.feed.ID)
+	pv, _ := e.svc.Preview(ctx, e.feed.URL, mustRules(t, e), e.feed.ID, false)
 	if pv.Would != 0 {
 		t.Fatalf("after the fetches the preview would take %d, want 0", pv.Would)
 	}

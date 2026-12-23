@@ -592,7 +592,6 @@ const syncState = {
   updated: 1,
   disabled: 0,
   unchanged: 5,
-  skipped_torrent: 3,
   skipped_manual: 0,
 };
 
@@ -693,7 +692,7 @@ describe("TestProwlarrIntegration: Prowlarr among the 3rd-party integrations", (
       "POST /api/v1/integrations/test": {
         ok: true,
         read: true,
-        info: "Prowlarr 3.1.0.5799, 7 usenet indexers (2 torrent indexers skipped)",
+        info: "Prowlarr 3.1.0.5799, 7 usenet indexers, 2 torrent indexers",
         run: { ...runs[1], trigger: "test", action: "status" },
       },
     });
@@ -710,7 +709,7 @@ describe("TestProwlarrIntegration: Prowlarr among the 3rd-party integrations", (
     );
     expect(
       await screen.findByText(
-        "Connected · Prowlarr 3.1.0.5799, 7 usenet indexers (2 torrent indexers skipped)",
+        "Connected · Prowlarr 3.1.0.5799, 7 usenet indexers, 2 torrent indexers",
       ),
     ).toBeTruthy();
     expect(sent(api, "POST", "/api/v1/integrations/test")).toMatchObject({
@@ -734,7 +733,7 @@ describe("TestProwlarrIntegration: Prowlarr among the 3rd-party integrations", (
     );
     expect(
       await screen.findByText(
-        /Last sync .*: 2 added, 1 updated, 0 switched off, 5 unchanged, 3 torrent indexers skipped/,
+        /Last sync .*: 2 added, 1 updated, 0 switched off, 5 unchanged/,
       ),
     ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Sync now" }));

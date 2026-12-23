@@ -616,6 +616,9 @@ export const ptBRSettingsB = {
   "settings.rssFeedEditor.backlog": "Pegar o acúmulo na primeira busca",
   "settings.rssFeedEditor.backlog.hint":
     "Desligado, a primeira busca só marca como visto o que o feed lista. Ligado, os itens que ele lista são verificados com as regras como se fossem novos, até 100 por busca.",
+  "settings.rssFeedEditor.torrent": "Aceitar torrents",
+  "settings.rssFeedEditor.torrent.hint":
+    "Desativado por padrão. Ative para um feed de torrents (um feed Torznab, ou qualquer feed com links magnet ou arquivos .torrent): um item que uma regra aceita inicia então um download de torrent, que entra em um enxame. Um feed sem esta opção nunca inicia um torrent.",
   "settings.rssFeedEditor.category": "Categoria",
   "settings.rssFeedEditor.category.hint": "Uma regra pode definir outra",
   "settings.rssFeedEditor.category.none":

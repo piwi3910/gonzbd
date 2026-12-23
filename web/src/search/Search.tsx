@@ -29,6 +29,7 @@ import {
   NO_FILTERS,
   search,
   SIZES,
+  isTorrent,
   sortHits,
   type Filters,
   type Hit,
@@ -259,11 +260,14 @@ export function Search() {
     align?: "right";
     width?: string;
   }[] = [
-    { key: "title", label: t("search.col.title"), width: "38%" },
+    { key: "title", label: t("search.col.title"), width: "32%" },
+    { key: null, label: t("search.col.protocol") },
     { key: null, label: t("search.col.category") },
     { key: "size", label: t("search.col.size"), align: "right" },
     { key: "age", label: t("search.col.age"), align: "right" },
     { key: "grabs", label: t("search.col.grabs"), align: "right" },
+    { key: "seeders", label: t("search.col.seeders"), align: "right" },
+    { key: null, label: t("search.col.peers"), align: "right" },
     { key: null, label: t("search.col.indexer") },
   ];
 
@@ -636,6 +640,13 @@ export function Search() {
                             </small>
                           </td>
                           <td>
+                            <Badge tone={isTorrent(h) ? "info" : "neutral"}>
+                              {isTorrent(h)
+                                ? t("search.protocol.torrent")
+                                : t("search.protocol.usenet")}
+                            </Badge>
+                          </td>
+                          <td>
                             {h.categories.length > 0 ? (
                               <span className="gz-chip">
                                 {h.categories[0]!.name}
@@ -653,17 +664,29 @@ export function Search() {
                           <td className="gz-mono gz-num">
                             {h.grabs > 0 ? formatNumber(h.grabs) : "—"}
                           </td>
+                          <td className="gz-mono gz-num">
+                            {h.seeders !== undefined
+                              ? formatNumber(h.seeders)
+                              : "—"}
+                          </td>
+                          <td className="gz-mono gz-num">
+                            {h.peers !== undefined
+                              ? formatNumber(h.peers)
+                              : "—"}
+                          </td>
                           <td>{h.indexers.map((i) => i.name).join(", ")}</td>
                           <td style={{ textAlign: "right" }}>
                             <span className="gz-actions-cell">
-                              <IconButton
-                                icon="heart-pulse"
-                                label={t("search.check.aria", {
-                                  name: h.title,
-                                })}
-                                disabled={hc?.checking}
-                                onClick={() => void check(h)}
-                              />
+                              {!isTorrent(h) && (
+                                <IconButton
+                                  icon="heart-pulse"
+                                  label={t("search.check.aria", {
+                                    name: h.title,
+                                  })}
+                                  disabled={hc?.checking}
+                                  onClick={() => void check(h)}
+                                />
+                              )}
                               <IconButton
                                 icon="pause"
                                 label={t("search.addPaused.aria", {

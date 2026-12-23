@@ -542,6 +542,9 @@ export const zhCNSettingsB = {
   "settings.rssFeedEditor.backlog": "首次获取时取用积压内容",
   "settings.rssFeedEditor.backlog.hint":
     "关闭时，首次获取只将订阅列出的内容标记为已见。开启时，它列出的条目会像新条目一样对照规则检查，每次最多 100 个。",
+  "settings.rssFeedEditor.torrent": "接收 torrent",
+  "settings.rssFeedEditor.torrent.hint":
+    "默认关闭。为包含 torrent 的订阅源开启（Torznab 订阅源，或任何带 magnet 链接或 .torrent 文件的订阅源）：被规则接受的条目会启动 torrent 下载并加入种子群。未开启此项的订阅源绝不会启动 torrent。",
   "settings.rssFeedEditor.category": "分类",
   "settings.rssFeedEditor.category.hint": "规则可以设置其他分类",
   "settings.rssFeedEditor.category.none": "无，由分类匹配决定",

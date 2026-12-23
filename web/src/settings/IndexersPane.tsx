@@ -184,6 +184,9 @@ export function IndexersPane({ push }: { push: Push }) {
                   >
                     <td>
                       <span className="az-table__primary">{i.name}</span>
+                      {i.type === "torznab" && (
+                        <Badge tone="info">Torznab</Badge>
+                      )}
                       {i.managed ? (
                         <Badge tone="neutral" icon="refresh-cw">
                           {t("settings.indexers.fromProwlarr")}

@@ -24,7 +24,7 @@ const DefaultSyncEvery = time.Hour
 const (
 	ReasonRemoved = "removed in Prowlarr"
 	ReasonOff     = "switched off in Prowlarr"
-	ReasonNotUse  = "no longer a usenet indexer in Prowlarr"
+	ReasonNotUse  = "no longer a usenet or torrent indexer in Prowlarr"
 )
 
 // ProwlarrConfig is the saved Prowlarr integration as the service needs it.
@@ -45,8 +45,6 @@ type SyncResult struct {
 	// Disabled counts the indexers switched off because Prowlarr switched them off or no longer has them.
 	Disabled  int `json:"disabled"`
 	Unchanged int `json:"unchanged"`
-	// SkippedTorrent counts Prowlarr's torrent indexers, left out until Torznab is supported.
-	SkippedTorrent int `json:"skipped_torrent"`
 	// SkippedManual counts usenet indexers of Prowlarr that an indexer added by hand already points at.
 	SkippedManual int `json:"skipped_manual"`
 }
@@ -69,9 +67,9 @@ func (r *Repo) SyncState(ctx context.Context, integrationID string) (SyncState, 
 	var at, last string
 	var ok int
 	err := r.st.Read().QueryRowContext(ctx,
-		`SELECT at, ok, error, last_ok_at, added, updated, disabled, unchanged, skipped_torrent, skipped_manual
+		`SELECT at, ok, error, last_ok_at, added, updated, disabled, unchanged, skipped_manual
 		   FROM prowlarr_sync WHERE integration_id = ?`, integrationID).
-		Scan(&at, &ok, &st.Error, &last, &st.Added, &st.Updated, &st.Disabled, &st.Unchanged, &st.SkippedTorrent, &st.SkippedManual)
+		Scan(&at, &ok, &st.Error, &last, &st.Added, &st.Updated, &st.Disabled, &st.Unchanged, &st.SkippedManual)
 	if errors.Is(err, sql.ErrNoRows) {
 		return SyncState{}, nil
 	}
@@ -98,12 +96,12 @@ func (r *Repo) SaveSyncState(ctx context.Context, integrationID string, st SyncS
 			return err
 		}
 		_, err := tx.ExecContext(ctx,
-			`INSERT INTO prowlarr_sync(integration_id, at, ok, error, last_ok_at, added, updated, disabled, unchanged, skipped_torrent, skipped_manual)
-			 VALUES (?, ?, 1, '', ?, ?, ?, ?, ?, ?, ?)
+			`INSERT INTO prowlarr_sync(integration_id, at, ok, error, last_ok_at, added, updated, disabled, unchanged, skipped_manual)
+			 VALUES (?, ?, 1, '', ?, ?, ?, ?, ?, ?)
 			 ON CONFLICT(integration_id) DO UPDATE SET at = excluded.at, ok = 1, error = '', last_ok_at = excluded.last_ok_at,
 			   added = excluded.added, updated = excluded.updated, disabled = excluded.disabled, unchanged = excluded.unchanged,
-			   skipped_torrent = excluded.skipped_torrent, skipped_manual = excluded.skipped_manual`,
-			integrationID, ts(st.At), ts(st.At), st.Added, st.Updated, st.Disabled, st.Unchanged, st.SkippedTorrent, st.SkippedManual)
+			   skipped_manual = excluded.skipped_manual`,
+			integrationID, ts(st.At), ts(st.At), st.Added, st.Updated, st.Disabled, st.Unchanged, st.SkippedManual)
 		return err
 	})
 }
@@ -136,8 +134,8 @@ func (r *Repo) applySync(ctx context.Context, i Indexer) error {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx,
-			`UPDATE indexers SET name = ?, url = ?, api_key = ?, enabled = ?, disabled_reason = ?, source = 'prowlarr', managed_by = ?, remote_id = ? WHERE id = ?`,
-			i.Name, i.URL, i.APIKey, b2i(i.Enabled), i.DisabledReason, i.ManagedBy, i.RemoteID, i.ID); err != nil {
+			`UPDATE indexers SET name = ?, url = ?, api_key = ?, enabled = ?, disabled_reason = ?, source = 'prowlarr', managed_by = ?, remote_id = ?, type = ? WHERE id = ?`,
+			i.Name, i.URL, i.APIKey, b2i(i.Enabled), i.DisabledReason, i.ManagedBy, i.RemoteID, typeOrDefault(i.Type), i.ID); err != nil {
 			return err
 		}
 		if oldURL != i.URL {
@@ -196,9 +194,10 @@ func (s *Service) searchConfig(ctx context.Context) (ProwlarrConfig, bool) {
 	return ProwlarrConfig{}, false
 }
 
-// SyncProwlarr makes gonzbd's indexers match the enabled usenet indexers of the Prowlarr in cfg.
+// SyncProwlarr makes gonzbd's indexers match the enabled usenet and torrent indexers of the Prowlarr in cfg.
 //
-// Each of them becomes an indexer pointing at Prowlarr's Newznab address {prowlarr}/{id}/api with Prowlarr's key;
+// Each of them becomes an indexer pointing at Prowlarr's Newznab (usenet) or Torznab (torrent) address
+// {prowlarr}/{id}/api with Prowlarr's key;
 // its name, address and key follow Prowlarr and its categories and limits are the user's. An indexer Prowlarr no
 // longer has, switched off or lists as another protocol is switched off with the reason, never deleted. Indexers added
 // by hand are not touched, and one imported once from Prowlarr is adopted when its address is the same. When
@@ -239,11 +238,11 @@ func (s *Service) SyncProwlarr(ctx context.Context, cfg ProwlarrConfig) (res Syn
 	listed := map[int]prowlarrIndexer{}
 	for _, p := range list {
 		listed[p.ID] = p
-		if !p.usenet() {
-			res.SkippedTorrent++
+		if !p.supported() {
 			continue
 		}
-		want := Indexer{Name: p.Name, URL: ProwlarrProxyURL(base, p.ID), APIKey: key, Enabled: p.Enabled, Source: "prowlarr", ManagedBy: cfg.ID, RemoteID: p.ID}
+		want := Indexer{Name: p.Name, URL: ProwlarrProxyURL(base, p.ID), APIKey: key, Enabled: p.Enabled, Source: "prowlarr", ManagedBy: cfg.ID, RemoteID: p.ID,
+			Type: p.indexerType()}
 		if want.Name == "" {
 			want.Name = "Prowlarr " + strconv.Itoa(p.ID)
 		}
@@ -269,7 +268,7 @@ func (s *Service) SyncProwlarr(ctx context.Context, cfg ProwlarrConfig) (res Syn
 			continue
 		}
 		next := cur
-		next.Name, next.URL, next.APIKey, next.ManagedBy, next.RemoteID = want.Name, want.URL, want.APIKey, cfg.ID, p.ID
+		next.Name, next.URL, next.APIKey, next.ManagedBy, next.RemoteID, next.Type = want.Name, want.URL, want.APIKey, cfg.ID, p.ID, want.Type
 		switch {
 		case !p.Enabled && cur.Enabled:
 			next.Enabled, next.DisabledReason = false, ReasonOff
@@ -290,7 +289,7 @@ func (s *Service) SyncProwlarr(ctx context.Context, cfg ProwlarrConfig) (res Syn
 		}
 	}
 	for rid, ix := range managed {
-		if p, ok := listed[rid]; ok && p.usenet() {
+		if p, ok := listed[rid]; ok && p.supported() {
 			continue
 		}
 		reason := ReasonRemoved
@@ -313,7 +312,7 @@ func (s *Service) SyncProwlarr(ctx context.Context, cfg ProwlarrConfig) (res Syn
 
 func same(a, b Indexer) bool {
 	return a.Name == b.Name && a.URL == b.URL && a.APIKey == b.APIKey && a.Enabled == b.Enabled &&
-		a.DisabledReason == b.DisabledReason && a.ManagedBy == b.ManagedBy && a.RemoteID == b.RemoteID && a.Source == b.Source
+		a.DisabledReason == b.DisabledReason && a.ManagedBy == b.ManagedBy && a.RemoteID == b.RemoteID && a.Source == b.Source && a.Type == b.Type
 }
 
 // noteProwlarr logs a Prowlarr that stops answering once, when it stops, and once more when it answers again.

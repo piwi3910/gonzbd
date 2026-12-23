@@ -26,6 +26,10 @@ func (f *fakeFeeds) Submit(_ context.Context, s intake.Submission) ([]string, er
 	return []string{"job1"}, nil
 }
 
+func (f *fakeFeeds) ResolveTorrentLink(_ context.Context, raw string, _ []string) (intake.TorrentLink, error) {
+	return intake.TorrentLink{Magnet: raw}, nil
+}
+
 const feedDoc = `<rss version="2.0"><channel>
 <item><title>Show.S01E01.1080p</title><guid>g1</guid><enclosure url="http://idx/getnzb/1.nzb?apikey=KEY" length="2000"/></item>
 <item><title>Show.S01E01.CAM</title><guid>g2</guid><enclosure url="http://idx/getnzb/2.nzb?apikey=KEY" length="1000"/></item>

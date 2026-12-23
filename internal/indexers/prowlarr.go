@@ -64,9 +64,10 @@ func parseProwlarrAll(body []byte) ([]prowlarrIndexer, error) {
 			continue
 		}
 		out = append(out, prowlarrIndexer{
-			ProwlarrIndexer: ProwlarrIndexer{ID: r.ID, Name: clip(r.Name, 100), Enabled: r.Enable, Implementation: clip(r.Implementation, 60)},
-			Protocol:        strings.ToLower(r.Protocol),
-			Categories:      flattenCats(r.Capabilities.Categories, nil),
+			ProwlarrIndexer: ProwlarrIndexer{ID: r.ID, Name: clip(r.Name, 100), Enabled: r.Enable, Implementation: clip(r.Implementation, 60),
+				Protocol: strings.ToLower(r.Protocol)},
+			Protocol:   strings.ToLower(r.Protocol),
+			Categories: flattenCats(r.Capabilities.Categories, nil),
 		})
 	}
 	return out, nil
@@ -78,9 +79,23 @@ type prowlarrIndexer struct {
 	Categories []ProwlarrCategory
 }
 
-// usenet says the indexer is a usenet one. Torrent indexers wait for the
-// Torznab support of GONZBD-232.
-func (p prowlarrIndexer) usenet() bool { return p.Protocol == "usenet" }
+// usenet says the indexer is a usenet one.
+func (p prowlarrIndexer) usenet() bool { return p.Protocol == ProtocolUsenet }
+
+// torrent says the indexer is a torrent one.
+func (p prowlarrIndexer) torrent() bool { return p.Protocol == ProtocolTorrent }
+
+// supported says gonzbd can search the indexer: Prowlarr serves a usenet indexer as Newznab and a torrent
+// indexer as Torznab. An indexer of another protocol is left alone.
+func (p prowlarrIndexer) supported() bool { return p.usenet() || p.torrent() }
+
+// indexerType is the dialect Prowlarr speaks for the indexer.
+func (p prowlarrIndexer) indexerType() string {
+	if p.torrent() {
+		return TypeTorznab
+	}
+	return TypeNewznab
+}
 
 // prowlarrMessage returns the text of a Prowlarr error body: its API answers
 // {"message": "..."} (NzbDroneClientException) or a problem document with a
@@ -205,17 +220,14 @@ func (s *Service) ProbeProwlarr(ctx context.Context, rawURL, key string) (string
 	}
 	usenet, torrent := 0, 0
 	for _, p := range list {
-		if p.usenet() {
+		switch {
+		case p.usenet():
 			usenet++
-		} else {
+		case p.torrent():
 			torrent++
 		}
 	}
-	line := st.Line() + ", " + plural(usenet, "usenet indexer")
-	if torrent > 0 {
-		line += " (" + plural(torrent, "torrent indexer") + " skipped)"
-	}
-	return line, nil
+	return st.Line() + ", " + plural(usenet, "usenet indexer") + ", " + plural(torrent, "torrent indexer"), nil
 }
 
 func plural(n int, noun string) string {
@@ -241,8 +253,8 @@ type ImportResult struct {
 	Skipped int
 }
 
-// ImportProwlarr adds the chosen usenet indexers of a Prowlarr (all of them
-// when ids is empty) as indexers that point at Prowlarr's per-indexer Newznab
+// ImportProwlarr adds the chosen usenet and torrent indexers of a Prowlarr (all of them
+// when ids is empty) as Newznab and Torznab indexers that point at Prowlarr's per-indexer
 // proxy, {prowlarr}/{id}/api, with Prowlarr's API key. An indexer that points
 // at the same address already is skipped. They are enabled when Prowlarr has
 // them enabled. This is the one-off import: the indexers are the user's from
@@ -269,7 +281,7 @@ func (s *Service) ImportProwlarr(ctx context.Context, baseURL, apiKey string, id
 			res.Skipped++
 			continue
 		}
-		ix := Indexer{Name: p.Name, URL: ProwlarrProxyURL(base, p.ID), APIKey: strings.TrimSpace(apiKey), Enabled: p.Enabled, Source: "prowlarr"}
+		ix := Indexer{Name: p.Name, URL: ProwlarrProxyURL(base, p.ID), APIKey: strings.TrimSpace(apiKey), Enabled: p.Enabled, Source: "prowlarr", Type: typeOfProtocol(p.Protocol)}
 		if ix.Name == "" {
 			ix.Name = "Prowlarr " + base
 		}
@@ -282,8 +294,15 @@ func (s *Service) ImportProwlarr(ctx context.Context, baseURL, apiKey string, id
 	return res, nil
 }
 
+func typeOfProtocol(p string) string {
+	if p == ProtocolTorrent {
+		return TypeTorznab
+	}
+	return TypeNewznab
+}
+
 // ListProwlarr reads the indexers of a Prowlarr through GET /api/v1/indexer
-// and returns the usenet ones (protocol "usenet"). Torrent indexers are left out.
+// and returns the usenet and the torrent ones; an indexer of another protocol is left out.
 func (s *Service) ListProwlarr(ctx context.Context, baseURL, apiKey string) ([]ProwlarrIndexer, error) {
 	base, err := checkProwlarr(baseURL, apiKey)
 	if err != nil {
@@ -303,7 +322,7 @@ func (s *Service) ListProwlarr(ctx context.Context, baseURL, apiKey string) ([]P
 	}
 	list := []ProwlarrIndexer{}
 	for _, p := range all {
-		if !p.usenet() {
+		if !p.supported() {
 			continue
 		}
 		p.Imported = urls[ProwlarrProxyURL(base, p.ID)]

@@ -13,12 +13,15 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzbd/internal/torrentmeta"
 )
 
 // Source is what the poller needs from the intake service.
 type Source interface {
 	FetchFeed(ctx context.Context, req intake.FeedRequest) (intake.FeedResponse, error)
 	Submit(ctx context.Context, sub intake.Submission) ([]string, error)
+	// ResolveTorrentLink turns the magnet link or the address of a torrent item into what a submission needs.
+	ResolveTorrentLink(ctx context.Context, raw string, trustHosts []string) (intake.TorrentLink, error)
 }
 
 // Event is something worth a line in the activity log: a fetch that took
@@ -297,11 +300,23 @@ func (s *Service) fetch(ctx context.Context, f Feed) (Summary, error) {
 			if _, ok := seen[key]; ok {
 				continue
 			}
+			seen[key] = StateSeen // one item per key in a fetch: a torrent listed twice (under two guids) is taken once
 			d := rs.Evaluate(it, now)
 			if d.Outcome != DecisionAccept || it.Link == "" {
 				continue
 			}
-			ids, serr := s.o.Source.Submit(ctx, s.submission(f, it, d))
+			if it.IsTorrent() && !f.Torrent {
+				// A torrent joins a swarm and shows this server's address to its peers: only a feed that was set to
+				// take torrents does that. The item is remembered, so the history says why and nothing is fetched.
+				sum.Failed++
+				rows = append(rows, Seen{FeedID: f.ID, Key: key, Title: it.Title, State: StateFailed, Rule: d.Rule, Detail: ErrTorrentOff})
+				continue
+			}
+			sub, serr := s.submission(ctx, f, it, d)
+			var ids []string
+			if serr == nil {
+				ids, serr = s.o.Source.Submit(ctx, sub)
+			}
 			switch {
 			case serr == nil:
 				sum.Taken++
@@ -369,7 +384,28 @@ func isRefusal(err error) bool {
 	return errors.As(err, &dup) || errors.Is(err, intake.ErrInvalid)
 }
 
-func (s *Service) submission(f Feed, it Item, d Decision) intake.Submission {
+// redactLink is the link of an item as the preview shows it: a magnet link as its info hash alone (its trackers
+// may carry a passkey), any other address without its credentials.
+func redactLink(it Item) string {
+	if torrentmeta.LooksLikeMagnet(it.Link) {
+		if it.InfoHash != "" {
+			return torrentmeta.Redacted(it.InfoHash)
+		}
+		return "magnet link"
+	}
+	return intake.RedactURL(it.Link)
+}
+
+// ErrTorrentOff is what the history of a feed says about a torrent item it did not take.
+const ErrTorrentOff = "this is a torrent and the feed is not set to take torrents; turn on Torrents in the feed to take it"
+
+// submission makes the submission of an accepted item. The item of a feed that takes torrents and is one is
+// resolved to its magnet link or its .torrent file first (an indexer's download address rarely ends in
+// .torrent and may redirect to a magnet link), and is then a torrent whatever route it came by: the feed's
+// setting is the user's request for it. It goes through the same intake as a torrent added by hand, so the
+// category's debrid route, the file checks, the duplicate check and, later, the kill switch of the torrent
+// downloader apply to it.
+func (s *Service) submission(ctx context.Context, f Feed, it Item, d Decision) (intake.Submission, error) {
 	sub := intake.Submission{URL: it.Link, Name: it.Title, Category: f.Category, Priority: f.Priority, StartPaused: d.Pause}
 	if d.SetCategory != "" {
 		sub.Category = d.SetCategory
@@ -377,7 +413,14 @@ func (s *Service) submission(f Feed, it Item, d Decision) intake.Submission {
 	if d.SetPriority != nil {
 		sub.Priority = d.SetPriority
 	}
-	return sub
+	if f.Torrent && it.IsTorrent() {
+		tl, err := s.o.Source.ResolveTorrentLink(ctx, it.TorrentLink(), nil)
+		if err != nil {
+			return sub, err
+		}
+		sub = intake.TorrentSubmission(sub, tl)
+	}
+	return sub, nil
 }
 
 func (s *Service) emit(e Event) {
@@ -412,8 +455,9 @@ type PreviewResult struct {
 
 // Preview fetches the feed at url and runs rules over what it lists, without
 // taking or remembering anything. feedID, when set, names the saved feed whose
-// memory marks the items it has handled.
-func (s *Service) Preview(ctx context.Context, url string, rules []Rule, feedID string) (PreviewResult, error) {
+// memory marks the items it has handled. torrent says the feed takes torrents:
+// without it a torrent item is shown but would not be taken.
+func (s *Service) Preview(ctx context.Context, url string, rules []Rule, feedID string, torrent bool) (PreviewResult, error) {
 	rs, err := Compile(rules)
 	if err != nil {
 		return PreviewResult{}, err
@@ -436,13 +480,22 @@ func (s *Service) Preview(ctx context.Context, url string, rules []Rule, feedID 
 	out := PreviewResult{Total: len(items), Items: make([]PreviewItem, 0, len(items))}
 	for _, it := range items {
 		d := rs.Evaluate(it, now)
-		p := PreviewItem{Title: it.Title, Link: intake.RedactURL(it.Link), Size: it.Size, Categories: it.Categories, Published: it.Published,
+		p := PreviewItem{Title: it.Title, Link: redactLink(it), Size: it.Size, Categories: it.Categories, Published: it.Published,
 			Decision: d, Remembered: seen[it.Key()]}
-		p.Would = d.Outcome == DecisionAccept && p.Remembered == "" && it.Link != ""
+		p.Would = d.Outcome == DecisionAccept && p.Remembered == "" && it.Link != "" && (torrent || !it.IsTorrent())
+		out.Items = append(out.Items, p)
+	}
+	// A fetch takes the oldest first, and a torrent listed twice only once.
+	taken := map[string]bool{}
+	for i := len(items) - 1; i >= 0; i-- {
+		p := &out.Items[i]
+		if p.Would && taken[items[i].Key()] {
+			p.Would = false
+		}
 		if p.Would {
+			taken[items[i].Key()] = true
 			out.Would++
 		}
-		out.Items = append(out.Items, p)
 	}
 	return out, nil
 }

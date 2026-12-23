@@ -41,8 +41,12 @@ type Feed struct {
 	Priority        *int
 	Enabled         bool
 	TakeBacklog     bool
-	Position        int
-	CreatedAt       time.Time
+	// Torrent is the user's choice that this feed takes torrents: a magnet link or a .torrent item that a rule
+	// accepts becomes a torrent job, which joins a swarm. It is off for every feed that was not set up for it, so a
+	// torrent that turns up in a feed of NZBs is not taken.
+	Torrent   bool
+	Position  int
+	CreatedAt time.Time
 
 	Seeded       bool
 	ETag         string
@@ -138,24 +142,24 @@ func b2i(b bool) int {
 }
 
 const feedCols = `id, name, url, interval_minutes, category, priority, enabled, take_backlog, position, created_at,
-	seeded, etag, last_modified, last_fetch_at, last_status, last_error, last_items, last_taken, fail_count`
+	seeded, etag, last_modified, last_fetch_at, last_status, last_error, last_items, last_taken, fail_count, torrent`
 
 type scanner interface{ Scan(...any) error }
 
 func scanFeed(sc scanner) (Feed, error) {
 	var f Feed
 	var prio sql.NullInt64
-	var en, bl, seeded int
+	var en, bl, seeded, tor int
 	var created, fetched string
 	if err := sc.Scan(&f.ID, &f.Name, &f.URL, &f.IntervalMinutes, &f.Category, &prio, &en, &bl, &f.Position, &created,
-		&seeded, &f.ETag, &f.LastModified, &fetched, &f.LastStatus, &f.LastError, &f.LastItems, &f.LastTaken, &f.FailCount); err != nil {
+		&seeded, &f.ETag, &f.LastModified, &fetched, &f.LastStatus, &f.LastError, &f.LastItems, &f.LastTaken, &f.FailCount, &tor); err != nil {
 		return Feed{}, err
 	}
 	if prio.Valid {
 		p := int(prio.Int64)
 		f.Priority = &p
 	}
-	f.Enabled, f.TakeBacklog, f.Seeded = en == 1, bl == 1, seeded == 1
+	f.Enabled, f.TakeBacklog, f.Seeded, f.Torrent = en == 1, bl == 1, seeded == 1, tor == 1
 	f.CreatedAt, f.LastFetchAt = parseTS(created), parseTS(fetched)
 	return f, nil
 }
@@ -207,9 +211,9 @@ func (r *Repo) CreateFeed(ctx context.Context, f Feed, now time.Time) (Feed, err
 		}
 		f.Position = n
 		_, err := tx.ExecContext(ctx,
-			`INSERT INTO rss_feeds(id, name, url, interval_minutes, category, priority, enabled, take_backlog, position, created_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			f.ID, f.Name, f.URL, f.IntervalMinutes, f.Category, nullPrio(f.Priority), b2i(f.Enabled), b2i(f.TakeBacklog), f.Position, ts(f.CreatedAt))
+			`INSERT INTO rss_feeds(id, name, url, interval_minutes, category, priority, enabled, take_backlog, position, created_at, torrent)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			f.ID, f.Name, f.URL, f.IntervalMinutes, f.Category, nullPrio(f.Priority), b2i(f.Enabled), b2i(f.TakeBacklog), f.Position, ts(f.CreatedAt), b2i(f.Torrent))
 		return err
 	})
 	return f, err
@@ -226,8 +230,8 @@ func (r *Repo) UpdateFeed(ctx context.Context, f Feed) error {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx,
-			`UPDATE rss_feeds SET name = ?, url = ?, interval_minutes = ?, category = ?, priority = ?, enabled = ?, take_backlog = ? WHERE id = ?`,
-			f.Name, f.URL, f.IntervalMinutes, f.Category, nullPrio(f.Priority), b2i(f.Enabled), b2i(f.TakeBacklog), f.ID); err != nil {
+			`UPDATE rss_feeds SET name = ?, url = ?, interval_minutes = ?, category = ?, priority = ?, enabled = ?, take_backlog = ?, torrent = ? WHERE id = ?`,
+			f.Name, f.URL, f.IntervalMinutes, f.Category, nullPrio(f.Priority), b2i(f.Enabled), b2i(f.TakeBacklog), b2i(f.Torrent), f.ID); err != nil {
 			return err
 		}
 		if old != f.URL {

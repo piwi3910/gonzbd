@@ -618,6 +618,9 @@ export const itSettingsB = {
   "settings.rssFeedEditor.backlog": "Prendi l’arretrato al primo recupero",
   "settings.rssFeedEditor.backlog.hint":
     "Se disattivato, il primo recupero segna solo come visto ciò che il feed elenca. Se attivo, gli elementi elencati vengono controllati con le regole come se fossero nuovi, fino a 100 per recupero.",
+  "settings.rssFeedEditor.torrent": "Accetta torrent",
+  "settings.rssFeedEditor.torrent.hint":
+    "Disattivato di default. Attivalo per un feed di torrent (un feed Torznab, o qualsiasi feed con link magnet o file .torrent): un elemento che una regola accetta avvia allora un download torrent, che entra in uno swarm. Un feed senza questa impostazione non avvia mai un torrent.",
   "settings.rssFeedEditor.category": "Categoria",
   "settings.rssFeedEditor.category.hint": "Una regola può impostarne un’altra",
   "settings.rssFeedEditor.category.none":

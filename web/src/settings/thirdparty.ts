@@ -180,7 +180,6 @@ export interface ProwlarrSync {
   updated: number;
   disabled: number;
   unchanged: number;
-  skipped_torrent: number;
   skipped_manual: number;
 }
 

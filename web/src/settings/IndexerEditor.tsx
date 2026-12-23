@@ -6,6 +6,7 @@ import {
   Button,
   Checkbox,
   Input,
+  Select,
   SettingsSection,
   Switch,
 } from "../ds/index.ts";
@@ -86,6 +87,7 @@ export function IndexerEditor({
   /** A Prowlarr integration's sync owns the name, address and key (GONZBD-245). */
   const managed = indexer?.managed === true;
   const [name, setName] = useState(indexer?.name ?? "");
+  const [type, setType] = useState<Indexer["type"]>(indexer?.type ?? "newznab");
   const [url, setUrl] = useState(indexer?.url ?? "");
   const [key, setKey] = useState(indexer?.api_key ?? "");
   const [hour, setHour] = useState(String(indexer?.limit_hour ?? 0));
@@ -103,6 +105,7 @@ export function IndexerEditor({
 
   const body = () => ({
     name,
+    type,
     url: url.trim(),
     // The masked key stands for the stored one; an edited field replaces it.
     api_key: key,
@@ -270,6 +273,23 @@ export function IndexerEditor({
           error={err("name")}
           placeholder={t("settings.indexerEditor.name.placeholder")}
           onChange={(e) => setName(e.target.value)}
+        />
+        <Select
+          label={t("settings.indexerEditor.type")}
+          value={type}
+          disabled={managed}
+          options={[
+            {
+              value: "newznab",
+              label: t("settings.indexerEditor.type.newznab"),
+            },
+            {
+              value: "torznab",
+              label: t("settings.indexerEditor.type.torznab"),
+            },
+          ]}
+          error={err("type")}
+          onChange={(e) => setType(e.target.value as Indexer["type"])}
         />
         <Input
           label={t("settings.indexerEditor.address")}

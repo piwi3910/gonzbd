@@ -2,6 +2,7 @@ package intake
 
 import (
 	"context"
+	"errors"
 	"net/url"
 	"strconv"
 	"strings"
@@ -120,4 +121,74 @@ func (s *Service) prepareTorrent(ctx context.Context, sub Submission) (job.NewJo
 		StartPaused: sub.StartPaused, ViaAPI: sub.ViaAPI, Client: sub.Client,
 		Torrent: &src,
 	}, nil
+}
+
+// TorrentLink is what the address of a torrent (an indexer's download link, a feed item) comes to: a magnet link,
+// or the .torrent file the address serves.
+type TorrentLink struct {
+	Magnet   string
+	File     []byte
+	Filename string
+}
+
+// magnetRedirect is the error of a redirect to a magnet link: the http client cannot follow it, and the address
+// of a download that Prowlarr answers for a torrent indexer without a .torrent file is exactly that. The text
+// does not repeat the link, which may carry a tracker passkey.
+type magnetRedirect struct{ magnet string }
+
+func (*magnetRedirect) Error() string { return "the server redirected to a magnet link" }
+
+// ResolveTorrentLink turns a magnet link or an http(s) address that serves a torrent into a TorrentLink. The
+// address does not have to end in .torrent: an indexer's download link rarely does. The fetch goes through the
+// outbound proxy under the address policy like any URL submission, trustHosts (see HostPort) being the hosts of
+// the indexer that gave the link, and a redirect to a magnet link is returned as the magnet link.
+func (s *Service) ResolveTorrentLink(ctx context.Context, raw string, trustHosts []string) (TorrentLink, error) {
+	raw = strings.TrimSpace(raw)
+	if torrentmeta.LooksLikeMagnet(raw) {
+		if _, err := torrentmeta.ParseMagnet(raw); err != nil {
+			return TorrentLink{}, &InputError{Title: "invalid magnet link", Detail: err.Error()}
+		}
+		return TorrentLink{Magnet: raw}, nil
+	}
+	clean := func(err error) error {
+		return errors.New(RedactText(strings.ReplaceAll(err.Error(), raw, RedactURL(raw))))
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return TorrentLink{}, &InputError{Title: "cannot fetch the torrent file", Detail: "the address cannot be parsed"}
+	}
+	if err := checkScheme(u); err != nil {
+		return TorrentLink{}, &InputError{Title: "cannot fetch the torrent file", Detail: err.Error()}
+	}
+	ctx, cancel := context.WithTimeout(WithTrustedHosts(ctx, trustHosts...), s.o.FetchTimeout)
+	defer cancel()
+	body, name, err := s.download(ctx, u, false)
+	var mr *magnetRedirect
+	if errors.As(err, &mr) {
+		if _, perr := torrentmeta.ParseMagnet(mr.magnet); perr != nil {
+			return TorrentLink{}, &InputError{Title: "invalid magnet link", Detail: "the download redirected to " + perr.Error()}
+		}
+		return TorrentLink{Magnet: mr.magnet}, nil
+	}
+	if err != nil {
+		return TorrentLink{}, &InputError{Title: "cannot fetch the torrent file", Detail: clean(err).Error()}
+	}
+	if !looksLikeTorrent(body) {
+		return TorrentLink{}, &InputError{Title: "not a torrent file", Detail: "the address did not answer a .torrent file"}
+	}
+	return TorrentLink{File: body, Filename: name}, nil
+}
+
+// TorrentSubmission fills a submission with a resolved torrent: its magnet link, or the .torrent file. The
+// submission is a torrent whatever route made it (Kind torrent), so it is the caller that decides a torrent
+// may be added: the web interface and the native API for their users, a feed that the user set to take
+// torrents.
+func TorrentSubmission(sub Submission, tl TorrentLink) Submission {
+	sub.Kind = SubmitTorrent
+	if tl.Magnet != "" {
+		sub.URL, sub.NZB, sub.Filename = tl.Magnet, nil, ""
+		return sub
+	}
+	sub.URL, sub.NZB, sub.Filename = "", tl.File, tl.Filename
+	return sub
 }

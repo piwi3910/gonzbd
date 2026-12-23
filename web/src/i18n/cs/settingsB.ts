@@ -594,6 +594,9 @@ export const csSettingsB = {
     "Při prvním načtení převzít nevyřízené položky",
   "settings.rssFeedEditor.backlog.hint":
     "Vypnuto: první načtení pouze označí položky zdroje jako viděné. Zapnuto: uvedené položky se zkontrolují podle pravidel, jako by byly nové, nejvýše 100 na načtení.",
+  "settings.rssFeedEditor.torrent": "Přijímat torrenty",
+  "settings.rssFeedEditor.torrent.hint":
+    "Ve výchozím stavu vypnuto. Zapněte pro kanál s torrenty (kanál Torznab nebo jakýkoli kanál s odkazy magnet či soubory .torrent): položka, kterou pravidlo přijme, pak spustí stahování torrentu, který se připojí k roji. Kanál bez tohoto nastavení torrent nikdy nespustí.",
   "settings.rssFeedEditor.category": "Kategorie",
   "settings.rssFeedEditor.category.hint": "Pravidlo může nastavit jinou",
   "settings.rssFeedEditor.category.none": "Žádná, rozhodne přiřazení kategorie",

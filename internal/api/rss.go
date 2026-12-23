@@ -43,6 +43,7 @@ type rssFeedDTO struct {
 	Priority        *int      `json:"priority"`
 	Enabled         bool      `json:"enabled"`
 	TakeBacklog     bool      `json:"take_backlog"`
+	Torrent         bool      `json:"torrent"` // the feed takes torrents (magnet links and .torrent items)
 	Rules           int       `json:"rules"`
 	LastFetchAt     time.Time `json:"last_fetch_at,omitzero"`
 	LastStatus      string    `json:"last_status"` // ok, error or "" before the first fetch
@@ -54,7 +55,7 @@ type rssFeedDTO struct {
 
 func feedDTO(f rss.Feed, rules int) rssFeedDTO {
 	return rssFeedDTO{ID: f.ID, Name: f.Name, URL: intake.RedactURL(f.URL), IntervalMinutes: f.IntervalMinutes, Category: f.Category,
-		Priority: f.Priority, Enabled: f.Enabled, TakeBacklog: f.TakeBacklog, Rules: rules, LastFetchAt: f.LastFetchAt,
+		Priority: f.Priority, Enabled: f.Enabled, TakeBacklog: f.TakeBacklog, Torrent: f.Torrent, Rules: rules, LastFetchAt: f.LastFetchAt,
 		LastStatus: f.LastStatus, LastError: intake.RedactText(f.LastError), LastItems: f.LastItems, LastTaken: f.LastTaken, Failures: f.FailCount}
 }
 
@@ -66,6 +67,7 @@ type rssFeedIn struct {
 	Priority        *int   `json:"priority"`
 	Enabled         *bool  `json:"enabled"`
 	TakeBacklog     *bool  `json:"take_backlog"`
+	Torrent         *bool  `json:"torrent"` // absent keeps the setting; a new feed takes no torrents
 }
 
 func (a *API) rssUnavailable(w http.ResponseWriter) bool {
@@ -142,6 +144,9 @@ func (in rssFeedIn) apply(base rss.Feed) rss.Feed {
 	}
 	if in.TakeBacklog != nil {
 		base.TakeBacklog = *in.TakeBacklog
+	}
+	if in.Torrent != nil {
+		base.Torrent = *in.Torrent
 	}
 	return base
 }
@@ -405,6 +410,8 @@ type rssPreviewIn struct {
 	FeedID string      `json:"feed_id"`
 	URL    string      `json:"url"`
 	Rules  *[]rss.Rule `json:"rules"`
+	// Torrent says the feed takes torrents; absent, the saved feed's setting (a feed that is not saved takes none).
+	Torrent *bool `json:"torrent"`
 }
 
 func (a *API) rssPreview(w http.ResponseWriter, r *http.Request) {
@@ -415,7 +422,7 @@ func (a *API) rssPreview(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &in) {
 		return
 	}
-	url, rules := strings.TrimSpace(in.URL), []rss.Rule(nil)
+	url, rules, torrent := strings.TrimSpace(in.URL), []rss.Rule(nil), false
 	if in.FeedID != "" {
 		f, err := a.rss.Repo().Feed(r.Context(), in.FeedID)
 		if err != nil {
@@ -425,6 +432,7 @@ func (a *API) rssPreview(w http.ResponseWriter, r *http.Request) {
 		if url == "" || url == intake.RedactURL(f.URL) {
 			url = f.URL
 		}
+		torrent = f.Torrent
 		if in.Rules == nil {
 			if rules, err = a.rss.Repo().Rules(r.Context(), f.ID); err != nil {
 				a.rssFail(w, err)
@@ -435,6 +443,9 @@ func (a *API) rssPreview(w http.ResponseWriter, r *http.Request) {
 	if in.Rules != nil {
 		rules = *in.Rules
 	}
+	if in.Torrent != nil {
+		torrent = *in.Torrent
+	}
 	if err := rss.CheckURL(url); err != nil {
 		writeFieldErr(w, "invalid address", err.Error(), "url")
 		return
@@ -443,7 +454,7 @@ func (a *API) rssPreview(w http.ResponseWriter, r *http.Request) {
 		writeFieldErr(w, "invalid address", "Enter the real address of the feed.", "url")
 		return
 	}
-	res, err := a.rss.Preview(r.Context(), url, rules, in.FeedID)
+	res, err := a.rss.Preview(r.Context(), url, rules, in.FeedID, torrent)
 	var fe *rss.FieldError
 	switch {
 	case errors.As(err, &fe):

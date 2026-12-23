@@ -122,6 +122,20 @@ since start, and `external` is always `not_checked`. While the path is down a to
 in the queue has `held_by.kind` `network` with the reason as `message`. See [Torrent
 network](torrents-network.md).
 
+#### Torrents from indexers and feeds
+
+`GET /api/v1/indexers/search` (GONZBD-232) lists usenet and torrent results in one
+answer: every result has a `protocol` (`usenet` or `torrent`), a torrent has `seeders`
+and `peers` when the indexer says so, and `sort=seeders` orders by the swarm.
+`POST /api/v1/indexers/results/{id}/add` adds a torrent result through the same intake
+as `POST /api/v1/jobs` (a magnet link, or the `.torrent` file fetched from the indexer
+through the outbound proxy; **502** when it cannot be fetched), so a category's debrid
+route, the file checks and the duplicate check apply. An indexer has a `type`
+(`newznab`, the default, or `torznab`). An RSS feed has `torrent` (default `false`): only
+a feed with it set turns a magnet link or `.torrent` item into a torrent job; the
+SABnzbd-compatible API and the watched folder still take no torrent. `POST
+/api/v1/rss/preview` takes `torrent` for a feed that is not saved.
+
 #### Seeding
 
 A finished torrent job is completed once its output is published, and its own files

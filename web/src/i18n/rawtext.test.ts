@@ -27,6 +27,7 @@ const SKIP_FILES = new Set([
 const ALLOWED = new Set([
   "gonzbd",
   "SABnzbd",
+  "Torznab",
   "NZB",
   "PAR2",
   "NNTP",

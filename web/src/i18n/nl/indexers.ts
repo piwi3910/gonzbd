@@ -8,7 +8,7 @@ export const nlIndexers = {
   "settings.indexers.what": "de indexers",
   "settings.indexers.title": "Indexers",
   "settings.indexers.sub":
-    "Newznab-indexers die gonzbd zelf doorzoekt, vanaf de pagina Zoeken. De API-sleutel van een indexer wordt bewaard zoals het wachtwoord van een nieuwsserver: hier gemaskeerd, in back-ups verzegeld en niet in logboeken.",
+    "Newznab- en Torznab-indexers die gonzbd zelf doorzoekt, vanaf de pagina Zoeken. De API-sleutel van een indexer wordt bewaard zoals het wachtwoord van een nieuwsserver: hier gemaskeerd, in back-ups verzegeld en niet in logboeken.",
   "settings.indexers.add": "Indexer toevoegen",
   "settings.indexers.importProwlarr": "Importeren uit Prowlarr",
   "settings.indexers.empty":
@@ -39,11 +39,14 @@ export const nlIndexers = {
   "settings.indexers.changeFailed": "{name} kon niet worden gewijzigd",
 
   "settings.indexerEditor.addTitle": "Indexer toevoegen",
+  "settings.indexerEditor.type": "Type",
+  "settings.indexerEditor.type.newznab": "Newznab (usenet)",
+  "settings.indexerEditor.type.torznab": "Torznab (torrents)",
   "settings.indexerEditor.editTitle": "{name} bewerken",
   "settings.indexerEditor.name.placeholder": "Mijn indexer",
   "settings.indexerEditor.address": "API-adres",
   "settings.indexerEditor.address.hint":
-    "Het Newznab-API-adres, zoals https://indexer.example/api. De sleutel komt in het volgende veld, niet hier.",
+    "Het Newznab- of Torznab-API-adres, zoals https://indexer.example/api. De sleutel komt in het volgende veld, niet hier.",
   "settings.indexerEditor.apiKey": "API-sleutel",
   "settings.indexerEditor.apiKey.hint":
     "Blijft gemaskeerd en wordt na het opslaan nooit meer getoond.",
@@ -78,14 +81,15 @@ export const nlIndexers = {
 
   "settings.prowlarr.title": "Importeren uit Prowlarr",
   "settings.prowlarr.sub":
-    "Toont de usenet-indexers van een Prowlarr en voegt ze toe met Prowlarrs eigen Newznab-adres per indexer en de API-sleutel van Prowlarr. Prowlarr doet dan het zoeken en beheert de accounts.",
+    "Toont de usenet- en torrent-indexers van een Prowlarr en voegt ze toe met het eigen Newznab- of Torznab-adres van Prowlarr voor elk ervan, met de API-sleutel van Prowlarr. Prowlarr doet dan het zoeken en beheert de accounts.",
   "settings.prowlarr.address": "Adres van Prowlarr",
   "settings.prowlarr.apiKey": "API-sleutel van Prowlarr",
   "settings.prowlarr.apiKey.hint":
     "Te vinden in Prowlarr onder Instellingen, Algemeen.",
   "settings.prowlarr.list": "Indexers tonen",
-  "settings.prowlarr.none": "Deze Prowlarr heeft geen usenet-indexers.",
-  "settings.prowlarr.table": "Usenet-indexers van Prowlarr",
+  "settings.prowlarr.none":
+    "Deze Prowlarr heeft geen usenet- of torrent-indexers.",
+  "settings.prowlarr.table": "Indexers van Prowlarr",
   "settings.prowlarr.all": "Elke nog niet geïmporteerde indexer kiezen",
   "settings.prowlarr.pick": "{name} importeren",
   "settings.prowlarr.col.name": "Indexer",
@@ -106,7 +110,7 @@ export const nlIndexers = {
   "search.error": "Het zoeken is mislukt",
   "search.noIndexers.title": "Geen indexers om te doorzoeken",
   "search.noIndexers.body":
-    "Voeg een Newznab-indexer toe, of importeer ze uit Prowlarr, om hier releases te zoeken.",
+    "Voeg een indexer toe, of importeer ze uit Prowlarr, om hier naar releases te zoeken.",
   "search.noIndexers.action": "Indexers instellen",
   "search.form.aria": "De indexers doorzoeken",
   "search.type.aria": "Waarnaar te zoeken",
@@ -142,12 +146,17 @@ export const nlIndexers = {
   "search.cut":
     "{shown} van {total} resultaten getoond. Verfijn de zoekopdracht om de rest te zien.",
   "search.col.title": "Release",
+  "search.col.protocol": "Protocol",
   "search.col.category": "Categorie",
   "search.col.size": "Grootte",
   "search.col.age": "Leeftijd",
   "search.col.grabs": "Grabs",
+  "search.col.seeders": "Seeders",
+  "search.col.peers": "Peers",
   "search.col.indexer": "Indexer",
   "search.col.actions": "Acties",
+  "search.protocol.usenet": "Usenet",
+  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} min",
   "search.age.hours": "{n} u",
   "search.age.days": "{n} d",
@@ -212,7 +221,7 @@ export const nlIndexers = {
     "Prowlarr, Instellingen, Algemeen, Beveiliging. Wordt versleuteld bewaard en nooit meer getoond.",
   "settings.prowlarr.field.mode.label": "Modus",
   "settings.prowlarr.field.mode.help":
-    "Indexers synchroniseren voegt de eigen indexers van gonzbd toe, werkt ze bij en schakelt ze uit zodat ze gelijk zijn aan de usenet-indexers van Prowlarr. Zoeken via Prowlarr stuurt de zoekopdrachten van de zoekpagina naar Prowlarr en laat de eigen indexers van gonzbd erbuiten.",
+    "Indexers synchroniseren voegt de eigen indexers van gonzbd toe, werkt ze bij en schakelt ze uit zodat ze overeenkomen met de indexers van Prowlarr. Zoeken via Prowlarr stuurt de zoekopdrachten van de pagina Zoeken naar Prowlarr en laat de eigen indexers van gonzbd erbuiten.",
   "settings.prowlarr.field.syncEvery.label": "Synchroniseren elke",
   "settings.prowlarr.field.syncEvery.help":
     "Alleen in de synchronisatiemodus. Er wordt ook gesynchroniseerd als je de integratie opslaat en als je op Nu synchroniseren drukt.",
@@ -224,7 +233,7 @@ export const nlIndexers = {
   "settings.prowlarr.option.every360": "6 uur",
   "settings.prowlarr.option.every1440": "24 uur",
   "settings.prowlarr.editor.hint.sync":
-    "De ingeschakelde usenet-indexers van Prowlarr worden indexers van gonzbd, gemarkeerd als Van Prowlarr. Een indexer die Prowlarr uitschakelt of verwijdert, wordt hier uitgeschakeld en nooit verwijderd. Indexers die je zelf hebt toegevoegd blijven met rust en torrent-indexers worden overgeslagen.",
+    "De ingeschakelde usenet- en torrent-indexers van Prowlarr worden indexers van gonzbd, gemarkeerd als Van Prowlarr (Newznab voor usenet, Torznab voor torrents). Een indexer die Prowlarr uitschakelt of verwijdert, wordt hier uitgeschakeld en nooit verwijderd. Indexers die je zelf hebt toegevoegd blijven met rust.",
   "settings.prowlarr.editor.hint.search":
     "De zoekpagina vraagt het aan Prowlarr in één verzoek en toont van welke indexer van Prowlarr elk resultaat komt. De eigen indexers van gonzbd worden niet gevraagd en de limieten voor verzoeken zijn die van Prowlarr.",
   "settings.prowlarr.test.hint":
@@ -240,8 +249,6 @@ export const nlIndexers = {
   "settings.prowlarr.sync.updated": "{count} bijgewerkt",
   "settings.prowlarr.sync.disabled": "{count} uitgeschakeld",
   "settings.prowlarr.sync.unchanged": "{count} ongewijzigd",
-  "settings.prowlarr.sync.torrent":
-    "{count, plural, one {# torrent-indexer overgeslagen} other {# torrent-indexers overgeslagen}}",
   "settings.prowlarr.trigger.sync": "Synchronisatie",
   "settings.prowlarr.action.sync": "Indexers synchroniseren",
   "search.sub.prowlarr": "Zoeken via {name}, dat zijn indexers bevraagt",

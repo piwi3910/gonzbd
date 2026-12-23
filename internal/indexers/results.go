@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/piwi3910/gonzbd/internal/torrentmeta"
 )
 
 // Release is one search hit of one indexer, as the RSS item says it.
@@ -28,6 +30,15 @@ type Release struct {
 	Episode    string
 	IMDB       string
 	TVDB       string
+
+	// Protocol is ProtocolUsenet or ProtocolTorrent. A torrent has a swarm (Seeders and Peers, nil when the
+	// indexer does not say), an InfoHash (lower case hex) and a Magnet link when the indexer gives one; its
+	// Link is then the address of the .torrent file, which may be empty when only the magnet link is given.
+	Protocol string
+	Seeders  *int
+	Peers    *int
+	InfoHash string
+	Magnet   string
 }
 
 type attrXML struct {
@@ -45,6 +56,7 @@ type itemXML struct {
 	Enclosure struct {
 		URL    string `xml:"url,attr"`
 		Length string `xml:"length,attr"`
+		Type   string `xml:"type,attr"`
 	} `xml:"enclosure"`
 	Attrs []attrXML `xml:"attr"`
 }
@@ -116,17 +128,18 @@ func ParseResults(body []byte) (Page, error) {
 	}
 	p := Page{APICurrent: atoi(x.Channel.Limits.Current), APIMax: atoi(x.Channel.Limits.Max), Total: atoi(x.Channel.Response.Total)}
 	for _, it := range x.Channel.Items {
-		r := Release{GUID: strings.TrimSpace(it.GUID), Title: strings.TrimSpace(it.Title), Published: parseDate(it.PubDate)}
+		r := Release{GUID: strings.TrimSpace(it.GUID), Title: strings.TrimSpace(it.Title), Published: parseDate(it.PubDate), Protocol: ProtocolUsenet}
 		r.Link = httpOnly(it.Enclosure.URL)
 		if r.Link == "" {
 			r.Link = httpOnly(it.Link)
 		}
-		if r.Title == "" || r.Link == "" {
-			continue
+		// A torrent's enclosure or link may be its magnet link (Torznab's enclosure is a .torrent address or a magnet link).
+		for _, c := range []string{it.Enclosure.URL, it.Link} {
+			if m := magnetOnly(c); m != "" && r.Magnet == "" {
+				r.Magnet = m
+			}
 		}
-		if r.GUID == "" {
-			r.GUID = r.Link
-		}
+		torrent := strings.Contains(strings.ToLower(it.Enclosure.Type), "bittorrent") || r.Magnet != ""
 		r.Details = httpOnly(it.Comments)
 		if r.Details == "" {
 			r.Details = httpOnly(it.GUID)
@@ -152,6 +165,25 @@ func ParseResults(body []byte) (Page, error) {
 				}
 			case "grabs":
 				r.Grabs = atoi(v)
+			case "seeders", "peers":
+				// The torznab:attr names of the Torznab specification (1.3 draft): seeders and peers (seeders and
+				// leechers together) as integers. An attribute that is not a number says nothing.
+				if n, err := strconv.Atoi(v); err == nil && n >= 0 {
+					torrent = true
+					if strings.EqualFold(a.Name, "seeders") {
+						r.Seeders = &n
+					} else {
+						r.Peers = &n
+					}
+				}
+			case "infohash":
+				torrent = true
+				r.InfoHash = cleanHash(v)
+			case "magneturl":
+				torrent = true
+				if m := magnetOnly(v); m != "" {
+					r.Magnet = m
+				}
 			case "files":
 				r.Files = atoi(v)
 			case "season":
@@ -164,9 +196,60 @@ func ParseResults(body []byte) (Page, error) {
 				r.TVDB = clip(v, 20)
 			}
 		}
+		if torrent {
+			r.Protocol = ProtocolTorrent
+			if r.InfoHash == "" {
+				r.InfoHash = hashOfMagnet(r.Magnet)
+			}
+		}
+		if r.Title == "" || (r.Link == "" && r.Magnet == "") {
+			continue
+		}
+		if r.GUID == "" {
+			r.GUID = firstNonEmpty(r.Link, r.Magnet)
+		}
 		p.Releases = append(p.Releases, r)
 	}
 	return p, nil
+}
+
+// magnetOnly returns raw when it is a magnet link, otherwise "".
+func magnetOnly(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if len(raw) > 8 && strings.EqualFold(raw[:8], "magnet:?") && len(raw) <= 8192 {
+		return raw
+	}
+	return ""
+}
+
+// cleanHash returns a 40 digit hex info hash in lower case, or "".
+func cleanHash(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	if len(s) != 40 {
+		return ""
+	}
+	for _, c := range s {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return ""
+		}
+	}
+	return s
+}
+
+// hashOfMagnet returns the info hash (lower case hex) a magnet link names, "" when it names none.
+func hashOfMagnet(m string) string {
+	mg, err := torrentmeta.ParseMagnet(m)
+	if err != nil {
+		return ""
+	}
+	return mg.InfoHash
+}
+
+func firstNonEmpty(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
 }
 
 // NormalizeTitle reduces a release title to lower-case letters and digits, so
@@ -208,6 +291,7 @@ func Merge(in []Found) []Hit {
 	var out []Hit
 	byGUID := map[string]int{}
 	byTitle := map[string]int{}
+	byHash := map[string]int{}
 	for _, f := range in {
 		tkey := ""
 		if f.Size > 0 {
@@ -216,6 +300,9 @@ func Merge(in []Found) []Hit {
 		idx, ok := -1, false
 		if f.GUID != "" {
 			idx, ok = lookup(byGUID, f.GUID)
+		}
+		if !ok && f.InfoHash != "" {
+			idx, ok = lookup(byHash, f.InfoHash) // the same torrent under another guid or title
 		}
 		if !ok && tkey != "" {
 			idx, ok = lookup(byTitle, tkey)
@@ -226,6 +313,15 @@ func Merge(in []Found) []Hit {
 				h.Indexers = append(h.Indexers, f.From)
 			}
 			h.Grabs = max(h.Grabs, f.Grabs)
+			if h.Protocol == ProtocolTorrent && f.Protocol == ProtocolTorrent {
+				h.Seeders, h.Peers = maxSwarm(h.Seeders, f.Seeders), maxSwarm(h.Peers, f.Peers)
+				if h.Magnet == "" && h.Link == "" {
+					h.Magnet, h.Link = f.Magnet, f.Link
+				}
+			}
+			if f.InfoHash != "" {
+				byHash[f.InfoHash] = idx
+			}
 			if h.Published.IsZero() {
 				h.Published = f.Published
 			}
@@ -235,6 +331,9 @@ func Merge(in []Found) []Hit {
 			continue
 		}
 		out = append(out, Hit{Release: f.Release, Indexers: []IndexerRef{f.From}})
+		if f.InfoHash != "" {
+			byHash[f.InfoHash] = len(out) - 1
+		}
 		if f.GUID != "" {
 			byGUID[f.GUID] = len(out) - 1
 		}
@@ -243,6 +342,17 @@ func Merge(in []Found) []Hit {
 		}
 	}
 	return out
+}
+
+// maxSwarm returns the larger of two swarm figures, nil only when neither is known.
+func maxSwarm(a, b *int) *int {
+	switch {
+	case a == nil:
+		return b
+	case b == nil:
+		return a
+	}
+	return new(max(*a, *b))
 }
 
 func lookup(m map[string]int, k string) (int, bool) { i, ok := m[k]; return i, ok }
@@ -262,6 +372,8 @@ const (
 	SortSize  = "size"
 	SortGrabs = "grabs"
 	SortTitle = "title"
+	// SortSeeders puts the largest swarm first; a result without seeders (every usenet result) comes last.
+	SortSeeders = "seeders"
 )
 
 // Sort orders hits. by is SortAge (newest first), SortSize and SortGrabs
@@ -274,6 +386,8 @@ func Sort(hits []Hit, by string, asc bool) {
 			return cmp64(b.Size, a.Size)
 		case SortGrabs:
 			return cmp64(int64(b.Grabs), int64(a.Grabs))
+		case SortSeeders:
+			return cmp64(seedersOf(b), seedersOf(a))
 		case SortTitle:
 			return strings.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title))
 		}
@@ -289,6 +403,17 @@ func Sort(hits []Hit, by string, asc bool) {
 		}
 		return c < 0
 	})
+}
+
+// seedersOf is the key of SortSeeders: a usenet result has no swarm and comes after a torrent whose swarm is unknown.
+func seedersOf(h Hit) int64 {
+	if h.Seeders == nil {
+		if h.Protocol == ProtocolTorrent {
+			return 0
+		}
+		return -1
+	}
+	return int64(*h.Seeders)
 }
 
 func cmp64(a, b int64) int {

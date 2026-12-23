@@ -6,7 +6,7 @@ export const indexers = {
   "settings.indexers.what": "the indexers",
   "settings.indexers.title": "Indexers",
   "settings.indexers.sub":
-    "Newznab indexers gonzbd searches itself, from the Search page. The API key of an indexer is kept like a news server password: masked here, sealed in backups and left out of logs.",
+    "Newznab and Torznab indexers gonzbd searches itself, from the Search page. The API key of an indexer is kept like a news server password: masked here, sealed in backups and left out of logs.",
   "settings.indexers.add": "Add indexer",
   "settings.indexers.importProwlarr": "Import from Prowlarr",
   "settings.indexers.empty":
@@ -37,11 +37,14 @@ export const indexers = {
   "settings.indexers.changeFailed": "Could not change {name}",
 
   "settings.indexerEditor.addTitle": "Add indexer",
+  "settings.indexerEditor.type": "Type",
+  "settings.indexerEditor.type.newznab": "Newznab (usenet)",
+  "settings.indexerEditor.type.torznab": "Torznab (torrents)",
   "settings.indexerEditor.editTitle": "Edit {name}",
   "settings.indexerEditor.name.placeholder": "My indexer",
   "settings.indexerEditor.address": "API address",
   "settings.indexerEditor.address.hint":
-    "The Newznab API address, such as https://indexer.example/api. The key goes in the next field, not here.",
+    "The Newznab or Torznab API address, such as https://indexer.example/api. The key goes in the next field, not here.",
   "settings.indexerEditor.apiKey": "API key",
   "settings.indexerEditor.apiKey.hint":
     "Kept masked and never shown again after saving.",
@@ -76,13 +79,13 @@ export const indexers = {
 
   "settings.prowlarr.title": "Import from Prowlarr",
   "settings.prowlarr.sub":
-    "Lists the usenet indexers of a Prowlarr and adds them pointing at Prowlarr's own Newznab address for each one, with Prowlarr's API key. Prowlarr then does the searching and keeps the accounts.",
+    "Lists the usenet and torrent indexers of a Prowlarr and adds them pointing at Prowlarr's own Newznab or Torznab address for each one, with Prowlarr's API key. Prowlarr then does the searching and keeps the accounts.",
   "settings.prowlarr.address": "Prowlarr address",
   "settings.prowlarr.apiKey": "Prowlarr API key",
   "settings.prowlarr.apiKey.hint": "Found in Prowlarr under Settings, General.",
   "settings.prowlarr.list": "List indexers",
-  "settings.prowlarr.none": "This Prowlarr has no usenet indexers.",
-  "settings.prowlarr.table": "Usenet indexers of Prowlarr",
+  "settings.prowlarr.none": "This Prowlarr has no usenet or torrent indexers.",
+  "settings.prowlarr.table": "Indexers of Prowlarr",
   "settings.prowlarr.all": "Pick every indexer not imported yet",
   "settings.prowlarr.pick": "Import {name}",
   "settings.prowlarr.col.name": "Indexer",
@@ -103,7 +106,7 @@ export const indexers = {
   "search.error": "The search failed",
   "search.noIndexers.title": "No indexers to search",
   "search.noIndexers.body":
-    "Add a Newznab indexer, or import them from Prowlarr, to search for releases here.",
+    "Add an indexer, or import them from Prowlarr, to search for releases here.",
   "search.noIndexers.action": "Set up indexers",
   "search.form.aria": "Search the indexers",
   "search.type.aria": "What to search for",
@@ -137,12 +140,17 @@ export const indexers = {
   "search.cut":
     "Showing {shown} of {total} results. Narrow the search to see the rest.",
   "search.col.title": "Release",
+  "search.col.protocol": "Protocol",
   "search.col.category": "Category",
   "search.col.size": "Size",
   "search.col.age": "Age",
   "search.col.grabs": "Grabs",
+  "search.col.seeders": "Seeders",
+  "search.col.peers": "Peers",
   "search.col.indexer": "Indexer",
   "search.col.actions": "Actions",
+  "search.protocol.usenet": "Usenet",
+  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} min",
   "search.age.hours": "{n} h",
   "search.age.days": "{n} d",
@@ -207,7 +215,7 @@ export const indexers = {
     "Prowlarr, Settings, General, Security. Stored sealed; it is never shown again.",
   "settings.prowlarr.field.mode.label": "Mode",
   "settings.prowlarr.field.mode.help":
-    "Sync indexers adds, updates and switches off gonzbd's own indexers to match Prowlarr's usenet indexers. Search through Prowlarr sends the searches of the Search page to Prowlarr and leaves gonzbd's own indexers out of them.",
+    "Sync indexers adds, updates and switches off gonzbd's own indexers to match Prowlarr's indexers. Search through Prowlarr sends the searches of the Search page to Prowlarr and leaves gonzbd's own indexers out of them.",
   "settings.prowlarr.field.syncEvery.label": "Sync every",
   "settings.prowlarr.field.syncEvery.help":
     "Only in the sync mode. A sync also runs when you save the integration and when you press Sync now.",
@@ -219,7 +227,7 @@ export const indexers = {
   "settings.prowlarr.option.every360": "6 hours",
   "settings.prowlarr.option.every1440": "24 hours",
   "settings.prowlarr.editor.hint.sync":
-    "Prowlarr's enabled usenet indexers become indexers of gonzbd, marked From Prowlarr. One that Prowlarr switches off or removes is switched off here, never deleted. Indexers you added yourself are left alone, and torrent indexers are skipped.",
+    "Prowlarr's enabled usenet and torrent indexers become indexers of gonzbd, marked From Prowlarr (Newznab for usenet, Torznab for torrents). One that Prowlarr switches off or removes is switched off here, never deleted. Indexers you added yourself are left alone.",
   "settings.prowlarr.editor.hint.search":
     "The Search page asks Prowlarr in one request and shows which of its indexers each result came from. gonzbd's own indexers are not asked, and the request limits are Prowlarr's.",
   "settings.prowlarr.test.hint":
@@ -235,8 +243,6 @@ export const indexers = {
   "settings.prowlarr.sync.updated": "{count} updated",
   "settings.prowlarr.sync.disabled": "{count} switched off",
   "settings.prowlarr.sync.unchanged": "{count} unchanged",
-  "settings.prowlarr.sync.torrent":
-    "{count, plural, one {# torrent indexer skipped} other {# torrent indexers skipped}}",
   "settings.prowlarr.trigger.sync": "Sync",
   "settings.prowlarr.action.sync": "Sync indexers",
   "search.sub.prowlarr": "Searching through {name}, which asks its indexers",

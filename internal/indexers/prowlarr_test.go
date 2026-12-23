@@ -120,23 +120,23 @@ func byRemote(t *testing.T, s *Service) map[int]Indexer {
 
 // TestProwlarrSyncAddsUpdatesDisables: a sync adds the usenet indexers of Prowlarr
 // as indexers of gonzbd at {prowlarr}/{id}/api with Prowlarr's key, skips the
-// torrent ones, keeps a disabled one disabled with the reason, and later syncs
+// ones of another protocol, keeps a disabled one disabled with the reason, and later syncs
 // follow Prowlarr: a rename or a new key is applied, the categories and limits
 // the user set stay, an indexer Prowlarr no longer lists is switched off with the
 // reason and not deleted, one it lists again comes back, and an unchanged
 // Prowlarr changes nothing.
-// Fails if a torrent indexer is added, the address or key is wrong, a user's
+// Fails if an indexer of another protocol is added, the address or key is wrong, a user's
 // categories or limits are overwritten, a removed indexer is deleted or left
 // on, or a repeat sync writes anything.
 func TestProwlarrSyncAddsUpdatesDisables(t *testing.T) {
 	fp := &fakeProwlarr{}
-	fp.setList(pIndexer(1, "NZBGeek", "usenet", true), pIndexer(2, "A Tracker", "torrent", true), pIndexer(7, "Off", "usenet", false))
+	fp.setList(pIndexer(1, "NZBGeek", "usenet", true), pIndexer(2, "A Tracker", "other", true), pIndexer(7, "Off", "usenet", false))
 	s := newProwlarrRig(t, fp, cfgOf(ModeSync), nil)
 	ctx := context.Background()
 	cfg := cfgOf(ModeSync)
 
 	res, err := s.SyncProwlarr(ctx, cfg)
-	if err != nil || res.Added != 2 || res.SkippedTorrent != 1 || res.Updated != 0 || res.Disabled != 0 {
+	if err != nil || res.Added != 2 || res.Updated != 0 || res.Disabled != 0 {
 		t.Fatalf("first sync: %+v %v", res, err)
 	}
 	m := byRemote(t, s)
@@ -148,7 +148,7 @@ func TestProwlarrSyncAddsUpdatesDisables(t *testing.T) {
 		t.Errorf("an indexer Prowlarr has switched off is added switched off, with the reason: %+v", off)
 	}
 	if _, ok := m[2]; ok {
-		t.Error("a torrent indexer was added")
+		t.Error("an indexer of another protocol was added")
 	}
 	if got := fp.asked[0].Header["X-Api-Key"]; got != "PROWLARRKEY" || strings.Contains(fp.asked[0].URL, "PROWLARRKEY") {
 		t.Errorf("the key goes in the header: %+v", fp.asked[0])
@@ -163,7 +163,7 @@ func TestProwlarrSyncAddsUpdatesDisables(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Prowlarr: a rename and a new key, 7 switched on.
-	fp.setList(pIndexer(1, "NZBGeek (prowlarr)", "usenet", true), pIndexer(2, "A Tracker", "torrent", true), pIndexer(7, "Off", "usenet", true))
+	fp.setList(pIndexer(1, "NZBGeek (prowlarr)", "usenet", true), pIndexer(2, "A Tracker", "other", true), pIndexer(7, "Off", "usenet", true))
 	cfg.APIKey = "PROWLARRKEY"
 	res, err = s.SyncProwlarr(ctx, cfg)
 	if err != nil || res.Updated != 2 || res.Added != 0 || res.Disabled != 0 {
@@ -212,16 +212,16 @@ func TestProwlarrSyncAddsUpdatesDisables(t *testing.T) {
 		t.Errorf("an indexer that is listed again: %+v %+v", res, m[1])
 	}
 
-	// The same indexer listed as a torrent indexer is no longer one for gonzbd.
-	fp.setList(pIndexer(1, "NZBGeek (prowlarr)", "torrent", true), pIndexer(7, "Off", "usenet", false))
+	// The same indexer listed with a protocol gonzbd does not search is no longer one for gonzbd.
+	fp.setList(pIndexer(1, "NZBGeek (prowlarr)", "other", true), pIndexer(7, "Off", "usenet", false))
 	res, _ = s.SyncProwlarr(ctx, cfg)
 	m = byRemote(t, s)
 	if res.Disabled != 1 || m[1].Enabled || m[1].DisabledReason != ReasonNotUse {
-		t.Errorf("an indexer that became a torrent indexer: %+v %+v", res, m[1])
+		t.Errorf("an indexer that changed to another protocol: %+v %+v", res, m[1])
 	}
 
 	st, err := s.Repo().SyncState(ctx, "int1")
-	if err != nil || !st.OK || st.At.IsZero() || st.LastOKAt.IsZero() || st.SkippedTorrent != 1 {
+	if err != nil || !st.OK || st.At.IsZero() || st.LastOKAt.IsZero() {
 		t.Errorf("sync state: %+v %v", st, err)
 	}
 }
@@ -410,8 +410,9 @@ func TestProwlarrSearch(t *testing.T) {
 	if p.Get("type") != "movie" || p.Get("query") != "some movie{imdbid:tt1234567}" || p.Get("offset") != "100" || p.Has("indexerIds") || p.Has("categories") || p.Get("limit") != "200" {
 		t.Errorf("movie parameters: %v", p)
 	}
-	if len(out.Results) != 1 || out.Results[0].Title != "Some.Movie.2024" || out.Results[0].Indexers[0].ID != "prowlarr:2" {
-		t.Errorf("a torrent release is skipped until Torznab is supported: %+v", out.Results)
+	if len(out.Results) != 2 || out.Results[0].Title != "Some.Movie.2024" || out.Results[0].Indexers[0].ID != "prowlarr:2" || out.Results[0].Protocol != ProtocolUsenet ||
+		out.Results[1].Title != "A.Torrent" || out.Results[1].Protocol != ProtocolTorrent || out.Results[1].Seeders != nil {
+		t.Errorf("a torrent release is listed next to a usenet one: %+v", out.Results)
 	}
 
 	// Not in the search mode, the own indexers are asked and Prowlarr is not.
@@ -526,7 +527,7 @@ func TestProwlarrProbe(t *testing.T) {
 	s := newProwlarrRig(t, fp, cfgOf(ModeSync), nil)
 	ctx := context.Background()
 	line, err := s.ProbeProwlarr(ctx, prowlarrURL+"/", "PROWLARRKEY")
-	if err != nil || line != "Prowlarr 3.1.0.5799, 1 usenet indexer" {
+	if err != nil || line != "Prowlarr 3.1.0.5799, 1 usenet indexer, 0 torrent indexers" {
 		t.Fatalf("probe: %q %v", line, err)
 	}
 	var paths []string

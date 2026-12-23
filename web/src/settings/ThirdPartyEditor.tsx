@@ -53,10 +53,6 @@ function syncText(s: ProwlarrSync | null): string {
     t("settings.prowlarr.sync.disabled", { count: s.disabled }),
     t("settings.prowlarr.sync.unchanged", { count: s.unchanged }),
   ];
-  if (s.skipped_torrent > 0)
-    parts.push(
-      t("settings.prowlarr.sync.torrent", { count: s.skipped_torrent }),
-    );
   return t("settings.prowlarr.sync.last", {
     at: formatClock(s.at),
     summary: parts.join(", "),

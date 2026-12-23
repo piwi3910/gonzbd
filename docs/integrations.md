@@ -162,14 +162,13 @@ key of your Prowlarr once, under **Indexers** in the Add dialog, and choose a mo
 
 What a sync does to an indexer:
 
-| Prowlarr says                                            | gonzbd does                                                |
-| -------------------------------------------------------- | ---------------------------------------------------------- |
-| a usenet indexer gonzbd has not seen                     | adds it, on or off as Prowlarr has it                      |
-| a name, address or key that changed                      | follows it                                                 |
-| the indexer was switched off                             | switches it off and shows why ("switched off in Prowlarr") |
-| the indexer is on again and the sync had switched it off | switches it on                                             |
-| the indexer is gone, or is no longer a usenet indexer    | switches it off and shows why; it is never deleted         |
-| a torrent indexer                                        | skips it (see below)                                       |
+| Prowlarr says                                                    | gonzbd does                                                               |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| a usenet or torrent indexer gonzbd has not seen                  | adds it (Newznab, or Torznab for a torrent), on or off as Prowlarr has it |
+| a name, address or key that changed                              | follows it                                                                |
+| the indexer was switched off                                     | switches it off and shows why ("switched off in Prowlarr")                |
+| the indexer is on again and the sync had switched it off         | switches it on                                                            |
+| the indexer is gone, or is no longer a usenet or torrent indexer | switches it off and shows why; it is never deleted                        |
 
 The name, address and key of a synced indexer follow Prowlarr, so they cannot be
 edited in gonzbd, and the indexer cannot be deleted there (it would come back at
@@ -194,10 +193,14 @@ outbound proxy. The address of Prowlarr may be a private one, as in the import,
 for that host and port only; so may the download links of its results. The key
 is a secret like any other: masked, sealed in backups, left out of logs.
 
-**Torrent indexers** of Prowlarr are skipped until Torznab support (GONZBD-232)
-lands: a sync counts them ("3 torrent indexers skipped") and adds none, and a
-search through Prowlarr leaves torrent results out. They are included once
-Torznab is supported.
+**Torrent indexers** of Prowlarr come in as Torznab indexers: Prowlarr serves each
+indexer, usenet or torrent, at `{prowlarr}/{id}/api` (Newznab or Torznab) with its
+own key, and the sync, the import and the connection test count both. A search
+through Prowlarr lists its torrent releases too, with the protocol, the seeders and
+the peers (Prowlarr's seeders and leechers added together). Grabbing one adds a
+torrent through the normal intake (a magnet link when Prowlarr gave one, else the
+download address, which may redirect to a magnet link); see
+[Indexers and search](indexers.md). An indexer of any other protocol is left alone.
 
 Docs: [Prowlarr's API](https://prowlarr.com/docs/api/); gonzbd reads the
 indexer list (`IndexerResource`), `system/status` and `search` (`SearchResource`,

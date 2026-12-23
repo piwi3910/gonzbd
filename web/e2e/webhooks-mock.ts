@@ -605,7 +605,6 @@ const prowlarrSync = {
   updated: 1,
   disabled: 1,
   unchanged: 4,
-  skipped_torrent: 3,
   skipped_manual: 0,
 };
 

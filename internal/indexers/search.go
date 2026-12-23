@@ -79,9 +79,9 @@ func (q *Query) Validate() *FieldError {
 		return &FieldError{"max_size", "the largest size is below the smallest"}
 	}
 	switch q.Sort {
-	case "", SortAge, SortSize, SortGrabs, SortTitle:
+	case "", SortAge, SortSize, SortGrabs, SortTitle, SortSeeders:
 	default:
-		return &FieldError{"sort", "sort by age, size, grabs or title"}
+		return &FieldError{"sort", "sort by age, size, grabs, seeders or title"}
 	}
 	if q.Limit <= 0 {
 		q.Limit = DefaultResults
@@ -93,10 +93,15 @@ func (q *Query) Validate() *FieldError {
 	return nil
 }
 
-// Result is a release as the API shows it. The NZB's address is not part of it.
+// Result is a release as the API shows it. The NZB's address, the .torrent address and the magnet link are not part of it.
 type Result struct {
-	ID         string           `json:"id"` // the token to add it by
-	Title      string           `json:"title"`
+	ID    string `json:"id"` // the token to add it by
+	Title string `json:"title"`
+	// Protocol is "usenet" or "torrent". A torrent shows its swarm when the indexer says it: Seeders, and Peers
+	// (seeders and leechers together, as Torznab counts them); both are absent for a usenet result.
+	Protocol   string           `json:"protocol"`
+	Seeders    *int             `json:"seeders,omitempty"`
+	Peers      *int             `json:"peers,omitempty"`
 	Size       int64            `json:"size"`
 	Grabs      int              `json:"grabs"`
 	Files      int              `json:"files,omitempty"`
@@ -245,8 +250,8 @@ func (s *Service) Search(ctx context.Context, q Query) (Outcome, error) {
 	out.Results = make([]Result, len(hits))
 	for i, h := range hits {
 		caps := capsOf[h.Indexers[0].ID]
-		r := Result{Title: h.Title, Size: h.Size, Grabs: h.Grabs, Files: h.Files, Published: h.Published, Indexers: h.Indexers,
-			Season: h.Season, Episode: h.Episode, IMDB: h.IMDB, TVDB: h.TVDB, Categories: []ResultCategory{}}
+		r := Result{Title: h.Title, Protocol: h.Protocol, Seeders: h.Seeders, Peers: h.Peers, Size: h.Size, Grabs: h.Grabs, Files: h.Files,
+			Published: h.Published, Indexers: h.Indexers, Season: h.Season, Episode: h.Episode, IMDB: h.IMDB, TVDB: h.TVDB, Categories: []ResultCategory{}}
 		var names []string
 		for _, id := range h.Categories {
 			n := caps.CategoryName(id)
@@ -266,7 +271,8 @@ func (s *Service) Search(ctx context.Context, q Query) (Outcome, error) {
 		if h.Details != "" {
 			r.Details = intake.RedactURL(h.Details)
 		}
-		r.ID = s.refs.put(Ref{IndexerID: h.Indexers[0].ID, Indexer: h.Indexers[0].Name, Link: h.Link, TrustHosts: trust[h.Indexers[0].ID], Title: h.Title, Size: h.Size, Categories: names})
+		r.ID = s.refs.put(Ref{IndexerID: h.Indexers[0].ID, Indexer: h.Indexers[0].Name, Link: h.Link, TrustHosts: trust[h.Indexers[0].ID], Title: h.Title,
+			Size: h.Size, Categories: names, Protocol: h.Protocol, Magnet: h.Magnet, InfoHash: h.InfoHash})
 		out.Results[i] = r
 	}
 	return out, nil
@@ -417,5 +423,10 @@ func (s *Service) searchOne(ctx context.Context, ix Indexer, q Query) ([]Release
 		s.block(ix.ID) // its own count says the next request is refused
 	}
 	_ = s.o.Repo.RecordRequest(context.WithoutCancel(ctx), ix.ID, s.o.Now(), "")
+	if ix.Type == TypeTorznab {
+		for i := range page.Releases {
+			page.Releases[i].Protocol = ProtocolTorrent // whatever its attributes say, a Torznab indexer lists torrents
+		}
+	}
 	return page.Releases, nil
 }

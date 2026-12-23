@@ -107,13 +107,13 @@ icon come back at once. Viewers see it too.
 ## Adding NZBs
 
 - the **Add download** button (upload, URL or paste; also `.torrent` files and
-  magnet links, which are detected but not downloaded yet),
+  magnet links, see [Torrents](#torrents)),
 - the **watched folder** (`GONZBD_WATCH_DIR`): drop `.nzb` files into it; a
   sub-folder name selects the category; handled files move to `.processed/` or
   `.failed/` ([Configuration](configuration.md)),
 - **RSS feeds** ([RSS feeds](rss.md)) and the **Search** page, which searches
-  your Newznab indexers and sends a result to the queue ([Indexers and
-  search](indexers.md)),
+  your Newznab and Torznab indexers, usenet and torrent results in one list,
+  and sends a result to the queue ([Indexers and search](indexers.md)),
 - the **SABnzbd-compatible API**, used by Sonarr, Radarr and similar tools
   ([Sonarr and Radarr](sonarr-radarr.md)),
 - the native API (`POST /api/v1/jobs`, see [API](api.md)),
@@ -753,7 +753,8 @@ bytes for every user who has not chosen.
 
 **Settings, RSS feeds** polls RSS and Atom feeds of NZB links and adds the
 items that ordered accept, reject and require rules take, with a preview of
-what each rule does to each item. A SABnzbd configuration's feeds and filters
+what each rule does to each item. A feed takes torrents (magnet links, `.torrent`
+files, Torznab feeds) only when you switch **Take torrents** on for it. A SABnzbd configuration's feeds and filters
 can be imported. See [RSS feeds](rss.md).
 
 ## Servers and tuning

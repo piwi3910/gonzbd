@@ -87,6 +87,9 @@ func newHTTPClient(s *Service) *httpClient {
 			if len(via) >= maxRedirects {
 				return fmt.Errorf("stopped after %d redirects", maxRedirects)
 			}
+			if strings.EqualFold(req.URL.Scheme, "magnet") {
+				return &magnetRedirect{magnet: req.URL.String()}
+			}
 			if err := checkScheme(req.URL); err != nil {
 				return err
 			}

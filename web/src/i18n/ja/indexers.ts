@@ -7,7 +7,7 @@ export const jaIndexers = {
   "settings.indexers.what": "インデクサー",
   "settings.indexers.title": "インデクサー",
   "settings.indexers.sub":
-    "検索ページから gonzbd 自身が検索する Newznab インデクサーです。インデクサーの API キーはニュースサーバーのパスワードと同様に扱われ、ここでは伏せ字で表示され、バックアップでは暗号化され、ログには出力されません。",
+    "gonzbd が自分で検索する Newznab と Torznab のインデクサーです。検索ページから使います。インデクサーの API キーはニュースサーバーのパスワードと同様に扱われ、ここでは伏せ字になり、バックアップでは封印され、ログには含まれません。",
   "settings.indexers.add": "インデクサーを追加",
   "settings.indexers.importProwlarr": "Prowlarr からインポート",
   "settings.indexers.empty":
@@ -37,11 +37,14 @@ export const jaIndexers = {
   "settings.indexers.test.failed": "{name} から応答がありません",
   "settings.indexers.changeFailed": "{name} を変更できませんでした",
   "settings.indexerEditor.addTitle": "インデクサーを追加",
+  "settings.indexerEditor.type": "種類",
+  "settings.indexerEditor.type.newznab": "Newznab（usenet）",
+  "settings.indexerEditor.type.torznab": "Torznab（torrent）",
   "settings.indexerEditor.editTitle": "{name} を編集",
   "settings.indexerEditor.name.placeholder": "マイインデクサー",
   "settings.indexerEditor.address": "API アドレス",
   "settings.indexerEditor.address.hint":
-    "Newznab API のアドレスです (例: https://indexer.example/api)。キーは次の欄に入力し、ここには含めないでください。",
+    "Newznab または Torznab の API アドレス（例: https://indexer.example/api）。キーはここではなく次の欄に入力します。",
   "settings.indexerEditor.apiKey": "API キー",
   "settings.indexerEditor.apiKey.hint":
     "伏せ字で保持され、保存後は再表示されません。",
@@ -75,14 +78,14 @@ export const jaIndexers = {
   "settings.indexerEditor.deleteConfirm": "完全に削除",
   "settings.prowlarr.title": "Prowlarr からインポート",
   "settings.prowlarr.sub":
-    "Prowlarr の Usenet インデクサーを一覧表示し、Prowlarr の API キーを使って、各インデクサーに対応する Prowlarr 側の Newznab アドレスを指す形で追加します。以降の検索とアカウント管理は Prowlarr が行います。",
+    "Prowlarr の usenet と torrent のインデクサーを一覧し、それぞれ Prowlarr 自身の Newznab または Torznab アドレスと Prowlarr の API キーで追加します。以後の検索とアカウント管理は Prowlarr が行います。",
   "settings.prowlarr.address": "Prowlarr アドレス",
   "settings.prowlarr.apiKey": "Prowlarr API キー",
   "settings.prowlarr.apiKey.hint": "Prowlarr の「設定」の「一般」にあります。",
   "settings.prowlarr.list": "インデクサーを一覧表示",
   "settings.prowlarr.none":
-    "この Prowlarr には Usenet インデクサーがありません。",
-  "settings.prowlarr.table": "Prowlarr の Usenet インデクサー",
+    "この Prowlarr には usenet も torrent のインデクサーもありません。",
+  "settings.prowlarr.table": "Prowlarr のインデクサー",
   "settings.prowlarr.all": "未インポートのインデクサーをすべて選択",
   "settings.prowlarr.pick": "{name} をインポート",
   "settings.prowlarr.col.name": "インデクサー",
@@ -101,7 +104,7 @@ export const jaIndexers = {
   "search.error": "検索に失敗しました",
   "search.noIndexers.title": "検索するインデクサーがありません",
   "search.noIndexers.body":
-    "Newznab インデクサーを追加するか Prowlarr からインポートすると、ここでリリースを検索できます。",
+    "インデクサーを追加するか Prowlarr からインポートすると、ここでリリースを検索できます。",
   "search.noIndexers.action": "インデクサーを設定",
   "search.form.aria": "インデクサーを検索",
   "search.type.aria": "検索対象",
@@ -135,12 +138,17 @@ export const jaIndexers = {
   "search.cut":
     "{total} 件中 {shown} 件を表示しています。残りを見るには検索条件を絞り込んでください。",
   "search.col.title": "リリース",
+  "search.col.protocol": "プロトコル",
   "search.col.category": "カテゴリ",
   "search.col.size": "サイズ",
   "search.col.age": "経過",
   "search.col.grabs": "取得数",
+  "search.col.seeders": "シーダー",
+  "search.col.peers": "ピア",
   "search.col.indexer": "インデクサー",
   "search.col.actions": "操作",
+  "search.protocol.usenet": "Usenet",
+  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} 分",
   "search.age.hours": "{n} 時間",
   "search.age.days": "{n} 日",
@@ -204,7 +212,7 @@ export const jaIndexers = {
     "Prowlarr の「設定」「一般」「セキュリティ」にあります。暗号化して保存され、再表示されません。",
   "settings.prowlarr.field.mode.label": "モード",
   "settings.prowlarr.field.mode.help":
-    "「インデクサーを同期」は、Prowlarr の Usenet インデクサーに合わせて gonzbd 独自のインデクサーを追加、更新、無効化します。「Prowlarr 経由で検索」は、検索ページの検索を Prowlarr に送り、gonzbd 独自のインデクサーは検索対象から外します。",
+    "インデクサーを同期は、gonzbd 自身のインデクサーを Prowlarr のインデクサーに合わせて追加・更新・無効化します。Prowlarr 経由で検索は、検索ページの検索を Prowlarr に送り、gonzbd 自身のインデクサーは使いません。",
   "settings.prowlarr.field.syncEvery.label": "同期間隔",
   "settings.prowlarr.field.syncEvery.help":
     "同期モードのみ有効です。連携を保存したときと「今すぐ同期」を押したときにも同期が実行されます。",
@@ -216,7 +224,7 @@ export const jaIndexers = {
   "settings.prowlarr.option.every360": "6 時間",
   "settings.prowlarr.option.every1440": "24 時間",
   "settings.prowlarr.editor.hint.sync":
-    "Prowlarr で有効な Usenet インデクサーが gonzbd のインデクサーとなり、「Prowlarr 由来」と表示されます。Prowlarr で無効化または削除されたものはここでも無効になりますが、削除はされません。ご自身で追加したインデクサーには影響せず、トレントインデクサーはスキップされます。",
+    "Prowlarr で有効な usenet と torrent のインデクサーが gonzbd のインデクサーになり、「Prowlarr から」と表示されます（usenet は Newznab、torrent は Torznab）。Prowlarr が無効化または削除したものはここで無効化され、削除はされません。自分で追加したインデクサーには手を触れません。",
   "settings.prowlarr.editor.hint.search":
     "検索ページは Prowlarr に 1 回のリクエストで問い合わせ、各結果がどのインデクサー由来かを表示します。gonzbd 独自のインデクサーには問い合わせず、リクエスト制限は Prowlarr のものが適用されます。",
   "settings.prowlarr.test.hint":
@@ -232,8 +240,6 @@ export const jaIndexers = {
   "settings.prowlarr.sync.updated": "更新 {count} 件",
   "settings.prowlarr.sync.disabled": "無効化 {count} 件",
   "settings.prowlarr.sync.unchanged": "変更なし {count} 件",
-  "settings.prowlarr.sync.torrent":
-    "{count, plural, other {# 件のトレントインデクサーをスキップ}}",
   "settings.prowlarr.trigger.sync": "同期",
   "settings.prowlarr.action.sync": "インデクサーを同期",
   "search.sub.prowlarr":

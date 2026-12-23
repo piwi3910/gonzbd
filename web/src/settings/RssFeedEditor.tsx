@@ -49,6 +49,7 @@ export function RssFeedEditor({
   );
   const [enabled, setEnabled] = useState(feed?.enabled ?? true);
   const [backlog, setBacklog] = useState(feed?.take_backlog ?? false);
+  const [torrent, setTorrent] = useState(feed?.torrent ?? false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -72,6 +73,7 @@ export function RssFeedEditor({
     priority: priority === "" ? null : Number(priority),
     enabled,
     take_backlog: backlog,
+    torrent,
   });
 
   async function save() {
@@ -284,6 +286,14 @@ export function RssFeedEditor({
         />
         <p className="gz-set-note">
           {t("settings.rssFeedEditor.backlog.hint")}
+        </p>
+        <Switch
+          label={t("settings.rssFeedEditor.torrent")}
+          checked={torrent}
+          onChange={(e) => setTorrent(e.target.checked)}
+        />
+        <p className="gz-set-note">
+          {t("settings.rssFeedEditor.torrent.hint")}
         </p>
       </div>
       <div className="gz-hook-actions">

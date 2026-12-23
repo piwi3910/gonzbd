@@ -227,12 +227,12 @@ func TestIndexerCaps(t *testing.T) {
 	}
 }
 
-// TestIndexerImportProwlarr imports from Prowlarr's API: only the usenet indexers
-// are listed (a torrent indexer is left out), each is stored with Prowlarr's
-// per-indexer Newznab address {prowlarr}/{id}/api and Prowlarr's key, the key goes
+// TestIndexerImportProwlarr imports from Prowlarr's API: the usenet and the torrent indexers
+// are listed (one of another protocol is left out), each is stored with Prowlarr's
+// per-indexer Newznab or Torznab address {prowlarr}/{id}/api and Prowlarr's key, the key goes
 // to Prowlarr in a header and not in the address, importing twice adds nothing, and
 // a refused key says so without quoting it.
-// Fails if a torrent indexer is imported, the proxy address is another shape, the
+// Fails if an indexer of another protocol is imported, a torrent indexer is not a Torznab one, the proxy address is another shape, the
 // key is sent in the address, a repeat import duplicates, or the key reaches an error.
 func TestIndexerImportProwlarr(t *testing.T) {
 	r := newRig(t)
@@ -245,34 +245,38 @@ func TestIndexerImportProwlarr(t *testing.T) {
 		return intake.FeedResponse{Body: []byte(`[
 			{"id":1,"name":"NZBGeek","enable":true,"protocol":"usenet","implementation":"Newznab"},
 			{"id":2,"name":"A Tracker","enable":true,"protocol":"torrent","implementation":"Cardigann"},
+			{"id":3,"name":"A Weird One","enable":true,"protocol":"other","implementation":"Cardigann"},
 			{"id":7,"name":"Off","enable":false,"protocol":"usenet","implementation":"Newznab"}]`)}, nil
 	})
 	r.svc = New(Options{Repo: r.svc.Repo(), Fetcher: fetch, Now: func() time.Time { return t0 }})
 	ctx := context.Background()
 
 	list, err := r.svc.ListProwlarr(ctx, "http://prowlarr:9696/", "PROWLARRKEY")
-	if err != nil || len(list) != 2 || list[0].ID != 1 || list[1].ID != 7 {
+	if err != nil || len(list) != 3 || list[0].ID != 1 || list[1].ID != 2 || list[1].Protocol != ProtocolTorrent || list[2].ID != 7 {
 		t.Fatalf("list: %+v %v", list, err)
 	}
 	if got := asked[0]; got.URL != "http://prowlarr:9696/api/v1/indexer" || strings.Contains(got.URL, "PROWLARRKEY") {
 		t.Errorf("request: %+v", got)
 	}
 	res, err := r.svc.ImportProwlarr(ctx, "http://prowlarr:9696", "PROWLARRKEY", nil)
-	if err != nil || len(res.Imported) != 2 {
+	if err != nil || len(res.Imported) != 3 {
 		t.Fatalf("import: %+v %v", res, err)
 	}
-	a, b := res.Imported[0], res.Imported[1]
+	a, tor, b := res.Imported[0], res.Imported[1], res.Imported[2]
 	if a.URL != "http://prowlarr:9696/1/api" || a.APIKey != "PROWLARRKEY" || !a.Enabled || a.Source != "prowlarr" || a.Name != "NZBGeek" {
 		t.Errorf("imported: %+v", a)
+	}
+	if a.Type != TypeNewznab || tor.Type != TypeTorznab || tor.URL != "http://prowlarr:9696/2/api" {
+		t.Errorf("a torrent indexer is a Torznab one: %+v %+v", a, tor)
 	}
 	if b.URL != "http://prowlarr:9696/7/api" || b.Enabled {
 		t.Errorf("a disabled indexer of Prowlarr stays disabled: %+v", b)
 	}
 	again, err := r.svc.ImportProwlarr(ctx, "http://prowlarr:9696", "PROWLARRKEY", nil)
-	if err != nil || len(again.Imported) != 0 || again.Skipped != 2 {
+	if err != nil || len(again.Imported) != 0 || again.Skipped != 3 {
 		t.Errorf("repeat import: %+v %v", again, err)
 	}
-	if all, _ := r.svc.Repo().List(ctx); len(all) != 2 {
+	if all, _ := r.svc.Repo().List(ctx); len(all) != 3 {
 		t.Errorf("%d indexers stored", len(all))
 	}
 	one, err := r.svc.ImportProwlarr(ctx, "http://prowlarr:9696", "PROWLARRKEY", []int{99})

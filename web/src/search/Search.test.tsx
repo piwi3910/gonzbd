@@ -91,6 +91,7 @@ const response: SearchResponse = {
 const indexer = (id: string, name: string) => ({
   id,
   name,
+  type: "newznab",
   url: "https://x.example/api",
   api_key: "********",
   categories: [],
@@ -572,5 +573,142 @@ describe("TestProwlarrSearch: searching through Prowlarr", () => {
       name: "How each indexer answered",
     });
     expect(within(status).getByText("Prowlarr: failed")).toBeTruthy();
+  });
+});
+
+describe("TestTorznabSearch: torrent results next to usenet ones", () => {
+  const mixed: Hit[] = [
+    {
+      id: "u1",
+      title: "Show.S03E01.1080p.NZB",
+      protocol: "usenet",
+      size: 2 * GIB,
+      grabs: 9,
+      published: hoursAgo(5),
+      indexers: [{ id: "a", name: "Alpha" }],
+      categories: [{ id: 5040, name: "TV > HD" }],
+    },
+    {
+      id: "t1",
+      title: "Show.S03E01.1080p.WEB-SWARM",
+      protocol: "torrent",
+      seeders: 120,
+      peers: 150,
+      size: 3 * GIB,
+      grabs: 0,
+      published: hoursAgo(4),
+      indexers: [{ id: "t", name: "Tracker" }],
+      categories: [{ id: 5040, name: "TV > HD" }],
+    },
+    {
+      id: "t2",
+      title: "Show.S03E01.720p.WEB-THIN",
+      protocol: "torrent",
+      seeders: 4,
+      peers: 6,
+      size: GIB,
+      grabs: 0,
+      published: hoursAgo(6),
+      indexers: [{ id: "t", name: "Tracker" }],
+      categories: [{ id: 5030, name: "TV > SD" }],
+    },
+    {
+      id: "t3",
+      title: "Show.S03E01.480p.WEB-UNKNOWN",
+      protocol: "torrent",
+      size: GIB / 2,
+      grabs: 0,
+      published: hoursAgo(7),
+      indexers: [{ id: "t", name: "Tracker" }],
+      categories: [{ id: 5030, name: "TV > SD" }],
+    },
+  ];
+  const outcome: SearchResponse = {
+    results: mixed,
+    total: 4,
+    indexers: [
+      { id: "a", name: "Alpha", status: "ok", count: 1, elapsed_ms: 20 },
+      { id: "t", name: "Tracker", status: "ok", count: 3, elapsed_ms: 30 },
+    ],
+  };
+
+  it("shows the protocol, the seeders and the peers of every result", async () => {
+    setup({ "GET /api/v1/indexers/search": outcome });
+    const table = await runSearch();
+    const rows = within(table).getAllByRole("row");
+    expect(rows).toHaveLength(5);
+    const head = within(rows[0]!);
+    expect(head.getByRole("columnheader", { name: /Protocol/ })).toBeTruthy();
+    expect(head.getByRole("button", { name: "Seeders" })).toBeTruthy();
+    expect(head.getByRole("columnheader", { name: "Peers" })).toBeTruthy();
+    const nzb = within(rows[2]!); // the newest first: the swarm, then the NZB
+    expect(nzb.getByText("Usenet")).toBeTruthy();
+    expect(nzb.queryByText("Torrent")).toBeNull();
+    const swarm = within(rows[1]!);
+    expect(swarm.getByText("Show.S03E01.1080p.WEB-SWARM")).toBeTruthy();
+    expect(swarm.getByText("Torrent")).toBeTruthy();
+    expect(swarm.getByText("120")).toBeTruthy();
+    expect(swarm.getByText("150")).toBeTruthy();
+    // A torrent has no articles to sample: no health check for it, one for the NZB.
+    expect(
+      nzb.getByRole("button", {
+        name: /Check the health of Show.S03E01.1080p.NZB/,
+      }),
+    ).toBeTruthy();
+    expect(
+      swarm.queryByRole("button", { name: /Check the health of/ }),
+    ).toBeNull();
+  });
+
+  it("sorts by seeders, the largest swarm first and a usenet result last", async () => {
+    setup({ "GET /api/v1/indexers/search": outcome });
+    const table = await runSearch();
+    await userEvent.click(
+      within(table).getByRole("button", { name: "Seeders" }),
+    );
+    const titlesOf = () =>
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((r) => within(r).getAllByRole("cell")[0]!.textContent ?? "");
+    await waitFor(() =>
+      expect(titlesOf()[0]).toContain("Show.S03E01.1080p.WEB-SWARM"),
+    );
+    const order = titlesOf();
+    expect(order[1]).toContain("WEB-THIN");
+    expect(order[2]).toContain("WEB-UNKNOWN");
+    expect(order[3]).toContain("NZB");
+    await userEvent.click(
+      within(table).getByRole("button", { name: "Seeders" }),
+    );
+    await waitFor(() => expect(titlesOf()[0]).toContain("NZB"));
+  });
+
+  it("adds a torrent through the same route as any result", async () => {
+    const api = setup({
+      "GET /api/v1/indexers/search": outcome,
+      "POST /api/v1/indexers/results/t1/add": {
+        id: "job-t",
+        name: "Show.S03E01.1080p.WEB-SWARM",
+        category: "tv",
+        paused: false,
+      },
+    });
+    await runSearch();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add Show.S03E01.1080p.WEB-SWARM" }),
+    );
+    await waitFor(() =>
+      expect(api.calls.find((c) => c.path.endsWith("/t1/add"))).toBeTruthy(),
+    );
+    expect(
+      await screen.findByText("Added Show.S03E01.1080p.WEB-SWARM"),
+    ).toBeTruthy();
+  });
+
+  it("sorts by seeders in the model: a torrent without a figure is above a usenet result", () => {
+    const order = sortHits(mixed, "seeders", false).map((h) => h.id);
+    expect(order).toEqual(["t1", "t2", "t3", "u1"]);
+    expect(sortHits(mixed, "seeders", true).map((h) => h.id)[0]).toBe("u1");
   });
 });

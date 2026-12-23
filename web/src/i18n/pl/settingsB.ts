@@ -605,6 +605,9 @@ export const plSettingsB = {
   "settings.rssFeedEditor.backlog": "Weź zaległości przy pierwszym pobraniu",
   "settings.rssFeedEditor.backlog.hint":
     "Wyłączone: pierwsze pobranie tylko oznacza to, co kanał wymienia, jako widziane. Włączone: wymienione elementy są sprawdzane względem reguł, jakby były nowe, do 100 na pobranie.",
+  "settings.rssFeedEditor.torrent": "Przyjmuj torrenty",
+  "settings.rssFeedEditor.torrent.hint":
+    "Domyślnie wyłączone. Włącz dla kanału z torrentami (kanał Torznab lub dowolny kanał z linkami magnet albo plikami .torrent): element zaakceptowany przez regułę uruchamia wtedy pobieranie torrenta, który dołącza do roju. Kanał bez tego ustawienia nigdy nie uruchamia torrenta.",
   "settings.rssFeedEditor.category": "Kategoria",
   "settings.rssFeedEditor.category.hint": "Reguła może ustawić inną",
   "settings.rssFeedEditor.category.none":

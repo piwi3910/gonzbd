@@ -7,7 +7,7 @@ export const ruIndexers = {
   "settings.indexers.what": "индексаторы",
   "settings.indexers.title": "Индексаторы",
   "settings.indexers.sub":
-    "Индексаторы Newznab, в которых gonzbd ищет сам, на странице поиска. Ключ API индексатора хранится как пароль новостного сервера: скрыт здесь, зашифрован в резервных копиях и исключён из журналов.",
+    "Индексаторы Newznab и Torznab, которые gonzbd опрашивает сам, со страницы «Поиск». Ключ API индексатора хранится как пароль новостного сервера: здесь он скрыт, в резервных копиях запечатан и в журналы не попадает.",
   "settings.indexers.add": "Добавить индексатор",
   "settings.indexers.importProwlarr": "Импорт из Prowlarr",
   "settings.indexers.empty":
@@ -37,11 +37,14 @@ export const ruIndexers = {
   "settings.indexers.test.failed": "{name} не ответил",
   "settings.indexers.changeFailed": "Не удалось изменить {name}",
   "settings.indexerEditor.addTitle": "Добавить индексатор",
+  "settings.indexerEditor.type": "Тип",
+  "settings.indexerEditor.type.newznab": "Newznab (usenet)",
+  "settings.indexerEditor.type.torznab": "Torznab (торренты)",
   "settings.indexerEditor.editTitle": "Изменить {name}",
   "settings.indexerEditor.name.placeholder": "Мой индексатор",
   "settings.indexerEditor.address": "Адрес API",
   "settings.indexerEditor.address.hint":
-    "Адрес API Newznab, например https://indexer.example/api. Ключ вводится в следующем поле, не здесь.",
+    "Адрес API Newznab или Torznab, например https://indexer.example/api. Ключ вводится в следующем поле, а не здесь.",
   "settings.indexerEditor.apiKey": "Ключ API",
   "settings.indexerEditor.apiKey.hint":
     "Хранится скрытым и после сохранения больше не показывается.",
@@ -75,13 +78,14 @@ export const ruIndexers = {
   "settings.indexerEditor.deleteConfirm": "Удалить навсегда",
   "settings.prowlarr.title": "Импорт из Prowlarr",
   "settings.prowlarr.sub":
-    "Показывает usenet-индексаторы Prowlarr и добавляет их с адресом Newznab самого Prowlarr для каждого и ключом API Prowlarr. Поиск и учётные записи тогда остаются на стороне Prowlarr.",
+    "Показывает индексаторы usenet и torrent из Prowlarr и добавляет их с собственным адресом Newznab или Torznab Prowlarr для каждого и с ключом API Prowlarr. Дальше поиск ведёт Prowlarr, он же хранит учётные записи.",
   "settings.prowlarr.address": "Адрес Prowlarr",
   "settings.prowlarr.apiKey": "Ключ API Prowlarr",
   "settings.prowlarr.apiKey.hint": "Находится в Prowlarr: Настройки, Общие.",
   "settings.prowlarr.list": "Показать индексаторы",
-  "settings.prowlarr.none": "В этом Prowlarr нет usenet-индексаторов.",
-  "settings.prowlarr.table": "Usenet-индексаторы Prowlarr",
+  "settings.prowlarr.none":
+    "В этом Prowlarr нет индексаторов usenet и torrent.",
+  "settings.prowlarr.table": "Индексаторы Prowlarr",
   "settings.prowlarr.all": "Выбрать все ещё не импортированные индексаторы",
   "settings.prowlarr.pick": "Импортировать {name}",
   "settings.prowlarr.col.name": "Индексатор",
@@ -101,7 +105,7 @@ export const ruIndexers = {
   "search.error": "Поиск не удался",
   "search.noIndexers.title": "Нет индексаторов для поиска",
   "search.noIndexers.body":
-    "Добавьте индексатор Newznab или импортируйте их из Prowlarr, чтобы искать здесь релизы.",
+    "Добавьте индексатор или импортируйте их из Prowlarr, чтобы искать здесь релизы.",
   "search.noIndexers.action": "Настроить индексаторы",
   "search.form.aria": "Поиск по индексаторам",
   "search.type.aria": "Что искать",
@@ -136,12 +140,17 @@ export const ruIndexers = {
   "search.cut":
     "Показано {shown} из {total} результатов. Уточните поиск, чтобы увидеть остальные.",
   "search.col.title": "Релиз",
+  "search.col.protocol": "Протокол",
   "search.col.category": "Категория",
   "search.col.size": "Размер",
   "search.col.age": "Возраст",
   "search.col.grabs": "Захваты",
+  "search.col.seeders": "Сиды",
+  "search.col.peers": "Пиры",
   "search.col.indexer": "Индексатор",
   "search.col.actions": "Действия",
+  "search.protocol.usenet": "Usenet",
+  "search.protocol.torrent": "Торрент",
   "search.age.minutes": "{n} мин",
   "search.age.hours": "{n} ч",
   "search.age.days": "{n} д",
@@ -206,7 +215,7 @@ export const ruIndexers = {
     "Prowlarr: Настройки, Общие, Безопасность. Хранится в зашифрованном виде; больше не показывается.",
   "settings.prowlarr.field.mode.label": "Режим",
   "settings.prowlarr.field.mode.help":
-    "Синхронизация индексаторов добавляет, обновляет и выключает собственные индексаторы gonzbd в соответствии с usenet-индексаторами Prowlarr. Поиск через Prowlarr отправляет запросы со страницы поиска в Prowlarr и не использует собственные индексаторы gonzbd.",
+    "Синхронизация индексаторов добавляет, обновляет и отключает собственные индексаторы gonzbd, чтобы они совпадали с индексаторами Prowlarr. Поиск через Prowlarr отправляет поиски со страницы «Поиск» в Prowlarr и не использует собственные индексаторы gonzbd.",
   "settings.prowlarr.field.syncEvery.label": "Синхронизировать каждые",
   "settings.prowlarr.field.syncEvery.help":
     "Только в режиме синхронизации. Синхронизация также выполняется при сохранении интеграции и при нажатии «Синхронизировать сейчас».",
@@ -218,7 +227,7 @@ export const ruIndexers = {
   "settings.prowlarr.option.every360": "6 часов",
   "settings.prowlarr.option.every1440": "24 часа",
   "settings.prowlarr.editor.hint.sync":
-    "Включённые usenet-индексаторы Prowlarr становятся индексаторами gonzbd с пометкой «Из Prowlarr». Индексатор, который Prowlarr выключает или удаляет, выключается здесь, но не удаляется. Добавленные вами индексаторы не затрагиваются, торрент-индексаторы пропускаются.",
+    "Включённые в Prowlarr индексаторы usenet и torrent становятся индексаторами gonzbd с пометкой «Из Prowlarr» (Newznab для usenet, Torznab для торрентов). Индексатор, который Prowlarr отключил или удалил, здесь отключается и никогда не удаляется. Добавленные вами индексаторы не затрагиваются.",
   "settings.prowlarr.editor.hint.search":
     "Страница поиска опрашивает Prowlarr одним запросом и показывает, из какого индексатора пришёл каждый результат. Собственные индексаторы gonzbd не опрашиваются, а лимиты запросов задаются в Prowlarr.",
   "settings.prowlarr.test.hint":
@@ -234,8 +243,6 @@ export const ruIndexers = {
   "settings.prowlarr.sync.updated": "обновлено: {count}",
   "settings.prowlarr.sync.disabled": "выключено: {count}",
   "settings.prowlarr.sync.unchanged": "без изменений: {count}",
-  "settings.prowlarr.sync.torrent":
-    "{count, plural, one {пропущен # торрент-индексатор} few {пропущено # торрент-индексатора} many {пропущено # торрент-индексаторов} other {пропущено # торрент-индексатора}}",
   "settings.prowlarr.trigger.sync": "Синхронизация",
   "settings.prowlarr.action.sync": "Синхронизировать индексаторы",
   "search.sub.prowlarr":

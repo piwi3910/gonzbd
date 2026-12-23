@@ -33,6 +33,8 @@ func managedLock(stored, next indexers.Indexer) *indexers.FieldError {
 		return &indexers.FieldError{Field: "api_key", Detail: "The key is Prowlarr's; change it there."}
 	case strings.TrimSpace(next.Name) != stored.Name:
 		return &indexers.FieldError{Field: "name", Detail: "The name follows Prowlarr; change it there."}
+	case typeOrNewznab(next.Type) != typeOrNewznab(stored.Type):
+		return &indexers.FieldError{Field: "type", Detail: "The type follows the protocol of the indexer in Prowlarr."}
 	}
 	return nil
 }
@@ -98,9 +100,6 @@ func RecordProwlarrSync(repo *integrations.Repo, publish func(topic, key string,
 
 func syncSummary(r indexers.SyncResult) string {
 	parts := []string{plural(r.Added, "added"), plural(r.Updated, "updated"), plural(r.Disabled, "switched off"), plural(r.Unchanged, "unchanged")}
-	if r.SkippedTorrent > 0 {
-		parts = append(parts, plural(r.SkippedTorrent, "torrent indexer skipped"))
-	}
 	if r.SkippedManual > 0 {
 		parts = append(parts, plural(r.SkippedManual, "left to the indexer you added"))
 	}

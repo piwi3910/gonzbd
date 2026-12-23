@@ -13,6 +13,8 @@ export interface RssFeed {
   priority: number | null;
   enabled: boolean;
   take_backlog: boolean;
+  /** The feed takes torrents: a magnet link or .torrent item that a rule accepts becomes a torrent job. */
+  torrent: boolean;
   rules: number;
   last_fetch_at?: string;
   last_status: "" | "ok" | "error";

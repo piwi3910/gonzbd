@@ -603,6 +603,9 @@ export const svSettingsB = {
   "settings.rssFeedEditor.backlog": "Ta eftersläpningen vid första hämtningen",
   "settings.rssFeedEditor.backlog.hint":
     "Av: den första hämtningen markerar bara det flödet listar som sett. På: posterna det listar kontrolleras mot reglerna som om de vore nya, upp till 100 per hämtning.",
+  "settings.rssFeedEditor.torrent": "Ta emot torrenter",
+  "settings.rssFeedEditor.torrent.hint":
+    "Av som standard. Slå på det för ett flöde med torrenter (ett Torznab-flöde, eller ett flöde med magnetlänkar eller .torrent-filer): ett objekt som en regel godtar startar då en torrentnedladdning, som ansluter till en svärm. Ett flöde utan den här inställningen startar aldrig en torrent.",
   "settings.rssFeedEditor.category": "Kategori",
   "settings.rssFeedEditor.category.hint": "En regel kan ange en annan",
   "settings.rssFeedEditor.category.none":
