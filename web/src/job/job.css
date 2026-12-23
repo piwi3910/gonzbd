@@ -322,3 +322,70 @@
 .gz-stream__player audio {
   background: none;
 }
+
+/* ---- torrent limits, tabs and trackers (GONZBD-249) ---- */
+.gz-tlimits {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-tlimits__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+.gz-tlimits__fields .az-field {
+  flex: 1 1 150px;
+  min-width: 130px;
+}
+.gz-tlimits__fields .az-btn {
+  margin-top: 21px;
+}
+.gz-tlimits .gz-panel__sub {
+  margin-top: 8px;
+  font-size: 11px;
+}
+.gz-tabsbar {
+  padding: 8px 20px 0;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-ft .az-select-wrap {
+  min-width: 110px;
+}
+.gz-trackers {
+  padding: 12px 0 0;
+}
+.gz-trackers__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 0 20px 8px;
+}
+.gz-trackers__add {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  flex: 1 1 320px;
+}
+.gz-trackers__add .az-field {
+  flex: 1 1 auto;
+}
+.gz-trackers__add .az-btn {
+  margin-top: 21px;
+}
+.gz-trackers__note {
+  padding: 0 20px 8px;
+  font-size: 11px;
+}
+.gz-trackers__row {
+  display: flex;
+  gap: 4px;
+}
+.gz-tt {
+  width: 100%;
+}
+.gz-tt td {
+  vertical-align: middle;
+}

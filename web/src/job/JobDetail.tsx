@@ -732,6 +732,7 @@ export function JobDetail({ id }: { id: string }) {
               jobId={job.id}
               state={state}
               torrent={settings.torrent}
+              speedLimit={job.speed_limit ?? 0}
               notify={notify}
               onChanged={data.reload}
             />
