@@ -720,6 +720,19 @@ export const svSettingsA = {
   "settings.downloadsPane.bandwidth.description":
     "Det mesta alla nedladdningar tillsammans får använda. En schemaregel eller pausknappen ändrar detta en tid; schemat tar över igen vid nästa tidpunkt.",
   "settings.downloadsPane.bandwidth.save": "Spara bandbreddsgräns",
+  "settings.speedLimits.title": "Gränser per protokoll",
+  "settings.speedLimits.description":
+    "Varje protokoll kan ha en gräns under den globala gränsen ovan, som gäller för alla tillsammans: en högre gräns sänks till den, och ett protokoll utan gräns hålls av den. BitTorrent-uppladdning är ingen nedladdning, så den globala gränsen begränsar den inte. 0 betyder ingen gräns.",
+  "settings.speedLimits.alt": "{name}, alternativ",
+  "settings.speedLimits.altGlobal": "Global gräns, alternativ",
+  "settings.speedLimits.altOn": "Alternativa hastigheter",
+  "settings.speedLimits.altOn.hint":
+    "När de är på ersätter de alternativa värdena de vanliga där de är angivna (över 0). En schemaregel kan slå på dem under en tid på dygnet.",
+  "settings.speedLimits.hint": "Gäller varje värde ovan.",
+  "settings.speedLimits.save": "Spara gränser per protokoll",
+  "settings.speedLimits.saved": "Gränser per protokoll sparade",
+  "settings.speedLimits.couldNotLoad":
+    "Det gick inte att läsa in gränserna per protokoll",
   "settings.downloadsPane.limit": "Gräns",
   "settings.downloadsPane.limit.hint": "0 betyder ingen gräns.",
   "settings.downloadsPane.unit": "Enhet",
@@ -779,7 +792,6 @@ export const svSettingsA = {
   "settings.downloadsPane.web.conns.hint":
     "Öppna samtidigt mot en värd, för alla jobb tillsammans.",
   "settings.downloadsPane.web.connsError": "Ange ett heltal från 1 till 16.",
-  "settings.downloadsPane.web.limit": "Hastighetsgräns",
   "settings.downloadsPane.sites.title": "Inloggningar för webbfilssajter",
   "settings.downloadsPane.sites.description":
     "Rubriker och en cookie som skickas till en sajt när en webbfil hämtas därifrån, till exempel en Authorization-rubrik. De går bara till den sajten. Här visas de maskerade; maskering är inte kryptering.",

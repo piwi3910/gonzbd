@@ -16,6 +16,8 @@ import (
 	"strings"
 	"time"
 	_ "time/tzdata" // the container image may carry no zoneinfo database
+
+	"github.com/piwi3910/gonzbd/internal/settings"
 )
 
 // Actions a rule can take.
@@ -32,6 +34,10 @@ const (
 	// rule's time on its days (GONZBD-235). It is an event, not a state: it has
 	// no window and holds nothing.
 	ActionRefreshPasswords = "refresh_passwords"
+	// ActionAltSpeed switches the alternative speeds on for the window of the rule and off at its
+	// end (GONZBD-251): while they are on, the alternative limit of the global limit, of each
+	// protocol group and of the BitTorrent upload replaces the normal one where it is set.
+	ActionAltSpeed = "alt_speed"
 )
 
 // Dimensions are the independent switches a rule drives. A manual change of
@@ -43,6 +49,9 @@ const (
 	// DimServers is the switch of the disable_server rules. It is not one of the
 	// dimensions the schedule grid shows: any number of servers can be held at once.
 	DimServers = "servers"
+	// DimAltSpeed is the switch of the alternative speeds (GONZBD-251). Like the limits of the
+	// protocol groups (DimProtocolLimit) it is not one of the dimensions the schedule grid shows.
+	DimAltSpeed = "altspeed"
 	// DimTasks is where the one-shot actions (refresh_passwords) sit; they
 	// hold no state, so it is not one of the dimensions the grid shows either.
 	DimTasks = "tasks"
@@ -76,6 +85,9 @@ type Rule struct {
 	// Percent is the bandwidth limit as a share (1 to 100) of the measured line
 	// speed, instead of Value. It does nothing until a line speed is measured.
 	Percent *int
+	// Target names the limit a bandwidth rule sets (GONZBD-251): usenet, direct, torrent or
+	// torrent_up. Empty is the global limit, as before; the rule then may also give a percent.
+	Target string
 	// Servers are the server IDs the disable_server action turns off.
 	Servers []string
 	// Categories scopes the rule to jobs of these categories (GONZBD-144): it
@@ -112,6 +124,7 @@ type ruleJSON struct {
 	Action      string   `json:"action"`
 	Value       *int64   `json:"value,omitempty"`
 	Percent     *int     `json:"percent,omitempty"`
+	Target      string   `json:"target,omitempty"`
 	Servers     []string `json:"servers"`
 	Categories  []string `json:"categories"`
 	IgnoreForce *bool    `json:"ignore_force"`
@@ -131,7 +144,7 @@ func (r Rule) MarshalJSON() ([]byte, error) {
 	}
 	return json.Marshal(ruleJSON{
 		ID: r.ID, Name: r.Name, Days: r.Days, From: r.Time, Time: r.Time, Until: r.Until,
-		Action: r.Action, Value: r.Value, Percent: r.Percent, Servers: servers, Categories: cats, IgnoreForce: &ig, Enabled: &on,
+		Action: r.Action, Value: r.Value, Percent: r.Percent, Target: r.Target, Servers: servers, Categories: cats, IgnoreForce: &ig, Enabled: &on,
 	})
 }
 
@@ -146,7 +159,7 @@ func (r *Rule) UnmarshalJSON(b []byte) error {
 	}
 	*r = Rule{
 		ID: j.ID, Name: j.Name, Days: j.Days, Time: j.From, Until: j.Until, Action: j.Action,
-		Value: j.Value, Percent: j.Percent, Servers: j.Servers, Categories: j.Categories, IgnoreForce: j.IgnoreForce, Enabled: j.Enabled,
+		Value: j.Value, Percent: j.Percent, Target: j.Target, Servers: j.Servers, Categories: j.Categories, IgnoreForce: j.IgnoreForce, Enabled: j.Enabled,
 	}
 	return nil
 }
@@ -157,7 +170,12 @@ func (r Rule) Dimension() string {
 	case ActionPause, ActionResume:
 		return DimDownloads
 	case ActionBandwidth:
+		if r.Target != "" {
+			return DimProtocolLimit(r.Target)
+		}
 		return DimBandwidth
+	case ActionAltSpeed:
+		return DimAltSpeed
 	case ActionDisableServer:
 		return DimServers
 	case ActionRefreshPasswords:
@@ -166,6 +184,9 @@ func (r Rule) Dimension() string {
 		return DimPostProcessing
 	}
 }
+
+// DimProtocolLimit is the dimension of the limit a bandwidth rule with a target sets.
+func DimProtocolLimit(target string) string { return "bandwidth." + target }
 
 // ValidationError names the offending field ("rules[1].time").
 type ValidationError struct {
@@ -254,8 +275,25 @@ func Normalize(r Rule, field string) (Rule, error) {
 		}
 		r.Servers = nil
 	}
+	if r.Target == settings.TargetGlobal {
+		r.Target = ""
+	}
+	if r.Target != "" && r.Action != ActionBandwidth {
+		return r, bad(field+".target", "only the bandwidth action takes a target")
+	}
 	switch r.Action {
 	case ActionBandwidth:
+		if r.Target != "" {
+			if !settings.ValidTarget(r.Target) {
+				return r, bad(field+".target", "use global, usenet, direct, torrent or torrent_up")
+			}
+			if r.Percent != nil {
+				return r, bad(field+".percent", "a percent of the line speed is for the global limit; give the limit of a protocol in bytes per second")
+			}
+			if len(r.Categories) > 0 {
+				return r, bad(field+".categories", "the limit of a protocol is not scoped to categories")
+			}
+		}
 		switch {
 		case r.Percent != nil && r.Value != nil && *r.Value > 0:
 			return r, bad(field+".percent", "give the limit in bytes per second or as a percent of the line speed, not both")
@@ -270,6 +308,13 @@ func Normalize(r Rule, field string) (Rule, error) {
 	case ActionPause, ActionResume, ActionPausePostProcess, ActionResumePostProcess:
 		if r.Value != nil || r.Percent != nil {
 			return r, bad(field+".value", "only the bandwidth action takes a value")
+		}
+	case ActionAltSpeed:
+		if r.Value != nil || r.Percent != nil {
+			return r, bad(field+".value", "only the bandwidth action takes a value; set the alternative limits in Settings, Downloads")
+		}
+		if len(r.Categories) > 0 {
+			return r, bad(field+".categories", "the alternative speeds are not scoped to categories")
 		}
 	case ActionDisableServer:
 		if r.Value != nil || r.Percent != nil {
@@ -295,7 +340,7 @@ func Normalize(r Rule, field string) (Rule, error) {
 			return r, bad(field+".until", "refreshing the password lists happens at one time, it has no end")
 		}
 	default:
-		return r, bad(field+".action", "%q is not an action; use pause, resume, bandwidth, pause_postprocessing, resume_postprocessing, disable_server or refresh_passwords", r.Action)
+		return r, bad(field+".action", "%q is not an action; use pause, resume, bandwidth, alt_speed, pause_postprocessing, resume_postprocessing, disable_server or refresh_passwords", r.Action)
 	}
 	return r, nil
 }

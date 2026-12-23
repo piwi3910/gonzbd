@@ -53,11 +53,6 @@ export const jaRemote = {
   "settings.remoteSources.step.list": "開始フォルダーを一覧表示",
   "settings.remoteSources.step.watch": "監視フォルダーを一覧表示",
   "settings.remoteSources.works": "ソースに接続できます。",
-  "settings.remoteSources.limit.title": "リモートファイルのダウンロード",
-  "settings.remoteSources.limit.description":
-    "リモートソースのファイルは、ソースごとに複数の転送を同時に使ってダウンロードされます。全体の速度制限もそのまま適用されます。",
-  "settings.remoteSources.limit.save": "速度制限を保存",
-  "settings.remoteSources.limit.saved": "リモートの速度制限を保存しました",
   "add.tabs.remote": "リモート",
   "add.remote.source": "リモートソース",
   "add.remote.path": "パス",

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import {
   Alert,
@@ -14,7 +14,6 @@ import {
   Switch,
   Textarea,
 } from "../ds/index.ts";
-import { useSpeedMode } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { Box, LoadState, type Push } from "./common.tsx";
 import { MASKED, type DestConfig } from "./destinations.ts";
@@ -32,13 +31,6 @@ import {
   type RemoteSource,
   type RemoteTestResult,
 } from "./remoteSources.ts";
-import {
-  DEFAULT_UNIT,
-  joinSpeed,
-  speedUnitLabels,
-  splitSpeed,
-  type SpeedUnit,
-} from "./units.ts";
 
 // i18n: settings.remoteSources.step.*
 const stepLabel = (n: "connect" | "list" | "watch"): string =>
@@ -837,102 +829,7 @@ function RemoteSourcesList({ push }: { push: Push }) {
   );
 }
 
-/** The speed limit of the remote file downloads (bandwidth_limit.remote). */
-function RemoteLimit({ push }: { push: Push }) {
-  const mode = useSpeedMode();
-  const modeRef = useRef(mode);
-  useEffect(() => {
-    modeRef.current = mode;
-  }, [mode]);
-  const [amount, setAmount] = useState<string | null>(null);
-  const [unit, setUnit] = useState<SpeedUnit>(DEFAULT_UNIT[mode]);
-  const [error, setError] = useState("");
-
-  const load = useCallback(
-    () =>
-      api<{ remote_bandwidth_limit?: number }>(
-        "/api/v1/settings/downloads",
-      ).then(
-        (s) => {
-          const p = splitSpeed(s.remote_bandwidth_limit ?? 0, modeRef.current);
-          setAmount(p.amount);
-          setUnit(p.unit);
-        },
-        () => undefined,
-      ),
-    [],
-  );
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  async function save() {
-    const bytes = joinSpeed(amount ?? "0", unit);
-    if (bytes === null) {
-      setError(t("settings.downloadsPane.limitError"));
-      return;
-    }
-    setError("");
-    try {
-      await api("/api/v1/settings/downloads", {
-        method: "PUT",
-        body: { remote_bandwidth_limit: bytes },
-      });
-      push({ tone: "good", title: t("settings.remoteSources.limit.saved") });
-    } catch (e) {
-      push({
-        tone: "bad",
-        title: t("common.couldNotSave"),
-        body: errorText(e),
-      });
-    }
-  }
-
-  if (amount === null) return null;
-  return (
-    <SettingsSection
-      title={t("settings.remoteSources.limit.title")}
-      description={t("settings.remoteSources.limit.description")}
-      form
-      footer={
-        <Button size="sm" icon="check" onClick={() => void save()}>
-          {t("settings.remoteSources.limit.save")}
-        </Button>
-      }
-    >
-      <div
-        className="gz-set-grid"
-        role="form"
-        aria-label={t("settings.remoteSources.limit.title")}
-      >
-        <Input
-          id="remote-limit"
-          label={t("settings.downloadsPane.web.limit")}
-          mono
-          inputMode="decimal"
-          value={amount}
-          error={error || undefined}
-          hint={error ? undefined : t("settings.downloadsPane.limit.hint")}
-          onChange={(e) => setAmount(e.target.value)}
-        />
-        <Select
-          id="remote-unit"
-          label={t("settings.downloadsPane.unit")}
-          options={speedUnitLabels(mode)}
-          value={unit}
-          onChange={(e) => setUnit(e.target.value as SpeedUnit)}
-        />
-      </div>
-    </SettingsSection>
-  );
-}
-
-/** Settings of the remote file downloads: the saved sources, and the speed limit. */
+/** Settings of the remote file downloads: the saved sources (their speed limit is one of the speed limits, GONZBD-251). */
 export function RemoteSourcesSection({ push }: { push: Push }) {
-  return (
-    <>
-      <RemoteSourcesList push={push} />
-      <RemoteLimit push={push} />
-    </>
-  );
+  return <RemoteSourcesList push={push} />;
 }

@@ -20,7 +20,7 @@ import (
 // throttleHTTP is what every read of an http download waits for: a pause of downloads, then the
 // job's own limit, the global limit, the limit of the protocol and the one of the category.
 func (e *Engine) throttleHTTP(r *jobRun, forced *atomic.Bool) func(context.Context, int64) error {
-	return e.throttleWith(r, forced, e.httpLim)
+	return e.throttleWith(r, forced, e.directLim)
 }
 
 // throttleWith is throttleHTTP with the limiter of the job's own protocol.
@@ -67,9 +67,6 @@ func (e *Engine) runHTTP(ctx, bg context.Context, j job.Job) {
 		return
 	}
 	r, forced := e.newPlainRun(ctx, j)
-	if e.o.HTTPLimit != nil {
-		e.httpLim.setRate(e.o.HTTPLimit())
-	}
 
 	var speed float64
 	var lastB int64

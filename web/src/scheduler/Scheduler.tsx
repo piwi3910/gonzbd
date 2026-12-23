@@ -511,7 +511,12 @@ export function Scheduler() {
                     </thead>
                     <tbody>
                       {rules.map((r, i) => {
-                        const a = actionText(r.action, r.value, r.percent);
+                        const a = actionText(
+                          r.action,
+                          r.value,
+                          r.percent,
+                          r.target,
+                        );
                         const name = ruleName(r, i);
                         return (
                           <tr

@@ -49,11 +49,6 @@ export const zhCNRemote = {
   "settings.remoteSources.step.list": "列出起始文件夹",
   "settings.remoteSources.step.watch": "列出监视的文件夹",
   "settings.remoteSources.works": "可以访问该源。",
-  "settings.remoteSources.limit.title": "远程文件下载",
-  "settings.remoteSources.limit.description":
-    "远程源的文件按每个源同时使用多个传输下载。全局速度限制同样适用。",
-  "settings.remoteSources.limit.save": "保存速度限制",
-  "settings.remoteSources.limit.saved": "远程速度限制已保存",
   "add.tabs.remote": "远程",
   "add.remote.source": "远程源",
   "add.remote.path": "路径",

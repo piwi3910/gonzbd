@@ -240,23 +240,16 @@ type Options struct {
 	// downloader then leaves the state of the verified pieces in place for the seeding to trust. It
 	// matters only with OnDownloaded, whose post-processing publishes the output and keeps the job's folder.
 	SeedKeeps func(ctx context.Context, j job.Job) bool
-	// TorrentLimit returns bandwidth_limit.torrent in bytes per second (0 = unlimited): the limit of
-	// all torrents together, for download and for upload. The global limit applies to the download as
-	// well. It is read a few times a second while a torrent job runs.
-	TorrentLimit func() int64
-	// RemoteLimit returns the bandwidth limit of the remote file downloads in bytes per second
-	// (bandwidth_limit.remote; 0 = unlimited). It is read at start and every state-watch tick.
-	RemoteLimit func() int64
-	// HTTPLimit returns the bandwidth limit of the web file downloads in bytes per second
-	// (bandwidth_limit.http, 0 = none). It is read while an http job runs, a few times a second at most;
-	// the global limit applies as well.
-	HTTPLimit func() int64
+	// Limits returns the speed limits in force (GONZBD-251): the global limit over all protocols,
+	// the limit of the Usenet and of the direct downloads (web files, remote files, debrid), and the
+	// limits of the torrent client for download and upload. The alternative values and the cap of
+	// the global limit on the groups are already applied. The engine reads it a few times a second
+	// and when SetBandwidthLimit is called; nil leaves SetBandwidthLimit as the only limit.
+	Limits func() SpeedLimits
 	// Debrid supplies the clients of the debrid accounts (GONZBD-227); the jobs of source kind debrid
 	// add their item to the account's service, poll it, and download its files through HTTP. Nil
 	// fails them.
 	Debrid *debrid.Manager
-	// DebridLimit is HTTPLimit for bandwidth_limit.debrid.
-	DebridLimit func() int64
 	// DebridPoll is the first pause between two polls of an item at the service (default 5s); it
 	// doubles while nothing changes, up to twelve times that and at most a minute.
 	DebridPoll time.Duration
@@ -357,10 +350,11 @@ type Engine struct {
 	runEvents atomic.Int64 // job runs started plus ended (Pressure.RunEvents)
 
 	lim         *limiter
-	httpLim     *limiter     // bandwidth_limit.http (GONZBD-224)
-	remoteLim   *limiter     // bandwidth_limit.remote (GONZBD-226)
-	torrentLim  *limiter     // bandwidth_limit.torrent (GONZBD-228): read for its rate only
-	debridLim   *limiter     // bandwidth_limit.debrid (GONZBD-227)
+	usenetLim   *limiter     // the limit of the Usenet group (GONZBD-251)
+	directLim   *limiter     // the limit of web files, remote files and debrid together
+	torrentDown atomic.Int64 // the limit of all torrents together, download
+	torrentUp   atomic.Int64 // and upload; the global limit does not cap the upload
+	share       shareState   // how fast the non-torrent downloads take from lim
 	debridBytes atomic.Int64 // bytes the debrid downloads received, for the statistics of the protocol
 	caps        categoryCaps // per-category speed caps (GONZBD-137)
 	scopes      scopeState   // schedule rules scoped to categories (GONZBD-144)
@@ -508,21 +502,19 @@ func New(o Options) *Engine {
 	}
 	e := &Engine{
 		o: o, log: log,
-		lim:        &limiter{},
-		httpLim:    &limiter{},
-		debridLim:  &limiter{},
-		remoteLim:  &limiter{},
-		torrentLim: &limiter{},
-		mem:        newSem(o.MemoryBudget),
-		running:    map[string]*runHandle{},
-		forced:     map[string]bool{},
-		runs:       map[*jobRun]struct{}{},
-		slots:      map[string]*sem{},
-		resume:     make(chan struct{}),
-		wake:       make(chan struct{}, 1),
-		space:      newSpaceGuard(o.FreeSpace, o.SpaceCheckInterval),
-		st:         newStats(o.DisableStats),
-		health:     newHealth(log, o.DownAfter, o.DownBase, o.DownMax, o.DownGiveUp),
+		lim:       &limiter{},
+		usenetLim: &limiter{},
+		directLim: &limiter{},
+		mem:       newSem(o.MemoryBudget),
+		running:   map[string]*runHandle{},
+		forced:    map[string]bool{},
+		runs:      map[*jobRun]struct{}{},
+		slots:     map[string]*sem{},
+		resume:    make(chan struct{}),
+		wake:      make(chan struct{}, 1),
+		space:     newSpaceGuard(o.FreeSpace, o.SpaceCheckInterval),
+		st:        newStats(o.DisableStats),
+		health:    newHealth(log, o.DownAfter, o.DownBase, o.DownMax, o.DownGiveUp),
 	}
 	if o.OptionalBase > 0 {
 		e.health.optBase = o.OptionalBase
@@ -537,7 +529,41 @@ func New(o Options) *Engine {
 
 // SetBandwidthLimit caps decoded throughput across all jobs; 0 is unlimited.
 // Running downloads pick the new value up within one limiter step (100ms).
-func (e *Engine) SetBandwidthLimit(bytesPerSec int64) { e.lim.setRate(bytesPerSec) }
+// With Options.Limits the limits are read from there (the caller stored the
+// change before it called), and bytesPerSec is not used.
+func (e *Engine) SetBandwidthLimit(bytesPerSec int64) {
+	if e.o.Limits != nil {
+		e.refreshLimits()
+		return
+	}
+	e.lim.setRate(bytesPerSec)
+}
+
+// RefreshLimits reads the limits from Options.Limits at once, after a change of the settings.
+func (e *Engine) RefreshLimits() { e.refreshLimits() }
+
+// SpeedLimits are the limits in force in bytes per second, 0 for none (GONZBD-251).
+type SpeedLimits struct {
+	// Global caps every download of every protocol together. Torrents share it with the others
+	// (torrentLimits); the other limits are for the group alone.
+	Global int64
+	// Usenet caps the NZB jobs, Direct the web file, remote file and debrid jobs together,
+	// Torrent the torrent client's download, TorrentUp its upload.
+	Usenet, Direct, Torrent, TorrentUp int64
+}
+
+// refreshLimits reads Options.Limits into the limiters.
+func (e *Engine) refreshLimits() {
+	if e.o.Limits == nil {
+		return
+	}
+	l := e.o.Limits()
+	e.lim.setRate(l.Global)
+	e.usenetLim.setRate(l.Usenet)
+	e.directLim.setRate(l.Direct)
+	e.torrentDown.Store(max(l.Torrent, 0))
+	e.torrentUp.Store(max(l.TorrentUp, 0))
+}
 
 // DownloadsPaused reports whether issuing new fetches is paused.
 func (e *Engine) DownloadsPaused() bool {
@@ -651,6 +677,7 @@ func (e *Engine) Run(ctx context.Context) error {
 	t := time.NewTicker(pollInterval)
 	defer t.Stop()
 	for {
+		e.refreshLimits() // a limit changed in the settings or by a schedule reaches running jobs within a tick
 		if err := e.startJobs(ctx, &wg); err != nil && ctx.Err() == nil {
 			e.log.Error("engine: scheduling jobs", "err", err)
 		}
@@ -794,15 +821,6 @@ func (e *Engine) watchState(ctx context.Context, id string, h *runHandle) {
 		// A changed speed limit reaches the running job within this interval.
 		if r := h.run.Load(); r != nil {
 			r.setSpeedLimit(cur.SpeedLimit)
-		}
-		if cur.Kind == job.KindHTTP && e.o.HTTPLimit != nil {
-			e.httpLim.setRate(e.o.HTTPLimit())
-		}
-		if cur.Kind == job.KindDebrid && e.o.DebridLimit != nil {
-			e.debridLim.setRate(e.o.DebridLimit())
-		}
-		if cur.Kind == job.KindRemote && e.o.RemoteLimit != nil {
-			e.remoteLim.setRate(e.o.RemoteLimit())
 		}
 	}
 }

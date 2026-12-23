@@ -215,20 +215,6 @@ func TestRemoteSources(t *testing.T) {
 		}
 	})
 
-	t.Run("the speed limit of the protocol", func(t *testing.T) {
-		var got struct {
-			Limit int64 `json:"remote_bandwidth_limit"`
-		}
-		e.json(t, "PUT", "/api/v1/settings/downloads", `{"remote_bandwidth_limit": 3000000}`, 200, &got)
-		if got.Limit != 3_000_000 {
-			t.Errorf("remote_bandwidth_limit = %d", got.Limit)
-		}
-		if n, err := e.set.ProtocolBandwidthLimit(ctx, job.KindRemote); err != nil || n != 3_000_000 {
-			t.Errorf("stored bandwidth_limit.remote = %d, %v", n, err)
-		}
-		e.json(t, "PUT", "/api/v1/settings/downloads", `{"remote_bandwidth_limit": -1}`, 400, nil)
-	})
-
 	t.Run("refused", func(t *testing.T) {
 		for name, c := range map[string]struct{ body, field string }{
 			"a folder is not a remote file protocol": {`{"name":"x","kind":"folder","config":{"path":"/mnt"}}`, "kind"},

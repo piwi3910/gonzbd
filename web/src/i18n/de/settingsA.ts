@@ -743,6 +743,19 @@ export const deSettingsA = {
   "settings.downloadsPane.bandwidth.description":
     "Das Maximum, das alle Downloads zusammen nutzen dürfen. Eine Zeitplanregel oder die Pause-Schaltfläche ändert dies für eine Weile; der Zeitplan übernimmt zu seiner nächsten Zeit wieder.",
   "settings.downloadsPane.bandwidth.save": "Bandbreitenlimit speichern",
+  "settings.speedLimits.title": "Limits pro Protokoll",
+  "settings.speedLimits.description":
+    "Jedes Protokoll kann ein Limit unter dem globalen Limit oben haben, das für alle zusammen gilt: Ein höheres Limit wird auf dessen Wert gesenkt, und ein Protokoll ohne Limit wird davon begrenzt. Der BitTorrent-Upload ist kein Download, daher begrenzt ihn das globale Limit nicht. 0 bedeutet kein Limit.",
+  "settings.speedLimits.alt": "{name}, alternativ",
+  "settings.speedLimits.altGlobal": "Globales Limit, alternativ",
+  "settings.speedLimits.altOn": "Alternative Geschwindigkeiten",
+  "settings.speedLimits.altOn.hint":
+    "Solange sie aktiv sind, ersetzen die alternativen Werte die normalen, wo sie gesetzt sind (über 0). Eine Zeitplanregel kann sie für eine Tageszeit einschalten.",
+  "settings.speedLimits.hint": "Gilt für jeden Wert oben.",
+  "settings.speedLimits.save": "Limits pro Protokoll speichern",
+  "settings.speedLimits.saved": "Limits pro Protokoll gespeichert",
+  "settings.speedLimits.couldNotLoad":
+    "Die Limits pro Protokoll konnten nicht geladen werden",
   "settings.downloadsPane.limit": "Limit",
   "settings.downloadsPane.limit.hint": "0 bedeutet kein Limit.",
   "settings.downloadsPane.unit": "Einheit",
@@ -808,7 +821,6 @@ export const deSettingsA = {
     "Gleichzeitig zu einem Host geöffnet, über alle Aufträge hinweg.",
   "settings.downloadsPane.web.connsError":
     "Geben Sie eine ganze Zahl von 1 bis 16 ein.",
-  "settings.downloadsPane.web.limit": "Geschwindigkeitslimit",
   "settings.downloadsPane.sites.title": "Anmeldungen für Webdatei-Sites",
   "settings.downloadsPane.sites.description":
     "Header und ein Cookie, die an eine Site gesendet werden, wenn von ihr eine Webdatei heruntergeladen wird, zum Beispiel ein Authorization-Header. Sie gehen nur an diese Site. Hier werden sie maskiert angezeigt; Maskierung ist keine Verschlüsselung.",

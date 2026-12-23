@@ -25,9 +25,7 @@ type Pressure struct {
 func (e *Engine) Pressure() Pressure {
 	p := Pressure{Paused: e.isPaused(), Queued: map[string]int{}, WriteBacklog: e.buffered.Load(),
 		StallNanos: e.stallNs.Load(), LimitWaitNanos: limitWaitNs.Load(), RunEvents: e.runEvents.Load()}
-	e.lim.mu.Lock()
-	p.BandwidthLimit = int64(e.lim.rate)
-	e.lim.mu.Unlock()
+	p.BandwidthLimit = lowest(e.lim.bps(), e.usenetLim.bps()) // the limit that holds the Usenet downloads back
 	e.mem.mu.Lock()
 	p.MemoryUsed, p.MemoryBudget = e.mem.used, e.mem.cap
 	e.mem.mu.Unlock()

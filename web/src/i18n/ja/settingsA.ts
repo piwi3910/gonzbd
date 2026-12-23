@@ -718,6 +718,19 @@ export const jaSettingsA = {
   "settings.downloadsPane.bandwidth.description":
     "すべてのダウンロードを合わせて使用できる上限です。スケジュールルールや一時停止ボタンで一時的に変更されますが、次の時刻になるとスケジュールが再び優先されます。",
   "settings.downloadsPane.bandwidth.save": "帯域幅の制限を保存",
+  "settings.speedLimits.title": "プロトコルごとの制限",
+  "settings.speedLimits.description":
+    "各プロトコルには、上のグローバル制限の範囲内で個別の制限を設定できます。グローバル制限はすべてのプロトコルの合計に適用され、それを超える制限はその値に引き下げられ、制限のないプロトコルもその制限を受けます。BitTorrent のアップロードはダウンロードではないため、グローバル制限の対象外です。0 は制限なしです。",
+  "settings.speedLimits.alt": "{name}、代替",
+  "settings.speedLimits.altGlobal": "グローバル制限、代替",
+  "settings.speedLimits.altOn": "代替速度",
+  "settings.speedLimits.altOn.hint":
+    "オンの間は、設定されている (0 より大きい) 代替値が通常の値の代わりに使われます。スケジュールのルールで、特定の時間帯にオンにできます。",
+  "settings.speedLimits.hint": "上のすべての値に適用されます。",
+  "settings.speedLimits.save": "プロトコルごとの制限を保存",
+  "settings.speedLimits.saved": "プロトコルごとの制限を保存しました",
+  "settings.speedLimits.couldNotLoad":
+    "プロトコルごとの制限を読み込めませんでした",
   "settings.downloadsPane.limit": "制限",
   "settings.downloadsPane.limit.hint": "0 は制限なしです。",
   "settings.downloadsPane.unit": "単位",
@@ -775,7 +788,6 @@ export const jaSettingsA = {
     "1 つのホストに同時に開く接続数です（すべてのジョブの合計）。",
   "settings.downloadsPane.web.connsError":
     "1 から 16 までの整数を入力してください。",
-  "settings.downloadsPane.web.limit": "速度制限",
   "settings.downloadsPane.sites.title": "Web ファイルサイトのログイン情報",
   "settings.downloadsPane.sites.description":
     "サイトから Web ファイルをダウンロードするときにそのサイトへ送るヘッダーと Cookie です（例: Authorization ヘッダー）。そのサイトにだけ送られます。ここではマスクして表示されます。マスクは暗号化ではありません。",

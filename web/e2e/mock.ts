@@ -1339,6 +1339,30 @@ export async function mockApi(
           downloads_paused: false,
           postprocessing_paused: false,
           bandwidth_limit: 52_428_800,
+          speed: {
+            limits: {
+              global: 52_428_800,
+              usenet: 20_971_520,
+              direct: 0,
+              torrent: 8_388_608,
+              torrent_up: 2_097_152,
+            },
+            alt: {
+              global: 5_242_880,
+              usenet: 0,
+              direct: 0,
+              torrent: 1_048_576,
+              torrent_up: 0,
+            },
+            alt_active: false,
+            effective: {
+              global: 52_428_800,
+              usenet: 20_971_520,
+              direct: 52_428_800,
+              torrent: 8_388_608,
+              torrent_up: 2_097_152,
+            },
+          },
         });
       case "GET /api/v1/servers":
         return json(route, servers);

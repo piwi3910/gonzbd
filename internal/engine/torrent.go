@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"errors"
+	"sync"
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/job"
@@ -56,18 +57,67 @@ func lowest(rates ...int64) int64 {
 	return out
 }
 
-// torrentLimits is what the torrent downloader reads: this job's cap is the lowest of its own limit,
-// its category's, the scope's and the global limit; the cap of all torrents together is
-// bandwidth_limit.torrent, which holds for both directions.
-func (e *Engine) torrentLimits(r *jobRun) torrentdl.Limits {
-	if e.o.TorrentLimit != nil {
-		e.torrentLim.setRate(e.o.TorrentLimit())
+// shareState is how fast the downloads other than the torrents take from the global limiter,
+// averaged over the samples a few hundred milliseconds apart.
+type shareState struct {
+	mu    sync.Mutex
+	last  time.Time
+	taken int64
+	rate  float64 // bytes per second
+}
+
+// shareSampleStep is the shortest time between two samples of the others' rate.
+const shareSampleStep = 250 * time.Millisecond
+
+// shareAt returns the rate, in bytes per second, at which the Usenet, web file, remote file and
+// debrid downloads take from the global limit: an average of the samples, each half the new
+// measurement and half the old average.
+func (e *Engine) shareAt(now time.Time) float64 {
+	s := &e.share
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cur := e.lim.taken.Load()
+	if s.last.IsZero() {
+		s.last, s.taken = now, cur
+		return s.rate
 	}
-	proto := e.torrentLim.bps()
-	return torrentdl.Limits{
-		Down:       lowest(r.jobLim.Load().bps(), e.lim.bps(), r.catLim.bps(), r.scopeLimiter().bps()),
-		ClientDown: proto, ClientUp: proto,
+	dt := now.Sub(s.last)
+	if dt < shareSampleStep {
+		return s.rate
 	}
+	s.rate += 0.5 * (float64(cur-s.taken)/dt.Seconds() - s.rate)
+	s.last, s.taken = now, cur
+	return s.rate
+}
+
+// chargeTorrent books bytes the torrents received on the global limit, so that the other protocols
+// wait for them. With no global limit it does nothing.
+func (e *Engine) chargeTorrent(n int64) { e.lim.charge(n) }
+
+// torrentLimits is what the torrent downloader reads (GONZBD-251). This job's cap is the lowest of
+// its own limit, its category's and the scope's. All torrents together are capped by the limit of
+// the protocol, and by their share of the global limit: the library moves the bytes itself and
+// cannot take from the shared limiter, so the share is what the others leave of it, never less than
+// half of it, and what the torrents receive is charged to the same limiter (chargeTorrent), so the
+// others wait for it. The upload has the limit of its own: the global limit is a download limit.
+func (e *Engine) torrentLimits(r *jobRun) torrentdl.Limits { return e.torrentLimitsAt(r, time.Now()) }
+
+func (e *Engine) torrentLimitsAt(r *jobRun, now time.Time) torrentdl.Limits {
+	l := e.clientLimitsAt(now)
+	l.Down = lowest(r.jobLim.Load().bps(), r.catLim.bps(), r.scopeLimiter().bps())
+	return l
+}
+
+// TorrentClientLimits is the limit of all torrents together, which the seeding gives the client as
+// well: it has one limiter for download and upload, whoever sets it.
+func (e *Engine) TorrentClientLimits() torrentdl.Limits { return e.clientLimitsAt(time.Now()) }
+
+func (e *Engine) clientLimitsAt(now time.Time) torrentdl.Limits {
+	down := e.torrentDown.Load()
+	if g := e.lim.bps(); g > 0 {
+		down = lowest(down, max(g-int64(e.shareAt(now)), g/2))
+	}
+	return torrentdl.Limits{ClientDown: down, ClientUp: e.torrentUp.Load()}
 }
 
 // runTorrent downloads a torrent job to a folder of files and hands it on.
@@ -96,6 +146,7 @@ func (e *Engine) runTorrent(ctx, bg context.Context, j job.Job) {
 		Progress: func(p torrentdl.Progress) {
 			r.lastClaim.Store(time.Now().UnixNano()) // the job is waiting for peers or receiving: it is not stalled
 			now := time.Now()
+			e.chargeTorrent(p.Run - lastB)
 			inst := float64(p.Run-lastB) / max(now.Sub(lastT).Seconds(), 1e-3)
 			if speed == 0 {
 				speed = inst

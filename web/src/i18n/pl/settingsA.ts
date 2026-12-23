@@ -718,6 +718,19 @@ export const plSettingsA = {
   "settings.downloadsPane.bandwidth.description":
     "Najwięcej, ile mogą razem użyć wszystkie pobierania. Reguła harmonogramu lub przycisk wstrzymania zmienia to na jakiś czas; harmonogram przejmuje kontrolę przy następnej godzinie.",
   "settings.downloadsPane.bandwidth.save": "Zapisz limit przepustowości",
+  "settings.speedLimits.title": "Limity dla protokołów",
+  "settings.speedLimits.description":
+    "Każdy protokół może mieć limit poniżej limitu globalnego powyżej, który obowiązuje wszystkie łącznie: wyższy limit jest obniżany do tej wartości, a protokół bez limitu jest przez niego ograniczany. Wysyłanie BitTorrent nie jest pobieraniem, więc limit globalny go nie ogranicza. 0 oznacza brak limitu.",
+  "settings.speedLimits.alt": "{name}, alternatywny",
+  "settings.speedLimits.altGlobal": "Limit globalny, alternatywny",
+  "settings.speedLimits.altOn": "Prędkości alternatywne",
+  "settings.speedLimits.altOn.hint":
+    "Gdy są włączone, wartości alternatywne zastępują zwykłe tam, gdzie je ustawiono (powyżej 0). Reguła harmonogramu może je włączać o określonych porach dnia.",
+  "settings.speedLimits.hint": "Dotyczy każdej wartości powyżej.",
+  "settings.speedLimits.save": "Zapisz limity dla protokołów",
+  "settings.speedLimits.saved": "Zapisano limity dla protokołów",
+  "settings.speedLimits.couldNotLoad":
+    "Nie udało się wczytać limitów dla protokołów",
   "settings.downloadsPane.limit": "Limit",
   "settings.downloadsPane.limit.hint": "0 oznacza brak limitu.",
   "settings.downloadsPane.unit": "Jednostka",
@@ -777,7 +790,6 @@ export const plSettingsA = {
   "settings.downloadsPane.web.conns.hint":
     "Otwarte naraz do jednego hosta, łącznie dla wszystkich zadań.",
   "settings.downloadsPane.web.connsError": "Wpisz liczbę całkowitą od 1 do 16.",
-  "settings.downloadsPane.web.limit": "Limit prędkości",
   "settings.downloadsPane.sites.title":
     "Dane logowania do witryn z plikami sieciowymi",
   "settings.downloadsPane.sites.description":

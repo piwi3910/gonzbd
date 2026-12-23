@@ -18,6 +18,7 @@ Sonarr and Radarr in CI.
 | `history`, `history&name=delete / mark_as_completed`               | List, delete (into the history archive unless `archive=0`) and mark failed jobs completed |
 | `change_cat`, `switch`, `retry`                                    | Change a job's category, move it in the queue, retry a failed job                         |
 | `pause`, `resume`, `rss_now`                                       | Pause or resume all downloads, fetch every RSS feed now                                   |
+| `speedlimit`                                                       | Set the speed limit of the Usenet group, which the queue reports; nothing else (GONZBD-251) |
 
 Other SABnzbd modes (`config`, scripts, sorting, the `ma_username` login) answer
 `not implemented`. Output is JSON; `output=xml` answers the XML layout of
@@ -138,9 +139,8 @@ selection; an index the torrent does not have is refused with 400 for a
 `sequential` and `files` (`index`, `path`, `size`, `selected` and `done`, the bytes
 of the file in verified pieces: a piece counts only after its hash was checked).
 `PATCH /api/v1/jobs/{id}/torrent` with `{"sequential": true}` changes the order,
-also while the job runs. `torrent_bandwidth_limit` (bytes per second, for the
-download and the upload each, 0 for none) and `torrent_listen_port` (1024 to
-65535, default 51413) are part of `GET` and `PUT /api/v1/settings/downloads`.
+also while the job runs. The speed limits of the torrents are part of the speed limits (`GET` and `PUT /api/v1/settings/speed-limits`, below);
+`torrent_listen_port` (1024 to 65535, default 51413) is part of `GET` and `PUT /api/v1/settings/downloads`.
 
 `GET /api/v1/settings/torrent-network` and `PUT` (GONZBD-230) read and change where
 torrent traffic goes: `mode` (`direct`, `interface` or `socks5`), `interface`, `proxy`
@@ -292,11 +292,27 @@ one host (`{"host": "files.example.org", "headers": {"Authorization": "..."},
 "cookie": "..."}`; `********` keeps the stored value) and `DELETE
 /api/v1/settings/http-sites/{host}` removes them. They are sent to that host
 only, also after a redirect. `GET`/`PUT /api/v1/settings/downloads` gained
-`http_connections_per_host`, `http_bandwidth_limit` and `remote_bandwidth_limit`. The statistics and the chart history are split by
+`http_connections_per_host`. The statistics and the chart history are split by
 protocol, which is the kind of the jobs: `GET /api/v1/stats/protocols`,
 `by=protocol` on `GET /api/v1/stats/volume` and `GET
 /api/v1/metrics/series/protocols`. The SABnzbd-compatible API lists the `nzb`
 jobs only.
+
+### Speed limits
+
+`GET /api/v1/settings/speed-limits` answers `{limits, alt, alt_active, effective}` (GONZBD-251). `limits`
+and `alt` hold `global`, `usenet`, `direct` (web files, remote files and debrid), `torrent` (the BitTorrent
+download) and `torrent_up` (its upload) in bytes per second, 0 for none; `alt` are the alternative values
+and `alt_active` says the alternative speeds are on; `effective` is what applies now: the alternative values
+while they are on, and no download limit above the global one (a protocol without a limit gets the global
+one; the upload is not capped by it). `PUT` takes `limits`, `alt` and `alt_active`, any of them and any
+field of the first two, and keeps what it does not name; a negative value, an unknown field or an empty
+body is a 400. The change reaches running downloads within a second. `GET /api/v1/status` carries the same
+document as `speed`, and a change arrives on the `status` event topic. A schedule rule names the limit it
+sets with `target` and switches the alternative speeds with the action `alt_speed`
+([Scheduler](configuration.md#scheduler)). The fields `http_bandwidth_limit`, `remote_bandwidth_limit` and
+`torrent_bandwidth_limit` of `/api/v1/settings/downloads` were replaced by this endpoint. See
+[Configuration](configuration.md#speed-limits) for how the limits combine.
 
 ### Failure reasons
 

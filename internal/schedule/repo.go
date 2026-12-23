@@ -100,7 +100,7 @@ func (r *Repo) Get(ctx context.Context) (Config, error) {
 	if c.UseHost {
 		c.Timezone = HostZone()
 	}
-	rows, err := r.st.Read().QueryContext(ctx, `SELECT id, name, days, time, until_time, action, value, categories, ignore_force, enabled, servers, percent
+	rows, err := r.st.Read().QueryContext(ctx, `SELECT id, name, days, time, until_time, action, value, categories, ignore_force, enabled, servers, percent, target
 		 FROM schedules ORDER BY position`)
 	if err != nil {
 		return c, fmt.Errorf("schedule: list: %w", err)
@@ -113,7 +113,7 @@ func (r *Repo) Get(ctx context.Context) (Config, error) {
 			v, pc           sql.NullInt64
 			ig, on          bool
 		)
-		if err := rows.Scan(&ru.ID, &ru.Name, &days, &ru.Time, &ru.Until, &ru.Action, &v, &cats, &ig, &on, &srv, &pc); err != nil {
+		if err := rows.Scan(&ru.ID, &ru.Name, &days, &ru.Time, &ru.Until, &ru.Action, &v, &cats, &ig, &on, &srv, &pc, &ru.Target); err != nil {
 			return c, fmt.Errorf("schedule: scan: %w", err)
 		}
 		ru.Days = strings.Split(days, ",")
@@ -208,10 +208,10 @@ func (r *Repo) Save(ctx context.Context, c Config) (Config, error) {
 				pc = *ru.Percent
 			}
 			if _, err := tx.ExecContext(ctx,
-				`INSERT INTO schedules(id, position, name, days, time, until_time, action, value, categories, ignore_force, enabled, servers, percent)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				`INSERT INTO schedules(id, position, name, days, time, until_time, action, value, categories, ignore_force, enabled, servers, percent, target)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				ru.ID, i, ru.Name, strings.Join(ru.Days, ","), ru.Time, ru.Until, ru.Action, v,
-				string(cats), ru.ForcedIgnore(), ru.IsEnabled(), string(srv), pc); err != nil {
+				string(cats), ru.ForcedIgnore(), ru.IsEnabled(), string(srv), pc, ru.Target); err != nil {
 				return err
 			}
 		}

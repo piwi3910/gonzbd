@@ -499,6 +499,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	so.Policy = stagePolicy(catRepo, sets, logger) // GONZBD-174, GONZBD-176
 	// GONZBD-229: finished torrents seed from their own folder; the manager exists once the torrent downloader does.
 	var seedPtr atomic.Pointer[seeding.Manager]
+	var engPtr atomic.Pointer[engine.Engine] // the seeding asks it for the limits of the torrent client
 	so.Seeding = seedProxy{&seedPtr}
 	sorters := sorting.NewRepo(st) // GONZBD-191
 	// The subscribed password lists (GONZBD-235) exist once intake does; the policy reads them through this.
@@ -611,10 +612,6 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		}),
 	})
 	a.httpDL = httpDL
-	httpLimit := cachedInt64(time.Second, func() int64 {
-		n, _ := sets.ProtocolBandwidthLimit(ctx, job.KindHTTP)
-		return n
-	})
 	// END web file downloads
 	// BEGIN debrid services (GONZBD-227): the calls to a service go through the same proxy and address
 	// policy; its files are downloaded by httpDL above.
@@ -624,10 +621,6 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	})
 	debridCleaner := debrid.NewCleaner(jobs, debridMgr, logger)
 	jobs.OnChange(debridCleaner.Observe)
-	debridLimit := cachedInt64(time.Second, func() int64 {
-		n, _ := sets.ProtocolBandwidthLimit(ctx, job.KindDebrid)
-		return n
-	})
 	// END debrid services
 	// BEGIN remote file downloads (GONZBD-226): FTP, FTPS, SFTP, WebDAV and S3, with the clients of the remote
 	// backups; S3 and WebDAV go through the outbound proxy.
@@ -635,10 +628,6 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	remoteEnv := func() remote.Env { return remote.Env{Proxy: outProxy.Func(http.ProxyFromEnvironment)} }
 	remoteDL := remotedl.New(remotedl.Options{Store: st, Jobs: jobs, Sources: remoteSources, Env: remoteEnv, Logger: logger})
 	a.remoteDL = remoteDL
-	remoteLimit := cachedInt64(time.Second, func() int64 {
-		n, _ := sets.ProtocolBandwidthLimit(ctx, job.KindRemote)
-		return n
-	})
 	remoteCleaner := remotedl.NewCleaner(remotedl.CleanerOptions{Store: st, Jobs: jobs, Sources: remoteSources, Env: remoteEnv, Logger: logger})
 	jobs.OnChange(remoteCleaner.Observe) // the remote copy is deleted only once a job is completed, that is published
 	// END remote file downloads
@@ -681,10 +670,17 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	})
 	torrentDL.Start(ctx)
 	a.torrentDL = torrentDL
-	torrentLimit := cachedInt64(time.Second, func() int64 {
-		n, _ := sets.ProtocolBandwidthLimit(ctx, job.KindTorrent)
-		return n
-	})
+	// GONZBD-251: the limits in force, the alternative speeds and the cap of the global limit applied.
+	// The engine reads them each tick; the seeding keeps a cached copy for the torrent client.
+	speedLimits := func() engine.SpeedLimits {
+		l, err := sets.EffectiveSpeedLimits(ctx)
+		if err != nil {
+			logger.Warn("reading the speed limits", "err", err)
+		}
+		return engine.SpeedLimits{Global: l.Global, Usenet: l.Usenet, Direct: l.Direct, Torrent: l.Torrent, TorrentUp: l.TorrentUp}
+	}
+	torrentLimit := cachedInt64(time.Second, func() int64 { return speedLimits().Torrent })
+	torrentUpLimit := cachedInt64(time.Second, func() int64 { return speedLimits().TorrentUp })
 	// BEGIN seeding (GONZBD-229): a finished torrent is published like any job and keeps uploading from its own
 	// folder until its category's or the global ratio or seed time limit; the client stays up meanwhile.
 	seedMgr := seeding.New(ctx, seeding.Options{
@@ -697,17 +693,19 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			c, _ := catRepo.Get(ctx, j.Category)
 			return seeding.PolicyFor(g, c)
 		},
-		Limits: func() torrentdl.Limits { n := torrentLimit(); return torrentdl.Limits{ClientDown: n, ClientUp: n} },
+		Limits: func() torrentdl.Limits {
+			return torrentdl.Limits{ClientDown: torrentLimit(), ClientUp: torrentUpLimit()}
+		},
 	})
 	seedPtr.Store(seedMgr)
 	a.goRun(logger, "seeding", func() error { seedMgr.Wait(); return nil })
 	// END seeding
 	// END torrents
 	engOpts := engine.Options{
-		Torrent: torrentDL, TorrentLimit: torrentLimit, SeedKeeps: seedMgr.Keeps,
+		Torrent: torrentDL, Limits: speedLimits, SeedKeeps: seedMgr.Keeps,
 		// A torrent job whose network path is down stays queued instead of taking a slot (GONZBD-230).
 		Admitters: []engine.Admitter{engine.NetworkAdmitter(torrentDL.PathDown)},
-		HTTP:      httpDL, HTTPLimit: httpLimit, Debrid: debridMgr, DebridLimit: debridLimit, Remote: remoteDL, RemoteLimit: remoteLimit,
+		HTTP:      httpDL, Debrid: debridMgr, Remote: remoteDL,
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Articles: providers, Ranking: providers, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
@@ -798,6 +796,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		engineOptionsHook(&engOpts)
 	}
 	eng := engine.New(engOpts)
+	engPtr.Store(eng)
 	a.engine = eng
 	// A job entering the queue starts at once, not at the next scheduler tick.
 	jobs.OnChange(func(j job.Job) {
@@ -1235,8 +1234,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Store:       st, // GONZBD-185: server_stats and warnings
 		WatchDir:    func(context.Context) string { return watchCtl.Settings().Path },
 		CategoryDir: a.intake.CategoryDir,
-		RSSNow:      rssSvc.FetchAll, // GONZBD-190
-		RetryPlan:   eng.RetryPlan,   // GONZBD-212
+		RSSNow:      rssSvc.FetchAll,       // GONZBD-190
+		RetryPlan:   eng.RetryPlan,         // GONZBD-212
+		LineSpeed:   lineSpeed.BytesPerSec, // GONZBD-251: a percent given to mode=speedlimit
 		Progress:    sabProgress, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders,
 		Logger: logger,
 	}).Routes(srv)
@@ -1377,8 +1377,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "remote-cleanup", func() error { remoteCleaner.Run(ctx); return nil }) // GONZBD-226
 	a.goRun(logger, "line-speed", func() error {                                           // GONZBD-157
 		lineSpeed.Run(ctx, func() int64 { return eng.Stats().DecodedBytes }, func() int64 {
-			n, _ := sets.BandwidthLimit(ctx)
-			return n
+			l, _ := sets.EffectiveSpeedLimits(ctx) // the alternative speeds change what holds the line back
+			return l.Global
 		})
 		return nil
 	})
@@ -1537,6 +1537,10 @@ func (c *manualController) PausePostProcessing(paused bool) {
 	c.sched.Manual(schedule.DimPostProcessing)
 	c.controller.PausePostProcessing(paused)
 }
+
+// ManualDim records that a switch of the schedule was changed by hand (a protocol's limit, the
+// alternative speeds): the rule that holds it takes over again at its next boundary.
+func (c *manualController) ManualDim(dim string) { c.sched.Manual(dim) }
 
 func (c *manualController) SetBandwidthLimit(n int64) {
 	c.sched.Manual(schedule.DimBandwidth)

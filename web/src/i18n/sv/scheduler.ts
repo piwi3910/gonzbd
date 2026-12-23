@@ -58,6 +58,11 @@ export const svScheduler = {
   "scheduler.editor.until.hint": "Tomt gäller till nästa regel",
   "scheduler.editor.until.hintServer": "Servern slås på igen då",
   "scheduler.editor.action": "Åtgärd",
+  "scheduler.editor.target": "Gräns för",
+  "scheduler.editor.limit.hintTarget":
+    "En hastighet, till exempel 40 MiB/s. En gräns per protokoll går aldrig över den globala gränsen.",
+  "scheduler.editor.altspeed.hint":
+    "Så länge regeln gäller är de alternativa hastigheterna i Inställningar, Nedladdningar aktiva.",
   "scheduler.editor.limit": "Hastighetsgräns",
   "scheduler.editor.limit.hint":
     "Eller en % av uppmätt linjehastighet, t.ex. 40%",
@@ -123,6 +128,14 @@ export const svScheduler = {
   "scheduler.model.action.limit.verb": "begränsar till {limit}",
   "scheduler.model.action.full": "Full hastighet, ingen gräns",
   "scheduler.model.action.full.verb": "kör med full hastighet",
+  "scheduler.model.target.global": "Global gräns",
+  "scheduler.model.action.targetLimit": "{name}: {limit}",
+  "scheduler.model.action.targetLimit.verb": "begränsar {name} till {limit}",
+  "scheduler.model.action.targetFull": "{name}: ingen gräns",
+  "scheduler.model.action.targetFull.verb": "tar bort gränsen för {name}",
+  "scheduler.model.action.altspeed": "Alternativa hastigheter",
+  "scheduler.model.action.altspeed.verb":
+    "slår på de alternativa hastigheterna",
   "scheduler.model.action.pause": "Pausa nedladdningar",
   "scheduler.model.action.pause.verb": "pausar nedladdningar",
   "scheduler.model.action.resume": "Återuppta nedladdningar",

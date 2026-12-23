@@ -726,6 +726,19 @@ export const nlSettingsA = {
   "settings.downloadsPane.bandwidth.description":
     "Het maximum dat alle downloads samen mogen gebruiken. Een schemaregel of de pauzeknop wijzigt dit tijdelijk; het schema neemt het bij het volgende tijdstip weer over.",
   "settings.downloadsPane.bandwidth.save": "Bandbreedtelimiet opslaan",
+  "settings.speedLimits.title": "Limieten per protocol",
+  "settings.speedLimits.description":
+    "Elk protocol kan een limiet hebben onder de globale limiet hierboven, die voor alle protocollen samen geldt: een hogere limiet wordt tot die waarde verlaagd en een protocol zonder limiet wordt erdoor beperkt. De BitTorrent-upload is geen download, dus de globale limiet geldt daar niet voor. 0 betekent geen limiet.",
+  "settings.speedLimits.alt": "{name}, alternatief",
+  "settings.speedLimits.altGlobal": "Globale limiet, alternatief",
+  "settings.speedLimits.altOn": "Alternatieve snelheden",
+  "settings.speedLimits.altOn.hint":
+    "Zolang ze aan staan, vervangen de alternatieve waarden de normale waar ze zijn ingesteld (boven 0). Een schemaregel kan ze voor een deel van de dag aanzetten.",
+  "settings.speedLimits.hint": "Geldt voor elk getal hierboven.",
+  "settings.speedLimits.save": "Limieten per protocol opslaan",
+  "settings.speedLimits.saved": "Limieten per protocol opgeslagen",
+  "settings.speedLimits.couldNotLoad":
+    "De limieten per protocol konden niet worden geladen",
   "settings.downloadsPane.limit": "Limiet",
   "settings.downloadsPane.limit.hint": "0 betekent geen limiet.",
   "settings.downloadsPane.unit": "Eenheid",
@@ -786,7 +799,6 @@ export const nlSettingsA = {
     "Tegelijk open naar één host, voor alle taken samen.",
   "settings.downloadsPane.web.connsError":
     "Voer een geheel getal van 1 tot 16 in.",
-  "settings.downloadsPane.web.limit": "Snelheidslimiet",
   "settings.downloadsPane.sites.title": "Aanmeldingen voor webbestandssites",
   "settings.downloadsPane.sites.description":
     "Headers en een cookie die naar één site worden gestuurd wanneer daar een webbestand van wordt gedownload, bijvoorbeeld een Authorization-header. Ze gaan alleen naar die site. Hier worden ze gemaskeerd getoond; maskeren is geen versleuteling.",

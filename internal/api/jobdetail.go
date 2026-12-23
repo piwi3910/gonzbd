@@ -138,8 +138,8 @@ func (a *API) jobExplain(w http.ResponseWriter, r *http.Request) {
 		env.TotalSpeed, env.ActiveDownloads, env.DownloadsPaused = sum.Speed, sum.ActiveDownloads, sum.DownloadsPaused
 	}
 	if a.settings != nil {
-		if lim, err := a.settings.BandwidthLimit(ctx); err == nil {
-			env.BandwidthLimit = lim
+		if lim, err := a.settings.EffectiveSpeedLimits(ctx); err == nil {
+			env.BandwidthLimit = lim.Global // with the alternative speeds on, the one that applies (GONZBD-251)
 		}
 	}
 	if j.State == job.Queued || j.State == job.Submitted || j.State == job.FetchingNZB {

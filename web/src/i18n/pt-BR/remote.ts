@@ -53,11 +53,6 @@ export const ptBRRemote = {
   "settings.remoteSources.step.list": "Listar a pasta inicial",
   "settings.remoteSources.step.watch": "Listar a pasta vigiada",
   "settings.remoteSources.works": "A fonte pode ser acessada.",
-  "settings.remoteSources.limit.title": "Downloads de arquivos remotos",
-  "settings.remoteSources.limit.description":
-    "Os arquivos de fontes remotas são baixados com várias transferências ao mesmo tempo por fonte. O limite de velocidade global também vale para eles.",
-  "settings.remoteSources.limit.save": "Salvar o limite de velocidade",
-  "settings.remoteSources.limit.saved": "Limite de velocidade remoto salvo",
   "add.tabs.remote": "Remoto",
   "add.remote.source": "Fonte remota",
   "add.remote.path": "Caminho",

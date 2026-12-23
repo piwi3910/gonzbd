@@ -419,6 +419,11 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 		r.settle(s, "", 0)
 		return
 	}
+	if err := e.usenetLim.take(ctx, est); err != nil {
+		e.lim.credit(est)
+		r.settle(s, "", 0)
+		return
+	}
 	if r.catLim != nil {
 		if err := r.catLim.take(ctx, est); err != nil {
 			r.settle(s, "", 0)
@@ -561,6 +566,7 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 		jobLim.credit(est - n)
 	}
 	e.lim.credit(est - n)
+	e.usenetLim.credit(est - n)
 	if r.catLim != nil {
 		r.catLim.credit(est - n)
 	}

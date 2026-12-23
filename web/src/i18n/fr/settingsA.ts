@@ -740,6 +740,19 @@ export const frSettingsA = {
     "Le maximum que tous les téléchargements ensemble peuvent utiliser. Une règle du planning ou le bouton pause la modifie pour un temps ; le planning reprend la main à son heure suivante.",
   "settings.downloadsPane.bandwidth.save":
     "Enregistrer la limite de bande passante",
+  "settings.speedLimits.title": "Limites par protocole",
+  "settings.speedLimits.description":
+    "Chaque protocole peut avoir une limite sous la limite globale ci-dessus, qui s'applique à tous ensemble : une limite supérieure est ramenée à celle-ci, et un protocole sans limite est retenu par elle. L'envoi BitTorrent n'est pas un téléchargement, la limite globale ne le plafonne donc pas. 0 signifie aucune limite.",
+  "settings.speedLimits.alt": "{name}, alternative",
+  "settings.speedLimits.altGlobal": "Limite globale, alternative",
+  "settings.speedLimits.altOn": "Vitesses alternatives",
+  "settings.speedLimits.altOn.hint":
+    "Quand elles sont activées, les valeurs alternatives remplacent les valeurs normales là où elles sont définies (supérieures à 0). Une règle du planning peut les activer pour une plage horaire.",
+  "settings.speedLimits.hint": "S'applique à chaque valeur ci-dessus.",
+  "settings.speedLimits.save": "Enregistrer les limites par protocole",
+  "settings.speedLimits.saved": "Limites par protocole enregistrées",
+  "settings.speedLimits.couldNotLoad":
+    "Impossible de charger les limites par protocole",
   "settings.downloadsPane.limit": "Limite",
   "settings.downloadsPane.limit.hint": "0 signifie aucune limite.",
   "settings.downloadsPane.unit": "Unité",
@@ -807,7 +820,6 @@ export const frSettingsA = {
     "Ouvertes en même temps vers un hôte, pour toutes les tâches.",
   "settings.downloadsPane.web.connsError":
     "Saisissez un nombre entier de 1 à 16.",
-  "settings.downloadsPane.web.limit": "Limite de vitesse",
   "settings.downloadsPane.sites.title":
     "Identifiants des sites de fichiers web",
   "settings.downloadsPane.sites.description":

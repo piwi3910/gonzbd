@@ -698,6 +698,18 @@ export const settingsA = {
   "settings.downloadsPane.bandwidth.description":
     "The most all downloads together may use. A schedule rule or the pause button changes this for a while; the schedule takes over again at its next time.",
   "settings.downloadsPane.bandwidth.save": "Save bandwidth limit",
+  "settings.speedLimits.title": "Limits per protocol",
+  "settings.speedLimits.description":
+    "Each protocol can have a limit under the global limit above, which holds for all of them together: a limit above it is brought down to it, and a protocol without one is held by it. The BitTorrent upload is not a download, so the global limit does not cap it. 0 means no limit.",
+  "settings.speedLimits.alt": "{name}, alternative",
+  "settings.speedLimits.altGlobal": "Global limit, alternative",
+  "settings.speedLimits.altOn": "Alternative speeds",
+  "settings.speedLimits.altOn.hint":
+    "While on, the alternative values replace the normal ones where they are set (above 0). A schedule rule can switch them on for a time of day.",
+  "settings.speedLimits.hint": "Applies to every figure above.",
+  "settings.speedLimits.save": "Save limits per protocol",
+  "settings.speedLimits.saved": "Limits per protocol saved",
+  "settings.speedLimits.couldNotLoad": "Could not load the limits per protocol",
   "settings.downloadsPane.limit": "Limit",
   "settings.downloadsPane.limit.hint": "0 means no limit.",
   "settings.downloadsPane.unit": "Unit",
@@ -753,7 +765,6 @@ export const settingsA = {
   "settings.downloadsPane.web.conns.hint":
     "Open to one host at once, across all jobs.",
   "settings.downloadsPane.web.connsError": "Enter a whole number from 1 to 16.",
-  "settings.downloadsPane.web.limit": "Speed limit",
   "settings.downloadsPane.sites.title": "Logins for web file sites",
   "settings.downloadsPane.sites.description":
     "Headers and a cookie sent to one site when a web file is downloaded from it, for example an Authorization header. They go to that site only. They are shown masked here; masking is not encryption.",

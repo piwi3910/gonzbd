@@ -42,7 +42,6 @@ describe("Web file downloads in the Downloads pane", () => {
       "GET /api/v1/settings/downloads": {
         cancel_policy: "retain",
         http_connections_per_host: 4,
-        http_bandwidth_limit: 0,
       },
       "GET /api/v1/settings/http-sites": {
         sites: [
@@ -64,8 +63,8 @@ describe("Web file downloads in the Downloads pane", () => {
     return api;
   }
 
-  it("saves the connections per host and the speed limit", async () => {
-    // Fails if the two web file limits are not sent to the download settings, or a wrong number is saved.
+  it("saves the connections per host", async () => {
+    // Fails if the connections are not sent to the download settings, a wrong number is saved, or the old speed limit is sent along.
     const api = setup();
     const form = await screen.findByRole("form", {
       name: "Web file downloads",
@@ -82,9 +81,7 @@ describe("Web file downloads in the Downloads pane", () => {
     ).toBeTruthy();
     await userEvent.clear(conns);
     await userEvent.type(conns, "6");
-    const limit = within(form).getByLabelText("Speed limit");
-    await userEvent.clear(limit);
-    await userEvent.type(limit, "2");
+    expect(within(form).queryByLabelText("Speed limit")).toBeNull();
     await userEvent.click(
       screen.getByRole("button", { name: "Save web file settings" }),
     );
@@ -96,12 +93,7 @@ describe("Web file downloads in the Downloads pane", () => {
             c.path === "/api/v1/settings/downloads" &&
             String(c.body).includes("http_connections_per_host"),
         )?.body,
-      ).toBe(
-        JSON.stringify({
-          http_connections_per_host: 6,
-          http_bandwidth_limit: 2 * 1024 * 1024,
-        }),
-      ),
+      ).toBe(JSON.stringify({ http_connections_per_host: 6 })),
     );
   });
 

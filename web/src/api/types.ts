@@ -423,6 +423,28 @@ export interface Retention {
   history_keep_deleted?: boolean;
 }
 
+/** A limit per target in bytes per second; 0 is none (GONZBD-251). */
+export interface SpeedValues {
+  global: number;
+  usenet: number;
+  /** Web files, remote files and debrid together. */
+  direct: number;
+  torrent: number;
+  torrent_up: number;
+}
+
+/** The target of a speed limit. */
+export type SpeedTarget = keyof SpeedValues;
+
+/** GET and PUT /api/v1/settings/speed-limits, and `speed` of the status. */
+export interface SpeedLimits {
+  limits: SpeedValues;
+  alt: SpeedValues;
+  alt_active: boolean;
+  /** What applies now: the alternative values while they are on, no protocol limit above the global one. */
+  effective: SpeedValues;
+}
+
 export interface Status {
   downloads_paused: boolean;
   postprocessing_paused: boolean;
@@ -434,6 +456,8 @@ export interface Status {
   /** When a timed bandwidth limit lifts; absent when none runs. */
   limit_until?: string;
   limit_source?: "manual" | "rule";
+  /** The limits per protocol and the alternative speeds; absent from an older server. */
+  speed?: SpeedLimits;
 }
 
 export type QueueStage =

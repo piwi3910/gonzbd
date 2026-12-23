@@ -61,6 +61,11 @@ export const nlScheduler = {
   "scheduler.editor.until.hint": "Leeg geldt tot de volgende regel",
   "scheduler.editor.until.hintServer": "Dan wordt de server weer ingeschakeld",
   "scheduler.editor.action": "Actie",
+  "scheduler.editor.target": "Limiet voor",
+  "scheduler.editor.limit.hintTarget":
+    "Een snelheid, bijvoorbeeld 40 MiB/s. Een limiet per protocol ligt nooit boven de globale limiet.",
+  "scheduler.editor.altspeed.hint":
+    "Zolang de regel geldt, staan de alternatieve snelheden uit Instellingen, Downloads aan.",
   "scheduler.editor.limit": "Snelheidslimiet",
   "scheduler.editor.limit.hint":
     "Of een % van de gemeten lijnsnelheid, bijvoorbeeld 40%",
@@ -132,6 +137,13 @@ export const nlScheduler = {
   "scheduler.model.action.limit.verb": "beperkt tot {limit}",
   "scheduler.model.action.full": "Volle snelheid, geen limiet",
   "scheduler.model.action.full.verb": "draait op volle snelheid",
+  "scheduler.model.target.global": "Globale limiet",
+  "scheduler.model.action.targetLimit": "{name}: {limit}",
+  "scheduler.model.action.targetLimit.verb": "beperkt {name} tot {limit}",
+  "scheduler.model.action.targetFull": "{name}: geen limiet",
+  "scheduler.model.action.targetFull.verb": "heft de limiet van {name} op",
+  "scheduler.model.action.altspeed": "Alternatieve snelheden",
+  "scheduler.model.action.altspeed.verb": "zet de alternatieve snelheden aan",
   "scheduler.model.action.pause": "Downloads pauzeren",
   "scheduler.model.action.pause.verb": "pauzeert downloads",
   "scheduler.model.action.resume": "Downloads hervatten",

@@ -101,6 +101,20 @@ export const deShell = {
   "shell.limit.placeholder": "{example} oder 60%",
   "shell.limit.invalid":
     "Geben Sie eine Geschwindigkeit über 0 in {unit} oder einen Prozentsatz von 1 bis 100 ein",
+  "shell.speed.heading": "Limit pro Protokoll",
+  "shell.speed.usenet": "Usenet",
+  "shell.speed.direct": "Web, Remote und Debrid",
+  "shell.speed.torrent": "BitTorrent-Download",
+  "shell.speed.torrentUp": "BitTorrent-Upload",
+  "shell.speed.item": "{name}: {speed}",
+  "shell.speed.itemAlt": "{name}: {speed} (alternativ)",
+  "shell.speed.altOn": "Alternative Geschwindigkeiten einschalten",
+  "shell.speed.altOff": "Alternative Geschwindigkeiten ausschalten",
+  "shell.speed.dialogTitle": "Download-Limit: {name}",
+  "shell.speed.dialogDescription":
+    "Eine Geschwindigkeit in {unit}, zum Beispiel {example}. 0 hebt das Limit dieses Protokolls auf; es liegt nie über dem globalen Limit.",
+  "shell.speed.invalid":
+    "Geben Sie eine Geschwindigkeit in {unit} ein, 0 für keins",
   "shell.pause.minutes15": "15 Minuten",
   "shell.pause.hour1": "1 Stunde",
   "shell.pause.hours3": "3 Stunden",

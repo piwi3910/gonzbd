@@ -50,11 +50,6 @@ export const remote = {
   "settings.remoteSources.step.list": "List the start folder",
   "settings.remoteSources.step.watch": "List the watched folder",
   "settings.remoteSources.works": "The source can be reached.",
-  "settings.remoteSources.limit.title": "Remote file downloads",
-  "settings.remoteSources.limit.description":
-    "Files from remote sources download with several transfers at once per source. The global speed limit applies to them as well.",
-  "settings.remoteSources.limit.save": "Save speed limit",
-  "settings.remoteSources.limit.saved": "Remote speed limit saved",
   "add.tabs.remote": "Remote",
   "add.remote.source": "Remote source",
   "add.remote.path": "Path",

@@ -150,6 +150,11 @@ type Options struct {
 	// scoped key gets from mode=get_cats. Nil allows all.
 	CategoryAllowed func(ctx context.Context, category string) bool
 
+	// LineSpeed returns the measured line speed in bytes per second, 0 when none is known: a plain
+	// number given to mode=speedlimit is a percent of it, as SABnzbd takes a percent of its
+	// bandwidth_max (GONZBD-251). Optional.
+	LineSpeed func() int64
+
 	// RSSNow starts a fetch of every RSS feed (mode=rss_now). Nil answers
 	// "not implemented", as before the feeds existed.
 	RSSNow func()
@@ -463,6 +468,8 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		a.retry(w, r)
 	case "rss_now":
 		a.rssNow(w)
+	case "speedlimit":
+		a.speedLimit(w, r)
 	default:
 		writeErr(w, "not implemented")
 	}

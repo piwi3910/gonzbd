@@ -290,7 +290,7 @@ environment sets wins where the section above says so.
 | Jobs downloaded at once (`max_active_jobs`)                                                                                        | Downloads                 | 1 (1 to 8)                                           | `/api/v1/settings/downloads`                                                |
 | Propagation delay (`propagation_delay_minutes`)                                                                                    | Downloads                 | 0 (off)                                              | `/api/v1/settings/downloads`                                                |
 | Fail jobs that cannot complete (`fail_hopeless_jobs`)                                                                              | Downloads                 | on                                                   | `/api/v1/settings/downloads`                                                |
-| Bandwidth limit, timed pause and limit                                                                                             | top bar, Queue, Scheduler | no limit                                             | `/api/v1/status`                                                            |
+| Global bandwidth limit, timed pause and limit                                                                                      | top bar, Queue, Scheduler | no limit                                             | `/api/v1/status`                                                            |
 | Queue order (`placement`, `small_first`, `small_seconds`, `owner_order`)                                                           | Queue                     | `priority`, off, 60 seconds, `position`              | `/api/v1/queue/order`                                                       |
 | History retention (days, count, keep failed, archive days, keep deleted)                                                           | Downloads                 | keep everything; archive off; keep deleted on        | `/api/v1/history/retention`                                                 |
 | Incomplete and complete folder, pause intake, extraction reserve, orphan scan, file ownership                                      | Storage and categories    | from the environment; reserve 1.1                    | `/api/v1/storage/settings`                                                  |
@@ -309,38 +309,75 @@ environment sets wins where the section above says so.
 | Scheduler rules, vacation mode, low-disk pause, worker priority                                                                    | Scheduler                 | none                                                 | `/api/v1/schedules`, `/api/v1/schedule/overrides`                           |
 | Download allowance, priority weight                                                                                                | Users                     | none, weight 1                                       | `/api/v1/quotas/{user_id}`                                                  |
 | Debrid accounts (name, service, API token, a test) and a category's debrid account                                                 | Downloads, Categories     | none, none                                           | `/api/v1/settings/debrid-accounts`, `/api/v1/categories` (`debrid_account`) |
-| Web files: connections per host, speed limit, logins per site                                                                      | Downloads                 | 4, none, none                                        | `/api/v1/settings/downloads`, `/api/v1/settings/http-sites`                 |
-| Remote sources (FTP, FTPS, SFTP, WebDAV, S3): address, login, start folder, parallel transfers, watched folder; remote speed limit | Downloads                 | none, 2 transfers, off, none                         | `/api/v1/remote-sources`, `/api/v1/settings/downloads`                      |
+| Web files: connections per host, logins per site                                                                                   | Downloads                 | 4, none                                              | `/api/v1/settings/downloads`, `/api/v1/settings/http-sites`                 |
+| Remote sources (FTP, FTPS, SFTP, WebDAV, S3): address, login, start folder, parallel transfers, watched folder                     | Downloads                 | none, 2 transfers, off                               | `/api/v1/remote-sources`                                                    |
+| Speed limits per protocol and their alternative values, the alternative speeds switch                                              | Downloads, top bar        | none, off                                            | `/api/v1/settings/speed-limits`                                             |
 
 The speed unit applies to every speed in the app. Each quantity (download speed, wire speed, write speed, per server) has one source and shows the same figure on every screen; see [Which speed is which](usage.md#which-speed-is-which).
 
-The bandwidth limit is kept per protocol, the source kind of the jobs
-(GONZBD-223). The limit in the table is the limit of the Usenet downloads
-(`nzb`), the only downloads there are today, and it works as it always did. The
-other protocols (`http`, `torrent`, `remote`, `debrid`) have a stored limit of
-their own, in bytes per second and unlimited by default, kept as
-`bandwidth_limit.<protocol>`. The web file downloads (`http`, GONZBD-224) apply
-theirs, set as `http_bandwidth_limit` in `/api/v1/settings/downloads` (Settings,
-Downloads), together with the global limit (the torrent downloads, GONZBD-228,
-apply theirs, below). The downloads of files a debrid service serves (`debrid`, GONZBD-227) apply
-the stored `bandwidth_limit.debrid` together with the global limit (it has no
-screen yet; it is set through the settings API like the other protocols'), count
-their own bytes for the statistics and obey the same per-host connection limit
-and address policy as web files. The connections a web file download opens to one host at once, across all
-jobs, are `http_connections_per_host` (1 to 16, default 4); it is a ceiling that
-a server may lower by refusing connections. Web file downloads reach private
-addresses only where URL fetching may (`url_fetch_allow_private`), and use the
-outbound proxy. The headers and the cookie sent to one site are kept per host
-(`/api/v1/settings/http-sites`) and are secrets: masked in the API and blanked
-in the database snapshot of a backup.
+#### Speed limits
 
-The torrent downloads (`torrent`, GONZBD-228) apply `torrent_bandwidth_limit` in
-`/api/v1/settings/downloads`, stored as `bandwidth_limit.torrent`: it caps all
-torrents together, for the download and for the upload each. The global limit
-caps the download of a job as well, and so do the job's own and its category's
-limit; the lowest applies. The limits are handed to the torrent library as rates
-a few times a second, so unlike the other downloads the global limit is not
-shared out with the Usenet jobs that run at the same time. The client listens on
+There is one **global limit** over everything that downloads (`bandwidth_limit`, the one in the top bar,
+the Queue page and the Scheduler), and under it a limit for each of three groups of protocols and one
+for the BitTorrent upload (GONZBD-251, GONZBD-ADR-19). All are in bytes per second, 0 is no limit, and
+all are set under Settings, Downloads and in the speed menu of the top bar:
+
+| Limit | Key | Applies to |
+| ----- | --- | ---------- |
+| Global | `bandwidth_limit` | every download of every protocol together |
+| Usenet | `bandwidth_limit.usenet` | NZB jobs (source kind `nzb`) |
+| Direct | `bandwidth_limit.direct` | web files, remote files (FTP, FTPS, SFTP, WebDAV, S3) and debrid downloads together, one budget for the three (`http`, `remote`, `debrid`) |
+| BitTorrent download | `bandwidth_limit.torrent` | all torrents together |
+| BitTorrent upload | `bandwidth_limit.torrent_up` | all torrents together, seeding included; the global limit does not cap it, it is a download limit |
+
+How they combine, for a download:
+
+- The **global limit is one budget shared by every protocol**. Usenet, web, remote and debrid reads take
+  from it directly. A protocol limit sits under it and can never exceed it: a protocol limit above the
+  global limit in force is brought down to it, and a protocol without a limit is limited by it.
+  `effective` in `/api/v1/settings/speed-limits` shows what applies; the stored values stay as set.
+- The torrent library moves the bytes itself and cannot take from the shared budget, so the torrents
+  get a share of it that is worked out a few times a second: what the other protocols leave of the
+  global limit, never less than half of it. What the torrents receive is also booked on the shared
+  budget, so the other protocols wait for it. When only torrents download they may use all of it; when
+  Usenet or direct downloads take more than half, the torrents keep half. This is a bound, not
+  an exact split: the torrent client's rates are set a few times a second.
+- A job's own limit, its category's limit and a schedule rule for categories apply on top, as before:
+  the lowest holds.
+- Each of the five limits has an **alternative value** (`alt`). While the **alternative speeds** are on
+  (`alt_active`, the switch in the speed menu and in Settings, Downloads, or an `alt_speed` rule of
+  the Scheduler), a limit with an alternative value above 0 uses it instead of its normal value; a limit
+  without one keeps its normal value. The alternative global value takes the place of the global limit,
+  so it also caps the groups.
+- A change by hand holds against the rule of the Scheduler for that limit until the rule's next start
+  or end, like a change of the global limit does.
+
+`GET` and `PUT /api/v1/settings/speed-limits` carry the limits, the alternative values, `alt_active` and
+`effective`; `GET /api/v1/status` carries the same document as `speed`. `bandwidth_limit` in the status
+stays the stored global limit (which can be a percent of the line speed, and a timed limit).
+
+**Upgrading.** The earlier separate limits are merged by a migration, so no download runs faster than it
+was allowed to. `bandwidth_limit.http`, `.remote` and `.debrid` become the one direct limit: the lowest
+of those that were set (a value of 0 is unlimited and does not count), which also applies to a protocol
+that had no limit of its own. `bandwidth_limit.torrent`, which held for the download and the upload,
+stays the download limit and also becomes the upload limit. The global limit keeps its value and now also
+caps the torrents together with the other protocols. The fields `http_bandwidth_limit`,
+`remote_bandwidth_limit` and `torrent_bandwidth_limit` of `/api/v1/settings/downloads` are gone (the
+endpoint answers 400 for them); use `/api/v1/settings/speed-limits`. In the SABnzbd API the speed limit
+is the Usenet limit ([Compatibility](compatibility.md)).
+
+Web file downloads and the downloads of files a debrid service serves count their own bytes for the
+statistics of their protocol and obey the same per-host connection limit and address policy. Web file
+downloads reach private addresses only where URL fetching may (`url_fetch_allow_private`). The connections a web file download opens to one host at once, across all jobs, are
+`http_connections_per_host` (1 to 16, default 4); it is a ceiling that a server may lower by refusing
+connections. Web file downloads use the outbound proxy. The headers and the cookie sent to one site are
+kept per host (`/api/v1/settings/http-sites`) and are secrets: masked in the API and blanked in the
+database snapshot of a backup.
+
+The torrent downloads (`torrent`, GONZBD-228) apply the BitTorrent limits above: the download limit and the
+upload limit cap all torrents together, and the share of the global limit described there applies to the
+download; the job's own and its category's limit cap one job. The limits are handed to the torrent library
+as rates a few times a second. The client listens on
 `torrent_listen_port` (1024 to 65535, default 51413, TCP and UDP) only while a
 torrent job runs; port mapping (UPnP, NAT-PMP) is off unless `torrent_port_mapping`
 is switched on, so a router must forward the port for incoming peers (downloading
@@ -367,7 +404,7 @@ limits with `seed_ratio` and `seed_minutes` (null follows the global value, 0 is
 no limit of that kind; Settings, Storage and categories). Seeding ends at the first
 limit reached; the job's own folder in the incomplete folder is then removed, and
 the published output never is. See [Usage](usage.md#seeding-finished-torrents). The upload of the seeding
-torrents is limited by `torrent_bandwidth_limit` like the upload of the downloading ones.
+torrents is limited by the BitTorrent upload limit like the upload of the downloading ones.
 
 The qBittorrent-compatible API (GONZBD-231, `/api/v2`) is on by default and is set under Settings,
 Integrations, "qBittorrent-compatible API", or with `GET` and `PUT /api/v1/settings/qbittorrent`:
@@ -379,9 +416,7 @@ Its requests are limited per credential by `GONZBD_API_RATE` and `GONZBD_API_BUR
 applications read as limits comes from the seeding settings above and the categories'; the paths it
 reports follow the path mappings of Settings, Integrations.
 
-The remote file downloads (`remote`, GONZBD-226) apply their limit, set as
-`remote_bandwidth_limit` in `/api/v1/settings/downloads` and stored as
-`bandwidth_limit.remote`, together with the global limit. Each remote source has
+The remote file downloads (`remote`, GONZBD-226) apply the direct limit together with the global limit. Each remote source has
 its own **parallel transfers** (`max_parallel`, 1 to 8, default 2): the
 connections its downloads have open at once, across all jobs; it is a ceiling,
 and a server may lower it by refusing connections. A source may watch a folder
@@ -635,6 +670,19 @@ at the rule's `from` time on its days, once. It takes no `until`, value or
 categories, never changes pausing or speed, and a time that passed while gonzbd
 was not running is not made up for (the sources also refresh on their own
 interval). In the API it is the action `refresh_passwords`.
+
+A bandwidth rule sets the global limit, or with a **target** (GONZBD-251) one of the other limits of the
+[speed limits](#speed-limits): `usenet`, `direct` (web files, remote files, debrid), `torrent` (the
+BitTorrent download) or `torrent_up` (the BitTorrent upload), each in bytes per second. A rule for a target
+takes no percent and no categories, never changes another limit, and the limit goes back to none when the
+window of its last rule ends. Each target is a setting of its own (`bandwidth.usenet`, `bandwidth.direct`,
+`bandwidth.torrent`, `bandwidth.torrent_up` in `overrides`), so a manual change of one does not end the
+rule of another. The action **Alternative speeds** (`alt_speed`) switches the alternative speeds on for its
+window and off when no such rule holds any more; it takes no value, percent or categories, and the
+alternative value of each limit is set under Settings, Downloads. The week grid shows the global limit; the
+rules for a target and for the alternative speeds are in the rule list. Vacation mode turns them back to no
+limit and the alternative speeds off, but only where one of these rules has held them. Test:
+`TestScheduleProtocolLimit`.
 
 What holds a setting, highest first:
 

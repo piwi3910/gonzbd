@@ -119,9 +119,6 @@ func (e *Engine) runDebrid(ctx, bg context.Context, j job.Job) {
 		return
 	}
 	r, forced := e.newPlainRun(ctx, j)
-	if e.o.DebridLimit != nil {
-		e.debridLim.setRate(e.o.DebridLimit())
-	}
 	link := src.Input == job.DebridLink
 	wait := newDebridWait(e.o.DebridPoll)
 
@@ -162,7 +159,7 @@ func (e *Engine) runDebrid(ctx, bg context.Context, j job.Job) {
 		lastB, lastT = 0, time.Now()
 		req := httpdl.Request{
 			JobID: j.ID, Name: f.Name, Source: job.HTTPSource{URL: addr}, Dir: r.dir,
-			Throttle:           e.throttleWith(r, forced, e.debridLim),
+			Throttle:           e.throttleWith(r, forced, e.directLim),
 			ProgressInterval:   e.o.ProgressInterval,
 			CheckpointInterval: e.o.CheckpointInterval,
 			Counter:            &e.debridBytes,

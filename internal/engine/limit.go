@@ -128,6 +128,9 @@ type limiter struct {
 	// waitedAt is when a caller last had to wait for tokens (unix nanoseconds).
 	// Only the job limit reads it, to see that the limit holds the job back.
 	waitedAt atomic.Int64
+	// taken counts the bytes callers took, less the ones credited back. The share of the global
+	// limit the torrents may use is worked out from how fast the others take (torrentLimits).
+	taken atomic.Int64
 }
 
 const (
@@ -144,6 +147,10 @@ func (l *limiter) limited() bool {
 
 func (l *limiter) setRate(bps int64) {
 	l.mu.Lock()
+	if float64(max(bps, 0)) == l.rate {
+		l.mu.Unlock() // the same rate again keeps the balance, debt included
+		return
+	}
 	l.refillLocked(time.Now())
 	l.rate = float64(max(bps, 0))
 	if l.rate == 0 {
@@ -173,6 +180,7 @@ func (l *limiter) take(ctx context.Context, n int64) error {
 		return nil
 	}
 	l.tokens -= float64(n)
+	l.taken.Add(n)
 	if l.tokens < 0 {
 		l.waitedAt.Store(time.Now().UnixNano())
 	}
@@ -202,9 +210,26 @@ func (l *limiter) take(ctx context.Context, n int64) error {
 // charged article is known.
 func (l *limiter) credit(n int64) {
 	l.mu.Lock()
+	l.taken.Add(-n)
 	if l.rate > 0 {
 		l.tokens += float64(n)
 		l.tokens = min(l.tokens, l.rate*limiterBurst)
+	}
+	l.mu.Unlock()
+}
+
+// maxDebtSeconds bounds the debt the torrents can put on the global limit: two seconds of it.
+const maxDebtSeconds = 2
+
+// charge deducts n bytes that were received outside the limiter, the torrents' (the library moves
+// those bytes itself), without waiting: the callers that take from the limiter wait for them. The
+// debt is bounded at two seconds of the rate, so a burst of the library cannot stop the others for
+// long.
+func (l *limiter) charge(n int64) {
+	l.mu.Lock()
+	if l.rate > 0 && n > 0 {
+		l.refillLocked(time.Now())
+		l.tokens = max(l.tokens-float64(n), -l.rate*maxDebtSeconds)
 	}
 	l.mu.Unlock()
 }

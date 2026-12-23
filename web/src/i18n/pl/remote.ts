@@ -54,12 +54,6 @@ export const plRemote = {
   "settings.remoteSources.step.list": "Wyświetl folder początkowy",
   "settings.remoteSources.step.watch": "Wyświetl obserwowany folder",
   "settings.remoteSources.works": "Źródło jest osiągalne.",
-  "settings.remoteSources.limit.title": "Pobieranie plików zdalnych",
-  "settings.remoteSources.limit.description":
-    "Pliki ze źródeł zdalnych są pobierane kilkoma transferami naraz na źródło. Obowiązuje je także globalny limit prędkości.",
-  "settings.remoteSources.limit.save": "Zapisz limit prędkości",
-  "settings.remoteSources.limit.saved":
-    "Zapisano limit prędkości plików zdalnych",
   "add.tabs.remote": "Zdalne",
   "add.remote.source": "Źródło zdalne",
   "add.remote.path": "Ścieżka",

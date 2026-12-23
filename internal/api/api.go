@@ -825,6 +825,9 @@ type statusDTO struct {
 	// LimitSource says who set the limit in force: "manual" or "rule" (a
 	// schedule rule). Absent while there is no limit.
 	LimitSource string `json:"limit_source,omitempty"`
+	// Speed holds the limit of every protocol, the alternative values and what applies now
+	// (GONZBD-251); bandwidth_limit above stays the global limit as stored.
+	Speed speedDTO `json:"speed"`
 }
 
 func (a *API) readStatus(ctx context.Context) (statusDTO, error) {
@@ -870,7 +873,11 @@ func readStatus(ctx context.Context, st *settings.Store) (statusDTO, error) {
 	} else if ok {
 		s.LimitUntil = &t
 	}
-	s.LimitSource, err = st.LimitSource(ctx)
+	if s.LimitSource, err = st.LimitSource(ctx); err != nil {
+		return s, err
+	}
+	ss, err := st.SpeedState(ctx)
+	s.Speed = toSpeedDTO(ss)
 	return s, err
 }
 

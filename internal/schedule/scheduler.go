@@ -12,6 +12,19 @@ import (
 	"github.com/piwi3910/gonzbd/internal/settings"
 )
 
+// driven are the dimensions the scheduler applies: the three of the schedule grid, the alternative
+// speeds and the limit of each protocol group (GONZBD-251).
+var driven = append(slices.Clone(dimensions), DimAltSpeed,
+	DimProtocolLimit(settings.TargetUsenet), DimProtocolLimit(settings.TargetDirect),
+	DimProtocolLimit(settings.TargetTorrent), DimProtocolLimit(settings.TargetTorrentUp))
+
+// actionAltSpeedOff is what the scheduler applies when no alt_speed rule holds any more; it is not
+// an action a rule can have.
+const actionAltSpeedOff = "alt_speed_off"
+
+// isCore reports whether dim is one of the dimensions of the schedule grid.
+func isCore(dim string) bool { return slices.Contains(dimensions, dim) }
+
 // Applier is what a boundary drives: the download engine's switches.
 type Applier interface {
 	PauseDownloads(paused bool)
@@ -183,7 +196,7 @@ func (s *Scheduler) load(ctx context.Context) error {
 	if len(s.inForce) == 0 {
 		s.inForce = applied // a restart: remember what ran before
 	}
-	for _, d := range dimensions {
+	for _, d := range driven {
 		s.reapply[d] = true // the saved rules apply at once
 	}
 	s.mu.Unlock()
@@ -403,7 +416,7 @@ func (s *Scheduler) evaluate(ctx context.Context, now time.Time) {
 		s.endVacation(ctx, ov)
 	}
 	if wasVac && !vac {
-		for _, d := range dimensions {
+		for _, d := range driven {
 			reapply[d] = true
 		}
 	}
@@ -416,7 +429,7 @@ func (s *Scheduler) evaluate(ctx context.Context, now time.Time) {
 	tl := buildTimeline(rules, loc, now, now)
 	next := map[string]string{}
 	changed := false
-	for _, dim := range dimensions {
+	for _, dim := range driven {
 		var rule *Rule
 		if sp, ok := tl.at(dim, now); ok {
 			rule = &rules[sp.idx]
@@ -434,8 +447,10 @@ func (s *Scheduler) evaluate(ctx context.Context, now time.Time) {
 			s.emit(rules, after, dim, EventRuleStarted, now)
 		}
 		if vac {
-			// Vacation outranks every rule and timed change; a manual change wins.
-			if force && s.applyVacation(ctx, dim) {
+			// Vacation outranks every rule and timed change; a manual change wins. The limits
+			// of the protocols and the alternative speeds are only touched where a rule has
+			// held them: without one they are what the user set.
+			if force && (isCore(dim) || rule != nil || before != "") && s.applyVacation(ctx, dim) {
 				changed = true
 			}
 			continue
@@ -525,8 +540,13 @@ func (s *Scheduler) applyDefault(ctx context.Context, dim string) bool {
 		return s.apply(ctx, Rule{ID: "default", Action: ActionResume})
 	case DimPostProcessing:
 		return s.apply(ctx, Rule{ID: "default", Action: ActionResumePostProcess})
+	case DimAltSpeed:
+		return s.apply(ctx, Rule{ID: "default", Action: actionAltSpeedOff})
 	default:
 		zero := int64(0)
+		if t, ok := strings.CutPrefix(dim, "bandwidth."); ok {
+			return s.apply(ctx, Rule{ID: "default", Action: ActionBandwidth, Target: t, Value: &zero})
+		}
 		return s.apply(ctx, Rule{ID: "default", Action: ActionBandwidth, Value: &zero})
 	}
 }
@@ -550,7 +570,29 @@ func (s *Scheduler) apply(ctx context.Context, r Rule) bool {
 		if err == nil {
 			s.o.Apply.PausePostProcessing(p)
 		}
+	case ActionAltSpeed, actionAltSpeedOff:
+		// A rule switches the alternative speeds on; the default, when the window of the last one
+		// has ended, switches them off.
+		if s.o.Settings != nil {
+			err = s.o.Settings.SetAltSpeed(ctx, r.Action == ActionAltSpeed)
+		}
+		if err == nil {
+			s.refreshLimits(ctx)
+		}
 	case ActionBandwidth:
+		if r.Target != "" {
+			var v int64
+			if r.Value != nil {
+				v = *r.Value
+			}
+			if s.o.Settings != nil {
+				err = s.o.Settings.SetTargetLimit(ctx, r.Target, v)
+			}
+			if err == nil {
+				s.refreshLimits(ctx)
+			}
+			break
+		}
 		if r.Percent != nil {
 			var bps int64
 			if sp := s.lineSpeed(); sp > 0 {
@@ -584,6 +626,25 @@ func (s *Scheduler) apply(ctx context.Context, r Rule) bool {
 	s.mu.Unlock()
 	s.o.Logger.Info("schedule: applied rule", "rule", r.ID, "action", r.Action)
 	return true
+}
+
+// refreshLimits has the engine read the stored limits again. It is told the stored global limit; an
+// engine that reads its limits from the settings (the alternative speeds change what applies) takes
+// them from there.
+func (s *Scheduler) refreshLimits(ctx context.Context) {
+	if rl, ok := s.o.Apply.(interface{ RefreshLimits() }); ok {
+		rl.RefreshLimits()
+		return
+	}
+	if s.o.Settings == nil {
+		return
+	}
+	n, err := s.o.Settings.BandwidthLimit(ctx)
+	if err != nil {
+		s.o.Logger.Error("schedule: could not read the global limit", "err", err)
+		return
+	}
+	s.o.Apply.SetBandwidthLimit(n)
 }
 
 // taskRules are the enabled one-shot rules.

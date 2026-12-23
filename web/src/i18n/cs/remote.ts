@@ -52,12 +52,6 @@ export const csRemote = {
   "settings.remoteSources.step.list": "Vypsat počáteční složku",
   "settings.remoteSources.step.watch": "Vypsat sledovanou složku",
   "settings.remoteSources.works": "Zdroj je dostupný.",
-  "settings.remoteSources.limit.title": "Stahování vzdálených souborů",
-  "settings.remoteSources.limit.description":
-    "Soubory ze vzdálených zdrojů se stahují několika přenosy najednou na zdroj. Platí pro ně i globální omezení rychlosti.",
-  "settings.remoteSources.limit.save": "Uložit omezení rychlosti",
-  "settings.remoteSources.limit.saved":
-    "Omezení rychlosti vzdálených souborů uloženo",
   "add.tabs.remote": "Vzdálené",
   "add.remote.source": "Vzdálený zdroj",
   "add.remote.path": "Cesta",

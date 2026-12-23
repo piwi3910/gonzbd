@@ -220,7 +220,7 @@ is trusted without one of the two.
 **The client runs only while a torrent job does.** Nothing listens and nothing
 talks to a tracker until a torrent job starts (downloading or seeding), and the
 client stops after the last one has stopped downloading and seeding. Its port is `torrent_listen_port` (51413 by default), and the speed is limited
-by the torrent limit and the global limit ([Settings](configuration.md)). A torrent
+by the BitTorrent limits and the global limit ([Settings](configuration.md#speed-limits)). A torrent
 is only added from Add download and the native API: the SABnzbd API, the feeds and
 the watched folder never start one.
 
@@ -269,7 +269,7 @@ ordinary completed job.
   the same files. The verified-piece state is kept for it, so the files are not
   hashed again; when that state is missing they are, and a file that is gone ends
   the seeding with that reason.
-- **Speed and space.** The upload is limited by the torrent limit (Settings,
+- **Speed and space.** The upload is limited by the BitTorrent upload limit (Settings,
   Downloads). The seeding files count as used space like any file: the free-space
   forecast of a queued torrent that will seed does not hand its downloaded files
   back, and the storage view shows the bytes the seeding torrents hold
@@ -693,10 +693,32 @@ memory either.
 
 ## Speed limit and scheduler
 
-The header has a speed limit menu with presets. The **Scheduler** applies
-rules by day and time: pause, limit speed, or restrict categories, with
-temporary overrides. Quotas per server can be forecast. See
+The header has a speed limit menu with presets for the global limit. Below them
+it lists the limit of each protocol group (Usenet; web files, remote files and
+debrid; BitTorrent download; BitTorrent upload) with what applies now, lets you
+change one, and holds the switch of the alternative speeds. The **Scheduler**
+applies rules by day and time: pause, limit speed (the global limit or one of
+the protocol limits), switch the alternative speeds on, or restrict categories,
+with temporary overrides. Quotas per server can be forecast. See
 [Configuration](configuration.md#scheduler).
+
+### Speed limits per protocol
+
+One **global limit** caps every download together, and under it each group of
+protocols has a limit of its own: **Usenet**, **Direct** (web files, remote
+files and debrid together) and **BitTorrent download**, plus a **BitTorrent
+upload** limit. A protocol limit never exceeds the global limit in force, and a
+group without a limit is limited by it. The global limit is one budget for all
+of them, torrents included: the torrents take what the others leave of it, and
+always at least half of it, so a busy Usenet queue cannot starve them and they
+cannot stop it. Each limit has an **alternative** value for times when you want
+less (or more) speed: switch **Alternative speeds** on in the speed menu or in
+Settings, Downloads, or let a Scheduler rule do it, and every limit that has an
+alternative value uses it. Settings, Downloads shows the five limits and their
+alternative values in your speed unit. The statistics and the **By protocol**
+table of the Dashboard show the speed of each protocol next to these limits.
+The SABnzbd API's speed limit is the Usenet limit; see
+[Compatibility](compatibility.md#64-deliberate-differences-from-sabnzbd).
 
 ### A speed limit for one job
 
@@ -728,6 +750,10 @@ bytes for every user who has not chosen.
 
 - **Bandwidth limit**: the most all downloads together may use (0 is no limit);
   a schedule rule or the pause button changes it for a while.
+- **Speed limits per protocol**: the limit of Usenet, of web files, remote files
+  and debrid together, of the BitTorrent download and of the BitTorrent upload,
+  each with an alternative value, and the switch of the alternative speeds
+  ([Speed limits per protocol](#speed-limits-per-protocol)).
 - **When a download is cancelled**: keep or delete the files already
   downloaded, when the cancel request does not choose. Finished downloads are
   never touched.
@@ -739,12 +765,10 @@ bytes for every user who has not chosen.
   stalled and stops counting, and the next job also starts by itself when a
   server's connections sit idle for a few seconds.
 - **Web file downloads**: the connections open to one host at once (1 to 16, 4
-  by default) and a speed limit of their own, next to the bandwidth limit above
-  (both limits apply), and the logins per site described under
+  by default) and the logins per site described under
   [Adding a direct download](#adding-a-direct-download).
 - **Remote sources**: the servers remote files are downloaded from, with their
-  parallel transfers, an optional watched folder and a speed limit of their own
-  for remote files ([Adding a remote file or folder](#adding-a-remote-file-or-folder)).
+  parallel transfers and an optional watched folder ([Adding a remote file or folder](#adding-a-remote-file-or-folder)).
 - **Fail jobs that cannot complete** (on by default): a job whose missing
   articles exceed what its recovery data can repair is stopped at once with the
   reason `download.cannot_complete`; up to 5 missing articles never stop a job.

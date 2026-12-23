@@ -190,6 +190,33 @@ export function settingsRoute(
         fail_hopeless_jobs: true,
         max_active_jobs: 1,
       });
+    // GONZBD-251: the limits per protocol and the alternative speeds.
+    case "GET /api/v1/settings/speed-limits":
+    case "PUT /api/v1/settings/speed-limits":
+      return ok({
+        limits: {
+          global: 52_428_800,
+          usenet: 20_971_520,
+          direct: 0,
+          torrent: 8_388_608,
+          torrent_up: 2_097_152,
+        },
+        alt: {
+          global: 5_242_880,
+          usenet: 0,
+          direct: 0,
+          torrent: 1_048_576,
+          torrent_up: 0,
+        },
+        alt_active: false,
+        effective: {
+          global: 52_428_800,
+          usenet: 20_971_520,
+          direct: 52_428_800,
+          torrent: 8_388_608,
+          torrent_up: 2_097_152,
+        },
+      });
     case "PUT /api/v1/settings/downloads":
       return ok({ cancel_policy: "retain", propagation_delay_minutes: 15 });
     // GONZBD-226: one saved remote source with a watched folder; a credential reads as the mask.

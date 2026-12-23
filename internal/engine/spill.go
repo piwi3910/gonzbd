@@ -78,7 +78,7 @@ func (e *Engine) spill(active int) bool {
 		e.idle.reset()
 		return false
 	}
-	if e.isPaused() || e.quiesced.Load() || e.lim.limited() {
+	if e.isPaused() || e.quiesced.Load() || e.lim.limited() || e.usenetLim.limited() {
 		// Nothing runs, or the speed limit, not the jobs, is what keeps the
 		// connections from being busy.
 		e.idle.reset()

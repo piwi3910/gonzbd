@@ -736,6 +736,19 @@ export const esSettingsA = {
   "settings.downloadsPane.bandwidth.description":
     "Lo máximo que pueden usar todas las descargas juntas. Una regla de programación o el botón de pausa lo cambian durante un tiempo; la programación vuelve a tomar el control en su siguiente hora.",
   "settings.downloadsPane.bandwidth.save": "Guardar límite de ancho de banda",
+  "settings.speedLimits.title": "Límites por protocolo",
+  "settings.speedLimits.description":
+    "Cada protocolo puede tener un límite por debajo del límite global de arriba, que rige para todos juntos: un límite superior se reduce a ese valor, y un protocolo sin límite queda sujeto a él. La subida de BitTorrent no es una descarga, así que el límite global no la restringe. 0 significa sin límite.",
+  "settings.speedLimits.alt": "{name}, alternativa",
+  "settings.speedLimits.altGlobal": "Límite global, alternativa",
+  "settings.speedLimits.altOn": "Velocidades alternativas",
+  "settings.speedLimits.altOn.hint":
+    "Mientras están activadas, los valores alternativos sustituyen a los normales donde se han definido (por encima de 0). Una regla de la programación puede activarlas a ciertas horas del día.",
+  "settings.speedLimits.hint": "Se aplica a cada cifra de arriba.",
+  "settings.speedLimits.save": "Guardar los límites por protocolo",
+  "settings.speedLimits.saved": "Límites por protocolo guardados",
+  "settings.speedLimits.couldNotLoad":
+    "No se pudieron cargar los límites por protocolo",
   "settings.downloadsPane.limit": "Límite",
   "settings.downloadsPane.limit.hint": "0 significa sin límite.",
   "settings.downloadsPane.unit": "Unidad",
@@ -797,7 +810,6 @@ export const esSettingsA = {
     "Abiertas a la vez con un host, entre todas las tareas.",
   "settings.downloadsPane.web.connsError":
     "Introduce un número entero de 1 a 16.",
-  "settings.downloadsPane.web.limit": "Límite de velocidad",
   "settings.downloadsPane.sites.title":
     "Credenciales de sitios de archivos web",
   "settings.downloadsPane.sites.description":

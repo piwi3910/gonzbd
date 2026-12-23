@@ -447,6 +447,7 @@ func TestSabXMLOutput(t *testing.T) {
 		"switch":       vals("mode", "switch", "value", q.ID, "value2", "1"),
 		"retry":        vals("mode", "retry", "value", failed.ID),
 		"rss_now":      vals("mode", "rss_now"),
+		"speedlimit":   vals("mode", "speedlimit", "value", "0"),
 		"change_cat":   vals("mode", "change_cat", "value", q.ID, "value2", "movies"),
 		"server_stats": vals("mode", "server_stats"),
 		"warnings":     vals("mode", "warnings"),
