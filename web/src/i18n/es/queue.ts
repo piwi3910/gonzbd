@@ -263,4 +263,5 @@ export const esQueue = {
   "queue.queue.order.between": "Entre usuarios",
   "queue.queue.order.betweenHint":
     "Una tarea por usuario y luego el siguiente usuario; los pesos provienen de los ajustes de cuota de cada usuario. Forzar y la prioridad Forzar siguen yendo primero.",
+  "queue.queueTable.heldNetwork": "En pausa: VPN o proxy caído ({reason})",
 } satisfies Record<keyof typeof queue, string>;

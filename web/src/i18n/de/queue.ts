@@ -270,4 +270,5 @@ export const deQueue = {
   "queue.queue.order.between": "Zwischen Benutzern",
   "queue.queue.order.betweenHint":
     "Ein Auftrag pro Benutzer, dann der nächste Benutzer; die Gewichte stammen aus den Kontingenteinstellungen jedes Benutzers. „Erzwingen“ und die Priorität „Erzwingen“ gehen weiterhin zuerst.",
+  "queue.queueTable.heldNetwork": "Pausiert: VPN oder Proxy aus ({reason})",
 } satisfies Record<keyof typeof queue, string>;

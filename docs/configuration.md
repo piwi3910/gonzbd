@@ -342,8 +342,19 @@ limit; the lowest applies. The limits are handed to the torrent library as rates
 a few times a second, so unlike the other downloads the global limit is not
 shared out with the Usenet jobs that run at the same time. The client listens on
 `torrent_listen_port` (1024 to 65535, default 51413, TCP and UDP) only while a
-torrent job runs; port mapping (UPnP, NAT-PMP) is off, so a router must forward
-the port for incoming peers (downloading works without). A torrent job's state
+torrent job runs; port mapping (UPnP, NAT-PMP) is off unless `torrent_port_mapping`
+is switched on, so a router must forward the port for incoming peers (downloading
+works without). A change of the port takes effect by restarting the client, within
+a few seconds.
+
+Where torrent traffic goes is set in Settings, Downloads, "Torrent network"
+(GONZBD-230): `torrent_net_mode` is `direct` (the default: the default route, the
+address is exposed), `interface` (bound to `torrent_net_interface`, for example a
+VPN device) or `socks5` (through `torrent_net_proxy`, `socks5://[user:password@]host:port`,
+a secret: masked, sealed in backups). With an interface or a proxy chosen, a path
+that is down stops the torrent client and keeps it from starting, and the torrent
+jobs wait, to continue by themselves when the path is back. Port mapping applies
+to the direct mode only. See [Torrent network, VPN and kill switch](torrents-network.md). A torrent job's state
 is kept in `<state dir>/torrent/`, one file per job, which gonzbd removes when the
 job is published or cancelled. The files and size a torrent may hold are limited
 to 20000 files and 8 TiB.

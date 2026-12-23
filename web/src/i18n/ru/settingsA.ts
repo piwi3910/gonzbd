@@ -833,4 +833,52 @@ export const ruSettingsA = {
   "settings.clientKeysBox.owner.noneHint":
     "Глобальный ключ видит все задания и добавляет задания от имени системы.",
   "settings.clientKeysBox.ownedBy": "Принадлежит {name}",
+  "settings.torrentNet.title": "Сеть торрентов",
+  "settings.torrentNet.description":
+    "Откуда выходит торрент-трафик. Пиры и трекеры видят адрес, с которого он идёт. Привяжите его к интерфейсу VPN или прокси SOCKS5, чтобы ваш адрес не светился в рое; если этот путь упадёт, торренты сразу остановятся (kill switch).",
+  "settings.torrentNet.mode": "Маршрут",
+  "settings.torrentNet.mode.direct": "Маршрут по умолчанию (адрес виден)",
+  "settings.torrentNet.mode.interface": "Сетевой интерфейс (VPN)",
+  "settings.torrentNet.mode.socks5": "Прокси SOCKS5",
+  "settings.torrentNet.directWarning":
+    "Торрент-трафик идёт по маршруту по умолчанию этой машины и раскрывает её адрес каждому пиру и трекеру. Выберите интерфейс или прокси либо запустите gonzbd за контейнером VPN.",
+  "settings.torrentNet.interface": "Интерфейс",
+  "settings.torrentNet.interface.choose": "Выберите интерфейс",
+  "settings.torrentNet.interface.up": "работает",
+  "settings.torrentNet.interface.down": "выключен",
+  "settings.torrentNet.interface.saved": "{name} (здесь не найден)",
+  "settings.torrentNet.interface.hint":
+    "Сокеты, соединения с пирами, DHT и трекеры привязываются к адресу этого интерфейса. Если он упадёт или потеряет адрес, торренты остановятся.",
+  "settings.torrentNet.proxy": "Адрес SOCKS5",
+  "settings.torrentNet.proxy.hint":
+    "Пиры и HTTP-трекеры идут через прокси. DHT, uTP и UDP-трекеры выключены, и в этом режиме ничто не слушает входящие соединения. Пароль хранится как секрет и показывается скрытым.",
+  "settings.torrentNet.status.direct":
+    "Торрент-трафик идёт по маршруту по умолчанию (адрес виден).",
+  "settings.torrentNet.status.up": "Привязано к {route}.",
+  "settings.torrentNet.status.down":
+    "Kill switch сработал: торренты приостановлены. {reason}. Они продолжатся сами, когда путь вернётся.",
+  "settings.torrentNet.port": "Порт прослушивания",
+  "settings.torrentNet.port.hint":
+    "TCP и UDP, от 1024 до 65535. Пробросьте его сами на роутере или в VPN либо включите ниже автоматический проброс.",
+  "settings.torrentNet.portMapping": "Пробрасывать порт через UPnP и NAT-PMP",
+  "settings.torrentNet.portMapping.hint":
+    "По умолчанию выключено. Только для маршрута по умолчанию; с интерфейсом или прокси не действует.",
+  "settings.torrentNet.checkPort": "Проверить порт",
+  "settings.torrentNet.check.listening":
+    "Порт {port} открыт на этой машине: торрент-клиент слушает его.",
+  "settings.torrentNet.check.free":
+    "Порт {port} свободен и может быть использован. Клиент запускается с первым торрентом.",
+  "settings.torrentNet.check.in_use": "Порт {port} занят другой программой.",
+  "settings.torrentNet.check.no_listener":
+    "В режиме SOCKS5 ничто не слушает, поэтому проверять нечего.",
+  "settings.torrentNet.check.path_down":
+    "Сетевой путь недоступен, поэтому ничто не привязано.",
+  "settings.torrentNet.check.cannot_bind":
+    "Порт {port} здесь нельзя привязать.",
+  "settings.torrentNet.check.external":
+    "gonzbd не обращается ни к какому внешнему сервису, поэтому не может сказать, открыт ли порт из интернета.",
+  "settings.torrentNet.check.inbound":
+    "Замечено входящих соединений от пиров: {count}.",
+  "settings.torrentNet.save": "Сохранить сеть торрентов",
+  "settings.torrentNet.saved": "Сеть торрентов сохранена",
 } satisfies Record<keyof typeof settingsA, string>;

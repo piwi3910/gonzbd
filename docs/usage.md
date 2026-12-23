@@ -224,9 +224,10 @@ by the torrent limit and the global limit ([Settings](configuration.md)). A torr
 is only added from Add download and the native API: the SABnzbd API, the feeds and
 the watched folder never start one.
 
-**Your address is visible.** Peers and trackers of a torrent see the address of
-this server, and what you download and share is your responsibility
-([Security](security.md#torrents)). A [debrid service](#debrid-services) is the
+**Your address is visible** unless you bind torrents to a VPN or a proxy in
+Settings, Downloads, "Torrent network": peers and trackers of a torrent see the
+address of this server, and what you download and share is your responsibility
+([Security](security.md#torrents), [Torrent network, VPN and kill switch](torrents-network.md)). A [debrid service](#debrid-services) is the
 alternative when that is not acceptable.
 
 ### Debrid services

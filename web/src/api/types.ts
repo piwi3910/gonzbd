@@ -453,7 +453,13 @@ export interface JobDuplicate {
 
 /** A schedule rule scoped to the job's category, too little free space, or a post younger than the propagation delay. */
 export interface JobHold {
-  kind: "schedule_rule" | "low_disk" | "propagation" | "quota" | "user_limit";
+  kind:
+    | "schedule_rule"
+    | "low_disk"
+    | "propagation"
+    | "quota"
+    | "user_limit"
+    | "network";
   /** For propagation: when the hold ends and the job may start; for quota, when the allowance renews. */
   until?: string;
   /** The allowance behind a quota or user_limit hold (GONZBD-242). */

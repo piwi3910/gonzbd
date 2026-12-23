@@ -120,6 +120,9 @@
   color: var(--az-muted);
   margin: 0;
 }
+.gz-set-note.gz-warn {
+  color: var(--az-warn-strong, var(--az-bad-strong));
+}
 .gz-set-err {
   font-size: 12px;
   color: var(--az-bad-strong);

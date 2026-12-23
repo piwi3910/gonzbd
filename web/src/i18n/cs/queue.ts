@@ -263,4 +263,6 @@ export const csQueue = {
   "queue.queue.order.between": "Mezi uživateli",
   "queue.queue.order.betweenHint":
     "Jedna úloha na uživatele, poté další uživatel; váhy vycházejí z nastavení kvót jednotlivých uživatelů. Vynucení a priorita Vynutit mají stále přednost.",
+  "queue.queueTable.heldNetwork":
+    "Pozastaveno: VPN nebo proxy nefunguje ({reason})",
 } satisfies Record<keyof typeof queue, string>;

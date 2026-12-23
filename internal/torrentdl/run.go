@@ -27,6 +27,7 @@ const tick = 250 * time.Millisecond
 // run is the state of one Run.
 type run struct {
 	d         *Downloader
+	sess      *session
 	req       Request
 	t         *torrent.Torrent
 	js        *jobStorage
@@ -53,6 +54,16 @@ type run struct {
 	usageSent int64
 	limDown   *rate.Limiter
 	limUp     *rate.Limiter
+}
+
+// sessionEnded is the error of a run whose client was closed by the kill switch or a change of the
+// settings.
+func (r *run) sessionEnded() error {
+	var pe *pathError
+	if errors.As(r.sess.why, &pe) {
+		return pe
+	}
+	return &pathError{}
 }
 
 // progress sends the state to the caller. metadata is false while a magnet link waits.
@@ -183,6 +194,8 @@ func (r *run) waitMetadata(ctx context.Context) error {
 				time.Since(start).Round(time.Second), st.TotalPeers)
 		case <-ctx.Done():
 			return ctx.Err()
+		case <-r.sess.dead:
+			return r.sessionEnded()
 		case <-prog.C:
 			r.progress(ctx, false)
 		}
@@ -322,6 +335,14 @@ func (r *run) download(ctx context.Context) (Result, error) {
 			}
 			r.reportUsage()
 			return Result{}, ctx.Err()
+		case <-r.sess.dead:
+			// The client was closed under us (the path went down, or the settings changed): what is
+			// verified is kept, and Run continues in a new client when the path allows.
+			if err := r.checkpoint(); err != nil {
+				r.d.log.Warn("torrentdl: checkpoint after the client closed failed", "job", r.req.JobID, "err", err)
+			}
+			r.reportUsage()
+			return Result{}, r.sessionEnded()
 		case <-tk.C:
 		}
 	}

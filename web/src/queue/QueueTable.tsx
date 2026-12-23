@@ -110,6 +110,8 @@ export function heldText(h: NonNullable<QueueJob["held_by"]>): string {
       return t("queue.queueTable.heldUserLimit", {
         count: h.quota?.max_jobs ?? 1,
       });
+    case "network":
+      return t("queue.queueTable.heldNetwork", { reason: h.message });
     default:
       return t("queue.queueTable.heldBy", {
         rule: h.rule_name ?? t("queue.queueTable.aScheduleRule"),

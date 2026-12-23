@@ -7,14 +7,23 @@
 //
 // The client (its listening socket, DHT node, trackers and peers) does not exist until a torrent job
 // runs. The first Run starts it, the last Run to end stops it, so a gonzbd that downloads no torrent
-// opens no torrent port and talks to no tracker or peer. Port mapping (UPnP, NAT-PMP) is off. Web
+// opens no torrent port and talks to no tracker or peer. Port mapping (UPnP, NAT-PMP) is off unless
+// switched on, and then for the direct route only. Web
 // seeds, WebTorrent and the "xs"/"as" sources of a magnet link, which make the process fetch an HTTP
 // address a torrent names, are off as well: they would bypass the outbound address policy.
 //
-// The seams for what GONZBD-229 and GONZBD-230 add are Options.Network (the address to listen on, the
-// dialer and the proxy of tracker requests), Options.ListenPort and Options.Client (the library's
-// own configuration), and Downloader.acquire/release, the only place that decides when the client
-// runs (seeding keeps it running).
+// # Network path and kill switch (GONZBD-230)
+//
+// Options.Path says where the traffic may go: the default route, one network interface (every
+// socket bound to its address) or a SOCKS5 proxy (no listener, no DHT, no UDP). netroute.go says what
+// each route binds and switches off. A path that is down closes the client at once (the kill
+// switch, session.go) and keeps it from starting; Run then waits, reports Progress.Held and
+// continues from its checkpoint when the path is back.
+//
+// The other seams are Options.Network (the tracker address policy and the HTTP proxy),
+// Options.ListenPort, Options.PortMapping and Options.Client (the library's own configuration), and
+// Downloader.acquire/release, the only place that decides when the client runs (GONZBD-229's seeding
+// keeps it running).
 //
 // # State and durability
 //

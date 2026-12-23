@@ -23,6 +23,18 @@ All notable changes to gonzbd are recorded here. The format follows
   the Dashboard chart, and a stored bandwidth limit per protocol (the Usenet limit is the
   existing one and does not change).
 
+- Torrent network safety (GONZBD-230). Torrent traffic can be bound to a network interface (a
+  VPN) or sent through a SOCKS5 proxy, in Settings, Downloads, "Torrent network". With an
+  interface, every torrent socket (TCP and uTP listeners, outgoing peer connections, the DHT,
+  HTTP and UDP trackers) is bound to its address and UPnP and NAT-PMP are off; with SOCKS5,
+  peers and HTTP trackers go through the proxy and nothing listens, and the DHT, uTP and UDP
+  trackers are off. A kill switch closes the torrent client when that path is down (interface
+  gone, down or without an address; proxy not answering) and keeps it from starting; the
+  torrents show "Paused: VPN or proxy down" in the queue and on the job and continue by
+  themselves when the path is back. The default stays direct (the default route, the address
+  is exposed), and the page says so. The SOCKS5 address is a secret (masked, sealed in
+  backups). The listening port has a local check (no outside service is called) and a switch
+  for UPnP and NAT-PMP, off by default. New page: Torrent network, VPN and kill switch.
 - Torrent downloads (GONZBD-228). A magnet link, a `.torrent` file or the address of one,
   added in Add download, through the native API or the link list, is downloaded in gonzbd
   itself with the pure-Go engine anacrolix/torrent (MPL-2.0): DHT, peer exchange and the

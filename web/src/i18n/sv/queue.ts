@@ -261,4 +261,5 @@ export const svQueue = {
   "queue.queue.order.between": "Mellan användare",
   "queue.queue.order.betweenHint":
     "Ett jobb per användare, sedan nästa användare; vikterna kommer från varje användares kvotinställningar. Tvinga och prioriteten Tvinga går fortfarande först.",
+  "queue.queueTable.heldNetwork": "Pausad: VPN eller proxy nere ({reason})",
 } satisfies Record<keyof typeof queue, string>;

@@ -842,4 +842,53 @@ export const nlSettingsA = {
   "settings.clientKeysBox.owner.noneHint":
     "Een algemene sleutel ziet elke job en voegt jobs van het systeem toe.",
   "settings.clientKeysBox.ownedBy": "Hoort bij {name}",
+  "settings.torrentNet.title": "Torrentnetwerk",
+  "settings.torrentNet.description":
+    "Waar torrentverkeer vandaan komt. Peers en trackers zien het adres waarmee het verbindt. Bind het aan een VPN-interface of een SOCKS5-proxy om je eigen adres uit de swarm te houden; valt dat pad weg, dan stoppen torrents direct (kill switch).",
+  "settings.torrentNet.mode": "Route",
+  "settings.torrentNet.mode.direct": "Standaardroute (adres zichtbaar)",
+  "settings.torrentNet.mode.interface": "Netwerkinterface (VPN)",
+  "settings.torrentNet.mode.socks5": "SOCKS5-proxy",
+  "settings.torrentNet.directWarning":
+    "Torrentverkeer gebruikt de standaardroute van deze machine en maakt het adres zichtbaar voor elke peer en tracker. Kies een interface of proxy, of draai gonzbd achter een VPN-container.",
+  "settings.torrentNet.interface": "Interface",
+  "settings.torrentNet.interface.choose": "Kies een interface",
+  "settings.torrentNet.interface.up": "actief",
+  "settings.torrentNet.interface.down": "uit",
+  "settings.torrentNet.interface.saved": "{name} (hier niet gevonden)",
+  "settings.torrentNet.interface.hint":
+    "Sockets, peerverbindingen, DHT en trackers worden aan het adres van deze interface gebonden. Valt ze uit of verliest ze haar adres, dan stoppen torrents.",
+  "settings.torrentNet.proxy": "SOCKS5-adres",
+  "settings.torrentNet.proxy.hint":
+    "Peers en HTTP-trackers gaan via de proxy. DHT, uTP en UDP-trackers staan uit en er luistert niets naar inkomende verbindingen in deze modus. Het wachtwoord wordt als geheim opgeslagen en gemaskeerd getoond.",
+  "settings.torrentNet.status.direct":
+    "Torrentverkeer gebruikt de standaardroute (adres zichtbaar).",
+  "settings.torrentNet.status.up": "Gebonden aan {route}.",
+  "settings.torrentNet.status.down":
+    "Kill switch actief: torrents zijn gepauzeerd. {reason}. Ze gaan vanzelf verder zodra het pad terug is.",
+  "settings.torrentNet.port": "Luisterpoort",
+  "settings.torrentNet.port.hint":
+    "TCP en UDP, 1024 tot 65535. Map hem zelf op je router of VPN, of schakel hieronder de automatische mapping in.",
+  "settings.torrentNet.portMapping": "Poort mappen met UPnP en NAT-PMP",
+  "settings.torrentNet.portMapping.hint":
+    "Standaard uit. Alleen voor de standaardroute; met een interface of proxy heeft het geen effect.",
+  "settings.torrentNet.checkPort": "Poort controleren",
+  "settings.torrentNet.check.listening":
+    "Poort {port} is open op deze machine: de torrentclient luistert erop.",
+  "settings.torrentNet.check.free":
+    "Poort {port} is vrij en kan worden gebruikt. De client start met de eerste torrent.",
+  "settings.torrentNet.check.in_use":
+    "Poort {port} is in gebruik door een ander programma.",
+  "settings.torrentNet.check.no_listener":
+    "In SOCKS5-modus luistert niets, dus er is geen poort om te controleren.",
+  "settings.torrentNet.check.path_down":
+    "Het netwerkpad is uit, dus er is niets gebonden.",
+  "settings.torrentNet.check.cannot_bind":
+    "Poort {port} kan hier niet worden gebonden.",
+  "settings.torrentNet.check.external":
+    "gonzbd roept geen externe dienst aan en kan dus niet zeggen of de poort vanaf internet open is.",
+  "settings.torrentNet.check.inbound":
+    "{count} inkomende peerverbindingen gezien.",
+  "settings.torrentNet.save": "Torrentnetwerk opslaan",
+  "settings.torrentNet.saved": "Torrentnetwerk opgeslagen",
 } satisfies Record<keyof typeof settingsA, string>;

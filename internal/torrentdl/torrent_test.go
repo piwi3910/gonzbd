@@ -3,10 +3,10 @@ package torrentdl
 import (
 	"context"
 	"errors"
-	"net"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -14,6 +14,7 @@ import (
 	"github.com/anacrolix/torrent/metainfo"
 
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/torrentnet"
 )
 
 // TestTorrentDownload: a torrent file and a magnet link download from a peer found through a tracker,
@@ -437,16 +438,16 @@ func decodeBits(s string) ([]byte, error) { return base64Decode(s) }
 // library gets no storage of its own that would keep a database; the listening port, the bind address
 // and the tracker dialer and proxy come from the options.
 func TestTorrentClientConfig(t *testing.T) {
-	dialed := false
+	refused := false
 	d := New(Options{
 		StateDir:   t.TempDir(),
 		ListenPort: func() int { return 50123 },
 		Network: Network{
-			ListenHost:  func(string) string { return "192.0.2.1" },
-			DialContext: func(context.Context, string, string) (net.Conn, error) { dialed = true; return nil, errors.New("no") },
+			ListenHost: func(string) string { return "192.0.2.1" },
+			Control:    func(context.Context, string, string, syscall.RawConn) error { refused = true; return errors.New("no") },
 		},
 	})
-	cfg := d.config()
+	cfg := d.config(torrentnet.Route{Mode: torrentnet.Direct})
 	if cfg.NoDHT || cfg.DisablePEX || !cfg.HeaderObfuscationPolicy.Preferred || cfg.CryptoProvides == 0 {
 		t.Errorf("DHT, peer exchange or encryption is off: %+v", cfg.HeaderObfuscationPolicy)
 	}
@@ -456,8 +457,8 @@ func TestTorrentClientConfig(t *testing.T) {
 	if cfg.ListenPort != 50123 || cfg.ListenHost("tcp") != "192.0.2.1" {
 		t.Errorf("listen %q:%d", cfg.ListenHost("tcp"), cfg.ListenPort)
 	}
-	if _, err := cfg.TrackerDialContext(context.Background(), "tcp", "x:1"); err == nil || !dialed {
-		t.Error("trackers are not dialed through the configured dialer")
+	if _, err := cfg.TrackerDialContext(context.Background(), "tcp", "127.0.0.1:1"); err == nil || !refused {
+		t.Error("trackers are not dialed under the configured address policy")
 	}
 	// The library opens no connection while the download limiter has no tokens, so an unlimited one needs
 	// a burst: without it a magnet link never found a peer to ask for its metadata.
@@ -467,7 +468,7 @@ func TestTorrentClientConfig(t *testing.T) {
 	if cfg.DefaultStorage == nil || cfg.DownloadRateLimiter == nil || cfg.UploadRateLimiter == nil {
 		t.Error("no default storage or limiter")
 	}
-	if New(Options{StateDir: t.TempDir(), NoDHT: true}).config().NoDHT != true {
+	if New(Options{StateDir: t.TempDir(), NoDHT: true}).config(torrentnet.Route{}).NoDHT != true {
 		t.Error("NoDHT is ignored")
 	}
 }

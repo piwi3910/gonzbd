@@ -864,4 +864,53 @@ export const deSettingsA = {
   "settings.clientKeysBox.owner.noneHint":
     "Ein globaler Schlüssel sieht jeden Auftrag und fügt Aufträge des Systems hinzu.",
   "settings.clientKeysBox.ownedBy": "Gehört zu {name}",
+  "settings.torrentNet.title": "Torrent-Netzwerk",
+  "settings.torrentNet.description":
+    "Von wo der Torrent-Verkehr ausgeht. Peers und Tracker sehen die Adresse, von der er kommt. Binde ihn an eine VPN-Schnittstelle oder einen SOCKS5-Proxy, damit deine eigene Adresse nicht im Schwarm erscheint; fällt dieser Pfad aus, stoppen Torrents sofort (Kill-Switch).",
+  "settings.torrentNet.mode": "Route",
+  "settings.torrentNet.mode.direct": "Standardroute (Adresse sichtbar)",
+  "settings.torrentNet.mode.interface": "Netzwerkschnittstelle (VPN)",
+  "settings.torrentNet.mode.socks5": "SOCKS5-Proxy",
+  "settings.torrentNet.directWarning":
+    "Der Torrent-Verkehr nutzt die Standardroute dieses Rechners und macht seine Adresse für jeden Peer und Tracker sichtbar. Wähle eine Schnittstelle oder einen Proxy oder betreibe gonzbd hinter einem VPN-Container.",
+  "settings.torrentNet.interface": "Schnittstelle",
+  "settings.torrentNet.interface.choose": "Schnittstelle wählen",
+  "settings.torrentNet.interface.up": "aktiv",
+  "settings.torrentNet.interface.down": "inaktiv",
+  "settings.torrentNet.interface.saved": "{name} (hier nicht gefunden)",
+  "settings.torrentNet.interface.hint":
+    "Sockets, Peer-Verbindungen, DHT und Tracker werden an die Adresse dieser Schnittstelle gebunden. Fällt sie aus oder verliert ihre Adresse, stoppen Torrents.",
+  "settings.torrentNet.proxy": "SOCKS5-Adresse",
+  "settings.torrentNet.proxy.hint":
+    "Peers und HTTP-Tracker laufen über den Proxy. DHT, uTP und UDP-Tracker sind aus, und in diesem Modus lauscht nichts auf eingehende Verbindungen. Das Passwort wird als Geheimnis gespeichert und maskiert angezeigt.",
+  "settings.torrentNet.status.direct":
+    "Der Torrent-Verkehr nutzt die Standardroute (Adresse sichtbar).",
+  "settings.torrentNet.status.up": "Gebunden an {route}.",
+  "settings.torrentNet.status.down":
+    "Kill-Switch aktiv: Torrents sind pausiert. {reason}. Sie laufen von selbst weiter, sobald der Pfad wieder da ist.",
+  "settings.torrentNet.port": "Lauschport",
+  "settings.torrentNet.port.hint":
+    "TCP und UDP, 1024 bis 65535. Leite ihn selbst am Router oder VPN weiter oder aktiviere unten die automatische Portzuordnung.",
+  "settings.torrentNet.portMapping": "Port per UPnP und NAT-PMP zuordnen",
+  "settings.torrentNet.portMapping.hint":
+    "Standardmäßig aus. Nur für die Standardroute; mit Schnittstelle oder Proxy ohne Wirkung.",
+  "settings.torrentNet.checkPort": "Port prüfen",
+  "settings.torrentNet.check.listening":
+    "Port {port} ist auf diesem Rechner offen: Der Torrent-Client lauscht darauf.",
+  "settings.torrentNet.check.free":
+    "Port {port} ist frei und kann belegt werden. Der Client startet mit dem ersten Torrent.",
+  "settings.torrentNet.check.in_use":
+    "Port {port} wird von einem anderen Programm belegt.",
+  "settings.torrentNet.check.no_listener":
+    "Im SOCKS5-Modus lauscht nichts, also gibt es keinen Port zu prüfen.",
+  "settings.torrentNet.check.path_down":
+    "Der Netzwerkpfad ist aus, daher ist nichts gebunden.",
+  "settings.torrentNet.check.cannot_bind":
+    "Port {port} kann hier nicht gebunden werden.",
+  "settings.torrentNet.check.external":
+    "gonzbd ruft keinen externen Dienst auf und kann daher nicht sagen, ob der Port aus dem Internet offen ist.",
+  "settings.torrentNet.check.inbound":
+    "{count} eingehende Peer-Verbindungen wurden gesehen.",
+  "settings.torrentNet.save": "Torrent-Netzwerk speichern",
+  "settings.torrentNet.saved": "Torrent-Netzwerk gespeichert",
 } satisfies Record<keyof typeof settingsA, string>;

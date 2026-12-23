@@ -58,6 +58,7 @@ nav:
       - Image details: container.md
       - Reverse proxy: reverse-proxy.md
       - Traffic marking and router QoS: network-qos.md
+      - Torrents behind a VPN: torrents-network.md
   - Use:
       - Using gonzbd: usage.md
       - Sonarr and Radarr: sonarr-radarr.md

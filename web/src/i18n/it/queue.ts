@@ -263,4 +263,6 @@ export const itQueue = {
   "queue.queue.order.between": "Tra gli utenti",
   "queue.queue.order.betweenHint":
     "Un job per utente, poi l’utente successivo; i pesi derivano dalle impostazioni di quota di ciascun utente. Forzato e la priorità Forzata passano comunque per primi.",
+  "queue.queueTable.heldNetwork":
+    "In pausa: VPN o proxy non disponibile ({reason})",
 } satisfies Record<keyof typeof queue, string>;

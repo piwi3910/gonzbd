@@ -20,6 +20,21 @@ import (
 // read as the other downloaders do. They are rates instead: every few hundred milliseconds the
 // downloader asks which rates apply (torrentLimits) and gives them to the library's limiters.
 
+// NetworkAdmitter holds the queued torrent jobs while the network path they are bound to (a VPN or a
+// SOCKS5 proxy) is down (GONZBD-230), so they stay queued instead of taking a slot to wait in. down
+// reads memory only. Other kinds of jobs are not held.
+func NetworkAdmitter(down func() (reason string, down bool)) Admitter {
+	return AdmitFunc{Name: "network", Fn: func(j job.Job, _ *AdmitSnapshot) (bool, string) {
+		if j.Kind != job.KindTorrent {
+			return true, ""
+		}
+		if why, isDown := down(); isDown {
+			return false, why
+		}
+		return true, ""
+	}}
+}
+
 // bps returns the rate of the limiter in bytes per second, 0 when it is nil or has none.
 func (l *limiter) bps() int64 {
 	if l == nil {
@@ -102,6 +117,9 @@ func (e *Engine) runTorrent(ctx, bg context.Context, j job.Job) {
 			pr.Paused = e.isPaused() && !pr.Forced
 			if why, held := e.DownloadHold(); held {
 				pr.Paused, pr.PauseReason = true, why
+			}
+			if p.Held != "" { // the VPN or proxy the torrents are bound to is down (GONZBD-230)
+				pr.Paused, pr.PauseReason, pr.Speed, pr.ETA, pr.ETASeconds = true, p.Held, 0, 0, 0
 			}
 			r.publish(pr)
 		},

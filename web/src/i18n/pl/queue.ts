@@ -261,4 +261,6 @@ export const plQueue = {
   "queue.queue.order.between": "Między użytkownikami",
   "queue.queue.order.betweenHint":
     "Jedno zadanie na użytkownika, potem następny użytkownik; wagi pochodzą z ustawień limitu każdego użytkownika. Wymuszenie i priorytet Wymuś nadal idą pierwsze.",
+  "queue.queueTable.heldNetwork":
+    "Wstrzymano: VPN lub proxy nie działa ({reason})",
 } satisfies Record<keyof typeof queue, string>;

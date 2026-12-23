@@ -2,9 +2,9 @@ package torrentdl
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	g "github.com/anacrolix/generics"
@@ -22,20 +23,24 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/torrentmeta"
+	"github.com/piwi3910/gonzbd/internal/torrentnet"
 )
 
 // Network is where the torrent client reaches the network from. The zero value is a plain client:
-// every address, the system dialer and no proxy. GONZBD-230 sets the bind address and the proxy here.
+// every address, the system dialer and no proxy. Which route the client uses is decided by
+// Options.Path (GONZBD-230); this holds the address policy that applies on every route.
 type Network struct {
 	// ListenHost returns the address the listening sockets bind to for "tcp" or "udp"; nil or "" is
-	// every address.
+	// every address. It applies to the direct route only: the other routes bind to the address of
+	// their interface, or listen nowhere.
 	ListenHost func(network string) string
-	// DialContext connects the requests to trackers (HTTP and UDP). It is where the outbound address
-	// policy applies: gonzbd gives it a dialer that refuses private addresses unless allowed. Nil is
-	// the system dialer.
-	DialContext func(ctx context.Context, network, addr string) (net.Conn, error)
+	// Control is the address policy of the connections to trackers (HTTP and UDP): gonzbd gives it the
+	// check that refuses private addresses unless allowed. Nil allows every address. It is not applied
+	// to the connection to a SOCKS5 proxy, which the user named.
+	Control func(ctx context.Context, network, address string, c syscall.RawConn) error
 	// HTTPProxy is the outbound proxy of the requests to HTTP trackers; nil connects directly. Peer
-	// connections, DHT and UDP trackers cannot go through an HTTP proxy and never do.
+	// connections, DHT and UDP trackers cannot go through an HTTP proxy and never do. It is not used
+	// on the SOCKS5 route, where the SOCKS5 proxy carries the tracker requests.
 	HTTPProxy func(*http.Request) (*url.URL, error)
 }
 
@@ -45,10 +50,21 @@ type Options struct {
 	// StateDir is the directory the engine's state lives in (one file of verified pieces per job). It
 	// is created when it does not exist.
 	StateDir string
-	// ListenPort returns the port the client listens on; nil or a value of 0 picks a free port.
+	// ListenPort returns the port the client listens on; nil or a value of 0 picks a free port. A
+	// change takes effect by restarting the client.
 	ListenPort func() int
-	Network    Network
-	Logger     *slog.Logger
+	// PortMapping reports whether UPnP and NAT-PMP may map the port on the router; nil is off. It
+	// applies to the direct route only.
+	PortMapping func() bool
+	Network     Network
+	// Path says where the traffic may go and whether that path is up (GONZBD-230); nil is the direct
+	// route. A path that is down stops the client (the kill switch) and keeps it from starting.
+	Path torrentnet.Path
+	// PollInterval is how often the path is looked at while any torrent job exists; default 2 seconds.
+	PollInterval time.Duration
+	// OnPath is told when the path goes down (with the reason) and when it is up again.
+	OnPath func(down bool, reason string)
+	Logger *slog.Logger
 	// NoDHT turns the distributed hash table off (tests; otherwise it is on).
 	NoDHT bool
 	// MetadataTimeout is how long a magnet link may wait for its metadata; default 3 minutes.
@@ -106,6 +122,9 @@ type Progress struct {
 	FilesTotal int
 	// Metadata is false while a magnet link waits for its metadata.
 	Metadata bool
+	// Held is why the job does not transfer: the configured network path (VPN or proxy) is down. The
+	// job continues by itself when the path is back. Empty otherwise.
+	Held     string
 	Verified int // pieces verified
 	Pieces   int
 }
@@ -137,11 +156,17 @@ type Downloader struct {
 
 	bytes atomic.Int64 // cumulative bytes received, for the statistics of the protocol
 
+	inbound atomic.Int64 // peers that connected to us, since start
+
 	mu       sync.Mutex
-	client   *torrent.Client
-	refs     int
+	sess     *session
 	down, up *rate.Limiter // the limits of every torrent together
 	live     map[string]*run
+	pathDown string // why the path is down, "" while it is up or not known to be down
+	pathAt   time.Time
+	watching bool
+	watchCtx context.Context
+	stop     context.CancelFunc
 }
 
 // New returns a Downloader. It does no I/O and opens no socket.
@@ -151,6 +176,9 @@ func New(o Options) *Downloader {
 	}
 	if o.MetadataTimeout <= 0 {
 		o.MetadataTimeout = 3 * time.Minute
+	}
+	if o.PollInterval <= 0 {
+		o.PollInterval = 2 * time.Second
 	}
 	return &Downloader{o: o, log: o.Logger, live: map[string]*run{}}
 }
@@ -163,7 +191,7 @@ func (d *Downloader) Bytes() int64 { return d.bytes.Load() }
 func (d *Downloader) Running() bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	return d.client != nil
+	return d.sess != nil
 }
 
 // SetSequential changes, while the job runs, whether it downloads in order.
@@ -216,52 +244,8 @@ func (d *Downloader) Sweep(keep func(id string) bool) {
 	}
 }
 
-// acquire returns the client, starting it when no torrent job has. Every acquire is paired with a
-// release; the last release stops the client. This is the only place that decides when the client
-// (its listening socket, DHT node and trackers) exists.
-func (d *Downloader) acquire() (*torrent.Client, error) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.client == nil {
-		cl, err := d.newClient()
-		if err != nil {
-			return nil, err
-		}
-		d.client = cl
-	}
-	d.refs++
-	return d.client, nil
-}
-
-func (d *Downloader) release() {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.refs--
-	if d.refs > 0 || d.client == nil {
-		return
-	}
-	errs := d.client.Close()
-	d.client = nil
-	for _, err := range errs {
-		d.log.Debug("torrentdl: closing the client", "err", err)
-	}
-}
-
-func (d *Downloader) newClient() (*torrent.Client, error) {
-	if err := os.MkdirAll(d.o.StateDir, 0o700); err != nil {
-		return nil, fail("cannot create the torrent state folder: %s", err)
-	}
-	cfg := d.config()
-	d.down, d.up = cfg.DownloadRateLimiter, cfg.UploadRateLimiter
-	cl, err := torrent.NewClient(cfg)
-	if err != nil {
-		return nil, fail("cannot start the torrent client (port %d): %s", cfg.ListenPort, err)
-	}
-	return cl, nil
-}
-
 // config is the library's configuration: what this process lets a torrent client do.
-func (d *Downloader) config() *torrent.ClientConfig {
+func (d *Downloader) config(rt torrentnet.Route) *torrent.ClientConfig {
 	cfg := torrent.NewDefaultClientConfig()
 	scratch := filepath.Join(d.o.StateDir, "unused")
 	cfg.DataDir = scratch
@@ -270,7 +254,7 @@ func (d *Downloader) config() *torrent.ClientConfig {
 	cfg.DefaultStorage = storage.NewFileOpts(storage.NewFileClientOpts{ClientBaseDir: scratch, PieceCompletion: storage.NewMapPieceCompletion()})
 	cfg.NoDHT = d.o.NoDHT
 	cfg.DisablePEX = false
-	cfg.NoDefaultPortForwarding = true // no UPnP, no NAT-PMP
+	cfg.NoDefaultPortForwarding = true // no UPnP, no NAT-PMP (unless switched on, for the direct route: below)
 	cfg.DisableWebseeds = true         // an HTTP address a torrent names would bypass the outbound policy
 	cfg.DisableWebtorrent = true
 	cfg.LocalServiceDiscovery = nil
@@ -282,12 +266,13 @@ func (d *Downloader) config() *torrent.ClientConfig {
 	if d.o.ListenPort != nil {
 		cfg.ListenPort = d.o.ListenPort()
 	}
-	if h := d.o.Network.ListenHost; h != nil {
-		cfg.ListenHost = h
-	}
-	cfg.TrackerDialContext = d.o.Network.DialContext
-	cfg.HTTPDialContext = d.o.Network.DialContext
-	cfg.HTTPProxy = d.o.Network.HTTPProxy
+	cfg.TrackerDialContext, cfg.HTTPDialContext, cfg.HTTPProxy = nil, nil, d.o.Network.HTTPProxy
+	d.route(cfg, rt)
+	cfg.Callbacks.PeerConnAdded = append(cfg.Callbacks.PeerConnAdded, func(pc *torrent.PeerConn) {
+		if pc.Discovery == torrent.PeerSourceIncoming {
+			d.inbound.Add(1)
+		}
+	})
 	// An unlimited limiter still needs a burst: the library does not open a connection while the
 	// download limiter has no tokens, and a limiter without a burst never has any (a magnet link then
 	// finds no peer to ask for its metadata).
@@ -381,7 +366,65 @@ func (s *jobStorage) OpenTorrent(ctx context.Context, info *metainfo.Info, ih me
 // Run downloads what the job names into req.Dir and checks every file. It returns a *FailError for a
 // failure that ends the job, and the context's error when ctx ended first (the state is checkpointed,
 // and the next run continues it).
+//
+// While the configured network path is down Run does not return and the client does not run: it
+// reports Progress.Held until the path is back and then continues from the checkpoint by itself
+// (GONZBD-230). A VPN that drops and returns is not a failure of the job, and the files are intact;
+// asking a person to press resume would only leave the queue idle.
 func (d *Downloader) Run(ctx context.Context, req Request) (Result, error) {
+	last := Progress{}
+	forward := req.Progress
+	req.Progress = func(p Progress) {
+		last = p
+		if forward != nil {
+			forward(p)
+		}
+	}
+	for {
+		res, err := d.runOnce(ctx, req)
+		var pe *pathError
+		if !errors.As(err, &pe) {
+			return res, err
+		}
+		if pe.down {
+			if err := d.hold(ctx, forward, &last, pe.reason, req.ProgressInterval); err != nil {
+				return Result{}, err
+			}
+		}
+	}
+}
+
+// hold waits until the path is up again, telling the caller why the job waits.
+func (d *Downloader) hold(ctx context.Context, progress func(Progress), last *Progress, reason string, every time.Duration) error {
+	if every <= 0 {
+		every = 500 * time.Millisecond
+	}
+	tk := time.NewTicker(d.o.PollInterval)
+	defer tk.Stop()
+	var lastReport time.Time
+	for {
+		if time.Since(lastReport) >= every {
+			lastReport = time.Now()
+			if progress != nil {
+				p := *last
+				p.Held, p.Peers, p.Seeds = reason, 0, 0
+				progress(p)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-tk.C:
+		}
+		if _, err := d.resolve(ctx); err == nil {
+			return nil
+		} else {
+			reason = reasonOf(err)
+		}
+	}
+}
+
+func (d *Downloader) runOnce(ctx context.Context, req Request) (Result, error) {
 	src, err := d.o.Jobs.TorrentSource(ctx, req.JobID)
 	if err != nil {
 		return Result{}, err
@@ -407,19 +450,19 @@ func (d *Downloader) Run(ctx context.Context, req Request) (Result, error) {
 	js := newJobStorage(req.Dir, comp, d.o.Limits)
 	spec.Storage = js
 
-	cl, err := d.acquire()
+	sess, err := d.acquire(ctx)
 	if err != nil {
 		return Result{}, err
 	}
-	defer d.release()
-	t, added, err := cl.AddTorrentSpec(spec)
+	defer d.release(sess)
+	t, added, err := sess.cl.AddTorrentSpec(spec)
 	if err != nil {
 		return Result{}, fail("cannot add the torrent: %s", err)
 	}
 	if !added {
 		return Result{}, fail("this torrent is already downloading in another job")
 	}
-	r := &run{d: d, req: req, t: t, js: js, comp: comp, statePath: statePath, src: src}
+	r := &run{d: d, req: req, t: t, js: js, comp: comp, statePath: statePath, src: src, sess: sess}
 	r.sequential.Store(src.Sequential)
 	d.mu.Lock()
 	d.live[req.JobID] = r

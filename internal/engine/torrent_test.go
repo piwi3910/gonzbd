@@ -5,6 +5,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/torrentdl"
 	"github.com/piwi3910/gonzbd/internal/torrentdl/torrenttest"
+	"github.com/piwi3910/gonzbd/internal/torrentnet"
 )
 
 func (v *env) torrentDownloader(mod func(*torrentdl.Options)) *torrentdl.Downloader {
@@ -23,7 +25,9 @@ func (v *env) torrentDownloader(mod func(*torrentdl.Options)) *torrentdl.Downloa
 	if mod != nil {
 		mod(&o)
 	}
-	return torrentdl.New(o)
+	d := torrentdl.New(o)
+	v.t.Cleanup(d.Close)
+	return d
 }
 
 func (v *env) submitTorrent(name string, src job.TorrentSource) job.Job {
@@ -157,4 +161,103 @@ func TestTorrentReconcile(t *testing.T) {
 	if _, err := os.Stat(state); err == nil {
 		t.Error("the state file of a published job is still in the state directory")
 	}
+}
+
+// enginePath is a torrentnet.Path a test switches.
+type enginePath struct {
+	mu   sync.Mutex
+	down string
+}
+
+func (p *enginePath) Resolve(context.Context) (torrentnet.Route, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.down != "" {
+		return torrentnet.Route{}, &torrentnet.DownError{Reason: p.down}
+	}
+	return torrentnet.Route{Mode: torrentnet.Direct}, nil
+}
+
+func (p *enginePath) set(why string) { p.mu.Lock(); p.down = why; p.mu.Unlock() }
+
+// TestTorrentNetworkDown fails if a torrent job whose VPN or proxy is down takes a slot or starts a
+// client, if it does not say why it waits, if an NZB job is held by it, or if it does not run to the end
+// by itself once the path is back (GONZBD-230).
+func TestTorrentNetworkDown(t *testing.T) {
+	files := map[string][]byte{"a.bin": remoteData(120_000, 51)}
+	t.Run("queued job stays queued", func(t *testing.T) {
+		v := newEnv(t)
+		sw := torrenttest.New(t, "Pack", files, 32<<10)
+		path := &enginePath{down: "interface wg0 is down"}
+		dl := v.torrentDownloader(func(o *torrentdl.Options) {
+			o.Path, o.PollInterval = path, 20*time.Millisecond
+			o.Client = func(c *torrent.ClientConfig) { c.DisableIPv6 = true }
+		})
+		dl.Start(context.Background())
+		t.Cleanup(dl.Close)
+		j := v.submitTorrent("Pack", job.TorrentSource{Input: job.TorrentFile, Torrent: sw.Torrent, InfoHash: sw.InfoHash})
+		eng := v.engine(func(o *Options) {
+			o.Torrent = dl
+			o.TorrentLimit = func() int64 { return 0 }
+			o.Admitters = append(o.Admitters, NetworkAdmitter(dl.PathDown))
+		})
+		v.start(eng)
+		deadline := time.Now().Add(5 * time.Second)
+		for {
+			if h, held := eng.HeldBy(j); held && h.Kind == "network" && h.Reason == "interface wg0 is down" {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("the job is not held by the network")
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		time.Sleep(300 * time.Millisecond)
+		if got, _ := v.repo.Get(context.Background(), j.ID); got.State != job.Queued || dl.Running() {
+			t.Fatalf("state %s, client running %v: a held torrent job must neither start nor run a client", got.State, dl.Running())
+		}
+		if _, held := eng.HeldBy(job.Job{ID: "x", Kind: job.KindNZB, State: job.Queued}); held {
+			t.Error("an NZB job is held by the torrent network")
+		}
+		path.set("")
+		if done := v.waitState(j.ID, wait, job.Completed, job.Failed); done.State != job.Completed {
+			t.Fatalf("after the path came back: state %s: %s", done.State, done.Explanation)
+		}
+	})
+
+	t.Run("running job reports the pause", func(t *testing.T) {
+		v := newEnv(t)
+		sw := torrenttest.New(t, "Pack", files, 32<<10)
+		path := &enginePath{down: "the SOCKS5 proxy does not answer"}
+		dl := v.torrentDownloader(func(o *torrentdl.Options) {
+			o.Path, o.PollInterval = path, 20*time.Millisecond
+			o.Client = func(c *torrent.ClientConfig) { c.DisableIPv6 = true }
+		})
+		t.Cleanup(dl.Close)
+		j := v.submitTorrent("Pack", job.TorrentSource{Input: job.TorrentFile, Torrent: sw.Torrent, InfoHash: sw.InfoHash})
+		log := &progressLog{}
+		eng := v.engine(func(o *Options) {
+			o.Torrent = dl
+			o.TorrentLimit = func() int64 { return 0 }
+			o.Events = log
+		})
+		v.start(eng)
+		deadline := time.Now().Add(5 * time.Second)
+		for {
+			if p, ok := log.get(j.ID); ok && p.Paused && p.PauseReason == "the SOCKS5 proxy does not answer" {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("the job does not report why it is paused")
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		if dl.Running() {
+			t.Fatal("a client runs with the path down")
+		}
+		path.set("")
+		if done := v.waitState(j.ID, wait, job.Completed, job.Failed); done.State != job.Completed {
+			t.Fatalf("after the path came back: state %s: %s", done.State, done.Explanation)
+		}
+	})
 }

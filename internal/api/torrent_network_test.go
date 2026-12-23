@@ -1,0 +1,119 @@
+package api
+
+import (
+	"context"
+	"net"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/torrentdl"
+	"github.com/piwi3910/gonzbd/internal/torrentnet"
+)
+
+type fakeTorrentNet struct {
+	fakeTorrent
+	mu        sync.Mutex
+	down      string
+	refreshed int
+}
+
+func (f *fakeTorrentNet) Status(context.Context) torrentdl.Status {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.down != "" {
+		return torrentdl.Status{Mode: "interface", State: "down", Reason: f.down}
+	}
+	return torrentdl.Status{Mode: "direct", State: "direct", Route: "default route"}
+}
+func (f *fakeTorrentNet) Refresh(context.Context) { f.mu.Lock(); f.refreshed++; f.mu.Unlock() }
+func (f *fakeTorrentNet) CheckPort(context.Context) torrentdl.PortCheck {
+	return torrentdl.PortCheck{Port: 51413, Result: "free", External: "not_checked"}
+}
+func (f *fakeTorrentNet) PathDown() (string, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.down, f.down != ""
+}
+
+// TestTorrentNetworkAPI: the network of the torrent client is read and written with the SOCKS5
+// password masked, a form that is not finished is refused, a change reaches the downloader at once, and
+// a torrent job shows why it waits while the path is down.
+func TestTorrentNetworkAPI(t *testing.T) {
+	fake := &fakeTorrentNet{fakeTorrent: fakeTorrent{seq: map[string]bool{}}}
+	e := torrentEnv(t, fake)
+	e.api.torrentIfaces = func() ([]torrentnet.Iface, error) {
+		return []torrentnet.Iface{{Name: "wg0", Up: true, Addrs: []net.IP{net.ParseIP("10.2.0.2")}}}, nil
+	}
+
+	var got torrentNetworkDTO
+	e.json(t, "GET", "/api/v1/settings/torrent-network", "", 200, &got)
+	if got.Mode != "direct" || got.Port != 51413 || got.PortMapping || got.Status.State != "direct" || len(got.Interfaces) != 1 || got.Interfaces[0].Addresses[0] != "10.2.0.2" {
+		t.Fatalf("defaults %+v", got)
+	}
+
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"mode":"interface"}`, 400, nil) // no interface yet
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"mode":"socks5"}`, 400, nil)
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"mode":"socks5","proxy":"http://p:1"}`, 400, nil)
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"mode":"vpn"}`, 400, nil)
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"mode":"interface","interface":"wg 0"}`, 400, nil)
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"port":80}`, 400, nil)
+	e.json(t, "GET", "/api/v1/settings/torrent-network", "", 200, &got)
+	if got.Mode != "direct" {
+		t.Fatalf("a refused form changed the mode: %+v", got)
+	}
+
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"mode":"interface","interface":"wg0","port":50555,"port_mapping":true}`, 200, &got)
+	if got.Mode != "interface" || got.Interface != "wg0" || got.Port != 50555 || !got.PortMapping {
+		t.Fatalf("interface %+v", got)
+	}
+	if fake.refreshed != 1 {
+		t.Errorf("the downloader was told %d times", fake.refreshed)
+	}
+	// The same port is the one of the download settings.
+	var ds downloadSettingsDTO
+	e.json(t, "GET", "/api/v1/settings/downloads", "", 200, &ds)
+	if ds.TorrentListenPort != 50555 {
+		t.Errorf("download settings port %d", ds.TorrentListenPort)
+	}
+
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"mode":"socks5","proxy":"socks5://me:hunter2@proxy.lan:1080"}`, 200, &got)
+	if strings.Contains(got.Proxy, "hunter2") || !strings.Contains(got.Proxy, "me:") || !strings.Contains(got.Proxy, "proxy.lan:1080") {
+		t.Fatalf("the proxy is not masked: %q", got.Proxy)
+	}
+	// A client that sends the mask back keeps the stored password.
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"proxy":"`+got.Proxy+`"}`, 200, &got)
+	n, err := e.set.TorrentNet(context.Background())
+	if err != nil || n.Proxy != "socks5://me:hunter2@proxy.lan:1080" || n.Mode != "socks5" {
+		t.Fatalf("stored %+v %v", n, err)
+	}
+
+	var chk torrentPortCheckDTO
+	e.json(t, "POST", "/api/v1/settings/torrent-network/check", "", 200, &chk)
+	if chk.Result != "free" || chk.External != "not_checked" {
+		t.Errorf("check %+v", chk)
+	}
+
+	// A torrent job waits with the reason while the path is down, running or not; other jobs do not.
+	ctx := context.Background()
+	js, err := e.jobs.SubmitBatch(ctx, []job.NewJob{
+		{Name: "tor", Kind: job.KindTorrent, Torrent: &job.TorrentSource{Input: job.TorrentMagnet, Magnet: "magnet:?xt=urn:btih:" + strings.Repeat("a", 40)}},
+		{Name: "nzb", NZB: []byte("<nzb/>")},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h := e.api.heldByFor(js[0]); h != nil {
+		t.Fatalf("held while the path is up: %+v", h)
+	}
+	fake.mu.Lock()
+	fake.down = "interface wg0 is down"
+	fake.mu.Unlock()
+	if h := e.api.heldByFor(js[0]); h == nil || h.Kind != "network" || h.Message != "interface wg0 is down" {
+		t.Errorf("torrent job hold %+v", h)
+	}
+	if h := e.api.heldByFor(js[1]); h != nil && h.Kind == "network" {
+		t.Errorf("an NZB job is held by the torrent network: %+v", h)
+	}
+}
