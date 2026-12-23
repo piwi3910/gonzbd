@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 )
 
@@ -47,9 +46,8 @@ func (c *premiumize) call(ctx context.Context, method, path string, o reqOpts, o
 	}
 	if env.Status == "error" || status >= 400 {
 		ae := c.httpError(status, h, env.Code, env.Message)
-		if m := strings.ToLower(env.Message); ae.Code == "" && (strings.Contains(m, "not logged in") || strings.Contains(m, "apikey") || strings.Contains(m, "api key") || strings.Contains(m, "invalid token")) {
-			ae.Code = "bad_token"
-		}
+		// The documented code for a missing, invalid or expired key is authentication_failed (HTTP 200);
+		// https://www.premiumize.me/api documents no message text for it, so only the code is matched.
 		if env.Code == "rate_limit_reached" {
 			ae.Temporary = true
 		}

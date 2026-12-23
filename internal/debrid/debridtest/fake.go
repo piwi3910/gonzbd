@@ -165,7 +165,7 @@ func (f *Fake) denied(w http.ResponseWriter) {
 	case debrid.AllDebrid:
 		writeJSON(w, 200, map[string]any{"status": "error", "error": map[string]string{"code": "AUTH_BAD_APIKEY", "message": "The auth apikey is invalid"}})
 	case debrid.Premiumize:
-		writeJSON(w, 200, map[string]any{"status": "error", "message": "Not logged in."})
+		writeJSON(w, 200, map[string]any{"status": "error", "message": "Human-readable description.", "code": "authentication_failed"})
 	default:
 		writeJSON(w, 401, map[string]any{"success": false, "error": "BAD_TOKEN", "detail": "Invalid token", "data": nil})
 	}
@@ -424,7 +424,7 @@ func (f *Fake) torBox(w http.ResponseWriter, r *http.Request) {
 		f.Added = append(f.Added, r.PostFormValue("link"))
 		f.next++
 		tbOK(w, map[string]any{"hash": "h", "webdownload_id": 800 + f.next, "auth_id": "a"})
-	case "/torrents/mylist", "/webdl/mylist":
+	case "/torrents/myitem", "/webdl/myitem":
 		id := r.URL.Query().Get("id")
 		it := map[string]any{"id": id, "name": "Release", "size": 100, "download_state": "metaDL", "progress": 0, "download_finished": false, "download_present": false}
 		switch f.phase(id) {
