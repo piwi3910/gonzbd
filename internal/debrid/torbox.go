@@ -16,12 +16,12 @@ import (
 //
 //	GET  /v1/api/user/me
 //	POST /v1/api/torrents/createtorrent     multipart magnet= or file=            -> data.torrent_id
-//	GET  /v1/api/torrents/mylist?id=        download_state, progress 0 to 1, download_finished,
+//	GET  /v1/api/torrents/myitem?id=        download_state, progress 0 to 1, download_finished,
 //	                                        download_present, files[{id, name, size}]
 //	GET  /v1/api/torrents/requestdl         token=, torrent_id=, file_id=         -> data: the address
 //	POST /v1/api/torrents/controltorrent    {"operation":"delete","torrent_id"}
 //	POST /v1/api/webdl/createwebdownload    link=                                 -> data.webdownload_id
-//	GET  /v1/api/webdl/mylist?id=, GET /v1/api/webdl/requestdl (web_id=), POST /v1/api/webdl/controlwebdownload
+//	GET  /v1/api/webdl/myitem?id=, GET /v1/api/webdl/requestdl (web_id=), POST /v1/api/webdl/controlwebdownload
 //
 // requestdl takes the key as the token query parameter (documented); the address of that request is
 // never logged or put into an error. TorBox does not need a file selection. A hoster link goes through
@@ -108,6 +108,8 @@ func (c *torBox) Add(ctx context.Context, in Input) (Added, error) {
 		}
 		return Added{RemoteID: d.TorrentID.String()}, nil
 	}
+	// POST /webdl/createwebdownload (form: link); the answer's data has hash, webdownload_id, auth_id
+	// (OpenAPI, https://api.torbox.app/openapi.json).
 	var d struct {
 		ID json.Number `json:"webdownload_id"`
 	}
@@ -136,9 +138,12 @@ type tbItem struct {
 }
 
 func (c *torBox) Status(ctx context.Context, id string, link bool) (Status, error) {
-	path := "/torrents/mylist"
+	// GET /torrents/myitem and /webdl/myitem take id (required) and bypass_cache and answer one object;
+	// the id parameter of mylist is documented as deprecated ("use /v1/api/webdl/myitem").
+	// https://api.torbox.app/openapi.json
+	path := "/torrents/myitem"
 	if link {
-		path = "/webdl/mylist"
+		path = "/webdl/myitem"
 	}
 	var it tbItem
 	if err := c.call(ctx, http.MethodGet, path, reqOpts{query: url.Values{"id": {id}, "bypass_cache": {"true"}}}, &it); err != nil {
@@ -168,6 +173,8 @@ func (c *torBox) Status(ctx context.Context, id string, link bool) (Status, erro
 }
 
 func (c *torBox) Resolve(ctx context.Context, id string, link bool, f File) (string, error) {
+	// requestdl: token, torrent_id (webdl: web_id) required; file_id optional (default 0); the answer's
+	// data is the address as a string. https://api.torbox.app/openapi.json
 	path, idKey := "/torrents/requestdl", "torrent_id"
 	if link {
 		path, idKey = "/webdl/requestdl", "web_id"

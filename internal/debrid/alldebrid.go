@@ -10,7 +10,10 @@ import (
 	"time"
 )
 
-// AllDebrid, API v4 (https://docs.alldebrid.com): Bearer API key; 12 requests per second and 600 per
+// AllDebrid, API v4 (https://docs.alldebrid.com): the Authentication section says "You must send the
+// apikey either in an Authorization: Bearer YourApikeyHere header" (a few examples of the page put it in
+// the URL instead; gonzbd uses the header so the key is never in an address); "Removed agent and version
+// requirements" (changelog 15/01/2025), so no agent parameter is sent; 12 requests per second and 600 per
 // minute (429 or 503 beyond it); answers are {"status":"success","data":...} or
 // {"status":"error","error":{"code","message"}}. The "agent" and "version" parameters are no longer
 // required (changelog of 2025-01-15).

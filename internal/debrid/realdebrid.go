@@ -84,6 +84,10 @@ func (c *realDebrid) Add(ctx context.Context, in Input) (Added, error) {
 		}
 		return Added{RemoteID: r.ID}, nil
 	case "torrent":
+		// PUT /torrents/addTorrent is documented ("Add a torrent file to download, return a 201 HTTP code",
+		// https://api.real-debrid.com) but the page does not say how the file is attached. The .torrent
+		// bytes are sent as the raw request body, which is how the PUT verb is used for files by this API's
+		// clients; this one point is not confirmed by the documentation.
 		var r struct {
 			ID string `json:"id"`
 		}

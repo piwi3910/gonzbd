@@ -149,7 +149,7 @@ func (e *APIError) Error() string {
 func (e *APIError) Is(target error) bool {
 	switch target {
 	case ErrAuth:
-		return e.Status == 401 || e.Status == 403 && e.Code != "PLAN_RESTRICTED_FEATURE" || e.Code == "AUTH_BAD_APIKEY" || e.Code == "AUTH_MISSING_APIKEY" || e.Code == "BAD_TOKEN" || e.Code == "NO_AUTH" || e.Code == "bad_token" || e.Code == "8"
+		return e.Status == 401 || e.Status == 403 && e.Code != "PLAN_RESTRICTED_FEATURE" || e.Code == "AUTH_BAD_APIKEY" || e.Code == "AUTH_MISSING_APIKEY" || e.Code == "BAD_TOKEN" || e.Code == "NO_AUTH" || e.Code == "authentication_failed" || e.Code == "8"
 	case ErrNotFound:
 		return e.Status == 404 || e.Code == "7"
 	}
