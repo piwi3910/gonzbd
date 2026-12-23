@@ -1573,6 +1573,89 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/HTTPSite" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/torrent-network:
+    get:
+      x-required-scope: read
+      summary: Where torrent traffic goes
+      description: >
+        The network of the torrent client (GONZBD-230): direct (the default route, which
+        exposes the address), bound to a network interface (a VPN) or through a SOCKS5 proxy,
+        the listening port, and the state of the kill switch. The proxy password is shown as
+        ******** (masking is not encryption).
+      responses:
+        "200":
+          description: The settings, the interfaces of the machine and the status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TorrentNetwork" }
+    put:
+      x-required-scope: admin
+      summary: Change where torrent traffic goes
+      description: >
+        Fields left out keep their value. A running torrent client moves to the new route at
+        once. mode interface needs an interface and mode socks5 a proxy.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode: { type: string, enum: [direct, interface, socks5] }
+                interface: { type: string, maxLength: 64 }
+                proxy:
+                  {
+                    type: string,
+                    description: "socks5://[user:password@]host:port. Send the masked password back to keep the stored one.",
+                  }
+                port_mapping:
+                  {
+                    type: boolean,
+                    description: "UPnP and NAT-PMP, direct mode only.",
+                  }
+                port: { type: integer, minimum: 1024, maximum: 65535 }
+      responses:
+        "200":
+          description: The settings now stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TorrentNetwork" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/torrent-network/check:
+    post:
+      x-required-scope: admin
+      summary: What can be known about the listening port from inside
+      description: >
+        gonzbd calls no outside service, so it cannot know whether the port is open from the
+        internet (external is always not_checked). It reports whether the client holds the
+        port, whether it could be bound, and how many incoming peers were seen since start.
+      responses:
+        "200":
+          description: The local check.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [port, result, listening, inbound_seen, external]
+                properties:
+                  port: { type: integer }
+                  result:
+                    {
+                      type: string,
+                      enum:
+                        [
+                          listening,
+                          free,
+                          in_use,
+                          no_listener,
+                          path_down,
+                          cannot_bind,
+                        ],
+                    }
+                  listening: { type: boolean }
+                  inbound_seen: { type: integer, format: int64 }
+                  external: { type: string, enum: [not_checked] }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/settings/debrid-accounts:
     get:
       x-required-scope: read
@@ -11666,6 +11749,37 @@ components:
               licence: { type: string }
               note: { type: string }
         updates: { $ref: "#/components/schemas/UpdateStatus" }
+    TorrentNetwork:
+      type: object
+      required: [mode, interface, proxy, port_mapping, port, interfaces, status]
+      properties:
+        mode: { type: string, enum: [direct, interface, socks5] }
+        interface: { type: string }
+        proxy: { type: string, description: The address with its password masked. }
+        port_mapping: { type: boolean }
+        port: { type: integer }
+        interfaces:
+          type: array
+          items:
+            type: object
+            required: [name, up, addresses]
+            properties:
+              name: { type: string }
+              up: { type: boolean }
+              addresses: { type: array, items: { type: string } }
+        status:
+          type: object
+          required: [state, running]
+          properties:
+            state:
+              {
+                type: string,
+                enum: [direct, up, down],
+                description: "direct: no path chosen, the address is exposed. down: the kill switch is active.",
+              }
+            reason: { type: string }
+            route: { type: string }
+            running: { type: boolean }
     DebridAccount:
       type: object
       required: [id, name, service, token]
@@ -11976,11 +12090,14 @@ components:
                 kind:
                   type: string
                   enum:
-                    [schedule_rule, low_disk, propagation, quota, user_limit]
+                    [schedule_rule, low_disk, propagation, quota, user_limit, network]
                   description: >
                     quota: the owner's download allowance is used up, or the
                     job would not fit what is left (GONZBD-242); user_limit:
-                    the owner already has its limit of jobs downloading.
+                    the owner already has its limit of jobs downloading;
+                    network: a torrent job whose VPN or SOCKS5 proxy is down
+                    waits, queued or running, and message says why
+                    (GONZBD-230).
                 until:
                   type: string
                   format: date-time

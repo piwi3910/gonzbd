@@ -807,4 +807,51 @@ export const settingsA = {
   "settings.clientKeysBox.owner.noneHint":
     "A global key sees every job and adds jobs of the system.",
   "settings.clientKeysBox.ownedBy": "Belongs to {name}",
+  "settings.torrentNet.title": "Torrent network",
+  "settings.torrentNet.description":
+    "Where torrent traffic leaves from. Peers and trackers see the address it comes from. Bind it to a VPN interface or a SOCKS5 proxy to keep your own address out of the swarm; if that path goes down, torrents stop at once (kill switch).",
+  "settings.torrentNet.mode": "Route",
+  "settings.torrentNet.mode.direct": "Default route (address exposed)",
+  "settings.torrentNet.mode.interface": "Network interface (VPN)",
+  "settings.torrentNet.mode.socks5": "SOCKS5 proxy",
+  "settings.torrentNet.directWarning":
+    "Torrent traffic uses the default route of this machine and exposes its address to every peer and tracker. Choose an interface or a proxy, or run gonzbd behind a VPN container.",
+  "settings.torrentNet.interface": "Interface",
+  "settings.torrentNet.interface.choose": "Choose an interface",
+  "settings.torrentNet.interface.up": "up",
+  "settings.torrentNet.interface.down": "down",
+  "settings.torrentNet.interface.saved": "{name} (not found here)",
+  "settings.torrentNet.interface.hint":
+    "Sockets, peer connections, DHT and trackers are bound to the address of this interface. If it goes down or loses its address, torrents stop.",
+  "settings.torrentNet.proxy": "SOCKS5 address",
+  "settings.torrentNet.proxy.hint":
+    "Peers and HTTP trackers go through the proxy. The DHT, uTP and UDP trackers are off and nothing listens for incoming connections in this mode. The password is stored as a secret and shown masked.",
+  "settings.torrentNet.status.direct":
+    "Torrent traffic uses the default route (address exposed).",
+  "settings.torrentNet.status.up": "Bound to {route}.",
+  "settings.torrentNet.status.down":
+    "Kill switch active: torrents are paused. {reason}. They continue by themselves when the path is back.",
+  "settings.torrentNet.port": "Listening port",
+  "settings.torrentNet.port.hint":
+    "TCP and UDP, 1024 to 65535. Map it on your router or VPN yourself, or switch on the automatic mapping below.",
+  "settings.torrentNet.portMapping": "Map the port with UPnP and NAT-PMP",
+  "settings.torrentNet.portMapping.hint":
+    "Off by default. Only for the default route; with an interface or a proxy it has no effect.",
+  "settings.torrentNet.checkPort": "Check port",
+  "settings.torrentNet.check.listening":
+    "Port {port} is open on this machine: the torrent client is listening on it.",
+  "settings.torrentNet.check.free":
+    "Port {port} is free and can be listened on. The client starts with the first torrent.",
+  "settings.torrentNet.check.in_use": "Port {port} is held by another program.",
+  "settings.torrentNet.check.no_listener":
+    "Nothing listens in SOCKS5 mode, so there is no port to check.",
+  "settings.torrentNet.check.path_down":
+    "The network path is down, so nothing is bound.",
+  "settings.torrentNet.check.cannot_bind": "Port {port} cannot be bound here.",
+  "settings.torrentNet.check.external":
+    "gonzbd calls no outside service, so it cannot tell whether the port is open from the internet.",
+  "settings.torrentNet.check.inbound":
+    "{count} incoming peer connections have been seen.",
+  "settings.torrentNet.save": "Save torrent network",
+  "settings.torrentNet.saved": "Torrent network saved",
 } as const;

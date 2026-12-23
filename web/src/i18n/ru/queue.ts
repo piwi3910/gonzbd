@@ -262,4 +262,6 @@ export const ruQueue = {
   "queue.queue.order.between": "Между пользователями",
   "queue.queue.order.betweenHint":
     "Одно задание на пользователя, затем следующий пользователь; веса берутся из настроек квот каждого пользователя. Принудительный запуск и приоритет «Принудительно» по-прежнему идут первыми.",
+  "queue.queueTable.heldNetwork":
+    "Приостановлено: VPN или прокси недоступен ({reason})",
 } satisfies Record<keyof typeof queue, string>;

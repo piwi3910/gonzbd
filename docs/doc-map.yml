@@ -92,6 +92,15 @@ rules:
         docs/compatibility.md,
       ]
 
+  - name: torrent network safety
+    code:
+      - internal/torrentnet/**
+      - internal/torrentdl/session.go
+      - internal/torrentdl/netroute.go
+      - internal/api/torrent_network.go
+      - web/src/settings/TorrentNetworkSection.tsx
+    docs: [docs/torrents-network.md, docs/security.md]
+
   - name: post-processing
     code:
       - internal/par2/**

@@ -88,13 +88,17 @@ See [Reverse proxy](reverse-proxy.md).
 A torrent is a peer-to-peer download: the peers and the trackers of a torrent
 see the address of the server gonzbd runs on (and the listening port), and what
 you download and share is your responsibility. Use a [debrid
-service](usage.md#debrid-services) when that address must not be shown. Binding
-torrent traffic to a VPN or a proxy, with a kill switch, is not part of this
-version.
+service](usage.md#debrid-services) when that address must not be shown, or bind the
+torrent traffic to a VPN interface or a SOCKS5 proxy, which stops it when that path
+is down ([Torrent network, VPN and kill switch](torrents-network.md)). **By
+default no path is chosen and torrent traffic uses the default route, which
+exposes the address;** the settings page says so. Legal responsibility for what
+is downloaded and shared stays with the user.
 
 - The torrent client exists only while a torrent job runs, and a torrent is added
   only from the web interface and the native API, never from a feed, the
-  watched folder or the SABnzbd API. Port mapping (UPnP, NAT-PMP) is off.
+  watched folder or the SABnzbd API. Port mapping (UPnP, NAT-PMP) is off unless
+  switched on, and then applies to the direct route only.
 - A `.torrent` file and the metadata that arrives for a magnet link are untrusted:
   their file paths are held to the rules of archive extraction (no `..`, no
   separator or control character in a name, no link, no two files at one place,
@@ -104,7 +108,16 @@ version.
   they make the server fetch an address the torrent names. The requests to HTTP
   trackers go through the outbound proxy and the address policy (private addresses
   are refused unless `url_fetch_allow_private` allows them). Peer connections, the
-  DHT and UDP trackers cannot go through an HTTP proxy and connect directly.
+  DHT and UDP trackers cannot go through an HTTP proxy and connect directly,
+  unless a torrent network path is chosen.
+- **A torrent network path** (an interface or a SOCKS5 proxy) binds every torrent
+  socket to it, switches off what cannot be bound (the DHT, uTP and UDP trackers
+  through SOCKS5; nothing listens there) and closes the client when the path goes
+  down. With the path down at start the client does not start. The SOCKS5 address
+  holds a login, so it is a secret: masked in the API and the page (masking is not
+  encryption), blanked in the database snapshot of a backup and carried in its
+  sealed secrets entry, and never logged. The reachability check of the port is
+  local: no outside service is called.
 - A magnet link and a `.torrent` file can carry a tracker passkey: they are secrets
   (blanked in the database snapshot of a backup, sealed in its secrets entry) and
   the job shows only the info hash. The torrent library's own log is not kept.

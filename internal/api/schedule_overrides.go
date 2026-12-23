@@ -135,6 +135,14 @@ func (a *API) heldByFor(j job.Job) *heldBy {
 	if j.State != job.Queued && j.State != job.Downloading {
 		return nil
 	}
+	// A torrent job whose VPN or proxy is down waits, queued or running (GONZBD-230).
+	if j.Kind == job.KindTorrent {
+		if tn := a.torrentNet(); tn != nil {
+			if why, down := tn.PathDown(); down {
+				return &heldBy{Kind: "network", Message: why}
+			}
+		}
+	}
 	if j.State == job.Queued {
 		if ah, ok := a.control.(admissionHolder); ok {
 			if h, held := ah.HeldBy(j); held {

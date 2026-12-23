@@ -258,4 +258,6 @@ export const jaQueue = {
   "queue.queue.order.between": "ユーザー間",
   "queue.queue.order.betweenHint":
     "ユーザーごとに 1 ジョブずつ、次のユーザーへと進みます。重みは各ユーザーの使用量設定から決まります。強制と優先度「強制」は引き続き最優先です。",
+  "queue.queueTable.heldNetwork":
+    "一時停止：VPN またはプロキシが停止中（{reason}）",
 } satisfies Record<keyof typeof queue, string>;

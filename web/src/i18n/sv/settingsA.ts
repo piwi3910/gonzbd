@@ -833,4 +833,52 @@ export const svSettingsA = {
   "settings.clientKeysBox.owner.noneHint":
     "En global nyckel ser alla jobb och lägger till systemets jobb.",
   "settings.clientKeysBox.ownedBy": "Tillhör {name}",
+  "settings.torrentNet.title": "Torrentnätverk",
+  "settings.torrentNet.description":
+    "Varifrån torrenttrafiken går ut. Peers och trackers ser adressen den kommer från. Bind den till ett VPN-gränssnitt eller en SOCKS5-proxy för att hålla din egen adress utanför svärmen; om den vägen går ner stannar torrenter direkt (kill switch).",
+  "settings.torrentNet.mode": "Väg",
+  "settings.torrentNet.mode.direct": "Standardrutt (adressen synlig)",
+  "settings.torrentNet.mode.interface": "Nätverksgränssnitt (VPN)",
+  "settings.torrentNet.mode.socks5": "SOCKS5-proxy",
+  "settings.torrentNet.directWarning":
+    "Torrenttrafiken använder den här maskinens standardrutt och visar dess adress för varje peer och tracker. Välj ett gränssnitt eller en proxy, eller kör gonzbd bakom en VPN-container.",
+  "settings.torrentNet.interface": "Gränssnitt",
+  "settings.torrentNet.interface.choose": "Välj ett gränssnitt",
+  "settings.torrentNet.interface.up": "uppe",
+  "settings.torrentNet.interface.down": "nere",
+  "settings.torrentNet.interface.saved": "{name} (finns inte här)",
+  "settings.torrentNet.interface.hint":
+    "Sockets, peeranslutningar, DHT och trackers binds till det här gränssnittets adress. Går det ner eller tappar sin adress stannar torrenter.",
+  "settings.torrentNet.proxy": "SOCKS5-adress",
+  "settings.torrentNet.proxy.hint":
+    "Peers och HTTP-trackers går via proxyn. DHT, uTP och UDP-trackers är av och inget lyssnar efter inkommande anslutningar i det här läget. Lösenordet lagras som en hemlighet och visas maskerat.",
+  "settings.torrentNet.status.direct":
+    "Torrenttrafiken använder standardrutten (adressen synlig).",
+  "settings.torrentNet.status.up": "Bunden till {route}.",
+  "settings.torrentNet.status.down":
+    "Kill switch aktiv: torrenter är pausade. {reason}. De fortsätter av sig själva när vägen är tillbaka.",
+  "settings.torrentNet.port": "Lyssningsport",
+  "settings.torrentNet.port.hint":
+    "TCP och UDP, 1024 till 65535. Vidarebefordra den själv i routern eller VPN:en, eller slå på automatisk mappning nedan.",
+  "settings.torrentNet.portMapping": "Mappa porten med UPnP och NAT-PMP",
+  "settings.torrentNet.portMapping.hint":
+    "Av som standard. Bara för standardrutten; med gränssnitt eller proxy har det ingen effekt.",
+  "settings.torrentNet.checkPort": "Kontrollera porten",
+  "settings.torrentNet.check.listening":
+    "Port {port} är öppen på den här maskinen: torrentklienten lyssnar på den.",
+  "settings.torrentNet.check.free":
+    "Port {port} är ledig och kan användas. Klienten startar med den första torrenten.",
+  "settings.torrentNet.check.in_use":
+    "Port {port} används av ett annat program.",
+  "settings.torrentNet.check.no_listener":
+    "I SOCKS5-läge lyssnar inget, så det finns ingen port att kontrollera.",
+  "settings.torrentNet.check.path_down":
+    "Nätverksvägen är nere, så inget är bundet.",
+  "settings.torrentNet.check.cannot_bind": "Port {port} kan inte bindas här.",
+  "settings.torrentNet.check.external":
+    "gonzbd anropar ingen extern tjänst och kan därför inte säga om porten är öppen från internet.",
+  "settings.torrentNet.check.inbound":
+    "{count} inkommande peeranslutningar har setts.",
+  "settings.torrentNet.save": "Spara torrentnätverket",
+  "settings.torrentNet.saved": "Torrentnätverket sparades",
 } satisfies Record<keyof typeof settingsA, string>;

@@ -264,4 +264,5 @@ export const ptBRQueue = {
   "queue.queue.order.between": "Entre usuários",
   "queue.queue.order.betweenHint":
     "Uma tarefa por usuário, depois o próximo usuário; os pesos vêm das configurações de franquia de cada usuário. Forçar e a prioridade Forçada ainda vão primeiro.",
+  "queue.queueTable.heldNetwork": "Pausado: VPN ou proxy fora ({reason})",
 } satisfies Record<keyof typeof queue, string>;

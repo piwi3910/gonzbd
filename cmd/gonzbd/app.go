@@ -76,6 +76,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/stream"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
 	"github.com/piwi3910/gonzbd/internal/torrentdl"
+	"github.com/piwi3910/gonzbd/internal/torrentnet"
 	"github.com/piwi3910/gonzbd/internal/tuning"
 	"github.com/piwi3910/gonzbd/internal/unimported"
 	"github.com/piwi3910/gonzbd/internal/update"
@@ -639,17 +640,41 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// BEGIN torrents (GONZBD-228): the torrent client starts with the first torrent job and stops with the
 	// last; trackers are reached through the outbound proxy and the address policy of web files; the
 	// listening port is a setting. The state of the pieces is kept in the state directory.
+	// GONZBD-230: torrent traffic can be bound to a network interface (a VPN) or a SOCKS5 proxy; with
+	// that path down the client stops and does not start (the kill switch). The default is direct.
+	torrentPath := &torrentnet.Resolver{Config: func() torrentnet.Config {
+		n, err := sets.TorrentNet(ctx)
+		if err != nil { // an unreadable setting must not open the default route
+			return torrentnet.Config{Mode: "unreadable settings"}
+		}
+		return torrentnet.Config{Mode: torrentnet.Mode(n.Mode), Interface: n.Interface, Proxy: n.Proxy}
+	}}
 	torrentDL := torrentdl.New(torrentdl.Options{
 		Jobs: jobs, StateDir: filepath.Join(cfg.StateDir, "torrent"), Logger: logger,
 		ListenPort: cachedInt(time.Second, func() int {
 			n, _ := sets.TorrentListenPort(ctx)
 			return n
 		}),
+		PortMapping: func() bool {
+			n, _ := sets.TorrentNet(ctx)
+			return n.PortMapping
+		},
+		Path: torrentPath,
+		OnPath: func(down bool, why string) {
+			if down {
+				actv.svc.Note(ctx, activity.Event{Type: "torrent.path_down", Source: activity.SourceSettings, Level: activity.LevelWarn,
+					Title: "Torrent network down: torrents are paused", Detail: why})
+				return
+			}
+			actv.svc.Note(ctx, activity.Event{Type: "torrent.path_up", Source: activity.SourceSettings, Level: activity.LevelInfo,
+				Title: "Torrent network is back: torrents continue"})
+		},
 		Network: torrentdl.Network{
-			DialContext: (&net.Dialer{Timeout: 20 * time.Second, ControlContext: webGuard.Control}).DialContext,
-			HTTPProxy:   webGuard.ProxyFor,
+			Control:   webGuard.Control,
+			HTTPProxy: webGuard.ProxyFor,
 		},
 	})
+	torrentDL.Start(ctx)
 	a.torrentDL = torrentDL
 	torrentLimit := cachedInt64(time.Second, func() int64 {
 		n, _ := sets.ProtocolBandwidthLimit(ctx, job.KindTorrent)
@@ -658,6 +683,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// END torrents
 	engOpts := engine.Options{
 		Torrent: torrentDL, TorrentLimit: torrentLimit,
+		// A torrent job whose network path is down stays queued instead of taking a slot (GONZBD-230).
+		Admitters: []engine.Admitter{engine.NetworkAdmitter(torrentDL.PathDown)},
 		HTTP: httpDL, HTTPLimit: httpLimit, Debrid: debridMgr, DebridLimit: debridLimit, Remote: remoteDL, RemoteLimit: remoteLimit,
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Articles: providers, Ranking: providers, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,

@@ -855,4 +855,52 @@ export const esSettingsA = {
   "settings.clientKeysBox.owner.noneHint":
     "Una clave global ve todas las tareas y añade tareas del sistema.",
   "settings.clientKeysBox.ownedBy": "Pertenece a {name}",
+  "settings.torrentNet.title": "Red de torrents",
+  "settings.torrentNet.description":
+    "Desde dónde sale el tráfico de torrents. Los pares y los trackers ven la dirección de la que procede. Vincúlalo a una interfaz VPN o a un proxy SOCKS5 para mantener tu dirección fuera del enjambre; si ese camino cae, los torrents se detienen al instante (kill switch).",
+  "settings.torrentNet.mode": "Ruta",
+  "settings.torrentNet.mode.direct": "Ruta predeterminada (dirección expuesta)",
+  "settings.torrentNet.mode.interface": "Interfaz de red (VPN)",
+  "settings.torrentNet.mode.socks5": "Proxy SOCKS5",
+  "settings.torrentNet.directWarning":
+    "El tráfico de torrents usa la ruta predeterminada de este equipo y expone su dirección a cada par y tracker. Elige una interfaz o un proxy, o ejecuta gonzbd detrás de un contenedor VPN.",
+  "settings.torrentNet.interface": "Interfaz",
+  "settings.torrentNet.interface.choose": "Elige una interfaz",
+  "settings.torrentNet.interface.up": "activa",
+  "settings.torrentNet.interface.down": "inactiva",
+  "settings.torrentNet.interface.saved": "{name} (no se encuentra aquí)",
+  "settings.torrentNet.interface.hint":
+    "Los sockets, las conexiones con pares, la DHT y los trackers se vinculan a la dirección de esta interfaz. Si cae o pierde su dirección, los torrents se detienen.",
+  "settings.torrentNet.proxy": "Dirección SOCKS5",
+  "settings.torrentNet.proxy.hint":
+    "Los pares y los trackers HTTP pasan por el proxy. La DHT, uTP y los trackers UDP están desactivados y nada escucha conexiones entrantes en este modo. La contraseña se guarda como secreto y se muestra enmascarada.",
+  "settings.torrentNet.status.direct":
+    "El tráfico de torrents usa la ruta predeterminada (dirección expuesta).",
+  "settings.torrentNet.status.up": "Vinculado a {route}.",
+  "settings.torrentNet.status.down":
+    "Kill switch activo: los torrents están en pausa. {reason}. Continúan solos cuando el camino vuelva.",
+  "settings.torrentNet.port": "Puerto de escucha",
+  "settings.torrentNet.port.hint":
+    "TCP y UDP, de 1024 a 65535. Redirígelo tú en el router o la VPN, o activa abajo la asignación automática.",
+  "settings.torrentNet.portMapping": "Asignar el puerto con UPnP y NAT-PMP",
+  "settings.torrentNet.portMapping.hint":
+    "Desactivado por defecto. Solo para la ruta predeterminada; con interfaz o proxy no tiene efecto.",
+  "settings.torrentNet.checkPort": "Comprobar puerto",
+  "settings.torrentNet.check.listening":
+    "El puerto {port} está abierto en este equipo: el cliente de torrents escucha en él.",
+  "settings.torrentNet.check.free":
+    "El puerto {port} está libre y puede usarse. El cliente arranca con el primer torrent.",
+  "settings.torrentNet.check.in_use": "El puerto {port} lo usa otro programa.",
+  "settings.torrentNet.check.no_listener":
+    "En modo SOCKS5 nada escucha, así que no hay puerto que comprobar.",
+  "settings.torrentNet.check.path_down":
+    "El camino de red está caído, así que no hay nada vinculado.",
+  "settings.torrentNet.check.cannot_bind":
+    "El puerto {port} no se puede vincular aquí.",
+  "settings.torrentNet.check.external":
+    "gonzbd no llama a ningún servicio externo, así que no puede saber si el puerto está abierto desde Internet.",
+  "settings.torrentNet.check.inbound":
+    "Se han visto {count} conexiones entrantes de pares.",
+  "settings.torrentNet.save": "Guardar la red de torrents",
+  "settings.torrentNet.saved": "Red de torrents guardada",
 } satisfies Record<keyof typeof settingsA, string>;

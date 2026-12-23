@@ -74,8 +74,9 @@ func buildMeta(t *testing.T, root string, pieceLen int64, announce string) ([]by
 // tracker is an in-process HTTP tracker that answers every announce with the peers it was given.
 type tracker struct {
 	*httptest.Server
-	mu    sync.Mutex
-	peers []string
+	mu      sync.Mutex
+	peers   []string
+	remotes []string // the addresses the announces came from
 }
 
 func newTracker(t *testing.T) *tracker {
@@ -84,6 +85,7 @@ func newTracker(t *testing.T) *tracker {
 	tr.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tr.mu.Lock()
 		defer tr.mu.Unlock()
+		tr.remotes = append(tr.remotes, r.RemoteAddr)
 		var compact []byte
 		for _, p := range tr.peers {
 			host, port, _ := net.SplitHostPort(p)
@@ -116,6 +118,10 @@ type seeder struct {
 type seedOpts struct {
 	upLimit    int64 // bytes per second, 0 = none
 	completion storage.PieceCompletion
+	// onPeer, when set, receives the remote address of every peer connection the seeder takes.
+	onPeer func(addr string)
+	// quiet keeps the seeder from announcing itself to the torrent's trackers.
+	quiet bool
 }
 
 func startSeeder(t *testing.T, parent string, raw []byte, o seedOpts) *seeder {
@@ -137,6 +143,9 @@ func startSeeder(t *testing.T, parent string, raw []byte, o seedOpts) *seeder {
 	if o.upLimit > 0 {
 		cfg.UploadRateLimiter = rate.NewLimiter(rate.Limit(o.upLimit), int(max(o.upLimit, 64<<10)))
 	}
+	if o.onPeer != nil {
+		cfg.Callbacks.PeerConnAdded = append(cfg.Callbacks.PeerConnAdded, func(pc *torrent.PeerConn) { o.onPeer(pc.RemoteAddr.String()) })
+	}
 	cl, err := torrent.NewClient(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -145,6 +154,9 @@ func startSeeder(t *testing.T, parent string, raw []byte, o seedOpts) *seeder {
 	mi, err := metainfo.Load(bytes.NewReader(raw))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if o.quiet {
+		mi.Announce, mi.AnnounceList = "", nil
 	}
 	tt, err := cl.AddTorrent(mi)
 	if err != nil {
@@ -197,7 +209,9 @@ func (e *env) downloader(tweak func(*Options)) *Downloader {
 	if tweak != nil {
 		tweak(&o)
 	}
-	return New(o)
+	d := New(o)
+	e.t.Cleanup(d.Close)
+	return d
 }
 
 // newJob records a torrent job.

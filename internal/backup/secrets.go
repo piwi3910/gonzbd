@@ -152,6 +152,8 @@ var secretSpecs = []secretSpec{
 	{table: "debrid_accounts", pk: "id", col: "token"},
 	{table: "job_debrid", pk: "job_id", col: "source"},
 	{table: "job_debrid", pk: "job_id", col: "torrent"},
+	// GONZBD-230: the SOCKS5 address of the torrent client, with its login.
+	{table: "settings", pk: "key", col: "value", where: "key = 'torrent_net_proxy'"},
 	// Torrents (GONZBD-228): a magnet link and a .torrent file can carry a tracker passkey.
 	{table: "job_torrent", pk: "job_id", col: "source"},
 	{table: "job_torrent", pk: "job_id", col: "torrent"},

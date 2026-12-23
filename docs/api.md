@@ -106,7 +106,21 @@ of the file in verified pieces: a piece counts only after its hash was checked).
 `PATCH /api/v1/jobs/{id}/torrent` with `{"sequential": true}` changes the order,
 also while the job runs. `torrent_bandwidth_limit` (bytes per second, for the
 download and the upload each, 0 for none) and `torrent_listen_port` (1024 to
-65535, default 51413) are part of `GET` and `PUT /api/v1/settings/downloads`. An `ftp`, `ftps`, `sftp`, `webdav`, `webdavs` or `s3` URL is a remote
+65535, default 51413) are part of `GET` and `PUT /api/v1/settings/downloads`.
+
+`GET /api/v1/settings/torrent-network` and `PUT` (GONZBD-230) read and change where
+torrent traffic goes: `mode` (`direct`, `interface` or `socks5`), `interface`, `proxy`
+(`socks5://[user:password@]host:port`, the password shown as `********`; send the mask
+back to keep it), `port_mapping` (UPnP and NAT-PMP, direct mode only), `port` (the same
+setting as `torrent_listen_port`), `interfaces` (the interfaces of the machine with their
+`name`, `up` and `addresses`) and `status`: `state` is `direct`, `up` or `down` (the
+kill switch is active), with `reason`, `route` and `running`. A change applies at once.
+`POST /api/v1/settings/torrent-network/check` answers what gonzbd can tell about the port
+without calling any outside service: `result` is `listening`, `free`, `in_use`,
+`no_listener`, `path_down` or `cannot_bind`, `inbound_seen` counts the peers that connected
+since start, and `external` is always `not_checked`. While the path is down a torrent job
+in the queue has `held_by.kind` `network` with the reason as `message`. See [Torrent
+network](torrents-network.md). An `ftp`, `ftps`, `sftp`, `webdav`, `webdavs` or `s3` URL is a remote
 file only with `kind` `auto` or `remote` (below); without a kind it is still
 refused as `kind_not_supported`.
 

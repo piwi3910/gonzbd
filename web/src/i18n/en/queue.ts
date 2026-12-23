@@ -258,4 +258,5 @@ export const queue = {
   "queue.queue.order.between": "Between users",
   "queue.queue.order.betweenHint":
     "One job per user, then the next user; weights come from each user's allowance settings. Force and the Force priority still go first.",
+  "queue.queueTable.heldNetwork": "Paused: VPN or proxy down ({reason})",
 } as const;

@@ -759,4 +759,49 @@ export const zhCNSettingsA = {
   "settings.clientKeysBox.owner.noneHint":
     "全局密钥可以看到所有任务，并添加系统的任务。",
   "settings.clientKeysBox.ownedBy": "属于 {name}",
+  "settings.torrentNet.title": "种子网络",
+  "settings.torrentNet.description":
+    "种子流量从哪里发出。对等端和 Tracker 会看到流量来源的地址。将其绑定到 VPN 接口或 SOCKS5 代理，可以避免你自己的地址暴露在种子群中；该路径一旦中断，种子会立即停止（终止开关）。",
+  "settings.torrentNet.mode": "路由",
+  "settings.torrentNet.mode.direct": "默认路由（地址会暴露）",
+  "settings.torrentNet.mode.interface": "网络接口（VPN）",
+  "settings.torrentNet.mode.socks5": "SOCKS5 代理",
+  "settings.torrentNet.directWarning":
+    "种子流量使用这台机器的默认路由，并向每个对等端和 Tracker 暴露它的地址。请选择接口或代理，或在 VPN 容器之后运行 gonzbd。",
+  "settings.torrentNet.interface": "接口",
+  "settings.torrentNet.interface.choose": "选择接口",
+  "settings.torrentNet.interface.up": "已启用",
+  "settings.torrentNet.interface.down": "已关闭",
+  "settings.torrentNet.interface.saved": "{name}（此处未找到）",
+  "settings.torrentNet.interface.hint":
+    "套接字、对等连接、DHT 和 Tracker 都绑定到该接口的地址。如果它关闭或失去地址，种子会停止。",
+  "settings.torrentNet.proxy": "SOCKS5 地址",
+  "settings.torrentNet.proxy.hint":
+    "对等端和 HTTP Tracker 经由代理。此模式下 DHT、uTP 和 UDP Tracker 均关闭，也没有任何监听传入连接。密码作为机密保存并以掩码显示。",
+  "settings.torrentNet.status.direct": "种子流量使用默认路由（地址会暴露）。",
+  "settings.torrentNet.status.up": "已绑定到 {route}。",
+  "settings.torrentNet.status.down":
+    "终止开关已触发：种子已暂停。{reason}。路径恢复后会自动继续。",
+  "settings.torrentNet.port": "监听端口",
+  "settings.torrentNet.port.hint":
+    "TCP 和 UDP，1024 到 65535。请自行在路由器或 VPN 上映射，或在下方开启自动映射。",
+  "settings.torrentNet.portMapping": "用 UPnP 和 NAT-PMP 映射端口",
+  "settings.torrentNet.portMapping.hint":
+    "默认关闭。仅适用于默认路由；使用接口或代理时无效。",
+  "settings.torrentNet.checkPort": "检查端口",
+  "settings.torrentNet.check.listening":
+    "端口 {port} 在这台机器上是开放的：种子客户端正在监听。",
+  "settings.torrentNet.check.free":
+    "端口 {port} 空闲，可以使用。客户端会随第一个种子启动。",
+  "settings.torrentNet.check.in_use": "端口 {port} 被其他程序占用。",
+  "settings.torrentNet.check.no_listener":
+    "SOCKS5 模式下没有任何监听，因此没有可检查的端口。",
+  "settings.torrentNet.check.path_down":
+    "网络路径已中断，因此没有绑定任何内容。",
+  "settings.torrentNet.check.cannot_bind": "端口 {port} 无法在此绑定。",
+  "settings.torrentNet.check.external":
+    "gonzbd 不调用任何外部服务，因此无法得知该端口是否能从互联网访问。",
+  "settings.torrentNet.check.inbound": "已看到 {count} 个传入的对等连接。",
+  "settings.torrentNet.save": "保存种子网络",
+  "settings.torrentNet.saved": "种子网络已保存",
 } satisfies Record<keyof typeof settingsA, string>;

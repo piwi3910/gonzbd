@@ -245,4 +245,5 @@ export const zhCNQueue = {
   "queue.queue.order.between": "用户之间",
   "queue.queue.order.betweenHint":
     "每个用户一个任务，然后轮到下一个用户；权重来自每个用户的额度设置。强制和“强制”优先级仍然最先。",
+  "queue.queueTable.heldNetwork": "已暂停：VPN 或代理已中断（{reason}）",
 } satisfies Record<keyof typeof queue, string>;

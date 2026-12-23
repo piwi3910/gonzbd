@@ -54,6 +54,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/stream"
 	"github.com/piwi3910/gonzbd/internal/syshealth"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
+	"github.com/piwi3910/gonzbd/internal/torrentnet"
 	"github.com/piwi3910/gonzbd/internal/tuning"
 	"github.com/piwi3910/gonzbd/internal/unimported"
 	"github.com/piwi3910/gonzbd/internal/update"
@@ -264,29 +265,30 @@ type API struct {
 	log      *slog.Logger
 	maxBody  int64
 
-	intake       *intake.Service
-	httpSites    *httpdl.Sites
-	debrid       *debrid.Manager
-	torrent      TorrentControl
-	schedule     *schedule.Scheduler
-	hours        *tuning.HourTuner
-	storageDirs  []StorageDir
-	qs           *queuestate.Tracker
-	timer        *timedstatus.Timer
-	stor         *storageService
-	stats        *stats.Service
-	providers    *stats.Providers  // GONZBD-204
-	forecasts    *forecast.Service // GONZBD-203
-	srvSource    jobview.Servers
-	reprocess    func(context.Context, string) error
-	retryPlan    RetryPlanFunc
-	stageLogs    func(context.Context, string) ([]postproc.AttemptLog, error)
-	detail       *jobview.Service
-	stream       *stream.Service    // GONZBD-205
-	streamSigner *auth.StreamSigner // GONZBD-205
-	pushActions  PushActionUser     // GONZBD-239
-	audit        *audit.Log
-	engineStats  func() engine.Stats
+	intake        *intake.Service
+	httpSites     *httpdl.Sites
+	debrid        *debrid.Manager
+	torrent       TorrentControl
+	torrentIfaces func() ([]torrentnet.Iface, error) // tests; nil lists the system's interfaces
+	schedule      *schedule.Scheduler
+	hours         *tuning.HourTuner
+	storageDirs   []StorageDir
+	qs            *queuestate.Tracker
+	timer         *timedstatus.Timer
+	stor          *storageService
+	stats         *stats.Service
+	providers     *stats.Providers  // GONZBD-204
+	forecasts     *forecast.Service // GONZBD-203
+	srvSource     jobview.Servers
+	reprocess     func(context.Context, string) error
+	retryPlan     RetryPlanFunc
+	stageLogs     func(context.Context, string) ([]postproc.AttemptLog, error)
+	detail        *jobview.Service
+	stream        *stream.Service    // GONZBD-205
+	streamSigner  *auth.StreamSigner // GONZBD-205
+	pushActions   PushActionUser     // GONZBD-239
+	audit         *audit.Log
+	engineStats   func() engine.Stats
 
 	completeDir, incompleteDir string
 	folders                    *storage.Folders // live storage settings (GONZBD-153); nil: the fixed directories above

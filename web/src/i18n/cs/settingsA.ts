@@ -820,4 +820,51 @@ export const csSettingsA = {
   "settings.clientKeysBox.owner.noneHint":
     "Globální klíč vidí všechny úlohy a přidává úlohy systému.",
   "settings.clientKeysBox.ownedBy": "Patří uživateli {name}",
+  "settings.torrentNet.title": "Síť torrentů",
+  "settings.torrentNet.description":
+    "Odkud torrentový provoz odchází. Peeři a trackery vidí adresu, ze které přichází. Svažte ho s rozhraním VPN nebo proxy SOCKS5, aby vaše adresa nebyla v roji vidět; když tato cesta vypadne, torrenty se okamžitě zastaví (kill switch).",
+  "settings.torrentNet.mode": "Trasa",
+  "settings.torrentNet.mode.direct": "Výchozí trasa (adresa viditelná)",
+  "settings.torrentNet.mode.interface": "Síťové rozhraní (VPN)",
+  "settings.torrentNet.mode.socks5": "Proxy SOCKS5",
+  "settings.torrentNet.directWarning":
+    "Torrentový provoz používá výchozí trasu tohoto počítače a odhaluje jeho adresu každému peerovi a trackeru. Vyberte rozhraní nebo proxy, nebo spusťte gonzbd za kontejnerem VPN.",
+  "settings.torrentNet.interface": "Rozhraní",
+  "settings.torrentNet.interface.choose": "Vyberte rozhraní",
+  "settings.torrentNet.interface.up": "běží",
+  "settings.torrentNet.interface.down": "vypnuto",
+  "settings.torrentNet.interface.saved": "{name} (zde nenalezeno)",
+  "settings.torrentNet.interface.hint":
+    "Sockety, spojení s peery, DHT a trackery se váží na adresu tohoto rozhraní. Pokud vypadne nebo ztratí adresu, torrenty se zastaví.",
+  "settings.torrentNet.proxy": "Adresa SOCKS5",
+  "settings.torrentNet.proxy.hint":
+    "Peeři a HTTP trackery jdou přes proxy. DHT, uTP a UDP trackery jsou vypnuté a v tomto režimu nic nenaslouchá příchozím spojením. Heslo se ukládá jako tajemství a zobrazuje se maskované.",
+  "settings.torrentNet.status.direct":
+    "Torrentový provoz používá výchozí trasu (adresa viditelná).",
+  "settings.torrentNet.status.up": "Svázáno s {route}.",
+  "settings.torrentNet.status.down":
+    "Kill switch aktivní: torrenty jsou pozastaveny. {reason}. Samy pokračují, až se cesta vrátí.",
+  "settings.torrentNet.port": "Port pro naslouchání",
+  "settings.torrentNet.port.hint":
+    "TCP a UDP, 1024 až 65535. Přesměrujte ho sami na routeru nebo VPN, nebo níže zapněte automatické mapování.",
+  "settings.torrentNet.portMapping": "Mapovat port přes UPnP a NAT-PMP",
+  "settings.torrentNet.portMapping.hint":
+    "Ve výchozím stavu vypnuto. Jen pro výchozí trasu; s rozhraním nebo proxy nemá účinek.",
+  "settings.torrentNet.checkPort": "Zkontrolovat port",
+  "settings.torrentNet.check.listening":
+    "Port {port} je na tomto počítači otevřený: torrentový klient na něm naslouchá.",
+  "settings.torrentNet.check.free":
+    "Port {port} je volný a lze ho použít. Klient se spustí s prvním torrentem.",
+  "settings.torrentNet.check.in_use": "Port {port} používá jiný program.",
+  "settings.torrentNet.check.no_listener":
+    "V režimu SOCKS5 nic nenaslouchá, takže není co kontrolovat.",
+  "settings.torrentNet.check.path_down":
+    "Síťová cesta je mimo provoz, takže nic není svázáno.",
+  "settings.torrentNet.check.cannot_bind": "Port {port} zde nelze svázat.",
+  "settings.torrentNet.check.external":
+    "gonzbd nevolá žádnou externí službu, takže neví, zda je port otevřený z internetu.",
+  "settings.torrentNet.check.inbound":
+    "Počet příchozích spojení od peerů: {count}.",
+  "settings.torrentNet.save": "Uložit síť torrentů",
+  "settings.torrentNet.saved": "Síť torrentů uložena",
 } satisfies Record<keyof typeof settingsA, string>;

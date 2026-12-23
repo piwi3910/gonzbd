@@ -830,4 +830,53 @@ export const jaSettingsA = {
   "settings.clientKeysBox.owner.noneHint":
     "グローバルキーはすべてのジョブを表示でき、システムのジョブを追加します。",
   "settings.clientKeysBox.ownedBy": "所有者: {name}",
+  "settings.torrentNet.title": "トレントのネットワーク",
+  "settings.torrentNet.description":
+    "トレントの通信がどこから出るか。ピアとトラッカーは通信元のアドレスを見ます。VPN インターフェースまたは SOCKS5 プロキシに結び付けると、自分のアドレスをスウォームに出さずに済みます。その経路が落ちると、トレントはただちに停止します（キルスイッチ）。",
+  "settings.torrentNet.mode": "経路",
+  "settings.torrentNet.mode.direct": "既定のルート（アドレスが見える）",
+  "settings.torrentNet.mode.interface": "ネットワークインターフェース（VPN）",
+  "settings.torrentNet.mode.socks5": "SOCKS5 プロキシ",
+  "settings.torrentNet.directWarning":
+    "トレントの通信はこのマシンの既定のルートを使い、すべてのピアとトラッカーにそのアドレスが見えます。インターフェースかプロキシを選ぶか、VPN コンテナの内側で gonzbd を動かしてください。",
+  "settings.torrentNet.interface": "インターフェース",
+  "settings.torrentNet.interface.choose": "インターフェースを選択",
+  "settings.torrentNet.interface.up": "稼働中",
+  "settings.torrentNet.interface.down": "停止中",
+  "settings.torrentNet.interface.saved": "{name}（ここには見つかりません）",
+  "settings.torrentNet.interface.hint":
+    "ソケット、ピア接続、DHT、トラッカーはこのインターフェースのアドレスに結び付けられます。停止したりアドレスを失ったりすると、トレントは止まります。",
+  "settings.torrentNet.proxy": "SOCKS5 アドレス",
+  "settings.torrentNet.proxy.hint":
+    "ピアと HTTP トラッカーはプロキシ経由になります。このモードでは DHT、uTP、UDP トラッカーは無効で、着信接続を待ち受けるものもありません。パスワードは秘密情報として保存され、マスクして表示されます。",
+  "settings.torrentNet.status.direct":
+    "トレントの通信は既定のルートを使っています（アドレスが見える）。",
+  "settings.torrentNet.status.up": "{route} に結び付けています。",
+  "settings.torrentNet.status.down":
+    "キルスイッチ作動中：トレントは一時停止しています。{reason}。経路が戻ると自動的に再開します。",
+  "settings.torrentNet.port": "待ち受けポート",
+  "settings.torrentNet.port.hint":
+    "TCP と UDP、1024 から 65535。ルーターや VPN で自分で転送するか、下の自動マッピングをオンにしてください。",
+  "settings.torrentNet.portMapping": "UPnP と NAT-PMP でポートをマッピング",
+  "settings.torrentNet.portMapping.hint":
+    "既定ではオフ。既定のルートでのみ有効で、インターフェースやプロキシでは効果がありません。",
+  "settings.torrentNet.checkPort": "ポートを確認",
+  "settings.torrentNet.check.listening":
+    "ポート {port} はこのマシンで開いています。トレントクライアントが待ち受けています。",
+  "settings.torrentNet.check.free":
+    "ポート {port} は空いていて使えます。クライアントは最初のトレントと共に起動します。",
+  "settings.torrentNet.check.in_use":
+    "ポート {port} は別のプログラムが使用しています。",
+  "settings.torrentNet.check.no_listener":
+    "SOCKS5 モードでは何も待ち受けないため、確認するポートはありません。",
+  "settings.torrentNet.check.path_down":
+    "ネットワーク経路が停止しているため、何も結び付けられていません。",
+  "settings.torrentNet.check.cannot_bind":
+    "ポート {port} はここでは結び付けできません。",
+  "settings.torrentNet.check.external":
+    "gonzbd は外部サービスを呼び出さないため、ポートがインターネットから開いているかどうかは分かりません。",
+  "settings.torrentNet.check.inbound":
+    "着信ピア接続を {count} 件確認しました。",
+  "settings.torrentNet.save": "トレントのネットワークを保存",
+  "settings.torrentNet.saved": "トレントのネットワークを保存しました",
 } satisfies Record<keyof typeof settingsA, string>;
