@@ -115,14 +115,14 @@ and `mode`.
 
 ### Throughput
 
-| Metric                              | Type    | Meaning                                                                                                                               |
-| ----------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `gonzbd_decoded_bytes_total`        | counter | Decoded bytes written to files (useful data).                                                                                         |
-| `gonzbd_written_bytes_total`        | counter | Bytes the writer put into files, counted per write (the Write stage of Diagnostics).                                                  |
-| `gonzbd_network_bytes_total`        | counter | Article body bytes received from all servers (before decoding; protocol framing excluded).                                            |
+| Metric                              | Type    | Meaning                                                                                                                                                       |
+| ----------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gonzbd_decoded_bytes_total`        | counter | Decoded bytes written to files (useful data).                                                                                                                 |
+| `gonzbd_written_bytes_total`        | counter | Bytes the writer put into files, counted per write (the Write stage of Diagnostics).                                                                          |
+| `gonzbd_network_bytes_total`        | counter | Article body bytes received from all servers (before decoding; protocol framing excluded).                                                                    |
 | `gonzbd_protocol_bytes_total`       | counter | Bytes received by the downloader of a protocol other than Usenet, label `protocol` (`http` for web files, `remote` for remote files, `torrent` for torrents). |
-| `gonzbd_server_network_bytes_total` | counter | As above, per server.                                                                                                                 |
-| `gonzbd_server_decoded_bytes_total` | counter | Decoded bytes a server delivered (persisted across restarts).                                                                         |
+| `gonzbd_server_network_bytes_total` | counter | As above, per server.                                                                                                                                         |
+| `gonzbd_server_decoded_bytes_total` | counter | Decoded bytes a server delivered (persisted across restarts).                                                                                                 |
 
 The difference between decoded and network bytes is yEnc and line-ending
 overhead, plus data fetched and discarded. A decoded rate far below the
