@@ -5,6 +5,9 @@ translation. Someone improving a translation starts here: change a term in the g
 the catalogue in the same pull request. How translation works is in
 [Translations](translations.md); the Dutch glossary is on that page.
 
+In every language "Metalink" is the name of a file format and stays "Metalink" (the kind label
+of a `.meta4` or `.metalink` file in Add download).
+
 ## German (`de`)
 
 German glossary (formal "Sie"; buttons use the infinitive)
