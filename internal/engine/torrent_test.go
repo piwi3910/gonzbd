@@ -119,6 +119,34 @@ func TestTorrentLimitsOfTheJob(t *testing.T) {
 	}
 }
 
+// TestTorrentJobLimitAboveTheCaps fails if a limit a person gave one torrent (its speed limit) lets it go
+// faster than its category's cap or than the limits of all torrents together: the global limit and the
+// protocol's, which the downloader applies beside the job's own (GONZBD-249).
+func TestTorrentJobLimitAboveTheCaps(t *testing.T) {
+	e := New(Options{Limits: func() SpeedLimits { return SpeedLimits{Global: 5000, Torrent: 3000, TorrentUp: 800} }})
+	e.refreshLimits()
+	r := &jobRun{e: e}
+	jl, cl := &limiter{}, &limiter{}
+	jl.setRate(9000)
+	cl.setRate(4000)
+	r.jobLim.Store(jl)
+	r.catLim = cl
+	l := e.torrentLimits(r)
+	if l.Down != 4000 {
+		t.Errorf("a job limit of 9000 under a category cap of 4000 gave %d", l.Down)
+	}
+	if l.ClientDown != 3000 || l.ClientUp != 800 {
+		t.Errorf("all torrents together are held to the protocol's limits: %+v", l)
+	}
+	// The global limit is the other cap on all torrents: with others using most of it, the torrents get
+	// what is left, never below half.
+	e2 := New(Options{Limits: func() SpeedLimits { return SpeedLimits{Global: 1000, Torrent: 3000} }})
+	e2.refreshLimits()
+	if got := e2.clientLimitsAt(time.Now()).ClientDown; got != 1000 {
+		t.Errorf("the global limit of 1000 and no other download gave %d", got)
+	}
+}
+
 // TestTorrentReconcile fails if a torrent job that was interrupted by a shutdown (or a crash) does not
 // start again with the next engine, does not continue from the pieces that were verified and
 // checkpointed in the state directory, or fetches those pieces again.

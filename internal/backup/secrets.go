@@ -157,6 +157,8 @@ var secretSpecs = []secretSpec{
 	// Torrents (GONZBD-228): a magnet link and a .torrent file can carry a tracker passkey.
 	{table: "job_torrent", pk: "job_id", col: "source"},
 	{table: "job_torrent", pk: "job_id", col: "torrent"},
+	// GONZBD-249: the tracker list a user made of a torrent; the URL of a private tracker holds the passkey.
+	{table: "job_torrent", pk: "job_id", col: "trackers"},
 }
 
 type secretItem struct {

@@ -85,7 +85,7 @@ type Options struct {
 // Limits are the bandwidth limits in bytes per second (0 = none) that apply right now. They are read
 // every few hundred milliseconds, so a change takes effect at once.
 type Limits struct {
-	// Down caps this job's download: its own limit, its category's and the global limit.
+	// Down caps this job's download: its own limit, its category's and the schedule's.
 	Down int64
 	// ClientDown and ClientUp cap all torrents together: bandwidth_limit.torrent, which applies to
 	// both directions.
@@ -170,8 +170,12 @@ type Downloader struct {
 	sess     *session
 	down, up *rate.Limiter // the limits of every torrent together
 	live     map[string]*run
-	meta     metaCache // file lists fetched before a job exists (GONZBD-250)
-	pathDown string    // why the path is down, "" while it is up or not known to be down
+	tors     map[string]*liveTorrent // the torrents in the client, downloading or seeding (GONZBD-249)
+	defPeers int                     // the library's maximum of peers per torrent, as configured
+	trackMu  sync.Mutex              // serialises the edits of a tracker list
+	ann      *announceLog            // what the library says of its announces (announcelog.go)
+	meta     metaCache               // file lists fetched before a job exists (GONZBD-250)
+	pathDown string                  // why the path is down, "" while it is up or not known to be down
 	pathAt   time.Time
 	watching bool
 	watchCtx context.Context
@@ -189,7 +193,7 @@ func New(o Options) *Downloader {
 	if o.PollInterval <= 0 {
 		o.PollInterval = 2 * time.Second
 	}
-	d := &Downloader{o: o, log: o.Logger, live: map[string]*run{}}
+	d := &Downloader{o: o, log: o.Logger, live: map[string]*run{}, ann: newAnnounceLog()}
 	d.meta.init()
 	return d
 }
@@ -283,8 +287,10 @@ func (d *Downloader) config(rt torrentnet.Route) *torrent.ClientConfig {
 	cfg.DisableWebseeds = true         // an HTTP address a torrent names would bypass the outbound policy
 	cfg.DisableWebtorrent = true
 	cfg.LocalServiceDiscovery = nil
-	cfg.Seed = true                             // a finished torrent keeps uploading until gonzbd drops it (GONZBD-229)
-	cfg.Slogger = slog.New(slog.DiscardHandler) // the library logs tracker addresses, which can carry a passkey
+	cfg.Seed = true // a finished torrent keeps uploading until gonzbd drops it (GONZBD-229)
+	// The library logs tracker addresses, which can carry a passkey: its log is not kept. What it says of its
+	// announces is read from memory (announcelog.go) and nothing else is built.
+	cfg.Slogger = slog.New(d.ann.handler())
 	cfg.ExtendedHandshakeClientVersion = "gonzbd"
 	cfg.HeaderObfuscationPolicy = torrent.HeaderObfuscationPolicy{Preferred: true} // encryption on, plain peers still accepted
 	cfg.ListenPort = 0
@@ -306,6 +312,7 @@ func (d *Downloader) config(rt torrentnet.Route) *torrent.ClientConfig {
 	if d.o.Client != nil {
 		d.o.Client(cfg)
 	}
+	d.defPeers = cfg.EstablishedConnsPerTorrent
 	return cfg
 }
 
@@ -458,6 +465,9 @@ func (d *Downloader) runOnce(ctx context.Context, req Request) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
+	if src.Trackers != nil { // the list the user made of the torrent's trackers
+		spec.Trackers = src.Trackers
+	}
 	if sum != nil {
 		if err := checkSelection(src.Selected, sum); err != nil {
 			return Result{}, err
@@ -487,7 +497,8 @@ func (d *Downloader) runOnce(ctx context.Context, req Request) (Result, error) {
 	if !added {
 		return Result{}, fail("this torrent is already downloading in another job")
 	}
-	r := &run{d: d, req: req, t: t, js: js, comp: comp, statePath: statePath, src: src, sess: sess}
+	lt := d.register(req.JobID, t, sess, src.UpLimit, src.MaxPeers)
+	r := &run{d: d, req: req, t: t, js: js, comp: comp, statePath: statePath, src: src, sess: sess, lt: lt}
 	r.sequential.Store(src.Sequential)
 	d.mu.Lock()
 	d.live[req.JobID] = r
@@ -496,6 +507,8 @@ func (d *Downloader) runOnce(ctx context.Context, req Request) (Result, error) {
 		d.mu.Lock()
 		delete(d.live, req.JobID)
 		d.mu.Unlock()
+		d.unregister(lt)
+		d.ann.forget(t.InfoHash().HexString())
 		t.Drop()
 	}()
 	return r.do(ctx, mi != nil)

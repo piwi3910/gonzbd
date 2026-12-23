@@ -10,7 +10,6 @@ import (
 
 	"github.com/anacrolix/torrent"
 	"github.com/anacrolix/torrent/types"
-	"golang.org/x/time/rate"
 
 	"github.com/piwi3910/gonzbd/internal/job"
 )
@@ -30,7 +29,7 @@ type SeedRequest struct {
 	// Uploaded is the bytes uploaded before this run (from the record of the job); SeedStats counts
 	// from it, so the ratio survives a restart.
 	Uploaded int64
-	// Limits returns the limits that apply; only the client's upload limit is used.
+	// Limits returns the limits that apply; only the upload side counts while seeding.
 	Limits func() Limits
 	// Interval is how often Tick is called (default 5s).
 	Interval time.Duration
@@ -115,6 +114,9 @@ func (d *Downloader) seedOnce(ctx context.Context, req SeedRequest) (res SeedRes
 	if err != nil {
 		return res, err
 	}
+	if src.Trackers != nil {
+		spec.Trackers = src.Trackers
+	}
 	size, err := selectedSize(req.Dir, src)
 	if err != nil {
 		return res, err
@@ -136,7 +138,8 @@ func (d *Downloader) seedOnce(ctx context.Context, req SeedRequest) (res SeedRes
 	if !added {
 		return res, fail("this torrent is already in the client for another job")
 	}
-	defer t.Drop()
+	lt := d.register(req.JobID, t, sess, src.UpLimit, src.MaxPeers)
+	defer func() { d.unregister(lt); d.ann.forget(t.InfoHash().HexString()); t.Drop() }()
 	select {
 	case <-t.GotInfo():
 	case err := <-js.failed:
@@ -151,8 +154,6 @@ func (d *Downloader) seedOnce(ctx context.Context, req SeedRequest) (res SeedRes
 	for _, f := range t.Files() {
 		f.SetPriority(types.PiecePriorityNone)
 	}
-	limDown, limUp := rate.NewLimiter(rate.Inf, 1<<20), rate.NewLimiter(rate.Inf, 1<<20)
-	t.SetRateLimiters(limDown, limUp)
 
 	every := req.Interval
 	if every <= 0 {
@@ -177,6 +178,7 @@ func (d *Downloader) seedOnce(ctx context.Context, req SeedRequest) (res SeedRes
 		if req.Limits != nil {
 			l = req.Limits()
 		}
+		lt.apply(l)
 		d.applyClientLimits(l.ClientDown, l.ClientUp)
 		account()
 		if time.Since(lastTick) >= every {
