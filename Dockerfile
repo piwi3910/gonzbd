@@ -16,6 +16,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY go.mod go.sum* ./
+# A replace in go.mod points here (the stub of the torrent library's SQLite adapter), so it is needed
+# before the modules are downloaded.
+COPY third_party/llsqlite-stub third_party/llsqlite-stub
 RUN go mod download
 COPY . .
 COPY --from=web /src/internal/web/dist ./internal/web/dist
