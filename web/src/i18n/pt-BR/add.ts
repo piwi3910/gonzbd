@@ -58,6 +58,9 @@ export const ptBRAdd = {
   "add.row.debrid": "Enviar a um serviço debrid",
   "add.row.debrid.hint":
     "Um serviço debrid busca o link, o torrent ou o link magnet do lado dele, e o gonzbd baixa o resultado de lá.",
+  "add.row.sequential": "Baixar em ordem",
+  "add.row.sequential.hint":
+    "Busca as partes em ordem, para que um vídeo possa ser reproduzido enquanto baixa. Pode ser mais lento.",
   "add.form.debrid": "Conta debrid",
   "add.form.debrid.byCategory": "Conforme a categoria",
   "add.form.debrid.hint":
@@ -89,7 +92,7 @@ export const ptBRAdd = {
   "add.dropzone.files.aria": "Arquivos NZB",
   "add.url.label": "URLs e links magnet",
   "add.url.hint":
-    "Um link por linha. Uma URL http ou https é buscada como NZB quando a tarefa é adicionada, então os duplicados são identificados apenas pelo nome. Torrents são detectados, mas ainda não têm suporte.",
+    "Um link por linha. Uma URL http ou https é buscada como NZB quando a tarefa é adicionada, então os duplicados são identificados apenas pelo nome. Um link magnet ou o endereço de um arquivo .torrent é baixado como torrent.",
   "add.url.add": "Adicionar URLs",
   "add.paste.name": "Nome",
   "add.paste.name.placeholder": "colado",

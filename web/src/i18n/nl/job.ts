@@ -184,4 +184,16 @@ export const nlJob = {
   "job.stream.title": "Afspelen",
   "job.stream.whileDownloading":
     "Speelt af tijdens het downloaden. Vooruitspoelen haalt dat deel eerst op en kan even haperen.",
+  "job.torrent.title": "Torrentbestanden",
+  "job.torrent.sub":
+    "{selected} van {count} bestanden geselecteerd. Een deel telt pas mee als de hash is gecontroleerd.",
+  "job.torrent.noFiles":
+    "De bestanden verschijnen zodra de metadata van de torrent binnen is.",
+  "job.torrent.selected": "Geselecteerd",
+  "job.torrent.skipped": "Niet gedownload",
+  "job.torrent.sequential": "In volgorde downloaden",
+  "job.torrent.sequential.hint":
+    "Haalt de delen van het begin naar het einde van de bestanden op, zodat je een video kunt afspelen terwijl die downloadt. Dit kan trager zijn.",
+  "job.torrent.sequentialFailed": "Kon de downloadvolgorde niet wijzigen",
+  "job.torrent.hash": "Infohash",
 } satisfies Record<keyof typeof job, string>;

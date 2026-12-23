@@ -62,6 +62,9 @@ export const add = {
   "add.row.debrid": "Send to a debrid service",
   "add.row.debrid.hint":
     "A debrid service fetches the link, torrent or magnet link, and gonzbd downloads the result from it.",
+  "add.row.sequential": "Download in order",
+  "add.row.sequential.hint":
+    "Fetches the pieces in order, so a video can be played while it downloads. This can be slower.",
   "add.form.debrid": "Debrid account",
   "add.form.debrid.byCategory": "As the category says",
   "add.form.debrid.hint":
@@ -84,7 +87,7 @@ export const add = {
   "add.dropzone.files.aria": "NZB files",
   "add.url.label": "URLs and magnet links",
   "add.url.hint":
-    "One link per line. An http or https URL is fetched as an NZB when the job is added, so duplicates are matched by name only. Torrents are detected but not supported yet.",
+    "One link per line. An http or https URL is fetched as an NZB when the job is added, so duplicates are matched by name only. A magnet link or the address of a .torrent file is downloaded as a torrent.",
   "add.url.add": "Add URLs",
   "add.paste.name": "Name",
   "add.paste.name.placeholder": "pasted",

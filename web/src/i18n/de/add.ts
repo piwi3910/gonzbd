@@ -59,6 +59,9 @@ export const deAdd = {
   "add.row.debrid": "An einen Debrid-Dienst senden",
   "add.row.debrid.hint":
     "Ein Debrid-Dienst holt den Link, den Torrent oder den Magnet-Link ab, und gonzbd lädt das Ergebnis von dort herunter.",
+  "add.row.sequential": "In Reihenfolge herunterladen",
+  "add.row.sequential.hint":
+    "Ruft die Teile der Reihe nach ab, sodass ein Video schon während des Downloads abgespielt werden kann. Das kann langsamer sein.",
   "add.form.debrid": "Debrid-Konto",
   "add.form.debrid.byCategory": "Wie die Kategorie vorgibt",
   "add.form.debrid.hint":
@@ -91,7 +94,7 @@ export const deAdd = {
   "add.dropzone.files.aria": "NZB-Dateien",
   "add.url.label": "URLs und Magnet-Links",
   "add.url.hint":
-    "Ein Link pro Zeile. Eine http- oder https-URL wird beim Hinzufügen des Auftrags als NZB abgerufen, daher werden Duplikate nur nach Namen erkannt. Torrents werden erkannt, aber noch nicht unterstützt.",
+    "Ein Link pro Zeile. Eine http- oder https-URL wird beim Hinzufügen des Auftrags als NZB abgerufen, daher werden Duplikate nur nach Namen erkannt. Ein Magnet-Link oder die Adresse einer .torrent-Datei wird als Torrent heruntergeladen.",
   "add.url.add": "URLs hinzufügen",
   "add.paste.name": "Name",
   "add.paste.name.placeholder": "eingefügt",

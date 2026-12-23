@@ -50,6 +50,9 @@ export const zhCNAdd = {
   "add.row.debrid": "发送到 debrid 服务",
   "add.row.debrid.hint":
     "debrid 服务在其一侧获取链接、种子或磁力链接，gonzbd 再从那里下载结果。",
+  "add.row.sequential": "按顺序下载",
+  "add.row.sequential.hint":
+    "按顺序获取分块，这样视频可以边下载边播放。速度可能较慢。",
   "add.form.debrid": "debrid 账户",
   "add.form.debrid.byCategory": "按分类设置",
   "add.form.debrid.hint":
@@ -78,7 +81,7 @@ export const zhCNAdd = {
   "add.dropzone.files.aria": "NZB 文件",
   "add.url.label": "URL 和磁力链接",
   "add.url.hint":
-    "每行一个链接。添加任务时会把 http 或 https URL 当作 NZB 获取，因此仅按名称匹配重复项。会识别种子，但暂不支持。",
+    "每行一个链接。添加任务时会把 http 或 https URL 当作 NZB 获取，因此仅按名称匹配重复项。磁力链接或 .torrent 文件的地址会作为种子下载。",
   "add.url.add": "添加 URL",
   "add.paste.name": "名称",
   "add.paste.name.placeholder": "已粘贴",

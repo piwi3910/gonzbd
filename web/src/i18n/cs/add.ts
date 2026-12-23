@@ -57,6 +57,9 @@ export const csAdd = {
   "add.row.debrid": "Poslat službě debrid",
   "add.row.debrid.hint":
     "Služba debrid si odkaz, torrent nebo magnetický odkaz vyzvedne na své straně a gonzbd si výsledek stáhne odtud.",
+  "add.row.sequential": "Stahovat popořadě",
+  "add.row.sequential.hint":
+    "Stahuje části popořadě, takže lze video přehrávat už během stahování. Může to být pomalejší.",
   "add.form.debrid": "Účet debrid",
   "add.form.debrid.byCategory": "Podle kategorie",
   "add.form.debrid.hint":
@@ -88,7 +91,7 @@ export const csAdd = {
   "add.dropzone.files.aria": "Soubory NZB",
   "add.url.label": "Adresy URL a odkazy magnet",
   "add.url.hint":
-    "Jeden odkaz na řádek. Adresa URL http nebo https se při přidání úlohy stáhne jako NZB, proto se duplicity porovnávají jen podle názvu. Torrenty se rozpoznají, ale zatím nejsou podporovány.",
+    "Jeden odkaz na řádek. Adresa URL http nebo https se při přidání úlohy stáhne jako NZB, proto se duplicity porovnávají jen podle názvu. Odkaz magnet nebo adresa souboru .torrent se stáhne jako torrent.",
   "add.url.add": "Přidat adresy URL",
   "add.paste.name": "Název",
   "add.paste.name.placeholder": "vloženo",

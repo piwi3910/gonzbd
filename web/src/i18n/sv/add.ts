@@ -58,6 +58,9 @@ export const svAdd = {
   "add.row.debrid": "Skicka till en debrid-tjänst",
   "add.row.debrid.hint":
     "En debrid-tjänst hämtar länken, torrenten eller magnetlänken på sin sida, och gonzbd laddar ner resultatet därifrån.",
+  "add.row.sequential": "Ladda ned i ordning",
+  "add.row.sequential.hint":
+    "Hämtar delarna i ordning, så att en video kan spelas medan den laddas ned. Det kan gå långsammare.",
   "add.form.debrid": "Debrid-konto",
   "add.form.debrid.byCategory": "Som kategorin anger",
   "add.form.debrid.hint":
@@ -90,7 +93,7 @@ export const svAdd = {
   "add.dropzone.files.aria": "NZB-filer",
   "add.url.label": "URL:er och magnetlänkar",
   "add.url.hint":
-    "En länk per rad. En http- eller https-URL hämtas som NZB när jobbet läggs till, så dubbletter matchas bara på namn. Torrents upptäcks men stöds inte ännu.",
+    "En länk per rad. En http- eller https-URL hämtas som NZB när jobbet läggs till, så dubbletter matchas bara på namn. En magnetlänk eller adressen till en .torrent-fil laddas ned som torrent.",
   "add.url.add": "Lägg till URL:er",
   "add.paste.name": "Namn",
   "add.paste.name.placeholder": "inklistrad",

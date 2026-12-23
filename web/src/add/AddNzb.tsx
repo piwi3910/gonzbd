@@ -92,6 +92,8 @@ interface Entry {
    * sends torrents, if anywhere), true and false are the user's choice.
    */
   debrid: boolean | null;
+  /** For a torrent downloaded by gonzbd: fetch the pieces in order (GONZBD-228). */
+  sequential: boolean;
 }
 
 let nextId = 1;
@@ -290,6 +292,7 @@ export function AddNzb({
           checking: kind.supported && kind.kind === "nzb",
           checksum: "",
           debrid: null,
+          sequential: false,
           checkError: "",
           health: null,
           cat: "",
@@ -615,6 +618,8 @@ export function AddNzb({
       if (e.force && duplicates(e)) it.force_duplicate = true;
       if (debridOn(e)) {
         it.debrid = accountOf(e);
+      } else if (isTorrent(e)) {
+        if (e.sequential) it.sequential = true;
       } else if (e.kind.kind === "http") {
         it.kind = "http";
         // A Metalink brings its own hashes.
@@ -1005,6 +1010,18 @@ export function AddNzb({
                       )}
                     </span>
                   )}
+                {isTorrent(e) && !debridOn(e) && (
+                  <span className="gz-add-web">
+                    <Switch
+                      label={t("add.row.sequential")}
+                      hint={t("add.row.sequential.hint")}
+                      checked={e.sequential}
+                      onChange={(ev) =>
+                        patch(e.id, { sequential: ev.target.checked })
+                      }
+                    />
+                  </span>
+                )}
                 {canDebrid(e) && (
                   <span className="gz-add-web">
                     <Switch

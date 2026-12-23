@@ -106,7 +106,7 @@ export type SourceKind = "nzb" | "http" | "torrent" | "remote" | "debrid";
 /** What a file or a link is, worked out in the browser before anything is sent. */
 export interface Detected {
   kind: "nzb" | "http" | "torrent" | "remote";
-  /** NZBs, web files and remote files have a downloader. */
+  /** NZBs, web files, remote files and torrents have a downloader. */
   supported: boolean;
   /** An http(s) link is fetched by the server: as an NZB, or downloaded as a web file. */
   viaUrl?: boolean;
@@ -157,11 +157,11 @@ export function detectKind(s: Source): Detected {
   if (s.kind === "file") {
     if (METALINK.test(s.file.name)) return asMetalink;
     return /\.torrent$/i.test(s.file.name)
-      ? { kind: "torrent", supported: false }
+      ? { kind: "torrent", supported: true }
       : { kind: "nzb", supported: true };
   }
   const raw = s.url.trim();
-  if (/^magnet:/i.test(raw)) return { kind: "torrent", supported: false };
+  if (/^magnet:/i.test(raw)) return { kind: "torrent", supported: true };
   // The server maps the address onto the saved source of that server, or refuses it with the reason.
   if (REMOTE_SCHEME.test(raw))
     return { kind: "remote", supported: true, viaUrl: true };
@@ -171,7 +171,7 @@ export function detectKind(s: Source): Detected {
   } catch {
     // Not parseable: the server reports it.
   }
-  if (/\.torrent$/i.test(path)) return { kind: "torrent", supported: false };
+  if (/\.torrent$/i.test(path)) return { kind: "torrent", supported: true };
   if (METALINK.test(path)) return { ...asMetalink, viaUrl: true };
   if (WEB_FILE.test(path) && !NZB_NAME.test(path)) return asWebFile;
   return asNzbLink;
@@ -258,6 +258,8 @@ export interface ItemOptions {
   /** "http" downloads the URL as a web file (the checksum is verified before it is published); "remote" takes it as the address of a saved remote source. */
   kind?: "http" | "remote";
   checksum?: string;
+  /** For a torrent: download the pieces in order (GONZBD-228). */
+  sequential?: boolean;
   /** The debrid account that fetches a torrent, a magnet link or a hoster link (GONZBD-227). */
   debrid?: string;
 }

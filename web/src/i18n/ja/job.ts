@@ -180,4 +180,15 @@ export const jaJob = {
   "job.stream.title": "再生",
   "job.stream.whileDownloading":
     "ダウンロードしながら再生しています。先へスキップすると、その部分を先に取得するため、少し一時停止する場合があります。",
+  "job.torrent.title": "トレントのファイル",
+  "job.torrent.sub":
+    "{count} 個中 {selected} 個のファイルを選択。ピースはハッシュを確認した後にカウントされます。",
+  "job.torrent.noFiles": "トレントのメタデータが届くとファイルが表示されます。",
+  "job.torrent.selected": "選択済み",
+  "job.torrent.skipped": "ダウンロードしない",
+  "job.torrent.sequential": "順番にダウンロード",
+  "job.torrent.sequential.hint":
+    "ファイルの先頭から末尾へ順にピースを取得するため、ダウンロード中に動画を再生できます。遅くなることがあります。",
+  "job.torrent.sequentialFailed": "ダウンロード順を変更できませんでした",
+  "job.torrent.hash": "インフォハッシュ",
 } satisfies Record<keyof typeof job, string>;

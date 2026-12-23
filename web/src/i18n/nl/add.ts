@@ -60,6 +60,9 @@ export const nlAdd = {
   "add.row.debrid": "Naar een debrid-dienst sturen",
   "add.row.debrid.hint":
     "Een debrid-dienst haalt de link, torrent of magneetlink op en gonzbd downloadt het resultaat daar vandaan.",
+  "add.row.sequential": "In volgorde downloaden",
+  "add.row.sequential.hint":
+    "Haalt de delen in volgorde op, zodat je een video kunt afspelen terwijl die downloadt. Dit kan trager zijn.",
   "add.form.debrid": "Debrid-account",
   "add.form.debrid.byCategory": "Zoals de categorie zegt",
   "add.form.debrid.hint":
@@ -92,7 +95,7 @@ export const nlAdd = {
   "add.dropzone.files.aria": "NZB-bestanden",
   "add.url.label": "URL's en magnetlinks",
   "add.url.hint":
-    "Eén link per regel. Een http- of https-URL wordt als NZB opgehaald zodra de taak is toegevoegd, dus duplicaten worden alleen op naam herkend. Torrents worden herkend maar nog niet ondersteund.",
+    "Eén link per regel. Een http- of https-URL wordt als NZB opgehaald zodra de taak is toegevoegd, dus duplicaten worden alleen op naam herkend. Een magnetlink of het adres van een .torrent-bestand wordt als torrent gedownload.",
   "add.url.add": "URL's toevoegen",
   "add.paste.name": "Naam",
   "add.paste.name.placeholder": "geplakt",

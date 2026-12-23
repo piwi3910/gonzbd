@@ -43,6 +43,7 @@ import { BytesCard } from "./BytesCard.tsx";
 import { EditDialog } from "./EditDialog.tsx";
 import { ForecastCard } from "../forecast/ForecastCard.tsx";
 import { FilesCard } from "./FilesCard.tsx";
+import { TorrentCard } from "./TorrentCard.tsx";
 import { StreamCard } from "./StreamCard.tsx";
 import {
   health,
@@ -726,13 +727,23 @@ export function JobDetail({ id }: { id: string }) {
           />
           <BytesCard data={servers} />
           <StreamCard jobId={job.id} state={state} notify={notify} />
-          <FilesCard
-            files={files}
-            expanded={expanded}
-            onExpand={() => setExpanded(true)}
-            filter={filter}
-            onFilter={setFilter}
-          />
+          {settings?.torrent ? (
+            <TorrentCard
+              jobId={job.id}
+              state={state}
+              torrent={settings.torrent}
+              notify={notify}
+              onChanged={data.reload}
+            />
+          ) : (
+            <FilesCard
+              files={files}
+              expanded={expanded}
+              onExpand={() => setExpanded(true)}
+              filter={filter}
+              onFilter={setFilter}
+            />
+          )}
         </div>
         <div className="gz-job-side">
           <DetailsCard

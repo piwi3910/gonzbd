@@ -105,16 +105,20 @@ describe("planShare", () => {
     expect(p.empty).toBe(false);
   });
 
-  it("calls magnet links, torrent files and torrent links unsupported", () => {
+  it("takes magnet links, torrent files and torrent links like any other link and file", () => {
     const p = planShare(
       item({
         text: "magnet:?xt=urn:btih:abc https://t.test/x.torrent",
         files: [file("a.torrent", "application/x-bittorrent"), file("b.nzb")],
       }),
     );
-    expect(p.unsupported).toBe(3);
-    expect(p.files.map((f) => f.name)).toEqual(["b.nzb"]);
+    expect(p.unsupported).toBe(0);
+    expect(p.files.map((f) => f.name)).toEqual(["a.torrent", "b.nzb"]);
     expect(p.urlText).toBe("");
+    expect(p.linkText.split("\n")).toEqual([
+      "magnet:?xt=urn:btih:abc",
+      "https://t.test/x.torrent",
+    ]);
     expect(p.empty).toBe(false);
   });
 
@@ -285,9 +289,12 @@ describe("Add download with a share", () => {
     expect(api.calls.some((c) => c.path === "/api/v1/jobs")).toBe(false);
   });
 
-  it("says magnet links and torrent files are not supported yet", async () => {
+  it("puts a shared magnet link in the URL tab like any link", async () => {
     open(shareIncoming(planShare(item({ text: "magnet:?xt=urn:btih:abc" }))));
-    expect(await screen.findByText(/not supported yet/)).toBeTruthy();
+    expect(
+      await screen.findByDisplayValue(/magnet:\?xt=urn:btih:abc/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/not supported yet/)).toBeNull();
   });
 
   it("says so when nothing in the share could be added", async () => {

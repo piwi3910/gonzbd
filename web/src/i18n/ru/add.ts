@@ -58,6 +58,9 @@ export const ruAdd = {
   "add.row.debrid": "Отправить в сервис debrid",
   "add.row.debrid.hint":
     "Сервис debrid получает ссылку, торрент или magnet-ссылку на своей стороне, а gonzbd скачивает результат оттуда.",
+  "add.row.sequential": "Скачивать по порядку",
+  "add.row.sequential.hint":
+    "Получает части по порядку, чтобы видео можно было смотреть во время загрузки. Это может быть медленнее.",
   "add.form.debrid": "Аккаунт debrid",
   "add.form.debrid.byCategory": "Как задано в категории",
   "add.form.debrid.hint":
@@ -89,7 +92,7 @@ export const ruAdd = {
   "add.dropzone.files.aria": "Файлы NZB",
   "add.url.label": "URL и magnet-ссылки",
   "add.url.hint":
-    "Одна ссылка в строке. URL http или https загружается как NZB при добавлении задания, поэтому дубликаты определяются только по имени. Торренты распознаются, но пока не поддерживаются.",
+    "Одна ссылка в строке. URL http или https загружается как NZB при добавлении задания, поэтому дубликаты определяются только по имени. Magnet-ссылка или адрес файла .torrent скачивается как торрент.",
   "add.url.add": "Добавить URL",
   "add.paste.name": "Имя",
   "add.paste.name.placeholder": "вставлено",

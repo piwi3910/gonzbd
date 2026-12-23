@@ -85,6 +85,8 @@ export interface JobSettings {
   output_path: string;
   space_needed_bytes: number;
   retries: number;
+  /** The files and download order of a torrent job (GONZBD-228); absent for other kinds. */
+  torrent?: TorrentInfo;
   /** Whether the job extracts while it downloads (its own setting, the category's or the default). */
   direct_unpack?: boolean;
   /** The job's own setting; null follows the category and the default. */
@@ -92,6 +94,21 @@ export interface JobSettings {
   /** Whether the SABnzbd history the clients poll lists the job once it is completed. */
   notify_on_completion?: boolean;
   progress: QueueJob;
+}
+
+/** One file of a torrent job: its place in the torrent, and the bytes in verified pieces. */
+export interface TorrentFile {
+  index: number;
+  path: string;
+  size: number;
+  selected: boolean;
+  done: number;
+}
+
+export interface TorrentInfo {
+  info_hash: string;
+  sequential: boolean;
+  files: TorrentFile[];
 }
 
 export type FileStatus =

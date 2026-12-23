@@ -186,4 +186,17 @@ export const ptBRJob = {
   "job.stream.title": "Reproduzir",
   "job.stream.whileDownloading":
     "Reproduzindo durante o download. Avançar busca primeiro essa parte e pode pausar por um instante.",
+  "job.torrent.title": "Arquivos do torrent",
+  "job.torrent.sub":
+    "{selected} de {count} arquivos selecionados. Uma parte só conta depois que o hash dela é verificado.",
+  "job.torrent.noFiles":
+    "Os arquivos aparecem quando os metadados do torrent chegam.",
+  "job.torrent.selected": "Selecionado",
+  "job.torrent.skipped": "Não baixado",
+  "job.torrent.sequential": "Baixar em ordem",
+  "job.torrent.sequential.hint":
+    "Busca as partes do início ao fim dos arquivos, para que um vídeo possa ser reproduzido enquanto baixa. Pode ser mais lento.",
+  "job.torrent.sequentialFailed":
+    "Não foi possível alterar a ordem de download",
+  "job.torrent.hash": "Hash de informação",
 } satisfies Record<keyof typeof job, string>;

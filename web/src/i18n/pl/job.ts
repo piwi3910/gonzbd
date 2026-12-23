@@ -183,4 +183,15 @@ export const plJob = {
   "job.stream.title": "Odtwarzanie",
   "job.stream.whileDownloading":
     "Odtwarzanie w trakcie pobierania. Przewinięcie do przodu najpierw pobiera tę część i może na chwilę wstrzymać odtwarzanie.",
+  "job.torrent.title": "Pliki torrenta",
+  "job.torrent.sub":
+    "Wybrano {selected} z {count} plików. Fragment liczy się dopiero po sprawdzeniu jego skrótu.",
+  "job.torrent.noFiles": "Pliki pojawią się po nadejściu metadanych torrenta.",
+  "job.torrent.selected": "Wybrany",
+  "job.torrent.skipped": "Nie pobierany",
+  "job.torrent.sequential": "Pobieraj po kolei",
+  "job.torrent.sequential.hint":
+    "Pobiera fragmenty od początku do końca plików, aby film można było oglądać w trakcie pobierania. Może to być wolniejsze.",
+  "job.torrent.sequentialFailed": "Nie udało się zmienić kolejności pobierania",
+  "job.torrent.hash": "Skrót informacji",
 } satisfies Record<keyof typeof job, string>;
