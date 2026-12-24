@@ -8,7 +8,7 @@ filesystem and needs no other container.
 > The release workflow (`.github/workflows/release.yml`) builds both
 > architectures, runs the cross-architecture tests, and on a version tag
 > (`v*`) pushes a multi-arch manifest to `ghcr.io/piwi3910/gonzbd`. `latest`
-> follows the newest release; pin a version tag such as `v0.18.1` for a setup
+> follows the newest release; pin a version tag such as `v0.19.0` for a setup
 > you do not want to change by itself. To build the image yourself instead,
 > run `docker build -t gonzbd:local .` and use that name below.
 
@@ -38,7 +38,7 @@ variant with host directories:
 ```yaml
 services:
   gonzbd:
-    image: ghcr.io/piwi3910/gonzbd:latest # or pin a version, e.g. :v0.18.1
+    image: ghcr.io/piwi3910/gonzbd:latest # or pin a version, e.g. :v0.19.0
     restart: unless-stopped
     user: "1000:1000"
     read_only: true
