@@ -337,16 +337,37 @@ func TestTorrentFilePriority(t *testing.T) {
 		if err := d.SetFilePriorities(ctx, j.ID, map[int]FilePriority{2: PrioHigh, 1: PrioSkip}); err != nil {
 			t.Fatal(err)
 		}
-		waitUntil(t, ctx, "the new requests", func() bool { return len(reqs.snapshot()) > cut+8 })
-		first := -1
-		for _, p := range reqs.snapshot()[cut:] {
-			if !known[p] {
-				first = p
-				break
+		// Requests the client sent before the change are still on their way to the seeder (the library keeps
+		// a window of them in flight, which the seeder reads after the change). They come first on the one
+		// connection, so the first piece of c marks the first pick made after the change, and from there
+		// on every new pick must be a piece of c: it is the high priority file, and a and b are not.
+		isC := func(p int) bool { return p >= 96 && p < 144 }
+		fresh := func() []int {
+			var out []int
+			seen := map[int]bool{}
+			for _, p := range reqs.snapshot()[cut:] {
+				if !known[p] && !seen[p] {
+					seen[p] = true
+					out = append(out, p)
+				}
 			}
+			return out
 		}
-		if first < 96 || first >= 144 {
-			t.Fatalf("the first piece asked for after the change is %d, want one of c (96 to 143)", first)
+		const picks = 8
+		afterC := func() []int {
+			f := fresh()
+			for i, p := range f {
+				if isC(p) {
+					return f[i:]
+				}
+			}
+			return nil
+		}
+		waitUntil(t, ctx, "the picks made after the change", func() bool { return len(afterC()) >= picks })
+		for _, p := range afterC()[:picks] {
+			if !isC(p) {
+				t.Fatalf("a piece of a or b (%d) was picked after the first piece of c: %v", p, afterC())
+			}
 		}
 		src, _ := e.jobs.TorrentSource(ctx, j.ID)
 		if len(src.Selected) != 2 || src.Selected[0] != 0 || src.Selected[1] != 2 || src.Priorities[2] != job.FilePrioHigh || len(src.Priorities) != 1 {
