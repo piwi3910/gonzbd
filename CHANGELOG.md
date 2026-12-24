@@ -6,6 +6,8 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-24
+
 ### Added
 
 - Settings of one torrent (GONZBD-249). A torrent's detail has a **Trackers** tab: add, change and
@@ -1271,7 +1273,8 @@ First release.
   channels are secrets: masked in API answers and revealed only to admins where
   a reveal exists.
 
-[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.18.1...HEAD
+[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/piwi3910/gonzbd/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/piwi3910/gonzbd/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/piwi3910/gonzbd/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/piwi3910/gonzbd/compare/v0.17.0...v0.17.1
