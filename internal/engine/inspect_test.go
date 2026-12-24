@@ -47,9 +47,14 @@ func TestInspectAndServerTotals(t *testing.T) {
 	if a != 7+3+11 || b < 2_000_000 || m != 0 {
 		t.Fatalf("totals: %d bytes, %d articles, %d missing", b, a, m)
 	}
-	if _, ok := e.Inspect(j.ID); ok {
-		t.Fatal("a finished job still has a run")
-	}
+	// The run publishes the terminal state from its own goroutine and is
+	// released only when that goroutine unwinds (trackRun, deferred in
+	// runJob), a moment after the state is visible: the job is finished, the
+	// run is going. Inspect has no run for it as soon as that has happened.
+	waitFor(t, wait, "the finished job's run to be released", func() bool {
+		_, ok := e.Inspect(j.ID)
+		return !ok
+	})
 }
 
 // TestInspectMissingArticles: articles no server has are dead in the view and

@@ -132,7 +132,17 @@ func (s *FTPServer) handle(conn net.Conn) {
 			return nil, err
 		}
 		if dataTLS {
-			c = tls.Server(c, s.tls)
+			// Finish the handshake here, like a real server. A transfer that sends nothing (an empty
+			// listing, a read at the end of a file) would otherwise close the socket with the client's
+			// ClientHello still unread, which the kernel answers with a reset instead of a clean close.
+			tc := tls.Server(c, s.tls)
+			_ = tc.SetDeadline(time.Now().Add(5 * time.Second))
+			if err := tc.Handshake(); err != nil {
+				_ = c.Close()
+				return nil, err
+			}
+			_ = tc.SetDeadline(time.Time{})
+			c = tc
 		}
 		return c, nil
 	}
