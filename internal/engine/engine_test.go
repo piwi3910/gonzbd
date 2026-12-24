@@ -620,12 +620,28 @@ func bandwidthRelease(seed int64, mb int) nntptest.Release {
 // TestBandwidthLimit: GONZBD-21. Measured decoded throughput over the 30 s
 // window the acceptance criterion names (after a 1 s warm-up) stays within
 // 5% of the cap. The cap is 1 MiB/s so the release stays small.
+//
+// The limiter holds a ceiling and never makes up time: credit is capped at
+// limiterBurst, so the seconds a stopped process did not run are not
+// delivered later. A shared CI runner does stop the process for a second or
+// two now and then (a stall of 1.8 s took 4.7% of the window in a replay with
+// SIGSTOP, the 94.09% seen on the arm64 runner), which says nothing about the
+// limiter. The test watches for such stalls with its own sampling loop,
+// which stands still with the workers, and takes the time lost beyond the
+// burst out of the window; the time is logged.
 // Fails if: the limiter is bypassed, charges the wrong byte count, or the cap is applied per worker instead of globally.
 func TestBandwidthLimit(t *testing.T) {
 	if testing.Short() {
 		t.Skip("takes about 32 seconds")
 	}
-	const cap = 1 << 20
+	const (
+		cap    = 1 << 20
+		window = 30 * time.Second
+		tick   = 10 * time.Millisecond
+		// A tick this late means the process was not running, not that it was busy: the limiter's
+		// own waits are 100 ms steps and its credit lasts limiterBurst.
+		stallAfter = 100 * time.Millisecond
+	)
 	v := newEnv(t)
 	rel := bandwidthRelease(14, 40)
 	oneServer(v, t, rel, nntptest.Options{}, 3)
@@ -638,10 +654,19 @@ func TestBandwidthLimit(t *testing.T) {
 	waitFor(t, wait, "first write", func() bool { return n.Load() > 0 })
 	time.Sleep(time.Second)
 	b0, t0 := bytes.Load(), time.Now()
-	time.Sleep(30 * time.Second)
+	var stalled time.Duration
+	for last := t0; time.Since(t0) < window; {
+		time.Sleep(tick)
+		now := time.Now()
+		if gap := now.Sub(last); gap > stallAfter {
+			stalled += gap - tick - time.Duration(limiterBurst*float64(time.Second))
+		}
+		last = now
+	}
 	b1, t1 := bytes.Load(), time.Now()
-	rate := float64(b1-b0) / t1.Sub(t0).Seconds()
-	t.Logf("measured %.0f B/s against a cap of %d (%.2f%%)", rate, cap, 100*rate/cap)
+	measured := t1.Sub(t0) - stalled
+	rate := float64(b1-b0) / measured.Seconds()
+	t.Logf("measured %.0f B/s against a cap of %d (%.2f%%) over %v, less %v the process stood still", rate, cap, 100*rate/cap, t1.Sub(t0), stalled)
 	if rate < cap*0.95 || rate > cap*1.05 {
 		t.Fatalf("throughput %.0f B/s, want within 5%% of %d", rate, cap)
 	}
