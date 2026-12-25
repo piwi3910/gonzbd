@@ -634,14 +634,7 @@ func TestBandwidthLimit(t *testing.T) {
 	if testing.Short() {
 		t.Skip("takes about 32 seconds")
 	}
-	const (
-		cap    = 1 << 20
-		window = 30 * time.Second
-		tick   = 10 * time.Millisecond
-		// A tick this late means the process was not running, not that it was busy: the limiter's
-		// own waits are 100 ms steps and its credit lasts limiterBurst.
-		stallAfter = 100 * time.Millisecond
-	)
+	const cap = 1 << 20
 	v := newEnv(t)
 	rel := bandwidthRelease(14, 40)
 	oneServer(v, t, rel, nntptest.Options{}, 3)
@@ -651,6 +644,21 @@ func TestBandwidthLimit(t *testing.T) {
 	e.wrapWriter = func(w io.WriterAt) io.WriterAt { return countingWriter{w: w, bytes: &bytes, n: &n} }
 	e.SetBandwidthLimit(cap)
 	v.start(e)
+	checkCappedRate(t, cap, &bytes, &n)
+}
+
+// checkCappedRate measures the decoded throughput over the 30 s window of
+// GONZBD-21 (after a 1 s warm-up), less the time the process stood still, and
+// fails unless it is within 5% of cap.
+func checkCappedRate(t *testing.T, cap float64, bytes, n *atomic.Int64) {
+	t.Helper()
+	const (
+		window = 30 * time.Second
+		tick   = 10 * time.Millisecond
+		// A tick this late means the process was not running, not that it was busy: the limiter's
+		// own waits are 100 ms steps and its credit lasts limiterBurst.
+		stallAfter = 100 * time.Millisecond
+	)
 	waitFor(t, wait, "first write", func() bool { return n.Load() > 0 })
 	time.Sleep(time.Second)
 	b0, t0 := bytes.Load(), time.Now()
@@ -666,9 +674,85 @@ func TestBandwidthLimit(t *testing.T) {
 	b1, t1 := bytes.Load(), time.Now()
 	measured := t1.Sub(t0) - stalled
 	rate := float64(b1-b0) / measured.Seconds()
-	t.Logf("measured %.0f B/s against a cap of %d (%.2f%%) over %v, less %v the process stood still", rate, cap, 100*rate/cap, t1.Sub(t0), stalled)
+	t.Logf("measured %.0f B/s against a cap of %.0f (%.2f%%) over %v, less %v the process stood still", rate, cap, 100*rate/cap, t1.Sub(t0), stalled)
 	if rate < cap*0.95 || rate > cap*1.05 {
-		t.Fatalf("throughput %.0f B/s, want within 5%% of %d", rate, cap)
+		t.Fatalf("throughput %.0f B/s, want within 5%% of %.0f", rate, cap)
+	}
+}
+
+// missingEvery returns the ids of every k-th article of rel, in id order.
+func missingEvery(rel nntptest.Release, k int) map[string]bool {
+	missing := map[string]bool{}
+	for i, id := range sortedIDs(rel) {
+		if i%k == 0 {
+			missing[id] = true
+		}
+	}
+	return missing
+}
+
+// TestLimiterChargesDeliveredBytesOnly: GONZBD-263. With a quarter of the
+// articles missing on the primary, the limiters end the job charged with the
+// bytes that were delivered and written, and nothing for the articles the
+// primary did not have.
+// Fails if: an article that ends missing, requeued or turned away keeps the charge it took before its request, so it is charged again on the server that delivers it.
+func TestLimiterChargesDeliveredBytesOnly(t *testing.T) {
+	v := newEnv(t)
+	rel := smallRelease(41)
+	primary := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Missing: missingEvery(rel, 4)})
+	fallback := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles})
+	v.servers.set(
+		dl.Server{ID: "primary", Slots: 4, Fetcher: newConnFetcher(t, primary.Addr(), 4)},
+		dl.Server{ID: "fallback", Fallback: true, Slots: 4, Fetcher: newConnFetcher(t, fallback.Addr(), 4)},
+	)
+	j := v.submit("charged", rel)
+	var bytes, n atomic.Int64
+	e := v.engine(nil)
+	e.wrapWriter = func(w io.WriterAt) io.WriterAt { return countingWriter{w: w, bytes: &bytes, n: &n} }
+	// Rates far above what the test moves: every article is charged, none waits.
+	e.lim.setRate(1 << 40)
+	e.usenetLim.setRate(1 << 40)
+	v.start(e)
+	if d := v.waitState(j.ID, wait, job.Completed, job.Failed); d.State != job.Completed {
+		t.Fatalf("state %s: %s", d.State, d.Explanation)
+	}
+	checkOutput(t, filepath.Join(v.comp, "charged"), rel)
+	written := bytes.Load()
+	if got := e.lim.taken.Load(); got != written {
+		t.Fatalf("global limiter charged %d bytes, %d were written", got, written)
+	}
+	if got := e.usenetLim.taken.Load(); got != written {
+		t.Fatalf("Usenet limiter charged %d bytes, %d were written", got, written)
+	}
+}
+
+// TestBandwidthLimitWithRequeues: GONZBD-263. With a third of the articles
+// missing on the primary, so that each of them goes back to the queue and is
+// fetched from the fallback, the decoded throughput under a 1 MiB/s cap still
+// stays within 5% of the cap.
+// Fails if: a requeued or missing article is charged twice, which holds the rate below the cap.
+func TestBandwidthLimitWithRequeues(t *testing.T) {
+	if testing.Short() {
+		t.Skip("takes about 32 seconds")
+	}
+	const cap = 1 << 20
+	v := newEnv(t)
+	rel := bandwidthRelease(42, 40)
+	primary := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Missing: missingEvery(rel, 3)})
+	fallback := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles})
+	v.servers.set(
+		dl.Server{ID: "primary", Slots: 3, Fetcher: newConnFetcher(t, primary.Addr(), 3)},
+		dl.Server{ID: "fallback", Fallback: true, Slots: 3, Fetcher: newConnFetcher(t, fallback.Addr(), 3)},
+	)
+	v.submit("bwrq", rel)
+	var bytes, n atomic.Int64
+	e := v.engine(nil)
+	e.wrapWriter = func(w io.WriterAt) io.WriterAt { return countingWriter{w: w, bytes: &bytes, n: &n} }
+	e.SetBandwidthLimit(cap)
+	v.start(e)
+	checkCappedRate(t, cap, &bytes, &n)
+	if len(fallback.Stats().BodyRequests) == 0 {
+		t.Fatal("no article went to the fallback: the test did not requeue anything")
 	}
 }
 

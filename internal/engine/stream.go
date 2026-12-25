@@ -407,36 +407,35 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 	// The job's own limit waits before the memory budget is taken: a job held
 	// back by it must not sit on buffers the other jobs could use, and it holds
 	// no connection yet either, so both go to the next job (spill.go).
+	// Every limiter is charged the article's estimate up front, so the rate
+	// is paced before the request goes out. An article that ends without
+	// delivering its bytes (missing, put back in the queue, turned away by a
+	// gated server, cancelled) returns the charge on the way out: it is
+	// charged again when it is fetched, and only once (GONZBD-263).
+	var ch charges
+	defer ch.refund()
 	jobLim := r.jobLim.Load()
-	if jobLim != nil {
-		if err := jobLim.take(ctx, est); err != nil {
-			r.settle(s, "", 0)
-			return
-		}
+	if err := ch.take(ctx, jobLim, est); err != nil {
+		r.settle(s, "", 0)
+		return
 	}
 	defer w.abandon() // a claim survives only for a verified article
-	if err := e.lim.take(ctx, est); err != nil {
+	if err := ch.take(ctx, e.lim, est); err != nil {
 		r.settle(s, "", 0)
 		return
 	}
-	if err := e.usenetLim.take(ctx, est); err != nil {
-		e.lim.credit(est)
+	if err := ch.take(ctx, e.usenetLim, est); err != nil {
 		r.settle(s, "", 0)
 		return
 	}
-	if r.catLim != nil {
-		if err := r.catLim.take(ctx, est); err != nil {
-			r.settle(s, "", 0)
-			return
-		}
+	if err := ch.take(ctx, r.catLim, est); err != nil {
+		r.settle(s, "", 0)
+		return
 	}
 	// A schedule rule scoped to the job's category caps its jobs together.
-	scopeLim := r.scopeLimiter()
-	if scopeLim != nil {
-		if err := scopeLim.take(ctx, est); err != nil {
-			r.settle(s, "", 0)
-			return
-		}
+	if err := ch.take(ctx, r.scopeLimiter(), est); err != nil {
+		r.settle(s, "", 0)
+		return
 	}
 
 	slot := e.slotSem(srv)
@@ -453,9 +452,6 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 		held, err := e.mem.acquire(ctx, min(est, streamHold))
 		if err != nil {
 			slot.release(1)
-			if jobLim != nil {
-				jobLim.credit(est)
-			}
 			r.settle(s, "", 0)
 			return
 		}
@@ -550,6 +546,8 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 		derr = we
 	}
 	if derr != nil {
+		// The article's bytes did come over the wire: the charge stays.
+		ch.keep(0)
 		r.badArticle(srv, s, derr)
 		return
 	}
@@ -562,17 +560,7 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 	if srv.Fallback && len(s.tried) > 0 {
 		r.pushed(s)
 	}
-	if jobLim != nil {
-		jobLim.credit(est - n)
-	}
-	e.lim.credit(est - n)
-	e.usenetLim.credit(est - n)
-	if r.catLim != nil {
-		r.catLim.credit(est - n)
-	}
-	if scopeLim != nil {
-		scopeLim.credit(est - n)
-	}
+	ch.keep(est - n) // the charge becomes the article's real size
 	s.file.covered.Add(n)
 	r.inlineFeed(s, w)
 	w.keep()
@@ -605,5 +593,52 @@ func (r *jobRun) badArticle(srv dl.Server, s *segState, err error) {
 		r.article(srv.ID, s, dl.Failed)
 		r.failed.Add(1)
 		r.settle(s, srv.ID, triedFailed)
+	}
+}
+
+// charges is what process took from the limiters for one article, so that an
+// article that delivers nothing gives it all back.
+type charges struct {
+	lims [5]*limiter
+	n    int
+	est  int64
+	kept bool
+}
+
+// take charges est to l (nil: no such limit) and waits for it. Only a limiter
+// that has a rate is charged and remembered; one whose wait is cancelled is
+// charged all the same, and refund returns that charge like the others.
+func (c *charges) take(ctx context.Context, l *limiter, est int64) error {
+	if l == nil {
+		return nil
+	}
+	c.est = est
+	charged, err := l.takeCharged(ctx, est)
+	if charged {
+		c.lims[c.n] = l
+		c.n++
+	}
+	return err
+}
+
+// keep settles the charges: the article delivered its bytes, and diff
+// (estimate less real size) goes back to every limiter.
+func (c *charges) keep(diff int64) {
+	c.kept = true
+	if diff == 0 {
+		return
+	}
+	for _, l := range c.lims[:c.n] {
+		l.credit(diff)
+	}
+}
+
+// refund returns every charge of an article that was not kept.
+func (c *charges) refund() {
+	if c.kept {
+		return
+	}
+	for _, l := range c.lims[:c.n] {
+		l.refund(c.est)
 	}
 }
