@@ -129,9 +129,10 @@ func TestTorrentPublishWhileSeeding(t *testing.T) {
 			if err != nil || rec.State != job.SeedSeeding || rec.Size != got.Bytes || rec.Size == 0 {
 				t.Fatalf("seeding record %+v (%v); the job has %d bytes", rec, err, got.Bytes)
 			}
-			if !dl.Running() {
-				t.Fatal("the torrent client is not running while the job seeds")
-			}
+			// The seed starts in its own goroutine once the record is written (seeding.Begin), and
+			// the download's session was released when Run returned: the client runs again as soon
+			// as that goroutine opens its session, not at the moment process returns.
+			waitFor(t, "the torrent client to run while the job seeds", 10*time.Second, dl.Running)
 			// A peer gets the whole torrent, archive included, from the files that stayed.
 			l := torrenttest.NewLeecher(t, sw.Torrent, "127.0.0.1:"+strconv.Itoa(dl.LocalPort()))
 			if !l.Wait(30 * time.Second) {

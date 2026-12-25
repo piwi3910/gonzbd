@@ -6,6 +6,14 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A speed limit is reached again when articles are missing on a server (GONZBD-263). An article that
+  ended missing, went back to the queue or was turned away by a server that is down kept the share of
+  the limit it took before its request, and was charged a second time on the server that delivered it.
+  With a third of the articles missing on the primary server, downloads under a 1 MiB/s limit ran at
+  about 73% of it; they now run at the limit.
+
 ## [0.19.0] - 2026-12-24
 
 ### Added

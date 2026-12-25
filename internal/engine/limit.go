@@ -161,8 +161,11 @@ func (l *limiter) setRate(bps int64) {
 
 func (l *limiter) refillLocked(now time.Time) {
 	if l.rate > 0 && !l.last.IsZero() {
-		l.tokens += l.rate * now.Sub(l.last).Seconds()
-		l.tokens = min(l.tokens, l.rate*limiterBurst)
+		// Time accrues credit up to the burst. A balance above it (a refund)
+		// is left as it is: clipping it would take back the refund.
+		if burst := l.rate * limiterBurst; l.tokens < burst {
+			l.tokens = min(l.tokens+l.rate*now.Sub(l.last).Seconds(), burst)
+		}
 	}
 	l.last = now
 }
@@ -173,11 +176,19 @@ var limitWaitNs atomic.Int64
 
 // take charges n bytes and blocks until the bucket is out of debt.
 func (l *limiter) take(ctx context.Context, n int64) error {
+	_, err := l.takeCharged(ctx, n)
+	return err
+}
+
+// takeCharged is take that also reports whether n was charged: without a rate
+// nothing is, and there is nothing to credit back. A charged caller whose wait
+// is cancelled is still charged.
+func (l *limiter) takeCharged(ctx context.Context, n int64) (bool, error) {
 	l.mu.Lock()
 	l.refillLocked(time.Now())
 	if l.rate == 0 {
 		l.mu.Unlock()
-		return nil
+		return false, nil
 	}
 	l.tokens -= float64(n)
 	l.taken.Add(n)
@@ -190,7 +201,7 @@ func (l *limiter) take(ctx context.Context, n int64) error {
 		l.refillLocked(time.Now())
 		if l.rate == 0 || l.tokens >= 0 {
 			l.mu.Unlock()
-			return nil
+			return true, nil
 		}
 		wait := min(time.Duration(-l.tokens/l.rate*float64(time.Second)), limiterStep)
 		l.waitedAt.Store(time.Now().UnixNano())
@@ -201,7 +212,7 @@ func (l *limiter) take(ctx context.Context, n int64) error {
 			limitWaitNs.Add(int64(max(wait, time.Millisecond)))
 		case <-ctx.Done():
 			t.Stop()
-			return ctx.Err()
+			return true, ctx.Err()
 		}
 	}
 }
@@ -214,6 +225,20 @@ func (l *limiter) credit(n int64) {
 	if l.rate > 0 {
 		l.tokens += float64(n)
 		l.tokens = min(l.tokens, l.rate*limiterBurst)
+	}
+	l.mu.Unlock()
+}
+
+// refund returns the whole charge of a caller whose bytes never came: unlike
+// credit it is not clipped at the burst. The caller waited for those tokens
+// already; clipping them would lose that wait, and an article that is charged
+// again on the server that delivers it would cost the cap twice (GONZBD-263).
+func (l *limiter) refund(n int64) {
+	l.mu.Lock()
+	l.taken.Add(-n)
+	if l.rate > 0 {
+		l.refillLocked(time.Now())
+		l.tokens += float64(n)
 	}
 	l.mu.Unlock()
 }
