@@ -1111,6 +1111,7 @@ export function AddDownload({
                 </span>
                 {e.source.kind === "url" &&
                   e.kind.supported &&
+                  (e.kind.kind === "nzb" || e.kind.kind === "http") &&
                   !e.kind.metalink &&
                   !debridOn(e) && (
                     <span className="gz-add-web">

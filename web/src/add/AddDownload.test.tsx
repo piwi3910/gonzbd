@@ -859,6 +859,15 @@ describe("Add download: one dialog for every protocol (GONZBD-283)", () => {
       "nas.test/share/a.rar",
     ])
       expect(within(row(r)).queryByRole("switch", { name: order })).toBeNull();
+    // The web file switch is for a link that is an NZB or a file, not for a magnet link or a remote path.
+    const webSwitch = /Download as a web file/;
+    expect(
+      within(row("x.test/disc.iso")).queryByRole("switch", { name: webSwitch }),
+    ).not.toBeNull();
+    for (const r of ["magnet:", "nas.test/share/a.rar"])
+      expect(
+        within(row(r)).queryByRole("switch", { name: webSwitch }),
+      ).toBeNull();
     const sum = (r: string) =>
       within(row(r)).queryByPlaceholderText(/Checksum/);
     // A link to a file starts as a web file, which has a checksum.
