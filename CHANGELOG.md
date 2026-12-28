@@ -6,8 +6,6 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 ## [Unreleased]
 
-## [0.21.0] - 2026-12-28
-
 ### Added
 
 - Test from the internet whether the torrent port is open (GONZBD-287): an optional button on the BitTorrent
@@ -15,6 +13,10 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
   to connect back to the listening port, through the torrent route, and reads open, closed or could not be
   tested. Off until pressed, confirmed once per service host, off in SOCKS5 mode and refused while the path is
   down. New `POST /api/v1/settings/torrent-network/check-external`; `port_check_url` on the torrent network.
+
+## [0.21.0] - 2026-12-28
+
+### Added
 
 - A protocol-neutral Dashboard with a section per protocol in use (GONZBD-281): the top cards count every
   protocol (speed, remaining, active downloads by protocol, volume by protocol, storage), and below them
