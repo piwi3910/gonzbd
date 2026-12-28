@@ -129,9 +129,9 @@ type Deps struct {
 	PerConn func() float64
 	// Dev is storage.DeviceID unless a test replaces it.
 	Dev storage.DevFunc
-	// Probe writes a short file to a folder and syncs it; the default is
-	// WriteProbe. Tests replace it.
-	Probe func(dir string) (DiskFigure, error)
+	// Probe writes a short file to a folder and syncs it, and stops with its
+	// file removed when ctx ends; the default is WriteProbe's. Tests replace it.
+	Probe func(ctx context.Context, dir string) (DiskFigure, error)
 	// Clock returns the offset of this machine's clock from a reference
 	// clock (positive: this machine is ahead) and the reference's name.
 	Clock func(ctx context.Context) (offset time.Duration, source string, err error)
@@ -296,7 +296,8 @@ type Service struct {
 
 	mu      sync.Mutex
 	slow    *slow
-	running chan struct{} // closed when the refresh in progress ends
+	running chan struct{}  // closed when the refresh in progress ends
+	loop    sync.WaitGroup // the refresh loop of Start
 }
 
 // New returns a Service.
@@ -311,14 +312,19 @@ func New(d Deps) *Service {
 		d.Dev = storage.DeviceID
 	}
 	if d.Probe == nil {
-		d.Probe = func(dir string) (DiskFigure, error) { return WriteProbe(dir, probeBytes) }
+		d.Probe = func(ctx context.Context, dir string) (DiskFigure, error) {
+			return writeProbe(ctx, dir, probeBytes, 0)
+		}
 	}
 	return &Service{d: d}
 }
 
 // Start refreshes the slow checks now and then every SlowEvery until ctx ends.
+// Wait returns once the loop has stopped.
 func (s *Service) Start(ctx context.Context) {
+	s.loop.Add(1)
 	go func() {
+		defer s.loop.Done()
 		s.Refresh(ctx)
 		t := time.NewTicker(SlowEvery)
 		defer t.Stop()
@@ -332,6 +338,11 @@ func (s *Service) Start(ctx context.Context) {
 		}
 	}()
 }
+
+// Wait blocks until the loop Start began has returned. A disk probe in
+// progress stops when the context of Start ends and removes its file first,
+// so a process that waits here before it exits leaves no probe file behind.
+func (s *Service) Wait() { s.loop.Wait() }
 
 // Refresh runs the disk and clock probes and keeps their outcome. When a
 // refresh is already running the caller waits for it instead of starting
@@ -355,7 +366,7 @@ func (s *Service) Refresh(ctx context.Context) {
 			if dir.Path == "" || ctx.Err() != nil {
 				continue
 			}
-			fig, err := s.d.Probe(dir.Path)
+			fig, err := s.d.Probe(ctx, dir.Path)
 			res.disks[dir.Role] = diskResult{Dir: dir, Fig: fig, Err: err}
 		}
 	}

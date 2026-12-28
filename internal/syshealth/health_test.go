@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -32,8 +33,10 @@ func find(r Report, id string) *Check {
 	return nil
 }
 
-func fastProbe(bps float64) func(string) (DiskFigure, error) {
-	return func(string) (DiskFigure, error) { return DiskFigure{Bytes: 8 << 20, Seconds: 1, BytesPerSec: bps}, nil }
+func fastProbe(bps float64) func(context.Context, string) (DiskFigure, error) {
+	return func(context.Context, string) (DiskFigure, error) {
+		return DiskFigure{Bytes: 8 << 20, Seconds: 1, BytesPerSec: bps}, nil
+	}
 }
 
 func TestHealthChecks(t *testing.T) {
@@ -97,7 +100,7 @@ func TestHealthChecks(t *testing.T) {
 	})
 	t.Run("a folder that cannot be written is an error", func(t *testing.T) {
 		d := base()
-		d.Probe = func(dir string) (DiskFigure, error) {
+		d.Probe = func(_ context.Context, dir string) (DiskFigure, error) {
 			if dir == comp {
 				return DiskFigure{}, errors.New("permission denied")
 			}
@@ -346,5 +349,44 @@ func TestWriteProbeRemovesWhatAKilledProbeLeft(t *testing.T) {
 	entries, _ := os.ReadDir(dir)
 	if len(entries) != 2 {
 		t.Fatalf("the probe left its own file behind: %v", entries)
+	}
+}
+
+// TestStopRemovesProbeFile: a stop during the disk probe of the refresh loop
+// ends the probe, its file is removed, and Wait returns only after that. A
+// process that exited while a probe ran left its file in the temp folder,
+// owned by the container user, where a host user cannot delete it (the image
+// test's TempDir cleanup failed on it).
+// Fails if: the probe ignores the context of Start, or Wait returns while the
+// loop still runs.
+func TestStopRemovesProbeFile(t *testing.T) {
+	dir := t.TempDir()
+	started := make(chan struct{})
+	var once sync.Once
+	s := New(Deps{
+		Dirs: func() []Dir { return []Dir{{Role: "temp", Path: dir}} },
+		Probe: func(ctx context.Context, d string) (DiskFigure, error) {
+			once.Do(func() { close(started) })
+			return writeProbe(ctx, d, 64<<30, 0) // far more than it gets to write
+		},
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	s.Start(ctx)
+	<-started
+	time.Sleep(50 * time.Millisecond) // the probe file exists and is being written
+	cancel()
+	done := make(chan struct{})
+	go func() { s.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("Wait did not return within 10s of the stop: the probe ignores the context")
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("the temp folder holds %v after the stop, want nothing", entries)
 	}
 }
