@@ -62,10 +62,10 @@ The queue lists jobs that are downloading or waiting, with progress, speed and
 time left. You can pause and resume jobs or the whole queue, change priority
 (Low, Normal, High, Force), reorder, cancel, and act on several jobs at once.
 A job added while the same release is already queued or in history can be
-flagged as a duplicate; the Add NZB dialog also shows a similar release (the
+flagged as a duplicate; the Add download dialog also shows a similar release (the
 same episode or movie in another quality) with the original, a link to it and
 the duplicate action that will apply to the new job. A pre-download **health
-check** estimates from a few articles whether a job can be completed. Add NZB and
+check** estimates from a few articles whether a job can be completed. Add download and
 the details of a queued job also give a **completion forecast** (likely,
 doubtful or unlikely, with reasons); a queued job whose forecast is doubtful or
 unlikely carries a small badge in the queue ([Forecast and ranking](forecast-and-ranking.md)).
@@ -227,6 +227,18 @@ file, a link to one or a magnet link is "Torrent" and an `ftp`, `ftps`, `sftp`,
 added, and a torrent or magnet link can be sent to a [debrid service](#debrid-services); a torrent nothing routes to a debrid account is marked "Not supported yet", is left out of the checks and cannot be sent, and the API refuses it the same way ([API](api.md#source-kinds)). Everything
 after the download is the same for every kind, and only Usenet jobs appear in
 the SABnzbd-compatible API.
+
+Add download is one dialog for every kind: drop or browse for files (NZB,
+torrent, Metalink), paste links or text (an NZB document pasted into the link box
+is taken as a file), or choose a remote source and path. Each row carries a badge
+naming the protocol that fetches it (Usenet, BitTorrent, HTTP, Remote files or Debrid) and
+shows only the options that apply to it: **Download in order** on a torrent, the
+**checksum** on a web file, the **debrid** switch on a torrent, magnet or hoster
+link when a debrid account exists, and the **archive password** only when an NZB or
+an archive is listed (it is not sent for a torrent). Category, priority,
+post-processing, the output folder and **Start paused** apply to every row. Files
+dropped anywhere on a page (NZB, torrent or Metalink) and links pasted outside a
+text field (web, magnet or remote) open the dialog with them already listed.
 
 ### Adding a direct download
 

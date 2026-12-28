@@ -66,7 +66,9 @@ const screens: Screen[] = [
       await expect(
         p.getByRole("button", { name: "Import NZB folder" }),
       ).toBeVisible();
-      await expect(p.getByText("Drop NZB files anywhere")).toBeVisible();
+      await expect(
+        p.getByText("Drop files anywhere to open Add download"),
+      ).toBeVisible();
       // GONZBD-203: doubtful and unlikely jobs carry the forecast badge, the first reason is
       // its accessible text and tooltip; the downloading job (no forecast) shows none.
       await expect(
@@ -3021,7 +3023,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   test(`${theme} an NZB dropped on the dashboard and a URL pasted on the history page open Add download`, async ({
     page,
   }) => {
-    // Files dropped or URLs pasted on a page other than the queue must reach Add NZB.
+    // Files dropped or URLs pasted on a page other than the queue must reach Add download.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
       (t) => window.localStorage.setItem("gonzo.theme", t),

@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 
-// NZB files dropped on any page and NZB URLs pasted with Cmd+V or Ctrl+V open
-// Add NZB with them already in its list (GONZBD-157). Add NZB shows the
+// Download files (NZB, torrent, Metalink) dropped on any page and links (web,
+// magnet, remote) pasted with Cmd+V or Ctrl+V open Add download with them already
+// in its list (GONZBD-157, GONZBD-283). Add download shows the protocol, the
 // duplicate check and the category guessed for each before anything is sent.
 
-/** What came in from outside: files or URLs for the Add NZB dialog. */
+/** What came in from outside: files or links for the Add download dialog. */
 export interface Incoming {
   id: number;
   files: File[];
@@ -37,19 +38,30 @@ export function pasteKey(): string {
 }
 
 const NZB_FILE = /\.(nzb|gz|bz2|zip)$/i;
-const HTTP_URL = /^https?:\/\/\S+$/i;
+const OTHER_FILE = /\.(torrent|meta4|metalink)$/i;
+const DOWNLOAD_LINK =
+  /^(https?|ftps?|sftp|webdavs?|s3):\/\/\S+$|^magnet:\?\S+$/i;
 
-/** A file the intake can read: an NZB, optionally compressed. */
+/** An NZB, optionally compressed. */
 export const isNzbFile = (f: File) =>
   NZB_FILE.test(f.name) || f.type === "application/x-nzb";
 
-/** The URLs of pasted text: every non-empty line must be an http or https URL. */
+/** A file the intake can read: an NZB (optionally compressed), a torrent or a Metalink. */
+export const isDownloadFile = (f: File) =>
+  NZB_FILE.test(f.name) ||
+  OTHER_FILE.test(f.name) ||
+  f.type === "application/x-nzb" ||
+  f.type === "application/x-bittorrent";
+
+/** The links of pasted text: every non-empty line must be a web, magnet or remote link. */
 export function urlsOf(text: string): string[] {
   const lines = text
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
-  return lines.length > 0 && lines.every((l) => HTTP_URL.test(l)) ? lines : [];
+  return lines.length > 0 && lines.every((l) => DOWNLOAD_LINK.test(l))
+    ? lines
+    : [];
 }
 
 const hasFiles = (e: DragEvent) =>
@@ -65,8 +77,8 @@ const inField = (t: EventTarget | null) => {
 };
 
 /**
- * Listens on the window for dropped NZB files and pasted URLs and hands them
- * to onIncoming. While Add NZB itself is open it takes drops on its own, so
+ * Listens on the window for dropped download files and pasted links and hands them
+ * to onIncoming. While Add download itself is open it takes drops on its own, so
  * `drops` is false then; a paste outside a text field goes to it either way.
  * A paste into a text field is the user typing: it is left alone.
  */
@@ -80,12 +92,12 @@ export function useIncoming(onIncoming: (i: Incoming) => void, drops: boolean) {
     const drop = (e: DragEvent) => {
       if (!drops || !hasFiles(e)) return;
       e.preventDefault(); // the browser would otherwise open the file
-      const files = [...(e.dataTransfer?.files ?? [])].filter(isNzbFile);
+      const files = [...(e.dataTransfer?.files ?? [])].filter(isDownloadFile);
       if (files.length > 0) cb.current({ id: nextIncoming++, files, urls: [] });
     };
     const paste = (e: ClipboardEvent) => {
       if (inField(e.target)) return;
-      const files = [...(e.clipboardData?.files ?? [])].filter(isNzbFile);
+      const files = [...(e.clipboardData?.files ?? [])].filter(isDownloadFile);
       const urls = urlsOf(e.clipboardData?.getData("text/plain") ?? "");
       if (files.length === 0 && urls.length === 0) return;
       e.preventDefault();

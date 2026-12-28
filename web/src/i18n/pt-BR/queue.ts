@@ -105,10 +105,11 @@ export const ptBRQueue = {
   "queue.queue.downloadNew": "Baixar novos artigos",
   "queue.queue.downloadNew.hint": "As tarefas pausadas mantêm o lugar",
   "queue.queue.downloadsCount": "Downloads {count}",
-  "queue.queue.drop.aria": "Solte arquivos NZB",
+  "queue.queue.drop.aria": "Adicionar um download soltando arquivos",
   "queue.queue.drop.description":
-    "Os arquivos soltos em qualquer página vão para esta fila, com a categoria deduzida do nome. As URLs coladas com {key} também são buscadas.",
-  "queue.queue.drop.title": "Solte arquivos NZB em qualquer lugar",
+    "Os arquivos soltos em qualquer página (NZBs, torrents, Metalinks) abrem Adicionar download, com o protocolo e a categoria de cada um. Os links colados com {key} (web, magnet ou remotos) também o abrem.",
+  "queue.queue.drop.title":
+    "Solte arquivos em qualquer lugar para abrir Adicionar download",
   "queue.queue.eyebrow": "Cliente de download",
   "queue.queue.importFolder": "Importar pasta de NZBs",
   "queue.queue.left": "restantes",

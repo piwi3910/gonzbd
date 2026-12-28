@@ -9,7 +9,7 @@ import { Bell, Toasts, useActivityFeed } from "../activity/Bell.tsx";
 import { FeedContext } from "../activity/hooks.ts";
 import { type SessionState } from "../api/client.ts";
 import { isUserRole, SessionContext, USER_ROUTES } from "../auth/session.ts";
-import { AddNzb } from "../add/AddNzb.tsx";
+import { AddDownload } from "../add/AddDownload.tsx";
 import { ShareTarget } from "../add/ShareTarget.tsx";
 import { addedToast } from "../add/addedToast.ts";
 import type { Status } from "../api/types.ts";
@@ -126,7 +126,7 @@ export function Shell({ session, onLogout }: Props) {
   const [customLimit, setCustomLimit] = useState(false);
   const [lostAt, setLostAt] = useState<number | null>(null);
   const [added, setAdded] = useState("");
-  // Add NZB is a dialog over the page the user came from; #/add opens it.
+  // Add download is a dialog over the page the user came from; #/add opens it.
   const adding = route === "add";
   const behind = useRef<{ route: Route; param: string }>({
     route: "queue",
@@ -134,7 +134,7 @@ export function Shell({ session, onLogout }: Props) {
   });
   if (!adding) behind.current = { route, param };
   const wasAdding = useRef(false);
-  // NZB files dropped and URLs pasted anywhere open Add NZB with them (GONZBD-157).
+  // Files dropped and links pasted anywhere open Add download with them (GONZBD-157).
   const [incoming, setIncoming] = useState<Incoming | null>(null);
   useIncoming((i) => {
     setIncoming(i);
@@ -538,7 +538,7 @@ export function Shell({ session, onLogout }: Props) {
                 />
                 <ShareTarget onShare={onShare} />
                 {adding && (
-                  <AddNzb
+                  <AddDownload
                     open
                     incoming={incoming}
                     onIncomingUsed={() => setIncoming(null)}

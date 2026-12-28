@@ -109,10 +109,11 @@ export const deQueue = {
   "queue.queue.downloadNew": "Neue Artikel herunterladen",
   "queue.queue.downloadNew.hint": "Pausierte Aufträge behalten ihren Platz",
   "queue.queue.downloadsCount": "Downloads {count}",
-  "queue.queue.drop.aria": "NZB-Dateien ablegen",
+  "queue.queue.drop.aria": "Download durch Ablegen von Dateien hinzufügen",
   "queue.queue.drop.description":
-    "Auf einer beliebigen Seite abgelegte Dateien landen in dieser Warteschlange, ihre Kategorie wird anhand des Namens geschätzt. Mit {key} eingefügte URLs werden ebenfalls abgerufen.",
-  "queue.queue.drop.title": "NZB-Dateien überall ablegen",
+    "Auf einer beliebigen Seite abgelegte Dateien (NZBs, Torrents, Metalinks) öffnen Download hinzufügen, mit Protokoll und Kategorie jeder Datei. Mit {key} eingefügte Links (Web, Magnet oder Remote) öffnen es ebenfalls.",
+  "queue.queue.drop.title":
+    "Dateien überall ablegen, um Download hinzufügen zu öffnen",
   "queue.queue.eyebrow": "Download-Client",
   "queue.queue.importFolder": "NZB-Ordner importieren",
   "queue.queue.left": "übrig",

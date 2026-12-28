@@ -70,7 +70,7 @@ export const frShell = {
     "pause reprendre reprise arrêter stop démarrer téléchargements resume start downloads",
   "shell.commandMenu.addNzb": "Ajouter un téléchargement",
   "shell.commandMenu.addKeywords":
-    "téléverser envoyer nzb fichier url nouveau upload file new",
+    "ajouter téléchargement envoyer fichier lien url magnet torrent nzb metalink nouveau add download upload file link new",
   "shell.commandMenu.switchTheme": "Basculer entre thème clair et sombre",
   "shell.commandMenu.themeKeywords":
     "thème sombre clair apparence theme dark light appearance",

@@ -104,10 +104,11 @@ export const esQueue = {
   "queue.queue.downloadNew": "Descargar artículos nuevos",
   "queue.queue.downloadNew.hint": "Las tareas en pausa conservan su lugar",
   "queue.queue.downloadsCount": "Descargas {count}",
-  "queue.queue.drop.aria": "Soltar archivos NZB",
+  "queue.queue.drop.aria": "Añadir una descarga soltando archivos",
   "queue.queue.drop.description":
-    "Los archivos soltados en cualquier página van a esta cola con la categoría deducida del nombre. Las URL pegadas con {key} también se obtienen.",
-  "queue.queue.drop.title": "Suelte archivos NZB en cualquier lugar",
+    "Los archivos soltados en cualquier página (NZB, torrents, Metalinks) abren Añadir descarga, con el protocolo y la categoría de cada uno. Los enlaces pegados con {key} (web, magnet o remotos) también lo abren.",
+  "queue.queue.drop.title":
+    "Suelte archivos en cualquier lugar para abrir Añadir descarga",
   "queue.queue.eyebrow": "Cliente de descargas",
   "queue.queue.importFolder": "Importar carpeta de NZB",
   "queue.queue.left": "restante",

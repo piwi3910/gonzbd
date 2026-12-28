@@ -167,7 +167,7 @@ func (s *Service) HealthcheckSample(ctx context.Context, j job.Job, spec SampleS
 }
 
 // Bounds of the check run on an NZB before it is a job (GONZBD-158): a few
-// articles per NZB and a short deadline, so the Add NZB dialog answers fast
+// articles per NZB and a short deadline, so the Add download dialog answers fast
 // and a hundred files do not hold the servers.
 const (
 	PreSubmitSample   = 12

@@ -66,7 +66,8 @@ export const shell = {
   "shell.commandMenu.pauseAll": "Pause all downloads",
   "shell.commandMenu.pauseKeywords": "pause resume stop start downloads",
   "shell.commandMenu.addNzb": "Add download",
-  "shell.commandMenu.addKeywords": "upload nzb file url new",
+  "shell.commandMenu.addKeywords":
+    "add download upload file url link magnet torrent nzb metalink new",
   "shell.commandMenu.switchTheme": "Switch light or dark theme",
   "shell.commandMenu.themeKeywords": "theme dark light appearance",
   "shell.commandMenu.shortcuts": "Keyboard shortcuts",

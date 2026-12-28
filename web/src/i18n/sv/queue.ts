@@ -104,10 +104,11 @@ export const svQueue = {
   "queue.queue.downloadNew": "Ladda ned nya artiklar",
   "queue.queue.downloadNew.hint": "Pausade jobb behåller sin plats",
   "queue.queue.downloadsCount": "Nedladdningar {count}",
-  "queue.queue.drop.aria": "Släpp NZB-filer",
+  "queue.queue.drop.aria": "Lägg till en nedladdning genom att släppa filer",
   "queue.queue.drop.description":
-    "Filer som släpps på valfri sida hamnar i den här kön med kategorin gissad utifrån namnet. URL:er som klistras in med {key} hämtas också.",
-  "queue.queue.drop.title": "Släpp NZB-filer var som helst",
+    "Filer som släpps på valfri sida (NZB, torrenter, Metalink) öppnar Lägg till nedladdning, med protokoll och kategori för varje fil. Länkar (webb, magnet eller fjärr) som klistras in med {key} öppnar den också.",
+  "queue.queue.drop.title":
+    "Släpp filer var som helst för att öppna Lägg till nedladdning",
   "queue.queue.eyebrow": "Nedladdningsklient",
   "queue.queue.importFolder": "Importera NZB-mapp",
   "queue.queue.left": "kvar",

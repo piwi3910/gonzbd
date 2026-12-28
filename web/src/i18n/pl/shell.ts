@@ -70,7 +70,7 @@ export const plShell = {
     "pauza wstrzymaj wznów stop start pobieranie pobierania pause resume downloads",
   "shell.commandMenu.addNzb": "Dodaj pobieranie",
   "shell.commandMenu.addKeywords":
-    "wgraj nzb plik url nowy dodaj upload file new",
+    "dodaj pobieranie wyślij plik link url magnet torrent nzb metalink nowy add download upload file new",
   "shell.commandMenu.switchTheme": "Przełącz jasny lub ciemny motyw",
   "shell.commandMenu.themeKeywords":
     "motyw ciemny jasny wygląd theme dark light appearance",

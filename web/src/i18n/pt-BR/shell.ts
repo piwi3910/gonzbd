@@ -70,7 +70,7 @@ export const ptBRShell = {
     "pausar retomar parar iniciar downloads pause resume stop start",
   "shell.commandMenu.addNzb": "Adicionar download",
   "shell.commandMenu.addKeywords":
-    "enviar nzb arquivo url novo upload file new",
+    "adicionar download enviar arquivo link url magnet torrent nzb metalink novo add upload file new",
   "shell.commandMenu.switchTheme": "Alternar entre tema claro e escuro",
   "shell.commandMenu.themeKeywords":
     "tema escuro claro aparência theme dark light appearance",

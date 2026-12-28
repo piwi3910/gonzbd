@@ -1,6 +1,6 @@
 import { t } from "../i18n/index.ts";
 
-/** The toast after the Add NZB dialog submitted: how many were added, and how many NZBs inside archives were refused as duplicates. */
+/** The toast after the Add download dialog submitted: how many were added, and how many NZBs inside archives were refused as duplicates. */
 export function addedToast(
   count: number,
   paused: boolean,

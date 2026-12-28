@@ -17,7 +17,7 @@ import (
 )
 
 // maxSubmitItems bounds the files and URLs of one submit or duplicate check
-// (the Add NZB dialog takes up to 100 files at once).
+// (the Add download dialog takes up to 100 files at once).
 const maxSubmitItems = 100
 
 // maxNameLen bounds a job name given by the caller.

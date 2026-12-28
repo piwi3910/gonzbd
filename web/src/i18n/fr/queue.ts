@@ -107,10 +107,11 @@ export const frQueue = {
   "queue.queue.downloadNew": "Télécharger les nouveaux articles",
   "queue.queue.downloadNew.hint": "Les tâches en pause gardent leur place",
   "queue.queue.downloadsCount": "Téléchargements {count}",
-  "queue.queue.drop.aria": "Déposer des fichiers NZB",
+  "queue.queue.drop.aria": "Ajouter un téléchargement en déposant des fichiers",
   "queue.queue.drop.description":
-    "Les fichiers déposés sur n'importe quelle page vont dans cette file d'attente, leur catégorie étant devinée d'après le nom. Les URL collées avec {key} sont aussi récupérées.",
-  "queue.queue.drop.title": "Déposez des fichiers NZB n'importe où",
+    "Les fichiers déposés sur n'importe quelle page (NZB, torrents, Metalinks) ouvrent Ajouter un téléchargement, avec le protocole et la catégorie de chacun. Les liens collés avec {key} (web, magnet ou distants) l'ouvrent aussi.",
+  "queue.queue.drop.title":
+    "Déposez des fichiers n'importe où pour ouvrir Ajouter un téléchargement",
   "queue.queue.eyebrow": "Client de téléchargement",
   "queue.queue.importFolder": "Importer un dossier de NZB",
   "queue.queue.left": "restant",

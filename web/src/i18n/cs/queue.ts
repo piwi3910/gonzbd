@@ -104,10 +104,11 @@ export const csQueue = {
   "queue.queue.downloadNew": "Stahovat nové články",
   "queue.queue.downloadNew.hint": "Pozastavené úlohy si drží své místo",
   "queue.queue.downloadsCount": "Stahování {count}",
-  "queue.queue.drop.aria": "Pusťte soubory NZB",
+  "queue.queue.drop.aria": "Přidat stahování puštěním souborů",
   "queue.queue.drop.description":
-    "Soubory pustěné na kterékoli stránce přijdou do této fronty s kategorií odhadnutou podle názvu. Adresy URL vložené pomocí {key} se také stáhnou.",
-  "queue.queue.drop.title": "Pusťte soubory NZB kamkoli",
+    "Soubory pustěné na kterékoli stránce (NZB, torrenty, Metalinky) otevřou Přidat stahování s protokolem a kategorií každého z nich. Otevře ho i odkaz (webový, magnet nebo vzdálený) vložený pomocí {key}.",
+  "queue.queue.drop.title":
+    "Pusťte soubory kamkoli a otevře se Přidat stahování",
   "queue.queue.eyebrow": "Klient pro stahování",
   "queue.queue.importFolder": "Importovat složku NZB",
   "queue.queue.left": "zbývá",

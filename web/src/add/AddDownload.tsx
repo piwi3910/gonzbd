@@ -45,11 +45,13 @@ import {
   MAX_LINKS,
   postProcessOptions,
   ppWords,
+  protocolOf,
   priorityOptions,
   serverOrder,
   smartNote,
   submitAll,
   submitLinks,
+  takesPassword,
   type CheckItem,
   type Detected,
   type DupAction,
@@ -66,6 +68,7 @@ import { PathInput } from "../ui/PathInput.tsx";
 import { usePrefs } from "../prefs/prefs.tsx";
 import { TorrentFiles } from "./TorrentFiles.tsx";
 import { rich } from "../dashboard/rich.tsx";
+import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
 
 type Tab = "upload" | "url" | "paste" | "links" | "remote";
 
@@ -167,7 +170,7 @@ const duplicates = (e: Entry) =>
   !e.check.error &&
   (e.check.matches.length > 0 || e.check.duplicate_of !== undefined);
 
-export interface AddNzbProps {
+export interface AddDownloadProps {
   open: boolean;
   onClose: () => void;
   /** Called after the server accepted the jobs. */
@@ -179,17 +182,17 @@ export interface AddNzbProps {
 }
 
 /**
- * The Add NZB dialog (AddNzb artboard): files, URLs or pasted NZBs are checked
+ * The Add download dialog (AddNzb artboard): files of every kind, links and pasted text are recognised per row, NZBs are checked
  * for duplicates as they come in, then sent in one request with per-file
  * category and priority.
  */
-export function AddNzb({
+export function AddDownload({
   open,
   onClose,
   onAdded,
   incoming,
   onIncomingUsed,
-}: AddNzbProps) {
+}: AddDownloadProps) {
   const [tab, setTab] = useState<Tab>("upload");
   const [entries, setEntries] = useState<Entry[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -481,6 +484,17 @@ export function AddNzb({
   }
 
   function addUrls() {
+    // An NZB document pasted here is a file like the one of the Paste tab, so the box takes any text.
+    if (/^\s*<(\?xml|nzb)\b/i.test(urlText)) {
+      addFiles([
+        new File([urlText.trim()], `${t("add.paste.name.placeholder")}.nzb`, {
+          type: "application/x-nzb",
+        }),
+      ]);
+      setUrlError("");
+      setUrlText("");
+      return;
+    }
     const lines = urlText
       .split(/\r?\n/)
       .map((l) => l.trim())
@@ -683,6 +697,16 @@ export function AddNzb({
   const linkMode = tab === "links";
   const linksOver = links.length > MAX_LINKS;
 
+  // A password applies to an NZB and to an archive; the field is not shown, and nothing is sent, when no row takes one.
+  const passwordApplies =
+    linkMode ||
+    entries.length === 0 ||
+    entries.some((e) => takesPassword(e.kind, e.label, debridOn(e)));
+  // The debrid account of the dialog only matters when a row can go to debrid.
+  const debridApplies =
+    accounts.length > 0 &&
+    (linkMode || entries.length === 0 || entries.some(canDebrid));
+
   const linkDescription = (() => {
     if (linkResult)
       return t("add.links.description.done", {
@@ -748,7 +772,7 @@ export function AddNzb({
         {
           output_dir: outputDir.trim(),
           post_process: pp === "" ? undefined : Number(pp),
-          password,
+          password: passwordApplies ? password : "",
           start_paused: startPaused || paused,
         },
       );
@@ -1032,6 +1056,9 @@ export function AddNzb({
                     : e.label}
                 </span>
                 <span className="gz-add-sub">
+                  {usable(e) && (
+                    <ProtocolBadge kind={protocolOf(e.kind, debridOn(e))} />
+                  )}{" "}
                   <span className="gz-chip gz-add-kind">
                     {debridOn(e)
                       ? t("add.kind.viaDebrid", { kind: kindLabel(e.kind) })
@@ -1084,6 +1111,7 @@ export function AddNzb({
                 </span>
                 {e.source.kind === "url" &&
                   e.kind.supported &&
+                  (e.kind.kind === "nzb" || e.kind.kind === "http") &&
                   !e.kind.metalink &&
                   !debridOn(e) && (
                     <span className="gz-add-web">
@@ -1399,7 +1427,7 @@ export function AddNzb({
               hint={t("add.form.categoryHint")}
               onChange={(e) => setCategory(e.target.value)}
             />
-            {accounts.length > 0 && (
+            {debridApplies && (
               <Select
                 label={t("add.form.debrid")}
                 options={[
@@ -1431,15 +1459,17 @@ export function AddNzb({
               aria-label={t("add.form.priority")}
             />
           </div>
-          <Input
-            label={t("add.form.password")}
-            type="password"
-            autoComplete="off"
-            placeholder={t("add.form.password.placeholder")}
-            hint={t("add.form.password.hint", { tag: "{{password}}" })}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+          {passwordApplies && (
+            <Input
+              label={t("add.form.password")}
+              type="password"
+              autoComplete="off"
+              placeholder={t("add.form.password.placeholder")}
+              hint={t("add.form.password.hint", { tag: "{{password}}" })}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          )}
           <Accordion
             items={[
               {

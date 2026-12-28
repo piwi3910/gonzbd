@@ -96,10 +96,10 @@ export const zhCNQueue = {
   "queue.queue.downloadNew": "下载新文章",
   "queue.queue.downloadNew.hint": "已暂停的任务保留其位置",
   "queue.queue.downloadsCount": "下载 {count}",
-  "queue.queue.drop.aria": "拖放 NZB 文件",
+  "queue.queue.drop.aria": "拖放文件以添加下载",
   "queue.queue.drop.description":
-    "拖放到任意页面的文件都会加入此队列，并根据名称推测分类。用 {key} 粘贴的 URL 也会被获取。",
-  "queue.queue.drop.title": "在任意位置拖放 NZB 文件",
+    "拖放到任意页面的文件（NZB、torrent、Metalink）会打开“添加下载”，并显示各自的协议和分类。用 {key} 粘贴的链接（网页、磁力或远程）也会打开它。",
+  "queue.queue.drop.title": "在任意位置拖放文件以打开“添加下载”",
   "queue.queue.eyebrow": "下载客户端",
   "queue.queue.importFolder": "导入 NZB 文件夹",
   "queue.queue.left": "剩余",

@@ -67,7 +67,8 @@ export const zhCNShell = {
   "shell.commandMenu.pauseKeywords":
     "暂停 恢复 停止 开始 下载 pause resume stop start downloads",
   "shell.commandMenu.addNzb": "添加下载",
-  "shell.commandMenu.addKeywords": "上传 nzb 文件 url 新建 upload file new",
+  "shell.commandMenu.addKeywords":
+    "添加 下载 上传 文件 链接 url 磁力 torrent nzb metalink 新建 add download upload file link new",
   "shell.commandMenu.switchTheme": "切换浅色或深色主题",
   "shell.commandMenu.themeKeywords":
     "主题 深色 浅色 外观 theme dark light appearance",

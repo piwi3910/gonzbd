@@ -69,7 +69,8 @@ export const itShell = {
   "shell.commandMenu.pauseKeywords":
     "pausa riprendi ferma avvia download pause resume stop start downloads",
   "shell.commandMenu.addNzb": "Aggiungi download",
-  "shell.commandMenu.addKeywords": "carica nzb file url nuovo upload new",
+  "shell.commandMenu.addKeywords":
+    "aggiungi download carica file link url magnet torrent nzb metalink nuovo add upload new",
   "shell.commandMenu.switchTheme": "Passa al tema chiaro o scuro",
   "shell.commandMenu.themeKeywords":
     "tema scuro chiaro aspetto theme dark light appearance",

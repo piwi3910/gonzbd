@@ -143,6 +143,20 @@ describe("command palette", () => {
     ).toBeNull();
   });
 
+  // GONZBD-283: the action is found by what a person types for any kind of download, not only "nzb".
+  it.each(["nzb", "torrent", "magnet", "metalink"])(
+    "finds Add download by %s",
+    async (word) => {
+      setup();
+      fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+      const dlg = await screen.findByRole("dialog", {
+        name: "Command palette",
+      });
+      await userEvent.keyboard(word);
+      expect(within(dlg).getByText("Add download")).toBeTruthy();
+    },
+  );
+
   // Queue action: a job in the palette opens that job.
   it("opens a queue job from the palette", async () => {
     setup();
@@ -219,7 +233,7 @@ describe("shortcuts", () => {
     }
   });
 
-  it("N opens the Add NZB dialog over the page and P toggles pause", async () => {
+  it("N opens the Add download dialog over the page and P toggles pause", async () => {
     const { calls } = setup();
     await screen.findByRole("button", { name: "Pause all" });
     await act(async () => {

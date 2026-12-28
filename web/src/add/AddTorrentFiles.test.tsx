@@ -15,7 +15,7 @@ import {
   type Preferences,
 } from "../prefs/prefs.tsx";
 import { mockApi } from "../test/helpers.ts";
-import { AddNzb } from "./AddNzb.tsx";
+import { AddDownload } from "./AddDownload.tsx";
 import type { TorrentPreview } from "./actions.ts";
 
 const categories = [{ name: "*", dir: "", priority: 0, post_process: 3 }];
@@ -78,7 +78,7 @@ function setup(reply: Reply, show = true) {
     <PrefsContext.Provider
       value={{ prefs, loaded: true, save: () => Promise.resolve() }}
     >
-      <AddNzb open onClose={() => undefined} onAdded={onAdded} />
+      <AddDownload open onClose={() => undefined} onAdded={onAdded} />
     </PrefsContext.Provider>,
   );
   return { ...api, onAdded, signals };

@@ -13,7 +13,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/nzb"
 )
 
-// Preview is what the Add NZB dialog learns about one file or URL before it
+// Preview is what the Add download dialog learns about one file or URL before it
 // is submitted: the name the job would get, what the NZB holds, the category
 // it would be filed under and the jobs it duplicates.
 type Preview struct {

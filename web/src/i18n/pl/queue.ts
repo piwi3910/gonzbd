@@ -102,10 +102,11 @@ export const plQueue = {
   "queue.queue.downloadNew": "Pobieraj nowe artykuły",
   "queue.queue.downloadNew.hint": "Wstrzymane zadania zachowują swoje miejsce",
   "queue.queue.downloadsCount": "Pobierania: {count}",
-  "queue.queue.drop.aria": "Upuść pliki NZB",
+  "queue.queue.drop.aria": "Dodaj pobieranie, upuszczając pliki",
   "queue.queue.drop.description":
-    "Pliki upuszczone na dowolnej stronie trafiają do tej kolejki, a ich kategoria jest zgadywana z nazwy. Adresy URL wklejone przez {key} też są pobierane.",
-  "queue.queue.drop.title": "Upuść pliki NZB gdziekolwiek",
+    "Pliki upuszczone na dowolnej stronie (NZB, torrenty, Metalinki) otwierają Dodaj pobieranie z protokołem i kategorią każdego z nich. Otwiera je też link (webowy, magnet lub zdalny) wklejony przez {key}.",
+  "queue.queue.drop.title":
+    "Upuść pliki gdziekolwiek, aby otworzyć Dodaj pobieranie",
   "queue.queue.eyebrow": "Klient pobierania",
   "queue.queue.importFolder": "Importuj folder NZB",
   "queue.queue.left": "zostało",

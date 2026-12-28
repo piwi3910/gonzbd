@@ -43,7 +43,7 @@ func newPanesEnv(t *testing.T, mod func(*Options)) (*env, string, string) {
 
 // TestCategoryExtended: GONZBD-137. The new category fields round-trip, a
 // body that leaves them out keeps them, the order can be set, bad values are
-// refused, and the match names decide the category guess of the Add NZB
+// refused, and the match names decide the category guess of the Add download
 // dialog (first category in order wins, whole words only).
 // Fails if a field is dropped on save, an omitted field is reset, reorder
 // ignores a name, or match names do not reach the category guess.

@@ -103,10 +103,11 @@ export const jaQueue = {
   "queue.queue.downloadNew": "新しい記事をダウンロード",
   "queue.queue.downloadNew.hint": "一時停止中のジョブは順番を保ちます",
   "queue.queue.downloadsCount": "ダウンロード {count}",
-  "queue.queue.drop.aria": "NZB ファイルをドロップ",
+  "queue.queue.drop.aria": "ファイルをドロップしてダウンロードを追加",
   "queue.queue.drop.description":
-    "どのページにドロップしたファイルも、名前から推測したカテゴリでこのキューに追加されます。{key} で貼り付けた URL も取得されます。",
-  "queue.queue.drop.title": "NZB ファイルをどこにでもドロップ",
+    "どのページにドロップしたファイル（NZB、torrent、Metalink）も「ダウンロードを追加」が開き、それぞれのプロトコルとカテゴリが表示されます。{key} で貼り付けたリンク（Web、マグネット、リモート）でも開きます。",
+  "queue.queue.drop.title":
+    "ファイルをどこにでもドロップして「ダウンロードを追加」を開く",
   "queue.queue.eyebrow": "ダウンロードクライアント",
   "queue.queue.importFolder": "NZB フォルダをインポート",
   "queue.queue.left": "残り",

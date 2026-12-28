@@ -69,7 +69,7 @@ test("the page links a manifest that is installable: JSON, icons that load, rela
   expect(m.shortcuts.map((s: { name: string }) => s.name)).toEqual([
     "Queue",
     "History",
-    "Add NZB",
+    "Add download",
   ]);
   // Both theme colours are announced to the browser chrome.
   await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
