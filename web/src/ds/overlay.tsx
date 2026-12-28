@@ -184,6 +184,8 @@ export interface CommandItem {
   keywords?: string;
   group?: string;
   icon?: string;
+  /** Shown between the label and the hint, e.g. a protocol badge. */
+  badge?: ReactNode;
 }
 
 export interface CommandPaletteProps<
@@ -299,6 +301,7 @@ export function CommandPalette<T extends CommandItem = CommandItem>({
               >
                 {it.icon && <Icon name={it.icon} size={16} />}
                 <span>{it.label}</span>
+                {it.badge}
                 {it.hint && <span className="az-cmdk__hint">{it.hint}</span>}
               </button>
             </Fragment>

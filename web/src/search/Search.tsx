@@ -18,6 +18,7 @@ import { t } from "../i18n/index.ts";
 import type { Indexer } from "../settings/indexers.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { LoadingBlock } from "../states/States.tsx";
+import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
 import { useToasts } from "../ui/toasts.tsx";
 import {
   AGES,
@@ -618,11 +619,9 @@ export function Search() {
                               {h.title}
                             </span>
                             <small>
-                              <Badge tone={isTorrent(h) ? "info" : "neutral"}>
-                                {isTorrent(h)
-                                  ? t("search.protocol.torrent")
-                                  : t("search.protocol.usenet")}
-                              </Badge>
+                              <ProtocolBadge
+                                kind={isTorrent(h) ? "torrent" : "nzb"}
+                              />
                               {hc && <HealthBadge h={hc} />}
                               {added[h.id] && (
                                 <a href={`#/job/${added[h.id]}`}>

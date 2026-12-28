@@ -22,6 +22,7 @@ import {
 } from "../format.ts";
 import { hrefFor, navigate } from "../router.ts";
 import { OwnerChip } from "../ui/owner.tsx";
+import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
 import { jobLimitItems, jobLimitText } from "./JobSpeedLimit.tsx";
 import type { QueueActions } from "./useQueueActions.tsx";
 import {
@@ -563,6 +564,7 @@ export function QueueTable({
                     {j.name}
                   </a>
                   <small>
+                    <ProtocolBadge kind={j.source_kind} />{" "}
                     <QueueForecastBadge forecast={j.forecast} />
                     {j.category && (
                       <span className="gz-chip">{j.category}</span>

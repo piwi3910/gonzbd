@@ -1,5 +1,6 @@
 // Types and helpers of the notification log (GONZBD-207): every event that
 // fired and each attempt to deliver it, for channels, webhooks and web push.
+import type { Protocol } from "../api/types.ts";
 import { locale } from "../format.ts";
 import { t } from "../i18n/index.ts";
 
@@ -38,6 +39,8 @@ export interface LogEvent {
   message?: string;
   target_type?: string;
   target_id?: string;
+  /** The protocol of the job the event is about, when it still exists. */
+  source_kind?: Protocol;
   deliveries: LogDelivery[];
 }
 

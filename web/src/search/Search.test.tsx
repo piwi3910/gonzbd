@@ -645,7 +645,7 @@ describe("TestTorznabSearch: torrent results next to usenet ones", () => {
     expect(nzb.queryByText("Torrent")).toBeNull();
     const swarm = within(rows[1]!);
     expect(swarm.getByText("Show.S03E01.1080p.WEB-SWARM")).toBeTruthy();
-    expect(swarm.getByText("Torrent")).toBeTruthy();
+    expect(swarm.getByText("BitTorrent")).toBeTruthy();
     expect(swarm.getByText("120")).toBeTruthy();
     expect(swarm.getByText("150")).toBeTruthy();
     // A torrent has no articles to sample: no health check for it, one for the NZB.

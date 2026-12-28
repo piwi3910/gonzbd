@@ -47,15 +47,18 @@ type Retention struct {
 
 // LogEvent is one event that fired, with its delivery attempts.
 type LogEvent struct {
-	ID         int64      `json:"id"`
-	At         time.Time  `json:"at"`
-	Type       string     `json:"type"`
-	Level      string     `json:"level"`
-	Source     string     `json:"source,omitempty"`
-	Subject    string     `json:"subject,omitempty"`
-	Message    string     `json:"message,omitempty"`
-	TargetType string     `json:"target_type,omitempty"`
-	TargetID   string     `json:"target_id,omitempty"`
+	ID         int64     `json:"id"`
+	At         time.Time `json:"at"`
+	Type       string    `json:"type"`
+	Level      string    `json:"level"`
+	Source     string    `json:"source,omitempty"`
+	Subject    string    `json:"subject,omitempty"`
+	Message    string    `json:"message,omitempty"`
+	TargetType string    `json:"target_type,omitempty"`
+	TargetID   string    `json:"target_id,omitempty"`
+	// SourceKind is the protocol of the job the event is about (nzb, torrent, debrid, http, remote),
+	// filled in by the API when the job still exists.
+	SourceKind string     `json:"source_kind,omitempty"`
 	Deliveries []Delivery `json:"deliveries"`
 
 	title string

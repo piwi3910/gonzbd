@@ -61,6 +61,7 @@ import {
 } from "./SidePanels.tsx";
 import { FILES_ALL, FILES_PREVIEW, useJobData } from "./useJobData.ts";
 import { PluginPanels } from "../plugins/PluginPanels.tsx";
+import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
 import "./job.css";
 
 const NARROW = "(max-width: 600px)";
@@ -436,6 +437,7 @@ export function JobDetail({ id }: { id: string }) {
           )}
           <h1 className="gz-job-m__title">{job.name}</h1>
           <span className="gz-job-m__sub">
+            <ProtocolBadge kind={job.source_kind} />{" "}
             {source?.client || t("job.detail.upload")} ·{" "}
             {t("queue.queueTable.priorityNote", {
               level: (PRIORITY_LABEL[job.priority] ?? "").toLowerCase(),
@@ -635,6 +637,7 @@ export function JobDetail({ id }: { id: string }) {
         title={job.name}
         sub={
           <>
+            <ProtocolBadge kind={job.source_kind} />{" "}
             <span className="gz-mono">{job.id}</span> ·{" "}
             {t("job.detail.added", { ago: ago(job.created_at) })}
             {by} · {t("job.detail.files", { count: filesTotal })} ·{" "}

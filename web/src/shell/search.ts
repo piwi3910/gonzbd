@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client.ts";
+import type { Protocol } from "../api/types.ts";
 import { t } from "../i18n/index.ts";
 
 // GET /api/v1/search (GONZBD-140): the server's ranked results for the
@@ -11,6 +12,8 @@ export interface SearchResult {
   title: string;
   hint?: string;
   icon?: string;
+  /** The protocol of a job or history result. */
+  source_kind?: Protocol;
   /** A hash route ("#/job/<id>"); empty for an action. */
   href?: string;
   score: number;

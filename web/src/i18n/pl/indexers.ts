@@ -149,8 +149,6 @@ export const plIndexers = {
   "search.col.peers": "Peery",
   "search.col.indexer": "Indeksator",
   "search.col.actions": "Akcje",
-  "search.protocol.usenet": "Usenet",
-  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} min",
   "search.age.hours": "{n} h",
   "search.age.days": "{n} d",

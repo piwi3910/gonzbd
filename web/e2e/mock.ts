@@ -73,7 +73,7 @@ const withProgress = (
 });
 
 export const queueJobs = [
-  withProgress(job("1", { state: "downloading" }), 0, {
+  withProgress(job("1", { state: "downloading", source_kind: "nzb" }), 0, {
     bytes_done: 1_800_000_000,
     progress: 0.4,
     speed: 41_943_040,
@@ -83,35 +83,44 @@ export const queueJobs = [
     files_done: 38,
     health: { ok: 2560, missing: 14, recoverable: 14 },
   }),
-  withProgress(job("2", { state: "paused", priority: 1 }), 1, {
-    bytes_done: 900_000_000,
-    progress: 0.2,
-    // GONZBD-203: the forecast in the queue list, for doubtful and unlikely jobs only.
-    forecast: {
-      class: "unlikely",
-      reason: { code: "par2_none", severity: "bad" },
-    },
-  }),
-  withProgress(job("3", { state: "queued", category: "movies" }), 2, {
-    forecast: {
-      class: "doubtful",
-      reason: {
-        code: "par2_short",
-        severity: "bad",
-        params: { coverage_pct: 8, missing_pct: 12 },
+  withProgress(
+    job("2", { state: "paused", priority: 1, source_kind: "torrent" }),
+    1,
+    {
+      bytes_done: 900_000_000,
+      progress: 0.2,
+      // GONZBD-203: the forecast in the queue list, for doubtful and unlikely jobs only.
+      forecast: {
+        class: "unlikely",
+        reason: { code: "par2_none", severity: "bad" },
       },
     },
-  }),
+  ),
+  withProgress(
+    job("3", { state: "queued", category: "movies", source_kind: "debrid" }),
+    2,
+    {
+      forecast: {
+        class: "doubtful",
+        reason: {
+          code: "par2_short",
+          severity: "bad",
+          params: { coverage_pct: 8, missing_pct: 12 },
+        },
+      },
+    },
+  ),
   withProgress(
     job("4", {
       state: "waiting_for_space",
+      source_kind: "http",
       explanation:
         "There is not enough free disk space in the incomplete folder. Free some space and the download continues.",
     }),
     3,
     { needs_space_bytes: 31_000_000_000 },
   ),
-  withProgress(job("5", { state: "repairing" }), 4, {
+  withProgress(job("5", { state: "repairing", source_kind: "remote" }), 4, {
     bytes_done: 4_500_000_000,
     progress: 1,
     stage: "repair",
@@ -376,6 +385,7 @@ export const historyRows = [
   {
     ...completedJobs[0]!,
     outcome: "completed",
+    source_kind: "torrent",
     download_seconds: 540,
     postprocess_seconds: 122,
     output_path: "/data/complete/movies/Finished.Movie.2025.2160p",
@@ -390,6 +400,7 @@ export const historyRows = [
   {
     ...failedJobs[0]!,
     bytes: 9_448_928_051,
+    source_kind: "nzb",
     outcome: "failed",
     download_seconds: 375,
     postprocess_seconds: 0,
@@ -423,6 +434,7 @@ export const historyRows = [
   {
     ...completedJobs[1]!,
     outcome: "cancelled",
+    source_kind: "http",
     download_seconds: 0,
     postprocess_seconds: 0,
     output_path: "",

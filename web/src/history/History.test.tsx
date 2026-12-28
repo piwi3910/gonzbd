@@ -201,6 +201,32 @@ describe("History summary and table", () => {
     expect(c.getByText("files kept in incomplete")).toBeTruthy();
   });
 
+  // GONZBD-274: every row names its protocol; a job without a kind is an NZB.
+  it("shows the protocol badge of each kind in the rows", async () => {
+    const kinds = ["nzb", "torrent", "debrid", "http", "remote"] as const;
+    const names = ["Usenet", "BitTorrent", "Debrid", "HTTP", "Remote files"];
+    const js = [
+      ...kinds.map((k) => row(`k-${k}`, { source_kind: k })),
+      row("k-old"),
+    ];
+    setup({
+      "GET /api/v1/history": {
+        total: js.length,
+        limit: 10,
+        offset: 0,
+        jobs: js,
+      },
+    });
+    await screen.findByText("Release k-nzb");
+    kinds.forEach((k, i) => {
+      const badge = tr(`Release k-${k}`).querySelector(`[data-protocol=${k}]`);
+      expect(badge?.textContent, k).toBe(names[i]);
+    });
+    expect(
+      tr("Release k-old").querySelector("[data-protocol=nzb]")?.textContent,
+    ).toBe("Usenet");
+  });
+
   // The tab, the debounced search, the category, a date preset and the sort must reach both the list and the summary.
   it("sends outcome, search, category, range and sort, and goes back to page one", async () => {
     const { calls } = setup();

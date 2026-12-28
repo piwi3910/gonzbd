@@ -148,8 +148,6 @@ export const csIndexers = {
   "search.col.peers": "Peeři",
   "search.col.indexer": "Indexer",
   "search.col.actions": "Akce",
-  "search.protocol.usenet": "Usenet",
-  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} min",
   "search.age.hours": "{n} h",
   "search.age.days": "{n} d",

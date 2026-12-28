@@ -155,6 +155,26 @@ describe("Queue screen", () => {
     expect(screen.getByText(/all done around/)).toBeTruthy();
   });
 
+  // GONZBD-274: every row names its protocol; a job without a kind is an NZB.
+  it("shows the protocol badge of each kind in the rows", async () => {
+    const kinds = ["nzb", "torrent", "debrid", "http", "remote"] as const;
+    const names = ["Usenet", "BitTorrent", "Debrid", "HTTP", "Remote files"];
+    setup({
+      "GET /api/v1/queue": queueList([
+        ...kinds.map((k) => queueJob(k, { source_kind: k })),
+        queueJob("old"),
+      ]),
+    });
+    await screen.findByRole("link", { name: "Show old" });
+    kinds.forEach((k, i) => {
+      const badge = row(`Show ${k}`).querySelector(`[data-protocol=${k}]`);
+      expect(badge?.textContent, k).toBe(names[i]);
+    });
+    expect(
+      row("Show old").querySelector("[data-protocol=nzb]")?.textContent,
+    ).toBe("Usenet");
+  });
+
   // GONZBD-229: a finished torrent that still uploads is a completed job; it is listed apart from the queue.
   it("lists the seeding torrents on a tab of their own, with ratio and seed time", async () => {
     // Fails if there is no Seeding tab when torrents seed, the tab leaves out the ratio against its limit or the

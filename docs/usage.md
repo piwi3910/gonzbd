@@ -44,6 +44,15 @@ the details of a queued job also give a **completion forecast** (likely,
 doubtful or unlikely, with reasons); a queued job whose forecast is doubtful or
 unlikely carries a small badge in the queue ([Forecast and ranking](forecast-and-ranking.md)).
 
+Every job shows a **protocol badge**, an icon and a short name (Usenet,
+BitTorrent, Debrid, HTTP or Remote files), so a queue that mixes protocols is
+readable at a glance. The same badge is in the history, on the job page, in the
+search results of the Search page, in the command palette (`Ctrl+K`) and in the
+notification log, next to an event about a job. A job from before the protocols
+were added is a Usenet job.
+
+![The queue with one job of each protocol: Usenet, BitTorrent, Debrid, HTTP and Remote files, each with its badge under the name](assets/queue-protocol-badges.png)
+
 When several users share one Gonzo, the queue shows each user's own jobs (an
 admin sees all, and can filter by owner), a job's place in the start order, and
 why a job is held back by a user's download allowance ([Users](users.md)).

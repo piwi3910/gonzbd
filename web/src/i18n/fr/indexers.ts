@@ -149,8 +149,6 @@ export const frIndexers = {
   "search.col.peers": "Pairs",
   "search.col.indexer": "Indexeur",
   "search.col.actions": "Actions",
-  "search.protocol.usenet": "Usenet",
-  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} min",
   "search.age.hours": "{n} h",
   "search.age.days": "{n} j",

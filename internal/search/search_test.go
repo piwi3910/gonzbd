@@ -81,7 +81,7 @@ func newBenchService(tb testing.TB, n int) *Service {
 // which would make every keystroke a table scan.
 func TestPlansUseTheIndex(t *testing.T) {
 	s := newBenchService(t, 2000)
-	rows, err := s.DB.Query(`EXPLAIN QUERY PLAN SELECT id, name, state, bytes FROM jobs WHERE name COLLATE NOCASE >= ?1 AND name COLLATE NOCASE < ?2 LIMIT 32`, "ubuntu", "ubuntv")
+	rows, err := s.DB.Query(`EXPLAIN QUERY PLAN SELECT id, name, state, bytes, kind FROM jobs WHERE name COLLATE NOCASE >= ?1 AND name COLLATE NOCASE < ?2 LIMIT 32`, "ubuntu", "ubuntv")
 	if err != nil {
 		t.Fatal(err)
 	}

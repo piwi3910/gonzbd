@@ -149,8 +149,6 @@ export const deIndexers = {
   "search.col.peers": "Peers",
   "search.col.indexer": "Indexer",
   "search.col.actions": "Aktionen",
-  "search.protocol.usenet": "Usenet",
-  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} Min.",
   "search.age.hours": "{n} Std.",
   "search.age.days": "{n} T.",

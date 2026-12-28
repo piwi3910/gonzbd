@@ -2046,8 +2046,6 @@
   "search.priority.high": "Hoog",
   "search.priority.low": "Laag",
   "search.priority.normal": "Normaal",
-  "search.protocol.torrent": "Torrent",
-  "search.protocol.usenet": "Usenet",
   "search.prowlarr.failed": "{name} gaf geen antwoord op de zoekopdracht",
   "search.q.aria": "Zoektekst",
   "search.q.placeholder": "Releasenaam of trefwoorden",

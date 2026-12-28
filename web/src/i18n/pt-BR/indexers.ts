@@ -150,8 +150,6 @@ export const ptBRIndexers = {
   "search.col.peers": "Pares",
   "search.col.indexer": "Indexador",
   "search.col.actions": "Ações",
-  "search.protocol.usenet": "Usenet",
-  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} min",
   "search.age.hours": "{n} h",
   "search.age.days": "{n} d",

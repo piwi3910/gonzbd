@@ -8,6 +8,7 @@ import { STATE_LABEL } from "../queue/model.ts";
 import { navigate, NAV, ROUTE_TABLE, type Route } from "../router.ts";
 import { api } from "../api/client.ts";
 import { USER_ROUTES } from "../auth/session.ts";
+import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
 import { matchScore, rankItems } from "./rank.ts";
 import {
   groupLabel,
@@ -96,6 +97,7 @@ export function buildItems(actions: CommandActions, jobs: Job[]): Cmd[] {
       group: t("shell.search.groupJobs"),
       label: j.name,
       icon: "download",
+      badge: <ProtocolBadge kind={j.source_kind} />,
       hint: `${STATE_LABEL[j.state]} · ${formatBytes(j.bytes)}`,
       keywords: j.category,
       run: () => navigate("job", j.id),
@@ -132,6 +134,7 @@ function serverItem(r: SearchResult, actions: CommandActions): Cmd | null {
     group: groupLabel(r.kind),
     icon: r.icon,
     hint: r.hint,
+    badge: r.source_kind ? <ProtocolBadge kind={r.source_kind} /> : undefined,
   };
   if (r.kind !== "action")
     return {

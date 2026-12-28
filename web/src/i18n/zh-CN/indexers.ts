@@ -139,8 +139,6 @@ export const zhCNIndexers = {
   "search.col.peers": "连接数",
   "search.col.indexer": "索引器",
   "search.col.actions": "操作",
-  "search.protocol.usenet": "Usenet",
-  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} 分钟",
   "search.age.hours": "{n} 小时",
   "search.age.days": "{n} 天",

@@ -148,8 +148,6 @@ export const ruIndexers = {
   "search.col.peers": "Пиры",
   "search.col.indexer": "Индексатор",
   "search.col.actions": "Действия",
-  "search.protocol.usenet": "Usenet",
-  "search.protocol.torrent": "Торрент",
   "search.age.minutes": "{n} мин",
   "search.age.hours": "{n} ч",
   "search.age.days": "{n} д",

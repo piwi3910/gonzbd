@@ -276,7 +276,8 @@ service has nothing else.
 Settings, Notifications shows the log: every event that fired (time, event,
 subject, message) and each delivery attempt with the channel name and type, the
 result (sent, failed, retrying, skipped) and the error. A delivery is skipped
-when quiet hours hold back web push, or when a channel type does not act on the event. A failed delivery has a
+when quiet hours hold back web push, or when a channel type does not act on the event. An event about a job shows the job's protocol badge
+(`source_kind` in the API), as long as the job still exists. A failed delivery has a
 **Re-send** button. The log can be filtered by event, channel and result and is
 served at `GET /api/v1/notifications/log`. An event is written to the log with the next batch of database writes and is delivered, and announced to the open pages, once that write has committed, up to about 50 ms after the event. A delivery never vanishes: if a channel cannot be
 read from the database when its turn comes, the delivery is tried again like any other and, after

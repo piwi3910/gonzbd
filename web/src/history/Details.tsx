@@ -19,6 +19,7 @@ import {
 import { joinText } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { PluginPanels } from "../plugins/PluginPanels.tsx";
+import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
 import { fetchJobDetail, fetchJobLogs, reprocessJob } from "./actions.ts";
 import {
   downloadedText,
@@ -286,7 +287,11 @@ export function Details({
     <Drawer
       inline
       title={job.name}
-      description={description}
+      description={
+        <>
+          <ProtocolBadge kind={job.source_kind} /> {description}
+        </>
+      }
       width="100%"
       onClose={onClose}
       footer={footer}
