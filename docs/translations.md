@@ -281,7 +281,7 @@ TypeScript, so the check lives with them; it plays the role of
   "the app that added the job".
 - an English text says a Usenet word (NZB, article, news server, PAR2, Usenet,
   newsgroup, yEnc) and its key is neither under a Usenet section
-  (`USENET_SECTIONS`: the Usenet page and server forms, the forecast, the
+  (`USENET_SECTIONS`: the Usenet tab of Sources and server forms, the forecast, the
   article map and health of a job, the Usenet cards of the dashboard and the
   statistics, the failure reasons of an NZB job, the Usenet pipeline
   diagnostics and the Usenet download settings) nor listed with its reason in
@@ -331,15 +331,15 @@ The Add download dialog and the protocol views keep "download" (the dialog is
 "Download toevoegen"), "torrent", "magnet" and "Usenet" as they are, and say
 "protocol" for the kind of source a download comes from ("per protocol").
 
-The protocol pages and the protocol lines of the sidebar (`shell.health.*`, "Usenet",
+The tabs of Sources and the protocol lines of the sidebar (`shell.health.*`, "Usenet",
 "BitTorrent", "Debrid") keep the protocol names as they are; the words around them
-are translated ("Remote sources" and "Web sites" are, as page names). A line reads
+are translated ("Remote sources" and "Web sites" are, as tab names; "Sources" is the page). A line reads
 as a status, "Debrid: 1 of 2 valid", with no noun to inflect, so it needs no plural form.
 
-The pipelining texts of the Usenet page use "pipelining" as the English term
+The pipelining texts of the Usenet tab of Sources use "pipelining" as the English term
 in Dutch too ("Pipelining: niet ondersteund"), with "diepte" for depth.
 
-The "Downloaded per server" texts (Dashboard and Usenet page) say "Decoded" for
+The "Downloaded per server" texts (Dashboard and the Usenet tab of Sources) say "Decoded" for
 what was actually downloaded and "Network" for what crossed the wire; Dutch
 uses "Gedecodeerd" and "Netwerk", and "laatste {n} d" for the 30-day range.
 

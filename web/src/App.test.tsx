@@ -87,7 +87,7 @@ describe("App gate", () => {
     ).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: "Primary" });
     expect(
-      ["Dashboard", "Queue", "History", "Usenet", "Settings"].every((n) =>
+      ["Dashboard", "Queue", "History", "Sources", "Settings"].every((n) =>
         within(nav).getByRole("link", { name: n }),
       ),
     ).toBe(true);

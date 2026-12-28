@@ -115,11 +115,7 @@ describe("routes", () => {
       "Queue",
       "Search",
       "History",
-      "Usenet",
-      "BitTorrent",
-      "Debrid",
-      "Remote sources",
-      "Web sites",
+      "Sources",
       "Statistics",
       "Scheduler",
       "Diagnostics",
@@ -150,12 +146,12 @@ describe("Shell", () => {
     const text = (re: RegExp) => within(lines).getByText(re);
     expect(text(/2 of 2 servers up/).closest("a")).toBeNull();
     const vpn = text(/BitTorrent: network down/).closest("a");
-    expect(vpn?.getAttribute("href")).toBe("#/bittorrent");
+    expect(vpn?.getAttribute("href")).toBe("#/sources/bittorrent");
     expect(
       text(/Debrid: 1 of 2 valid/)
         .closest("a")
         ?.getAttribute("href"),
-    ).toBe("#/debrid");
+    ).toBe("#/sources/debrid");
     // Untested is not trouble: the line is text, and says how many were not tested.
     const remote = text(/Remote sources: 1 of 2 reachable, 1 not tested/);
     expect(remote.closest("a")).toBeNull();
@@ -170,30 +166,38 @@ describe("Shell", () => {
       },
     });
     const line = await screen.findByText("1 of 2 servers up");
-    expect(line.closest("a")?.getAttribute("href")).toBe("#/usenet");
+    expect(line.closest("a")?.getAttribute("href")).toBe("#/sources/usenet");
   });
 
-  // GONZBD-279: a protocol that is not set up stays in the navigation, marked, so it can still be found.
-  it("keeps a protocol that is not set up in the navigation and marks it", async () => {
+  // GONZBD-288: the menu has one Sources item. A protocol in use that is in trouble puts one warning on it;
+  // the mark of a protocol that is not set up is on its tab, not here.
+  it("marks the Sources item once when a protocol in use is in trouble", async () => {
     setup({
+      "GET /api/v1/protocols/health": {
+        usenet: { total: 2, enabled: 2, up: 1 },
+        debrid: { total: 2, valid: 1, invalid: 1, untested: 0 },
+      },
       "GET /api/v1/indexers": { indexers: [] },
       "GET /api/v1/settings/debrid-accounts": { accounts: [], services: [] },
-      "GET /api/v1/remote-sources": {
-        sources: [{ id: "r" }],
-        kinds: ["sftp"],
-      },
-      "GET /api/v1/settings/torrent-network": { mode: "direct" },
-      "GET /api/v1/settings/http-sites": { sites: [] },
     });
     const nav = screen.getByRole("navigation", { name: "Primary" });
-    const link = (name: string) =>
-      within(nav).getByRole("link", { name: new RegExp(`^${name}`) });
-    await within(link("Debrid")).findByText("Not set up");
-    expect(within(link("BitTorrent")).getByText("Not set up")).toBeTruthy();
-    expect(within(link("Web sites")).getByText("Not set up")).toBeTruthy();
-    // Usenet has servers and remote sources has a source: no mark.
-    expect(within(link("Usenet")).queryByText("Not set up")).toBeNull();
-    expect(within(link("Remote sources")).queryByText("Not set up")).toBeNull();
+    const link = within(nav).getByRole("link", { name: /^Sources/ });
+    await within(link).findByText("A protocol needs attention");
+    expect(within(link).getAllByTestId("sources-trouble")).toHaveLength(1);
+    expect(within(nav).queryByText("Not set up")).toBeNull();
+    expect(link.getAttribute("href")).toBe("#/sources");
+  });
+
+  it("shows no warning on the Sources item while every protocol in use is fine", async () => {
+    setup({
+      "GET /api/v1/protocols/health": {
+        usenet: { total: 2, enabled: 2, up: 2 },
+      },
+    });
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    await within(nav).findByRole("link", { name: "Sources" });
+    await screen.findByText("2 of 2 servers up");
+    expect(within(nav).queryByTestId("sources-trouble")).toBeNull();
   });
 
   // The sidebar of Main.dc.html: logo, nav, activity badge, server footer, user block.
@@ -212,11 +216,8 @@ describe("Shell", () => {
       "Queue",
       "Search",
       "History",
-      "Usenet",
-      "BitTorrent",
-      "Debrid",
-      "Remote sources",
-      "Web sites",
+      // The fixture has a server that is down: the one warning of the item.
+      "SourcesA protocol needs attention",
       "Statistics",
       "Scheduler",
       "Diagnostics",

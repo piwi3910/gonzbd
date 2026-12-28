@@ -356,6 +356,9 @@ export const csShell = {
   "app.route.debrid": "Debrid",
   "app.route.remoteSources": "Vzdálené zdroje",
   "app.route.webSites": "Webové stránky",
+  "app.route.sources": "Zdroje",
+  "protocols.sources.aria": "Protokoly",
+  "protocols.sources.trouble": "Protokol vyžaduje pozornost",
   "protocols.notSetUp": "Nenastaveno",
   "protocols.setup.title": "Nastavit: {protocol}",
   "protocols.setup.bittorrent":

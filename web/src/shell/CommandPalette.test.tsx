@@ -223,7 +223,7 @@ describe("shortcuts", () => {
       Dashboard: "#/dashboard",
       Queue: "#/queue",
       History: "#/history",
-      Usenet: "#/usenet",
+      Sources: "#/sources",
       Settings: "#/settings",
     };
     for (const row of go.rows) {

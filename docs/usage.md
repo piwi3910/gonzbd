@@ -21,8 +21,8 @@ jobs and the speed of each protocol), the **volume by protocol** over the chosen
 range, the throughput chart, **storage** (free space and its forecast),
 post-processing and the recent jobs. Below them comes one section for each protocol
 that is in use, that is configured or has jobs (the same rule as the
-[lines at the foot of the sidebar](#pages-of-the-protocols)); a protocol that is not in use has no section.
-The heading of a section links to the page of the protocol.
+[lines at the foot of the sidebar](#sources)); a protocol that is not in use has no section.
+The heading of a section links to the tab of the protocol on Sources.
 
 ![The Dashboard with the cards that count every protocol, then the sections of Usenet, BitTorrent, Debrid and web and remote files](assets/dashboard-protocols.png)
 
@@ -49,7 +49,7 @@ its own dashboard, with the same split, and a bottom navigation bar ([Phone and 
 The charts (Dashboard, Servers, Diagnostics) keep history across a restart or an
 upgrade: 24 hours in 10-second steps, 7 days in 1-minute steps and 31 days in
 10-minute steps (the Dashboard range picker offers 15m, 1h, 6h, 24h, 7d and
-30d; a longer range shows less detail). The Dashboard and the Usenet page also
+30d; a longer range shows less detail). The Dashboard and the Usenet tab of Sources also
 show how much each server downloaded in the chosen range, with bars over time
 (decoded bytes, what was actually downloaded, and the network bytes).
 The charts refresh when you return to a tab and move with the live samples
@@ -294,7 +294,7 @@ duplicates (the same link twice is a duplicate), extraction of an archive,
 sorting, plugins, integrations, notifications, history and statistics.
 
 A site that wants a login takes **headers** (for example an `Authorization`
-header or an API key) and a **cookie**, set on the **Web sites** page, Logins
+header or an API key) and a **cookie**, set on the **Web sites** tab of Sources, Logins
 for web file sites, per host. They are sent to that host only, also after a
 redirect, and are shown masked; masking is not encryption (the database holds
 them as they are, the backup carries them in its sealed secrets entry).
@@ -423,7 +423,7 @@ ordinary completed job.
   output is yours: removing the seeding files never touches it.
 - **When it stops.** Seeding ends at the first limit that is reached: a **ratio**
   (uploaded / the size of the selected files) or a **seed time** (since the
-  publish). The limits are set globally on the **BitTorrent** page, **Seeding
+  publish). The limits are set globally on the **BitTorrent** tab of Sources, **Seeding
   torrents** (default: a ratio of 1, no time limit) and per category in
   **Settings, Storage and categories** (empty follows the global limit; 0 is no
   limit of that kind, so a category can lift one). Both at 0 seeds until you stop
@@ -457,7 +457,7 @@ ordinary completed job.
   completed, with the output published and seeding recorded beside it.
 
 **Your address is visible** unless you bind torrents to a VPN or a proxy in
-the BitTorrent page, "Torrent network": peers and trackers of a torrent see the
+the BitTorrent tab of Sources, "Torrent network": peers and trackers of a torrent see the
 address of this server, and what you download and share is your responsibility
 ([Security](security.md#torrents), [Torrent network, VPN and kill switch](torrents-network.md)). A [debrid service](#debrid-services) is the
 alternative when that is not acceptable.
@@ -474,7 +474,7 @@ the peers of a torrent see the service, not your address. What you download is
 your responsibility and is subject to each service's terms; Gonzo only passes
 your request on.
 
-**Accounts.** On the **Debrid** page, add an account with
+**Accounts.** On the **Debrid** tab of Sources, add an account with
 a name, the service and the API token you copy from the service's account page.
 The token is stored as a secret: it is shown masked, kept out of logs and
 diagnostics, sent to that service's own host only (a redirect to another host is
@@ -519,7 +519,7 @@ downloading for the limit of jobs at once, although it uses no connections.
 
 Files and folders on an FTP, FTPS, SFTP, WebDAV or S3 server (a seedbox, a NAS,
 a bucket) are downloaded from a **remote source**, a saved server. Add one on the
-**Remote sources** page: its type, address, login, a **start
+**Remote sources** tab of Sources: its type, address, login, a **start
 folder** that paths start from, and the number of **parallel transfers** (1 to 8,
 2 by default) its downloads may have open at once, across every job. The
 **Test connection** button connects, signs in and lists the start folder (and the
@@ -1005,11 +1005,16 @@ does not change anyone else's view. A new installation starts with bits
 (Mbit/s); an installation that already existed when version 0.9.0 was installed keeps
 bytes for every user who has not chosen.
 
-## Pages of the protocols
+## Sources
 
-The main navigation has a page for each protocol: **Usenet**, **BitTorrent**,
-**Debrid**, **Remote sources** and **Web sites**. A page holds the settings and
-state of its protocol, so they are one click away:
+The main navigation has one **Sources** item (on the phone, in the More sheet). Its page
+has a tab for each protocol, always in this order: **Usenet**, **BitTorrent**,
+**Debrid**, **Remote sources** and **Web sites**. A tab holds the settings and state of
+its protocol, so they are one click away, and each has an address of its own
+(`#/sources/usenet`, `#/sources/bittorrent`, `#/sources/debrid`,
+`#/sources/remote-sources`, `#/sources/web-sites`). Sources opens on the first protocol that
+is set up, Usenet when none is. The arrow keys, Home and End move between the tabs; on a
+phone the row of tabs scrolls sideways.
 
 - **Usenet**: the servers, shared accounts and tuning, the Newznab indexers, the
   propagation delay (**Hold back very new posts**: a job whose newest article
@@ -1034,18 +1039,22 @@ direct with the address visible, or down with the torrents held back), the debri
 whose last test was valid, the remote sources whose last test reached them (an account or
 source not tested yet is counted as such, not as failed) and the number of web sites. A line
 in trouble (a server down, the torrent path down, a refused debrid token, an unreachable
-source) is a link to its page. Test an account or a source on its page to fill in its line;
+source) is a link to its tab. Test an account or a source on its tab to fill in its line;
 Gonzo never tests them by itself ([API](api.md#protocol-health)).
 
-A protocol that is not set up stays in the navigation, marked **Not set up**, and its
-page starts with a prompt that says what to add. The old addresses of the Servers
-page and of Settings, Indexers open the Usenet page.
+A protocol that is not set up keeps its tab, marked **Not set up**, and its tab starts
+with a prompt that says what to add. The Sources item in the menu has one warning mark,
+and only when a protocol that is set up is in trouble (the lines above), so it points at a
+tab that needs a look. The commands in the command palette open a tab directly, and `G`
+then `S` opens Sources. The old addresses `#/usenet`, `#/bittorrent`, `#/debrid`,
+`#/remote-sources`, `#/web-sites`, `#/servers` and `#/settings/indexers` open the tab of
+their protocol.
 
 ### First-run setup
 
 On a fresh install the setup wizard follows the pages above. After the administrator account it asks
 which protocols you will use (Usenet, BitTorrent, Debrid, Remote sources, Web sites; pick any number)
-and then has one step for each protocol you chose, with the form of its page: the first Usenet server
+and then has one step for each protocol you chose, with the form of its tab on Sources: the first Usenet server
 (tested before it is saved), the BitTorrent network (direct, a VPN interface or a SOCKS5 proxy), a
 debrid account, a remote source, the web sites. A BitTorrent or web step that you leave at its
 defaults counts as done when you press **Continue**, so a setup without Usenet is not asked for a

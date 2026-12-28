@@ -18,7 +18,7 @@ import {
   useSpeedMode,
 } from "../format.ts";
 import { t } from "../i18n/index.ts";
-import { hrefFor } from "../router.ts";
+import { hrefFor, sourcesHref } from "../router.ts";
 import { dayString } from "../statistics/model.ts";
 import type { StatsCategories } from "../api/types.ts";
 
@@ -276,7 +276,7 @@ export function QuotaCard() {
     <Panel
       id="dash-quota"
       title={t("dashboard.quota.title")}
-      link={{ href: hrefFor("usenet"), label: t("dashboard.quota.link") }}
+      link={{ href: sourcesHref("usenet"), label: t("dashboard.quota.link") }}
     >
       {servers && quota.length === 0 && (
         <p className="gz-panel__sub">{t("dashboard.quota.none")}</p>

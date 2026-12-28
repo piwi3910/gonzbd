@@ -61,7 +61,7 @@ export const SHORTCUT_GROUPS: { title: string; rows: ShortcutRow[] }[] = [
     ["app.route.dashboard", k("G", "D")],
     ["app.route.queue", k("G", "Q")],
     ["app.route.history", k("G", "H")],
-    ["app.route.usenet", k("G", "S")],
+    ["app.route.sources", k("G", "S")],
     ["app.route.settings", k("G", ",")],
   ]),
 ];
@@ -106,7 +106,7 @@ const GO: Record<string, Route> = {
   d: "dashboard",
   q: "queue",
   h: "history",
-  s: "usenet",
+  s: "sources",
   ",": "settings",
 };
 

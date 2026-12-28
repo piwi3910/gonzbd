@@ -29,7 +29,7 @@ kind `nzb`.
 
 ## Configured
 
-The **Usenet** page for providers, Newznab indexers and the propagation delay,
+The **Usenet** tab of Sources for providers, Newznab indexers and the propagation delay,
 **Settings, Downloads** for limits, and post-processing under **Settings,
 Post-processing**.
 

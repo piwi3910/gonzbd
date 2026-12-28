@@ -359,6 +359,9 @@ export const esShell = {
   "app.route.debrid": "Debrid",
   "app.route.remoteSources": "Fuentes remotas",
   "app.route.webSites": "Sitios web",
+  "app.route.sources": "Fuentes",
+  "protocols.sources.aria": "Protocolos",
+  "protocols.sources.trouble": "Un protocolo necesita atención",
   "protocols.notSetUp": "Sin configurar",
   "protocols.setup.title": "Configurar {protocol}",
   "protocols.setup.bittorrent":

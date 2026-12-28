@@ -12,7 +12,7 @@ import {
   useSpeedMode,
 } from "../format.ts";
 import { t } from "../i18n/index.ts";
-import { hrefFor } from "../router.ts";
+import { sourcesHref } from "../router.ts";
 import { useServerStats } from "../servers/useServerStats.ts";
 import { useServerTuning } from "../servers/useServerTuning.ts";
 
@@ -42,7 +42,7 @@ export function ServersCard() {
         <h2 id="dash-servers" className="gz-panel__title">
           {t("dashboard.servers.title")}
         </h2>
-        <a href={hrefFor("usenet")}>{t("dashboard.servers.manage")}</a>
+        <a href={sourcesHref("usenet")}>{t("dashboard.servers.manage")}</a>
       </div>
       {servers && servers.length === 0 && (
         <p className="gz-panel__sub">{t("dashboard.servers.none")}</p>

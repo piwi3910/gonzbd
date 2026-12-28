@@ -360,6 +360,9 @@ export const ruShell = {
   "app.route.debrid": "Debrid",
   "app.route.remoteSources": "Удалённые источники",
   "app.route.webSites": "Веб-сайты",
+  "app.route.sources": "Источники",
+  "protocols.sources.aria": "Протоколы",
+  "protocols.sources.trouble": "Протокол требует внимания",
   "protocols.notSetUp": "Не настроено",
   "protocols.setup.title": "Настройка: {protocol}",
   "protocols.setup.bittorrent":

@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { Icon } from "../ds/index.ts";
 import { t, type PlainKey } from "../i18n/index.ts";
-import { hrefFor, type Route } from "../router.ts";
+import { sourcesHref, type SourcesTab } from "../router.ts";
 import type { SectionDef } from "./sections.ts";
 
-const PAGE_TITLE: Partial<Record<Route, PlainKey>> = {
+const PAGE_TITLE: Record<SourcesTab, PlainKey> = {
   usenet: "app.route.usenet",
   bittorrent: "app.route.bittorrent",
   debrid: "app.route.debrid",
@@ -23,7 +23,7 @@ export function ProtocolSection({
 }: {
   def: SectionDef;
   /** The pages of the protocols of the section that are in use; the first is the heading's link. */
-  routes: Route[];
+  routes: SourcesTab[];
   children: ReactNode;
 }) {
   const id = `dash-section-${def.id}`;
@@ -36,13 +36,17 @@ export function ProtocolSection({
       <div className="gz-protosection__head">
         <h2 id={id} className="gz-protosection__title">
           <Icon name={def.icon} size={16} />
-          <a href={hrefFor(routes[0]!)}>{t(def.title)}</a>
+          <a href={sourcesHref(routes[0]!)}>{t(def.title)}</a>
         </h2>
         {routes.length > 1 &&
           routes.map((r) => {
             const key = PAGE_TITLE[r];
             return key ? (
-              <a key={r} href={hrefFor(r)} className="gz-protosection__link">
+              <a
+                key={r}
+                href={sourcesHref(r)}
+                className="gz-protosection__link"
+              >
                 {t(key)}
               </a>
             ) : null;

@@ -365,6 +365,9 @@ export const frShell = {
   "app.route.debrid": "Debrid",
   "app.route.remoteSources": "Sources distantes",
   "app.route.webSites": "Sites web",
+  "app.route.sources": "Sources",
+  "protocols.sources.aria": "Protocoles",
+  "protocols.sources.trouble": "Un protocole demande votre attention",
   "protocols.notSetUp": "Non configuré",
   "protocols.setup.title": "Configurer {protocol}",
   "protocols.setup.bittorrent":

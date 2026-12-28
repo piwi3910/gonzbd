@@ -8,7 +8,7 @@ import {
 import { api, CHANGED_EVENT } from "../api/client.ts";
 import { Icon } from "../ds/index.ts";
 import { t } from "../i18n/index.ts";
-import { hrefFor, type Route } from "../router.ts";
+import { sourcesHref, type SourcesTab } from "../router.ts";
 
 /** The answer of GET /api/v1/protocols/health: a protocol that is not in use is absent. */
 export interface ProtocolHealth {
@@ -32,8 +32,8 @@ export interface ProtocolHealth {
 /** One line of the sidebar and of the phone's dashboard. */
 export interface HealthLine {
   id: string;
-  /** The page of the protocol. */
-  route: Route;
+  /** The tab of the protocol on the Sources page. */
+  tab: SourcesTab;
   text: string;
   /** Something needs attention: the line links to the page. */
   trouble: boolean;
@@ -47,7 +47,7 @@ export function healthLines(h: ProtocolHealth | null): HealthLine[] {
   if (u)
     out.push({
       id: "usenet",
-      route: "usenet",
+      tab: "usenet",
       text:
         u.total === 0
           ? t("shell.app.noServers")
@@ -58,7 +58,7 @@ export function healthLines(h: ProtocolHealth | null): HealthLine[] {
   if (b)
     out.push({
       id: "bittorrent",
-      route: "bittorrent",
+      tab: "bittorrent",
       text:
         b.state === "down"
           ? t("shell.health.torrentDown")
@@ -73,7 +73,7 @@ export function healthLines(h: ProtocolHealth | null): HealthLine[] {
   if (d)
     out.push({
       id: "debrid",
-      route: "debrid",
+      tab: "debrid",
       text:
         d.untested > 0
           ? t("shell.health.debridUntested", {
@@ -88,7 +88,7 @@ export function healthLines(h: ProtocolHealth | null): HealthLine[] {
   if (r)
     out.push({
       id: "remote-sources",
-      route: "remote-sources",
+      tab: "remote-sources",
       text:
         r.untested > 0
           ? t("shell.health.remoteUntested", {
@@ -103,11 +103,25 @@ export function healthLines(h: ProtocolHealth | null): HealthLine[] {
   if (w)
     out.push({
       id: "web-sites",
-      route: "web-sites",
+      tab: "web-sites",
       text: t("shell.health.web", { count: w.sites }),
       trouble: false,
     });
   return out;
+}
+
+/** Whether a protocol in use is in trouble: the one rule of the warning on the Sources item. */
+export const sourcesInTrouble = (h: ProtocolHealth | null): boolean =>
+  healthLines(h).some((l) => l.trouble);
+
+/** The mark on the Sources item: a protocol in use needs attention. */
+export function SourcesTrouble() {
+  return (
+    <span title={t("protocols.sources.trouble")} data-testid="sources-trouble">
+      <Icon name="triangle-alert" size={14} />
+      <span className="sr-only">{t("protocols.sources.trouble")}</span>
+    </span>
+  );
 }
 
 const POLL_MS = 30_000;
@@ -193,7 +207,7 @@ export function HealthLines({
       {lines.map((l) => (
         <li key={l.id} className={l.trouble ? "gz-health__bad" : undefined}>
           {l.trouble ? (
-            <a href={hrefFor(l.route)}>
+            <a href={sourcesHref(l.tab)}>
               <Icon name="triangle-alert" size={13} />
               {l.text}
             </a>

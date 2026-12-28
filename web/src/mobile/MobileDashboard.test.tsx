@@ -165,7 +165,7 @@ describe("MobileDashboard per protocol", () => {
       within(sec)
         .getByRole("link", { name: "BitTorrent" })
         .getAttribute("href"),
-    ).toBe("#/bittorrent");
+    ).toBe("#/sources/bittorrent");
   });
 
   it("with every protocol in use shows a section for each and the volume by protocol", async () => {
@@ -191,6 +191,6 @@ describe("MobileDashboard per protocol", () => {
         .getByText("Debrid: 0 of 1 valid")
         .closest("a")
         ?.getAttribute("href"),
-    ).toBe("#/debrid");
+    ).toBe("#/sources/debrid");
   });
 });

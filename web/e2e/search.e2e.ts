@@ -159,7 +159,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(page.getByText("No indexers to search")).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Set up indexers" }),
-    ).toHaveAttribute("href", "#/usenet");
+    ).toHaveAttribute("href", "#/sources/usenet");
     await audit(page);
   });
 

@@ -359,6 +359,9 @@ export const plShell = {
   "app.route.debrid": "Debrid",
   "app.route.remoteSources": "Źródła zdalne",
   "app.route.webSites": "Strony WWW",
+  "app.route.sources": "Źródła",
+  "protocols.sources.aria": "Protokoły",
+  "protocols.sources.trouble": "Protokół wymaga uwagi",
   "protocols.notSetUp": "Nie skonfigurowano",
   "protocols.setup.title": "Skonfiguruj: {protocol}",
   "protocols.setup.bittorrent":

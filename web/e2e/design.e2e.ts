@@ -472,7 +472,7 @@ const screens: Screen[] = [
     },
   },
   {
-    // GONZBD-279: a protocol that is not set up says so on its page and in the navigation.
+    // GONZBD-279, GONZBD-288: a protocol that is not set up says so on its page and on its tab.
     name: "bittorrent page not set up",
     hash: "#/bittorrent",
     ready: async (p) => {
@@ -486,11 +486,13 @@ const screens: Screen[] = [
       await expect(
         p.getByRole("button", { name: "qBittorrent API" }),
       ).toBeVisible();
-      const nav = p.getByRole("navigation", { name: "Primary" });
+      // GONZBD-288: the mark is on the tab, and the menu has the one Sources item.
       await expect(
-        nav.getByRole("link", { name: /BitTorrent.*Not set up/ }),
+        p.getByRole("tab", { name: /BitTorrent.*Not set up/ }),
       ).toBeVisible();
-      await expect(nav.getByRole("link", { name: "Usenet" })).toBeVisible();
+      const nav = p.getByRole("navigation", { name: "Primary" });
+      await expect(nav.getByRole("link", { name: /^Sources/ })).toBeVisible();
+      await expect(nav.getByRole("link", { name: "Usenet" })).toHaveCount(0);
     },
   },
   {
@@ -565,12 +567,12 @@ const screens: Screen[] = [
     },
   },
   {
-    // GONZBD-279: the Newznab indexers are on the Usenet page; the old address leads there.
+    // GONZBD-279, GONZBD-288: the Newznab indexers are on the Usenet tab of Sources; the old address leads there.
     name: "usenet indexers",
     hash: "#/settings/indexers",
     ready: async (p) => {
       await heading("Usenet")(p);
-      await expect(p).toHaveURL(/#\/usenet$/);
+      await expect(p).toHaveURL(/#\/sources\/usenet$/);
       await expect(
         p.getByRole("heading", { name: "Indexers", exact: true }),
       ).toBeVisible();
@@ -885,10 +887,10 @@ for (const s of screens) {
       await expect(health.getByRole("listitem")).toHaveCount(5);
       await expect(
         health.getByRole("link", { name: /BitTorrent: network down/ }),
-      ).toHaveAttribute("href", "#/bittorrent");
+      ).toHaveAttribute("href", "#/sources/bittorrent");
       await expect(
         health.getByRole("link", { name: /Debrid: 1 of 2 valid/ }),
-      ).toHaveAttribute("href", "#/debrid");
+      ).toHaveAttribute("href", "#/sources/debrid");
       await expect(
         health.getByText("Remote sources: 1 of 1 reachable"),
       ).toBeVisible();

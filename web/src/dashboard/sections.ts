@@ -2,7 +2,7 @@ import type { Protocol } from "../api/types.ts";
 import type { PlainKey } from "../i18n/index.ts";
 import type { ProtocolHealth } from "../protocols/health.tsx";
 import { protocolInUse } from "../protocols/inUse.ts";
-import type { Route } from "../router.ts";
+import type { SourcesTab } from "../router.ts";
 
 /**
  * The sections of the dashboard below the protocol-neutral cards (GONZBD-281): one per protocol in
@@ -70,7 +70,7 @@ export const sectionOfCard = (id: string): SectionDef | undefined =>
 export function sectionRoutes(
   id: SectionId,
   health: ProtocolHealth | null,
-): Route[] {
+): SourcesTab[] {
   const on = (p: Protocol) => protocolInUse(health, p);
   switch (id) {
     case "usenet":
@@ -81,8 +81,8 @@ export function sectionRoutes(
       return on("debrid") ? ["debrid"] : [];
     case "web":
       return [
-        ...(on("http") ? (["web-sites"] as Route[]) : []),
-        ...(on("remote") ? (["remote-sources"] as Route[]) : []),
+        ...(on("http") ? (["web-sites"] as SourcesTab[]) : []),
+        ...(on("remote") ? (["remote-sources"] as SourcesTab[]) : []),
       ];
   }
 }
