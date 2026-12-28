@@ -878,6 +878,19 @@ for (const s of screens) {
         page.getByRole("button", { name: "Pause all" }),
       ).toBeVisible();
       await expect(page.getByText("1 of 2 servers up")).toBeVisible();
+      // GONZBD-280: a line for every protocol in use; the ones in trouble link to their page.
+      const health = page.getByRole("list", { name: "Protocol health" });
+      await expect(health.getByRole("listitem")).toHaveCount(5);
+      await expect(
+        health.getByRole("link", { name: /BitTorrent: network down/ }),
+      ).toHaveAttribute("href", "#/bittorrent");
+      await expect(
+        health.getByRole("link", { name: /Debrid: 1 of 2 valid/ }),
+      ).toHaveAttribute("href", "#/debrid");
+      await expect(
+        health.getByText("Remote sources: 1 of 1 reachable"),
+      ).toBeVisible();
+      await expect(health.getByText("Web sites: 3")).toBeVisible();
       // The top bar shows Gonzo's CPU and memory next to the speed.
       const status = page.getByRole("group", { name: "Download status" });
       await expect(status.getByText("CPU 23%")).toBeVisible();

@@ -355,4 +355,16 @@ export const nlShell = {
   "protocols.sub.webSites":
     "Hoe webbestanden worden gedownload, en de headers en het cookie van elke site",
   "protocols.bittorrent.qbit": "qBittorrent API",
+  "shell.health.aria": "Status van de protocollen",
+  "shell.health.torrentVpn": "BitTorrent: VPN actief",
+  "shell.health.torrentProxy": "BitTorrent: proxy actief",
+  "shell.health.torrentDirect": "BitTorrent: direct, adres zichtbaar",
+  "shell.health.torrentDown": "BitTorrent: netwerk uit, torrents vastgehouden",
+  "shell.health.debrid": "Debrid: {valid} van {total} geldig",
+  "shell.health.debridUntested":
+    "Debrid: {valid} van {total} geldig, {untested} niet getest",
+  "shell.health.remote": "Externe bronnen: {up} van {total} bereikbaar",
+  "shell.health.remoteUntested":
+    "Externe bronnen: {up} van {total} bereikbaar, {untested} niet getest",
+  "shell.health.web": "Websites: {count}",
 } satisfies Record<keyof typeof shell, string>;

@@ -362,4 +362,17 @@ export const deShell = {
   "protocols.sub.webSites":
     "Wie Webdateien heruntergeladen werden und welche Header und welches Cookie jede Seite erhält",
   "protocols.bittorrent.qbit": "qBittorrent API",
+  "shell.health.aria": "Zustand der Protokolle",
+  "shell.health.torrentVpn": "BitTorrent: VPN aktiv",
+  "shell.health.torrentProxy": "BitTorrent: Proxy aktiv",
+  "shell.health.torrentDirect": "BitTorrent: direkt, Adresse sichtbar",
+  "shell.health.torrentDown":
+    "BitTorrent: Netzwerk ausgefallen, Torrents angehalten",
+  "shell.health.debrid": "Debrid: {valid} von {total} gültig",
+  "shell.health.debridUntested":
+    "Debrid: {valid} von {total} gültig, {untested} ungetestet",
+  "shell.health.remote": "Remote-Quellen: {up} von {total} erreichbar",
+  "shell.health.remoteUntested":
+    "Remote-Quellen: {up} von {total} erreichbar, {untested} ungetestet",
+  "shell.health.web": "Webseiten: {count}",
 } satisfies Record<keyof typeof shell, string>;

@@ -354,4 +354,16 @@ export const ptBRShell = {
   "protocols.sub.webSites":
     "Como os arquivos da web são baixados, e os cabeçalhos e o cookie de cada site",
   "protocols.bittorrent.qbit": "qBittorrent API",
+  "shell.health.aria": "Estado dos protocolos",
+  "shell.health.torrentVpn": "BitTorrent: VPN ativa",
+  "shell.health.torrentProxy": "BitTorrent: proxy ativo",
+  "shell.health.torrentDirect": "BitTorrent: direto, endereço visível",
+  "shell.health.torrentDown": "BitTorrent: rede fora do ar, torrents retidos",
+  "shell.health.debrid": "Debrid: {valid} de {total} válidas",
+  "shell.health.debridUntested":
+    "Debrid: {valid} de {total} válidas, {untested} não testadas",
+  "shell.health.remote": "Fontes remotas: {up} de {total} acessíveis",
+  "shell.health.remoteUntested":
+    "Fontes remotas: {up} de {total} acessíveis, {untested} não testadas",
+  "shell.health.web": "Sites da web: {count}",
 } satisfies Record<keyof typeof shell, string>;

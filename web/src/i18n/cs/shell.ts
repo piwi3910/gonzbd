@@ -351,4 +351,17 @@ export const csShell = {
   "protocols.sub.webSites":
     "Jak se stahují webové soubory a jaké hlavičky a cookie dostává každá stránka",
   "protocols.bittorrent.qbit": "qBittorrent API",
+  "shell.health.aria": "Stav protokolů",
+  "shell.health.torrentVpn": "BitTorrent: VPN funguje",
+  "shell.health.torrentProxy": "BitTorrent: proxy funguje",
+  "shell.health.torrentDirect": "BitTorrent: přímo, adresa je vidět",
+  "shell.health.torrentDown":
+    "BitTorrent: síť nefunguje, torrenty jsou pozdrženy",
+  "shell.health.debrid": "Debrid: platných {valid} z {total}",
+  "shell.health.debridUntested":
+    "Debrid: platných {valid} z {total}, {untested} neotestovaných",
+  "shell.health.remote": "Vzdálené zdroje: dostupných {up} z {total}",
+  "shell.health.remoteUntested":
+    "Vzdálené zdroje: dostupných {up} z {total}, {untested} neotestovaných",
+  "shell.health.web": "Webové stránky: {count}",
 } satisfies Record<keyof typeof shell, string>;

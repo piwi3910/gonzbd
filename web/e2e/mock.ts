@@ -1387,6 +1387,25 @@ export async function mockApi(
             },
           },
         });
+      // GONZBD-280: the state of every protocol in use; a VPN that is down and a refused debrid token.
+      case "GET /api/v1/protocols/health":
+        return json(route, {
+          usenet: { total: 2, enabled: 2, up: 1 },
+          bittorrent: {
+            mode: "interface",
+            state: "down",
+            reason: "interface wg0 is down",
+            indexers: 1,
+          },
+          debrid: { total: 2, valid: 1, invalid: 1, untested: 0 },
+          remote_sources: {
+            total: 1,
+            reachable: 1,
+            unreachable: 0,
+            untested: 0,
+          },
+          web_sites: { sites: 3 },
+        });
       case "GET /api/v1/servers":
         return json(route, servers);
       case "POST /api/v1/servers":

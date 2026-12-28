@@ -401,3 +401,34 @@
     font-size: 24px;
   }
 }
+
+/* The state of every protocol in use, in the sidebar and on the phone's dashboard (GONZBD-280). */
+.gz-health {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.gz-health li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gz-health a {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--az-bad-strong);
+  text-decoration: underline;
+}
+.gz-health__bad {
+  color: var(--az-bad-strong);
+}
+.az-connected:has(.gz-health) {
+  align-items: flex-start;
+}
+.az-connected:has(.gz-health) > .az-dot {
+  margin-top: 4px;
+  flex: none;
+}

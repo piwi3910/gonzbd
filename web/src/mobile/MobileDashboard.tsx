@@ -21,6 +21,11 @@ import {
   useStorage,
 } from "../dashboard/hooks.ts";
 import { useLive } from "../events/useEventStream.ts";
+import {
+  HealthLines,
+  healthLines,
+  useProtocolHealth,
+} from "../protocols/health.tsx";
 import { useRates } from "../metrics/rates.ts";
 import { t } from "../i18n/index.ts";
 import {
@@ -92,6 +97,7 @@ function jobLine(j: QueueJob): string {
 export function MobileDashboard() {
   useSpeedMode();
   const live = useLive();
+  const health = useProtocolHealth();
   const [tab, setTab] = useState("active");
   const groups = tab === "queued" ? QUEUED : ACTIVE;
   const query = useMemo(
@@ -297,6 +303,13 @@ export function MobileDashboard() {
           </span>
         </a>
       </div>
+
+      {healthLines(health).length > 0 && (
+        <div className="az-card gz-md__stat" data-testid="md-health">
+          <span className="az-eyebrow">{t("shell.health.aria")}</span>
+          <HealthLines />
+        </div>
+      )}
 
       <div className="gz-row gz-md__qhead">
         <h2 className="gz-md__h2">{t("app.route.queue")}</h2>

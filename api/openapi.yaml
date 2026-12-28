@@ -6529,6 +6529,30 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/HealthReport" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/protocols/health:
+    get:
+      x-required-scope: read
+      summary: The state of every protocol in use (GONZBD-280)
+      description: >
+        One line of state per protocol, for the sidebar and the phone's
+        dashboard. Only the protocols in use are present: one that is
+        configured (a server, a Torznab indexer or a torrent network bound to
+        an interface or proxy, an account, a source, a site with headers or a
+        cookie) or that has jobs. The answer connects to nothing. Usenet counts
+        the servers the engine is not routing around. BitTorrent reports the
+        state of the torrent network (`direct`: the address is exposed, `up`,
+        or `down`: the kill switch holds the torrents back, with the reason).
+        Debrid accounts and remote sources are counted by the last known
+        result of their connection test (the test the user ran, or the last
+        check of a watched folder); one not tested since Gonzo started is
+        `untested`, never counted as valid or failed, and a restart forgets
+        the results. A test of an edit that is not saved is not remembered.
+      responses:
+        "200":
+          description: The protocols in use.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProtocolHealth" }
   /api/v1/health/refresh:
     post:
       x-required-scope: admin
@@ -10025,6 +10049,65 @@ components:
         ci_low: { type: number }
         ci_high: { type: number }
         samples: { type: integer }
+    ProtocolHealth:
+      type: object
+      description: Each key is present only when the protocol is in use.
+      properties:
+        usenet:
+          type: object
+          required: [total, enabled, up]
+          properties:
+            total: { type: integer, description: Configured servers. }
+            enabled: { type: integer, description: Servers switched on. }
+            up:
+              type: integer
+              description: Enabled servers the engine is not routing around.
+        bittorrent:
+          type: object
+          required: [mode, state, indexers]
+          properties:
+            mode: { type: string, enum: [direct, interface, socks5] }
+            state:
+              type: string
+              enum: [direct, up, down]
+              description: >
+                direct exposes the address, up is bound to the interface or
+                proxy, down is the kill switch holding the torrents back.
+            reason: { type: string, description: Why the path is down. }
+            indexers:
+              { type: integer, description: Torznab indexers switched on. }
+        debrid:
+          type: object
+          required: [total, valid, invalid, untested]
+          properties:
+            total: { type: integer }
+            valid:
+              {
+                type: integer,
+                description: Last test answered with a valid token.,
+              }
+            invalid:
+              {
+                type: integer,
+                description: Last test was refused by the service.,
+              }
+            untested:
+              { type: integer, description: Not tested since Gonzo started. }
+        remote_sources:
+          type: object
+          required: [total, reachable, unreachable, untested]
+          properties:
+            total: { type: integer }
+            reachable: { type: integer }
+            unreachable: { type: integer }
+            untested: { type: integer }
+        web_sites:
+          type: object
+          required: [sites]
+          properties:
+            sites:
+              type: integer
+              description: Sites with headers or a cookie of their own.
     HealthReport:
       type: object
       required: [checks, passed, worst, attention, pending]

@@ -387,6 +387,18 @@ sets with `target` and switches the alternative speeds with the action `alt_spee
 `torrent_bandwidth_limit` of `/api/v1/settings/downloads` were replaced by this endpoint. See
 [Configuration](configuration.md#speed-limits) for how the limits combine.
 
+### Protocol health
+
+`GET /api/v1/protocols/health` (GONZBD-280, read scope) is the state of every protocol in use in one answer, the
+one the sidebar and the phone's dashboard show. Each key is present only for a protocol that is configured or
+has jobs: `usenet` (`total`, `enabled`, `up`: servers the engine is not routing around), `bittorrent` (`mode`,
+`state` of `direct`, `up` or `down` for the kill switch, `reason`, `indexers`), `debrid` (`total`, `valid`,
+`invalid`, `untested`), `remote_sources` (`total`, `reachable`, `unreachable`, `untested`) and `web_sites`
+(`sites`). The call connects to nothing: debrid accounts and remote sources are counted by the last result of
+their connection test (the test you ran, or the last check of a watched folder), kept in memory, so after a
+restart they are `untested` until tested again. The test of an edit that is not saved says nothing about the
+stored account or source and is not kept.
+
 ### Failure reasons
 
 A failed job carries one reason from a closed set of codes such as

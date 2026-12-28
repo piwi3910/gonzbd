@@ -361,4 +361,16 @@ export const frShell = {
   "protocols.sub.webSites":
     "Comment les fichiers web sont téléchargés, et les en-têtes et le cookie de chaque site",
   "protocols.bittorrent.qbit": "qBittorrent API",
+  "shell.health.aria": "État des protocoles",
+  "shell.health.torrentVpn": "BitTorrent : VPN actif",
+  "shell.health.torrentProxy": "BitTorrent : proxy actif",
+  "shell.health.torrentDirect": "BitTorrent : direct, adresse visible",
+  "shell.health.torrentDown": "BitTorrent : réseau coupé, torrents retenus",
+  "shell.health.debrid": "Debrid : {valid} sur {total} valides",
+  "shell.health.debridUntested":
+    "Debrid : {valid} sur {total} valides, {untested} non testés",
+  "shell.health.remote": "Sources distantes : {up} sur {total} joignables",
+  "shell.health.remoteUntested":
+    "Sources distantes : {up} sur {total} joignables, {untested} non testées",
+  "shell.health.web": "Sites web : {count}",
 } satisfies Record<keyof typeof shell, string>;

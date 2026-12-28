@@ -353,4 +353,16 @@ export const jaShell = {
   "protocols.sub.webSites":
     "Web ファイルのダウンロード方法と、サイトごとのヘッダーと Cookie",
   "protocols.bittorrent.qbit": "qBittorrent API",
+  "shell.health.aria": "プロトコルの状態",
+  "shell.health.torrentVpn": "BitTorrent: VPN 稼働中",
+  "shell.health.torrentProxy": "BitTorrent: プロキシ稼働中",
+  "shell.health.torrentDirect": "BitTorrent: 直接接続、アドレスが見える状態",
+  "shell.health.torrentDown": "BitTorrent: ネットワーク停止中、トレントを保留",
+  "shell.health.debrid": "Debrid: {total} 件中 {valid} 件が有効",
+  "shell.health.debridUntested":
+    "Debrid: {total} 件中 {valid} 件が有効、{untested} 件は未テスト",
+  "shell.health.remote": "リモートソース: {total} 件中 {up} 件に接続可能",
+  "shell.health.remoteUntested":
+    "リモートソース: {total} 件中 {up} 件に接続可能、{untested} 件は未テスト",
+  "shell.health.web": "Web サイト: {count}",
 } satisfies Record<keyof typeof shell, string>;

@@ -53,20 +53,9 @@ function setup(
     }),
     "GET /api/v1/history": { total: 0, limit: 5, offset: 0, jobs: [] },
     "GET /api/v1/status": status,
-    "GET /api/v1/servers": [
-      { id: "s1", name: "One", enabled: true },
-      { id: "s2", name: "Two", enabled: true },
-      { id: "s3", name: "Three", enabled: false },
-    ],
-    "GET /api/v1/servers/s1/stats": { server_id: "s1" },
-    "GET /api/v1/servers/s2/stats": {
-      server_id: "s2",
-      down: {
-        since: "x",
-        next_retry: "y",
-        last_error: "refused",
-        consecutive_failures: 3,
-      },
+    // s1 is up, s2 is down, s3 is disabled: 1 of 3 configured servers (GONZBD-280).
+    "GET /api/v1/protocols/health": {
+      usenet: { total: 3, enabled: 2, up: 1 },
     },
     "PUT /api/v1/status": { ...status, downloads_paused: true },
     ...extra,
@@ -141,6 +130,49 @@ describe("routes", () => {
 });
 
 describe("Shell", () => {
+  // GONZBD-280: one line per protocol in use, from the one summary of the API; a protocol in trouble
+  // is a link to its page, one that is fine is text, and one not in use has no line.
+  it("shows a line for every protocol in use and links the ones in trouble", async () => {
+    setup({
+      "GET /api/v1/protocols/health": {
+        usenet: { total: 2, enabled: 2, up: 2 },
+        bittorrent: {
+          mode: "interface",
+          state: "down",
+          reason: "interface wg0 is down",
+          indexers: 0,
+        },
+        debrid: { total: 2, valid: 1, invalid: 1, untested: 0 },
+        remote_sources: { total: 2, reachable: 1, unreachable: 0, untested: 1 },
+      },
+    });
+    const lines = await screen.findByRole("list", { name: "Protocol health" });
+    const text = (re: RegExp) => within(lines).getByText(re);
+    expect(text(/2 of 2 servers up/).closest("a")).toBeNull();
+    const vpn = text(/BitTorrent: network down/).closest("a");
+    expect(vpn?.getAttribute("href")).toBe("#/bittorrent");
+    expect(
+      text(/Debrid: 1 of 2 valid/)
+        .closest("a")
+        ?.getAttribute("href"),
+    ).toBe("#/debrid");
+    // Untested is not trouble: the line is text, and says how many were not tested.
+    const remote = text(/Remote sources: 1 of 2 reachable, 1 not tested/);
+    expect(remote.closest("a")).toBeNull();
+    expect(within(lines).queryByText(/Web sites/)).toBeNull();
+    expect(within(lines).getAllByRole("listitem")).toHaveLength(4);
+  });
+
+  it("marks a server that is down on the Usenet line and links it", async () => {
+    setup({
+      "GET /api/v1/protocols/health": {
+        usenet: { total: 2, enabled: 2, up: 1 },
+      },
+    });
+    const line = await screen.findByText("1 of 2 servers up");
+    expect(line.closest("a")?.getAttribute("href")).toBe("#/usenet");
+  });
+
   // GONZBD-279: a protocol that is not set up stays in the navigation, marked, so it can still be found.
   it("keeps a protocol that is not set up in the navigation and marks it", async () => {
     setup({
@@ -196,7 +228,6 @@ describe("Shell", () => {
         .getByRole("link", { name: "Dashboard" })
         .getAttribute("aria-current"),
     ).toBe("page");
-    // s1 is up, s2 is down, s3 is disabled: 1 of 3 configured servers.
     expect(await screen.findByText("1 of 3 servers up")).toBeTruthy();
     expect(screen.getByText("admin")).toBeTruthy();
     expect(document.querySelector(".az-sidebar__brand img")).toBeTruthy();
