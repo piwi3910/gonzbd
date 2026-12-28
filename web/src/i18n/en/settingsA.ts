@@ -849,6 +849,8 @@ export const settingsA = {
   "settings.torrentNet.port": "Listening port",
   "settings.torrentNet.port.hint":
     "TCP and UDP, 1024 to 65535. Map it on your router or VPN yourself, or switch on the automatic mapping below.",
+  "settings.torrentNet.port.provisioned":
+    "Set by GONZO_TORRENT_PORT in the container. Publish this port on both sides of the mapping, TCP and UDP (for example 51413:51413 and 51413:51413/udp); change it there.",
   "settings.torrentNet.portMapping": "Map the port with UPnP and NAT-PMP",
   "settings.torrentNet.portMapping.hint":
     "Off by default. Only for the default route; with an interface or a proxy it has no effect.",

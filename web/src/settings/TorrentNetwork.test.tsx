@@ -50,6 +50,30 @@ function setup(state: Record<string, unknown> = net(), extra = {}) {
 }
 
 describe("Torrent network on its page", () => {
+  it("shows the port read-only with the note when the container environment sets it", async () => {
+    // Fails if the field stays editable, the note is missing, or a save still sends the port.
+    const api = setup(net({ port: 50000, port_provisioned: true }));
+    const field = (await screen.findByLabelText(
+      "Listening port",
+    )) as HTMLInputElement;
+    await waitFor(() => expect(field.value).toBe("50000"));
+    expect(field.readOnly).toBe(true);
+    expect(screen.getByText(/Set by GONZO_TORRENT_PORT/)).toBeTruthy();
+    expect(screen.queryByText(/Map it on your router/)).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save torrent network" }),
+    );
+    await waitFor(() =>
+      expect(
+        api.calls.some(
+          (c) => c.method === "PUT" && c.path.endsWith("torrent-network"),
+        ),
+      ).toBe(true),
+    );
+    const put = api.calls.find((c) => c.method === "PUT")!;
+    expect(JSON.parse(String(put.body))).not.toHaveProperty("port");
+  });
+
   it("warns that the default route exposes the address, and saves an interface", async () => {
     // Fails if the exposure is not stated in direct mode, or the body of a save is not the form.
     const api = setup();

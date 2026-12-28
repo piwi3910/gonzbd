@@ -406,6 +406,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	jobs.SetPlacement(qOrder.placement)
 	// END queue order
 	sets := settings.New(st)
+	// GONZBD-289: the container environment names the torrent port
+	sets.FixTorrentListenPort(cfg.TorrentPort)
 	catRepo := categories.NewRepo(st) // GONZBD-137: shared by intake, the engine and direct unpack
 	bus := events.NewBus(500 * time.Millisecond)
 	// BEGIN metrics (GONZBD-81, -82, -84)

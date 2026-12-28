@@ -28,6 +28,7 @@ interface Net {
   port_check_url: string;
   port_check_host: string;
   port_check_confirmed: boolean;
+  port_provisioned?: boolean;
   interfaces: Iface[];
   status: {
     state: "direct" | "up" | "down";
@@ -141,7 +142,7 @@ export function TorrentNetworkSection({ push }: { push: Push }) {
           interface: iface,
           proxy,
           port_mapping: mapping,
-          port: n,
+          ...(net?.port_provisioned ? {} : { port: n }),
           port_check_url: checkUrl.trim(),
         },
       });
@@ -311,7 +312,14 @@ export function TorrentNetworkSection({ push }: { push: Push }) {
           max={65535}
           value={port}
           error={errors.port}
-          hint={errors.port ? undefined : t("settings.torrentNet.port.hint")}
+          readOnly={net?.port_provisioned}
+          hint={
+            errors.port
+              ? undefined
+              : net?.port_provisioned
+                ? t("settings.torrentNet.port.provisioned")
+                : t("settings.torrentNet.port.hint")
+          }
           onChange={(e) => setPort(e.target.value)}
         />
         <Input

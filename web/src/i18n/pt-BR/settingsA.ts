@@ -876,6 +876,8 @@ export const ptBRSettingsA = {
   "settings.torrentNet.port": "Porta de escuta",
   "settings.torrentNet.port.hint":
     "TCP e UDP, de 1024 a 65535. Encaminhe-a você mesmo no roteador ou na VPN, ou ative abaixo o mapeamento automático.",
+  "settings.torrentNet.port.provisioned":
+    "Definida por GONZO_TORRENT_PORT no contêiner. Publique esta porta nos dois lados do mapeamento, TCP e UDP (por exemplo 51413:51413 e 51413:51413/udp); altere-a lá.",
   "settings.torrentNet.portMapping": "Mapear a porta com UPnP e NAT-PMP",
   "settings.torrentNet.portMapping.hint":
     "Desligado por padrão. Só para a rota padrão; com interface ou proxy não tem efeito.",

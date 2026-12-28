@@ -898,6 +898,8 @@ export const esSettingsA = {
   "settings.torrentNet.port": "Puerto de escucha",
   "settings.torrentNet.port.hint":
     "TCP y UDP, de 1024 a 65535. Redirígelo tú en el router o la VPN, o activa abajo la asignación automática.",
+  "settings.torrentNet.port.provisioned":
+    "Lo fija GONZO_TORRENT_PORT en el contenedor. Publica este puerto en ambos lados de la asignación, TCP y UDP (por ejemplo 51413:51413 y 51413:51413/udp); cámbialo allí.",
   "settings.torrentNet.portMapping": "Asignar el puerto con UPnP y NAT-PMP",
   "settings.torrentNet.portMapping.hint":
     "Desactivado por defecto. Solo para la ruta predeterminada; con interfaz o proxy no tiene efecto.",

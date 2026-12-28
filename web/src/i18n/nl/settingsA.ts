@@ -885,6 +885,8 @@ export const nlSettingsA = {
   "settings.torrentNet.port": "Luisterpoort",
   "settings.torrentNet.port.hint":
     "TCP en UDP, 1024 tot 65535. Map hem zelf op je router of VPN, of schakel hieronder de automatische mapping in.",
+  "settings.torrentNet.port.provisioned":
+    "Ingesteld door GONZO_TORRENT_PORT in de container. Publiceer deze poort aan beide kanten van de mapping, TCP en UDP (bijvoorbeeld 51413:51413 en 51413:51413/udp); wijzig hem daar.",
   "settings.torrentNet.portMapping": "Poort mappen met UPnP en NAT-PMP",
   "settings.torrentNet.portMapping.hint":
     "Standaard uit. Alleen voor de standaardroute; met een interface of proxy heeft het geen effect.",

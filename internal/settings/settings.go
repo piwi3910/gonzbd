@@ -42,6 +42,8 @@ type Store struct {
 	// snap, when set, answers Get from rows read together by one query (see snapshot), so a
 	// reader of many keys does not make a query per key.
 	snap map[string]string
+	// torrentPort, when above 0, is the torrent listening port the environment fixes (GONZO_TORRENT_PORT).
+	torrentPort int
 }
 
 // New returns a settings Store backed by s.
@@ -106,7 +108,7 @@ func (st *Store) snapshot(ctx context.Context, keys ...string) (*Store, error) {
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("settings: read keys: %w", err)
 	}
-	return &Store{s: st.s, snap: m}, nil
+	return &Store{s: st.s, snap: m, torrentPort: st.torrentPort}, nil
 }
 
 func (st *Store) getBool(ctx context.Context, key string) (bool, error) {

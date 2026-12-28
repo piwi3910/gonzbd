@@ -799,6 +799,8 @@ export const zhCNSettingsA = {
   "settings.torrentNet.port": "监听端口",
   "settings.torrentNet.port.hint":
     "TCP 和 UDP，1024 到 65535。请自行在路由器或 VPN 上映射，或在下方开启自动映射。",
+  "settings.torrentNet.port.provisioned":
+    "由容器中的 GONZO_TORRENT_PORT 设置。请在端口映射的两侧同时发布此端口，TCP 和 UDP 都要 (例如 51413:51413 和 51413:51413/udp)；请在那里修改。",
   "settings.torrentNet.portMapping": "用 UPnP 和 NAT-PMP 映射端口",
   "settings.torrentNet.portMapping.hint":
     "默认关闭。仅适用于默认路由；使用接口或代理时无效。",

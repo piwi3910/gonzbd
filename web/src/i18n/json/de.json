@@ -4789,6 +4789,7 @@
   "settings.torrentNet.mode.socks5": "SOCKS5-Proxy",
   "settings.torrentNet.port": "Lauschport",
   "settings.torrentNet.port.hint": "TCP und UDP, 1024 bis 65535. Leite ihn selbst am Router oder VPN weiter oder aktiviere unten die automatische Portzuordnung.",
+  "settings.torrentNet.port.provisioned": "Von GONZO_TORRENT_PORT im Container gesetzt. Veröffentlichen Sie diesen Port auf beiden Seiten der Zuordnung, TCP und UDP (zum Beispiel 51413:51413 und 51413:51413/udp); ändern Sie ihn dort.",
   "settings.torrentNet.portMapping": "Port per UPnP und NAT-PMP zuordnen",
   "settings.torrentNet.portMapping.hint": "Standardmäßig aus. Nur für die Standardroute; mit Schnittstelle oder Proxy ohne Wirkung.",
   "settings.torrentNet.proxy": "SOCKS5-Adresse",

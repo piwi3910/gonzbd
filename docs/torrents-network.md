@@ -142,6 +142,21 @@ the internet: forward it on the router to the machine, publish it on the contain
 forwarded port, set `torrent_listen_port` to that port. Downloading also works
 without incoming connections.
 
+In a container, set `GONZO_TORRENT_PORT` to the port the mapping publishes (a container cannot see
+its own mapping): Gonzo then listens on that port, ignores the stored setting, and the Listening port field
+is read-only with a note that the container environment sets it. Publish the same number on both sides of
+the mapping, TCP and UDP:
+
+```yaml
+environment:
+  GONZO_TORRENT_PORT: "51413"
+ports:
+  - "51413:51413"
+  - "51413:51413/udp"
+```
+
+A value that is not a port from 1024 to 65535 stops startup with a message naming the variable.
+
 **The check** (the "Check port" button, `POST /api/v1/settings/torrent-network/check`)
 is **local only. It calls no outside service,** so it cannot tell whether the
 port is open from the internet (for that, use [the test from the internet](#test-from-the-internet)
@@ -264,6 +279,10 @@ and group that own the download dataset. Two things differ:
 - Publish the web interface port on the VPN service, not on Gonzo.
 - Mounts and users follow the app's rules: the `/config` dataset must be writable
   by the user Gonzo runs as.
+- Set the environment variable `GONZO_TORRENT_PORT` to the port you publish (for
+  example `51413`) and publish that port on both sides, TCP and UDP (`51413:51413`
+  and `51413:51413/udp`; in the form-based app, add the port twice with the same
+  container and node port, once per protocol).
 
 If your TrueNAS release only has the form-based custom app, which cannot share a
 namespace with a second app, use one of these instead:

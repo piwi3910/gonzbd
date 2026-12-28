@@ -17,8 +17,18 @@ const (
 	DefaultTorrentListenPort = 51413
 )
 
+// FixTorrentListenPort makes n the listening port whatever the stored setting says; 0 lifts it. The
+// container environment sets it (GONZO_TORRENT_PORT), call it before the store is shared.
+func (st *Store) FixTorrentListenPort(n int) { st.torrentPort = n }
+
+// TorrentListenPortFixed returns the port the environment fixes and whether it does.
+func (st *Store) TorrentListenPortFixed() (int, bool) { return st.torrentPort, st.torrentPort > 0 }
+
 // TorrentListenPort returns the port the torrent client listens on.
 func (st *Store) TorrentListenPort(ctx context.Context) (int, error) {
+	if st.torrentPort > 0 {
+		return st.torrentPort, nil
+	}
 	n, err := st.getInt(ctx, KeyTorrentListenPort, DefaultTorrentListenPort)
 	if n < MinTorrentListenPort || n > MaxTorrentListenPort {
 		n = DefaultTorrentListenPort // a damaged value keeps the default
@@ -26,8 +36,12 @@ func (st *Store) TorrentListenPort(ctx context.Context) (int, error) {
 	return n, err
 }
 
-// SetTorrentListenPort stores the listening port.
+// SetTorrentListenPort stores the listening port. With the port fixed by the environment nothing is
+// stored: the API only lets the same port through, and the stored value stays what it was.
 func (st *Store) SetTorrentListenPort(ctx context.Context, n int) error {
+	if st.torrentPort > 0 {
+		return nil
+	}
 	if n < MinTorrentListenPort || n > MaxTorrentListenPort {
 		return fmt.Errorf("settings: listening port %d is outside %d to %d", n, MinTorrentListenPort, MaxTorrentListenPort)
 	}

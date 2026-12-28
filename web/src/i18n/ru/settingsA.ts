@@ -876,6 +876,8 @@ export const ruSettingsA = {
   "settings.torrentNet.port": "Порт прослушивания",
   "settings.torrentNet.port.hint":
     "TCP и UDP, от 1024 до 65535. Пробросьте его сами на роутере или в VPN либо включите ниже автоматический проброс.",
+  "settings.torrentNet.port.provisioned":
+    "Задан переменной GONZO_TORRENT_PORT в контейнере. Опубликуйте этот порт с обеих сторон проброса, TCP и UDP (например, 51413:51413 и 51413:51413/udp); меняйте его там.",
   "settings.torrentNet.portMapping": "Пробрасывать порт через UPnP и NAT-PMP",
   "settings.torrentNet.portMapping.hint":
     "По умолчанию выключено. Только для маршрута по умолчанию; с интерфейсом или прокси не действует.",

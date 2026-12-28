@@ -182,3 +182,21 @@ func TestProxyCookieAndMemoryKeys(t *testing.T) {
 		}
 	}
 }
+
+// TestTorrentPortFromEnvConfig: GONZO_TORRENT_PORT is read as the fixed torrent port, empty is unset, and
+// a value that is not a port from 1024 to 65535 fails with a message naming the variable.
+func TestTorrentPortFromEnvConfig(t *testing.T) {
+	c, err := Load("", []string{"GONZO_TORRENT_PORT=50000"})
+	if err != nil || c.TorrentPort != 50000 {
+		t.Fatalf("port %d, err %v", c.TorrentPort, err)
+	}
+	if c, err = Load("", []string{"GONZO_TORRENT_PORT="}); err != nil || c.TorrentPort != 0 {
+		t.Fatalf("empty: port %d, err %v", c.TorrentPort, err)
+	}
+	for _, bad := range []string{"abc", "80", "70000", "51413/udp"} {
+		_, err := Load("", []string{"GONZO_TORRENT_PORT=" + bad})
+		if err == nil || !strings.Contains(err.Error(), "GONZO_TORRENT_PORT") {
+			t.Errorf("%q: err %v does not name the variable", bad, err)
+		}
+	}
+}

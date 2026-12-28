@@ -124,6 +124,10 @@ type Config struct {
 	// Browser sessions are not limited. Env: GONZO_API_RATE, GONZO_API_BURST.
 	APIRate  int `json:"api_rate"`
 	APIBurst int `json:"api_burst"`
+	// TorrentPort, when above 0, fixes the torrent listening port: the stored setting is ignored and the
+	// UI and API do not change it. A container cannot see its own port mapping, so the environment names
+	// the port the mapping publishes. Environment only: GONZO_TORRENT_PORT (1024 to 65535).
+	TorrentPort int `json:"-"`
 
 	// Provisioned names the settings (base_url, public_url, trusted_proxies)
 	// the environment or the config file set, which the stored value of the
@@ -355,6 +359,13 @@ func Load(path string, environ []string) (Config, error) {
 			}
 			*dst = n
 		}
+	}
+	if v := strings.TrimSpace(env["GONZO_TORRENT_PORT"]); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1024 || n > 65535 { // the range of the torrent listening port setting
+			return Config{}, fmt.Errorf("GONZO_TORRENT_PORT %q: must be a port number from 1024 to 65535", v)
+		}
+		c.TorrentPort = n
 	}
 	for name, dst := range map[string]*int64{
 		"GONZO_MIN_FREE_INCOMPLETE": &c.MinFreeIncomplete,
