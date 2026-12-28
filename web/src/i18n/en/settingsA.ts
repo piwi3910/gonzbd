@@ -864,9 +864,39 @@ export const settingsA = {
     "The network path is down, so nothing is bound.",
   "settings.torrentNet.check.cannot_bind": "Port {port} cannot be bound here.",
   "settings.torrentNet.check.external":
-    "Gonzo calls no outside service, so it cannot tell whether the port is open from the internet.",
+    "This check calls no outside service, so it cannot tell whether the port is open from the internet. Use the test from the internet for that.",
   "settings.torrentNet.check.inbound":
     "{count} incoming peer connections have been seen.",
+  "settings.torrentNet.external": "Test from the internet",
+  "settings.torrentNet.external.hint":
+    "Asks an outside service to connect to your port. Nothing is sent until you press the button.",
+  "settings.torrentNet.external.socks5":
+    "Not available in SOCKS5 mode: nothing listens.",
+  "settings.torrentNet.external.service": "Port test service",
+  "settings.torrentNet.external.service.hint":
+    "The address of an outside service that connects back to your port. {placeholder} stands for the port. Empty uses the default.",
+  "settings.torrentNet.external.confirm.title":
+    "Test the port from the internet?",
+  "settings.torrentNet.external.confirm.body":
+    "To test the port, Gonzo asks {host}, an outside service, to connect to your public address on port {port}. {host} learns your public address and that port. The request leaves the way torrent traffic does. Nothing is sent until you confirm, and you are asked again if the service changes.",
+  "settings.torrentNet.external.confirm.ok": "Test with {host}",
+  "settings.torrentNet.external.open":
+    "Port {port} is open from the internet. Tested address: {address}.",
+  "settings.torrentNet.external.closed":
+    "Port {port} is closed from the internet. Tested address: {address}. Check the port forwarding on your router or VPN.",
+  "settings.torrentNet.external.notTested": "Could not be tested: {reason}",
+  "settings.torrentNet.external.reason.socks5":
+    "nothing listens in SOCKS5 mode.",
+  "settings.torrentNet.external.reason.path_down":
+    "the network path is down ({detail}).",
+  "settings.torrentNet.external.reason.not_running":
+    "no torrent is running, so nothing holds the port. Start a torrent and test again.",
+  "settings.torrentNet.external.reason.bad_url":
+    "the service address is not usable.",
+  "settings.torrentNet.external.reason.unreached":
+    "{host} could not be reached.",
+  "settings.torrentNet.external.reason.bad_answer":
+    "{host} gave an answer Gonzo does not understand.",
   "settings.torrentNet.save": "Save torrent network",
   "settings.torrentNet.saved": "Torrent network saved",
   "settings.categoriesCard.seedRatio": "Seed ratio limit",

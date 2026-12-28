@@ -23,6 +23,7 @@ func (a *API) torrentNetworkRoutes(h func(string, http.HandlerFunc)) {
 	h("GET /api/v1/settings/torrent-network", a.getTorrentNetwork)
 	h("PUT /api/v1/settings/torrent-network", a.putTorrentNetwork)
 	h("POST /api/v1/settings/torrent-network/check", a.checkTorrentPort)
+	h("POST /api/v1/settings/torrent-network/check-external", a.checkTorrentPortExternal)
 }
 
 // TorrentNetwork is what the API needs of the torrent downloader to show and apply the network.
@@ -31,6 +32,7 @@ type TorrentNetwork interface {
 	Refresh(ctx context.Context)
 	CheckPort(ctx context.Context) torrentdl.PortCheck
 	PathDown() (reason string, down bool)
+	ExternalCheck(ctx context.Context, urlTemplate string) torrentdl.ExternalPortCheck
 }
 
 type torrentIfaceDTO struct {
@@ -61,9 +63,14 @@ type torrentNetworkDTO struct {
 	PortMapping bool `json:"port_mapping"`
 	// Port is the TCP and UDP port the client listens on (torrent_listen_port, the same setting as in
 	// the download settings).
-	Port       int                 `json:"port"`
-	Interfaces []torrentIfaceDTO   `json:"interfaces"`
-	Status     torrentNetStatusDTO `json:"status"`
+	Port int `json:"port"`
+	// PortCheckURL is the service of the test from the internet, with {port}; PortCheckHost is its host
+	// and PortCheckConfirmed whether the user confirmed that host (nothing is sent before).
+	PortCheckURL       string              `json:"port_check_url"`
+	PortCheckHost      string              `json:"port_check_host"`
+	PortCheckConfirmed bool                `json:"port_check_confirmed"`
+	Interfaces         []torrentIfaceDTO   `json:"interfaces"`
+	Status             torrentNetStatusDTO `json:"status"`
 }
 
 var ifaceName = regexp.MustCompile(`^[A-Za-z0-9_.:@+-]{1,64}$`)
@@ -74,7 +81,7 @@ func (a *API) torrentNet() TorrentNetwork {
 }
 
 func (a *API) torrentNetworkDTO(ctx context.Context) (torrentNetworkDTO, error) {
-	d := torrentNetworkDTO{Mode: "direct", Port: settings.DefaultTorrentListenPort, Interfaces: []torrentIfaceDTO{}, Status: torrentNetStatusDTO{State: "direct"}}
+	d := torrentNetworkDTO{Mode: "direct", Port: settings.DefaultTorrentListenPort, PortCheckURL: settings.DefaultTorrentPortCheckURL, PortCheckHost: torrentdl.PortCheckHost(settings.DefaultTorrentPortCheckURL), Interfaces: []torrentIfaceDTO{}, Status: torrentNetStatusDTO{State: "direct"}}
 	if a.settings != nil {
 		n, err := a.settings.TorrentNet(ctx)
 		if err != nil {
@@ -83,6 +90,13 @@ func (a *API) torrentNetworkDTO(ctx context.Context) (torrentNetworkDTO, error) 
 		d.Mode, d.Interface, d.Proxy, d.PortMapping = n.Mode, n.Interface, outbound.Masked(n.Proxy), n.PortMapping
 		if d.Port, err = a.settings.TorrentListenPort(ctx); err != nil {
 			return d, err
+		}
+		if d.PortCheckURL, err = a.settings.TorrentPortCheckURL(ctx); err != nil {
+			return d, err
+		}
+		d.PortCheckHost = torrentdl.PortCheckHost(d.PortCheckURL)
+		if c, err := a.settings.TorrentPortCheckConfirmed(ctx); err == nil {
+			d.PortCheckConfirmed = d.PortCheckHost != "" && c == d.PortCheckHost
 		}
 	}
 	list := torrentnet.SystemInterfaces
@@ -125,6 +139,8 @@ func (a *API) putTorrentNetwork(w http.ResponseWriter, r *http.Request) {
 		Proxy       *string `json:"proxy"`
 		PortMapping *bool   `json:"port_mapping"`
 		Port        *int    `json:"port"`
+		// PortCheckURL is the service of the test from the internet; "" restores the default.
+		PortCheckURL *string `json:"port_check_url"`
 	}
 	if !decodeBody(w, r, &body) {
 		return
@@ -174,6 +190,13 @@ func (a *API) putTorrentNetwork(w http.ResponseWriter, r *http.Request) {
 		writeFieldErr(w, "invalid port", "use "+strconv.Itoa(settings.MinTorrentListenPort)+" to "+strconv.Itoa(settings.MaxTorrentListenPort), "port")
 		return
 	}
+	if u := body.PortCheckURL; u != nil {
+		*u = strings.TrimSpace(*u)
+		if *u != "" && torrentdl.PortCheckHost(*u) == "" {
+			writeFieldErr(w, "invalid service address", "use an http or https address with a host and {port} where the port goes", "port_check_url")
+			return
+		}
+	}
 	if err := a.settings.SetTorrentNet(ctx, next); err != nil {
 		a.fail(w, err)
 		return
@@ -194,6 +217,13 @@ func (a *API) putTorrentNetwork(w http.ResponseWriter, r *http.Request) {
 	}
 	if tn := a.torrentNet(); tn != nil {
 		tn.Refresh(context.WithoutCancel(ctx)) // a running client is restarted on the new route at once
+	}
+	if u := body.PortCheckURL; u != nil {
+		if err := a.settings.SetTorrentPortCheckURL(ctx, *u); err != nil {
+			a.fail(w, err)
+			return
+		}
+		detail += "; port test service changed"
 	}
 	a.note(r, "settings.torrent_network", "settings", "info", "Torrent network changed", detail)
 	a.getTorrentNetwork(w, r)
@@ -220,4 +250,62 @@ func (a *API) checkTorrentPort(w http.ResponseWriter, r *http.Request) {
 	}
 	c := tn.CheckPort(r.Context())
 	writeJSON(w, http.StatusOK, torrentPortCheckDTO{Port: c.Port, Result: c.Result, Listening: c.Listening, InboundSeen: c.InboundSeen, External: c.External})
+}
+
+type torrentPortExternalDTO struct {
+	Port int `json:"port"`
+	// Result is "open", "closed" or "not_tested".
+	Result string `json:"result"`
+	// Reason says why it was not tested: "socks5", "path_down", "not_running", "bad_url", "unreached" or
+	// "bad_answer"; Detail is a short text for it.
+	Reason string `json:"reason,omitempty"`
+	Detail string `json:"detail,omitempty"`
+	// Address is the public address the service tested.
+	Address string `json:"address,omitempty"`
+	// Host is the service that was asked.
+	Host string `json:"host"`
+}
+
+// checkTorrentPortExternal asks an outside service whether the listening port can be reached from the
+// internet (GONZBD-287). Nothing leaves before the user confirmed the service's host: the first press
+// answers 409 with the host, and a body {"confirm": true} confirms it and runs the test.
+func (a *API) checkTorrentPortExternal(w http.ResponseWriter, r *http.Request) {
+	tn := a.torrentNet()
+	if tn == nil || a.settings == nil {
+		writeErr(w, http.StatusNotImplemented, "torrent downloads are not available", "")
+		return
+	}
+	var body struct {
+		Confirm bool `json:"confirm"`
+	}
+	if r.ContentLength != 0 && !decodeBody(w, r, &body) {
+		return
+	}
+	ctx := r.Context()
+	tmpl, err := a.settings.TorrentPortCheckURL(ctx)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	host := torrentdl.PortCheckHost(tmpl)
+	if host != "" {
+		confirmed, err := a.settings.TorrentPortCheckConfirmed(ctx)
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		if confirmed != host {
+			if !body.Confirm {
+				writeErr(w, http.StatusConflict, "confirmation needed", host)
+				return
+			}
+			if err := a.settings.SetTorrentPortCheckConfirmed(ctx, host); err != nil {
+				a.fail(w, err)
+				return
+			}
+		}
+	}
+	c := tn.ExternalCheck(ctx, tmpl)
+	a.note(r, "settings.torrent_port_test", "settings", "info", "Torrent port tested from the internet", c.Result)
+	writeJSON(w, http.StatusOK, torrentPortExternalDTO{Port: c.Port, Result: c.Result, Reason: c.Reason, Detail: c.Detail, Address: c.Address, Host: c.Host})
 }

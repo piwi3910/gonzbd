@@ -814,8 +814,35 @@ export const zhCNSettingsA = {
     "网络路径已中断，因此没有绑定任何内容。",
   "settings.torrentNet.check.cannot_bind": "端口 {port} 无法在此绑定。",
   "settings.torrentNet.check.external":
-    "Gonzo 不调用任何外部服务，因此无法得知该端口是否能从互联网访问。",
+    "此检查不会调用任何外部服务，因此无法判断端口是否可从互联网访问。请使用“从互联网测试”。",
   "settings.torrentNet.check.inbound": "已看到 {count} 个传入的对等连接。",
+  "settings.torrentNet.external": "从互联网测试",
+  "settings.torrentNet.external.hint":
+    "请外部服务连接到您的端口。在您按下按钮之前不会发送任何内容。",
+  "settings.torrentNet.external.socks5":
+    "SOCKS5 模式下不可用：没有任何内容在监听。",
+  "settings.torrentNet.external.service": "端口测试服务",
+  "settings.torrentNet.external.service.hint":
+    "会连接到您端口的外部服务的地址。{placeholder} 表示端口所在的位置。留空则使用默认值。",
+  "settings.torrentNet.external.confirm.title": "从互联网测试端口？",
+  "settings.torrentNet.external.confirm.body":
+    "为了测试端口，Gonzo 请外部服务 {host} 连接到您公网地址的端口 {port}。{host} 将得知您的公网地址和该端口。请求与种子流量走同一条路径发出。在您确认之前不会发送任何内容；如果更换了服务，会再次询问。",
+  "settings.torrentNet.external.confirm.ok": "使用 {host} 测试",
+  "settings.torrentNet.external.open":
+    "端口 {port} 可从互联网访问。测试的地址：{address}。",
+  "settings.torrentNet.external.closed":
+    "端口 {port} 无法从互联网访问。测试的地址：{address}。请检查路由器或 VPN 上的端口转发。",
+  "settings.torrentNet.external.notTested": "无法测试：{reason}",
+  "settings.torrentNet.external.reason.socks5":
+    "SOCKS5 模式下没有任何内容在监听。",
+  "settings.torrentNet.external.reason.path_down":
+    "网络路径已中断（{detail}）。",
+  "settings.torrentNet.external.reason.not_running":
+    "没有正在运行的种子任务，因此没有程序占用该端口。请先启动一个种子任务再测试。",
+  "settings.torrentNet.external.reason.bad_url": "服务地址无法使用。",
+  "settings.torrentNet.external.reason.unreached": "无法连接到 {host}。",
+  "settings.torrentNet.external.reason.bad_answer":
+    "{host} 返回了 Gonzo 无法理解的答复。",
   "settings.torrentNet.save": "保存种子网络",
   "settings.torrentNet.saved": "种子网络已保存",
   "settings.categoriesCard.seedRatio": "做种分享率上限",

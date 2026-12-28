@@ -892,9 +892,37 @@ export const ruSettingsA = {
   "settings.torrentNet.check.cannot_bind":
     "Порт {port} здесь нельзя привязать.",
   "settings.torrentNet.check.external":
-    "Gonzo не обращается ни к какому внешнему сервису, поэтому не может сказать, открыт ли порт из интернета.",
+    "Эта проверка не обращается к внешним сервисам, поэтому не может сказать, открыт ли порт из интернета. Для этого есть проверка из интернета.",
   "settings.torrentNet.check.inbound":
     "Замечено входящих соединений от пиров: {count}.",
+  "settings.torrentNet.external": "Проверить из интернета",
+  "settings.torrentNet.external.hint":
+    "Просит внешний сервис подключиться к вашему порту. Ничего не отправляется, пока вы не нажмёте кнопку.",
+  "settings.torrentNet.external.socks5":
+    "Недоступно в режиме SOCKS5: ничто не прослушивается.",
+  "settings.torrentNet.external.service": "Сервис проверки порта",
+  "settings.torrentNet.external.service.hint":
+    "Адрес внешнего сервиса, который подключается к вашему порту. {placeholder} обозначает место для порта. Пустое значение — по умолчанию.",
+  "settings.torrentNet.external.confirm.title": "Проверить порт из интернета?",
+  "settings.torrentNet.external.confirm.body":
+    "Для проверки порта Gonzo просит {host}, внешний сервис, подключиться к вашему публичному адресу на порту {port}. {host} узнает ваш публичный адрес и этот порт. Запрос уходит тем же путём, что и торрент-трафик. Ничего не отправляется до вашего подтверждения; если сервис изменится, вас спросят снова.",
+  "settings.torrentNet.external.confirm.ok": "Проверить через {host}",
+  "settings.torrentNet.external.open":
+    "Порт {port} открыт из интернета. Проверенный адрес: {address}.",
+  "settings.torrentNet.external.closed":
+    "Порт {port} закрыт из интернета. Проверенный адрес: {address}. Проверьте проброс портов на роутере или в VPN.",
+  "settings.torrentNet.external.notTested": "Проверить не удалось: {reason}",
+  "settings.torrentNet.external.reason.socks5":
+    "в режиме SOCKS5 ничто не прослушивается.",
+  "settings.torrentNet.external.reason.path_down":
+    "сетевой путь недоступен ({detail}).",
+  "settings.torrentNet.external.reason.not_running":
+    "ни один торрент не запущен, поэтому порт никто не занимает. Запустите торрент и повторите проверку.",
+  "settings.torrentNet.external.reason.bad_url": "адрес сервиса непригоден.",
+  "settings.torrentNet.external.reason.unreached":
+    "не удалось связаться с {host}.",
+  "settings.torrentNet.external.reason.bad_answer":
+    "{host} дал ответ, который Gonzo не понимает.",
   "settings.torrentNet.save": "Сохранить сеть торрентов",
   "settings.torrentNet.saved": "Сеть торрентов сохранена",
   "settings.categoriesCard.seedRatio": "Лимит рейтинга раздачи",

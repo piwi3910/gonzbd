@@ -902,9 +902,38 @@ export const nlSettingsA = {
   "settings.torrentNet.check.cannot_bind":
     "Poort {port} kan hier niet worden gebonden.",
   "settings.torrentNet.check.external":
-    "Gonzo roept geen externe dienst aan en kan dus niet zeggen of de poort vanaf internet open is.",
+    "Deze controle roept geen externe dienst aan en kan dus niet zeggen of de poort open staat vanaf internet. Gebruik daarvoor de test vanaf internet.",
   "settings.torrentNet.check.inbound":
     "{count} inkomende peerverbindingen gezien.",
+  "settings.torrentNet.external": "Testen vanaf internet",
+  "settings.torrentNet.external.hint":
+    "Vraagt een externe dienst om verbinding te maken met je poort. Er wordt niets verstuurd tot je op de knop drukt.",
+  "settings.torrentNet.external.socks5":
+    "Niet beschikbaar in SOCKS5-modus: er luistert niets.",
+  "settings.torrentNet.external.service": "Dienst voor de poorttest",
+  "settings.torrentNet.external.service.hint":
+    "Adres van een externe dienst die verbinding maakt met je poort. {placeholder} staat voor de poort. Leeg gebruikt de standaard.",
+  "settings.torrentNet.external.confirm.title":
+    "De poort testen vanaf internet?",
+  "settings.torrentNet.external.confirm.body":
+    "Voor de test vraagt Gonzo aan {host}, een externe dienst, om verbinding te maken met je openbare adres op poort {port}. {host} krijgt je openbare adres en die poort te zien. Het verzoek verlaat je netwerk langs dezelfde route als het torrentverkeer. Er wordt niets verstuurd voordat je bevestigt, en je wordt opnieuw gevraagd als de dienst verandert.",
+  "settings.torrentNet.external.confirm.ok": "Testen met {host}",
+  "settings.torrentNet.external.open":
+    "Poort {port} is open vanaf internet. Getest adres: {address}.",
+  "settings.torrentNet.external.closed":
+    "Poort {port} is gesloten vanaf internet. Getest adres: {address}. Controleer de poortdoorsturing op je router of vpn.",
+  "settings.torrentNet.external.notTested": "Kon niet worden getest: {reason}",
+  "settings.torrentNet.external.reason.socks5":
+    "in SOCKS5-modus luistert er niets.",
+  "settings.torrentNet.external.reason.path_down":
+    "het netwerkpad is uit ({detail}).",
+  "settings.torrentNet.external.reason.not_running":
+    "er draait geen torrent, dus niets houdt de poort vast. Start een torrent en test opnieuw.",
+  "settings.torrentNet.external.reason.bad_url":
+    "het adres van de dienst is niet bruikbaar.",
+  "settings.torrentNet.external.reason.unreached": "{host} is niet bereikbaar.",
+  "settings.torrentNet.external.reason.bad_answer":
+    "{host} gaf een antwoord dat Gonzo niet begrijpt.",
   "settings.torrentNet.save": "Torrentnetwerk opslaan",
   "settings.torrentNet.saved": "Torrentnetwerk opgeslagen",
   "settings.categoriesCard.seedRatio": "Ratiolimiet voor seeden",

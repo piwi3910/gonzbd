@@ -17,6 +17,7 @@ type fakeTorrentNet struct {
 	mu        sync.Mutex
 	down      string
 	refreshed int
+	asked     []string
 }
 
 func (f *fakeTorrentNet) Status(context.Context) torrentdl.Status {
@@ -30,6 +31,12 @@ func (f *fakeTorrentNet) Status(context.Context) torrentdl.Status {
 func (f *fakeTorrentNet) Refresh(context.Context) { f.mu.Lock(); f.refreshed++; f.mu.Unlock() }
 func (f *fakeTorrentNet) CheckPort(context.Context) torrentdl.PortCheck {
 	return torrentdl.PortCheck{Port: 51413, Result: "free", External: "not_checked"}
+}
+func (f *fakeTorrentNet) ExternalCheck(_ context.Context, tmpl string) torrentdl.ExternalPortCheck {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.asked = append(f.asked, tmpl)
+	return torrentdl.ExternalPortCheck{Port: 51413, Result: "open", Address: "203.0.113.7", Host: torrentdl.PortCheckHost(tmpl)}
 }
 func (f *fakeTorrentNet) PathDown() (string, bool) {
 	f.mu.Lock()
@@ -115,5 +122,49 @@ func TestTorrentNetworkAPI(t *testing.T) {
 	}
 	if h := e.api.heldByFor(js[1]); h != nil && h.Kind == "network" {
 		t.Errorf("an NZB job is held by the torrent network: %+v", h)
+	}
+}
+
+// TestTorrentExternalPortCheckAPI: nothing is asked before the service's host is confirmed, the
+// confirmation is kept per host, and a service address that is not usable is refused.
+func TestTorrentExternalPortCheckAPI(t *testing.T) {
+	fake := &fakeTorrentNet{fakeTorrent: fakeTorrent{seq: map[string]bool{}}}
+	e := torrentEnv(t, fake)
+
+	var got torrentNetworkDTO
+	e.json(t, "GET", "/api/v1/settings/torrent-network", "", 200, &got)
+	if got.PortCheckURL != "https://ifconfig.co/port/{port}" || got.PortCheckHost != "ifconfig.co" || got.PortCheckConfirmed {
+		t.Fatalf("defaults %+v", got)
+	}
+	var res torrentPortExternalDTO
+	e.json(t, "POST", "/api/v1/settings/torrent-network/check-external", "", 409, nil)
+	e.json(t, "POST", "/api/v1/settings/torrent-network/check-external", `{"confirm":false}`, 409, nil)
+	if len(fake.asked) != 0 {
+		t.Fatalf("the service was asked before the confirmation: %v", fake.asked)
+	}
+	e.json(t, "POST", "/api/v1/settings/torrent-network/check-external", `{"confirm":true}`, 200, &res)
+	if res.Result != "open" || res.Address != "203.0.113.7" || res.Host != "ifconfig.co" || len(fake.asked) != 1 {
+		t.Fatalf("confirmed run %+v asked %v", res, fake.asked)
+	}
+	e.json(t, "POST", "/api/v1/settings/torrent-network/check-external", "", 200, &res) // confirmed: no body needed
+	e.json(t, "GET", "/api/v1/settings/torrent-network", "", 200, &got)
+	if !got.PortCheckConfirmed {
+		t.Error("the confirmation was not kept")
+	}
+
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"port_check_url":"ftp://x/{port}"}`, 400, nil)
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"port_check_url":"https://example.org/check"}`, 400, nil)
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"port_check_url":"https://ports.example.org/t/{port}"}`, 200, &got)
+	if got.PortCheckHost != "ports.example.org" || got.PortCheckConfirmed {
+		t.Fatalf("another service must be confirmed again: %+v", got)
+	}
+	n := len(fake.asked)
+	e.json(t, "POST", "/api/v1/settings/torrent-network/check-external", "", 409, nil)
+	if len(fake.asked) != n {
+		t.Error("the new service was asked before its confirmation")
+	}
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"port_check_url":""}`, 200, &got)
+	if got.PortCheckURL != "https://ifconfig.co/port/{port}" || !got.PortCheckConfirmed {
+		t.Fatalf("empty restores the default (confirmed earlier): %+v", got)
 	}
 }

@@ -890,9 +890,39 @@ export const jaSettingsA = {
   "settings.torrentNet.check.cannot_bind":
     "ポート {port} はここでは結び付けできません。",
   "settings.torrentNet.check.external":
-    "Gonzo は外部サービスを呼び出さないため、ポートがインターネットから開いているかどうかは分かりません。",
+    "このチェックは外部サービスを呼び出さないため、ポートがインターネットから開いているかどうかは分かりません。それにはインターネットからのテストを使ってください。",
   "settings.torrentNet.check.inbound":
     "着信ピア接続を {count} 件確認しました。",
+  "settings.torrentNet.external": "インターネットからテスト",
+  "settings.torrentNet.external.hint":
+    "外部サービスにあなたのポートへ接続してもらいます。ボタンを押すまで何も送信されません。",
+  "settings.torrentNet.external.socks5":
+    "SOCKS5 モードでは使用できません。待ち受けるものがありません。",
+  "settings.torrentNet.external.service": "ポートテストのサービス",
+  "settings.torrentNet.external.service.hint":
+    "あなたのポートへ接続する外部サービスのアドレスです。{placeholder} がポート番号の位置を表します。空欄の場合は既定値を使います。",
+  "settings.torrentNet.external.confirm.title":
+    "インターネットからポートをテストしますか?",
+  "settings.torrentNet.external.confirm.body":
+    "ポートをテストするため、Gonzo は外部サービスの {host} に、あなたの公開アドレスのポート {port} へ接続するよう依頼します。{host} はあなたの公開アドレスとそのポートを知ることになります。リクエストはトレントの通信と同じ経路で送信されます。確認するまで何も送信されず、サービスを変更した場合は再度確認します。",
+  "settings.torrentNet.external.confirm.ok": "{host} でテスト",
+  "settings.torrentNet.external.open":
+    "ポート {port} はインターネットから開いています。テストしたアドレス: {address}。",
+  "settings.torrentNet.external.closed":
+    "ポート {port} はインターネットから閉じています。テストしたアドレス: {address}。ルーターまたは VPN のポート転送を確認してください。",
+  "settings.torrentNet.external.notTested": "テストできませんでした: {reason}",
+  "settings.torrentNet.external.reason.socks5":
+    "SOCKS5 モードでは待ち受けるものがありません。",
+  "settings.torrentNet.external.reason.path_down":
+    "ネットワーク経路が停止しています({detail})。",
+  "settings.torrentNet.external.reason.not_running":
+    "トレントが実行されていないため、ポートを保持しているものがありません。トレントを開始してからもう一度お試しください。",
+  "settings.torrentNet.external.reason.bad_url":
+    "サービスのアドレスが使用できません。",
+  "settings.torrentNet.external.reason.unreached":
+    "{host} に接続できませんでした。",
+  "settings.torrentNet.external.reason.bad_answer":
+    "{host} が Gonzo の理解できない応答を返しました。",
   "settings.torrentNet.save": "トレントのネットワークを保存",
   "settings.torrentNet.saved": "トレントのネットワークを保存しました",
   "settings.categoriesCard.seedRatio": "シードの共有率上限",

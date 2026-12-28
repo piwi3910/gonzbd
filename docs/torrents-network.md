@@ -143,9 +143,9 @@ forwarded port, set `torrent_listen_port` to that port. Downloading also works
 without incoming connections.
 
 **The check** (the "Check port" button, `POST /api/v1/settings/torrent-network/check`)
-is **local only. Gonzo calls no outside service,** by default or on a button,
-so it cannot tell whether the port is open from the internet. It reports what it
-can know:
+is **local only. It calls no outside service,** so it cannot tell whether the
+port is open from the internet (for that, use [the test from the internet](#test-from-the-internet)
+below). It reports what it can know:
 
 - _listening_: the client runs and holds the port now;
 - _free_: no torrent runs and the port can be bound on the address the client would use;
@@ -153,9 +153,50 @@ can know:
 - _no listener_: the SOCKS5 mode has none;
 - _path down_: the kill switch is active, so nothing is bound;
 - how many **incoming peer connections** have been seen since Gonzo started. This
-  is the only proof from outside there is: if peers connected to you, the port
-  works. To test it from outside yourself, use a port-check service from another
-  network while a torrent is running.
+  is the proof that needs no outside service: if peers connected to you, the port
+  works.
+
+### Test from the internet
+
+The "Test from the internet" button asks an outside service to connect back to your
+listening port and tells you whether it got through: **open**, **closed** or
+**could not be tested**, with the public address the service tested. It is
+**optional, off by default and runs only when you press the button**: Gonzo never
+tests by itself, on a schedule or at start-up.
+
+What it contacts. One HTTP request to the service named in "Port test service" (the
+setting `torrent_port_check_url`, with `{port}` where the port goes). The default is
+`https://ifconfig.co/port/{port}`, which answers `{"ip": "...", "port": 51413,
+"reachable": true}`: it connects to the port on the address the request came from
+and says whether it succeeded. Gonzo reads the answer strictly. Anything else (another
+format, another port, an HTTP error, a redirect, no answer within 15 seconds) is
+shown as "could not be tested" with the reason, never as open or closed.
+
+What it reveals. The service sees your public address (the one the request leaves
+from, which is the address peers see) and the port, and tries to connect to them. It
+learns that this address runs something on a torrent port, which is what peers
+and trackers learn as well. Gonzo sends no name, key, torrent or other detail, and
+logs only the address and the result. The first time you press the button, and again
+whenever you change the service, a notice names the service's host and what it learns;
+nothing is sent until you confirm. The confirmation is stored (`torrent_port_check_confirmed`,
+the confirmed host).
+
+Where it leaves from. The request goes out the way torrent traffic does: from the
+address of the bound interface in interface mode, by the default route in direct mode,
+under the same address policy and outbound HTTP proxy as tracker requests. So it tests
+the address peers see, not the one the browser has.
+
+When it does not run. The torrent client must be running and holding the port, so
+start a torrent first (Gonzo does not open the port just for the test). In SOCKS5
+mode nothing listens and the button is off. While the kill switch holds the torrents
+back (the path is down) the test is refused with the reason. In all three cases nothing
+is sent.
+
+To change the service, enter another address in "Port test service" (any service that
+answers the same JSON for the requesting address, with `{port}` in the address; leave it
+empty for the default) and save; you confirm the new host on the next press. To not use
+the test, do not press the button: nothing else calls it. You can also test with a
+port-check service from another network by yourself while a torrent is running.
 
 **UPnP and NAT-PMP** (a switch, off by default) let the client ask the router to
 forward the port. They apply to the direct route only. Leave them off on a server:

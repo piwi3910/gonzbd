@@ -878,9 +878,38 @@ export const csSettingsA = {
     "Síťová cesta je mimo provoz, takže nic není svázáno.",
   "settings.torrentNet.check.cannot_bind": "Port {port} zde nelze svázat.",
   "settings.torrentNet.check.external":
-    "Gonzo nevolá žádnou externí službu, takže neví, zda je port otevřený z internetu.",
+    "Tato kontrola nevolá žádnou externí službu, a proto nezjistí, zda je port otevřený z internetu. K tomu slouží test z internetu.",
   "settings.torrentNet.check.inbound":
     "Počet příchozích spojení od peerů: {count}.",
+  "settings.torrentNet.external": "Otestovat z internetu",
+  "settings.torrentNet.external.hint":
+    "Požádá externí službu, aby se připojila k vašemu portu. Nic se neodešle, dokud nestisknete tlačítko.",
+  "settings.torrentNet.external.socks5":
+    "V režimu SOCKS5 není k dispozici: nic nenaslouchá.",
+  "settings.torrentNet.external.service": "Služba pro test portu",
+  "settings.torrentNet.external.service.hint":
+    "Adresa externí služby, která se připojí k vašemu portu. {placeholder} označuje místo pro port. Prázdné pole použije výchozí hodnotu.",
+  "settings.torrentNet.external.confirm.title": "Otestovat port z internetu?",
+  "settings.torrentNet.external.confirm.body":
+    "K otestování portu Gonzo požádá službu {host}, externí službu, aby se připojila k vaší veřejné adrese na portu {port}. {host} se dozví vaši veřejnou adresu a tento port. Požadavek odchází stejnou cestou jako provoz torrentů. Bez vašeho potvrzení se nic neodešle a pokud se služba změní, zeptáme se znovu.",
+  "settings.torrentNet.external.confirm.ok": "Otestovat přes {host}",
+  "settings.torrentNet.external.open":
+    "Port {port} je z internetu otevřený. Testovaná adresa: {address}.",
+  "settings.torrentNet.external.closed":
+    "Port {port} je z internetu zavřený. Testovaná adresa: {address}. Zkontrolujte přesměrování portů na routeru nebo ve VPN.",
+  "settings.torrentNet.external.notTested": "Nelze otestovat: {reason}",
+  "settings.torrentNet.external.reason.socks5":
+    "v režimu SOCKS5 nic nenaslouchá.",
+  "settings.torrentNet.external.reason.path_down":
+    "síťová cesta je mimo provoz ({detail}).",
+  "settings.torrentNet.external.reason.not_running":
+    "neběží žádný torrent, takže port nic nedrží. Spusťte torrent a zkuste to znovu.",
+  "settings.torrentNet.external.reason.bad_url":
+    "adresa služby je nepoužitelná.",
+  "settings.torrentNet.external.reason.unreached":
+    "službu {host} se nepodařilo kontaktovat.",
+  "settings.torrentNet.external.reason.bad_answer":
+    "{host} odpověděl způsobem, kterému Gonzo nerozumí.",
   "settings.torrentNet.save": "Uložit síť torrentů",
   "settings.torrentNet.saved": "Síť torrentů uložena",
   "settings.categoriesCard.seedRatio": "Limit poměru seedování",

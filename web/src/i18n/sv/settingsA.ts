@@ -892,9 +892,36 @@ export const svSettingsA = {
     "Nätverksvägen är nere, så inget är bundet.",
   "settings.torrentNet.check.cannot_bind": "Port {port} kan inte bindas här.",
   "settings.torrentNet.check.external":
-    "Gonzo anropar ingen extern tjänst och kan därför inte säga om porten är öppen från internet.",
+    "Den här kontrollen anropar ingen extern tjänst och kan därför inte säga om porten är öppen från internet. Använd testet från internet för det.",
   "settings.torrentNet.check.inbound":
     "{count} inkommande peeranslutningar har setts.",
+  "settings.torrentNet.external": "Testa från internet",
+  "settings.torrentNet.external.hint":
+    "Ber en extern tjänst att ansluta till din port. Inget skickas förrän du trycker på knappen.",
+  "settings.torrentNet.external.socks5":
+    "Inte tillgängligt i SOCKS5-läge: inget lyssnar.",
+  "settings.torrentNet.external.service": "Tjänst för porttestet",
+  "settings.torrentNet.external.service.hint":
+    "Adress till en extern tjänst som ansluter till din port. {placeholder} står för porten. Tomt använder standardvärdet.",
+  "settings.torrentNet.external.confirm.title": "Testa porten från internet?",
+  "settings.torrentNet.external.confirm.body":
+    "För att testa porten ber Gonzo {host}, en extern tjänst, att ansluta till din publika adress på port {port}. {host} får veta din publika adress och den porten. Begäran lämnar datorn samma väg som torrenttrafiken. Inget skickas före din bekräftelse, och du får frågan igen om tjänsten ändras.",
+  "settings.torrentNet.external.confirm.ok": "Testa med {host}",
+  "settings.torrentNet.external.open":
+    "Port {port} är öppen från internet. Testad adress: {address}.",
+  "settings.torrentNet.external.closed":
+    "Port {port} är stängd från internet. Testad adress: {address}. Kontrollera portvidarebefordran i routern eller VPN:et.",
+  "settings.torrentNet.external.notTested": "Kunde inte testas: {reason}",
+  "settings.torrentNet.external.reason.socks5": "i SOCKS5-läge lyssnar inget.",
+  "settings.torrentNet.external.reason.path_down":
+    "nätverksvägen är nere ({detail}).",
+  "settings.torrentNet.external.reason.not_running":
+    "ingen torrent körs, så inget håller porten. Starta en torrent och testa igen.",
+  "settings.torrentNet.external.reason.bad_url":
+    "tjänstens adress går inte att använda.",
+  "settings.torrentNet.external.reason.unreached": "{host} gick inte att nå.",
+  "settings.torrentNet.external.reason.bad_answer":
+    "{host} gav ett svar som Gonzo inte förstår.",
   "settings.torrentNet.save": "Spara torrentnätverket",
   "settings.torrentNet.saved": "Torrentnätverket sparades",
   "settings.categoriesCard.seedRatio": "Kvotgräns för seedning",
