@@ -59,8 +59,9 @@ func TestDirtyBytesOption(t *testing.T) {
 }
 
 // plateau runs a job whose fsyncs block until released and returns how many
-// segments were written while they did, then lets the job finish.
-func plateau(t *testing.T, dirty int64, seed int64) int {
+// segments were written while they did, then lets the job finish. flushDelay
+// holds back the start of each checkpoint, as a loaded runner does.
+func plateau(t *testing.T, dirty int64, seed int64, flushDelay time.Duration) int {
 	t.Helper()
 	v := newEnv(t)
 	rel := nntptest.GenerateRelease(seed, nntptest.ReleaseSpec{
@@ -76,6 +77,9 @@ func plateau(t *testing.T, dirty int64, seed int64) int {
 		o.DirtyBytes = dirty
 		o.SyncFile = func(f *os.File) error { <-gate; return f.Sync() }
 	})
+	if flushDelay > 0 {
+		e.beforeFlush = func() { time.Sleep(flushDelay) }
+	}
 	v.start(e)
 	waitFor(t, wait, "the writers to stop", func() bool {
 		a := u.count(dl.OK)
@@ -94,8 +98,8 @@ func plateau(t *testing.T, dirty int64, seed int64) int {
 // DirtyBytes does not let more segments through, or the writers run on
 // without limit).
 func TestWritersRunToTheDirtyBound(t *testing.T) {
-	small := plateau(t, -1, 601)
-	large := plateau(t, 1_000_000, 602)
+	small := plateau(t, -1, 601, 0)
+	large := plateau(t, 1_000_000, 602, 0)
 	if small*50_000 > 600_000 {
 		t.Errorf("fixed bound: %d segments written while fsync blocked", small)
 	}
@@ -104,5 +108,20 @@ func TestWritersRunToTheDirtyBound(t *testing.T) {
 	}
 	if large*50_000 > 1_000_000+600_000 {
 		t.Errorf("1 MB bound: %d segments written while fsync blocked, the writers did not wait", large)
+	}
+}
+
+// TestSlowCheckpointKeepsTheDirtyBound: a checkpoint that starts late, after
+// the writers have already reached the bound, takes the lagged segments over
+// and then blocks in its fsync. Those bytes are not durable yet, so they keep
+// counting and the writers keep waiting; they do not get a second bound's
+// worth of segments.
+// Fails if: bytes handed to a flush stop counting against the dirty bound
+// before its fsyncs return (the writers then run to twice the bound).
+func TestSlowCheckpointKeepsTheDirtyBound(t *testing.T) {
+	for i, d := range []time.Duration{20 * time.Millisecond, 100 * time.Millisecond, 200 * time.Millisecond} {
+		if n := plateau(t, 1_000_000, int64(610+i), d); n*50_000 > 1_000_000+600_000 {
+			t.Errorf("flush delayed by %v: %d segments written while fsync blocked, the writers did not wait", d, n)
+		}
 	}
 }

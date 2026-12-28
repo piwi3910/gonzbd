@@ -346,6 +346,10 @@ type Engine struct {
 	o   Options
 	log *slog.Logger
 
+	// beforeFlush, when set by a test, runs at the start of every flush, to
+	// make a slow checkpoint loop deterministic.
+	beforeFlush func()
+
 	stallNs   atomic.Int64 // writer time held in throttleDirty (Pressure.StallNanos)
 	runEvents atomic.Int64 // job runs started plus ended (Pressure.RunEvents)
 
