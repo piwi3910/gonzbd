@@ -47,6 +47,13 @@ downloaded from, and is written with the language's word for "remote" as in "rem
 Czech "vzdálený zdroj", Chinese "远程源", Japanese "リモートソース", Russian "удалённый источник"). The
 words are not "destination", which is where a backup goes.
 
+The test of the torrent port "from the internet" (GONZBD-287) is written with the language's word for "the
+internet" (not "web"), and the service it asks is an "outside"/"external" service (German "externer Dienst",
+French "service externe", Spanish "servicio externo", Italian "servizio esterno", Dutch "externe dienst",
+Brazilian Portuguese "serviço externo", Polish "zewnętrzna usługa", Swedish "extern tjänst", Czech "externí
+služba", Chinese "外部服务", Japanese "外部サービス", Russian "внешний сервис"). The result is "open",
+"closed" or "could not be tested", the last never shown as open or closed.
+
 ## German (`de`)
 
 German glossary (formal "Sie"; buttons use the infinitive)
