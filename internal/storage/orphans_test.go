@@ -38,11 +38,11 @@ func newOrphanTree(t *testing.T) orphanTree {
 	if err := os.Symlink(tr.outside, filepath.Join(tr.inc, "link")); err != nil {
 		t.Fatal(err)
 	}
-	putFile(t, filepath.Join(tr.tmp, "gonzbd-backup-1", "snap"), "snapshot", old)
-	if err := os.Chtimes(filepath.Join(tr.tmp, "gonzbd-backup-1"), time.Now().Add(-old), time.Now().Add(-old)); err != nil {
+	putFile(t, filepath.Join(tr.tmp, "gonzo-backup-1", "snap"), "snapshot", old)
+	if err := os.Chtimes(filepath.Join(tr.tmp, "gonzo-backup-1"), time.Now().Add(-old), time.Now().Add(-old)); err != nil {
 		t.Fatal(err)
 	}
-	putFile(t, filepath.Join(tr.tmp, "gonzbd-young.tmp"), "in use", 0)
+	putFile(t, filepath.Join(tr.tmp, "gonzo-young.tmp"), "in use", 0)
 	putFile(t, filepath.Join(tr.tmp, "someone-elses.dat"), "other software", old)
 	putFile(t, filepath.Join(tr.comp, StagingPrefix+"top", "x"), "half published", old)
 	putFile(t, filepath.Join(tr.comp, "tv", StagingPrefix+"sub", "y"), "half published", old)
@@ -73,7 +73,7 @@ func pathMap(os []Orphan) map[string]Orphan {
 }
 
 // Fails if the orphan list includes anything a job owns, anything young,
-// anything gonzbd did not create in the temp and complete directories, or
+// anything Gonzo did not create in the temp and complete directories, or
 // if a symlink is followed or sized by its target.
 func TestFindOrphansOnlyUnowned(t *testing.T) {
 	tr := newOrphanTree(t)
@@ -89,7 +89,7 @@ func TestFindOrphansOnlyUnowned(t *testing.T) {
 		filepath.Join(tr.inc, "nzo_gone"):                 {"dir", 8},
 		filepath.Join(tr.inc, "stray.txt"):                {"file", 2},
 		filepath.Join(tr.inc, "link"):                     {"symlink", 0},
-		filepath.Join(tr.tmp, "gonzbd-backup-1"):          {"dir", 8},
+		filepath.Join(tr.tmp, "gonzo-backup-1"):           {"dir", 8},
 		filepath.Join(tr.comp, StagingPrefix+"top"):       {"dir", 14},
 		filepath.Join(tr.comp, "tv", StagingPrefix+"sub"): {"dir", 14},
 	}
@@ -140,7 +140,7 @@ func TestRemoveOrphansExactSelection(t *testing.T) {
 	}
 	for _, kept := range []string{
 		filepath.Join(tr.inc, "nzo_owned", "a.bin"), filepath.Join(tr.inc, "stray.txt"),
-		filepath.Join(tr.tmp, "gonzbd-backup-1"), filepath.Join(tr.tmp, "gonzbd-young.tmp"),
+		filepath.Join(tr.tmp, "gonzo-backup-1"), filepath.Join(tr.tmp, "gonzo-young.tmp"),
 		filepath.Join(tr.tmp, "someone-elses.dat"), filepath.Join(tr.comp, StagingPrefix+"top"),
 		filepath.Join(tr.comp, "tv", "Show", "ep.mkv"), filepath.Join(tr.comp, "movie.mkv"),
 		filepath.Join(tr.outside, "precious.txt"), // the symlink was unlinked, its target left alone

@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/outbound"
+	"github.com/piwi3910/gonzo/internal/outbound"
 )
 
 // maskedPassword is what the API shows for a stored password.

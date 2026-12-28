@@ -1,14 +1,14 @@
 #!/bin/sh
-# Memory/concurrency sweep for GONZBD-22: one fresh `gonzbd bench` process per
+# Memory/concurrency sweep for GONZBD-22: one fresh `gonzod bench` process per
 # configuration, so peak RSS (a process-lifetime maximum) is exact per run.
 #
-#   internal/bench/sweep.sh ./bin/gonzbd > sweep.tsv
+#   internal/bench/sweep.sh ./bin/gonzod > sweep.tsv
 #
 # Environment: SIZE (default 512MiB), BUDGETS, DEPTHS, CONNS, LATENCIES.
 # Output is tab-separated with a header row. Numbers are machine-local and
 # against a synthetic loopback server; see docs/spikes/memory-tuning.md.
 set -eu
-BIN=${1:?usage: sweep.sh <gonzbd binary>}
+BIN=${1:?usage: sweep.sh <gonzod binary>}
 SIZE=${SIZE:-512MiB}
 BUDGETS=${BUDGETS:-"32MiB 64MiB 128MiB 256MiB 512MiB"}
 DEPTHS=${DEPTHS:-"1 2 4 8"}

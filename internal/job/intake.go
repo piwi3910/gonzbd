@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	nzbdoc "github.com/piwi3910/gonzbd/internal/nzb"
-	"github.com/piwi3910/gonzbd/internal/owner"
+	nzbdoc "github.com/piwi3910/gonzo/internal/nzb"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // CreateFetching durably records a job whose NZB is still to be fetched. It

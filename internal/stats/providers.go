@@ -11,8 +11,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Age bands of a posted article (GONZBD-204). An article's band is the time

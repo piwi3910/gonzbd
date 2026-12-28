@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzo/internal/categories"
 )
 
 // patternRegexp turns a category match name into an expression over a

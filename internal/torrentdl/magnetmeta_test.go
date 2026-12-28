@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/torrentnet"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/torrentnet"
 )
 
 // TestMagnetMetadataBeforeStart: the file list of a magnet link is fetched before any job exists, with

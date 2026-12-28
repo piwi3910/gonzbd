@@ -3,7 +3,7 @@ package api
 import (
 	"context"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // duplicateDTO says that a job duplicates another one (GONZBD-181): how it was

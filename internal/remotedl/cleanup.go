@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/backup/remote"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/backup/remote"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // CleanerOptions configure a Cleaner.
@@ -36,7 +36,7 @@ type CleanerOptions struct {
 //     never anything the job did not list;
 //   - a file that is no longer the one that was fetched (another size or time) is left alone.
 //
-// It is the one place gonzbd deletes anything on a user's server. Jobs reach it through Observe (the
+// It is the one place Gonzo deletes anything on a user's server. Jobs reach it through Observe (the
 // repository's change notification) and a sweep at start-up and at intervals, so a restart between the
 // publish and the delete does not lose it.
 type Cleaner struct {

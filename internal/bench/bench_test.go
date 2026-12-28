@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 func smallCfg() Config {
@@ -90,7 +90,7 @@ func TestBenchLine(t *testing.T) {
 // READY out, statistics at EOF) stops working. The test binary re-executes
 // itself as the child.
 func TestChildServer(t *testing.T) {
-	if os.Getenv("GONZBD_BENCH_CHILD") == "1" {
+	if os.Getenv("GONZO_BENCH_CHILD") == "1" {
 		return
 	}
 	exe, err := os.Executable()
@@ -101,7 +101,7 @@ func TestChildServer(t *testing.T) {
 	defer cancel()
 	cfg := smallCfg()
 	cfg.InProcess = false
-	cfg.ChildCmd = []string{"env", "GONZBD_BENCH_CHILD=1", exe, "-test.run=^TestChildHelper$"}
+	cfg.ChildCmd = []string{"env", "GONZO_BENCH_CHILD=1", exe, "-test.run=^TestChildHelper$"}
 	res, err := Run(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -114,7 +114,7 @@ func TestChildServer(t *testing.T) {
 // TestChildHelper is the child half of TestChildServer; it does nothing
 // unless started as one.
 func TestChildHelper(t *testing.T) {
-	if os.Getenv("GONZBD_BENCH_CHILD") != "1" {
+	if os.Getenv("GONZO_BENCH_CHILD") != "1" {
 		t.Skip("helper process")
 	}
 	if err := ServeChild(os.Stdin, os.Stdout); err != nil {

@@ -1,8 +1,8 @@
-// Package tagger is the service behind the first-party "Job tags" gonzbd plugin: a
-// small HTTP server a remote plugin talks to. gonzbd posts each job.added event to it,
+// Package tagger is the service behind the first-party "Job tags" Gonzo plugin: a
+// small HTTP server a remote plugin talks to. Gonzo posts each job.added event to it,
 // signed like a webhook; the service reads the rules from the plugin's settings form
-// (which gonzbd sends with the event), decides which tags the job gets and answers with
-// them. gonzbd stores the answer in the plugin's storage, where the plugin's panel in
+// (which Gonzo sends with the event), decides which tags the job gets and answers with
+// them. Gonzo stores the answer in the plugin's storage, where the plugin's panel in
 // the job's details reads it.
 package tagger
 
@@ -163,7 +163,7 @@ func Tags(rules []string, j Job, max int) (tags, bad []string) {
 	return tags, bad
 }
 
-// event is the part of gonzbd's event the service reads.
+// event is the part of Gonzo's event the service reads.
 type event struct {
 	Type string `json:"type"`
 	Job  *struct {
@@ -186,7 +186,7 @@ type Handler struct {
 	Log func(format string, args ...any)
 }
 
-// Verify checks the X-Gonzbd-Signature header: "sha256=" and the hex HMAC-SHA256 of the
+// Verify checks the X-Gonzo-Signature header: "sha256=" and the hex HMAC-SHA256 of the
 // raw body with the signing secret.
 func Verify(secret string, body []byte, header string) bool {
 	mac := hmac.New(sha256.New, []byte(secret))
@@ -206,7 +206,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
-	if err != nil || h.Secret == "" || !Verify(h.Secret, body, r.Header.Get("X-Gonzbd-Signature")) {
+	if err != nil || h.Secret == "" || !Verify(h.Secret, body, r.Header.Get("X-Gonzo-Signature")) {
 		http.Error(w, "bad signature", http.StatusUnauthorized)
 		return
 	}

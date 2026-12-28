@@ -12,8 +12,8 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/piwi3910/gonzbd/internal/dscp"
-	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/dscp"
+	"github.com/piwi3910/gonzo/internal/nntptest"
 )
 
 // tosOf reads IP_TOS back from the socket of c.
@@ -68,7 +68,7 @@ func enabled(vals map[dscp.Class]int) dscp.Config {
 }
 
 // TestDSCPMarkedOnDial fails if an NNTP connection is not marked with the
-// Usenet class value on the socket gonzbd opens (read back with getsockopt),
+// Usenet class value on the socket Gonzo opens (read back with getsockopt),
 // if a connection through a SOCKS5 proxy is marked anywhere but on the hop to
 // the proxy, if the connections of every endpoint are not marked, or if a
 // change of the setting does not apply to the next connection.

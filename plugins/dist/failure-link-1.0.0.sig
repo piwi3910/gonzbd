@@ -1,5 +1,5 @@
 {
-  "format": "gonzbd-plugin-signature",
+  "format": "gonzo-plugin-signature",
   "version": 1,
   "algorithm": "ed25519",
   "key_id": "15cc10cfaf0fcba5",

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // TestQueueDiskspace fails if the queue header of mode=queue carries "0" (or anything but the

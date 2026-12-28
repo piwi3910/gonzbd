@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/integrations"
+	"github.com/piwi3910/gonzo/internal/integrations"
 )
 
 // TestWebhooksAPIAliases fails if the /api/v1/webhooks endpoints of v0.1.0

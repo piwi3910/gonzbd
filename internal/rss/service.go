@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/torrentmeta"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
 )
 
 // Source is what the poller needs from the intake service.

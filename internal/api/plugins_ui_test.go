@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/auth"
-	"github.com/piwi3910/gonzbd/internal/plugins"
+	"github.com/piwi3910/gonzo/internal/auth"
+	"github.com/piwi3910/gonzo/internal/plugins"
 )
 
 // TestPluginSettingsAPI: the settings form of a plugin is read and saved through the API; a
@@ -28,7 +28,7 @@ func TestPluginSettingsAPI(t *testing.T) {
 "settings":{"fields":[
  {"key":"token","type":"secret","label":{"en":"Token"},"required":true},
  {"key":"retries","type":"number","label":{"en":"Retries"},"integer":true,"min":0,"max":5,"default":2}]}}`
-	for name, body := range map[string]string{"gonzbd-plugin.json": manifest, "index.js": "function onEvent(){}", "ui/index.html": "<p>x</p>"} {
+	for name, body := range map[string]string{"gonzo-plugin.json": manifest, "index.js": "function onEvent(){}", "ui/index.html": "<p>x</p>"} {
 		if err := os.WriteFile(filepath.Join(dir, "form", filepath.FromSlash(name)), []byte(body), 0o600); err != nil {
 			t.Fatal(err)
 		}

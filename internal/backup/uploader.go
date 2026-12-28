@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/backup/remote"
-	"github.com/piwi3910/gonzbd/internal/redact"
+	"github.com/piwi3910/gonzo/internal/backup/remote"
+	"github.com/piwi3910/gonzo/internal/redact"
 )
 
 // Report is what the uploader tells the rest of the application after it
@@ -381,7 +381,7 @@ func stampOf(name string) (time.Time, bool) {
 // retention: a backup is kept when it is among the newest KeepCount or newer
 // than KeepDays days (when both are set, either keeps it), and the newest
 // backup and justUploaded are always kept. Only files whose names are
-// gonzbd's backup names are looked at; the backup made before an upgrade is
+// Gonzo's backup names are looked at; the backup made before an upgrade is
 // never deleted, as it is not locally. It returns how many were deleted.
 func (u *Uploader) applyRetention(ctx context.Context, d Destination, justUploaded string) (int, error) {
 	b, err := u.o.Open(ctx, d.Kind, d.Config, d.Secrets, u.o.Env())
@@ -472,7 +472,7 @@ func (u *Uploader) open(ctx context.Context, id string) (Destination, remote.Bac
 	return d, b, nil
 }
 
-// ListRemote lists gonzbd's backups on the destination, newest first. Files
+// ListRemote lists Gonzo's backups on the destination, newest first. Files
 // that are not named like a backup are left out.
 func (u *Uploader) ListRemote(ctx context.Context, id string) ([]RemoteItem, error) {
 	d, b, err := u.open(ctx, id)

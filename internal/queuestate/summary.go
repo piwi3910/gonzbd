@@ -5,8 +5,8 @@ import (
 	"math"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/owner"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // Blocked names the first job the queue cannot advance and why.

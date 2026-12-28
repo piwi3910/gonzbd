@@ -23,7 +23,7 @@ var (
 	// ErrMissingVolume means a volume of a multi-volume archive is not
 	// available.
 	ErrMissingVolume = errors.New("archive: missing volume")
-	// ErrUnsupported means the input uses a format feature gonzbd does not
+	// ErrUnsupported means the input uses a format feature Gonzo does not
 	// implement; the message gives the reason. See docs/archive-formats.md.
 	ErrUnsupported = errors.New("archive: unsupported")
 	// ErrLimit means the archive holds more files or bytes than

@@ -348,7 +348,7 @@ func TestVacationMode(t *testing.T) {
 	eventually(t, "the day limit", func() bool { p, l, _ := h.rec.snapshot(); return !p && l == 5*mb })
 }
 
-// TestVacationEndsWhileDown: a vacation whose last day passed while gonzbd was
+// TestVacationEndsWhileDown: a vacation whose last day passed while Gonzo was
 // down is switched off at start, and says so.
 func TestVacationEndsWhileDown(t *testing.T) {
 	h := newHarness(t, utc("2026-12-09T12:00:00Z"), Config{Timezone: "UTC"})

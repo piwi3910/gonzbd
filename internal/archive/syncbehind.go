@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // syncBehindMin is the size from which a finished entry is fsynced while the

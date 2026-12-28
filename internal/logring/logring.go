@@ -18,7 +18,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/redact"
+	"github.com/piwi3910/gonzo/internal/redact"
 )
 
 // Ring bounds: the ring holds at most MaxEntries lines and MaxBytes of text,

@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/diagnose"
-	"github.com/piwi3910/gonzbd/internal/logring"
-	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/diagnose"
+	"github.com/piwi3910/gonzo/internal/logring"
+	"github.com/piwi3910/gonzo/internal/notify"
 )
 
 type ringLines struct{ r *logring.Ring }

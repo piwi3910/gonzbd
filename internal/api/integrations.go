@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // StatsResetter is a part of the application that holds statistics to forget:
@@ -36,7 +36,7 @@ type integrationsDTO struct {
 	// SABnzbd API returns, so the tool that added them can pick another release.
 	ReportFailures bool `json:"report_failures"`
 	// PathMappings rewrite the storage and path fields of SABnzbd API
-	// responses from gonzbd's prefix to the client's; the longest prefix wins.
+	// responses from Gonzo's prefix to the client's; the longest prefix wins.
 	PathMappings []settings.PathMapping `json:"path_mappings"`
 	// LocalFolders are extra folders the SABnzbd API call addlocalfile may
 	// read NZB files from, besides the watched, incomplete and complete folders.

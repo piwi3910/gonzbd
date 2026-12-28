@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/forecast"
-	"github.com/piwi3910/gonzbd/internal/jobview"
-	"github.com/piwi3910/gonzbd/internal/stats"
+	"github.com/piwi3910/gonzo/internal/forecast"
+	"github.com/piwi3910/gonzo/internal/jobview"
+	"github.com/piwi3910/gonzo/internal/stats"
 )
 
 func (a *API) forecastRoutes(h func(string, http.HandlerFunc)) {

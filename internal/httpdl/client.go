@@ -12,8 +12,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dscp"
-	"github.com/piwi3910/gonzbd/internal/outbound"
+	"github.com/piwi3910/gonzo/internal/dscp"
+	"github.com/piwi3910/gonzo/internal/outbound"
 )
 
 const maxRedirects = 10

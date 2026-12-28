@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/postproc"
-	"github.com/piwi3910/gonzbd/internal/store"
-	"github.com/piwi3910/gonzbd/internal/worker"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/postproc"
+	"github.com/piwi3910/gonzo/internal/store"
+	"github.com/piwi3910/gonzo/internal/worker"
 )
 
 // A tiny worker handler so the restart test can run a real re-exec'd worker.
@@ -41,7 +41,7 @@ func init() {
 }
 
 func TestMain(m *testing.M) {
-	if os.Getenv("GONZBD_POSTPROC_TEST_CHILD") == "1" {
+	if os.Getenv("GONZO_POSTPROC_TEST_CHILD") == "1" {
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM)
 		code := worker.Serve(ctx, os.Args[1], os.Stdin, os.Stdout)
 		stop()
@@ -216,7 +216,7 @@ func TestWorkerRestartRecovery(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sup := worker.NewSupervisor(worker.Options{Exe: exe, Env: []string{"GONZBD_POSTPROC_TEST_CHILD=1"}, Grace: 500 * time.Millisecond})
+	sup := worker.NewSupervisor(worker.Options{Exe: exe, Env: []string{"GONZO_POSTPROC_TEST_CHILD=1"}, Grace: 500 * time.Millisecond})
 
 	var mode atomic.Value
 	mode.Store("block")
@@ -292,7 +292,7 @@ func TestWorkerFailureKeepsLog(t *testing.T) {
 	e := newEnv(t)
 	id := e.newJob()
 	exe, _ := os.Executable()
-	sup := worker.NewSupervisor(worker.Options{Exe: exe, Env: []string{"GONZBD_POSTPROC_TEST_CHILD=1"}})
+	sup := worker.NewSupervisor(worker.Options{Exe: exe, Env: []string{"GONZO_POSTPROC_TEST_CHILD=1"}})
 	st := &fakeStage{name: "extract", state: job.Extracting, needed: true}
 	st.run = func(ctx context.Context, j job.Job) (postproc.StageResult, error) {
 		return postproc.FromWorker(sup.Run(ctx, worker.Task{Kind: "extract", Payload: map[string]string{"mode": "fail"}}))

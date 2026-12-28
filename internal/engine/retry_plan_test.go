@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // TestRetryPlanMatchesNote: GONZBD-212. RetryPlan, read before a retry is

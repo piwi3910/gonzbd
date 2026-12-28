@@ -1,4 +1,4 @@
-// Package indexers holds the Newznab indexers gonzbd searches itself
+// Package indexers holds the Newznab indexers Gonzo searches itself
 // (GONZBD-201, GONZBD-202, GONZBD-ADR-17): their stored settings, the caps
 // each one reports, an import from Prowlarr, and a parallel search whose
 // results go to the queue through the normal URL submission.

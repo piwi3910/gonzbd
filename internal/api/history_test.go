@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/postproc"
+	"github.com/piwi3910/gonzo/internal/postproc"
 )
 
 const historyRows = 5000

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/servers"
 )
 
 // TestImportPerItemChoices: GONZBD-137. The preview says per item whether it

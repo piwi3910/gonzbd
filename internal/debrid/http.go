@@ -17,7 +17,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/outbound"
+	"github.com/piwi3910/gonzo/internal/outbound"
 )
 
 const (
@@ -103,7 +103,7 @@ func (b *base) do(ctx context.Context, method, path string, o reqOpts) (int, []b
 	}
 	req.Header.Set("Authorization", "Bearer "+b.token)
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "gonzbd")
+	req.Header.Set("User-Agent", "gonzo")
 	if ctype != "" {
 		req.Header.Set("Content-Type", ctype)
 	}

@@ -5,10 +5,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nntp"
-	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/nntptest"
 )
 
 // replySink is a usage sink that also takes the replies.

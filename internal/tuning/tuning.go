@@ -11,7 +11,7 @@
 //     paused, while a global bandwidth limit binds, or while the write queue
 //     backs up are discarded: no decision is made from them.
 //   - The package default is a conservative start (4 connections, 2 for a
-//     fallback); gonzbd serve sets Config.Start above any ceiling, so a primary
+//     fallback); gonzod serve sets Config.Start above any ceiling, so a primary
 //     starts at its ceiling and the tuner trims from there (a download lasts
 //     seconds, and the ramp below spent them at 4 connections). A server that
 //     starts below its ceiling and has no measured value persisted ramps like

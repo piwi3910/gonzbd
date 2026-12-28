@@ -94,7 +94,7 @@ func (c *challenges) take(tok string, kind challengeKind) (challengeState, bool)
 }
 
 // relyingParty returns the WebAuthn relying party id and the origin browsers
-// use to reach gonzbd. It comes from the configured public URL; without one
+// use to reach Gonzo. It comes from the configured public URL; without one
 // it is derived from the request, but only when the request carries no
 // forwarding headers (behind a proxy the origin is not knowable, so passkeys
 // are reported unavailable until the public URL is configured). Browsers
@@ -261,7 +261,7 @@ func (s *Service) registerBegin(w http.ResponseWriter, r *http.Request) {
 	}
 	rpID, _, ok := s.relyingParty(r)
 	if !ok {
-		writeError(w, http.StatusConflict, "passkeys are unavailable: set the public URL (GONZBD_PUBLIC_URL) to an https address")
+		writeError(w, http.StatusConflict, "passkeys are unavailable: set the public URL (GONZO_PUBLIC_URL) to an https address")
 		return
 	}
 	rows, err := s.st.Read().QueryContext(r.Context(), `SELECT credential_id FROM passkeys WHERE user_id = ?`, u.ID)
@@ -290,7 +290,7 @@ func (s *Service) registerBegin(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, map[string]any{"publicKey": map[string]any{
-		"rp":        map[string]string{"id": rpID, "name": "gonzbd"},
+		"rp":        map[string]string{"id": rpID, "name": "gonzo"},
 		"user":      map[string]string{"id": b64.EncodeToString(userHandle(u.ID)), "name": u.Username, "displayName": u.Username},
 		"challenge": chal,
 		"pubKeyCredParams": []map[string]any{
@@ -338,7 +338,7 @@ func (s *Service) registerFinish(w http.ResponseWriter, r *http.Request) {
 	}
 	rpID, origin, ok := s.relyingParty(r)
 	if !ok {
-		writeError(w, http.StatusConflict, "passkeys are unavailable: set the public URL (GONZBD_PUBLIC_URL) to an https address")
+		writeError(w, http.StatusConflict, "passkeys are unavailable: set the public URL (GONZO_PUBLIC_URL) to an https address")
 		return
 	}
 	var body credentialBody
@@ -437,7 +437,7 @@ func (s *Service) loginBegin(w http.ResponseWriter, r *http.Request) {
 	}
 	rpID, _, ok := s.relyingParty(r)
 	if !ok {
-		writeError(w, http.StatusConflict, "passkeys are unavailable: set the public URL (GONZBD_PUBLIC_URL) to an https address")
+		writeError(w, http.StatusConflict, "passkeys are unavailable: set the public URL (GONZO_PUBLIC_URL) to an https address")
 		return
 	}
 	// Unauthenticated, so bounded per address: a flood must not push real
@@ -472,7 +472,7 @@ func (s *Service) loginFinish(w http.ResponseWriter, r *http.Request) {
 	}
 	rpID, origin, ok := s.relyingParty(r)
 	if !ok {
-		writeError(w, http.StatusConflict, "passkeys are unavailable: set the public URL (GONZBD_PUBLIC_URL) to an https address")
+		writeError(w, http.StatusConflict, "passkeys are unavailable: set the public URL (GONZO_PUBLIC_URL) to an https address")
 		return
 	}
 	var body credentialBody

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
+	"github.com/piwi3910/gonzo/internal/activity"
 )
 
 // TestActivityOldPauseTypesStillFilter: the v0.1.0 types status.paused and

@@ -25,7 +25,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // State is why a reader has no bytes yet.

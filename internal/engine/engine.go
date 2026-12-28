@@ -27,15 +27,15 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/debrid"
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/httpdl"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/par2"
-	"github.com/piwi3910/gonzbd/internal/remotedl"
-	"github.com/piwi3910/gonzbd/internal/storage"
-	"github.com/piwi3910/gonzbd/internal/store"
-	"github.com/piwi3910/gonzbd/internal/torrentdl"
+	"github.com/piwi3910/gonzo/internal/debrid"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/httpdl"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/par2"
+	"github.com/piwi3910/gonzo/internal/remotedl"
+	"github.com/piwi3910/gonzo/internal/storage"
+	"github.com/piwi3910/gonzo/internal/store"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
 )
 
 // Options configures an Engine. Zero values select the documented defaults.

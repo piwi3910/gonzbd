@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/nntptest"
 )
 
 // gate is a fetcher whose requests stay in flight until the test ends.
@@ -23,7 +23,7 @@ func (g *gate) Body(ctx context.Context, _ string, dst []byte) ([]byte, error) {
 }
 
 // TestMemoryInUseCountsRequestsInFlight: GONZBD-259. The "used" part of the
-// memory budget shown in Diagnostics (Stats.MemoryInUse, gonzbd_memory_in_use_bytes)
+// memory budget shown in Diagnostics (Stats.MemoryInUse, gonzo_memory_in_use_bytes)
 // is the engine's sem used, taken per article in jobRun.process. It was taken
 // when a worker claimed an article, before the worker had a request slot, so
 // the workers of every running job that queued for the server's shared slots

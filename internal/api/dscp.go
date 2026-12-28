@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/dscp"
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/dscp"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 func (a *API) dscpRoutes(h func(string, http.HandlerFunc)) {

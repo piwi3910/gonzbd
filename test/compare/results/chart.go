@@ -414,7 +414,7 @@ func wallChart(gs map[string]*group) (Chart, bool) {
 		num(ticks[len(ticks)-1]) + " times; a line shows the minimum to maximum over the runs."
 	return Chart{
 		ID: ChartWall, File: "wall-time-relative.svg",
-		Alt:     "Dot plot of median wall time per scenario for gonzbd, SABnzbd and NZBGet, relative to the fastest of the three in each scenario, on a log scale",
+		Alt:     "Dot plot of median wall time per scenario for Gonzo, SABnzbd and NZBGet, relative to the fastest of the three in each scenario, on a log scale",
 		Caption: "Read it as how far each client's median is from the fastest median of that scenario (1×, the heavier line), with the minimum to maximum of its three runs as a bar; drawn from the median and range of all successful runs of every scenario in the table above.",
 		SVG:     c.finish("Wall time relative to the fastest client in each scenario", desc),
 	}, true
@@ -659,7 +659,7 @@ func queueChart(gs map[string]*group) (Chart, bool) {
 		yticks: yticks, xfmt: intFmt, yfmt: intFmt, showY: true, clip: "q-zoom",
 		xticks: ticksEvery(0, zoomHi, 5), xtitle: "seconds from the first submit (zoom on the first " + intFmt(zoomHi) + " s)",
 		series: []lineSeries{
-			mk(0, &lineLabel{text: fmt.Sprintf("gonzbd, %.1f s", curves[0][last(0)][0]), at: last(0), dx: 12, dy: 4, anchor: "start"}),
+			mk(0, &lineLabel{text: fmt.Sprintf("Gonzo, %.1f s", curves[0][last(0)][0]), at: last(0), dx: 12, dy: 4, anchor: "start"}),
 			mk(1, &lineLabel{text: fmt.Sprintf("sabnzbd, %.1f s", curves[1][last(1)][0]), at: last(1), dx: -12, dy: 4, anchor: "end"}),
 			mk(2, nil),
 		},
@@ -672,7 +672,7 @@ func queueChart(gs map[string]*group) (Chart, bool) {
 
 	return Chart{
 		ID: ChartQueue, File: "queue-restarts.svg",
-		Alt:     "Step chart of completed jobs over time in the queue-restarts scenario for gonzbd, SABnzbd and NZBGet, on the full time axis and zoomed on the first seconds",
+		Alt:     "Step chart of completed jobs over time in the queue-restarts scenario for Gonzo, SABnzbd and NZBGet, on the full time axis and zoomed on the first seconds",
 		Caption: "Read the flat stretches as time in which no job was reported completed (the restarts are among them) and the slope between them as the pace of the queue; drawn from one representative run per client (the run with the median wall time: " + which + ").",
 		SVG: c.finish("Large queue with restarts: jobs completed over time",
 			"Step chart of the number of jobs reported completed over time for one run per client; the container restarts after every 12 completed jobs, visible among the flat stretches."),
@@ -727,7 +727,7 @@ func slowChart(gs map[string]*group) (Chart, bool) {
 	for i := range Clients {
 		p.series = append(p.series, lineSeries{client: i, pts: curves[i], end: true})
 	}
-	p.series[0].label = lab(0, "gonzbd", 1, 0, -16, "middle")
+	p.series[0].label = lab(0, "gonzo", 1, 0, -16, "middle")
 	p.series[1].label = lab(1, "sabnzbd", 1, 0, -16, "middle")
 	p.series[2].label = lab(2, "nzbget", 1, -6, 26, "start")
 	c.text(p.x0, p.y0-12, 12, "600", "t1", "start", "GiB received (cumulative)")
@@ -736,7 +736,7 @@ func slowChart(gs map[string]*group) (Chart, bool) {
 
 	return Chart{
 		ID: ChartSlow, File: "slow-storage-received.svg",
-		Alt:     "Line chart of the cumulative data received over time in the slow-storage scenario for gonzbd, SABnzbd and NZBGet",
+		Alt:     "Line chart of the cumulative data received over time in the slow-storage scenario for Gonzo, SABnzbd and NZBGet",
 		Caption: "Read it as when each client's container received its data while writes to the volume were capped at 50 MB/s (received is not written); drawn from one representative run per client (the run with the median wall time: " + which + ").",
 		SVG: c.finish("Slow storage: data received over time",
 			"Line chart of the cumulative bytes received by the client container over time, one run per client, in the scenario where writes to the download volume are limited to 50 MB per second."),

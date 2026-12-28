@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // linkSubs makes one submission per URL with shared options.

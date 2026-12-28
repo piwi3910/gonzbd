@@ -16,7 +16,7 @@ import (
 	"github.com/anacrolix/torrent/dialer"
 	"golang.org/x/net/proxy"
 
-	"github.com/piwi3910/gonzbd/internal/torrentnet"
+	"github.com/piwi3910/gonzo/internal/torrentnet"
 )
 
 type dialFunc = func(ctx context.Context, network, addr string) (net.Conn, error)

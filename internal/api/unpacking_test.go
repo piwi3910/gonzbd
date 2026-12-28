@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/redact"
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/redact"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // TestPasswordListStoredAPI: GONZBD-174. The password list is written with

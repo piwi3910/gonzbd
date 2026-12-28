@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntp"
-	"github.com/piwi3910/gonzbd/internal/replies"
-	"github.com/piwi3910/gonzbd/internal/tuning"
+	"github.com/piwi3910/gonzo/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/replies"
+	"github.com/piwi3910/gonzo/internal/tuning"
 )
 
 // endpointer is implemented by fetchers that serve a server with several
@@ -43,7 +43,7 @@ type PipelineStatus struct {
 	Configured int `json:"configured"`
 	Effective  int `json:"effective"`
 	// Supported is false after the server reset or closed pipelined
-	// connections and gonzbd lowered the depth to 1 (the evidence is in
+	// connections and Gonzo lowered the depth to 1 (the evidence is in
 	// Reason); the configured depth is tried again after 24 hours.
 	Supported bool      `json:"supported"`
 	Reason    string    `json:"reason,omitempty"`

@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nntptest"
-	"github.com/piwi3910/gonzbd/internal/yenc"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/yenc"
 )
 
 // streamingRelease builds a release of awkward articles: lines that all start

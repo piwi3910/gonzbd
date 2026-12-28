@@ -8,9 +8,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/postproc"
-	"github.com/piwi3910/gonzbd/internal/unwanted"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/postproc"
+	"github.com/piwi3910/gonzo/internal/unwanted"
 )
 
 // Policy is what the user decided about encrypted archives and unwanted files

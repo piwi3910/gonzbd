@@ -13,7 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/piwi3910/gonzbd/internal/outbound"
+	"github.com/piwi3910/gonzo/internal/outbound"
 )
 
 // HTTP bounds of the plugin host call.
@@ -131,7 +131,7 @@ func (h *Host) opFetch(ctx context.Context, args []byte) (any, error) {
 	for k, v := range a.Headers {
 		switch strings.ToLower(k) {
 		case "host", "content-length", "transfer-encoding", "connection", "upgrade", "te", "trailer":
-			return nil, herr(CodeBadRequest, "the %s header is set by gonzbd", k)
+			return nil, herr(CodeBadRequest, "the %s header is set by gonzo", k)
 		}
 		if strings.ContainsAny(k, " \r\n:") || strings.ContainsAny(v, "\r\n\x00") || len(v) > 2048 {
 			return nil, herr(CodeBadRequest, "invalid header %q", k)
@@ -139,7 +139,7 @@ func (h *Host) opFetch(ctx context.Context, args []byte) (any, error) {
 		req.Header.Set(k, v)
 	}
 	if req.Header.Get("User-Agent") == "" {
-		req.Header.Set("User-Agent", "gonzbd-plugin/"+h.p.manifest.ID)
+		req.Header.Set("User-Agent", "gonzo-plugin/"+h.p.manifest.ID)
 	}
 	resp, err := h.m.fetchClient(h.p).Do(req)
 	if err != nil {

@@ -4,11 +4,11 @@ import (
 	"context"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // TestImportDisableArchive: SABnzbd's misc switch disable_archive (off by
-// default) maps to gonzbd's history_keep_deleted, its inverse.
+// default) maps to Gonzo's history_keep_deleted, its inverse.
 // Fails if a set switch does not turn keeping deleted jobs off and show in the
 // preview, if a file without it changes the setting, if disable_archive = 0
 // does not turn it on again, or if a rollback leaves the imported value.

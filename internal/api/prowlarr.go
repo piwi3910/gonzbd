@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/indexers"
-	"github.com/piwi3910/gonzbd/internal/integrations"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/indexers"
+	"github.com/piwi3910/gonzo/internal/integrations"
 )
 
 func (a *API) prowlarrRoutes(h func(string, http.HandlerFunc)) {
@@ -49,7 +49,7 @@ type syncStateOut struct {
 }
 
 // ProwlarrConfigs lists the saved Prowlarr integrations for the indexer
-// service; cmd/gonzbd hands it over in the service options.
+// service; cmd/gonzod hands it over in the service options.
 func ProwlarrConfigs(repo *integrations.Repo) func(ctx context.Context) ([]indexers.ProwlarrConfig, error) {
 	return func(ctx context.Context) ([]indexers.ProwlarrConfig, error) {
 		all, err := repo.List(ctx)

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/apikeys"
 )
 
 // TestExtensionKeyScope fails when a key the browser extension is documented to take (an NZB-only

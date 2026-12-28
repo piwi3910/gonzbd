@@ -22,7 +22,7 @@ func TestRequireFresh(t *testing.T) {
 	h := e.svc.Middleware(mux)
 	get := func(opts ...reqOpt) int {
 		r := httptest.NewRequest("GET", "/api/v1/reveal", nil)
-		r.Host = "gonzbd.test"
+		r.Host = "gonzo.test"
 		for _, o := range opts {
 			o(r)
 		}

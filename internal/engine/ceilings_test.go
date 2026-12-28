@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nntptest"
-	"github.com/piwi3910/gonzbd/internal/owner"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // peakFetcher counts the requests in flight on a server.

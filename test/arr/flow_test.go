@@ -14,15 +14,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/test/arr/results"
+	"github.com/piwi3910/gonzo/test/arr/results"
 )
 
 // Check names. They are the rows of the scenario table in the matrix, so keep
 // them identical for Sonarr and Radarr.
 const (
-	chkGonzbd   = "gonzbd starts and reaches the fixtures Usenet server"
+	chkGonzo    = "Gonzo starts and reaches the fixtures Usenet server"
 	chkApp      = "application starts"
-	chkClient   = "gonzbd added as SABnzbd download client and tested"
+	chkClient   = "Gonzo added as SABnzbd download client and tested"
 	chkHandling = "failed download handling enabled"
 	chkIndexer  = "Newznab indexer added and tested"
 	chkLibrary  = "series or movie added with a root folder"
@@ -45,8 +45,8 @@ type flow struct {
 	spec appSpec
 	app  *results.App
 
-	gonzbd    *container
-	gonzbdURL string
+	gonzo     *container
+	gonzoURL  string
 	mainKey   string
 	clientKey string // a per-app key (the qBittorrent path of Sonarr)
 
@@ -67,7 +67,7 @@ func (e *env) runApp(t *testing.T, spec appSpec, app *results.App) {
 	f := &flow{t: t, e: e, spec: spec, app: app}
 	defer f.finish()
 
-	f.must(chkGonzbd, f.startGonzbd())
+	f.must(chkGonzo, f.startGonzo())
 	f.must(chkApp, f.startArr())
 	f.must(chkClient, f.addDownloadClient())
 	f.must(chkHandling, f.enableFailedHandling())
@@ -84,7 +84,7 @@ func (e *env) runApp(t *testing.T, spec appSpec, app *results.App) {
 	f.must(chkImported, f.waitImported(spec.good, dlID))
 
 	// Releases that fail in different ways. The application must mark each
-	// failed, show gonzbd's reason code in its message, blocklist the release
+	// failed, show Gonzo's reason code in its message, blocklist the release
 	// and search again for the same episode or movie ("redownload failed" is
 	// on). The first has an article gone and no PAR2 to repair it with.
 	for i, fl := range spec.failing {
@@ -122,17 +122,17 @@ func (f *flow) must(name string, err error) {
 	}
 }
 
-// finish collects what the run left behind: the SABnzbd modes in gonzbd's
+// finish collects what the run left behind: the SABnzbd modes in Gonzo's
 // request log and the application logs.
 func (f *flow) finish() {
-	if f.gonzbd != nil {
-		f.app.Modes = results.ParseModes(f.gonzbd.logs())
+	if f.gonzo != nil {
+		f.app.Modes = results.ParseModes(f.gonzo.logs())
 	}
 	if f.arr != nil && f.t.Failed() {
 		f.t.Logf("%s log tail:\n%s", f.spec.title, tail(f.arr.logs(), 4000))
 	}
-	if f.gonzbd != nil && f.t.Failed() {
-		f.t.Logf("gonzbd log tail:\n%s", tail(f.gonzbd.logs(), 6000))
+	if f.gonzo != nil && f.t.Failed() {
+		f.t.Logf("Gonzo log tail:\n%s", tail(f.gonzo.logs(), 6000))
 	}
 }
 
@@ -149,27 +149,27 @@ func randomKey() string {
 	return hex.EncodeToString(b[:])
 }
 
-// ---- gonzbd ----
+// ---- Gonzo ----
 
-func (f *flow) startGonzbd() error {
+func (f *flow) startGonzo() error {
 	t := f.t
 	f.hostDL = sharedDir(t, "downloads")
-	cfg := sharedDir(t, "gonzbd-config")
+	cfg := sharedDir(t, "gonzo-config")
 	f.mainKey = randomKey()
-	alias := "gonzbd-" + f.spec.name
-	f.gonzbd = f.e.run(t, alias, alias, []string{"8080"},
+	alias := "gonzo-" + f.spec.name
+	f.gonzo = f.e.run(t, alias, alias, []string{"8080"},
 		"--user", f.e.uid+":"+f.e.gid,
 		"-v", cfg+":/config", "-v", f.hostDL+":/downloads",
-		"-e", "GONZBD_API_KEY="+f.mainKey, "-e", "GONZBD_NZB_KEY="+randomKey(),
+		"-e", "GONZO_API_KEY="+f.mainKey, "-e", "GONZO_NZB_KEY="+randomKey(),
 		// Routine polls are logged at debug; the mode counts need them.
-		"-e", "GONZBD_LOG_LEVEL=debug",
-		f.e.gonzbdImage)
-	f.gonzbdURL = "http://" + f.gonzbd.ports["8080"]
+		"-e", "GONZO_LOG_LEVEL=debug",
+		f.e.gonzoImage)
+	f.gonzoURL = "http://" + f.gonzo.ports["8080"]
 
-	hc := &httpJSON{base: f.gonzbdURL}
-	if err := poll(time.Minute, 500*time.Millisecond, "gonzbd readiness", func() (bool, error) {
-		if !f.gonzbd.running() {
-			return false, fmt.Errorf("gonzbd exited:\n%s", f.gonzbd.logs())
+	hc := &httpJSON{base: f.gonzoURL}
+	if err := poll(time.Minute, 500*time.Millisecond, "Gonzo readiness", func() (bool, error) {
+		if !f.gonzo.running() {
+			return false, fmt.Errorf("Gonzo exited:\n%s", f.gonzo.logs())
 		}
 		return hc.do("GET", "/healthz/ready", nil, nil) == nil, nil
 	}); err != nil {
@@ -178,13 +178,13 @@ func (f *flow) startGonzbd() error {
 
 	// The UI API needs a session and a CSRF token; setup creates both.
 	jar, _ := cookiejar.New(nil)
-	ui := &httpJSON{base: f.gonzbdURL, headers: map[string]string{"Origin": f.gonzbdURL},
+	ui := &httpJSON{base: f.gonzoURL, headers: map[string]string{"Origin": f.gonzoURL},
 		hc: &http.Client{Jar: jar, Timeout: 30 * time.Second}}
 	var sess struct {
 		CSRFToken string `json:"csrfToken"`
 	}
 	if err := ui.do("POST", "/api/v1/auth/setup", map[string]string{"username": "admin", "password": "arr-integration-test"}, &sess); err != nil {
-		return fmt.Errorf("gonzbd setup: %w", err)
+		return fmt.Errorf("Gonzo setup: %w", err)
 	}
 	ui.headers["X-CSRF-Token"] = sess.CSRFToken
 	var created struct {
@@ -204,7 +204,7 @@ func (f *flow) startGonzbd() error {
 	if err := ui.do("PUT", "/api/v1/settings/postprocess", json.RawMessage(unwantedPutBody), &pp); err != nil {
 		return fmt.Errorf("set the unwanted extension list: %w", err)
 	}
-	// The app is configured with this category; gonzbd must list it.
+	// The app is configured with this category; Gonzo must list it.
 	if err := ui.do("PUT", "/api/v1/categories/"+f.spec.category, map[string]any{
 		"dir": f.spec.category, "priority": 0, "post_process": 3,
 	}, nil); err != nil {
@@ -284,7 +284,7 @@ func (f *flow) schemaItem(path, implementation string, values map[string]any) (m
 
 func (f *flow) addDownloadClient() error {
 	it, err := f.schemaItem("/api/v3/downloadclient/schema", "Sabnzbd", map[string]any{
-		"host":          "gonzbd-" + f.spec.name,
+		"host":          "gonzo-" + f.spec.name,
 		"port":          8080,
 		"useSsl":        false,
 		"urlBase":       "sabnzbd",
@@ -295,7 +295,7 @@ func (f *flow) addDownloadClient() error {
 	if err != nil {
 		return err
 	}
-	it["name"] = "gonzbd"
+	it["name"] = "gonzo"
 	it["enable"] = true
 	it["priority"] = 1
 	it["removeCompletedDownloads"] = true
@@ -697,7 +697,7 @@ func intOf(v any) int {
 }
 
 // checkReasonCode checks that the downloadFailed event of the release carries
-// the reason code gonzbd put in brackets at the end of the SABnzbd fail_message.
+// the reason code Gonzo put in brackets at the end of the SABnzbd fail_message.
 func (f *flow) checkReasonCode(fl failing) error {
 	r, err := f.historyRecord(fl.title, "", "downloadFailed")
 	if err != nil {

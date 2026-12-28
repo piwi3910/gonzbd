@@ -11,16 +11,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
-	"github.com/piwi3910/gonzbd/internal/auth"
-	"github.com/piwi3910/gonzbd/internal/backup"
-	"github.com/piwi3910/gonzbd/internal/diagnose"
-	"github.com/piwi3910/gonzbd/internal/events"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/metrics"
-	"github.com/piwi3910/gonzbd/internal/sabimport"
-	"github.com/piwi3910/gonzbd/internal/servers"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/auth"
+	"github.com/piwi3910/gonzo/internal/backup"
+	"github.com/piwi3910/gonzo/internal/diagnose"
+	"github.com/piwi3910/gonzo/internal/events"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/metrics"
+	"github.com/piwi3910/gonzo/internal/sabimport"
+	"github.com/piwi3910/gonzo/internal/servers"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // viewerSelfService are the mutating routes a viewer may call: ending its own
@@ -110,8 +110,8 @@ func TestViewerReadOnly(t *testing.T) {
 
 	do := func(method, path, body string, ck *http.Cookie, csrf string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
-		r.Host, r.RemoteAddr = "gonzbd.test", "192.0.2.1:5555"
-		r.Header.Set("Origin", "http://gonzbd.test")
+		r.Host, r.RemoteAddr = "gonzo.test", "192.0.2.1:5555"
+		r.Header.Set("Origin", "http://gonzo.test")
 		if ck != nil {
 			r.AddCookie(ck)
 			r.Header.Set(auth.CSRFHeader, csrf)

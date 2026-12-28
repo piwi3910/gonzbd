@@ -28,7 +28,7 @@ func init() {
 				formatted += "<br/>" + html.EscapeString(in.Msg.Body)
 			}
 			if in.Msg.Link != "" {
-				formatted += "<br/><a href=\"" + html.EscapeString(in.Msg.Link) + "\">Open in gonzbd</a>"
+				formatted += "<br/><a href=\"" + html.EscapeString(in.Msg.Link) + "\">Open in gonzo</a>"
 			}
 			b := map[string]any{"msgtype": "m.text", "body": body, "format": "org.matrix.custom.html", "formatted_body": formatted}
 			u := joinURL(in.Cfg["homeserver"], "_matrix/client/v3/rooms", url.PathEscape(in.Cfg["room_id"]), "send/m.room.message", idemKey(in.Msg))

@@ -16,7 +16,7 @@ func init() {
 				b["event"] = v
 			}
 			if in.Msg.Link != "" {
-				b["actions"] = []any{map[string]any{"name": "Open in gonzbd", "url": in.Msg.Link}}
+				b["actions"] = []any{map[string]any{"name": "Open in gonzo", "url": in.Msg.Link}}
 			}
 			return []Request{jsonReq("POST", joinURL(in.Base, "send"), b, nil)}, nil
 		},

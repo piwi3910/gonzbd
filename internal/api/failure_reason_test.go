@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	openapi "github.com/piwi3910/gonzbd/api"
-	"github.com/piwi3910/gonzbd/internal/job"
+	openapi "github.com/piwi3910/gonzo/api"
+	"github.com/piwi3910/gonzo/internal/job"
 	"gopkg.in/yaml.v3"
 )
 

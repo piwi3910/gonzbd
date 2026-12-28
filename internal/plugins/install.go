@@ -19,14 +19,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
+	"github.com/piwi3910/gonzo/internal/activity"
 )
 
 // The plugin manager's installer (GONZBD-199).
 //
 // Installing is two steps so that nothing a package asks for happens before the
 // admin has seen it. Stage* downloads or reads the package, checks it (size,
-// archive safety, manifest, signature, the minimum gonzbd, that it loads) and
+// archive safety, manifest, signature, the minimum Gonzo, that it loads) and
 // parks it in a staging folder; the result says what the plugin asks for and how
 // its signature fared. Confirm then installs it, when the admin approved what it
 // asks for (and, for an unsigned package, accepted that). An update that asks for
@@ -230,9 +230,9 @@ type Staged struct {
 	Name      string `json:"name"`
 	Version   string `json:"version"`
 	Kind      Kind   `json:"kind"`
-	// Description, MinGonzbd and Limits are the manifest's.
+	// Description, MinGonzo and Limits are the manifest's.
 	Description string `json:"description,omitempty"`
-	MinGonzbd   string `json:"min_gonzbd,omitempty"`
+	MinGonzo    string `json:"min_gonzo,omitempty"`
 	Limits      Limits `json:"limits"`
 	// Entry is, for a remote plugin, where its events go.
 	Entry  string `json:"entry,omitempty"`
@@ -392,8 +392,8 @@ func (m *Manager) finishStage(ctx context.Context, token, root, top string, rawM
 	if err != nil {
 		return Staged{}, &ErrPackage{Msg: err.Error()}
 	}
-	if man.MinGonzbd != "" && !VersionAtLeast(m.o.Version, man.MinGonzbd) {
-		return Staged{}, pkgErr("the plugin needs gonzbd %s or newer, this is %s", man.MinGonzbd, m.o.Version)
+	if man.MinGonzo != "" && !VersionAtLeast(m.o.Version, man.MinGonzo) {
+		return Staged{}, pkgErr("the plugin needs gonzo %s or newer, this is %s", man.MinGonzo, m.o.Version)
 	}
 	dir := filepath.Join(root, man.ID)
 	if top != dir {
@@ -414,7 +414,7 @@ func (m *Manager) finishStage(ctx context.Context, token, root, top string, rawM
 	req := requestedOf(man, rawManifest)
 	st := Staged{
 		Token: token, ExpiresAt: time.Now().Add(StagedTTL), Source: source, SourceURL: redactURL(srcURL),
-		ID: man.ID, Name: man.Name, Version: man.Version, Kind: man.Kind, Description: man.Description, MinGonzbd: man.MinGonzbd,
+		ID: man.ID, Name: man.Name, Version: man.Version, Kind: man.Kind, Description: man.Description, MinGonzo: man.MinGonzo,
 		Limits: Limits{TimeoutMS: man.Timeout(), MemoryMB: man.MemoryMB()}, SHA256: sum, Size: size,
 		Requested: req, NewlyRequested: req, Signature: ver, NeedsUnsignedConfirm: ver.State != SigValid,
 	}
@@ -507,7 +507,7 @@ func (m *Manager) download(ctx context.Context, raw string, limit int64) (io.Rea
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "gonzbd-plugin-manager")
+	req.Header.Set("User-Agent", "gonzo-plugin-manager")
 	resp, err := m.httpClient().Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("the download failed: %s", scrub(unwrapURLError(err)))
@@ -542,7 +542,7 @@ func (m *Manager) downloadBytes(ctx context.Context, raw string, limit int64) ([
 // ---- catalogue ----
 
 // CatalogueFormat names a catalogue document.
-const CatalogueFormat = "gonzbd-plugin-catalogue"
+const CatalogueFormat = "gonzo-plugin-catalogue"
 
 // Catalogue is a JSON index of plugins: where to download each version, its
 // SHA-256 and its signature (see trust.go for the format).
@@ -575,7 +575,7 @@ type CatalogueVersion struct {
 	Signature string `json:"signature,omitempty"`
 	KeyID     string `json:"key_id,omitempty"`
 	Size      int64  `json:"size,omitempty"`
-	MinGonzbd string `json:"min_gonzbd,omitempty"`
+	MinGonzo  string `json:"min_gonzo,omitempty"`
 	// Capabilities and Hosts are a preview for the listing; the manifest in the
 	// package is what counts.
 	Capabilities []Capability `json:"capabilities,omitempty"`
@@ -633,7 +633,7 @@ type CatalogueVersionView struct {
 	Signed       bool         `json:"signed"`
 	KeyID        string       `json:"key_id,omitempty"`
 	Size         int64        `json:"size,omitempty"`
-	MinGonzbd    string       `json:"min_gonzbd,omitempty"`
+	MinGonzo     string       `json:"min_gonzo,omitempty"`
 	Capabilities []Capability `json:"capabilities"`
 	Hosts        []string     `json:"hosts"`
 }
@@ -652,7 +652,7 @@ func (m *Manager) fetchCatalogue(ctx context.Context, raw string) (Catalogue, *u
 		return Catalogue{}, nil, pkgErr("the catalogue is not valid JSON: %v", err)
 	}
 	if c.Format != CatalogueFormat || c.Version != 1 {
-		return Catalogue{}, nil, pkgErr("the address does not serve a gonzbd plugin catalogue (format %q, version 1)", CatalogueFormat)
+		return Catalogue{}, nil, pkgErr("the address does not serve a Gonzo plugin catalogue (format %q, version 1)", CatalogueFormat)
 	}
 	if len(c.Plugins) > 500 {
 		return Catalogue{}, nil, pkgErr("the catalogue lists more than 500 plugins")
@@ -681,7 +681,7 @@ func (m *Manager) ReadCatalogue(ctx context.Context, raw string) (CatalogueView,
 			continue
 		}
 		it := CatalogueItem{ID: e.ID, Name: e.Name, Description: e.Description, Kind: e.Kind, Homepage: e.Homepage, Versions: []string{},
-			Latest: CatalogueVersionView{Version: lv.Version, Signed: lv.Signature != "", KeyID: lv.KeyID, Size: lv.Size, MinGonzbd: lv.MinGonzbd,
+			Latest: CatalogueVersionView{Version: lv.Version, Signed: lv.Signature != "", KeyID: lv.KeyID, Size: lv.Size, MinGonzo: lv.MinGonzo,
 				Capabilities: nonNil(lv.Capabilities), Hosts: nonNil(lv.Hosts)}}
 		if it.Name == "" {
 			it.Name = e.ID
@@ -755,7 +755,7 @@ func (m *Manager) StageCatalogue(ctx context.Context, catalogueURL, id, version 
 }
 
 // StageURL installs a remote plugin from the address of its manifest. The
-// manifest is unsigned: gonzbd shows that and asks for the confirmation.
+// manifest is unsigned: Gonzo shows that and asks for the confirmation.
 func (m *Manager) StageURL(ctx context.Context, manifestURL string) (Staged, error) {
 	u, err := checkURL(manifestURL)
 	if err != nil {

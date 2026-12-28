@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // TestPerJobNotify: GONZBD-158. The SABnzbd history the clients poll lists a
@@ -64,7 +64,7 @@ func TestPerJobNotify(t *testing.T) {
 	if got = slots(); got["loud"] != "" || len(got) != 2 {
 		t.Fatalf("after switching off: %v", got)
 	}
-	// "delete all" removes what the client sees; the hidden job stays in gonzbd's own history.
+	// "delete all" removes what the client sees; the hidden job stays in Gonzo's own history.
 	ok1(t, h.call(vals("mode", "history", "name", "delete", "archive", "0", "value", "all")))
 	if _, err := h.jobs.Get(ctx, loud.ID); err != nil {
 		t.Fatalf("a job the client never saw was deleted: %v", err)

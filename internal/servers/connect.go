@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/nntp"
 )
 
 // Connection test stages.
@@ -66,7 +66,7 @@ type TestResult struct {
 // PipeliningTest is the outcome of the pipelining check of "Test connection".
 type PipeliningTest struct {
 	Supported bool `json:"supported"`
-	// Configured is the depth set; DepthUsed the depth gonzbd would use on
+	// Configured is the depth set; DepthUsed the depth Gonzo would use on
 	// this address after the check (1 when pipelining is not supported).
 	Configured int    `json:"configured"`
 	DepthUsed  int    `json:"depth_used"`

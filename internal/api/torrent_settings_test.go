@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 func addTorrentJob(t *testing.T, e *env, fields map[string]string) string {

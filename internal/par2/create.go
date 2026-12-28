@@ -15,7 +15,7 @@ import (
 )
 
 // CreatorName is written into the creator packet.
-const CreatorName = "gonzbd"
+const CreatorName = "gonzo"
 
 // CreateOptions describes a PAR2 set to create.
 type CreateOptions struct {

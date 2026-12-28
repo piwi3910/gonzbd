@@ -13,8 +13,8 @@ import (
 
 	paho "github.com/eclipse/paho.mqtt.golang"
 
-	"github.com/piwi3910/gonzbd/internal/integrations"
-	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzo/internal/integrations"
+	"github.com/piwi3910/gonzo/internal/notify"
 )
 
 // Timing of a session.

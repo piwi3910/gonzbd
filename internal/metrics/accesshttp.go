@@ -23,7 +23,7 @@ func (a *Access) Routes(mux interface {
 	mux.Handle("PUT /api/v1/settings/metrics", http.HandlerFunc(a.put))
 	mux.Handle("GET /api/v1/metrics/dashboard", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Content-Disposition", `attachment; filename="gonzbd-grafana-dashboard.json"`)
+		w.Header().Set("Content-Disposition", `attachment; filename="gonzo-grafana-dashboard.json"`)
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(dashboard)
 	}))

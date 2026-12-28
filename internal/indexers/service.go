@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzo/internal/intake"
 )
 
 // Fetcher is what the service needs from the intake service: a GET through
@@ -313,9 +313,9 @@ type ProwlarrIndexer struct {
 	Name           string `json:"name"`
 	Enabled        bool   `json:"enabled"`
 	Implementation string `json:"implementation"`
-	// Protocol is "usenet" or "torrent"; gonzbd reads the first as Newznab and the second as Torznab.
+	// Protocol is "usenet" or "torrent"; Gonzo reads the first as Newznab and the second as Torznab.
 	Protocol string `json:"protocol"`
-	// Imported says an indexer of gonzbd already points at it.
+	// Imported says an indexer of Gonzo already points at it.
 	Imported bool `json:"imported"`
 }
 

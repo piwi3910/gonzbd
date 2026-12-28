@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/notify"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/notify"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 type seen struct {
@@ -106,7 +106,7 @@ func lookupJobs(_ context.Context, id string) (notify.JobInfo, bool) {
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
-	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "gonzbd.db"))
+	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "gonzo.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +214,7 @@ func runCase(t *testing.T, c appCase) {
 	default:
 		sameJSON(t, got.Body, c.body)
 	}
-	if got.Header.Get("User-Agent") != "gonzbd" {
+	if got.Header.Get("User-Agent") != "gonzo" {
 		t.Errorf("user agent = %q", got.Header.Get("User-Agent"))
 	}
 	waitFor(t, "the run in the history", func() bool {
@@ -376,7 +376,7 @@ func TestNavidromeIntegration(t *testing.T) {
 	runCase(t, appCase{
 		kind: "navidrome", fields: map[string]string{"url": "{srv}", "username": "admin", "password": "navi-pass-1234"}, secrets: []string{"navi-pass-1234"},
 		rule: Rule{JobCompleted, "scan"}, job: "j-movie",
-		method: "GET", path: "/rest/startScan", query: "c=gonzbd&f=json&s=c19f3a&t=" + hex.EncodeToString(sum[:]) + "&u=admin&v=1.16.1",
+		method: "GET", path: "/rest/startScan", query: "c=gonzo&f=json&s=c19f3a&t=" + hex.EncodeToString(sum[:]) + "&u=admin&v=1.16.1",
 		statusMethod: "GET", statusPath: "/rest/ping",
 		statusBodyJSON: `{"subsonic-response":{"status":"ok","version":"1.16.1","type":"navidrome","serverVersion":"0.55.1"}}`, wantInfo: "navidrome 0.55.1",
 	})
@@ -455,12 +455,12 @@ func TestHomeAssistantIntegration(t *testing.T) {
 	// The webhook action: no token, the ID is the secret of the URL.
 	e := newEnv(t)
 	app := newCapture(t, 200, `{"message":"API running."}`)
-	hook := e.save(t, Integration{Kind: "homeassistant", Name: "HA hook", Fields: map[string]string{"url": app.srv.URL, "webhook_id": "gonzbd-hook-id-1234"},
+	hook := e.save(t, Integration{Kind: "homeassistant", Name: "HA hook", Fields: map[string]string{"url": app.srv.URL, "webhook_id": "gonzo-hook-id-1234"},
 		Rules: []Rule{{JobCompleted, "webhook"}}})
 	fire(e.runner, JobCompleted, "j-movie")
 	waitFor(t, "the webhook call", func() bool { return len(app.all()) == 1 })
 	got := app.all()[0]
-	if got.Method != "POST" || got.Path != "/api/webhook/gonzbd-hook-id-1234" || got.Header.Get("Authorization") != "" {
+	if got.Method != "POST" || got.Path != "/api/webhook/gonzo-hook-id-1234" || got.Header.Get("Authorization") != "" {
 		t.Errorf("webhook = %s %s auth=%q", got.Method, got.Path, got.Header.Get("Authorization"))
 	}
 	var p struct {
@@ -477,11 +477,11 @@ func TestHomeAssistantIntegration(t *testing.T) {
 	if err != nil || !res.OK || res.Read || !strings.Contains(res.Info, "test event") {
 		t.Fatalf("test = %+v %v", res, err)
 	}
-	if g := app.all(); len(g) != 1 || g[0].Path != "/api/webhook/gonzbd-hook-id-1234" {
+	if g := app.all(); len(g) != 1 || g[0].Path != "/api/webhook/gonzo-hook-id-1234" {
 		t.Errorf("test request = %+v", g)
 	}
 	runs, _, _ := e.repo.Runs(e.ctx, RunFilter{})
-	if strings.Contains(mustJSON(runs), "gonzbd-hook-id-1234") {
+	if strings.Contains(mustJSON(runs), "gonzo-hook-id-1234") {
 		t.Errorf("the webhook ID, which is a secret, reached the history: %s", mustJSON(runs))
 	}
 
@@ -489,7 +489,7 @@ func TestHomeAssistantIntegration(t *testing.T) {
 	runCase(t, appCase{
 		kind: "homeassistant", fields: map[string]string{"url": "{srv}", "token": "homeassistant-test-token"}, secrets: []string{"homeassistant-test-token"},
 		rule: Rule{JobFailed, "event"}, job: "j-tv",
-		method: "POST", path: "/api/events/gonzbd_job_failed", header: map[string]string{"Authorization": "Bearer homeassistant-test-token", "Content-Type": "application/json"},
+		method: "POST", path: "/api/events/gonzo_job_failed", header: map[string]string{"Authorization": "Bearer homeassistant-test-token", "Content-Type": "application/json"},
 		body:         "",
 		statusMethod: "GET", statusPath: "/api/", statusHeader: map[string]string{"Authorization": "Bearer homeassistant-test-token"},
 		statusBodyJSON: `{"message":"API running."}`, wantInfo: "API running.",

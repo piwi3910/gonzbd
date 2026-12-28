@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-const goodManifest = `{"id":"my-plugin","name":"Mine","version":"1.2.3","kind":"js","entry":"index.js","capabilities":["events","http"],"hooks":["job.added"],"hosts":["api.example.com","*.example.org:8443"],"min_gonzbd":"0.2.0","limits":{"timeout_ms":500,"memory_mb":16},"settings":{"type":"object"}}`
+const goodManifest = `{"id":"my-plugin","name":"Mine","version":"1.2.3","kind":"js","entry":"index.js","capabilities":["events","http"],"hooks":["job.added"],"hosts":["api.example.com","*.example.org:8443"],"min_gonzo":"0.2.0","limits":{"timeout_ms":500,"memory_mb":16},"settings":{"type":"object"}}`
 
 // TestPluginManifest fails if the one manifest format accepts a mistake that
 // would silently change what a plugin may do: a misspelt field or capability,
@@ -82,7 +82,7 @@ func TestPluginScanReportsBadManifests(t *testing.T) {
 	e := newEnv(t)
 	e.write("fine", Manifest{Kind: KindJS, Entry: "index.js", Capabilities: []Capability{CapLog}}, map[string][]byte{"index.js": []byte("function onEvent(){}")})
 	e.write("broken", Manifest{Kind: KindJS, Entry: "index.js", Capabilities: []Capability{"teleport"}}, map[string][]byte{"index.js": nil})
-	e.write("newer", Manifest{Kind: KindJS, Entry: "index.js", MinGonzbd: "9.0.0", Capabilities: []Capability{CapLog}}, map[string][]byte{"index.js": nil})
+	e.write("newer", Manifest{Kind: KindJS, Entry: "index.js", MinGonzo: "9.0.0", Capabilities: []Capability{CapLog}}, map[string][]byte{"index.js": nil})
 	if err := e.mgr.Scan(t.Context()); err != nil {
 		t.Fatal(err)
 	}

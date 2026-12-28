@@ -5,6 +5,6 @@ package yenc
 // best one the CPU supports at run time. The NEON decoder needs no flags on
 // arm64 and is built into this package.
 import (
-	_ "github.com/piwi3910/gonzbd/internal/yenc/internal/isa/armcrc"
-	_ "github.com/piwi3910/gonzbd/internal/yenc/internal/isa/armpmull"
+	_ "github.com/piwi3910/gonzo/internal/yenc/internal/isa/armcrc"
+	_ "github.com/piwi3910/gonzo/internal/yenc/internal/isa/armpmull"
 )

@@ -15,7 +15,7 @@ package engine
 //
 // and check_availability_ratio lets a job lose up to MAX_BAD_ARTICLES = 5
 // articles before the byte ratio of what is missing against what PAR2 can
-// repair (req_completion_rate 100.2 %) decides. gonzbd applies the same
+// repair (req_completion_rate 100.2 %) decides. Gonzo applies the same
 // tolerance and uses its own, exact measure of what PAR2 repairs: an article
 // of a file that PAR2 covers is never counted here, because the recovery
 // bookkeeping (par2.go, par2Step) stops the job when the damaged blocks exceed
@@ -32,7 +32,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // hopelessTolerance is how many articles a job without recovery data may lose

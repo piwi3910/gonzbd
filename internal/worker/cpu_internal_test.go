@@ -16,11 +16,11 @@ func TestParseProcStat(t *testing.T) {
 		want       procStat
 		bad        bool
 	}{
-		{"plain", "4242 (gonzbd)" + tail, want, false},
+		{"plain", "4242 (gonzo)" + tail, want, false},
 		{"comm with spaces", "4242 (my worker)" + tail, want, false},
 		{"comm with parentheses and spaces", "4242 (a) b (c d))" + tail, want, false},
 		{"comm that looks like fields", "4242 (1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16)" + tail, want, false},
-		{"no parenthesis", "4242 gonzbd S 1", procStat{}, true},
+		{"no parenthesis", "4242 gonzo S 1", procStat{}, true},
 		{"short", "4242 (x) S 1 4242", procStat{}, true},
 		{"not a number", "4242 (x) S 1 4242 4242 0 -1 0 0 0 0 0 abc 250 30 7 20", procStat{}, true},
 	}

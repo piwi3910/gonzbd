@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nntptest"
 )
 
 // TestBeforeStartHook: BeforeStart runs once for a job that starts, before any

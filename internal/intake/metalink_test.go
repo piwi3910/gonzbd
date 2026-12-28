@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 var metaTwoFiles = `<?xml version="1.0" encoding="UTF-8"?>

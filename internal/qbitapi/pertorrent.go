@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/torrentdl"
-	"github.com/piwi3910/gonzbd/internal/torrentmeta"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
 )
 
 // The per-torrent calls (GONZBD-249). Sonarr, Radarr and Prowlarr call none of them; they are here because
@@ -42,7 +42,7 @@ type trackerInfo struct {
 }
 
 // trackers serves torrents/trackers. qBittorrent lists three entries for DHT, PeX and local discovery
-// before the trackers; gonzbd lists the trackers only. num_peers, num_seeds and num_leeches are what the
+// before the trackers; Gonzo lists the trackers only. num_peers, num_seeds and num_leeches are what the
 // tracker answered to the last announce that worked (0 for the seeds and leechers a tracker does not say),
 // and -1 before one did, as qBittorrent sends an unknown number. num_downloaded is always -1: an announce
 // does not carry it.
@@ -189,7 +189,7 @@ func qbitPriority(p torrentdl.FilePriority) int {
 
 // filePrio serves torrents/filePrio: hash, id (file indexes separated by "|") and priority. 0 skips the
 // files, 1 is normal, 6 high and 7 maximal, which is high here. 400 for a priority or id that is not a
-// number or a priority gonzbd has no step for, 404 for a hash that is not there, 409 when the files are
+// number or a priority Gonzo has no step for, 404 for a hash that is not there, 409 when the files are
 // not known yet (a magnet link before its metadata), a file does not exist, the choice would leave nothing
 // to download, or the download is over.
 func (a *API) filePrio(w http.ResponseWriter, r *http.Request, c credential) {

@@ -9,7 +9,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Repo stores the sorters. Only the main process writes.

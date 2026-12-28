@@ -8,7 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // fallbackName names a file whose address and headers give no usable name.

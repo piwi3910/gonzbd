@@ -25,7 +25,7 @@ const MaxLocalFolders = 32
 // MaxPathMappings bounds the list, so one request cannot store a huge value.
 const MaxPathMappings = 32
 
-// PathMapping rewrites paths below From, as gonzbd sees them, to the same
+// PathMapping rewrites paths below From, as Gonzo sees them, to the same
 // place below To, as a client such as Sonarr sees it.
 type PathMapping struct {
 	From string `json:"from"`
@@ -177,7 +177,7 @@ func dotParts(p string) bool {
 	return false
 }
 
-// ValidatePathMappings checks and normalises a list: gonzbd's side must be an
+// ValidatePathMappings checks and normalises a list: Gonzo's side must be an
 // absolute path below the root with no "." or ".." parts; the client's side an
 // absolute path in POSIX, drive (C:\media) or share (\\nas\media) form.
 // Trailing separators go. A prefix may appear once, and the list is capped.
@@ -196,7 +196,7 @@ func ValidatePathMappings(in []PathMapping) ([]PathMapping, error) {
 		case hasControl(from) || hasControl(to):
 			return nil, fmt.Errorf("%s: a path cannot contain control characters", n)
 		case !strings.HasPrefix(from, "/"):
-			return nil, fmt.Errorf("%s: the gonzbd path must be absolute (start with /)", n)
+			return nil, fmt.Errorf("%s: the Gonzo path must be absolute (start with /)", n)
 		case !strings.HasPrefix(to, "/") && !isWindowsAbs(to) && !isUNC(to):
 			return nil, fmt.Errorf("%s: the client path must be absolute (/path, C:\\path or \\\\host\\share)", n)
 		case dotParts(from) || dotParts(to):

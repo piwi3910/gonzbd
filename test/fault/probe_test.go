@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// TestCompleteDirIgnoresTheDiskProbe: the checks of the complete directory skip the file of gonzbd's
+// TestCompleteDirIgnoresTheDiskProbe: the checks of the complete directory skip the file of Gonzo's
 // disk write probe, which exists for a moment while the probe runs (the c_crash_after_publish case
 // failed on a CI runner when the probe's file was there as the test listed the directory), and
 // still fail for anything else. Fails if a probe file counts as output or a leftover, or if a real

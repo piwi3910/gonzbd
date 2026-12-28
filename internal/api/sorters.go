@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/sorting"
+	"github.com/piwi3910/gonzo/internal/sorting"
 )
 
 // sorterRoutes registers the sorters (GONZBD-191): format strings that place and rename TV

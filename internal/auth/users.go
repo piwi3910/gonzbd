@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/owner"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // The user list and its management. The routes carry no role check of their

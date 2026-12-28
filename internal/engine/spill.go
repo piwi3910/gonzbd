@@ -25,7 +25,7 @@ package engine
 // productive jobs however many are stalled; hardMaxJobs is the one absolute
 // bound on running jobs.
 //
-// gonzbd keeps a job's workers per job, so the same effect comes from starting
+// Gonzo keeps a job's workers per job, so the same effect comes from starting
 // the next queued job: when a server has had free connections for
 // Options.IdleSpillAfter (default 3 s) with every running job unable to use
 // them, one more job starts, even beyond N. It never takes
@@ -39,7 +39,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // hardMaxJobs is the one absolute bound on jobs running at once, stalled ones

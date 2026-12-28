@@ -144,8 +144,8 @@ func (k *softKey) assert(rpID, origin, challenge string, userHandle []byte, flag
 }
 
 const (
-	rpID     = "gonzbd.test"
-	rpOrigin = "https://gonzbd.test"
+	rpID     = "gonzo.test"
+	rpOrigin = "https://gonzo.test"
 	flagsUV  = flagUP | flagUV
 )
 
@@ -337,13 +337,13 @@ func TestPasskeysUnavailableWithoutStableOrigin(t *testing.T) {
 	if avail("192.168.1.5:8080", nil) {
 		t.Error("an IP address must not")
 	}
-	if avail("localhost:8080", map[string]string{"X-Forwarded-Host": "gonzbd.example"}) {
+	if avail("localhost:8080", map[string]string{"X-Forwarded-Host": "gonzo.example"}) {
 		t.Error("a forwarded request without a public URL must not")
 	}
 	// With the public URL configured the answer no longer depends on the request.
-	e2 := newEnv(t, Options{PublicURL: "https://gonzbd.example"})
+	e2 := newEnv(t, Options{PublicURL: "https://gonzo.example"})
 	e2.setup()
-	w := e2.do("GET", "/api/v1/auth/session", "", func(r *http.Request) { r.Header.Set("X-Forwarded-Host", "gonzbd.example") })
+	w := e2.do("GET", "/api/v1/auth/session", "", func(r *http.Request) { r.Header.Set("X-Forwarded-Host", "gonzo.example") })
 	var s sessionResponse
 	_ = json.Unmarshal(w.Body.Bytes(), &s)
 	if !s.PasskeysAvailable {

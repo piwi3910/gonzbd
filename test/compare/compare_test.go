@@ -17,13 +17,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/test/compare/corpus"
-	"github.com/piwi3910/gonzbd/test/compare/results"
+	"github.com/piwi3910/gonzo/test/compare/corpus"
+	"github.com/piwi3910/gonzo/test/compare/results"
 )
 
 // defaultSlowDevice throttles writes of the slow-storage scenario to 50 MB/s on
 // the block device behind the Docker volumes of Docker Desktop's VM. On other
-// hosts set GONZBD_COMPARE_SLOW_DEVICE=/dev/<disk>:50mb (a whole disk, not a
+// hosts set GONZO_COMPARE_SLOW_DEVICE=/dev/<disk>:50mb (a whole disk, not a
 // partition: cgroup v2 io.max applies to disks).
 const defaultSlowDevice = "/dev/vda:50mb"
 
@@ -66,19 +66,19 @@ type harness struct {
 	logs  string
 	scale float64
 
-	fxImage, gonzbdImage string
-	fxName, fxURL        string
-	hw                   results.Hardware
-	sw                   results.Software
-	digest               map[string]string
-	image                map[string]string
-	slowDevice           string
-	tmpfs                string // GONZBD_COMPARE_DATA_TMPFS: size of the data tmpfs, empty for Docker volumes
+	fxImage, gonzoImage string
+	fxName, fxURL       string
+	hw                  results.Hardware
+	sw                  results.Software
+	digest              map[string]string
+	image               map[string]string
+	slowDevice          string
+	tmpfs               string // GONZO_COMPARE_DATA_TMPFS: size of the data tmpfs, empty for Docker volumes
 }
 
 func TestCompare(t *testing.T) {
-	if os.Getenv("GONZBD_COMPARE") != "1" {
-		t.Skip("set GONZBD_COMPARE=1 to run the comparative benchmark (needs Docker; takes about an hour)")
+	if os.Getenv("GONZO_COMPARE") != "1" {
+		t.Skip("set GONZO_COMPARE=1 to run the comparative benchmark (needs Docker; takes about an hour)")
 	}
 	ctx := context.Background()
 	h := newHarness(t)
@@ -88,9 +88,9 @@ func TestCompare(t *testing.T) {
 	for _, s := range results.Scenarios {
 		scenarios = append(scenarios, s.ID)
 	}
-	scenarios = splitEnv("GONZBD_COMPARE_SCENARIOS", scenarios)
-	clients := splitEnv("GONZBD_COMPARE_CLIENTS", results.Clients)
-	runs, _ := strconv.Atoi(envOr("GONZBD_COMPARE_RUNS", "3"))
+	scenarios = splitEnv("GONZO_COMPARE_SCENARIOS", scenarios)
+	clients := splitEnv("GONZO_COMPARE_CLIENTS", results.Clients)
+	runs, _ := strconv.Atoi(envOr("GONZO_COMPARE_RUNS", "3"))
 	runs = max(runs, 1)
 
 	for _, id := range scenarios {
@@ -115,21 +115,21 @@ func newHarness(t *testing.T) *harness {
 	sha := gitSHA(t, root)
 	date := time.Now().UTC().Format("2006-01-02")
 	h := &harness{t: t, root: root, sha: sha, id: fmt.Sprintf("cmp%d", time.Now().Unix()),
-		out:    envOr("GONZBD_COMPARE_OUT", filepath.Join(root, "docs", "benchmarks", "results", date)),
-		digest: map[string]string{}, image: map[string]string{}, slowDevice: os.Getenv("GONZBD_COMPARE_SLOW_DEVICE")}
-	h.tmpfs = strings.TrimSpace(os.Getenv("GONZBD_COMPARE_DATA_TMPFS"))
+		out:    envOr("GONZO_COMPARE_OUT", filepath.Join(root, "docs", "benchmarks", "results", date)),
+		digest: map[string]string{}, image: map[string]string{}, slowDevice: os.Getenv("GONZO_COMPARE_SLOW_DEVICE")}
+	h.tmpfs = strings.TrimSpace(os.Getenv("GONZO_COMPARE_DATA_TMPFS"))
 	if h.tmpfs != "" {
 		if _, err := tmpfsMiB(h.tmpfs); err != nil {
-			t.Fatalf("GONZBD_COMPARE_DATA_TMPFS: %v", err)
+			t.Fatalf("GONZO_COMPARE_DATA_TMPFS: %v", err)
 		}
 	}
 	if h.slowDevice == "" {
 		h.slowDevice = defaultSlowDevice
 	}
 	h.net = h.id + "-net"
-	h.logs = filepath.Join(os.TempDir(), "gonzbd-compare-logs", h.id)
+	h.logs = filepath.Join(os.TempDir(), "gonzo-compare-logs", h.id)
 	_ = os.MkdirAll(h.logs, 0o755) //nolint:gosec // local diagnostics
-	h.scale, _ = strconv.ParseFloat(envOr("GONZBD_COMPARE_SCALE", "1"), 64)
+	h.scale, _ = strconv.ParseFloat(envOr("GONZO_COMPARE_SCALE", "1"), 64)
 	if h.scale <= 0 {
 		h.scale = 1
 	}
@@ -142,19 +142,19 @@ func newHarness(t *testing.T) *harness {
 func (h *harness) start(ctx context.Context) {
 	t := h.t
 	t.Helper()
-	h.gonzbdImage = os.Getenv("GONZBD_COMPARE_GONZBD_IMAGE")
-	if h.gonzbdImage == "" {
-		h.gonzbdImage = "gonzbd-compare:" + h.sha
-		if _, err := dk(ctx, "image", "inspect", h.gonzbdImage); err != nil {
-			t.Logf("building %s from the repository Dockerfile", h.gonzbdImage)
-			if out, err := dk(ctx, "build", "--build-arg", "VERSION=compare-"+h.sha, "-t", h.gonzbdImage, h.root); err != nil {
-				t.Fatalf("build gonzbd: %v\n%s", err, out)
+	h.gonzoImage = os.Getenv("GONZO_COMPARE_GONZO_IMAGE")
+	if h.gonzoImage == "" {
+		h.gonzoImage = "gonzo-compare:" + h.sha
+		if _, err := dk(ctx, "image", "inspect", h.gonzoImage); err != nil {
+			t.Logf("building %s from the repository Dockerfile", h.gonzoImage)
+			if out, err := dk(ctx, "build", "--build-arg", "VERSION=compare-"+h.sha, "-t", h.gonzoImage, h.root); err != nil {
+				t.Fatalf("build gonzo: %v\n%s", err, out)
 			}
 		}
 	}
-	h.fxImage = os.Getenv("GONZBD_COMPARE_FIXTURES_IMAGE")
+	h.fxImage = os.Getenv("GONZO_COMPARE_FIXTURES_IMAGE")
 	if h.fxImage == "" {
-		h.fxImage = "gonzbd-compare-fixtures:" + h.sha
+		h.fxImage = "gonzo-compare-fixtures:" + h.sha
 		// Always build: the fixtures and the verifier are part of the harness,
 		// and Docker's layer cache makes an unchanged build instant.
 		t.Logf("building %s", h.fxImage)
@@ -162,9 +162,9 @@ func (h *harness) start(ctx context.Context) {
 			t.Fatalf("build fixtures: %v\n%s", err, out)
 		}
 	}
-	h.image["gonzbd"] = h.gonzbdImage
-	h.image["sabnzbd"] = envOr("GONZBD_COMPARE_SABNZBD_IMAGE", sabImageDefault)
-	h.image["nzbget"] = envOr("GONZBD_COMPARE_NZBGET_IMAGE", nzbImageDefault)
+	h.image["gonzo"] = h.gonzoImage
+	h.image["sabnzbd"] = envOr("GONZO_COMPARE_SABNZBD_IMAGE", sabImageDefault)
+	h.image["nzbget"] = envOr("GONZO_COMPARE_NZBGET_IMAGE", nzbImageDefault)
 	for _, c := range []string{"sabnzbd", "nzbget"} {
 		if _, err := dk(ctx, "image", "inspect", h.image[c]); err != nil {
 			if out, err := dk(ctx, "pull", h.image[c]); err != nil {
@@ -178,7 +178,7 @@ func (h *harness) start(ctx context.Context) {
 		}
 	}
 	for c, img := range h.image {
-		if c == "gonzbd" {
+		if c == "gonzo" {
 			id, _ := dkOut(ctx, "image", "inspect", "-f", "{{.Id}}", img)
 			h.digest[c] = id
 			continue
@@ -193,7 +193,7 @@ func (h *harness) start(ctx context.Context) {
 
 	mustDk(t, ctx, "network", "create", h.net)
 	t.Cleanup(func() {
-		if os.Getenv("GONZBD_COMPARE_KEEP") == "1" {
+		if os.Getenv("GONZO_COMPARE_KEEP") == "1" {
 			return
 		}
 		bg := context.Background()
@@ -235,7 +235,7 @@ func (h *harness) fillDocker(ctx context.Context) {
 	h.hw.DockerVM = strings.Contains(info.OperatingSystem, "Docker Desktop")
 	h.sw = results.Software{
 		Docker: v.Server.Version + " (" + info.OperatingSystem + ")", Go: goVersion(),
-		FixturesImage: h.fxImage, MeterImage: meterImage, GonzbdCommit: h.sha,
+		FixturesImage: h.fxImage, MeterImage: meterImage, GonzoCommit: h.sha,
 		ContainerNet: "user-defined bridge network, plain TCP (no TLS)",
 	}
 }
@@ -275,8 +275,8 @@ func freePort() (int, error) {
 
 func (h *harness) newDriver(client string) driver {
 	switch client {
-	case "gonzbd":
-		return newGonzbd(h.gonzbdImage)
+	case "gonzo":
+		return newGonzo(h.gonzoImage)
 	case "sabnzbd":
 		return newSAB(h.image["sabnzbd"])
 	case "nzbget":
@@ -286,7 +286,7 @@ func (h *harness) newDriver(client string) driver {
 	return nil
 }
 
-// tmpfsMiB converts a GONZBD_COMPARE_DATA_TMPFS size such as 12g, 512m or
+// tmpfsMiB converts a GONZO_COMPARE_DATA_TMPFS size such as 12g, 512m or
 // 1048576k to MiB. Only a plain integer and a k, m or g suffix are accepted.
 func tmpfsMiB(size string) (int, error) {
 	m := tmpfsSizeRE.FindStringSubmatch(strings.ToLower(size))
@@ -437,7 +437,7 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 	run := fmt.Sprintf("%s-%s-%s-%d", h.id, sc.ID, d.name(), rec.Run)
 	files, env, extra, settings := d.configure(l.Providers)
 	rec.ClientInfo = results.ClientInfo{Image: d.image(), Digest: h.digest[d.name()], Settings: settings}
-	if d.name() == "gonzbd" {
+	if d.name() == "gonzo" {
 		rec.ClientInfo.Version = "compare-" + h.sha
 	}
 	tmpfs := ""
@@ -451,7 +451,7 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 		dockerMem += mib
 	}
 	cfg, data, cleanup, err := h.prepVolumes(ctx, run, files, tmpfs)
-	if cleanup != nil && os.Getenv("GONZBD_COMPARE_KEEP") != "1" {
+	if cleanup != nil && os.Getenv("GONZO_COMPARE_KEEP") != "1" {
 		defer cleanup()
 	}
 	if err != nil {
@@ -476,7 +476,7 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 	if _, err := dk(ctx, args...); err != nil {
 		return fmt.Errorf("start client: %w", err)
 	}
-	if os.Getenv("GONZBD_COMPARE_KEEP") != "1" {
+	if os.Getenv("GONZO_COMPARE_KEEP") != "1" {
 		defer func() {
 			logs, _ := dkOut(context.Background(), "logs", run)
 			_ = os.WriteFile(filepath.Join(h.logs, run+".log"), []byte(logs), 0o644) //nolint:gosec // local diagnostics
@@ -502,7 +502,7 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 	if err := d.setup(ctx, l.Providers); err != nil {
 		return err
 	}
-	if v := d.version(ctx); v != "" && d.name() != "gonzbd" {
+	if v := d.version(ctx); v != "" && d.name() != "gonzo" {
 		rec.ClientInfo.Version = v
 	}
 	if rec.ClientInfo.Version == "" {
@@ -549,8 +549,8 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 		ids[i] = id
 	}
 	tracker := newJobTracker(t0, names, ids)
-	if dir := os.Getenv("GONZBD_COMPARE_PPROF"); dir != "" && d.name() == "gonzbd" {
-		secs := os.Getenv("GONZBD_COMPARE_PPROF_SECONDS")
+	if dir := os.Getenv("GONZO_COMPARE_PPROF"); dir != "" && d.name() == "gonzo" {
+		secs := os.Getenv("GONZO_COMPARE_PPROF_SECONDS")
 		if secs == "" {
 			secs = "2"
 		}
@@ -707,8 +707,8 @@ func restartPlan(sc results.Scenario, jobs int) []int {
 	return out
 }
 
-// captureProfile saves a CPU profile of the gonzbd client at base, taken
-// while a job runs (GONZBD_COMPARE_PPROF). A failure only costs the profile.
+// captureProfile saves a CPU profile of the Gonzo client at base, taken
+// while a job runs (GONZO_COMPARE_PPROF). A failure only costs the profile.
 func captureProfile(ctx context.Context, base, seconds, path string) {
 	time.Sleep(400 * time.Millisecond)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/api/v1/debug/pprof/profile?seconds="+seconds, nil) //nolint:gosec // the benchmark client container on loopback

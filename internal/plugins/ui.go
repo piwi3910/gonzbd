@@ -13,17 +13,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/lazyre"
 )
 
 // Plugin interface extensions (GONZBD-198, GONZBD-ADR-16).
 //
 // A plugin that declares the "ui" capability may add menu entries, pages and
 // panels to the interface. A page or panel is an HTML file of the plugin that
-// gonzbd serves under /plugin-ui/<id>/ and the interface shows in an iframe with
+// Gonzo serves under /plugin-ui/<id>/ and the interface shows in an iframe with
 // sandbox="allow-scripts" and nothing else, so the page has no origin: it cannot
 // read the session cookie, reach the API or touch the page around it. It talks to
-// gonzbd through a postMessage bridge, and every call of the bridge ends in
+// Gonzo through a postMessage bridge, and every call of the bridge ends in
 // Manager.UICall, which checks the plugin's capabilities again on the server.
 
 // Slots a panel can take.
@@ -190,7 +190,7 @@ func (u *UI) Page(id string) (UIPage, bool) {
 const UIPath = "/plugin-ui/"
 
 // UICSP is the Content-Security-Policy of everything under UIPath. Scripts and styles come from
-// the plugin's own files, nothing is fetched from a page, and only gonzbd's own page frames it.
+// the plugin's own files, nothing is fetched from a page, and only Gonzo's own page frames it.
 // The trailing sandbox directive makes a page that is opened on its own (not in the
 // interface's iframe) as unprivileged as one that is.
 const UICSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'self'; sandbox allow-scripts"
@@ -213,7 +213,7 @@ func uiHeaders(h http.Header) {
 }
 
 // UIHandler serves the files of the plugins that are switched on and declare the "ui"
-// capability, from the folder their manifest names. base is the URL prefix gonzbd is
+// capability, from the folder their manifest names. base is the URL prefix Gonzo is
 // served under ("" for none).
 //
 // The path is the only input: the session cookie is not read (the Cookie header is

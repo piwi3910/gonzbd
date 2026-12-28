@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/archive"
+	"github.com/piwi3910/gonzo/internal/archive"
 )
 
 // NZB archives (GONZBD-186): a zip, 7z or rar that holds several NZB files
@@ -176,7 +176,7 @@ func (s *Service) expandArchive(ctx context.Context, sub Submission) ([]Submissi
 			return []Submission{sub}, nil
 		}
 	}
-	tmp, err := os.MkdirTemp(s.o.TempDir, "gonzbd-nzbarchive-")
+	tmp, err := os.MkdirTemp(s.o.TempDir, "gonzo-nzbarchive-")
 	if err != nil {
 		return nil, fmt.Errorf("intake: temporary folder for an NZB archive: %w", err)
 	}

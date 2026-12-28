@@ -1,4 +1,4 @@
-// Package qbitapi is gonzbd's qBittorrent-compatible Web API v2 (GONZBD-231, GONZBD-ADR-19).
+// Package qbitapi is Gonzo's qBittorrent-compatible Web API v2 (GONZBD-231, GONZBD-ADR-19).
 //
 // Like the SABnzbd API it is a compatibility layer, not a clone: it answers the endpoints and
 // fields that the pinned Sonarr v4 and Radarr v5 (and Prowlarr, which only sends) read from a
@@ -15,8 +15,8 @@
 // field). Failed logins are limited per address, every credential is rate limited, and logins and
 // changes are audited with the credential's name, never its secret.
 //
-// A torrent is a gonzbd job of source kind torrent and its hash is the info hash. The states a client
+// A torrent is a Gonzo job of source kind torrent and its hash is the info hash. The states a client
 // reads come from the job and its seeding record: a finished torrent that still seeds is "uploading"
 // (or "stalledUP"), one that stopped is "stoppedUP", which is what Sonarr and Radarr need to import
-// and then remove it. content_path is where gonzbd published the output.
+// and then remove it. content_path is where Gonzo published the output.
 package qbitapi

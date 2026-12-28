@@ -2,7 +2,7 @@
 
 # Fixtures for the Sonarr/Radarr integration suite: a test NNTP server and a
 # Newznab indexer (test/arr/newsd). Build from the repository root:
-#   docker build -f test/arr/Dockerfile.fixtures -t gonzbd-arr-fixtures .
+#   docker build -f test/arr/Dockerfile.fixtures -t gonzo-arr-fixtures .
 FROM golang:1.27-bookworm AS build
 RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential \

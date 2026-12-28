@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/test/arr/results"
+	"github.com/piwi3910/gonzo/test/arr/results"
 )
 
 // Images are pinned by tag and digest. Sonarr v4 and Radarr v5 are the
@@ -36,7 +36,7 @@ const (
 	radarrUnwanted  = "Fight.Club.1999.1080p.BluRay.x264-GONZ"
 )
 
-// Reason codes gonzbd records and puts in brackets at the end of the SABnzbd
+// Reason codes Gonzo records and puts in brackets at the end of the SABnzbd
 // fail_message (GONZBD-206, docs/troubleshooting.md).
 const (
 	reasonMissing   = "download.articles_missing"
@@ -64,13 +64,13 @@ type env struct {
 	uid     string
 	gid     string
 
-	gonzbdImage string
+	gonzoImage  string
 	fixturesURL string // fixtures HTTP API on the host
 }
 
 func TestArrIntegration(t *testing.T) {
-	if os.Getenv("GONZBD_ARR_IT") != "1" {
-		t.Skip("GONZBD_ARR_IT=1 not set: the Sonarr/Radarr integration suite needs Docker and internet access")
+	if os.Getenv("GONZO_ARR_IT") != "1" {
+		t.Skip("GONZO_ARR_IT=1 not set: the Sonarr/Radarr integration suite needs Docker and internet access")
 	}
 	if _, err := exec.LookPath("docker"); err != nil {
 		t.Fatalf("docker not found: %v", err)
@@ -79,15 +79,15 @@ func TestArrIntegration(t *testing.T) {
 
 	e := newEnv(t)
 	run := results.Run{
-		Date:           time.Now().UTC().Format(time.RFC3339),
-		GonzbdVersion:  e.gitDescribe(t),
-		GonzbdRevision: e.gitRev(t),
+		Date:          time.Now().UTC().Format(time.RFC3339),
+		GonzoVersion:  e.gitDescribe(t),
+		GonzoRevision: e.gitRev(t),
 	}
 	e.buildImages(t)
 	e.startFixtures(t)
 
 	var mu sync.Mutex
-	// The apps run in parallel, each against its own gonzbd so that the
+	// The apps run in parallel, each against its own Gonzo so that the
 	// request log tells which application used which SABnzbd mode. The group
 	// returns once both are done.
 	t.Run("apps", func(t *testing.T) {
@@ -121,9 +121,9 @@ func newEnv(t *testing.T) *env {
 	t.Helper()
 	var b [4]byte
 	_, _ = rand.Read(b[:])
-	e := &env{id: "gonzbd-arr-" + hex.EncodeToString(b[:]), root: repoRoot(t)}
+	e := &env{id: "gonzo-arr-" + hex.EncodeToString(b[:]), root: repoRoot(t)}
 	e.network = e.id
-	e.out = os.Getenv("GONZBD_ARR_OUT")
+	e.out = os.Getenv("GONZO_ARR_OUT")
 	if e.out == "" {
 		e.out = filepath.Join(e.root, "test", "arr", "out")
 	}
@@ -131,10 +131,10 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	e.uid, e.gid = strconv.Itoa(os.Getuid()), strconv.Itoa(os.Getgid())
-	mustDocker(t, "network", "create", "--label", "gonzbd-arr=1", e.network)
+	mustDocker(t, "network", "create", "--label", "gonzo-arr=1", e.network)
 	t.Cleanup(func() {
-		if os.Getenv("GONZBD_ARR_KEEP") == "1" {
-			t.Logf("GONZBD_ARR_KEEP=1: leaving network and containers %s-*", e.id)
+		if os.Getenv("GONZO_ARR_KEEP") == "1" {
+			t.Logf("GONZO_ARR_KEEP=1: leaving network and containers %s-*", e.id)
 			return
 		}
 		_, _ = docker(context.Background(), "network", "rm", e.network)
@@ -154,7 +154,7 @@ func (e *env) git(t *testing.T, args ...string) string {
 }
 
 func (e *env) gitDescribe(t *testing.T) string {
-	if v := os.Getenv("GONZBD_ARR_VERSION"); v != "" {
+	if v := os.Getenv("GONZO_ARR_VERSION"); v != "" {
 		return v
 	}
 	if v := e.git(t, "describe", "--tags", "--always", "--dirty"); v != "" {
@@ -165,20 +165,20 @@ func (e *env) gitDescribe(t *testing.T) string {
 
 func (e *env) gitRev(t *testing.T) string { return e.git(t, "rev-parse", "--short", "HEAD") }
 
-// buildImages builds the gonzbd and fixtures images unless prebuilt ones are given.
+// buildImages builds the Gonzo and fixtures images unless prebuilt ones are given.
 func (e *env) buildImages(t *testing.T) {
 	t.Helper()
-	e.gonzbdImage = os.Getenv("GONZBD_ARR_GONZBD_IMAGE")
-	if e.gonzbdImage == "" {
-		e.gonzbdImage = e.id + "-gonzbd"
-		mustDocker(t, "build", "-q", "--build-arg", "VERSION="+e.gitDescribe(t), "-t", e.gonzbdImage, e.root)
-		t.Cleanup(func() { _, _ = docker(context.Background(), "rmi", "-f", e.gonzbdImage) })
+	e.gonzoImage = os.Getenv("GONZO_ARR_GONZO_IMAGE")
+	if e.gonzoImage == "" {
+		e.gonzoImage = e.id + "-gonzo"
+		mustDocker(t, "build", "-q", "--build-arg", "VERSION="+e.gitDescribe(t), "-t", e.gonzoImage, e.root)
+		t.Cleanup(func() { _, _ = docker(context.Background(), "rmi", "-f", e.gonzoImage) })
 	}
 }
 
 func (e *env) startFixtures(t *testing.T) {
 	t.Helper()
-	img := os.Getenv("GONZBD_ARR_FIXTURES_IMAGE")
+	img := os.Getenv("GONZO_ARR_FIXTURES_IMAGE")
 	if img == "" {
 		img = e.id + "-fixtures"
 		mustDocker(t, "build", "-q", "-f", filepath.Join(e.root, "test", "arr", "Dockerfile.fixtures"), "-t", img, e.root)
@@ -218,14 +218,14 @@ func (e *env) specs() []appSpec {
 		return def
 	}
 	all := []appSpec{
-		{name: "sonarr", title: "Sonarr", image: img("GONZBD_ARR_SONARR_IMAGE", defaultSonarrImage), port: "8989",
+		{name: "sonarr", title: "Sonarr", image: img("GONZO_ARR_SONARR_IMAGE", defaultSonarrImage), port: "8989",
 			category: "tv", media: "/media/tv", good: sonarrGood,
 			failing: []failing{
 				{sonarrBroken, reasonMissing, 2},
 				{sonarrEncrypted, reasonPassword, 3},
 				{sonarrUnwanted, reasonUnwanted, 4},
 			}},
-		{name: "radarr", title: "Radarr", image: img("GONZBD_ARR_RADARR_IMAGE", defaultRadarrImage), port: "7878",
+		{name: "radarr", title: "Radarr", image: img("GONZO_ARR_RADARR_IMAGE", defaultRadarrImage), port: "7878",
 			category: "movies", media: "/media/movies", good: radarrGood,
 			failing: []failing{
 				{radarrBroken, reasonMissing, 45745},
@@ -233,7 +233,7 @@ func (e *env) specs() []appSpec {
 				{radarrUnwanted, reasonUnwanted, 550},
 			}},
 	}
-	want := os.Getenv("GONZBD_ARR_APPS")
+	want := os.Getenv("GONZO_ARR_APPS")
 	if want == "" {
 		return all
 	}

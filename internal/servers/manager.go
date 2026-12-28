@@ -12,11 +12,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/nntp"
-	"github.com/piwi3910/gonzbd/internal/replies"
-	"github.com/piwi3910/gonzbd/internal/store"
-	"github.com/piwi3910/gonzbd/internal/tuning"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/replies"
+	"github.com/piwi3910/gonzo/internal/store"
+	"github.com/piwi3910/gonzo/internal/tuning"
 )
 
 // ManagerOptions configures a Manager.

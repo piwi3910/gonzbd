@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/integrations"
-	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/integrations"
+	"github.com/piwi3910/gonzo/internal/notify"
 )
 
 func (a *API) webhookAliasRoutes(h func(string, http.HandlerFunc)) {

@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/indexers"
-	"github.com/piwi3910/gonzbd/internal/integrations"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/indexers"
+	"github.com/piwi3910/gonzo/internal/integrations"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 func prowlarrFixture(t *testing.T, name string) string {

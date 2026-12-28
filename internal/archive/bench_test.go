@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/test/compare/corpus"
+	"github.com/piwi3910/gonzo/test/compare/corpus"
 )
 
 // benchArchive writes a zip of two stored random files and one deflated text

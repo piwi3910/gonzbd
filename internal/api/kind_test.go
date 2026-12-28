@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // TestJobDTOReportsSourceKind fails if the queue, the history, a job's detail or the answer of an

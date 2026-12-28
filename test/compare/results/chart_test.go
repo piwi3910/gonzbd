@@ -201,7 +201,7 @@ func TestWallChartNamesTheReference(t *testing.T) {
 			ch = c
 		}
 	}
-	// gonzbd's median of 2.3, 1.8 and 2.1 s is the fastest of the three clients
+	// Gonzo's median of 2.3, 1.8 and 2.1 s is the fastest of the three clients
 	if !strings.Contains(ch.SVG, "fastest 2.1 s") {
 		t.Error("the row label does not name the fastest median")
 	}

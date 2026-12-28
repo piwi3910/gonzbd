@@ -4,8 +4,8 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nntptest"
 )
 
 // TestManyFilesCheckpointSyncsOnce: a job of many small files is made durable

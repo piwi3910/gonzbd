@@ -6,8 +6,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/engine"
-	"github.com/piwi3910/gonzbd/internal/metrics"
+	"github.com/piwi3910/gonzo/internal/engine"
+	"github.com/piwi3910/gonzo/internal/metrics"
 )
 
 // The live verdict (GET /api/v1/diagnostics/verdict) names the stage that
@@ -20,7 +20,7 @@ import (
 // ceiling) from a linear ramp between two thresholds:
 //
 //	decode    the largest of: decode CPU as a share of all cores, ramp 60%..95%;
-//	          gonzbd CPU as a share of the CPU limit (cgroup quota, else the
+//	          Gonzo CPU as a share of the CPU limit (cgroup quota, else the
 //	          cores), ramp 70%..95%.
 //	disk      the largest of: write backlog as a share of the memory budget,
 //	          ramp 20%..60%; mean write latency, ramp 20..100 ms.
@@ -188,7 +188,7 @@ func VerdictFromEvidence(s Signals) Bottleneck {
 		b.Cause = CauseUnknown
 		b.Confidence = 0.3
 		b.Title = "No single limit stands out"
-		b.Summary = fmt.Sprintf("No stage is near its ceiling: connections %s used, decode CPU %s, write backlog %s of the memory budget. The rate may be limited outside gonzbd (the provider's per-connection speed, the route, or the indexer); run the benchmark to separate them.",
+		b.Summary = fmt.Sprintf("No stage is near its ceiling: connections %s used, decode CPU %s, write backlog %s of the memory budget. The rate may be limited outside Gonzo (the provider's per-connection speed, the route, or the indexer); run the benchmark to separate them.",
 			pctOf(s.ActiveConns, s.ConnCeiling), pctOf(s.DecodeCPUPercent, 100*s.CPUCores), pctOf(s.WriteBacklogBytes, s.MemoryBudget))
 	} else {
 		b.Cause = top.cause
@@ -243,7 +243,7 @@ func causeSummary(c string, s Signals) string {
 		return fmt.Sprintf("Connections are %s used while decode CPU sits at %s and the write backlog is %s of the memory budget. Local decoding and storage have headroom, so the provider side limits the rate.",
 			pctOf(s.ActiveConns, s.ConnCeiling), pctOf(s.DecodeCPUPercent, 100*s.CPUCores), pctOf(s.WriteBacklogBytes, s.MemoryBudget))
 	case CauseDecode:
-		return fmt.Sprintf("Decode CPU is at %s of all cores and gonzbd uses %.0f%% of one core, so the CPU limits decoding before the network does.",
+		return fmt.Sprintf("Decode CPU is at %s of all cores and Gonzo uses %.0f%% of one core, so the CPU limits decoding before the network does.",
 			pctOf(s.DecodeCPUPercent, 100*s.CPUCores), s.ProcessCPUPercent)
 	case CauseDisk:
 		return fmt.Sprintf("Decoded data waits for the disk: %s of the memory budget is held as write backlog and a write takes %.0f ms on average.",
@@ -279,7 +279,7 @@ func (s Signals) facts() []Fact {
 		{"connections_active", "Active connections", s.ActiveConns, "count", "mean over the window"},
 		{"connections_ceiling", "Connection ceilings", s.ConnCeiling, "count", "sum over enabled servers"},
 		{"decode_cpu", "Decode CPU", 100 * share(s.DecodeCPUPercent, 100*s.CPUCores), "percent", "share of all cores, latest sample"},
-		{"process_cpu", "gonzbd CPU", s.ProcessCPUPercent, "percent", "of one core, mean over the window"},
+		{"process_cpu", "gonzo CPU", s.ProcessCPUPercent, "percent", "of one core, mean over the window"},
 		{"worker_cpu", "Workers CPU", s.WorkerCPUPercent, "percent", "of one core, mean over the window"},
 		{"write_backlog", "Write backlog", s.WriteBacklogBytes, "bytes", "mean over the window"},
 		{"write_queue", "Write queue", s.WriteQueueDepth, "count", "articles waiting, now"},

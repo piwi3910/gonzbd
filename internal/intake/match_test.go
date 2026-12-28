@@ -3,7 +3,7 @@ package intake
 import (
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzo/internal/categories"
 )
 
 // TestMatchCategory: GONZBD-137. A category's match names decide where a

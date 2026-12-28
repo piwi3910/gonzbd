@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzo/internal/categories"
 )
 
 // TestCategoryAliases: GONZBD-187. A submission's category resolves by exact

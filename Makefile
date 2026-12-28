@@ -1,7 +1,7 @@
-# gonzbd build entry points. CGO is required (GONZBD-ADR-8).
+# Gonzo build entry points. CGO is required (GONZBD-ADR-8).
 export CGO_ENABLED := 1
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
-BI := github.com/piwi3910/gonzbd/internal/buildinfo
+BI := github.com/piwi3910/gonzo/internal/buildinfo
 LDFLAGS := -X $(BI).Version=$(VERSION) -X $(BI).Commit=$(shell git rev-parse HEAD 2>/dev/null) -X $(BI).Date=$(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 
 .PHONY: all web build plugins tagging test test-go test-web lint lint-go lint-web extension clean
@@ -12,7 +12,7 @@ web:
 	cd web && npm ci && npm run build
 
 build:
-	go build -ldflags "$(LDFLAGS)" -o bin/gonzbd ./cmd/gonzbd
+	go build -ldflags "$(LDFLAGS)" -o bin/gonzod ./cmd/gonzod
 
 # The browser extension is a separate artefact (extension/, GONZBD-255): it is not part of the
 # binary or the image. This lints, tests and packs dist/chrome.zip and dist/firefox.zip.
@@ -23,7 +23,7 @@ plugins:
 	go run ./scripts/firstparty build
 
 tagging:
-	go build -o bin/gonzbd-tagging ./plugins/tagging
+	go build -o bin/gonzo-tagging ./plugins/tagging
 
 test: test-go test-web
 

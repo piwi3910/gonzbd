@@ -9,9 +9,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/nntp"
-	"github.com/piwi3910/gonzbd/internal/redact"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/redact"
 )
 
 // Defaults of the per-server circuit breaker (GONZBD-107).

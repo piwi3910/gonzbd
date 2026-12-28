@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/redact"
+	"github.com/piwi3910/gonzo/internal/redact"
 )
 
 // maxSecrets bounds what one collection returns, and rowsPerColumn what it reads from one column,

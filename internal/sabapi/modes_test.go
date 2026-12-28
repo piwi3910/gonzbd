@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 func (h *harness) exec(query string, args ...any) {

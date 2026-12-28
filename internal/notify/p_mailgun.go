@@ -40,7 +40,7 @@ func init() {
 			secretField("api_key", "API key", "A private API key or a domain sending key.", true),
 			text("domain", "Domain", "The sending domain, e.g. mg.example.com.", true),
 			selectField("region", "Region", "", "us", Option{"us", "US"}, Option{"eu", "EU"}),
-			text("from", "From", "gonzbd <gonzbd@mg.example.com>", true),
+			text("from", "From", "gonzo <gonzo@mg.example.com>", true),
 			text("to", "To", "Separate several addresses with commas.", true),
 		},
 		Check: checkAddresses,
@@ -51,7 +51,7 @@ func init() {
 			}
 			f := url.Values{
 				"from": {in.Cfg["from"]}, "to": {strings.Join(recipients(in.Cfg["to"]), ",")},
-				"subject": {"[gonzbd] " + in.Msg.Title}, "text": {mailBody(in.Msg)},
+				"subject": {"[gonzo] " + in.Msg.Title}, "text": {mailBody(in.Msg)},
 			}
 			return []Request{{Method: "POST", URL: joinURL(base, "v3", url.PathEscape(in.Cfg["domain"]), "messages"), Form: f,
 				Header: map[string]string{"Authorization": basicAuth("api", in.Cfg["api_key"])}}}, nil

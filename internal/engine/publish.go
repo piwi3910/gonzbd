@@ -8,8 +8,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // errPublishInterrupted means the engine shut down while a publish waited for

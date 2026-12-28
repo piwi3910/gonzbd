@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/outbound"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/outbound"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Repo persists server definitions and the shared accounts they belong to.

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzo/internal/intake"
 )
 
 // ProwlarrSearchID is the id the Search page gives Prowlarr in the list of
@@ -200,7 +200,7 @@ func parseProwlarrSearch(body []byte) (rels []Found, err error) {
 }
 
 // searchProwlarr sends the search to Prowlarr as one request, GET /api/v1/search,
-// and shows what it returns with the indexer each result came from. gonzbd's own
+// and shows what it returns with the indexer each result came from. Gonzo's own
 // indexers are not asked, and the request limits are Prowlarr's.
 func (s *Service) searchProwlarr(ctx context.Context, cfg ProwlarrConfig, q Query) (Outcome, error) {
 	out := Outcome{Results: []Result{}, Indexers: []IndexerStatus{}}

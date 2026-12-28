@@ -6,7 +6,7 @@
 // Each destination is a Backend: write a file under a temporary name and
 // rename it where the protocol allows, list, read and delete files in one
 // directory (or one key prefix). The package knows nothing about backups:
-// which files are gonzbd's own is decided by the caller.
+// which files are Gonzo's own is decided by the caller.
 //
 // HTTP based destinations (S3, WebDAV) go through the outbound proxy given in
 // Env. SFTP, FTP and SMB connect directly; their protocols are not carried by
@@ -348,8 +348,8 @@ type Step struct {
 func Probe(ctx context.Context, b Backend) []Step {
 	var tok [6]byte
 	_, _ = rand.Read(tok[:])
-	name := ".gonzbd-probe-" + hex.EncodeToString(tok[:])
-	payload := []byte("gonzbd backup destination test " + hex.EncodeToString(tok[:]))
+	name := ".gonzo-probe-" + hex.EncodeToString(tok[:])
+	payload := []byte("gonzod backup destination test " + hex.EncodeToString(tok[:]))
 	steps := []Step{{Name: "connect", OK: true}}
 	fail := func(n string, err error) []Step { return append(steps, Step{Name: n, Error: err.Error()}) }
 	if err := b.Put(ctx, name, bytes.NewReader(payload)); err != nil {

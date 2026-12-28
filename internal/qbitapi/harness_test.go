@@ -18,14 +18,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/sabapi"
-	"github.com/piwi3910/gonzbd/internal/seeding"
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/store"
-	"github.com/piwi3910/gonzbd/internal/torrentdl"
+	"github.com/piwi3910/gonzo/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/sabapi"
+	"github.com/piwi3910/gonzo/internal/seeding"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/store"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
 )
 
 // fakeControl is the engine's Cancel as the API drives it. The API's goroutines call it while a test

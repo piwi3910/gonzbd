@@ -14,16 +14,16 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/piwi3910/gonzbd/internal/archive"
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/par2"
-	"github.com/piwi3910/gonzbd/internal/par2state"
-	"github.com/piwi3910/gonzbd/internal/postproc"
-	"github.com/piwi3910/gonzbd/internal/sorting"
-	"github.com/piwi3910/gonzbd/internal/storage"
-	"github.com/piwi3910/gonzbd/internal/store"
-	"github.com/piwi3910/gonzbd/internal/worker"
+	"github.com/piwi3910/gonzo/internal/archive"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/par2"
+	"github.com/piwi3910/gonzo/internal/par2state"
+	"github.com/piwi3910/gonzo/internal/postproc"
+	"github.com/piwi3910/gonzo/internal/sorting"
+	"github.com/piwi3910/gonzo/internal/storage"
+	"github.com/piwi3910/gonzo/internal/store"
+	"github.com/piwi3910/gonzo/internal/worker"
 )
 
 // Options configure the post-processing stages.

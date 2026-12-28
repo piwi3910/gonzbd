@@ -5,8 +5,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/lazyre"
 )
 
 // Kinds of release ParseName tells apart. They are the types a sorter can be

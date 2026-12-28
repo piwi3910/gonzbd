@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzo/internal/servers"
 )
 
 func iniWith(ipv6 string) []byte {

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/nntptest"
 )
 
 // TestHandOffOverlapsTheFinalFsync: the job is handed to post-processing while

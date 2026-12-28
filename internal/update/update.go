@@ -1,7 +1,7 @@
-// Package update is the optional check for a newer gonzbd release
+// Package update is the optional check for a newer Gonzo release
 // (GONZBD-154). It is off until an admin turns it on. When on it asks the
 // GitHub releases API for the latest release at most once a day, through the
-// outbound proxy, with the generic user agent "gonzbd/<version>" and nothing
+// outbound proxy, with the generic user agent "gonzo/<version>" and nothing
 // that identifies the installation or the user. A failure is quiet: it is
 // logged at debug level and the next attempt is a day later.
 package update
@@ -18,12 +18,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // DefaultURL is the releases API of the project.
-const DefaultURL = "https://api.github.com/repos/piwi3910/gonzbd/releases/latest"
+const DefaultURL = "https://api.github.com/repos/piwi3910/gonzo/releases/latest"
 
 // Interval is the least time between two checks.
 const Interval = 24 * time.Hour
@@ -198,7 +198,7 @@ func (c *Checker) fetch(ctx context.Context) (Release, error) {
 	if err != nil {
 		return Release{}, err
 	}
-	req.Header.Set("User-Agent", "gonzbd/"+c.o.Version)
+	req.Header.Set("User-Agent", "gonzo/"+c.o.Version)
 	req.Header.Set("Accept", "application/vnd.github+json")
 	resp, err := c.o.Client.Do(req)
 	if err != nil {

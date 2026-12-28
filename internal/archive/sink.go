@@ -349,7 +349,7 @@ func (s *sink) begin(name string, exec bool, mtime time.Time) (*pending, error) 
 	if _, err := rand.Read(tag[:]); err != nil {
 		return nil, err
 	}
-	tmp := filepath.Join(filepath.Dir(final), ".gonzbd-"+hex.EncodeToString(tag[:])+".part")
+	tmp := filepath.Join(filepath.Dir(final), ".gonzo-"+hex.EncodeToString(tag[:])+".part")
 	// O_EXCL|O_NOFOLLOW: never reuse an existing name and never write through a symlink.
 	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL|oNoFollow, 0o600) //nolint:gosec // tmp is built from a validated relative path under root
 	if err != nil {

@@ -83,7 +83,7 @@ type packageEntry struct {
 // directory that exists) and returns the directory that holds the manifest: dest
 // itself, or the single folder the package wraps its files in.
 //
-// It is as careful as archive extraction elsewhere in gonzbd: it refuses
+// It is as careful as archive extraction elsewhere in Gonzo: it refuses
 // absolute paths, "..", links of every kind and devices, caps the number of
 // files and the bytes written, and never writes outside dest.
 func ExtractPackage(src, dest string) (string, error) {

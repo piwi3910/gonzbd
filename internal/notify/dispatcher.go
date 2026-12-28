@@ -14,8 +14,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/webpush"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/webpush"
 )
 
 // Delivery bounds.
@@ -57,7 +57,7 @@ type Options struct {
 	// Proxy is the outbound proxy of webhook calls (GONZBD-154); nil uses
 	// none. Ignored when Sender is set.
 	Proxy func(*http.Request) (*url.URL, error)
-	// PublicURL is the address users reach gonzbd at, for links to jobs in
+	// PublicURL is the address users reach Gonzo at, for links to jobs in
 	// messages (GONZBD-207); empty sends none. Ignored when Sender is set.
 	PublicURL string
 	// Log records every event and delivery (GONZBD-207); nil makes one on the
@@ -525,7 +525,7 @@ func (d *Dispatcher) TestPush(ctx context.Context) (sent, failed int, err error)
 	if err != nil {
 		return 0, 0, err
 	}
-	payload, _ := json.Marshal(PushMessage{Title: "gonzbd test notification", Body: "If you can read this, push works on this device.", URL: "#/settings/webhooks", Event: "test", Tag: "test"})
+	payload, _ := json.Marshal(PushMessage{Title: "Gonzo test notification", Body: "If you can read this, push works on this device.", URL: "#/settings/webhooks", Event: "test", Tag: "test"})
 	for _, p := range subs {
 		if d.pushTo(ctx, c, p, payload, webpush.UrgencyNormal) == nil {
 			sent++
@@ -541,7 +541,7 @@ func (d *Dispatcher) TestPush(ctx context.Context) (sent, failed int, err error)
 func (d *Dispatcher) Test(ctx context.Context, c Channel) error {
 	m := Message{
 		Type: "test", At: time.Now(), Level: "info", Source: "notification",
-		Title: "gonzbd test notification", Detail: "If you can read this, " + c.Name + " works.",
+		Title: "Gonzo test notification", Detail: "If you can read this, " + c.Name + " works.",
 	}
 	tr, err := d.o.Sender.SendTraced(ctx, c, m)
 	text := ""

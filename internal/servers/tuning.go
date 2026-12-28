@@ -8,7 +8,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/tuning"
+	"github.com/piwi3910/gonzo/internal/tuning"
 )
 
 // SetTuner attaches the adaptive connection tuner. Call it before Start and

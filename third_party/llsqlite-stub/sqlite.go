@@ -6,7 +6,7 @@ package sqlite
 import "errors"
 
 // ErrUnavailable is what every use of the stub returns.
-var ErrUnavailable = errors.New("the library's SQLite piece completion is not part of gonzbd")
+var ErrUnavailable = errors.New("the library's SQLite piece completion is not part of gonzo")
 
 // OpenFlags are the flags of OpenConn.
 type OpenFlags int

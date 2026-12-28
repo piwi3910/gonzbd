@@ -10,9 +10,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/sorting"
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/sorting"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // publishSorted places the staged tree where the sorter that takes job j says (GONZBD-191),

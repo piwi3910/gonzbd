@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/test/compare/results"
+	"github.com/piwi3910/gonzo/test/compare/results"
 )
 
 // Pinned client images (version tag and the digest of the multi-arch index).
@@ -61,7 +61,7 @@ type driver interface {
 	// attach is called once the container is reachable at base.
 	attach(base string, lat *latencies)
 	ready(ctx context.Context) error
-	// setup finishes configuration through the API (gonzbd only).
+	// setup finishes configuration through the API (Gonzo only).
 	setup(ctx context.Context, ps []results.Provider) error
 	version(ctx context.Context) string
 	submit(ctx context.Context, name string, nzb []byte) (id string, err error)
@@ -72,7 +72,7 @@ type driver interface {
 	states(ctx context.Context, full bool) (map[string]jobState, error)
 }
 
-// ---- SABnzbd-compatible API (SABnzbd and gonzbd) ----
+// ---- SABnzbd-compatible API (SABnzbd and Gonzo) ----
 
 type sabAPI struct {
 	c   *httpC
@@ -177,35 +177,35 @@ func (s *sabAPI) states(ctx context.Context, full bool) (map[string]jobState, er
 	return out, nil
 }
 
-// ---- gonzbd ----
+// ---- Gonzo ----
 
-type gonzbdDriver struct {
+type gonzoDriver struct {
 	sabAPI
 	img string
 	ui  *httpC
 }
 
-func newGonzbd(img string) *gonzbdDriver {
-	return &gonzbdDriver{sabAPI: sabAPI{key: benchAPIKey}, img: img}
+func newGonzo(img string) *gonzoDriver {
+	return &gonzoDriver{sabAPI: sabAPI{key: benchAPIKey}, img: img}
 }
 
-func (g *gonzbdDriver) name() string  { return "gonzbd" }
-func (g *gonzbdDriver) image() string { return g.img }
-func (g *gonzbdDriver) port() string  { return "8080" }
+func (g *gonzoDriver) name() string  { return "gonzo" }
+func (g *gonzoDriver) image() string { return g.img }
+func (g *gonzoDriver) port() string  { return "8080" }
 
-func (g *gonzbdDriver) configure(ps []results.Provider) (map[string][]byte, []string, []string, map[string]string) {
+func (g *gonzoDriver) configure(ps []results.Provider) (map[string][]byte, []string, []string, map[string]string) {
 	env := []string{
-		"GONZBD_API_KEY=" + benchAPIKey, "GONZBD_NZB_KEY=" + benchNZBKey,
-		"GONZBD_STATE_DIR=/config", "GONZBD_TEMP_DIR=/data/tmp",
-		"GONZBD_INCOMPLETE_DIR=/data/incomplete", "GONZBD_COMPLETE_DIR=/data/complete",
-		"GONZBD_DIRECT_UNPACK=true", "GONZBD_CLEANUP_ARCHIVES=true",
+		"GONZO_API_KEY=" + benchAPIKey, "GONZO_NZB_KEY=" + benchNZBKey,
+		"GONZO_STATE_DIR=/config", "GONZO_TEMP_DIR=/data/tmp",
+		"GONZO_INCOMPLETE_DIR=/data/incomplete", "GONZO_COMPLETE_DIR=/data/complete",
+		"GONZO_DIRECT_UNPACK=true", "GONZO_CLEANUP_ARCHIVES=true",
 	}
-	if os.Getenv("GONZBD_COMPARE_PPROF") != "" {
-		env = append(env, "GONZBD_PROFILING=true")
+	if os.Getenv("GONZO_COMPARE_PPROF") != "" {
+		env = append(env, "GONZO_PROFILING=true")
 	}
 	depth := "the product default for a new server (the benchmark leaves it unset)"
-	if d := os.Getenv("GONZBD_COMPARE_PIPELINE_DEPTH"); d != "" {
-		depth = d + " (GONZBD_COMPARE_PIPELINE_DEPTH)"
+	if d := os.Getenv("GONZO_COMPARE_PIPELINE_DEPTH"); d != "" {
+		depth = d + " (GONZO_COMPARE_PIPELINE_DEPTH)"
 	}
 	set := map[string]string{
 		"connections":     connString(ps),
@@ -226,7 +226,7 @@ func (g *gonzbdDriver) configure(ps []results.Provider) (map[string][]byte, []st
 	return nil, env, []string{"--user", uidgid + ":" + uidgid}, set
 }
 
-func (g *gonzbdDriver) setup(ctx context.Context, ps []results.Provider) error {
+func (g *gonzoDriver) setup(ctx context.Context, ps []results.Provider) error {
 	jar, _ := cookiejar.New(nil)
 	g.ui = &httpC{base: g.c.base, headers: map[string]string{"Origin": g.c.base},
 		hc: &http.Client{Jar: jar, Timeout: 30 * time.Second}}
@@ -234,7 +234,7 @@ func (g *gonzbdDriver) setup(ctx context.Context, ps []results.Provider) error {
 		CSRFToken string `json:"csrfToken"`
 	}
 	if err := g.ui.json(ctx, http.MethodPost, "/api/v1/auth/setup", map[string]string{"username": "admin", "password": benchPass}, &sess); err != nil {
-		return fmt.Errorf("gonzbd setup: %w", err)
+		return fmt.Errorf("Gonzo setup: %w", err)
 	}
 	g.ui.headers["X-CSRF-Token"] = sess.CSRFToken
 	for _, p := range ps {
@@ -252,14 +252,14 @@ func (g *gonzbdDriver) setup(ctx context.Context, ps []results.Provider) error {
 		// pipeline_depth stays out of the request: the server takes the
 		// product's default, as for any user who adds a server and does not
 		// touch that field.
-		if d, err := strconv.Atoi(os.Getenv("GONZBD_COMPARE_PIPELINE_DEPTH")); err == nil {
+		if d, err := strconv.Atoi(os.Getenv("GONZO_COMPARE_PIPELINE_DEPTH")); err == nil {
 			body["pipeline_depth"] = d
 		}
 		if err := g.ui.json(ctx, http.MethodPost, "/api/v1/servers", body, &created); err != nil {
-			return fmt.Errorf("gonzbd add server %s: %w", p.Name, err)
+			return fmt.Errorf("Gonzo add server %s: %w", p.Name, err)
 		}
 		if err := g.ui.json(ctx, http.MethodPost, "/api/v1/servers/"+created.ID+"/test", nil, nil); err != nil {
-			return fmt.Errorf("gonzbd test server %s: %w", p.Name, err)
+			return fmt.Errorf("Gonzo test server %s: %w", p.Name, err)
 		}
 	}
 	return nil

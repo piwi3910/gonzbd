@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/torrentdl"
-	"github.com/piwi3910/gonzbd/internal/torrentmeta"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
 )
 
 // Torrent jobs (GONZBD-228). The detail of a torrent job lists its files (which ones are selected and how

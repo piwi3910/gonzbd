@@ -11,9 +11,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/piwi3910/gonzbd/internal/auth"
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/auth"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // maxSubmitItems bounds the files and URLs of one submit or duplicate check
@@ -365,7 +365,7 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors.Is(err, intake.ErrShuttingDown):
 			w.Header().Set("Retry-After", "30")
-			writeErr(w, http.StatusServiceUnavailable, "shutting down", "gonzbd is stopping and accepts no new jobs")
+			writeErr(w, http.StatusServiceUnavailable, "shutting down", "Gonzo is stopping and accepts no new jobs")
 		case errors.As(err, &dup):
 			writeJSON(w, http.StatusConflict, errorBody{Error: "duplicate NZB", Detail: dup.Error(), ExistingID: dup.ExistingID, Reason: "duplicate"})
 		case errors.As(err, &in) && in.Code != "":

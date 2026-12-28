@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzo/internal/intake"
 )
 
 // ProwlarrCategory is a category an indexer of Prowlarr lists in its capabilities.
@@ -17,7 +17,7 @@ type ProwlarrCategory struct {
 	Name string `json:"name"`
 }
 
-// prowlarrRaw is the part of Prowlarr's IndexerResource gonzbd reads: id, name,
+// prowlarrRaw is the part of Prowlarr's IndexerResource Gonzo reads: id, name,
 // enable, protocol, implementation and capabilities.categories (the tree of
 // IndexerCategory with subCategories), see GET /api/v1/indexer.
 type prowlarrRaw struct {
@@ -85,7 +85,7 @@ func (p prowlarrIndexer) usenet() bool { return p.Protocol == ProtocolUsenet }
 // torrent says the indexer is a torrent one.
 func (p prowlarrIndexer) torrent() bool { return p.Protocol == ProtocolTorrent }
 
-// supported says gonzbd can search the indexer: Prowlarr serves a usenet indexer as Newznab and a torrent
+// supported says Gonzo can search the indexer: Prowlarr serves a usenet indexer as Newznab and a torrent
 // indexer as Torznab. An indexer of another protocol is left alone.
 func (p prowlarrIndexer) supported() bool { return p.usenet() || p.torrent() }
 

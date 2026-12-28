@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/test/compare/results"
+	"github.com/piwi3910/gonzo/test/compare/results"
 )
 
 // meterImage is a pinned Alpine used for the sampler and for volume

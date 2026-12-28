@@ -12,9 +12,9 @@ import (
 	"github.com/anacrolix/torrent/bencode"
 	"github.com/anacrolix/torrent/metainfo"
 
-	"github.com/piwi3910/gonzbd/internal/indexers"
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/indexers"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 func tznabTorrent(t *testing.T, name string) []byte {

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/apikeys"
 )
 
 // streamEnv is an environment whose mux has the stream endpoints of a job.

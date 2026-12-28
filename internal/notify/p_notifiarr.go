@@ -17,12 +17,12 @@ func init() {
 		},
 		Build: func(in Input) ([]Request, error) {
 			ch, _ := strconv.ParseInt(in.Cfg["channel"], 10, 64)
-			text := map[string]any{"title": in.Msg.Title, "icon": "", "description": in.Msg.BodyOrTitle(), "footer": "gonzbd"}
+			text := map[string]any{"title": in.Msg.Title, "icon": "", "description": in.Msg.BodyOrTitle(), "footer": "gonzo"}
 			if in.Msg.Link != "" {
 				text["content"] = in.Msg.Link
 			}
 			b := map[string]any{
-				"notification": map[string]any{"update": false, "name": "gonzbd", "event": in.Msg.Event},
+				"notification": map[string]any{"update": false, "name": "gonzo", "event": in.Msg.Event},
 				"discord": map[string]any{
 					"color": fmt.Sprintf("%06X", levelColor(in.Msg.Level)),
 					"text":  text,

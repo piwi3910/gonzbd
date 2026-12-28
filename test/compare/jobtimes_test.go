@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/test/compare/results"
+	"github.com/piwi3910/gonzo/test/compare/results"
 )
 
 // jobTracker turns the state maps a driver returns on each poll into the
@@ -77,7 +77,7 @@ func (j *jobTracker) failures() []string {
 func (j *jobTracker) seconds() []float64 { return append([]float64(nil), j.at...) }
 
 // TestJobTimesRecorded feeds the history responses of all three clients
-// (SABnzbd-style API for gonzbd and SABnzbd, NZBGet JSON-RPC) through the
+// (SABnzbd-style API for Gonzo and SABnzbd, NZBGet JSON-RPC) through the
 // drivers' own state parsing and the tracker, and checks the recorded names
 // and times. Each poll advances a fake clock by a known step, so the expected
 // seconds are exact.
@@ -115,8 +115,8 @@ func TestJobTimesRecorded(t *testing.T) {
 		d.attach(base, nil)
 		return d
 	}
-	gonzbdDrv := func(base string) driver {
-		d := newGonzbd("img")
+	gonzoDrv := func(base string) driver {
+		d := newGonzo("img")
 		d.attach(base, nil)
 		return d
 	}
@@ -127,7 +127,7 @@ func TestJobTimesRecorded(t *testing.T) {
 	}
 	fakes := []fake{
 		{"sabnzbd", []string{"A", "B", "C"}, sabDrv, func(i int) http.Handler { return sab(sabPolls[i]) }},
-		{"gonzbd", []string{"A", "B", "C"}, gonzbdDrv, func(i int) http.Handler { return sab(sabPolls[i]) }},
+		{"gonzo", []string{"A", "B", "C"}, gonzoDrv, func(i int) http.Handler { return sab(sabPolls[i]) }},
 		{"nzbget", []string{"1", "2", "3"}, nzbDrv, func(i int) http.Handler {
 			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				var req struct {

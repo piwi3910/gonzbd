@@ -2,16 +2,16 @@
 # Telemetry overhead (GONZBD-81.2): the healthy-download scenario with
 # collection off (-no-metrics), on at the production cadence (2s sampler) and
 # on at a stress cadence (sampler plus a text scrape every 100ms), alternated
-# so drift hits all three alike. One fresh `gonzbd bench` process per run (the
-# server runs in a child process, so the CPU is gonzbd's alone).
+# so drift hits all three alike. One fresh `gonzod bench` process per run (the
+# server runs in a child process, so the CPU is Gonzo's alone).
 #
-#   internal/bench/overhead.sh ./bin/gonzbd [runs]   > overhead.tsv
+#   internal/bench/overhead.sh ./bin/gonzod [runs]   > overhead.tsv
 #
 # Environment: SIZE (default 2GiB), CONNS (20), DEPTH (1).
 # Output is tab-separated, one row per run; docs/spikes/metrics-overhead.md
 # summarises it (median CPU seconds and the overhead against "off").
 set -eu
-BIN=${1:?usage: overhead.sh <gonzbd binary> [runs]}
+BIN=${1:?usage: overhead.sh <gonzod binary> [runs]}
 RUNS=${2:-9}
 SIZE=${SIZE:-2GiB}
 CONNS=${CONNS:-20}

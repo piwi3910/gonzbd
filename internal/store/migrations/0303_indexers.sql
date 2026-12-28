@@ -3,7 +3,7 @@
 --                 shows it masked. url is the indexer's API address (for Prowlarr's proxy:
 --                 {prowlarr}/{id}/api) and never carries the key. categories is a JSON array of the
 --                 category ids enabled from the caps ('' means all). limit_hour and limit_day cap the
---                 requests gonzbd makes (0 means no limit of its own). caps is the last caps answer as
+--                 requests gonzo makes (0 means no limit of its own). caps is the last caps answer as
 --                 JSON, caps_at when it was read; the search reads it to choose tvsearch or movie.
 --                 source is 'prowlarr' for an imported indexer, '' for one added by hand.
 -- Only the main process writes this table.

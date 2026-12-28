@@ -17,13 +17,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 func newRepo(t *testing.T) (*Repo, *store.Store) {
 	t.Helper()
-	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "gonzbd.db"))
+	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "gonzo.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,11 +183,11 @@ func TestNotificationChannels(t *testing.T) {
 			_ = json.NewDecoder(r.Body).Decode(&got)
 		}))
 		defer srv.Close()
-		c := Channel{Kind: KindNtfy, Config: Config{URL: srv.URL, Topic: "gonzbd-pascal", Token: "tk_secret"}}
+		c := Channel{Kind: KindNtfy, Config: Config{URL: srv.URL, Topic: "gonzo-pascal", Token: "tk_secret"}}
 		if err := s.Send(ctx, c, msg); err != nil {
 			t.Fatal(err)
 		}
-		if got["topic"] != "gonzbd-pascal" || got["title"] != msg.Title || got["message"] != msg.Detail || got["priority"] != float64(4) {
+		if got["topic"] != "gonzo-pascal" || got["title"] != msg.Title || got["message"] != msg.Detail || got["priority"] != float64(4) {
 			t.Fatalf("ntfy body = %v", got)
 		}
 		if auth != "Bearer tk_secret" {
@@ -200,7 +200,7 @@ func TestNotificationChannels(t *testing.T) {
 		var sig, ev string
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			body, _ = io.ReadAll(r.Body)
-			sig, ev = r.Header.Get(SignatureHeader), r.Header.Get("X-Gonzbd-Event")
+			sig, ev = r.Header.Get(SignatureHeader), r.Header.Get("X-Gonzo-Event")
 		}))
 		defer srv.Close()
 		c := Channel{Kind: KindWebhook, Config: Config{URL: srv.URL, Secret: "whsec"}}
@@ -232,11 +232,11 @@ func TestNotificationChannels(t *testing.T) {
 			_ = json.NewDecoder(r.Body).Decode(&got)
 		}))
 		defer srv.Close()
-		c := Channel{Kind: KindApprise, Config: Config{URL: srv.URL + "/notify/gonzbd", Tag: "all"}}
+		c := Channel{Kind: KindApprise, Config: Config{URL: srv.URL + "/notify/gonzo", Tag: "all"}}
 		if err := s.Send(ctx, c, msg); err != nil {
 			t.Fatal(err)
 		}
-		if path != "/notify/gonzbd" || got["type"] != "failure" || got["title"] != msg.Title || got["body"] != msg.Detail || got["tag"] != "all" {
+		if path != "/notify/gonzo" || got["type"] != "failure" || got["title"] != msg.Title || got["body"] != msg.Detail || got["tag"] != "all" {
 			t.Fatalf("apprise = %s %v", path, got)
 		}
 	})
@@ -264,7 +264,7 @@ func TestNotificationChannels(t *testing.T) {
 			f := newFakeSMTP(t, cert, tc.implicit, tc.starttls)
 			f.user, f.pass = "mailer", "smtp-pass"
 			c := Channel{Kind: KindEmail, Config: Config{Host: "127.0.0.1", Port: f.port(), Security: tc.security,
-				Username: "mailer", Password: "smtp-pass", From: "gonzbd <gonzbd@example.com>", To: "a@example.com, b@example.com"}}
+				Username: "mailer", Password: "smtp-pass", From: "gonzo <gonzo@example.com>", To: "a@example.com, b@example.com"}}
 			if err := s.Send(ctx, c, msg); err != nil {
 				t.Fatal(err)
 			}
@@ -272,7 +272,7 @@ func TestNotificationChannels(t *testing.T) {
 			if !authed || len(msgs) != 1 || len(rcpts) != 2 {
 				t.Fatalf("authed=%v msgs=%d rcpts=%v", authed, len(msgs), rcpts)
 			}
-			if !strings.Contains(msgs[0], "Subject: [gonzbd] Elephants.Dream failed") || !strings.Contains(msgs[0], "Verify: 1.7% short") ||
+			if !strings.Contains(msgs[0], "Subject: [gonzo] Elephants.Dream failed") || !strings.Contains(msgs[0], "Verify: 1.7% short") ||
 				!strings.Contains(msgs[0], "To: a@example.com, b@example.com") {
 				t.Fatalf("message = %q", msgs[0])
 			}
@@ -287,7 +287,7 @@ func TestNotificationChannels(t *testing.T) {
 	t.Run("email refuses a password without TLS", func(t *testing.T) {
 		f := newFakeSMTP(t, cert, false, false)
 		c := Channel{Kind: KindEmail, Config: Config{Host: "127.0.0.1", Port: f.port(), Security: SecNone, Username: "u", Password: "p",
-			From: "gonzbd@example.com", To: "a@example.com"}}
+			From: "gonzo@example.com", To: "a@example.com"}}
 		if err := s.Send(ctx, c, msg); err == nil || !strings.Contains(err.Error(), "without TLS") {
 			t.Fatalf("err = %v", err)
 		}

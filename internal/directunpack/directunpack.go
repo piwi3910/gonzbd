@@ -31,10 +31,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
-	"github.com/piwi3910/gonzbd/internal/storage"
-	"github.com/piwi3910/gonzbd/internal/volumeset"
-	"github.com/piwi3910/gonzbd/internal/worker"
+	"github.com/piwi3910/gonzo/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/storage"
+	"github.com/piwi3910/gonzo/internal/volumeset"
+	"github.com/piwi3910/gonzo/internal/worker"
 )
 
 // StagingName is the directory, inside the job directory, that direct unpack
@@ -43,7 +43,7 @@ const StagingName = "_unpacked"
 
 // LinksName is the directory, inside the job directory, that holds links to
 // volumes whose file on disk carries another name than the PAR2 set gives it.
-const LinksName = ".gonzbd-dulinks"
+const LinksName = ".gonzo-dulinks"
 
 // linkAs links the file at path under name in the links directory next to it
 // and returns the link's path. A name that is not a plain file name is

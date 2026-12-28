@@ -14,7 +14,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Scope is what a key may do.

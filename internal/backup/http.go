@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Handler serves POST /api/v1/backup: the archive as a download. The route
@@ -58,7 +58,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	defer h.mu.Unlock()
 	now := time.Now().UTC()
-	name := "gonzbd-backup-" + now.Format("20060102T150405Z") + ".tar.gz"
+	name := "gonzo-backup-" + now.Format("20060102T150405Z") + ".tar.gz"
 	// Build the archive in a temp file first: an error then still produces
 	// an honest status code instead of a truncated 200 download.
 	tmp, err := tempFile(h.TempDir)
@@ -82,8 +82,8 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/gzip")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename=%q`, name))
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("X-Gonzbd-Backup-Contains-Secrets", "false")
-	w.Header().Set("X-Gonzbd-Backup-Secrets", string(m.SecretsState()))
+	w.Header().Set("X-Gonzo-Backup-Contains-Secrets", "false")
+	w.Header().Set("X-Gonzo-Backup-Secrets", string(m.SecretsState()))
 	http.ServeContent(w, r, name, now, tmp.f)
 }
 

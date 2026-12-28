@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/forecast"
-	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/forecast"
+	"github.com/piwi3910/gonzo/internal/servers"
 )
 
 // TestForecastProbesOnlyWithTheIntakeCheck: GONZBD-203. With "health check on

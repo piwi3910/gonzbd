@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/torrentnet"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/torrentnet"
 )
 
 // fakePath is a torrentnet.Path a test switches between up and down: interfaces cannot be toggled

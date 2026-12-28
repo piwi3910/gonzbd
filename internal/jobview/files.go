@@ -4,8 +4,8 @@ import (
 	"context"
 	"sort"
 
-	"github.com/piwi3910/gonzbd/internal/engine"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/engine"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // File statuses.

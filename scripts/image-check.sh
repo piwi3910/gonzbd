@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify the hardening properties of a gonzbd image.
+# Verify the hardening properties of a Gonzo image.
 # Usage: scripts/image-check.sh <image>
 # Checks: non-root user, `version` runs on a read-only root filesystem, and no
 # node, postgres, psql or nats-server binary and no external archive or PAR2

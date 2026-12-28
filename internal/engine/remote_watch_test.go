@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/remotedl"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/remotedl"
 )
 
 // watchEnv is a watched folder on an FTP server and what polls it.

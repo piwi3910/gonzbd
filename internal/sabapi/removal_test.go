@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 func ok1(t *testing.T, b []byte) {
@@ -19,7 +19,7 @@ func ok1(t *testing.T, b []byte) {
 
 func TestSabAPIRemoval(t *testing.T) {
 	// Fails if queue/history delete stop honouring del_files, touch files of other jobs
-	// or outside the completed folders, or pause/resume/priority stop mapping onto gonzbd.
+	// or outside the completed folders, or pause/resume/priority stop mapping onto Gonzo.
 	h := newHarness(t)
 	ctx := context.Background()
 	state := func(id string) job.State {

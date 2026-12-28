@@ -1,4 +1,4 @@
-// Package torrentmeta reads and checks what a user hands to gonzbd as a torrent: a .torrent file or a
+// Package torrentmeta reads and checks what a user hands to Gonzo as a torrent: a .torrent file or a
 // magnet link (GONZBD-228, GONZBD-ADR-19). It does no I/O and starts no client, so intake can name and
 // refuse a torrent when it is submitted and the downloader (package torrentdl) can check the metadata
 // that arrived from the swarm with the same rules.

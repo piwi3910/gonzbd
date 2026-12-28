@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nntptest"
-	"github.com/piwi3910/gonzbd/internal/nzb"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/nzb"
 )
 
 // withArticles returns rel with articles replaced by mod's result for the

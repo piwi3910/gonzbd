@@ -11,10 +11,10 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/gf16"
-	"github.com/piwi3910/gonzbd/internal/par2"
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/gf16"
+	"github.com/piwi3910/gonzo/internal/par2"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // Benchmark modes. Each reports its own figures.
@@ -149,7 +149,7 @@ func (r *Runner) runRepair(ctx context.Context) (Result, error) {
 	if free, err := storage.FreeSpace(o.Dir); err == nil && int64(free) < need { //nolint:gosec // free space fits int64
 		return fail(fmt.Sprintf("the repair case needs about %s free in the incomplete directory.", storage.FormatBytes(uint64(need)))) //nolint:gosec // positive
 	}
-	work, err := os.MkdirTemp(o.Dir, ".gonzbd-diagnose-par2-")
+	work, err := os.MkdirTemp(o.Dir, ".gonzo-diagnose-par2-")
 	if err != nil {
 		return fail("cannot create a temporary directory in the incomplete directory: " + err.Error())
 	}

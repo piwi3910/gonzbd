@@ -3,7 +3,7 @@ package engine
 import (
 	"path/filepath"
 
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // jobDir is where job id keeps its files: the folder they are already in

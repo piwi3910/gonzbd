@@ -61,7 +61,7 @@ func TestRenderEmpty(t *testing.T) {
 func TestParseQbitEndpoints(t *testing.T) {
 	log := strings.Join([]string{
 		`{"msg":"request","method":"POST","path":"/api/v2/auth/login","query":"","status":200}`,
-		`{"msg":"request","method":"GET","path":"/gonzbd/api/v2/torrents/info","query":"category=tv-sonarr","status":200}`,
+		`{"msg":"request","method":"GET","path":"/gonzo/api/v2/torrents/info","query":"category=tv-sonarr","status":200}`,
 		`{"msg":"request","method":"GET","path":"/api/v2/torrents/info","query":"","status":403}`,
 		`{"msg":"request","method":"GET","path":"/api/v1/queue","query":"","status":200}`,
 		`{"msg":"request","method":"GET","path":"/api","query":"mode=queue","status":200}`,

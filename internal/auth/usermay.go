@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/owner"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // The user role (GONZBD-241, GONZBD-ADR-20). A user adds downloads and manages the jobs it owns:

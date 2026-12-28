@@ -8,9 +8,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/piwi3910/gonzbd/internal/events"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/owner"
+	"github.com/piwi3910/gonzo/internal/events"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // Who owns what (GONZBD-241, GONZBD-ADR-20). The ownership filter itself is in the job store

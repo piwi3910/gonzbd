@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/audit"
-	"github.com/piwi3910/gonzbd/internal/backup"
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/audit"
+	"github.com/piwi3910/gonzo/internal/backup"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 func (a *API) backupRoutes(h func(string, http.HandlerFunc)) {
@@ -76,7 +76,7 @@ func (a *API) createBackup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.Passphrase != "" && len(body.Passphrase) < backup.MinPassphrase {
-		writeFieldErr(w, "the passphrase is too short", "use at least 8 characters; gonzbd does not store it, so keep it safe", "passphrase")
+		writeFieldErr(w, "the passphrase is too short", "use at least 8 characters; Gonzo does not store it, so keep it safe", "passphrase")
 		return
 	}
 	it, err := svc.CreateWith(r.Context(), backup.KindManual, backup.CreateOptions{Passphrase: body.Passphrase})
@@ -121,8 +121,8 @@ func (a *API) downloadBackup(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", `attachment; filename=`+strconv.Quote(name))
 	w.Header().Set("Cache-Control", "no-store")
 	// "true" only for an old archive that holds secrets in the clear.
-	w.Header().Set("X-Gonzbd-Backup-Contains-Secrets", strconv.FormatBool(secrets == string(backup.SecretsPlain)))
-	w.Header().Set("X-Gonzbd-Backup-Secrets", secrets)
+	w.Header().Set("X-Gonzo-Backup-Contains-Secrets", strconv.FormatBool(secrets == string(backup.SecretsPlain)))
+	w.Header().Set("X-Gonzo-Backup-Secrets", secrets)
 	http.ServeContent(w, r, name, fi.ModTime(), f)
 }
 

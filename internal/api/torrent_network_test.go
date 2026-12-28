@@ -7,9 +7,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/torrentdl"
-	"github.com/piwi3910/gonzbd/internal/torrentnet"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
+	"github.com/piwi3910/gonzo/internal/torrentnet"
 )
 
 type fakeTorrentNet struct {

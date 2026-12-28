@@ -9,7 +9,7 @@ import (
 
 	paho "github.com/eclipse/paho.mqtt.golang"
 
-	"github.com/piwi3910/gonzbd/internal/integrations"
+	"github.com/piwi3910/gonzo/internal/integrations"
 )
 
 // A broker keeps a retained message until an empty retained one replaces it, so what an
@@ -21,7 +21,7 @@ import (
 // as the last will and the clean stop say) until it is deleted.
 //
 // Only what this process announced since it started is known: an integration deleted while
-// gonzbd was not running leaves its retained messages on the broker.
+// Gonzo was not running leaves its retained messages on the broker.
 
 // clearTimeout bounds one clean-up: a broker that is down must not hold the reconcile loop.
 const clearTimeout = 10 * time.Second

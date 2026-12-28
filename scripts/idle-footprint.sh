@@ -1,19 +1,19 @@
 #!/bin/sh
-# Measures the idle footprint of `gonzbd serve`: the anonymous memory a cgroup charges for it
+# Measures the idle footprint of `gonzod serve`: the anonymous memory a cgroup charges for it
 # (memory.stat "anon", the figure the benchmark reports) and the CPU it burns doing nothing.
 #
-# usage: scripts/idle-footprint.sh <linux gonzbd binary> [runs]
+# usage: scripts/idle-footprint.sh <linux Gonzo binary> [runs]
 #
 # The binary must be built for the architecture Docker runs, for example
 #   docker run --rm -v "$PWD":/src -w /src golang:1.27-bookworm \
-#     go build -trimpath -ldflags '-s -w' -o /src/bin/gonzbd-linux ./cmd/gonzbd
+#     go build -trimpath -ldflags '-s -w' -o /src/bin/gonzod-linux ./cmd/gonzod
 # Each run starts a fresh container with an empty state directory, waits 40 s (start-up work and
 # the one-time memory release have finished by then), then reads the cgroup counters and the CPU
 # time used over the next 30 s. It prints one line per run and the median of each column.
 # macOS has no cgroup and its RSS is not comparable, hence the container.
 set -eu
 
-bin=${1:?usage: idle-footprint.sh <linux gonzbd binary> [runs]}
+bin=${1:?usage: idle-footprint.sh <linux gonzod binary> [runs]}
 runs=${2:-5}
 dir=$(cd "$(dirname "$bin")" && pwd)
 name=$(basename "$bin")
@@ -25,7 +25,7 @@ while [ "$i" -lt "$runs" ]; do
 	i=$((i + 1))
 	docker run --rm --user 65532:65532 --memory 512m -v "$dir":/b:ro debian:bookworm-slim sh -c '
 mkdir -p /tmp/st /tmp/dl
-export HOME=/tmp GONZBD_STATE_DIR=/tmp/st GONZBD_TEMP_DIR=/tmp/dl/tmp GONZBD_INCOMPLETE_DIR=/tmp/dl/inc GONZBD_COMPLETE_DIR=/tmp/dl/c GONZBD_LISTEN=127.0.0.1:8080
+export HOME=/tmp GONZO_STATE_DIR=/tmp/st GONZO_TEMP_DIR=/tmp/dl/tmp GONZO_INCOMPLETE_DIR=/tmp/dl/inc GONZO_COMPLETE_DIR=/tmp/dl/c GONZO_LISTEN=127.0.0.1:8080
 /b/'"$name"' serve >/tmp/log 2>&1 &
 sleep 40
 cg=/sys/fs/cgroup

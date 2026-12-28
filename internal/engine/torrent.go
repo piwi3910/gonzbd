@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/torrentdl"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
 )
 
 // Jobs of source kind torrent (GONZBD-228, GONZBD-ADR-19) run through the engine like the others: the

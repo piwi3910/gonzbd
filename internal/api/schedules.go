@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/piwi3910/gonzbd/internal/schedule"
+	"github.com/piwi3910/gonzo/internal/schedule"
 )
 
 func (a *API) scheduleRoutes(h func(string, http.HandlerFunc)) {

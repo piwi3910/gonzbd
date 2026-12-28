@@ -1,4 +1,4 @@
-module github.com/piwi3910/gonzbd
+module github.com/piwi3910/gonzo
 
 go 1.27.2
 

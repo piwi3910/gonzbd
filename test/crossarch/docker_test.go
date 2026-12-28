@@ -15,7 +15,7 @@ import (
 
 // label marks every container and volume the test creates, so a CI step can
 // sweep leftovers if the test binary itself is killed.
-const label = "gonzbd-crossarch=1"
+const label = "gonzo-crossarch=1"
 
 func dockerCtx(ctx context.Context, args ...string) (string, error) {
 	// Only stdout is returned as the value: docker prints platform warnings
@@ -48,7 +48,7 @@ func mustDocker(t *testing.T, args ...string) string {
 	return out
 }
 
-// volumes are the two named volumes a gonzbd container keeps its state in.
+// volumes are the two named volumes a Gonzo container keeps its state in.
 // Named volumes are seeded with the image user's ownership, so the default
 // non-root user can write them without any chown.
 type volumes struct{ config, downloads string }
@@ -56,7 +56,7 @@ type volumes struct{ config, downloads string }
 func newVolumes(t *testing.T, tag string) volumes {
 	t.Helper()
 	suffix := strconv.FormatInt(time.Now().UnixNano(), 36)
-	v := volumes{"gonzbd-xa-cfg-" + tag + "-" + suffix, "gonzbd-xa-dl-" + tag + "-" + suffix}
+	v := volumes{"gonzo-xa-cfg-" + tag + "-" + suffix, "gonzo-xa-dl-" + tag + "-" + suffix}
 	for _, n := range []string{v.config, v.downloads} {
 		mustDocker(t, "volume", "create", "--label", label, n)
 	}
@@ -68,7 +68,7 @@ func newVolumes(t *testing.T, tag string) volumes {
 	return v
 }
 
-// container is one running gonzbd container.
+// container is one running Gonzo container.
 type container struct {
 	t    *testing.T
 	id   string
@@ -195,9 +195,9 @@ func forward(t *testing.T, target string) (port int) {
 
 func imageRef(t *testing.T) string {
 	t.Helper()
-	image := os.Getenv("GONZBD_CROSSARCH_IMAGE")
+	image := os.Getenv("GONZO_CROSSARCH_IMAGE")
 	if image == "" {
-		t.Skip("GONZBD_CROSSARCH_IMAGE not set")
+		t.Skip("GONZO_CROSSARCH_IMAGE not set")
 	}
 	return image
 }

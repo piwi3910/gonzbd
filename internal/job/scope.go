@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/piwi3910/gonzbd/internal/owner"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // The ownership filter (GONZBD-241, GONZBD-ADR-20). A context carries the actor of a request

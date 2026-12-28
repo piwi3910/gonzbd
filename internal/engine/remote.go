@@ -6,8 +6,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/remotedl"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/remotedl"
 )
 
 // Jobs of source kind remote (GONZBD-226, GONZBD-ADR-19) run through the engine like the others: the

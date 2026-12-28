@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/test/compare/results"
+	"github.com/piwi3910/gonzo/test/compare/results"
 )
 
 // reporter is implemented by drivers that can read the stage durations their
@@ -172,12 +172,12 @@ func (n *nzbgetDriver) report(ctx context.Context, ids []string) (results.Client
 	return sum.times("history DownloadTimeSec, PostTotalTimeSec, ParTimeSec minus RepairTimeSec, RepairTimeSec, UnpackTimeSec (whole seconds)"), nil
 }
 
-// ---- gonzbd ----
+// ---- Gonzo ----
 
-// report reads gonzbd's history (download and post-processing seconds, whole
+// report reads Gonzo's history (download and post-processing seconds, whole
 // seconds) and the stage log of each job (start and finish of every verify,
 // repair and extract attempt, to the nanosecond).
-func (g *gonzbdDriver) report(ctx context.Context, ids []string) (results.ClientTimes, error) {
+func (g *gonzoDriver) report(ctx context.Context, ids []string) (results.ClientTimes, error) {
 	var hist struct {
 		Jobs []struct {
 			ID                 string `json:"id"`
@@ -223,7 +223,7 @@ func (g *gonzbdDriver) report(ctx context.Context, ids []string) (results.Client
 				continue
 			}
 			d := st.FinishedAt.Sub(st.StartedAt).Seconds()
-			if os.Getenv("GONZBD_COMPARE_STAGES") == "1" {
+			if os.Getenv("GONZO_COMPARE_STAGES") == "1" {
 				fmt.Fprintf(os.Stderr, "STAGE %s %s start=%s dur=%.3f log=%q\n", id, st.Stage, st.StartedAt.Format("15:04:05.000"), d, st.Log)
 			}
 			switch st.Stage {

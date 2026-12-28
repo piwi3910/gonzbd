@@ -7,18 +7,18 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/engine"
-	"github.com/piwi3910/gonzbd/internal/metrics"
-	"github.com/piwi3910/gonzbd/internal/metrics/collect"
-	"github.com/piwi3910/gonzbd/internal/nntp"
-	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzo/internal/engine"
+	"github.com/piwi3910/gonzo/internal/metrics"
+	"github.com/piwi3910/gonzo/internal/metrics/collect"
+	"github.com/piwi3910/gonzo/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/servers"
 )
 
 // DefaultMetricsInterval is how often the production sampler digests the
 // registry.
 const DefaultMetricsInterval = 2 * time.Second
 
-// startMetrics runs what `gonzbd serve` runs for telemetry during a
+// startMetrics runs what `gonzod serve` runs for telemetry during a
 // download: the process, engine and server collectors, the sampler that
 // digests them every interval and a Prometheus-format scrape at the same
 // cadence (the worst case: a scraper polling as fast as the sampler). The

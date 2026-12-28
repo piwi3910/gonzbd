@@ -14,7 +14,7 @@ import (
 	"github.com/anacrolix/torrent/metainfo"
 	"github.com/anacrolix/torrent/storage"
 
-	"github.com/piwi3910/gonzbd/internal/torrentmeta"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
 )
 
 // The file list of a magnet link before a job exists (GONZBD-250). A person who adds a magnet link and

@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/sabapi"
-	"github.com/piwi3910/gonzbd/internal/seeding"
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/sabapi"
+	"github.com/piwi3910/gonzo/internal/seeding"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 var updateGoldens = flag.Bool("update", false, "rewrite the golden files of testdata")
@@ -256,7 +256,7 @@ func TestQbitAPI(t *testing.T) {
 	})
 
 	t.Run("path mappings", func(t *testing.T) {
-		// The mappings of Settings (Integrations) turn gonzbd's folders into the application's, as for the
+		// The mappings of Settings (Integrations) turn Gonzo's folders into the application's, as for the
 		// SABnzbd API's storage path: what Sonarr imports from is the mapped content_path.
 		var h *harness
 		h = newHarness(t, func(o *Options) {

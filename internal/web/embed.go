@@ -36,7 +36,7 @@ const ServiceWorker = "sw.js"
 const Manifest = "manifest.webmanifest"
 
 // CSP is the Content-Security-Policy of the app's own pages. It limits only what a
-// frame (and a worker) may load to gonzbd's own addresses, which is what keeps a
+// frame (and a worker) may load to Gonzo's own addresses, which is what keeps a
 // plugin page, shown in a sandboxed frame, from navigating that frame to a page on
 // another site and having it speak to the plugin bridge (GONZBD-198). Every other
 // kind of load stays as it was.

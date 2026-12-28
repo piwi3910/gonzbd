@@ -13,8 +13,8 @@ import (
 	g "github.com/anacrolix/generics"
 	"github.com/anacrolix/torrent/metainfo"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/torrentnet"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/torrentnet"
 )
 
 // TestTorrentDownload: a torrent file and a magnet link download from a peer found through a tracker,
@@ -455,7 +455,7 @@ func TestTorrentClientConfig(t *testing.T) {
 		t.Error("port mapping, web seeds, WebTorrent or local discovery is on")
 	}
 	if !cfg.Seed {
-		t.Error("the client does not upload finished torrents: it must, for the ones gonzbd seeds (GONZBD-229)")
+		t.Error("the client does not upload finished torrents: it must, for the ones Gonzo seeds (GONZBD-229)")
 	}
 	if cfg.ListenPort != 50123 || cfg.ListenHost("tcp") != "192.0.2.1" {
 		t.Errorf("listen %q:%d", cfg.ListenHost("tcp"), cfg.ListenPort)

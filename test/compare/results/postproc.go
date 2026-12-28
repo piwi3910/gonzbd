@@ -63,8 +63,8 @@ func postprocSection(runs []Run, gs map[string]*group, scs []Scenario) string {
 	b.WriteString("Where a client fetches recovery blocks only after it has found damage (the repair scenarios), that fetch is download time by this definition and the repair work that follows it is post-processing; unpacking during the download (direct unpack of RAR sets) is download time too, which is why the RAR scenarios show little post-processing. The split is of the whole run: in the concurrent scenario it does not separate the jobs.\n\n")
 
 	table := func(title, caption string, get func(Run) float64) {
-		b.WriteString("### " + title + "\n\n" + caption + " The last column compares gonzbd with the fastest of the other two clients.\n\n")
-		b.WriteString("| Scenario | gonzbd | sabnzbd | nzbget | gonzbd vs best other |\n| --- | ---: | ---: | ---: | --- |\n")
+		b.WriteString("### " + title + "\n\n" + caption + " The last column compares Gonzo with the fastest of the other two clients.\n\n")
+		b.WriteString("| Scenario | gonzo | sabnzbd | nzbget | Gonzo vs best other |\n| --- | ---: | ---: | ---: | --- |\n")
 		for _, sc := range focus {
 			fmt.Fprintf(&b, "| [%s](#%s) |", sc.Title, sc.ID)
 			med := map[string]Stat{}
@@ -84,7 +84,7 @@ func postprocSection(runs []Run, gs map[string]*group, scs []Scenario) string {
 					b.WriteString(" " + noDurable + " |")
 				}
 			}
-			if len(med) < len(Clients) || med["gonzbd"].N == 0 {
+			if len(med) < len(Clients) || med["gonzo"].N == 0 {
 				b.WriteString(" " + noDurable + " |\n")
 				continue
 			}
@@ -96,7 +96,7 @@ func postprocSection(runs []Run, gs map[string]*group, scs []Scenario) string {
 	table("CPU after download", "Median cpu seconds used after the last received byte.", func(r Run) float64 { return r.Metrics.CPUAfterDownloadSeconds })
 	table("Download time", "Median seconds from the first submit to the last received byte.", func(r Run) float64 { return r.Metrics.DownloadSeconds })
 
-	b.WriteString("### By scenario\n\nHarness-measured figures first; the last four columns are what the client reports in its own history (secondary: SABnzbd and NZBGet count whole seconds, each client starts and stops its stage clocks at its own points, SABnzbd's quick check against the CRCs gathered while downloading reports no verify time, NZBGet's verify is its par time minus its repair time, gonzbd's come from the start and end of its stage log). " + noDurable + " is a stage the client does not report.\n\n")
+	b.WriteString("### By scenario\n\nHarness-measured figures first; the last four columns are what the client reports in its own history (secondary: SABnzbd and NZBGet count whole seconds, each client starts and stops its stage clocks at its own points, SABnzbd's quick check against the CRCs gathered while downloading reports no verify time, NZBGet's verify is its par time minus its repair time, Gonzo's come from the start and end of its stage log). " + noDurable + " is a stage the client does not report.\n\n")
 	for _, sc := range focus {
 		fmt.Fprintf(&b, "**%s** (`%s`)", sc.Title, sc.ID)
 		var names []string

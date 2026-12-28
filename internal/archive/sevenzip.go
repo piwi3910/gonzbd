@@ -13,7 +13,7 @@ import (
 
 	"github.com/bodgit/sevenzip"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/lazyre"
 )
 
 var (

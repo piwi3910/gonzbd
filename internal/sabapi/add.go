@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Submission is one NZB handed over by addfile, addurl or addid.
@@ -50,9 +50,9 @@ func (a *API) add(w http.ResponseWriter, r *http.Request, mode string) {
 		Name:     r.FormValue("nzbname"),
 		Category: r.FormValue("cat"),
 		Password: r.FormValue("password"),
-		// gonzbd refuses duplicates on every submission path (GONZBD-74.2);
+		// Gonzo refuses duplicates on every submission path (GONZBD-74.2);
 		// failed jobs are not duplicates, so a client re-grabbing after a
-		// failure is unaffected. allow_duplicate=1 is a gonzbd extension.
+		// failure is unaffected. allow_duplicate=1 is a Gonzo extension.
 		AllowDuplicate: r.FormValue("allow_duplicate") == "1" || r.FormValue("allow_duplicate") == "true",
 	}
 	if s.Category == "" {

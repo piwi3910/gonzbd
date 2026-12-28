@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/nntp"
 )
 
 // TestServerStatsCarryReplies: the replies a server gave (a takedown 451, a

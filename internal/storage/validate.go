@@ -87,7 +87,7 @@ func ValidateDir(path string, o ValidateOptions) error {
 	if !fi.IsDir() {
 		return &DirError{Path: path, Reason: ReasonNotDir}
 	}
-	f, err := os.CreateTemp(path, ".gonzbd-probe-*")
+	f, err := os.CreateTemp(path, ".gonzo-probe-*")
 	if err != nil {
 		return classify(path, err)
 	}

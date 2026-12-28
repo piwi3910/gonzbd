@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzo/internal/notify"
 )
 
 // Field types a form is built from.
@@ -117,8 +117,8 @@ type AppInfo struct {
 
 // pathFields are added to every app that sees job folders.
 var pathFields = []Field{
-	{Name: "path_from", Label: "gonzbd's path", Type: FieldPath, Placeholder: "/downloads/complete",
-		Help: "Only when the app sees the download folder under another path: the start of the path as gonzbd knows it."},
+	{Name: "path_from", Label: "Gonzo's path", Type: FieldPath, Placeholder: "/downloads/complete",
+		Help: "Only when the app sees the download folder under another path: the start of the path as Gonzo knows it."},
 	{Name: "path_to", Label: "The app's path", Type: FieldText, Placeholder: "/data/complete",
 		Help: "What that start of the path is called in the app."},
 }
@@ -162,7 +162,7 @@ func AppOf(kind string) (*App, bool) {
 var customInfo = AppInfo{
 	Kind: KindCustom, Label: "Custom webhook", Group: GroupCustom,
 	Summary: "Calls any URL: Node-RED, n8n, Zapier, your own service",
-	Docs:    "https://github.com/piwi3910/gonzbd/blob/main/docs/integrations.md#custom-webhook",
+	Docs:    "https://github.com/piwi3910/gonzo/blob/main/docs/integrations.md#custom-webhook",
 	Fields:  []Field{},
 	Actions: []Action{{Key: "request", Label: "Send the request", Triggers: slices.Clone(Triggers), Call: "the URL, method, headers and body you set"}},
 }

@@ -8,7 +8,7 @@
 -- detail, and for a magnet link the metainfo too, so a restart does not fetch it again.
 --
 -- The state the torrent library keeps (which pieces are verified) is not here: it lives in files in
--- the state directory, which gonzbd writes at bounded intervals (package torrentdl).
+-- the state directory, which gonzo writes at bounded intervals (package torrentdl).
 CREATE TABLE job_torrent (
 	job_id     TEXT PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
 	input      TEXT NOT NULL CHECK (input IN ('magnet', 'torrent')),

@@ -12,11 +12,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/backup"
-	"github.com/piwi3910/gonzbd/internal/backup/remote/remotetest"
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/remotedl"
+	"github.com/piwi3910/gonzo/internal/backup"
+	"github.com/piwi3910/gonzo/internal/backup/remote/remotetest"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/remotedl"
 )
 
 type remoteSourceJSON struct {
@@ -83,9 +83,9 @@ func TestRemoteSources(t *testing.T) {
 	sh, sp, _ := net.SplitHostPort(sftpd.Addr)
 
 	bodies := map[string]string{
-		"ftp":    fmt.Sprintf(`{"name":"Seedbox FTP","kind":"ftp","max_parallel":3,"config":{"host":"127.0.0.1","port":%d,"username":"gonzbd","path":"/root"},"secrets":{"password":"ftp-pass"}}`, ftpd.Port()),
-		"sftp":   fmt.Sprintf(`{"name":"Seedbox SFTP","kind":"sftp","config":{"host":"%s","port":%s,"username":"gonzbd","path":"%s"},"secrets":{"password":"sftp-pass"}}`, sh, sp, root),
-		"webdav": fmt.Sprintf(`{"name":"Cloud","kind":"webdav","config":{"url":"%s/dav/root","username":"gonzbd"},"secrets":{"password":"dav-pass"}}`, davd.URL),
+		"ftp":    fmt.Sprintf(`{"name":"Seedbox FTP","kind":"ftp","max_parallel":3,"config":{"host":"127.0.0.1","port":%d,"username":"gonzo","path":"/root"},"secrets":{"password":"ftp-pass"}}`, ftpd.Port()),
+		"sftp":   fmt.Sprintf(`{"name":"Seedbox SFTP","kind":"sftp","config":{"host":"%s","port":%s,"username":"gonzo","path":"%s"},"secrets":{"password":"sftp-pass"}}`, sh, sp, root),
+		"webdav": fmt.Sprintf(`{"name":"Cloud","kind":"webdav","config":{"url":"%s/dav/root","username":"gonzo"},"secrets":{"password":"dav-pass"}}`, davd.URL),
 		"s3":     fmt.Sprintf(`{"name":"Bucket","kind":"s3","config":{"endpoint":"%s","bucket":"bk","path_style":true,"access_key":"AKIATEST","path":"in"},"secrets":{"secret_key":"%s"}}`, s3d.URL, pw),
 	}
 
@@ -126,7 +126,7 @@ func TestRemoteSources(t *testing.T) {
 		e.json(t, "POST", "/api/v1/remote-sources", bodies["sftp"], 400, nil)
 		var tr remoteTestJSON
 		e.json(t, "POST", "/api/v1/remote-sources/test", bodies["sftp"], 200, &tr)
-		pinned := strings.Replace(bodies["sftp"], `"username":"gonzbd"`, `"username":"gonzbd","host_key":"`+tr.HostKey+`"`, 1)
+		pinned := strings.Replace(bodies["sftp"], `"username":"gonzo"`, `"username":"gonzo","host_key":"`+tr.HostKey+`"`, 1)
 		ids := map[string]string{}
 		for proto, body := range map[string]string{"ftp": bodies["ftp"], "sftp": pinned, "webdav": bodies["webdav"], "s3": bodies["s3"]} {
 			rec := e.do("POST", "/api/v1/remote-sources", strings.NewReader(body), "application/json")
@@ -266,7 +266,7 @@ func TestRemoteSources(t *testing.T) {
 			t.Fatalf("jobs = %+v", js)
 		}
 		// A password in the address, and a server nobody saved, are refused and never stored.
-		pu := url.URL{Scheme: "ftp", User: url.UserPassword("gonzbd", pw), Host: u.Host, Path: u.Path}
+		pu := url.URL{Scheme: "ftp", User: url.UserPassword("gonzo", pw), Host: u.Host, Path: u.Path}
 		code, body = post(map[string]string{"url": pu.String(), "kind": "auto"})
 		if code != 422 || !strings.Contains(body, "remote_credentials_in_url") || strings.Contains(body, pw) {
 			t.Errorf("a password in the address = %d: %s", code, body)

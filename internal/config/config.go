@@ -1,7 +1,7 @@
-// Package config loads and validates gonzbd's runtime configuration.
+// Package config loads and validates Gonzo's runtime configuration.
 //
 // The optional config file is JSON. Unknown keys are rejected with the key
-// named. Environment variables (GONZBD_*) override file values, which
+// named. Environment variables (GONZO_*) override file values, which
 // override the defaults.
 package config
 
@@ -21,7 +21,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // Config is the effective runtime configuration.
@@ -36,14 +36,14 @@ type Config struct {
 	// LogFormat is "json" (the default, one structured object per line) or
 	// "text" (key=value lines for a terminal). Both redact secrets.
 	LogFormat string `json:"log_format"`
-	// MetricsEnabled serves Prometheus metrics at /metrics (GONZBD_METRICS).
+	// MetricsEnabled serves Prometheus metrics at /metrics (GONZO_METRICS).
 	// The starting value: a switch stored from Settings wins (GONZBD-150).
 	// When on, /metrics needs a key or the trusted network. The native
 	// JSON snapshot GET /api/v1/metrics and the Diagnostics view work either
 	// way.
 	MetricsEnabled bool `json:"metrics_enabled"`
 	// ProfilingEnabled turns on the admin-only pprof endpoint
-	// GET /api/v1/debug/pprof/{name} (GONZBD_PROFILING). Off by default; see
+	// GET /api/v1/debug/pprof/{name} (GONZO_PROFILING). Off by default; see
 	// docs/diagnostics.md.
 	ProfilingEnabled bool `json:"profiling_enabled"`
 
@@ -90,12 +90,12 @@ type Config struct {
 	TrustedProxies []string `json:"trusted_proxies"`
 	// ShutdownTimeout bounds how long a graceful shutdown (stop intake,
 	// checkpoint, stop workers) may take. A JSON string such as "30s" or a
-	// number of seconds; env: GONZBD_SHUTDOWN_TIMEOUT.
+	// number of seconds; env: GONZO_SHUTDOWN_TIMEOUT.
 	ShutdownTimeout Duration `json:"shutdown_timeout"`
 	// FsyncLag holds a finished download segment back from the checkpoint
 	// records for this long, so the file system has written its bytes before
 	// the fsync that makes the record safe. A JSON string such as "5s" or a
-	// number of seconds, 0 turns it off; env: GONZBD_FSYNC_LAG. A crash costs
+	// number of seconds, 0 turns it off; env: GONZO_FSYNC_LAG. A crash costs
 	// the segments of the last lag and checkpoint interval.
 	FsyncLag Duration `json:"fsync_lag"`
 
@@ -103,10 +103,10 @@ type Config struct {
 	// on state-changing requests, for a reverse proxy that rewrites Host.
 	// Same-origin requests are always accepted. Env: comma-separated.
 	TrustedOrigins []string `json:"trusted_origins"`
-	// PublicURL is the address users reach gonzbd at (scheme://host[:port],
+	// PublicURL is the address users reach Gonzo at (scheme://host[:port],
 	// e.g. https://dl.example.com). Passkeys need it behind a reverse proxy:
 	// the relying party id is its host. Without it, passkeys are offered only
-	// when the request itself shows a usable origin. Env: GONZBD_PUBLIC_URL.
+	// when the request itself shows a usable origin. Env: GONZO_PUBLIC_URL.
 	PublicURL string `json:"public_url"`
 	// SecureCookie always sets the Secure flag on the session cookie. When
 	// false the flag still follows the request's scheme (TLS, or
@@ -121,7 +121,7 @@ type Config struct {
 	MemoryBudget int64 `json:"memory_budget"`
 	// APIRate and APIBurst limit each API token or per-app key on /api/v1 with a token
 	// bucket: APIRate requests a second (default 20), up to APIBurst at once (default 60).
-	// Browser sessions are not limited. Env: GONZBD_API_RATE, GONZBD_API_BURST.
+	// Browser sessions are not limited. Env: GONZO_API_RATE, GONZO_API_BURST.
 	APIRate  int `json:"api_rate"`
 	APIBurst int `json:"api_burst"`
 
@@ -203,7 +203,7 @@ func Default() Config {
 	return Config{
 		Listen:        ":8080",
 		StateDir:      "/config",
-		TempDir:       "/tmp/gonzbd",
+		TempDir:       "/tmp/gonzo",
 		IncompleteDir: "/downloads/incomplete",
 		CompleteDir:   "/downloads/complete",
 		LogLevel:      "info",
@@ -249,40 +249,40 @@ func Load(path string, environ []string) (Config, error) {
 		}
 	}
 	for name, dst := range map[string]*string{
-		"GONZBD_LISTEN":         &c.Listen,
-		"GONZBD_STATE_DIR":      &c.StateDir,
-		"GONZBD_TEMP_DIR":       &c.TempDir,
-		"GONZBD_INCOMPLETE_DIR": &c.IncompleteDir,
-		"GONZBD_COMPLETE_DIR":   &c.CompleteDir,
-		"GONZBD_LOG_LEVEL":      &c.LogLevel,
-		"GONZBD_BASE_URL":       &c.BaseURL,
-		"GONZBD_PUBLIC_URL":     &c.PublicURL,
-		"GONZBD_WATCH_DIR":      &c.WatchDir,
-		"GONZBD_API_KEY":        &c.APIKey,
-		"GONZBD_NZB_KEY":        &c.NZBKey,
+		"GONZO_LISTEN":         &c.Listen,
+		"GONZO_STATE_DIR":      &c.StateDir,
+		"GONZO_TEMP_DIR":       &c.TempDir,
+		"GONZO_INCOMPLETE_DIR": &c.IncompleteDir,
+		"GONZO_COMPLETE_DIR":   &c.CompleteDir,
+		"GONZO_LOG_LEVEL":      &c.LogLevel,
+		"GONZO_BASE_URL":       &c.BaseURL,
+		"GONZO_PUBLIC_URL":     &c.PublicURL,
+		"GONZO_WATCH_DIR":      &c.WatchDir,
+		"GONZO_API_KEY":        &c.APIKey,
+		"GONZO_NZB_KEY":        &c.NZBKey,
 	} {
 		if v, ok := env[name]; ok {
 			*dst = v
 		}
 	}
-	if v, ok := env["GONZBD_LOG_FORMAT"]; ok {
+	if v, ok := env["GONZO_LOG_FORMAT"]; ok {
 		c.LogFormat = strings.ToLower(strings.TrimSpace(v))
 	}
-	if v, ok := env["GONZBD_METRICS"]; ok {
+	if v, ok := env["GONZO_METRICS"]; ok {
 		b, err := strconv.ParseBool(strings.TrimSpace(v))
 		if err != nil {
-			return Config{}, fmt.Errorf("GONZBD_METRICS %q: must be true or false", v)
+			return Config{}, fmt.Errorf("GONZO_METRICS %q: must be true or false", v)
 		}
 		c.MetricsEnabled = b
 	}
-	if v, ok := env["GONZBD_PROFILING"]; ok {
+	if v, ok := env["GONZO_PROFILING"]; ok {
 		b, err := strconv.ParseBool(strings.TrimSpace(v))
 		if err != nil {
-			return Config{}, fmt.Errorf("GONZBD_PROFILING %q: must be true or false", v)
+			return Config{}, fmt.Errorf("GONZO_PROFILING %q: must be true or false", v)
 		}
 		c.ProfilingEnabled = b
 	}
-	if v, ok := env["GONZBD_TRUSTED_PROXIES"]; ok {
+	if v, ok := env["GONZO_TRUSTED_PROXIES"]; ok {
 		c.TrustedProxies = nil
 		for _, p := range strings.Split(v, ",") {
 			if p = strings.TrimSpace(p); p != "" {
@@ -290,7 +290,7 @@ func Load(path string, environ []string) (Config, error) {
 			}
 		}
 	}
-	if v, ok := env["GONZBD_TRUSTED_ORIGINS"]; ok {
+	if v, ok := env["GONZO_TRUSTED_ORIGINS"]; ok {
 		c.TrustedOrigins = nil
 		for _, o := range strings.Split(v, ",") {
 			if o = strings.TrimSpace(o); o != "" {
@@ -298,55 +298,55 @@ func Load(path string, environ []string) (Config, error) {
 			}
 		}
 	}
-	if v, ok := env["GONZBD_SECURE_COOKIE"]; ok {
+	if v, ok := env["GONZO_SECURE_COOKIE"]; ok {
 		b, err := strconv.ParseBool(strings.TrimSpace(v))
 		if err != nil {
-			return Config{}, fmt.Errorf("GONZBD_SECURE_COOKIE %q: must be true or false", v)
+			return Config{}, fmt.Errorf("GONZO_SECURE_COOKIE %q: must be true or false", v)
 		}
 		c.SecureCookie = b
 	}
-	if v, ok := env["GONZBD_SHUTDOWN_TIMEOUT"]; ok {
+	if v, ok := env["GONZO_SHUTDOWN_TIMEOUT"]; ok {
 		d, err := parseDuration(v)
 		if err != nil {
-			return Config{}, fmt.Errorf("GONZBD_SHUTDOWN_TIMEOUT %w", err)
+			return Config{}, fmt.Errorf("GONZO_SHUTDOWN_TIMEOUT %w", err)
 		}
 		c.ShutdownTimeout = d
 	}
-	if v, ok := env["GONZBD_FSYNC_LAG"]; ok {
+	if v, ok := env["GONZO_FSYNC_LAG"]; ok {
 		d, err := parseDuration(v)
 		if err != nil {
-			return Config{}, fmt.Errorf("GONZBD_FSYNC_LAG %w", err)
+			return Config{}, fmt.Errorf("GONZO_FSYNC_LAG %w", err)
 		}
 		c.FsyncLag = d
 	}
-	if v, ok := env["GONZBD_DIRECT_UNPACK"]; ok {
+	if v, ok := env["GONZO_DIRECT_UNPACK"]; ok {
 		b, err := strconv.ParseBool(strings.TrimSpace(v))
 		if err != nil {
-			return Config{}, fmt.Errorf("GONZBD_DIRECT_UNPACK %q: must be true or false", v)
+			return Config{}, fmt.Errorf("GONZO_DIRECT_UNPACK %q: must be true or false", v)
 		}
 		c.DirectUnpack = b
 	}
-	if v, ok := env["GONZBD_URL_FETCH_ALLOW_PRIVATE"]; ok {
+	if v, ok := env["GONZO_URL_FETCH_ALLOW_PRIVATE"]; ok {
 		b, err := strconv.ParseBool(strings.TrimSpace(v))
 		if err != nil {
-			return Config{}, fmt.Errorf("GONZBD_URL_FETCH_ALLOW_PRIVATE %q: must be true or false", v)
+			return Config{}, fmt.Errorf("GONZO_URL_FETCH_ALLOW_PRIVATE %q: must be true or false", v)
 		}
 		c.URLFetchAllowPrivate = b
 	}
-	if v, ok := env["GONZBD_CLEANUP_ARCHIVES"]; ok {
+	if v, ok := env["GONZO_CLEANUP_ARCHIVES"]; ok {
 		b, err := strconv.ParseBool(strings.TrimSpace(v))
 		if err != nil {
-			return Config{}, fmt.Errorf("GONZBD_CLEANUP_ARCHIVES %q: must be true or false", v)
+			return Config{}, fmt.Errorf("GONZO_CLEANUP_ARCHIVES %q: must be true or false", v)
 		}
 		c.CleanupArchives = b
 	}
 	for name, dst := range map[string]*int{
-		"GONZBD_MAX_EXTRACT_DEPTH": &c.MaxExtractDepth,
-		"GONZBD_REPAIR_WORKERS":    &c.RepairWorkers,
-		"GONZBD_EXTRACT_WORKERS":   &c.ExtractWorkers,
-		"GONZBD_WORKER_NICE":       &c.WorkerNice,
-		"GONZBD_API_RATE":          &c.APIRate,
-		"GONZBD_API_BURST":         &c.APIBurst,
+		"GONZO_MAX_EXTRACT_DEPTH": &c.MaxExtractDepth,
+		"GONZO_REPAIR_WORKERS":    &c.RepairWorkers,
+		"GONZO_EXTRACT_WORKERS":   &c.ExtractWorkers,
+		"GONZO_WORKER_NICE":       &c.WorkerNice,
+		"GONZO_API_RATE":          &c.APIRate,
+		"GONZO_API_BURST":         &c.APIBurst,
 	} {
 		if v, ok := env[name]; ok {
 			n, err := strconv.Atoi(strings.TrimSpace(v))
@@ -357,9 +357,9 @@ func Load(path string, environ []string) (Config, error) {
 		}
 	}
 	for name, dst := range map[string]*int64{
-		"GONZBD_MIN_FREE_INCOMPLETE": &c.MinFreeIncomplete,
-		"GONZBD_MIN_FREE_COMPLETE":   &c.MinFreeComplete,
-		"GONZBD_MEMORY_BUDGET":       &c.MemoryBudget,
+		"GONZO_MIN_FREE_INCOMPLETE": &c.MinFreeIncomplete,
+		"GONZO_MIN_FREE_COMPLETE":   &c.MinFreeComplete,
+		"GONZO_MEMORY_BUDGET":       &c.MemoryBudget,
 	} {
 		if v, ok := env[name]; ok {
 			n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64)

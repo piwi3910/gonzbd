@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/metrics"
-	"github.com/piwi3910/gonzbd/internal/redact"
+	"github.com/piwi3910/gonzo/internal/metrics"
+	"github.com/piwi3910/gonzo/internal/redact"
 )
 
 // BundleServer is a server entry as the support bundle lists it: where it
@@ -167,7 +167,7 @@ func WriteBundle(ctx context.Context, w io.Writer, src BundleSources) error {
 	}
 	zw := zip.NewWriter(w)
 	add := func(name string, data []byte) error {
-		h := &zip.FileHeader{Name: "gonzbd-support/" + name, Method: zip.Deflate, Modified: now()}
+		h := &zip.FileHeader{Name: "gonzo-support/" + name, Method: zip.Deflate, Modified: now()}
 		f, err := zw.CreateHeader(h)
 		if err != nil {
 			return err
@@ -256,7 +256,7 @@ func WriteBundle(ctx context.Context, w io.Writer, src BundleSources) error {
 			buf.WriteString(sc.text(l))
 			buf.WriteByte('\n')
 		}
-		if err := add("logs/gonzbd.log", buf.Bytes()); err != nil {
+		if err := add("logs/gonzo.log", buf.Bytes()); err != nil {
 			return err
 		}
 	}

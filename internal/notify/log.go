@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
-	"github.com/piwi3910/gonzbd/internal/redact"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/redact"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Kinds of delivery target in the log.

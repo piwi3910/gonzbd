@@ -3,7 +3,7 @@ package auth
 import (
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/apikeys"
 )
 
 // TestStreamWidgetMCPScopesStayApart fails when the stream, widget or mcp key scope reaches a

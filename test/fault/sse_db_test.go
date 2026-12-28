@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // ---- server-sent events ----
@@ -236,14 +236,14 @@ func faultSSEServerRestart(t *testing.T) {
 
 // ---- database ----
 
-// lockDB takes the SQLite write lock from outside gonzbd, as a stuck
+// lockDB takes the SQLite write lock from outside Gonzo, as a stuck
 // backup tool or a runaway sqlite3 shell would, and returns the release. It
 // opens the database through internal/store (the only package that may import
 // the driver); store transactions begin IMMEDIATE, so the lock is held from
 // the start of the transaction.
 func lockDB(t *testing.T, s *site) func() {
 	t.Helper()
-	st, err := store.Open(context.Background(), filepath.Join(s.dir, "state", "gonzbd.db"))
+	st, err := store.Open(context.Background(), filepath.Join(s.dir, "state", "gonzo.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -312,7 +312,7 @@ func faultDatabaseLocked(t *testing.T) {
 	time.Sleep(time.Second)
 	unlock()
 	if !p.running() {
-		t.Fatalf("gonzbd died under a locked database:\n%s", p.logs)
+		t.Fatalf("Gonzo died under a locked database:\n%s", p.logs)
 	}
 	defer func() {
 		if t.Failed() { // goroutine dump of the stuck process, into its logs

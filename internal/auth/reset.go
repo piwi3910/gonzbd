@@ -15,15 +15,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
-// Password recovery from the container shell (`gonzbd reset-password`).
+// Password recovery from the container shell (`gonzod reset-password`).
 //
 // The command works two ways, both ending in ResetPassword: while no instance
 // runs it opens the database itself; while one runs it asks that instance,
 // over a unix socket in the state directory. The socket sits in a 0700
-// directory and has mode 0600, so only the user gonzbd runs as (and root) can reach it: the same
+// directory and has mode 0600, so only the user Gonzo runs as (and root) can reach it: the same
 // authority that can read the database file. It serves nothing else and
 // there is no way to reach it over the network.
 
@@ -41,7 +41,7 @@ func SocketPath(stateDir string) string {
 }
 
 // maxSocketPath is the longest path a unix socket address can have on the
-// platforms gonzbd runs on (macOS allows 104 bytes).
+// platforms Gonzo runs on (macOS allows 104 bytes).
 const maxSocketPath = 100
 
 // ErrNoUser means the user to reset does not exist.
@@ -193,7 +193,7 @@ func RequestLocalReset(ctx context.Context, stateDir, username, password string,
 		},
 	}}
 	body, _ := json.Marshal(resetRequest{username, password, resetTOTP, keepPasskeys}) //nolint:gosec // sent over the local socket to the running instance
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://gonzbd/reset-password", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://gonzo/reset-password", bytes.NewReader(body))
 	if err != nil {
 		return "", err
 	}

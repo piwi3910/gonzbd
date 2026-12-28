@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/apikeys"
 )
 
 type tokenReply struct {

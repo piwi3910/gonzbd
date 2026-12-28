@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
+	"github.com/piwi3910/gonzo/internal/activity"
 )
 
 // TestUpdateAvailableTrigger fails if the update.available entry of the
@@ -18,11 +18,11 @@ func TestUpdateAvailableTrigger(t *testing.T) {
 	e.save(t, custom("Update", srv.URL, nil, UpdateAvail))
 	e.save(t, custom("Other", other.URL, nil, JobFailed))
 
-	e.runner.Notify(activity.Event{Type: "update.available", Source: "settings", Level: "info", Title: "gonzbd 9.9.9 is available", At: time.Now()})
+	e.runner.Notify(activity.Event{Type: "update.available", Source: "settings", Level: "info", Title: "gonzo 9.9.9 is available", At: time.Now()})
 
 	waitFor(t, "the update webhook to be called", func() bool { return len(hits()) == 1 })
 	time.Sleep(60 * time.Millisecond)
-	if got := hits()[0].header.Get("X-Gonzbd-Event"); got != "update.available" {
+	if got := hits()[0].header.Get("X-Gonzo-Event"); got != "update.available" {
 		t.Errorf("event header = %q", got)
 	}
 	if n := len(otherHits()); n != 0 {

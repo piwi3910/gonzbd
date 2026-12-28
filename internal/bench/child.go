@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/nntptest"
 )
 
 // The child server protocol, on the child's stdio:
@@ -27,7 +27,7 @@ import (
 //	child  -> parent stdout: "STATS {json}" and exit
 //
 // Running the servers in a separate process keeps their CPU time and memory
-// out of the numbers measured for gonzbd.
+// out of the numbers measured for Gonzo.
 
 type childStats struct {
 	BytesSent  int64   `json:"bytes_sent"`
@@ -106,7 +106,7 @@ func startChild(ctx context.Context, cfg Config) (*child, []string, error) {
 	}
 	cmd := exec.Command(cfg.ChildCmd[0], cfg.ChildCmd[1:]...) //nolint:gosec // nosemgrep -- the harness re-executes its own binary, set by the caller, never user input
 	cmd.Stderr = os.Stderr
-	// The server must not inherit a GOMAXPROCS meant to limit gonzbd.
+	// The server must not inherit a GOMAXPROCS meant to limit Gonzo.
 	for _, kv := range os.Environ() {
 		if !strings.HasPrefix(kv, "GOMAXPROCS=") {
 			cmd.Env = append(cmd.Env, kv)

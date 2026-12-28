@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/outbound"
-	"github.com/piwi3910/gonzbd/internal/schedule"
-	"github.com/piwi3910/gonzbd/internal/update"
+	"github.com/piwi3910/gonzo/internal/outbound"
+	"github.com/piwi3910/gonzo/internal/schedule"
+	"github.com/piwi3910/gonzo/internal/update"
 )
 
 func instanceEnv(t *testing.T, rt Runtime) (*env, *outbound.Proxy, *schedule.Scheduler) {
@@ -34,15 +34,15 @@ func TestGeneralSettings(t *testing.T) {
 
 	var g generalDTO
 	e.json(t, "GET", "/api/v1/settings/general", "", 200, &g)
-	if g.InstanceName != "gonzbd" || g.TimeZone == "" || g.BaseURLRunning != "/running" {
+	if g.InstanceName != "Gonzo" || g.TimeZone == "" || g.BaseURLRunning != "/running" {
 		t.Fatalf("defaults = %+v", g)
 	}
 	if !g.RestartRequired {
 		t.Error("nothing stored, running /running: the pane must say a restart is needed")
 	}
 
-	e.json(t, "PUT", "/api/v1/settings/general", `{"instance_name":" Basement box ","time_zone":"Europe/Brussels","base_url":"/gonzbd"}`, 200, &g)
-	if g.InstanceName != "Basement box" || g.TimeZone != "Europe/Brussels" || g.BaseURL != "/gonzbd" || !g.RestartRequired {
+	e.json(t, "PUT", "/api/v1/settings/general", `{"instance_name":" Basement box ","time_zone":"Europe/Brussels","base_url":"/gonzo"}`, 200, &g)
+	if g.InstanceName != "Basement box" || g.TimeZone != "Europe/Brussels" || g.BaseURL != "/gonzo" || !g.RestartRequired {
 		t.Fatalf("after save = %+v", g)
 	}
 	// The zone is the scheduler's own setting.
@@ -59,8 +59,8 @@ func TestGeneralSettings(t *testing.T) {
 
 	for body, field := range map[string]string{
 		`{"time_zone":"Nowhere/City"}`:                        "time_zone",
-		`{"base_url":"gonzbd"}`:                               "base_url",
-		`{"base_url":"/gonzbd/"}`:                             "base_url",
+		`{"base_url":"gonzo"}`:                                "base_url",
+		`{"base_url":"/gonzo/"}`:                              "base_url",
 		`{"instance_name":"` + strings.Repeat("x", 61) + `"}`: "instance_name",
 		`{"instance_name":"a\u0007b"}`:                        "instance_name",
 	} {
@@ -71,7 +71,7 @@ func TestGeneralSettings(t *testing.T) {
 		}
 	}
 	e.json(t, "GET", "/api/v1/settings/general", "", 200, &g)
-	if g.TimeZone != "Asia/Tokyo" || g.BaseURL != "/gonzbd" {
+	if g.TimeZone != "Asia/Tokyo" || g.BaseURL != "/gonzo" {
 		t.Errorf("a refused save changed the stored values: %+v", g)
 	}
 

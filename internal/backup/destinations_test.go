@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/backup/remote"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/backup/remote"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // destFixture is an instance with a backup service on a clock that moves one
@@ -255,7 +255,7 @@ func mustID(t *testing.T, f *destFixture, name string) string {
 	return ""
 }
 
-// TestRemoteRetentionOwnFilesOnly: retention deletes old gonzbd backups on a
+// TestRemoteRetentionOwnFilesOnly: retention deletes old Gonzo backups on a
 // destination and nothing else: not a file that only looks similar, not a
 // directory, not the backup made before an upgrade, not the newest backup.
 func TestRemoteRetentionOwnFilesOnly(t *testing.T) {
@@ -304,7 +304,7 @@ func TestRemoteRetentionOwnFilesOnly(t *testing.T) {
 		t.Helper()
 		for _, n := range append([]string{preUpgrade, "nightly-20190101T000000Z.tar.gz"}, foreign...) {
 			if _, err := os.Lstat(filepath.Join(dir, n)); err != nil {
-				t.Errorf("%s is not gonzbd's backup and must stay: %v", n, err)
+				t.Errorf("%s is not Gonzo's backup and must stay: %v", n, err)
 			}
 		}
 	}

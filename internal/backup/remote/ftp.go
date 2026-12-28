@@ -61,7 +61,7 @@ func dialFTP(ctx context.Context, c Config, s Secrets, env Env, noMLSD bool) (*f
 	}
 	user, pass := c.Username, s.Password
 	if user == "" {
-		user, pass = "anonymous", "gonzbd@localhost" //nolint:gosec // the conventional anonymous login, not a credential
+		user, pass = "anonymous", "gonzo@localhost" //nolint:gosec // the conventional anonymous login, not a credential
 	}
 	if err := conn.Login(user, pass); err != nil {
 		_ = conn.Quit()

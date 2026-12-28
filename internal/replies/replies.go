@@ -24,8 +24,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntp"
-	"github.com/piwi3910/gonzbd/internal/redact"
+	"github.com/piwi3910/gonzo/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/redact"
 )
 
 // Kinds of reply.

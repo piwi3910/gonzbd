@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/apikeys"
 )
 
 func readAll(t *testing.T, r *http.Response) []byte {

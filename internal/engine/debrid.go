@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/debrid"
-	"github.com/piwi3910/gonzbd/internal/httpdl"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/debrid"
+	"github.com/piwi3910/gonzo/internal/httpdl"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Jobs of source kind debrid (GONZBD-227, GONZBD-ADR-19) run through the engine like the others: the

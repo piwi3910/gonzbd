@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/gf16"
+	"github.com/piwi3910/gonzo/internal/gf16"
 )
 
 // RepairOptions tunes Repair.

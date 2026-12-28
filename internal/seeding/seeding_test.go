@@ -12,13 +12,13 @@ import (
 
 	"github.com/anacrolix/torrent"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/storage"
-	"github.com/piwi3910/gonzbd/internal/store"
-	"github.com/piwi3910/gonzbd/internal/torrentdl"
-	"github.com/piwi3910/gonzbd/internal/torrentdl/torrenttest"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/storage"
+	"github.com/piwi3910/gonzo/internal/store"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
+	"github.com/piwi3910/gonzo/internal/torrentdl/torrenttest"
 )
 
 func payload(n int, seed int64) []byte {
@@ -68,7 +68,7 @@ func newFixture(t *testing.T, files map[string][]byte) *fixture {
 		t.Fatal(err)
 	}
 	f.size = res.Size
-	sw.Stop() // from here on every peer gets its data from gonzbd
+	sw.Stop() // from here on every peer gets its data from gonzo
 	// The job is published: its output is a hard link to each file.
 	for rel := range files {
 		to := filepath.Join(f.comp, "pack", filepath.FromSlash(rel))

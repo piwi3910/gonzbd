@@ -9,8 +9,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/indexers"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/indexers"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // TestIndexerPrivateHostTrusted: a saved LAN indexer works with the global

@@ -7,7 +7,7 @@ import (
 	"io"
 	"slices"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzo/internal/dl"
 )
 
 const (

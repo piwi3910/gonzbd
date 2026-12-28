@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzo/internal/notify"
 )
 
 type hit struct {
@@ -92,8 +92,8 @@ func TestIntegrationHistory(t *testing.T) {
 	if h.header.Get("X-Token") != "s3cr3t-token-value" {
 		t.Errorf("the secret reference was not resolved: %q", h.header.Get("X-Token"))
 	}
-	if h.header.Get(notify.SignatureHeader) != notify.Sign("sign-key", h.body) || h.header.Get("X-Gonzbd-Event") != "job.completed" {
-		t.Errorf("signature %q event %q", h.header.Get(notify.SignatureHeader), h.header.Get("X-Gonzbd-Event"))
+	if h.header.Get(notify.SignatureHeader) != notify.Sign("sign-key", h.body) || h.header.Get("X-Gonzo-Event") != "job.completed" {
+		t.Errorf("signature %q event %q", h.header.Get(notify.SignatureHeader), h.header.Get("X-Gonzo-Event"))
 	}
 	if id := h.header.Get(notify.DeliveryIDHeader); id == "" || id != flakyHits()[0].header.Get(notify.DeliveryIDHeader) {
 		t.Error("the delivery id must be the same over the retries")

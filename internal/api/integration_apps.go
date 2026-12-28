@@ -1,7 +1,7 @@
 package api
 
 // The 3rd-party integrations (GONZBD-211): connections to the apps around
-// gonzbd, the actions they run on triggers, a test that reads from the app,
+// Gonzo, the actions they run on triggers, a test that reads from the app,
 // the history of runs and the secrets custom webhook headers refer to.
 
 import (
@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/integrations"
-	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/integrations"
+	"github.com/piwi3910/gonzo/internal/notify"
 )
 
 func (a *API) integrationAppRoutes(h func(string, http.HandlerFunc)) {

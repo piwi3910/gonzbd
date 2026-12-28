@@ -1,7 +1,7 @@
-// Package dscp marks the traffic gonzbd sends with a DSCP value per traffic
+// Package dscp marks the traffic Gonzo sends with a DSCP value per traffic
 // class (GONZBD-258), so a router can queue it by class without matching ports
 // or addresses. Marking is off by default; while it is off no socket option is
-// set. The marking applies to the sockets gonzbd opens or accepts: a
+// set. The marking applies to the sockets Gonzo opens or accepts: a
 // connection made before a change keeps the value it was made with.
 package dscp
 
@@ -27,7 +27,7 @@ const (
 	Download Class = "download"
 	// API is the calls to indexers and integrations.
 	API Class = "api"
-	// Web is what gonzbd serves: the web UI and the API responses.
+	// Web is what Gonzo serves: the web UI and the API responses.
 	Web Class = "web"
 )
 

@@ -74,7 +74,7 @@ func (s *Service) FetchFeed(ctx context.Context, fr FeedRequest) (FeedResponse, 
 	if err != nil {
 		return FeedResponse{}, clean(err)
 	}
-	req.Header.Set("User-Agent", "gonzbd")
+	req.Header.Set("User-Agent", "gonzo")
 	req.Header.Set("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml, */*")
 	for k, v := range fr.Header {
 		req.Header.Set(k, v)

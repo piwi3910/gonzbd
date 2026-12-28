@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/lazyre"
 )
 
 // headBytes is how much of a file's start the deobfuscation reads: enough

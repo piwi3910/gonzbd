@@ -19,7 +19,7 @@ func ParseClock(s string) (int, error) {
 }
 
 // RunNightly makes one backup a day at the scheduled local time and prunes
-// the old nightly ones, until ctx ends. A day whose time passed while gonzbd
+// the old nightly ones, until ctx ends. A day whose time passed while Gonzo
 // was not running is made up at the next check. The schedule is read again
 // every minute, so a change applies at once.
 func (s *Service) RunNightly(ctx context.Context, sched Schedule) {

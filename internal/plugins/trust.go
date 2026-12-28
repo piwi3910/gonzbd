@@ -24,17 +24,17 @@ import (
 // The signature travels as a JSON document (a file next to the package, or the
 // fields of a catalogue entry):
 //
-//	{"format":"gonzbd-plugin-signature","version":1,"algorithm":"ed25519",
+//	{"format":"gonzo-plugin-signature","version":1,"algorithm":"ed25519",
 //	 "key_id":"15cc10cfaf0fcba5","sha256":"<hex>","signature":"<base64, 64 bytes>"}
 //
 // key_id is the first 16 hex characters of the SHA-256 of the raw public key.
-// gonzbd checks the signature against the first-party key built into the binary
+// Gonzo checks the signature against the first-party key built into the binary
 // and the keys an admin added.
 const (
 	// SignedPrefix starts the message that is signed.
-	SignedPrefix = "gonzbd-plugin-sha256:"
+	SignedPrefix = "gonzo-plugin-sha256:"
 	// SignatureFormat names the signature document.
-	SignatureFormat = "gonzbd-plugin-signature"
+	SignatureFormat = "gonzo-plugin-signature"
 	// MaxTrustedKeys bounds the keys an admin can add.
 	MaxTrustedKeys = 32
 )
@@ -86,7 +86,7 @@ func ParseSignature(b []byte) (SignatureDoc, error) {
 		return d, fmt.Errorf("the signature file is not valid: %w", err)
 	}
 	if d.Format != SignatureFormat || d.Version != 1 || d.Algorithm != "ed25519" {
-		return d, errors.New("the signature file is not a gonzbd plugin signature (ed25519, version 1)")
+		return d, errors.New("the signature file is not a Gonzo plugin signature (ed25519, version 1)")
 	}
 	return d, nil
 }
@@ -103,7 +103,7 @@ type TrustedKey struct {
 
 func firstPartyKey() TrustedKey {
 	b, _ := base64.StdEncoding.DecodeString(FirstPartyKeyBase64)
-	return TrustedKey{ID: KeyID(b), Label: "gonzbd", Key: FirstPartyKeyBase64, Built: true, pub: b}
+	return TrustedKey{ID: KeyID(b), Label: "gonzo", Key: FirstPartyKeyBase64, Built: true, pub: b}
 }
 
 // ParsePublicKey reads a public key: base64 of the 32 raw bytes.

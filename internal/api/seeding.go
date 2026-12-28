@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/seeding"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/seeding"
 )
 
 // Seeding of finished torrents (GONZBD-229). A torrent job is completed from its publish on, and its

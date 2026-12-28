@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Service names a debrid service.
@@ -107,7 +107,7 @@ type Client interface {
 	// Resolve returns the download address of a file of an item. It may be called again after a
 	// restart: addresses are not kept.
 	Resolve(ctx context.Context, remoteID string, link bool, f File) (string, error)
-	// Delete removes an item gonzbd added; an item that is gone already is not an error.
+	// Delete removes an item Gonzo added; an item that is gone already is not an error.
 	Delete(ctx context.Context, remoteID string, link bool) error
 }
 

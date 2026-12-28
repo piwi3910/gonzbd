@@ -5,7 +5,7 @@
 package results
 
 // Clients lists the downloaders compared, in report order.
-var Clients = []string{"gonzbd", "sabnzbd", "nzbget"}
+var Clients = []string{"gonzo", "sabnzbd", "nzbget"}
 
 // Section17 lists the benchmark bullets of spec section 17 ("Benchmark against
 // SABnzbd and NZBGet ... Include:") in the order the spec gives them.

@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/gf16"
+	"github.com/piwi3910/gonzo/internal/gf16"
 )
 
 // BenchmarkRepair measures the whole repair stage of a damaged PAR2 set on
@@ -29,7 +29,7 @@ import (
 // time per repair; peak-heap-B is the highest Go heap in use sampled (every
 // 5 ms) while repairing. The recovery buffers live on the Go heap here, bounded
 // by RepairOptions.MemoryLimit (default 16 MiB). Process RSS is measured by
-// `gonzbd bench -scenario par2-repair`, which repairs in a process of its own.
+// `gonzod bench -scenario par2-repair`, which repairs in a process of its own.
 //
 // Hosted CI runners are shared: read these as trends, not as capability claims.
 func BenchmarkRepair(b *testing.B) {

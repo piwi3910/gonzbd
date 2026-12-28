@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/nntptest"
 )
 
 // sinkDec collects what a headerSkipper passes on, as a decoder would see it:

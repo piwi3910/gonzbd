@@ -18,7 +18,7 @@ func init() {
 				prio = "-1"
 			}
 			f := url.Values{
-				"apikey": {in.Cfg["api_key"]}, "application": {"gonzbd"},
+				"apikey": {in.Cfg["api_key"]}, "application": {"gonzo"},
 				"event": {clip(in.Msg.Title, 1024)}, "description": {clip(in.Msg.BodyOrTitle(), 10000)}, "priority": {prio},
 			}
 			if in.Msg.Link != "" {

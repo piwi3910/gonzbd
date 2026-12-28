@@ -1,4 +1,4 @@
-// Package mcp is gonzbd's read-only Model Context Protocol server (GONZBD-209): one HTTP
+// Package mcp is Gonzo's read-only Model Context Protocol server (GONZBD-209): one HTTP
 // endpoint, /mcp, that lets an assistant read the queue, the history, a job and why a job is in
 // its state. No tool changes anything: each one is a GET on the native API, dispatched inside
 // the process, and each output goes through the redaction layer (internal/redact) before it
@@ -28,8 +28,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/buildinfo"
-	"github.com/piwi3910/gonzbd/internal/redact"
+	"github.com/piwi3910/gonzo/internal/buildinfo"
+	"github.com/piwi3910/gonzo/internal/redact"
 )
 
 // Protocol versions. Modern is the stateless revision (per-request metadata); the legacy ones
@@ -381,10 +381,10 @@ func capabilities() map[string]any {
 	return map[string]any{"tools": map[string]any{"listChanged": false}}
 }
 
-const instructions = "gonzbd is a Usenet downloader. These tools only read: the queue, the history, one job, why a job waits, runs at its speed or failed, and the server's speed, pause state and free disk space. Nothing here changes the queue. Secrets are removed from every answer."
+const instructions = "Gonzo is a Usenet downloader. These tools only read: the queue, the history, one job, why a job waits, runs at its speed or failed, and the server's speed, pause state and free disk space. Nothing here changes the queue. Secrets are removed from every answer."
 
 func serverInfo() map[string]any {
-	return map[string]any{"name": "gonzbd", "title": "gonzbd (read-only)", "version": buildinfo.Version}
+	return map[string]any{"name": "gonzo", "title": "Gonzo (read-only)", "version": buildinfo.Version}
 }
 
 // result writes a successful result. A modern result carries resultType and the server's

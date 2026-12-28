@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nntptest"
-	statsvc "github.com/piwi3910/gonzbd/internal/stats"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nntptest"
+	statsvc "github.com/piwi3910/gonzo/internal/stats"
 )
 
 // jobServerRows reads what the engine saved per server for a job.

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/rss"
+	"github.com/piwi3910/gonzo/internal/rss"
 )
 
 const rssIni = `__version__ = 19

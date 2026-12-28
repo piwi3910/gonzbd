@@ -14,8 +14,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/gf16"
-	"github.com/piwi3910/gonzbd/internal/par2"
+	"github.com/piwi3910/gonzo/internal/gf16"
+	"github.com/piwi3910/gonzo/internal/par2"
 )
 
 // Release kinds beyond GenerateRelease's random plain files: PAR2-protected

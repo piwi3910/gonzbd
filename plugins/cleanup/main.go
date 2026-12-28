@@ -1,4 +1,4 @@
-// Command cleanup is the first-party "Clean up the output" gonzbd plugin, written in
+// Command cleanup is the first-party "Clean up the output" Gonzo plugin, written in
 // Go and built to WebAssembly:
 //
 //	GOOS=wasip1 GOARCH=wasm go build -o plugin.wasm .
@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"strings"
 
-	plugin "github.com/piwi3910/gonzbd/sdk/go/gonzbdplugin"
+	plugin "github.com/piwi3910/gonzo/sdk/go/gonzoplugin"
 )
 
 func main() { plugin.Run(handle) }

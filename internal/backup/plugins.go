@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/lazyre"
 )
 
 // Plugins in a backup (GONZBD-199). A backup carries the plugin folders under

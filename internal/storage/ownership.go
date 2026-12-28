@@ -46,7 +46,7 @@ func DirMode(file os.FileMode) os.FileMode { return file | (file&0o444)>>2 }
 
 // NoChownReason is the sentence that says why an owner cannot be applied.
 func NoChownReason() string {
-	return fmt.Sprintf("gonzbd runs as %d:%d without the privilege to change owners (root or CAP_CHOWN), so the owner is not applied; the mode is",
+	return fmt.Sprintf("Gonzo runs as %d:%d without the privilege to change owners (root or CAP_CHOWN), so the owner is not applied; the mode is",
 		os.Geteuid(), os.Getegid())
 }
 

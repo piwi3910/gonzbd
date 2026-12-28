@@ -23,9 +23,9 @@ import (
 
 // A torrent path for the qBittorrent-compatible API (GONZBD-231): a Torznab indexer with two torrent
 // releases (an episode and a film), the torrent files, an HTTP tracker and a seeder that holds the data.
-// Sonarr and Radarr search the indexer, download the torrent file from here and hand it to gonzbd, which
+// Sonarr and Radarr search the indexer, download the torrent file from here and hand it to Gonzo, which
 // fetches the data from the seeder through the tracker's answer. The indexer is Sonarr's and Radarr's:
-// it is not part of gonzbd.
+// it is not part of Gonzo.
 
 // torrentDef is one torrent release the fixtures serve.
 type torrentDef struct {
@@ -152,7 +152,7 @@ func (f *fixtures) torznab(w http.ResponseWriter, r *http.Request) {
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
 	b.WriteString(`<rss version="2.0" xmlns:torznab="http://torznab.com/schemas/2015/feed" xmlns:atom="http://www.w3.org/2005/Atom"><channel>`)
-	b.WriteString(`<title>gonzbd fixtures (torrents)</title><description>fixtures</description>`)
+	b.WriteString(`<title>gonzo fixtures (torrents)</title><description>fixtures</description>`)
 	list := append([]*torrentDef(nil), torrentDefs...)
 	sort.SliceStable(list, func(i, j int) bool { return list[i].Title < list[j].Title })
 	n := 0

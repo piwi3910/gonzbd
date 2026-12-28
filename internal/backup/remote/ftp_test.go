@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/backup/remote/remotetest"
+	"github.com/piwi3910/gonzo/internal/backup/remote/remotetest"
 )
 
 func ftpConfig(s *remotetest.FTPServer, tlsMode string) Config {
-	return Config{Host: "127.0.0.1", Port: s.Port(), Username: "gonzbd", Path: "/gonzbd/backups", TLS: tlsMode}
+	return Config{Host: "127.0.0.1", Port: s.Port(), Username: "gonzo", Path: "/gonzo/backups", TLS: tlsMode}
 }
 
 // TestFTPDestination runs the contract over plain FTP, explicit FTPS and
@@ -28,7 +28,7 @@ func TestFTPDestination(t *testing.T) {
 		}
 		defer func() { _ = b.Close() }()
 		exercise(t, b)
-		if _, err := os.Stat(filepath.Join(root, "gonzbd", "backups", "backup-20261214T100000Z.tar.gz")); err != nil {
+		if _, err := os.Stat(filepath.Join(root, "gonzo", "backups", "backup-20261214T100000Z.tar.gz")); err != nil {
 			t.Errorf("the file is not in the directory: %v", err)
 		}
 		if _, err := Open(ctx, KindFTP, ftpConfig(s, TLSNone), Secrets{Password: "wrong"}, Env{}); err == nil {

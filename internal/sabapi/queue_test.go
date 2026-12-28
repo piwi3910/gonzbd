@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
-// stateWant is where SABnzbd shows a job in each gonzbd state and with which
+// stateWant is where SABnzbd shows a job in each Gonzo state and with which
 // status. Every state in job.AllStates must be listed.
 var stateWant = map[job.State]struct {
 	list   string // "queue", "history" or "" (listed nowhere)
@@ -31,7 +31,7 @@ var stateWant = map[job.State]struct {
 
 func TestSabAPIQueueHistory(t *testing.T) {
 	// Fails if queue/history JSON stops matching Sonarr v4's and Radarr v5's response
-	// classes, a gonzbd state loses its status mapping, or storage/fail_message go missing.
+	// classes, a Gonzo state loses its status mapping, or storage/fail_message go missing.
 	h := newHarness(t)
 	ctx := context.Background()
 

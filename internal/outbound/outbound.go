@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/piwi3910/gonzbd/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/nntp"
 )
 
 // MaskedPassword is what the API shows in place of a stored proxy password,

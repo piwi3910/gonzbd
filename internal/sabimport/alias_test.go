@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzo/internal/categories"
 )
 
 // TestImportCategoryAliases: GONZBD-187. SABnzbd has no aliases, but a

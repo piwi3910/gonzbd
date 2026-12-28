@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/audit"
-	"github.com/piwi3910/gonzbd/internal/logring"
-	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/audit"
+	"github.com/piwi3910/gonzo/internal/logring"
+	"github.com/piwi3910/gonzo/internal/notify"
 )
 
 type actEnv struct {
@@ -261,7 +261,7 @@ func TestChannelEndpoints(t *testing.T) {
 	}
 	// An id is assigned to a new channel; an empty list deletes everything.
 	e.json(t, "PUT", "/api/v1/notifications/channels",
-		`{"channels":[{"kind":"ntfy","name":"phone","enabled":true,"events":["disk.low"],"config":{"topic":"gonzbd"}}]}`, 200, &list)
+		`{"channels":[{"kind":"ntfy","name":"phone","enabled":true,"events":["disk.low"],"config":{"topic":"gonzo"}}]}`, 200, &list)
 	if len(list.Channels) != 1 || list.Channels[0].ID == "" || list.Channels[0].Config.URL != "https://ntfy.sh" {
 		t.Fatalf("new channel = %+v", list.Channels)
 	}

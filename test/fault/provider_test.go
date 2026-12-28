@@ -89,7 +89,7 @@ func faultFallbackServes(t *testing.T) {
 }
 
 // (e) the only provider never comes back: after the retry policy the job
-// fails with an explanation (it is not stuck), and gonzbd stays up.
+// fails with an explanation (it is not stuck), and Gonzo stays up.
 func faultPermanentOutage(t *testing.T) {
 	t.Parallel()
 	e := plain("Permanent.Outage", 53, 1, 300_000, 30_000)
@@ -113,7 +113,7 @@ func faultPermanentOutage(t *testing.T) {
 		t.Errorf("explanation %q does not say the articles could not be fetched", j.Explanation)
 	}
 	if !p.running() {
-		t.Fatal("gonzbd died during the outage")
+		t.Fatal("Gonzo died during the outage")
 	}
 	if code := p.c.do("GET", "/api/v1/queue", "", nil, nil); code != 200 {
 		t.Errorf("API unusable after the failure: %d", code)

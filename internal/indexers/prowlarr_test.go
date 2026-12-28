@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzo/internal/intake"
 )
 
 // The files of testdata/prowlarr are answers recorded from a real Prowlarr
@@ -119,7 +119,7 @@ func byRemote(t *testing.T, s *Service) map[int]Indexer {
 }
 
 // TestProwlarrSyncAddsUpdatesDisables: a sync adds the usenet indexers of Prowlarr
-// as indexers of gonzbd at {prowlarr}/{id}/api with Prowlarr's key, skips the
+// as indexers of Gonzo at {prowlarr}/{id}/api with Prowlarr's key, skips the
 // ones of another protocol, keeps a disabled one disabled with the reason, and later syncs
 // follow Prowlarr: a rename or a new key is applied, the categories and limits
 // the user set stay, an indexer Prowlarr no longer lists is switched off with the
@@ -212,7 +212,7 @@ func TestProwlarrSyncAddsUpdatesDisables(t *testing.T) {
 		t.Errorf("an indexer that is listed again: %+v %+v", res, m[1])
 	}
 
-	// The same indexer listed with a protocol gonzbd does not search is no longer one for gonzbd.
+	// The same indexer listed with a protocol Gonzo does not search is no longer one for Gonzo.
 	fp.setList(pIndexer(1, "NZBGeek (prowlarr)", "other", true), pIndexer(7, "Off", "usenet", false))
 	res, _ = s.SyncProwlarr(ctx, cfg)
 	m = byRemote(t, s)
@@ -324,7 +324,7 @@ func TestProwlarrSyncLeavesManualIndexers(t *testing.T) {
 // categories and limit as Prowlarr's SearchResource names them (a TV search puts
 // the season and episode in the query as Prowlarr's tokens), the key in a header,
 // the results listed with the Prowlarr indexer each came from, no address of a
-// download in them, and gonzbd's own indexers not asked at all.
+// download in them, and Gonzo's own indexers not asked at all.
 // Fails if more than one request is made, an own indexer is asked, a parameter is
 // named another way, the key is in the address, a result lacks its indexer or
 // category, or the download address is shown.
@@ -358,7 +358,7 @@ func TestProwlarrSearch(t *testing.T) {
 		t.Errorf("one request to Prowlarr, got %d searches of %d requests", fp.searchBy, len(fp.asked))
 	}
 	if own.count() != 0 {
-		t.Errorf("gonzbd's own indexers were asked %d times", own.count())
+		t.Errorf("Gonzo's own indexers were asked %d times", own.count())
 	}
 	req := fp.asked[0]
 	p := fp.lastSearch(t)

@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/storage"
-	"github.com/piwi3910/gonzbd/internal/unwanted"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/storage"
+	"github.com/piwi3910/gonzo/internal/unwanted"
 )
 
 func (a *API) settingsPaneRoutes(h func(string, http.HandlerFunc)) {
@@ -221,7 +221,7 @@ func (a *API) putPostProcess(w http.ResponseWriter, r *http.Request) {
 type watchDTO struct {
 	Path string `json:"path"`
 	// Source is where the folder comes from: "settings" (stored here),
-	// "config" (GONZBD_WATCH_DIR or the config file) or "" for none.
+	// "config" (GONZO_WATCH_DIR or the config file) or "" for none.
 	Source                string             `json:"source"`
 	IntervalSeconds       int                `json:"interval_seconds"`
 	CategoryFromSubfolder bool               `json:"category_from_subfolder"`

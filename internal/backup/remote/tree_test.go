@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/backup/remote/remotetest"
+	"github.com/piwi3910/gonzo/internal/backup/remote/remotetest"
 )
 
 // seedTree writes the tree every protocol is read from: files at the top, a folder with a deeper folder,
@@ -156,7 +156,7 @@ func TestTreeContract(t *testing.T) {
 			t.Fatal(err)
 		}
 		s := remotetest.StartFTP(t, base, false, false)
-		tr, err := OpenTree(ctx, KindFTP, Config{Host: "127.0.0.1", Port: s.Port(), Username: "gonzbd", Path: "/root"}, Secrets{Password: "ftp-pass"}, Env{})
+		tr, err := OpenTree(ctx, KindFTP, Config{Host: "127.0.0.1", Port: s.Port(), Username: "gonzo", Path: "/root"}, Secrets{Password: "ftp-pass"}, Env{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -170,7 +170,7 @@ func TestTreeContract(t *testing.T) {
 		base := t.TempDir()
 		seedTree(t, filepath.Join(base, "root"))
 		s := remotetest.StartFTP(t, base, true, false)
-		tr, err := OpenTree(ctx, KindFTP, Config{Host: "127.0.0.1", Port: s.Port(), Username: "gonzbd", Path: "/root", TLS: TLSExplicit, SkipVerify: true}, Secrets{Password: "ftp-pass"}, Env{})
+		tr, err := OpenTree(ctx, KindFTP, Config{Host: "127.0.0.1", Port: s.Port(), Username: "gonzo", Path: "/root", TLS: TLSExplicit, SkipVerify: true}, Secrets{Password: "ftp-pass"}, Env{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -196,7 +196,7 @@ func TestTreeContract(t *testing.T) {
 		base := t.TempDir()
 		seedTree(t, filepath.Join(base, "root"))
 		srv := remotetest.StartDAV(t, base, false)
-		tr, err := OpenTree(ctx, KindWebDAV, Config{URL: srv.URL + "/dav/root", Username: "gonzbd"}, Secrets{Password: "dav-pass"}, Env{})
+		tr, err := OpenTree(ctx, KindWebDAV, Config{URL: srv.URL + "/dav/root", Username: "gonzo"}, Secrets{Password: "dav-pass"}, Env{})
 		if err != nil {
 			t.Fatal(err)
 		}

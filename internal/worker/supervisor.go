@@ -21,7 +21,7 @@ import (
 // Options configures a Supervisor.
 type Options struct {
 	// Exe is the binary re-executed for worker tasks; default os.Executable().
-	// The child is started as `Exe <kind>` (so `gonzbd repair`).
+	// The child is started as `Exe <kind>` (so `gonzod repair`).
 	Exe string
 	// Env is extra environment for every child, on top of the parent's.
 	Env []string

@@ -35,7 +35,7 @@ const pathPushAction = "/api/v1/push/actions"
 
 const (
 	settingPushActionKey = "auth.push_action_secret"
-	pushActionDomain     = "gonzbd-push-action-v1"
+	pushActionDomain     = "gonzo-push-action-v1"
 	pushActionPrefix     = "v1."
 	// PushActionTTL is how long a token lasts: as long as the push service keeps a
 	// notification that the device has not received yet (the push TTL is also 24 hours).

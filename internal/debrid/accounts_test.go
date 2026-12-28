@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/debrid"
-	"github.com/piwi3910/gonzbd/internal/debrid/debridtest"
-	"github.com/piwi3910/gonzbd/internal/outbound"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/debrid"
+	"github.com/piwi3910/gonzo/internal/debrid/debridtest"
+	"github.com/piwi3910/gonzo/internal/outbound"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 func openAccounts(t *testing.T) (*debrid.Accounts, *store.Store) {

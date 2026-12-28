@@ -1,4 +1,4 @@
-// Package mqtt is the MQTT integration (GONZBD-208): gonzbd keeps one
+// Package mqtt is the MQTT integration (GONZBD-208): Gonzo keeps one
 // connection to a broker, publishes its state there at a bounded rate (an
 // aggregate, never per article), announces its entities to Home Assistant with
 // retained discovery messages, and accepts a few validated commands (pause,
@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/integrations"
+	"github.com/piwi3910/gonzo/internal/integrations"
 )
 
 // Config is an integration's fields, parsed.
@@ -49,8 +49,8 @@ const (
 func ParseConfig(i integrations.Integration) (Config, error) {
 	f := i.Fields
 	c := Config{
-		Username: f["username"], Password: f["password"], ClientID: first(f["client_id"], "gonzbd"),
-		BaseTopic: first(f[integrations.MQTTBaseTopic], "gonzbd"), Discovery: first(f[integrations.MQTTDiscovery], "yes") == "yes",
+		Username: f["username"], Password: f["password"], ClientID: first(f["client_id"], "gonzo"),
+		BaseTopic: first(f[integrations.MQTTBaseTopic], "gonzo"), Discovery: first(f[integrations.MQTTDiscovery], "yes") == "yes",
 		DiscoveryPre: first(f[integrations.MQTTDiscoveryTopic], "homeassistant"),
 		Retain:       first(f["retain"], "yes") == "yes", Insecure: f["tls_verify"] == "insecure", CAFile: f["tls_ca_file"],
 	}

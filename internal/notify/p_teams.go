@@ -15,7 +15,7 @@ func init() {
 				"$schema": "http://adaptivecards.io/schemas/adaptive-card.json", "type": "AdaptiveCard", "version": "1.4", "body": body,
 			}
 			if in.Msg.Link != "" {
-				card["actions"] = []any{map[string]any{"type": "Action.OpenUrl", "title": "Open in gonzbd", "url": in.Msg.Link}}
+				card["actions"] = []any{map[string]any{"type": "Action.OpenUrl", "title": "Open in gonzo", "url": in.Msg.Link}}
 			}
 			b := map[string]any{"type": "message", "attachments": []any{map[string]any{
 				"contentType": "application/vnd.microsoft.card.adaptive", "contentUrl": nil, "content": card}}}

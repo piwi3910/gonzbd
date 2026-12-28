@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 type benchMode struct {
@@ -24,12 +24,12 @@ var benchModes = []benchMode{
 	{"FULL+fullfsync", "FULL", true},
 }
 
-// Set GONZBD_BENCH_DIR to benchmark a specific volume; the default is the
+// Set GONZO_BENCH_DIR to benchmark a specific volume; the default is the
 // system temp dir.
 func benchStore(b *testing.B, m benchMode) (*store.Store, *job.Repo) {
 	b.Helper()
 	dir := b.TempDir()
-	if d := os.Getenv("GONZBD_BENCH_DIR"); d != "" {
+	if d := os.Getenv("GONZO_BENCH_DIR"); d != "" {
 		var err error
 		if dir, err = os.MkdirTemp(d, "bench-"); err != nil {
 			b.Fatal(err)

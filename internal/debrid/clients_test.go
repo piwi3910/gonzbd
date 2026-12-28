@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/debrid"
-	"github.com/piwi3910/gonzbd/internal/debrid/debridtest"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/debrid"
+	"github.com/piwi3910/gonzo/internal/debrid/debridtest"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Each client adds a magnet, a .torrent file and a hoster link, polls the item through its states,

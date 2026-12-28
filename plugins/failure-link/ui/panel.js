@@ -1,4 +1,4 @@
-/* global gonzbdUI */
+/* global gonzoUI */
 // The panel of failure-link in the details of a job. It reads the job's state (job.read) and the address
 // the plugin kept when the job failed (storage, kv), and asks the interface to open it (open).
 
@@ -62,23 +62,23 @@ function show(root, t, job, links) {
   b.type = "button";
   b.textContent = fill(t.open, rec.label || new URL(rec.url).hostname);
   b.addEventListener("click", function () {
-    gonzbdUI.call("open", { url: rec.url }).catch(function () {
-      /* an older gonzbd has no open: the address below can be copied */
+    gonzoUI.call("open", { url: rec.url }).catch(function () {
+      /* an older Gonzo has no open: the address below can be copied */
     });
   });
   root.appendChild(b);
   root.appendChild(line("url", rec.url));
 }
 
-gonzbdUI
+gonzoUI
   .ready()
   .then(function (info) {
     let id = info.context && info.context.job;
     if (!id) throw new Error("this panel needs a job");
     let t = pick(info.locale);
     return Promise.all([
-      gonzbdUI.call("jobs.get", { id: id }),
-      gonzbdUI.call("storage.get", { key: "links" }),
+      gonzoUI.call("jobs.get", { id: id }),
+      gonzoUI.call("storage.get", { key: "links" }),
     ]).then(function (r) {
       let links = [];
       if (r[1] && r[1].found) {
@@ -90,11 +90,11 @@ gonzbdUI
       }
       let render = function (tt) {
         show(document.getElementById("root"), tt, r[0], links);
-        return gonzbdUI.call("resize", {
+        return gonzoUI.call("resize", {
           height: document.documentElement.scrollHeight,
         });
       };
-      gonzbdUI.on("locale", function (d) {
+      gonzoUI.on("locale", function (d) {
         render(pick(d && d.locale));
       });
       return render(t);

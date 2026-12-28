@@ -5,9 +5,9 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/backup/remote"
-	"github.com/piwi3910/gonzbd/internal/httpdl"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/backup/remote"
+	"github.com/piwi3910/gonzo/internal/httpdl"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Source kinds (GONZBD-223, GONZBD-ADR-19). Every job has one. Only nzb has a downloader today, so

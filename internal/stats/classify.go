@@ -3,7 +3,7 @@ package stats
 import (
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Failure reason codes. The explanation of a failed job is free text, so the

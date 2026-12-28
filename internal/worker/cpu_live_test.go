@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/worker"
+	"github.com/piwi3910/gonzo/internal/worker"
 )
 
 // TestLiveWorkerCPUCounted: a worker that is still running counts its CPU time

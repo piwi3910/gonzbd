@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 func target(id, clock, tgt string, v int64) Rule {

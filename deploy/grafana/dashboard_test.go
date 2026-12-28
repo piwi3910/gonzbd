@@ -10,7 +10,7 @@ import (
 )
 
 // TestGrafanaDashboardMetricsExist (GONZBD-150): the dashboard that ships in
-// the repo is valid Grafana JSON and every gonzbd_ metric its queries use is
+// the repo is valid Grafana JSON and every gonzo_ metric its queries use is
 // one /metrics exposes, with histogram series (_bucket, _sum, _count) only on
 // histograms and a bare name only on counters and gauges.
 // Fails if: a panel queries a metric that was renamed or never existed, a
@@ -35,7 +35,7 @@ func TestGrafanaDashboardMetricsExist(t *testing.T) {
 	}
 
 	names, hist := metricNames(t)
-	lit := regexp.MustCompile(`gonzbd_[a-z0-9_]+`)
+	lit := regexp.MustCompile(`gonzo_[a-z0-9_]+`)
 	used := 0
 	for _, p := range dash.Panels {
 		if len(p.Targets) == 0 {
@@ -70,7 +70,7 @@ func metricNames(t *testing.T) (names, hist map[string]bool) {
 	t.Helper()
 	root := filepath.Join("..", "..", "internal", "metrics") // includes collect/
 	consts := map[string]string{}                            // constant -> metric name
-	decl := regexp.MustCompile(`(Name\w+)\s*=\s*"(gonzbd_[a-z0-9_]+)"`)
+	decl := regexp.MustCompile(`(Name\w+)\s*=\s*"(gonzo_[a-z0-9_]+)"`)
 	use := regexp.MustCompile(`(?:HistogramFamily|NewHistVec|NewHistogram)\((?:metrics\.)?(Name\w+)|fam\((?:metrics\.)?(Name\w+),[^\n]*KindHistogram`)
 	var histConsts []string
 	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {

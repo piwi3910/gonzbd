@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/api"
-	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/api"
+	"github.com/piwi3910/gonzo/internal/lazyre"
 )
 
 // Home Assistant's MQTT discovery: one retained configuration message per
@@ -28,7 +28,7 @@ var unsafeID = lazyre.New(`[^a-zA-Z0-9_-]+`)
 func NodeID(clientID string) string {
 	id := strings.Trim(unsafeID.ReplaceAllString(clientID, "_"), "_")
 	if id == "" {
-		return "gonzbd"
+		return "gonzo"
 	}
 	return id
 }
@@ -88,8 +88,8 @@ func entities(t Topics) []entity {
 func DiscoveryMessages(c Config, version string) []Message {
 	t := Topics{Base: c.BaseTopic}
 	node := NodeID(c.ClientID)
-	device := map[string]any{"identifiers": []string{"gonzbd_" + node}, "name": "gonzbd", "manufacturer": "gonzbd", "model": "Usenet downloader"}
-	origin := map[string]any{"name": "gonzbd"}
+	device := map[string]any{"identifiers": []string{"gonzo_" + node}, "name": "gonzo", "manufacturer": "gonzo", "model": "Usenet downloader"}
+	origin := map[string]any{"name": "gonzo"}
 	if version != "" {
 		device["sw_version"], origin["sw_version"] = version, version
 	}

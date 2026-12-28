@@ -17,7 +17,7 @@ import (
 
 // StagingPrefix names the temporary directories a cross-filesystem publish
 // builds inside the destination parent. They never contain finished output.
-const StagingPrefix = ".gonzbd-staging-"
+const StagingPrefix = ".gonzo-staging-"
 
 // ErrUnsupportedEntry is returned when the tree to publish holds something
 // other than regular files and directories (a symlink, device, socket...).
@@ -92,7 +92,7 @@ func (o PublishOptions) applyOwnership(root string) error {
 // "<name> (2)" etc. when that exists) and returns that path.
 //
 // On one filesystem it is a single os.Rename and copies nothing. Across
-// filesystems it copies into destParent/.gonzbd-staging-*, fsyncs, validates
+// filesystems it copies into destParent/.gonzo-staging-*, fsyncs, validates
 // every file against the source by size and SHA-256, renames the staging
 // directory to the final name and fsyncs destParent. Any failure removes the
 // staging directory and leaves src and destParent otherwise untouched.

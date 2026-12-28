@@ -17,8 +17,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Options configure a Downloader.
@@ -360,7 +360,7 @@ func (r *run) newRequest(ctx context.Context, m *mirror, u *url.URL) (*http.Requ
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "gonzbd")
+	req.Header.Set("User-Agent", "gonzo")
 	req.Header.Set("Accept", "*/*")
 	req.Header.Set("Accept-Encoding", "identity")
 	if u.Host == m.u.Host {

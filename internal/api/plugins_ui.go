@@ -6,12 +6,12 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/piwi3910/gonzbd/internal/auth"
-	"github.com/piwi3910/gonzbd/internal/plugins"
+	"github.com/piwi3910/gonzo/internal/auth"
+	"github.com/piwi3910/gonzo/internal/plugins"
 )
 
 // pluginUIRoutes registers the calls the interface makes for plugins (GONZBD-198): the settings
-// form of a plugin and the bridge that a plugin's sandboxed page or panel reaches gonzbd
+// form of a plugin and the bridge that a plugin's sandboxed page or panel reaches Gonzo
 // through. Both are for the signed-in interface; a plugin's own key never reaches them.
 func (a *API) pluginUIRoutes(h func(string, http.HandlerFunc)) {
 	h("GET /api/v1/plugins/{id}/settings", a.pluginSettingsGet)

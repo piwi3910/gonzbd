@@ -1,9 +1,9 @@
-// Package backup creates and restores gonzbd backups.
+// Package backup creates and restores Gonzo backups.
 //
-// A backup is a .tar.gz with manifest.json, gonzbd.db (an online SQLite
+// A backup is a .tar.gz with manifest.json, gonzo.db (an online SQLite
 // snapshot, the sqlite backup API and not a file copy, taken while the
 // application keeps running) and secrets.enc. The snapshot holds everything
-// gonzbd persists except its secrets (server passwords, API keys and the
+// Gonzo persists except its secrets (server passwords, API keys and the
 // like): those are blanked in it and written encrypted in secrets.enc,
 // sealed with the instance backup key or, for a backup on request, a
 // passphrase (secrets.go, key.go). Backups never include downloaded data,
@@ -11,7 +11,7 @@
 //
 // Restore is offline: it refuses while an instance holds the state
 // directory lock, verifies the manifest, checksum and schema, and replaces
-// the database atomically, keeping the previous one as gonzbd.db.pre-restore.
+// the database atomically, keeping the previous one as gonzo.db.pre-restore.
 package backup
 
 import (
@@ -30,12 +30,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 const (
 	// Format identifies the archive; FormatVersion changes when its layout does.
-	Format = "gonzbd-backup"
+	Format = "gonzo-backup"
 	// FormatVersion 3 names in the manifest what the secrets are sealed with,
 	// the instance backup key or a passphrase (GONZBD-161). Version 2 keeps
 	// secrets out of the snapshot (GONZBD-156), sealed with a passphrase.
@@ -43,10 +43,10 @@ const (
 	FormatVersion = 3
 
 	manifestName = "manifest.json"
-	dbName       = "gonzbd.db"
+	dbName       = "gonzo.db"
 
 	// DBFile is the database file name inside the state directory.
-	DBFile = "gonzbd.db"
+	DBFile = "gonzo.db"
 
 	maxDBBytes = 16 << 30
 )
@@ -121,7 +121,7 @@ func Write(ctx context.Context, st *store.Store, w io.Writer, o Options) (Manife
 	if o.Passphrase != "" && len(o.Passphrase) < MinPassphrase {
 		return Manifest{}, ErrPassphraseRequired
 	}
-	dir, err := os.MkdirTemp(o.TempDir, "gonzbd-backup-")
+	dir, err := os.MkdirTemp(o.TempDir, "gonzo-backup-")
 	if err != nil {
 		return Manifest{}, fmt.Errorf("backup: %w", err)
 	}
@@ -347,7 +347,7 @@ func ExtractWithPlugins(path, destDB, pluginsDest string) (Manifest, []byte, err
 		return Manifest{}, nil, fmt.Errorf("backup: the archive holds %d plugin files and %d bytes, the manifest says %d and %d", pFiles, pBytes, m.Plugins.Files, m.Plugins.Bytes)
 	}
 	if !haveManifest || !haveDB {
-		return Manifest{}, nil, errors.New("backup: archive lacks manifest.json or gonzbd.db")
+		return Manifest{}, nil, errors.New("backup: archive lacks manifest.json or gonzo.db")
 	}
 	if m.Secrets != nil && !haveSecrets {
 		return Manifest{}, nil, errors.New("backup: the manifest announces secrets but the archive has no secrets entry")
@@ -357,7 +357,7 @@ func ExtractWithPlugins(path, destDB, pluginsDest string) (Manifest, []byte, err
 
 func (m Manifest) check() error {
 	if m.Format != Format {
-		return fmt.Errorf("backup: not a gonzbd backup (format %q)", m.Format)
+		return fmt.Errorf("backup: not a Gonzo backup (format %q)", m.Format)
 	}
 	if m.FormatVersion < 1 || m.FormatVersion > FormatVersion {
 		return fmt.Errorf("backup: archive format version %d is not supported (this binary reads 1 to %d)", m.FormatVersion, FormatVersion)

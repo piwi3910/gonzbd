@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/test/compare/results"
+	"github.com/piwi3910/gonzo/test/compare/results"
 )
 
 // TestTmpfsDataRecorded (GONZBD-122): the data-tmpfs setting is part of the

@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/engine"
-	"github.com/piwi3910/gonzbd/internal/metrics"
+	"github.com/piwi3910/gonzo/internal/engine"
+	"github.com/piwi3910/gonzo/internal/metrics"
 )
 
 // Service serves the live verdict and the support bundle.
@@ -114,7 +114,7 @@ func (s *Service) handleBundle(w http.ResponseWriter, r *http.Request) {
 		return b, err == nil
 	}
 	w.Header().Set("Content-Type", "application/zip")
-	w.Header().Set("Content-Disposition", `attachment; filename="gonzbd-support-`+now().UTC().Format("20060102-150405")+`.zip"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="gonzo-support-`+now().UTC().Format("20060102-150405")+`.zip"`)
 	w.Header().Set("Cache-Control", "no-store")
 	// The response is streamed; a failure after the first byte can only cut it short.
 	_ = WriteBundle(r.Context(), w, src)

@@ -7,7 +7,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/backup/remote"
+	"github.com/piwi3910/gonzo/internal/backup/remote"
 )
 
 // Codes of a pasted address that cannot become a remote job; the API answers them as the "reason" of a

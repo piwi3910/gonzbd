@@ -11,15 +11,15 @@ import (
 // ValidateBaseURL checks a URL path prefix.
 func ValidateBaseURL(s string) error {
 	if s != "" && (!strings.HasPrefix(s, "/") || strings.HasSuffix(s, "/")) {
-		return fmt.Errorf("must be empty or start with / and not end with /, for example /gonzbd")
+		return fmt.Errorf("must be empty or start with / and not end with /, for example /gonzo")
 	}
 	if strings.ContainsAny(s, " ?#\\") {
-		return fmt.Errorf("must be a plain path such as /gonzbd")
+		return fmt.Errorf("must be a plain path such as /gonzo")
 	}
 	return nil
 }
 
-// ValidatePublicURL checks the address users reach gonzbd at.
+// ValidatePublicURL checks the address users reach Gonzo at.
 func ValidatePublicURL(s string) error {
 	if s == "" {
 		return nil

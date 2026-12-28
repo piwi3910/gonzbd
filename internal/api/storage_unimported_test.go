@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/unimported"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/unimported"
 )
 
 // finishedOutput adds a completed job another tool added, with an output folder that exists.

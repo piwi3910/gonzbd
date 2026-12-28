@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // TestDetectKind fails if a magnet link, a .torrent URL, file or content, or a remote URL is taken for

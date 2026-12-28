@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntp"
-	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzo/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/servers"
 )
 
 // ClockSources are where the clock is compared with.
@@ -99,7 +99,7 @@ func httpClock(ctx context.Context, client *http.Client, raw string, now func() 
 	if err != nil {
 		return 0, "", err
 	}
-	req.Header.Set("User-Agent", "gonzbd-healthcheck")
+	req.Header.Set("User-Agent", "gonzo-healthcheck")
 	t0 := now()
 	resp, err := client.Do(req)
 	t1 := now()

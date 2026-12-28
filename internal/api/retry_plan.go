@@ -3,7 +3,7 @@ package api
 import (
 	"context"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // RetryPlanFunc says what a retry of a failed job would do (see

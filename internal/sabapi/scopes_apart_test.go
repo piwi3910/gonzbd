@@ -3,7 +3,7 @@ package sabapi
 import (
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/apikeys"
 )
 
 // Fails if a stream or mcp key can call any mode of the SABnzbd API, or a widget key calls one

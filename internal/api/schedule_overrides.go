@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/quota"
-	"github.com/piwi3910/gonzbd/internal/schedule"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/quota"
+	"github.com/piwi3910/gonzo/internal/schedule"
 )
 
 // StartHolder is the optional part of the Controller that says whether

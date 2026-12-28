@@ -3,7 +3,7 @@ package engine
 import (
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/volumeset"
+	"github.com/piwi3910/gonzo/internal/volumeset"
 )
 
 // archiveLastFirst puts the last volume of every multi-volume 7z and ZIP set

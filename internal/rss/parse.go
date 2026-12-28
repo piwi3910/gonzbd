@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/torrentmeta"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
 )
 
 // Limits of the parser.

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // maxWorkers bounds the connections one job opens over all its mirrors.

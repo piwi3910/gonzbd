@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // state is what a restart needs to continue a download: the file and the remote file it was cut

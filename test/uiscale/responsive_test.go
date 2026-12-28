@@ -21,8 +21,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntptest"
-	"github.com/piwi3910/gonzbd/test/uiscale/harness"
+	"github.com/piwi3910/gonzo/internal/nntptest"
+	"github.com/piwi3910/gonzo/test/uiscale/harness"
 )
 
 // Latency limits proposed for GONZBD-ADR-11. Neither spec section 17 nor the
@@ -72,13 +72,13 @@ func percentile(d []time.Duration, p float64) time.Duration {
 // /api/v1/metrics, the index page and an event-stream subscription. It fails
 // if any endpoint's p95 reaches apiP95Limit or the stream stalls.
 //
-// It is heavy (it builds gonzbd, generates a few hundred MiB of release data
-// and runs about a minute), so it only runs with GONZBD_UISCALE=1; the uiscale
+// It is heavy (it builds Gonzo, generates a few hundred MiB of release data
+// and runs about a minute), so it only runs with GONZO_UISCALE=1; the uiscale
 // workflow sets that. UISCALE_SIZE_MB (default 160) and UISCALE_ARCHIVE_MB (default 200) scale the
 // two releases and UISCALE_REPEAT (default 8) says how often each is processed at first; the test submits more of each (up to six times as many) until the workers have run for minWindow.
 func TestResponsiveUnderPostProcessing(t *testing.T) {
-	if os.Getenv("GONZBD_UISCALE") == "" {
-		t.Skip("set GONZBD_UISCALE=1 to run (builds gonzbd and runs about a minute)")
+	if os.Getenv("GONZO_UISCALE") == "" {
+		t.Skip("set GONZO_UISCALE=1 to run (builds Gonzo and runs about a minute)")
 	}
 	sizeMB := envInt("UISCALE_SIZE_MB", 160)
 	archiveMB := envInt("UISCALE_ARCHIVE_MB", 200)
@@ -138,7 +138,7 @@ func TestResponsiveUnderPostProcessing(t *testing.T) {
 	}
 	defer news.Close()
 
-	// Seed the queue and the history before gonzbd opens the database.
+	// Seed the queue and the history before Gonzo opens the database.
 	state := harness.StateDir(dir)
 	if err := os.MkdirAll(state, 0o750); err != nil {
 		t.Fatal(err)
@@ -149,7 +149,7 @@ func TestResponsiveUnderPostProcessing(t *testing.T) {
 	logs := &bytes.Buffer{}
 	inst, err := harness.Start(harness.Options{
 		Binary: bin, Dir: dir, Log: logs,
-		Env: []string{"GONZBD_REPAIR_WORKERS=1", "GONZBD_EXTRACT_WORKERS=2", "GONZBD_DIRECT_UNPACK=false"},
+		Env: []string{"GONZO_REPAIR_WORKERS=1", "GONZO_EXTRACT_WORKERS=2", "GONZO_DIRECT_UNPACK=false"},
 	})
 	if err != nil {
 		t.Fatal(err)

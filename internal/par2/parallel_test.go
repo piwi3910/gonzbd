@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/gf16"
+	"github.com/piwi3910/gonzo/internal/gf16"
 )
 
 // TestParallelRepair fails if splitting the recovery computation across

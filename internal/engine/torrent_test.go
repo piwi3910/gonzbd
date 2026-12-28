@@ -11,10 +11,10 @@ import (
 
 	"github.com/anacrolix/torrent"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/torrentdl"
-	"github.com/piwi3910/gonzbd/internal/torrentdl/torrenttest"
-	"github.com/piwi3910/gonzbd/internal/torrentnet"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
+	"github.com/piwi3910/gonzo/internal/torrentdl/torrenttest"
+	"github.com/piwi3910/gonzo/internal/torrentnet"
 )
 
 func (v *env) torrentDownloader(mod func(*torrentdl.Options)) *torrentdl.Downloader {

@@ -8,10 +8,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/torrentdl"
-	"github.com/piwi3910/gonzbd/internal/torrentmeta"
-	"github.com/piwi3910/gonzbd/internal/unwanted"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
+	"github.com/piwi3910/gonzo/internal/unwanted"
 )
 
 // The file choice of a torrent (GONZBD-250). The add dialog shows the files of a torrent before it

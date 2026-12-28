@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/archive"
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/archive"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 type nopEmitter struct{}

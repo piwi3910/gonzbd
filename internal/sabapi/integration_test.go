@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 func TestReportFailuresSetting(t *testing.T) {
@@ -140,7 +140,7 @@ func TestPathMappingRewrites(t *testing.T) {
 		t.Errorf("windows client: storage = %q", got)
 	}
 
-	// Removing the mappings restores what gonzbd sees (the page cache must not hold the old paths).
+	// Removing the mappings restores what Gonzo sees (the page cache must not hold the old paths).
 	if err := h.set.SetPathMappings(ctx, nil); err != nil {
 		t.Fatal(err)
 	}

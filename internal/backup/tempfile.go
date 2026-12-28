@@ -5,7 +5,7 @@ import "os"
 type tempArchive struct{ f *os.File }
 
 func tempFile(dir string) (*tempArchive, error) {
-	f, err := os.CreateTemp(dir, "gonzbd-backup-*.tar.gz")
+	f, err := os.CreateTemp(dir, "gonzo-backup-*.tar.gz")
 	if err != nil {
 		return nil, err
 	}

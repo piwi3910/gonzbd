@@ -22,7 +22,7 @@ type Stats struct {
 	TotalMS int64 `json:"total_ms"`
 	MaxMS   int64 `json:"max_ms"`
 	// MemoryHighBytes is the highest memory use sampled in a call. A remote
-	// plugin is its own process: gonzbd does not see its memory and says 0.
+	// plugin is its own process: Gonzo does not see its memory and says 0.
 	MemoryHighBytes int64 `json:"memory_high_bytes"`
 	// StorageBytes is what the plugin's key-value store and its files take.
 	StorageBytes int64 `json:"storage_bytes"`

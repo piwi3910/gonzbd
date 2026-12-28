@@ -9,7 +9,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // The series survives a restart (an upgrade used to blank every chart). The

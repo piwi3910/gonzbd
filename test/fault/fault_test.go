@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntptest"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // TestFaultSuite injects every failure mode of the spec (§14, §16, §18)
-// into a running gonzbd and checks that it recovers: nothing accepted is
+// into a running Gonzo and checks that it recovers: nothing accepted is
 // lost, nothing is reported complete that is not, the published output is
 // byte-identical and nothing is published twice. docs/fault-tests.md maps
 // each subtest to the failure mode it proves.
@@ -54,7 +54,7 @@ func faultCrashMidDownload(t *testing.T, fsync ...time.Duration) {
 	total := len(e.rel.Articles)
 	var env []string
 	for _, d := range fsync {
-		env = append(env, "GONZBD_TEST_ENGINE=checkpoint=100ms,lag=1s,backoff=100ms,attempts=6,space=200ms,fsync="+d.String())
+		env = append(env, "GONZO_TEST_ENGINE=checkpoint=100ms,lag=1s,backoff=100ms,attempts=6,space=200ms,fsync="+d.String())
 	}
 	s := newSite(t, env...)
 	p := s.start()
@@ -119,8 +119,8 @@ func faultCrashInOverlapWindow(t *testing.T) {
 
 	workers := t.TempDir()
 	// Only the final checkpoint fsyncs (the periodic one is an hour away), and it takes 8 s.
-	s := newSite(t, "GONZBD_TEST_ENGINE=checkpoint=1h,lag=1h,fsync=8s", "GONZBD_TEST_WORKER_DIR="+workers)
-	p := s.start("GONZBD_DIRECT_UNPACK=false")
+	s := newSite(t, "GONZO_TEST_ENGINE=checkpoint=1h,lag=1h,fsync=8s", "GONZO_TEST_WORKER_DIR="+workers)
+	p := s.start("GONZO_DIRECT_UNPACK=false")
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 
@@ -161,7 +161,7 @@ func faultCrashInOverlapWindow(t *testing.T) {
 // stageRows counts the stage attempts recorded for the job.
 func stageRows(t *testing.T, s *site, id string) int {
 	t.Helper()
-	db, err := sql.Open("sqlite3", "file:"+filepath.Join(s.dir, "state", "gonzbd.db")+"?mode=ro&_busy_timeout=5000")
+	db, err := sql.Open("sqlite3", "file:"+filepath.Join(s.dir, "state", "gonzo.db")+"?mode=ro&_busy_timeout=5000")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func stageRows(t *testing.T, s *site, id string) int {
 // as done, read from the database without disturbing the process that owns it.
 func recordedSegments(t *testing.T, s *site, id string) int {
 	t.Helper()
-	db, err := sql.Open("sqlite3", "file:"+filepath.Join(s.dir, "state", "gonzbd.db")+"?mode=ro&_busy_timeout=5000")
+	db, err := sql.Open("sqlite3", "file:"+filepath.Join(s.dir, "state", "gonzo.db")+"?mode=ro&_busy_timeout=5000")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +210,7 @@ func faultCrashDuringExtract(t *testing.T) {
 	srv, _ := news(t, 0, e.rel)
 	s := newSite(t)
 	workers := t.TempDir()
-	p := s.start("GONZBD_DIRECT_UNPACK=false", "GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_WORKER_DELAY=20s")
+	p := s.start("GONZO_DIRECT_UNPACK=false", "GONZO_TEST_WORKER_DIR="+workers, "GONZO_TEST_WORKER_DELAY=20s")
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 
@@ -246,7 +246,7 @@ func faultCrashAtPublish(t *testing.T, where string) {
 	srv, _ := news(t, 0, e.rel)
 	s := newSite(t)
 	marker := filepath.Join(t.TempDir(), "held")
-	p := s.start("GONZBD_TEST_HOLD="+where, "GONZBD_TEST_HOLD_MARKER="+marker)
+	p := s.start("GONZO_TEST_HOLD="+where, "GONZO_TEST_HOLD_MARKER="+marker)
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 
@@ -284,7 +284,7 @@ func faultLostTailStates(t *testing.T, dropBitmaps bool) {
 	srv, _ := news(t, 0, e.rel)
 	s := newSite(t)
 	marker := filepath.Join(t.TempDir(), "held")
-	p := s.start("GONZBD_TEST_HOLD=before-finalize", "GONZBD_TEST_HOLD_MARKER="+marker)
+	p := s.start("GONZO_TEST_HOLD=before-finalize", "GONZO_TEST_HOLD_MARKER="+marker)
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 
@@ -325,7 +325,7 @@ func faultLostStageRows(t *testing.T, back string) {
 	srv, _ := news(t, 0, e.rel)
 	s := newSite(t)
 	marker := filepath.Join(t.TempDir(), "held")
-	p := s.start("GONZBD_DIRECT_UNPACK=false", "GONZBD_TEST_HOLD=before-finalize", "GONZBD_TEST_HOLD_MARKER="+marker)
+	p := s.start("GONZO_DIRECT_UNPACK=false", "GONZO_TEST_HOLD=before-finalize", "GONZO_TEST_HOLD_MARKER="+marker)
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 
@@ -334,7 +334,7 @@ func faultLostStageRows(t *testing.T, back string) {
 	p.kill9()
 
 	loseStages(t, s, id, back)
-	p = s.start("GONZBD_DIRECT_UNPACK=false")
+	p = s.start("GONZO_DIRECT_UNPACK=false")
 	p.c.awaitCompleted(id, 60*time.Second)
 	verifyOutput(t, s.complete(), e)
 	if entries, _ := os.ReadDir(s.incomplete()); len(entries) != 0 {
@@ -352,12 +352,12 @@ func faultLostStageRows(t *testing.T, back string) {
 	}
 }
 
-// loseStages rewrites the database of a stopped gonzbd to what a power failure
+// loseStages rewrites the database of a stopped Gonzo to what a power failure
 // leaves when the lazy stage entries and attempt records after back never
 // reached the disk.
 func loseStages(t *testing.T, s *site, id, back string) {
 	t.Helper()
-	st, err := store.Open(context.Background(), filepath.Join(s.dir, "state", "gonzbd.db"))
+	st, err := store.Open(context.Background(), filepath.Join(s.dir, "state", "gonzo.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -379,14 +379,14 @@ func loseStages(t *testing.T, s *site, id, back string) {
 	}
 }
 
-// loseTail rewrites the database of a stopped gonzbd to what a power failure
+// loseTail rewrites the database of a stopped Gonzo to what a power failure
 // leaves when the lazy commits of a job's tail never reached the disk: the job
 // is downloading, without the history rows and the finalize attempt of the
 // lost commits, and without its checkpoints when dropBitmaps is set (the
 // final checkpoint was lazy as well; the earlier ones may be lost too).
 func loseTail(t *testing.T, s *site, id string, dropBitmaps bool) {
 	t.Helper()
-	st, err := store.Open(context.Background(), filepath.Join(s.dir, "state", "gonzbd.db"))
+	st, err := store.Open(context.Background(), filepath.Join(s.dir, "state", "gonzo.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -412,7 +412,7 @@ func loseTail(t *testing.T, s *site, id string, dropBitmaps bool) {
 // failure of a job that then completes.
 func requireNeverFailed(t *testing.T, s *site, id string) {
 	t.Helper()
-	st, err := store.Open(context.Background(), filepath.Join(s.dir, "state", "gonzbd.db"))
+	st, err := store.Open(context.Background(), filepath.Join(s.dir, "state", "gonzo.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -427,7 +427,7 @@ func requireNeverFailed(t *testing.T, s *site, id string) {
 	}
 }
 
-// writeFreeSpace sets the free space the engine sees (GONZBD_TEST_FREE_SPACE_FILE).
+// writeFreeSpace sets the free space the engine sees (GONZO_TEST_FREE_SPACE_FILE).
 func writeFreeSpace(t *testing.T, file string, n uint64) {
 	t.Helper()
 	if err := os.WriteFile(file+".tmp", []byte(strconv.FormatUint(n, 10)), 0o600); err != nil {
@@ -447,7 +447,7 @@ func faultDiskFull(t *testing.T) {
 	srv, _ := news(t, 40*time.Millisecond, e.rel)
 	total := len(e.rel.Articles)
 	spaceFile := filepath.Join(t.TempDir(), "free")
-	s := newSite(t, "GONZBD_MIN_FREE_INCOMPLETE=1048576", "GONZBD_TEST_FREE_SPACE_FILE="+spaceFile)
+	s := newSite(t, "GONZO_MIN_FREE_INCOMPLETE=1048576", "GONZO_TEST_FREE_SPACE_FILE="+spaceFile)
 	p := s.start()
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)

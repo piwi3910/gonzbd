@@ -9,14 +9,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/audit"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/audit"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 func newService(t *testing.T) (*Service, *store.Store) {
 	t.Helper()
-	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "gonzbd.db"))
+	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "gonzo.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +159,7 @@ func TestRecordRedacts(t *testing.T) {
 	}
 }
 
-// An unbounded log would grow for as long as gonzbd runs.
+// An unbounded log would grow for as long as Gonzo runs.
 func TestPrune(t *testing.T) {
 	ctx := context.Background()
 	s, st := newService(t)

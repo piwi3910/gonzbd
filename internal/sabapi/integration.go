@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // integrationSettings is what a Settings may also implement to carry the

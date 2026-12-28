@@ -7,9 +7,9 @@ import (
 	"path"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/backup/remote"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/owner"
+	"github.com/piwi3910/gonzo/internal/backup/remote"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // Remote downloads (GONZBD-226, GONZBD-ADR-19). A job names a saved remote source and a path inside it.

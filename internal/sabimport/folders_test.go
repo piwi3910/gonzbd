@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 func appliedFolder(res ApplyResult, role string) (AppliedItem, bool) {
@@ -20,7 +20,7 @@ func appliedFolder(res ApplyResult, role string) (AppliedItem, bool) {
 }
 
 // Fails if "Map paths" stops applying SABnzbd's download and complete folders
-// as gonzbd's incomplete and complete folders, applies one that does not
+// as Gonzo's incomplete and complete folders, applies one that does not
 // exist or nests in the other, moves running jobs, or if a rollback leaves the
 // new folders in place.
 func TestImportMapsFolders(t *testing.T) {

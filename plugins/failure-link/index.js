@@ -1,4 +1,4 @@
-/* global gonzbd */
+/* global Gonzo */
 /* exported onEvent */
 // failure-link: when a job fails, find the page of the indexer the release came from and
 // keep the address, so the job's details can offer a link to it.
@@ -99,7 +99,7 @@ function resolve(job, settings) {
 function remember(id, link) {
   let all = [];
   try {
-    all = JSON.parse(gonzbd.kv.get("links") || "[]");
+    all = JSON.parse(gonzo.kv.get("links") || "[]");
   } catch {
     all = [];
   }
@@ -108,14 +108,14 @@ function remember(id, link) {
   });
   all.push({ id: id, url: link.url, label: link.label });
   if (all.length > MAX_LINKS) all = all.slice(all.length - MAX_LINKS);
-  gonzbd.kv.set("links", JSON.stringify(all));
+  gonzo.kv.set("links", JSON.stringify(all));
 }
 
 function onEvent(event) {
   if (event.type !== "job.failed" || !event.job || !event.job.id) return;
   let id = event.job.id;
-  let job = gonzbd.job.get(id, true);
-  let link = resolve(job, gonzbd.settings.get() || {}) || {
+  let job = gonzo.job.get(id, true);
+  let link = resolve(job, gonzo.settings.get() || {}) || {
     url: "",
     label: "",
   };

@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/piwi3910/gonzbd/internal/jobview"
-	"github.com/piwi3910/gonzbd/internal/prefs"
-	"github.com/piwi3910/gonzbd/internal/search"
+	"github.com/piwi3910/gonzo/internal/jobview"
+	"github.com/piwi3910/gonzo/internal/prefs"
+	"github.com/piwi3910/gonzo/internal/search"
 )
 
 func (a *API) prefsRoutes(h func(string, http.HandlerFunc)) {

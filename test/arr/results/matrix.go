@@ -16,9 +16,9 @@ func Render(run Run) string {
 	if run.Date == "" {
 		b.WriteString("No integration run has been recorded yet. Every supported mode is listed as not exercised.\n\n")
 	} else {
-		fmt.Fprintf(&b, "Run: %s. gonzbd: %s", run.Date, orDash(run.GonzbdVersion))
-		if run.GonzbdRevision != "" && run.GonzbdRevision != run.GonzbdVersion {
-			fmt.Fprintf(&b, " (%s)", run.GonzbdRevision)
+		fmt.Fprintf(&b, "Run: %s. gonzo: %s", run.Date, orDash(run.GonzoVersion))
+		if run.GonzoRevision != "" && run.GonzoRevision != run.GonzoVersion {
+			fmt.Fprintf(&b, " (%s)", run.GonzoRevision)
 		}
 		b.WriteString(".\n\n")
 	}
@@ -30,7 +30,7 @@ func Render(run Run) string {
 		fmt.Fprintf(&b, "| %s | %s | `%s` | %s |\n", a.Name, orDash(a.Version), a.Image, verdict(a.Passed()))
 	}
 	b.WriteString("\n## Modes\n\n")
-	b.WriteString("A mode counts as used when the application sent it to gonzbd during the run (taken from gonzbd's request log). ")
+	b.WriteString("A mode counts as used when the application sent it to Gonzo during the run (taken from Gonzo's request log). ")
 	b.WriteString("`queue:delete` and `history:delete` are `mode=queue` / `mode=history` with `name=delete`.\n\n")
 	b.WriteString("| Mode | Used by Sonarr v4 | Used by Radarr v5 | Result |\n| --- | --- | --- | --- |\n")
 	for _, m := range allModes(run) {

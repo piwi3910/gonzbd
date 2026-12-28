@@ -6,8 +6,8 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/piwi3910/gonzbd/internal/audit"
-	"github.com/piwi3910/gonzbd/internal/plugins"
+	"github.com/piwi3910/gonzo/internal/audit"
+	"github.com/piwi3910/gonzo/internal/plugins"
 )
 
 // pluginRoutes registers the minimal plugin API (GONZBD-197): list, enable and

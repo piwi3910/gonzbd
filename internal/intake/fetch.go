@@ -18,10 +18,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dscp"
-	"github.com/piwi3910/gonzbd/internal/httpdl"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nzb"
+	"github.com/piwi3910/gonzo/internal/dscp"
+	"github.com/piwi3910/gonzo/internal/httpdl"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nzb"
 )
 
 type httpClient struct{ *http.Client }
@@ -66,7 +66,7 @@ func newHTTPClient(s *Service) *httpClient {
 				// With a proxy the dial goes to the proxy the admin chose; the target was checked in checkProxyTarget.
 				return fmt.Errorf("connections to private, loopback and link-local addresses are blocked (%s); enable url_fetch_allow_private to allow them", ip.Unmap())
 			}
-			// DSCP marking (GONZBD-258): the socket gonzbd opens, which is the proxy's when there is one.
+			// DSCP marking (GONZBD-258): the socket Gonzo opens, which is the proxy's when there is one.
 			return s.o.Marker.Control(trafficClass(ctx))(network, address, rc)
 		},
 	}
@@ -244,7 +244,7 @@ func (s *Service) runFetch(j job.Job, raw string, sub Submission, namedByCaller 
 		why = job.NewReason(job.ReasonDuplicate, "original", dup.ExistingName)
 	}
 	if s.ctx.Err() != nil {
-		reason = "gonzbd stopped while fetching the NZB; submit it again"
+		reason = "Gonzo stopped while fetching the NZB; submit it again"
 		why, failCode = job.Reason{Code: job.ReasonInterrupted}, job.CodeInterrupted
 	}
 	s.log.Warn("fetching NZB failed", "job", j.ID, "url", j.Source, "reason", reason)
@@ -354,7 +354,7 @@ func (s *Service) download(ctx context.Context, u *url.URL, auto bool) (body []b
 	if err != nil {
 		return nil, "", err
 	}
-	req.Header.Set("User-Agent", "gonzbd")
+	req.Header.Set("User-Agent", "gonzo")
 	req.Header.Set("Accept", "application/x-nzb, application/xml, */*")
 	trustFrom(ctx).enter(u)
 	resp, err := s.client.Do(req)

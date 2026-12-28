@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/apikeys"
 )
 
 // TestQbitAuth fails when the login of the qBittorrent-compatible API takes a credential it should

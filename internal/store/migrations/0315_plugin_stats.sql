@@ -2,7 +2,7 @@
 -- kept in memory and written at most every half minute and when the plugin stops.
 --   calls, failures  invocations and the ones that failed.
 --   total_ms, max_ms time spent in calls (milliseconds) and the longest call.
---   mem_high_bytes   the highest memory use sampled in a call (0 for a plugin whose memory gonzbd does
+--   mem_high_bytes   the highest memory use sampled in a call (0 for a plugin whose memory gonzo does
 --                    not see, a remote one).
 CREATE TABLE plugin_stats (
 	plugin_id      TEXT PRIMARY KEY,

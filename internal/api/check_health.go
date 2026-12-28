@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/forecast"
-	"github.com/piwi3910/gonzbd/internal/jobview"
+	"github.com/piwi3910/gonzo/internal/forecast"
+	"github.com/piwi3910/gonzo/internal/jobview"
 )
 
 // Bounds of POST /jobs/check-health: how many requests probe at once, and

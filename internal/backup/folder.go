@@ -51,7 +51,7 @@ func ValidateFolder(dir string, protected []string) (string, error) {
 	if err != nil || !fi.IsDir() {
 		return "", &FolderError{"that path is not a folder"}
 	}
-	probe, err := os.CreateTemp(dir, ".gonzbd-write-test-*")
+	probe, err := os.CreateTemp(dir, ".gonzo-write-test-*")
 	if err != nil {
 		return "", &FolderError{"the folder is not writable: " + err.Error()}
 	}
@@ -146,7 +146,7 @@ func (s *Service) CheckDestinationFolder(dir string) error {
 		}
 	}
 	if local, err := resolveLoose(s.Dir()); err == nil && within(real, local) {
-		return &FolderError{"that is the folder gonzbd keeps its own backups in; choose another place to copy them to"}
+		return &FolderError{"that is the folder Gonzo keeps its own backups in; choose another place to copy them to"}
 	}
 	return nil
 }

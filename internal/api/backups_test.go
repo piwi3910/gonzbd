@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
-	"github.com/piwi3910/gonzbd/internal/backup"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzo/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/backup"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/servers"
 )
 
 type backupItem struct {
@@ -183,7 +183,7 @@ func TestRestoreDryRunAndApply(t *testing.T) {
 
 	// ---- the download ----
 	rec := e.do("GET", "/api/v1/backups/"+made.Name, nil, "")
-	if rec.Code != 200 || rec.Header().Get("X-Gonzbd-Backup-Contains-Secrets") != "false" || rec.Header().Get("X-Gonzbd-Backup-Secrets") != "encrypted" || rec.Header().Get("Cache-Control") != "no-store" ||
+	if rec.Code != 200 || rec.Header().Get("X-Gonzo-Backup-Contains-Secrets") != "false" || rec.Header().Get("X-Gonzo-Backup-Secrets") != "encrypted" || rec.Header().Get("Cache-Control") != "no-store" ||
 		!strings.Contains(rec.Header().Get("Content-Disposition"), made.Name) || rec.Body.Len() != int(made.Size) {
 		t.Fatalf("download: %d %v (%d bytes, want %d)", rec.Code, rec.Header(), rec.Body.Len(), made.Size)
 	}

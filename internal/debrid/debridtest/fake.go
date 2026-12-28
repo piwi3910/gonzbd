@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/debrid"
+	"github.com/piwi3910/gonzo/internal/debrid"
 )
 
 // Token is the API token the fake accepts.

@@ -6,11 +6,11 @@
 <text x="16" y="26" font-size="15" font-weight="600" text-anchor="start" class="t1">Resource use and API response time by scenario</text>
 <text x="16" y="46" font-size="12" text-anchor="start" class="t2">Median over the runs of each client, with the range as a line. Log scale; the three panels share their rows.</text>
 <circle cx="24" cy="68" r="7" class="bg"/><circle cx="24" cy="68" r="5" class="f0"/>
-<text x="40" y="72" font-size="12" text-anchor="start" class="t1">gonzbd</text>
-<rect x="106.2" y="61" width="14" height="14" rx="2" class="bg"/><rect x="108.2" y="63" width="10" height="10" rx="1" class="f1"/>
-<text x="129.2" y="72" font-size="12" text-anchor="start" class="t1">sabnzbd</text>
-<polygon points="209.6,59 218.6,68 209.6,77 200.6,68" class="bg"/><polygon points="209.6,61.5 216.1,68 209.6,74.5 203.1,68" class="f2"/>
-<text x="225.6" y="72" font-size="12" text-anchor="start" class="t1">nzbget</text>
+<text x="40" y="72" font-size="12" text-anchor="start" class="t1">gonzo</text>
+<rect x="99" y="61" width="14" height="14" rx="2" class="bg"/><rect x="101" y="63" width="10" height="10" rx="1" class="f1"/>
+<text x="122" y="72" font-size="12" text-anchor="start" class="t1">sabnzbd</text>
+<polygon points="202.4,59 211.4,68 202.4,77 193.4,68" class="bg"/><polygon points="202.4,61.5 208.9,68 202.4,74.5 195.9,68" class="f2"/>
+<text x="218.4" y="72" font-size="12" text-anchor="start" class="t1">nzbget</text>
 <text x="120" y="96" font-size="12" font-weight="600" text-anchor="start" class="t1">CPU seconds</text>
 <text x="120" y="111" font-size="11" text-anchor="start" class="t2">user + system, all processes</text>
 <line x1="120" y1="118" x2="120" y2="560" class="grid"/>
@@ -68,15 +68,15 @@
 <line x1="360" y1="492" x2="574" y2="492" class="grid"/>
 <line x1="360" y1="526" x2="574" y2="526" class="grid"/>
 <line x1="360" y1="560" x2="574" y2="560" class="grid"/>
-<circle cx="510.6" cy="125" r="7" class="bg"/><circle cx="510.6" cy="125" r="5" class="f0"/>
+<circle cx="483.2" cy="125" r="7" class="bg"/><circle cx="483.2" cy="125" r="5" class="f0"/>
 <rect x="527.34" y="128" width="14" height="14" rx="2" class="bg"/><rect x="529.34" y="130" width="10" height="10" rx="1" class="f1"/>
 <text x="546.34" y="139" font-size="11" text-anchor="start" class="t1">80</text>
 <polygon points="510.6,136 519.6,145 510.6,154 501.6,145" class="bg"/><polygon points="510.6,138.5 517.1,145 510.6,151.5 504.1,145" class="f2"/>
-<circle cx="510.6" cy="431" r="7" class="bg"/><circle cx="510.6" cy="431" r="5" class="f0"/>
+<circle cx="483.2" cy="431" r="7" class="bg"/><circle cx="483.2" cy="431" r="5" class="f0"/>
 <rect x="527.34" y="434" width="14" height="14" rx="2" class="bg"/><rect x="529.34" y="436" width="10" height="10" rx="1" class="f1"/>
 <text x="546.34" y="445" font-size="11" text-anchor="start" class="t1">80</text>
 <polygon points="510.6,442 519.6,451 510.6,460 501.6,451" class="bg"/><polygon points="510.6,444.5 517.1,451 510.6,457.5 504.1,451" class="f2"/>
-<circle cx="510.6" cy="533" r="7" class="bg"/><circle cx="510.6" cy="533" r="5" class="f0"/>
+<circle cx="483.2" cy="533" r="7" class="bg"/><circle cx="483.2" cy="533" r="5" class="f0"/>
 <rect x="527.34" y="536" width="14" height="14" rx="2" class="bg"/><rect x="529.34" y="538" width="10" height="10" rx="1" class="f1"/>
 <text x="546.34" y="547" font-size="11" text-anchor="start" class="t1">80</text>
 <polygon points="510.6,544 519.6,553 510.6,562 501.6,553" class="bg"/><polygon points="510.6,546.5 517.1,553 510.6,559.5 504.1,553" class="f2"/>

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/owner"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // TestUserMayAllowlist fails when the user role (GONZBD-ADR-20) may make a call that belongs to the

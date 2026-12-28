@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
-	"github.com/piwi3910/gonzbd/internal/owner"
+	"github.com/piwi3910/gonzo/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // The MCP endpoint (GONZBD-209) lives outside /api/v1, so the middleware does not see it: it
@@ -49,7 +49,7 @@ func (s *Service) authorizeMCP(w http.ResponseWriter, r *http.Request) (principa
 	}
 	deny := func(code int, msg string) (principal, bool) {
 		if code == http.StatusUnauthorized {
-			w.Header().Set("WWW-Authenticate", `Bearer realm="gonzbd"`)
+			w.Header().Set("WWW-Authenticate", `Bearer realm="gonzo"`)
 		}
 		writeError(w, code, msg)
 		return principal{}, false

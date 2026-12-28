@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Site is the credentials sent to one host: request headers (an Authorization header, an API key)
@@ -84,7 +84,7 @@ func (s Site) Check() (Site, error) {
 			return Site{}, fmt.Errorf("%w: %q is not a valid header name", ErrBadSite, k)
 		}
 		if forbiddenHeader[strings.ToLower(k)] {
-			return Site{}, fmt.Errorf("%w: the %s header is set by gonzbd (use the cookie field for cookies)", ErrBadSite, http.CanonicalHeaderKey(k))
+			return Site{}, fmt.Errorf("%w: the %s header is set by Gonzo (use the cookie field for cookies)", ErrBadSite, http.CanonicalHeaderKey(k))
 		}
 		if !validValue(v) {
 			return Site{}, fmt.Errorf("%w: the value of %s has a line break or is too long", ErrBadSite, k)

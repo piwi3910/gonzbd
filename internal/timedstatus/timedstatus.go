@@ -1,7 +1,7 @@
 // Package timedstatus ends the timed pause and the timed bandwidth limit
 // (PUT /api/v1/status with pause_until or limit_until) when their time is
 // up. The end times are persisted in settings, so a restart picks up where
-// the previous run left off: a timer that ran out while gonzbd was down fires
+// the previous run left off: a timer that ran out while Gonzo was down fires
 // at start.
 package timedstatus
 
@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/schedule"
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/schedule"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // Applier is what an expiry drives: the engine's switches. Pass the raw

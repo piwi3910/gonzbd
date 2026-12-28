@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // parseRange reads a Range header for a file of size bytes. whole is true when

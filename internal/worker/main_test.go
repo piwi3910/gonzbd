@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/worker"
+	"github.com/piwi3910/gonzo/internal/worker"
 )
 
-const childEnv = "GONZBD_WORKER_TEST_CHILD=1"
+const childEnv = "GONZO_WORKER_TEST_CHILD=1"
 
 // testTask is the payload of the test handlers registered for the real kinds.
 type testTask struct {
@@ -41,10 +41,10 @@ func init() {
 	worker.Register("extract", testHandler)
 }
 
-// TestMain lets the test binary act as the gonzbd binary: the supervisor
+// TestMain lets the test binary act as the Gonzo binary: the supervisor
 // re-executes it with childEnv set and the kind as argv[1].
 func TestMain(m *testing.M) {
-	if os.Getenv("GONZBD_WORKER_TEST_CHILD") == "1" {
+	if os.Getenv("GONZO_WORKER_TEST_CHILD") == "1" {
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM)
 		defer stop()
 		code := worker.Serve(ctx, os.Args[1], os.Stdin, os.Stdout)

@@ -1,5 +1,5 @@
 // Package httpdl downloads a file over HTTP or HTTPS for a job of source kind http (GONZBD-224,
-// GONZBD-ADR-19), in the same process as the rest of gonzbd.
+// GONZBD-ADR-19), in the same process as the rest of Gonzo.
 //
 // Every request goes through the outbound proxy and its address policy (outbound.Guard). When the
 // server answers byte ranges, the file is fetched in chunks by several connections at once, and the

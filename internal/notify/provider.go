@@ -320,7 +320,7 @@ func levelColor(level string) int {
 // twice by APIs that deduplicate.
 func idemKey(r Rendered) string {
 	h := sha256.Sum256([]byte(r.Event + "|" + r.TargetID + "|" + r.Title + "|" + strconv.FormatInt(r.At.UnixNano(), 10)))
-	return "gonzbd-" + hex.EncodeToString(h[:12])
+	return "gonzo-" + hex.EncodeToString(h[:12])
 }
 
 // ---- delivery ----
@@ -329,7 +329,7 @@ func idemKey(r Rendered) string {
 func (s *Sender) render(m Message) Rendered {
 	r := Rendered{Title: oneLine(m.Title), Body: m.Detail, Level: m.Level, Event: m.Type, At: m.At, TargetID: m.TargetID}
 	if r.Title == "" {
-		r.Title = "gonzbd"
+		r.Title = "gonzo"
 	}
 	if root := strings.TrimRight(s.PublicURL, "/"); root != "" {
 		r.Link = root + "/#/activity"
@@ -363,7 +363,7 @@ func (s *Sender) sendProvider(ctx context.Context, p *Provider, c Channel, m Mes
 
 func (s *Sender) doRequest(ctx context.Context, p *Provider, r Request) error {
 	body := r.Body
-	header := map[string]string{"User-Agent": "gonzbd"}
+	header := map[string]string{"User-Agent": "gonzo"}
 	if body == nil && r.Form != nil {
 		body = []byte(r.Form.Encode())
 		header["Content-Type"] = "application/x-www-form-urlencoded"

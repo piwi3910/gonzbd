@@ -16,9 +16,9 @@ import (
 )
 
 // WebAssembly plugins run in wazero, a pure-Go runtime (no cgo). A plugin is a
-// WASI command: gonzbd instantiates it for each call, writes the event as JSON
+// WASI command: Gonzo instantiates it for each call, writes the event as JSON
 // to its standard input, runs its _start, and reads the reply as JSON from its
-// standard output. The module imports two functions from the module "gonzbd":
+// standard output. The module imports two functions from the module "gonzo":
 //
 //	call(op_ptr, op_len, arg_ptr, arg_len i32) i32   run a host operation; the JSON
 //	    envelope {"ok":...} or {"error":{"code","message"}} is held by the host and
@@ -26,7 +26,7 @@ import (
 //	result(ptr, cap i32) i32                         copy the held envelope to ptr
 //
 // Go's standard toolchain builds such a module with GOOS=wasip1 GOARCH=wasm; the
-// package sdk/go/gonzbdplugin wraps the ABI.
+// package sdk/go/gonzoplugin wraps the ABI.
 //
 // What is enforced, and how:
 //
@@ -113,7 +113,7 @@ func loadWasm(ctx context.Context, _ *Manager, p *plugin) (Instance, error) {
 		}
 		return n
 	}
-	_, err = rt.NewHostModuleBuilder("gonzbd").
+	_, err = rt.NewHostModuleBuilder("gonzo").
 		NewFunctionBuilder().WithFunc(callFn).Export("call").
 		NewFunctionBuilder().WithFunc(resultFn).Export("result").
 		Instantiate(ctx)

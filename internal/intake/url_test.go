@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // tlsOpts trusts the test server's certificate and allows its loopback address.

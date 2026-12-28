@@ -95,7 +95,7 @@ func TestDSCPIPv6(t *testing.T) {
 	}
 }
 
-// TestDSCPAcceptedConn fails if a connection gonzbd accepts is not marked with
+// TestDSCPAcceptedConn fails if a connection Gonzo accepts is not marked with
 // the web class value, or is marked while the class has none.
 func TestDSCPAcceptedConn(t *testing.T) {
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")

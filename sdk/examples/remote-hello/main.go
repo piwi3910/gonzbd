@@ -1,14 +1,14 @@
-// Command remote-hello is an example remote gonzbd plugin: a small HTTP service.
+// Command remote-hello is an example remote Gonzo plugin: a small HTTP service.
 //
-// gonzbd POSTs each event to this service as JSON, signed like a custom webhook,
+// Gonzo POSTs each event to this service as JSON, signed like a custom webhook,
 // and for the hooks that can change a job it waits (at most the plugin's time
 // limit) for the reply. This service files jobs whose name says "audiobook" under
 // the category "audiobooks" before they start, and, when a job completes, reads the
-// job back from gonzbd's native API with the plugin's own key.
+// job back from Gonzo's native API with the plugin's own key.
 //
-//	GONZBD_PLUGIN_SECRET   the signing secret shown when the plugin was enabled
-//	GONZBD_API             gonzbd's address, for example http://gonzbd:8080 (optional)
-//	GONZBD_PLUGIN_KEY      the plugin's API key, shown when the plugin was enabled (optional)
+//	GONZO_PLUGIN_SECRET   the signing secret shown when the plugin was enabled
+//	GONZO_API             Gonzo's address, for example http://gonzo:8080 (optional)
+//	GONZO_PLUGIN_KEY      the plugin's API key, shown when the plugin was enabled (optional)
 //	LISTEN                 the address to listen on (default :8099)
 package main
 
@@ -25,15 +25,15 @@ import (
 )
 
 func main() {
-	secret := os.Getenv("GONZBD_PLUGIN_SECRET")
+	secret := os.Getenv("GONZO_PLUGIN_SECRET")
 	if secret == "" {
-		log.Fatal("GONZBD_PLUGIN_SECRET is not set")
+		log.Fatal("GONZO_PLUGIN_SECRET is not set")
 	}
 	addr := os.Getenv("LISTEN")
 	if addr == "" {
 		addr = ":8099"
 	}
-	h := &handler{secret: secret, api: os.Getenv("GONZBD_API"), key: os.Getenv("GONZBD_PLUGIN_KEY")}
+	h := &handler{secret: secret, api: os.Getenv("GONZO_API"), key: os.Getenv("GONZO_PLUGIN_KEY")}
 	log.Fatal(http.ListenAndServe(addr, h)) //nolint:gosec // an example service
 }
 
@@ -51,7 +51,7 @@ type handler struct {
 	secret, api, key string
 }
 
-// verify checks the X-Gonzbd-Signature header: "sha256=" and the hex HMAC-SHA256
+// verify checks the X-Gonzo-Signature header: "sha256=" and the hex HMAC-SHA256
 // of the raw body with the signing secret.
 func verify(secret string, body []byte, header string) bool {
 	mac := hmac.New(sha256.New, []byte(secret))
@@ -62,7 +62,7 @@ func verify(secret string, body []byte, header string) bool {
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
-	if err != nil || !verify(h.secret, body, r.Header.Get("X-Gonzbd-Signature")) {
+	if err != nil || !verify(h.secret, body, r.Header.Get("X-Gonzo-Signature")) {
 		http.Error(w, "bad signature", http.StatusUnauthorized)
 		return
 	}
@@ -83,7 +83,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// readJob calls gonzbd's native API with the plugin's key. The key is scoped to
+// readJob calls Gonzo's native API with the plugin's key. The key is scoped to
 // the plugin's capabilities: with "job.read" it reads, with "job.write" it also
 // manages jobs, and nothing else of the API is reachable.
 func (h *handler) readJob(id string) {
@@ -98,5 +98,5 @@ func (h *handler) readJob(id string) {
 		return
 	}
 	defer func() { _ = resp.Body.Close() }()
-	log.Printf("job %s: gonzbd answered %d", id, resp.StatusCode)
+	log.Printf("job %s: Gonzo answered %d", id, resp.StatusCode)
 }

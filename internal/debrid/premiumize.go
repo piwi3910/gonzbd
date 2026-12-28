@@ -231,7 +231,7 @@ func (c *premiumize) Delete(ctx context.Context, id string, link bool) error {
 		}
 		return err
 	}
-	if t.FolderID != "" { // the files the transfer made sit in the cloud: gonzbd's own folder goes too
+	if t.FolderID != "" { // the files the transfer made sit in the cloud: Gonzo's own folder goes too
 		if err := c.call(ctx, http.MethodPost, "/folder/delete", reqOpts{form: url.Values{"id": {t.FolderID}}}, nil); err != nil {
 			return err
 		}

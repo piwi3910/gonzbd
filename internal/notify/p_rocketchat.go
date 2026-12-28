@@ -10,7 +10,7 @@ func init() {
 			text("channel", "Channel", "Optional: #channel or @user, when the integration allows overriding.", false),
 		},
 		Build: func(in Input) ([]Request, error) {
-			b := map[string]any{"text": markdownMessage(in.Msg), "alias": "gonzbd"}
+			b := map[string]any{"text": markdownMessage(in.Msg), "alias": "gonzo"}
 			if c := in.Cfg["channel"]; c != "" {
 				b["channel"] = c
 			}

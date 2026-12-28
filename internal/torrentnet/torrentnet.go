@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/nntp"
 )
 
 // Mode is how torrent traffic leaves the machine.
@@ -123,7 +123,7 @@ type Iface struct {
 	Addrs []net.IP
 }
 
-// SystemInterfaces lists the interfaces of this machine (the container's, when gonzbd runs in one).
+// SystemInterfaces lists the interfaces of this machine (the container's, when Gonzo runs in one).
 func SystemInterfaces() ([]Iface, error) {
 	ifs, err := net.Interfaces()
 	if err != nil {

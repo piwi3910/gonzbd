@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/backup/remote/remotetest"
+	"github.com/piwi3910/gonzo/internal/backup/remote/remotetest"
 )
 
 func TestWebDAVDestination(t *testing.T) {
@@ -15,14 +15,14 @@ func TestWebDAVDestination(t *testing.T) {
 	srv := remotetest.StartDAV(t, root, false)
 	defer srv.Close()
 	// The collection does not exist yet; it is created, parents included.
-	cfg := Config{URL: srv.URL + "/dav/gonzbd/backups/", Username: "gonzbd"}
+	cfg := Config{URL: srv.URL + "/dav/gonzo/backups/", Username: "gonzo"}
 	b, err := Open(context.Background(), KindWebDAV, cfg, Secrets{Password: "dav-pass"}, Env{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = b.Close() }()
 	exercise(t, b)
-	ents, _ := os.ReadDir(filepath.Join(root, "gonzbd", "backups"))
+	ents, _ := os.ReadDir(filepath.Join(root, "gonzo", "backups"))
 	for _, e := range ents {
 		if strings.HasPrefix(e.Name(), ".") {
 			t.Errorf("left behind: %s", e.Name())
@@ -43,7 +43,7 @@ func TestWebDAVDestination(t *testing.T) {
 func TestWebDAVCertificate(t *testing.T) {
 	srv := remotetest.StartDAV(t, t.TempDir(), true)
 	defer srv.Close()
-	cfg := Config{URL: srv.URL + "/dav/b", Username: "gonzbd"}
+	cfg := Config{URL: srv.URL + "/dav/b", Username: "gonzo"}
 	open := func(c Config, env Env) error {
 		b, err := Open(context.Background(), KindWebDAV, c, Secrets{Password: "dav-pass"}, env)
 		if err != nil {

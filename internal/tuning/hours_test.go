@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 func loc(t *testing.T, name string) *time.Location {
@@ -299,7 +299,7 @@ type hourEnv struct {
 func newHourEnv(t *testing.T, servers []HourServer, rows ...[]HourRow) *hourEnv {
 	t.Helper()
 	ctx := context.Background()
-	st, err := store.Open(ctx, filepath.Join(t.TempDir(), "gonzbd.db"))
+	st, err := store.Open(ctx, filepath.Join(t.TempDir(), "gonzo.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

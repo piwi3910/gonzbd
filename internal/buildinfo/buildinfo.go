@@ -6,7 +6,7 @@ import (
 	"runtime/debug"
 )
 
-// Version is set with -ldflags "-X github.com/piwi3910/gonzbd/internal/buildinfo.Version=...".
+// Version is set with -ldflags "-X github.com/piwi3910/gonzo/internal/buildinfo.Version=...".
 var Version = "dev"
 
 // Commit and Date are set the same way (the Makefile and the Dockerfile do);
@@ -56,7 +56,7 @@ type Licence struct {
 	Note    string `json:"note,omitempty"`
 }
 
-// Licences lists the third-party components compiled into gonzbd. It is kept
+// Licences lists the third-party components compiled into Gonzo. It is kept
 // by hand next to go.mod and third_party/.
 func Licences() []Licence {
 	return []Licence{

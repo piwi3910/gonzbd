@@ -3,7 +3,7 @@
 // runtime, and remote HTTP services in any language. All three kinds share one
 // manifest, one capability model and one host API.
 //
-// A plugin never runs until an admin enables it. It reaches gonzbd only through
+// A plugin never runs until an admin enables it. It reaches Gonzo only through
 // the host API, and every call of the host API sits behind a capability the
 // manifest declares: a call without it is refused. A plugin that crashes,
 // errors, panics or exceeds its limits is skipped and logged, the job goes on,
@@ -22,11 +22,11 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/lazyre"
 )
 
 // ManifestFile is the name of the manifest in a plugin's directory.
-const ManifestFile = "gonzbd-plugin.json"
+const ManifestFile = "gonzo-plugin.json"
 
 // Kind says how a plugin runs.
 type Kind string
@@ -115,7 +115,7 @@ const (
 	MinMemoryMB = 4
 )
 
-// Manifest is gonzbd-plugin.json.
+// Manifest is gonzo-plugin.json.
 type Manifest struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
@@ -135,10 +135,10 @@ type Manifest struct {
 	// address of that kind is listed by name (a wildcard never reaches one). A
 	// remote plugin's entry host must be listed too.
 	Hosts []string `json:"hosts,omitempty"`
-	// MinGonzbd is the oldest gonzbd version the plugin works with.
-	MinGonzbd string `json:"min_gonzbd,omitempty"`
-	Limits    Limits `json:"limits,omitempty"`
-	// Settings is the plugin's settings form, see SettingsSchema. gonzbd renders it
+	// MinGonzo is the oldest Gonzo version the plugin works with.
+	MinGonzo string `json:"min_gonzo,omitempty"`
+	Limits   Limits `json:"limits,omitempty"`
+	// Settings is the plugin's settings form, see SettingsSchema. Gonzo renders it
 	// inside Settings and stores the values (GONZBD-198).
 	Settings json.RawMessage `json:"settings,omitempty"`
 	// UI adds menu entries, pages and panels to the interface; it needs CapUI.
@@ -257,8 +257,8 @@ func (m *Manifest) Validate() error {
 	if len(m.Hosts) > 0 && !m.Has(CapHTTP) && m.Kind != KindRemote {
 		return errors.New(`manifest: "hosts" without the "http" capability does nothing`)
 	}
-	if m.MinGonzbd != "" && parseVersion(m.MinGonzbd) == nil {
-		return errors.New("manifest: min_gonzbd must look like 0.3.0")
+	if m.MinGonzo != "" && parseVersion(m.MinGonzo) == nil {
+		return errors.New("manifest: min_gonzo must look like 0.3.0")
 	}
 	if l := m.Limits; l.TimeoutMS < 0 || l.TimeoutMS > MaxTimeoutMS || l.MemoryMB < 0 || l.MemoryMB > MaxMemoryMB ||
 		(l.MemoryMB > 0 && l.MemoryMB < MinMemoryMB) {

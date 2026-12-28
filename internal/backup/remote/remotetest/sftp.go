@@ -20,7 +20,7 @@ type SFTPServer struct {
 	authorized  ssh.PublicKey
 }
 
-// StartSFTP starts an SFTP server for user gonzbd, with a password or an authorised public key; it serves
+// StartSFTP starts an SFTP server for user Gonzo, with a password or an authorised public key; it serves
 // the real file system, so tests use absolute directories.
 func StartSFTP(t *testing.T, password string, authorized ssh.PublicKey) *SFTPServer {
 	t.Helper()
@@ -28,13 +28,13 @@ func StartSFTP(t *testing.T, password string, authorized ssh.PublicKey) *SFTPSer
 	hostSigner, _ := ssh.NewSignerFromKey(hostPriv)
 	cfg := &ssh.ServerConfig{
 		PasswordCallback: func(c ssh.ConnMetadata, pw []byte) (*ssh.Permissions, error) {
-			if c.User() == "gonzbd" && password != "" && string(pw) == password {
+			if c.User() == "gonzo" && password != "" && string(pw) == password {
 				return nil, nil
 			}
 			return nil, ssh.ErrNoAuth
 		},
 		PublicKeyCallback: func(c ssh.ConnMetadata, k ssh.PublicKey) (*ssh.Permissions, error) {
-			if authorized != nil && c.User() == "gonzbd" && string(k.Marshal()) == string(authorized.Marshal()) {
+			if authorized != nil && c.User() == "gonzo" && string(k.Marshal()) == string(authorized.Marshal()) {
 				return nil, nil
 			}
 			return nil, ssh.ErrNoAuth

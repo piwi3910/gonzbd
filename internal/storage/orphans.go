@@ -42,11 +42,11 @@ type OrphanScan struct {
 	Now    time.Time
 }
 
-// ownPrefixes are the name prefixes of what gonzbd itself creates in the
+// ownPrefixes are the name prefixes of what Gonzo itself creates in the
 // temp and complete directories (backup scratch space, publish staging, probe
 // files). Nothing else there is ever listed: those directories may be shared
 // with other software.
-var ownPrefixes = []string{"gonzbd-", ".gonzbd-"}
+var ownPrefixes = []string{"gonzo-", ".gonzo-"}
 
 func hasOwnPrefix(name string) bool {
 	for _, p := range ownPrefixes {
@@ -61,10 +61,10 @@ func hasOwnPrefix(name string) bool {
 //
 //   - in the incomplete directory, every top-level entry whose name is not a
 //     job id (the same set the startup reconciliation reports);
-//   - in the temp directory, leftovers gonzbd made itself (names starting
-//     "gonzbd-" or ".gonzbd-") older than MinAge;
+//   - in the temp directory, leftovers Gonzo made itself (names starting
+//     "Gonzo-" or ".gonzo-") older than MinAge;
 //   - in the complete directory and its direct subdirectories, publish
-//     staging directories (".gonzbd-staging-*") older than MinAge.
+//     staging directories (".gonzo-staging-*") older than MinAge.
 //
 // It never lists anything else, never follows a symlink (a symlink is listed
 // as itself with size 0, and its target is never looked at) and reads only.
@@ -84,7 +84,7 @@ func FindOrphans(sc OrphanScan) ([]Orphan, error) {
 			}, false)
 		case "temp":
 			got, err = scanDir(r, "", sc, func(name string) (string, bool) {
-				return "left over by gonzbd in the temp directory", hasOwnPrefix(name)
+				return "left over by Gonzo in the temp directory", hasOwnPrefix(name)
 			}, true)
 		case "complete":
 			pick := func(name string) (string, bool) {

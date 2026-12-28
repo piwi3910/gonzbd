@@ -152,7 +152,7 @@ func unquote(s string) string {
 }
 
 // Middleware adds the Deprecation header (and the successor Link) to the responses of deprecated
-// operations. base is the URL prefix gonzbd is served under. A document that cannot be read
+// operations. base is the URL prefix Gonzo is served under. A document that cannot be read
 // is an error at start, never a silent loss of the header.
 func Middleware(spec []byte, base string) (func(http.Handler) http.Handler, error) {
 	deps, err := Deprecations(spec)

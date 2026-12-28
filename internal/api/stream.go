@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/auth"
-	"github.com/piwi3910/gonzbd/internal/stream"
+	"github.com/piwi3910/gonzo/internal/auth"
+	"github.com/piwi3910/gonzo/internal/stream"
 )
 
 // Streaming a job's media files while they download (GONZBD-205).

@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/redact"
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/redact"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // fakeFetch answers FetchFeed with a body or an error and records the requests.
@@ -265,7 +265,7 @@ func TestPasswordSourceKeepsLastGood(t *testing.T) {
 
 // GONZBD-235.1 (TestPasswordSourceFilePath). A file source must live inside the
 // config folder: a relative path is read from it, an absolute path must lie
-// inside it, and "..", a symbolic link out of it and the files gonzbd keeps
+// inside it, and "..", a symbolic link out of it and the files Gonzo keeps
 // for itself are refused.
 // Fails if a path can leave the config folder or the database, backup key or a
 // backup is read as a list.
@@ -291,7 +291,7 @@ func TestPasswordSourceFilePath(t *testing.T) {
 	if err := os.Symlink(filepath.Join(outside, "secret.txt"), filepath.Join(r.dir, "leak.txt")); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"gonzbd.db", "gonzbd.db-wal", "backup.key", "backups/b.tar.gz", "plugins/p/manifest.json"} {
+	for _, name := range []string{"gonzo.db", "gonzo.db-wal", "backup.key", "backups/b.tar.gz", "plugins/p/manifest.json"} {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(r.dir, name)), 0o750); err != nil {
 			t.Fatal(err)
 		}
@@ -307,7 +307,7 @@ func TestPasswordSourceFilePath(t *testing.T) {
 	}
 	for _, bad := range []string{
 		"", "../outside.txt", "lists/../../x", "/etc/passwd", filepath.Join(outside, "secret.txt"), r.dir,
-		"gonzbd.db", "gonzbd.db-wal", "backup.key", "backups/b.tar.gz", "plugins/p/manifest.json", "ok\x00.txt",
+		"gonzo.db", "gonzo.db-wal", "backup.key", "backups/b.tar.gz", "plugins/p/manifest.json", "ok\x00.txt",
 	} {
 		if _, err := r.svc.CheckPath(bad); err == nil {
 			t.Errorf("%q was accepted", bad)

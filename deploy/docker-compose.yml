@@ -1,27 +1,27 @@
-# gonzbd on one host with Docker Compose. Documented in docs/operations.md.
+# Gonzo on one host with Docker Compose. Documented in docs/operations.md.
 #
 #   docker compose -f deploy/docker-compose.yml up -d
 #
-# The image defaults to the release image ghcr.io/piwi3910/gonzbd:latest; pin a
-# version such as :v0.1.0, or build your own (`docker build -t gonzbd:local .`
-# in the repository root) and set GONZBD_IMAGE. The UI is then on
+# The image defaults to the release image ghcr.io/piwi3910/gonzo:latest; pin a
+# version such as :v0.1.0, or build your own (`docker build -t gonzo:local .`
+# in the repository root) and set GONZO_IMAGE. The UI is then on
 # http://localhost:8080; the first visit asks you to create the admin account.
 #
 # Variables (all optional):
-#   GONZBD_IMAGE   image to run                      (default ghcr.io/piwi3910/gonzbd:latest)
-#   GONZBD_PORT    host port for the web UI and APIs (default 8080)
-#   GONZBD_USER    UID:GID the process runs as       (default 65532:65532)
-name: gonzbd
+#   GONZO_IMAGE   image to run                      (default ghcr.io/piwi3910/gonzo:latest)
+#   GONZO_PORT    host port for the web UI and APIs (default 8080)
+#   GONZO_USER    UID:GID the process runs as       (default 65532:65532)
+name: gonzo
 
 services:
-  gonzbd:
-    image: ${GONZBD_IMAGE:-ghcr.io/piwi3910/gonzbd:latest}
+  gonzo:
+    image: ${GONZO_IMAGE:-ghcr.io/piwi3910/gonzo:latest}
     restart: unless-stopped
     # Non-root. The image user is 65532:65532; the named volumes below are
     # seeded with that owner. With another user, or with bind mounts, the host
     # directories must be writable by that UID:GID (docs/operations.md).
-    user: ${GONZBD_USER:-65532:65532}
-    # Everything gonzbd writes is under /config and /downloads (the temp
+    user: ${GONZO_USER:-65532:65532}
+    # Everything Gonzo writes is under /config and /downloads (the temp
     # directory is /downloads/tmp), so the root filesystem can be read-only.
     read_only: true
     tmpfs:
@@ -30,30 +30,30 @@ services:
     security_opt:
       - no-new-privileges:true
     ports:
-      - "${GONZBD_PORT:-8080}:8080"
+      - "${GONZO_PORT:-8080}:8080"
     volumes:
       - config:/config
       - downloads:/downloads
       # To use host directories instead, replace the two lines above, e.g.:
-      #   - /srv/gonzbd/config:/config
-      #   - /srv/gonzbd/downloads:/downloads
+      #   - /srv/gonzo/config:/config
+      #   - /srv/gonzo/downloads:/downloads
       # Sonarr and Radarr must see the same downloads path (docs/sonarr-radarr.md).
     environment:
-      GONZBD_LOG_FORMAT: json
-      # GONZBD_METRICS: "true"                 # Prometheus text at /metrics
-      # GONZBD_BASE_URL: /gonzbd               # served under a sub-path
-      # GONZBD_TRUSTED_PROXIES: 172.16.0.0/12  # your reverse proxy's addresses
-      # GONZBD_WATCH_DIR: /downloads/watch     # drop .nzb files here
-      # GONZBD_TRUSTED_ORIGINS: https://dl.example.com  # proxy that rewrites Host
-      # GONZBD_MEMORY_BUDGET: "536870912"      # download buffer budget (bytes)
+      GONZO_LOG_FORMAT: json
+      # GONZO_METRICS: "true"                 # Prometheus text at /metrics
+      # GONZO_BASE_URL: /gonzo               # served under a sub-path
+      # GONZO_TRUSTED_PROXIES: 172.16.0.0/12  # your reverse proxy's addresses
+      # GONZO_WATCH_DIR: /downloads/watch     # drop .nzb files here
+      # GONZO_TRUSTED_ORIGINS: https://dl.example.com  # proxy that rewrites Host
+      # GONZO_MEMORY_BUDGET: "536870912"      # download buffer budget (bytes)
     # Shutdown writes final checkpoints and stops workers within
-    # GONZBD_SHUTDOWN_TIMEOUT (default 30s); give Docker more than that.
+    # GONZO_SHUTDOWN_TIMEOUT (default 30s); give Docker more than that.
     stop_grace_period: 45s
-    # The image declares a HEALTHCHECK (`gonzbd healthcheck`, which probes
+    # The image declares a HEALTHCHECK (`gonzod healthcheck`, which probes
     # /healthz/ready); `docker compose up --wait` waits for it. These values
     # only shorten the interval for faster feedback.
     healthcheck:
-      test: ["CMD", "/usr/local/bin/gonzbd", "healthcheck"]
+      test: ["CMD", "/usr/local/bin/gonzod", "healthcheck"]
       interval: 15s
       timeout: 5s
       start_period: 60s

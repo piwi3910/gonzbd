@@ -1,4 +1,4 @@
-// Package activity is gonzbd's activity log (GONZBD-135): a bounded record of
+// Package activity is Gonzo's activity log (GONZBD-135): a bounded record of
 // what happened (jobs finishing, servers going down, settings changing) with
 // per-entry read state, fed by the main process and by the audit log. It is
 // written per event, never per article, and aggregated into the "activity"
@@ -17,10 +17,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/audit"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/redact"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/audit"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/redact"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Levels.

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // zipOf builds a zip with the given entries (name, content); a name ending in

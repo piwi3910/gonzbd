@@ -119,8 +119,8 @@ const (
 )
 
 // Host is the host API of one invocation of one plugin. All kinds reach it
-// the same way: a JavaScript plugin through the global gonzbd object, a
-// WebAssembly plugin through the "gonzbd" import module, a remote plugin
+// the same way: a JavaScript plugin through the global Gonzo object, a
+// WebAssembly plugin through the "gonzo" import module, a remote plugin
 // through the native API with its key (which carries the same capabilities).
 type Host struct {
 	m    *Manager

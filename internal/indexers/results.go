@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/piwi3910/gonzbd/internal/torrentmeta"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
 )
 
 // Release is one search hit of one indexer, as the RSS item says it.

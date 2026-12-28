@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/diagnose"
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/mcp"
-	"github.com/piwi3910/gonzbd/internal/passwordsrc"
-	"github.com/piwi3910/gonzbd/internal/redact"
+	"github.com/piwi3910/gonzo/internal/diagnose"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/mcp"
+	"github.com/piwi3910/gonzo/internal/passwordsrc"
+	"github.com/piwi3910/gonzo/internal/redact"
 )
 
 type pwFetcher struct {
@@ -171,7 +171,7 @@ func TestPasswordSources(t *testing.T) {
 		"a masked header":     `{"name":"x","kind":"url","url":"https://lists.example/pw","header_name":"X-T","header_value":"********","interval":"daily"}`,
 		"a path outside":      `{"name":"x","kind":"file","path":"/etc/passwd","interval":"daily"}`,
 		"a path with dots":    `{"name":"x","kind":"file","path":"../x.txt","interval":"daily"}`,
-		"the database":        `{"name":"x","kind":"file","path":"gonzbd.db","interval":"daily"}`,
+		"the database":        `{"name":"x","kind":"file","path":"gonzo.db","interval":"daily"}`,
 		"an unknown interval": `{"name":"x","kind":"url","url":"https://lists.example/pw","interval":"minutely"}`,
 		"an unknown field":    `{"name":"x","kind":"url","url":"https://lists.example/pw","interval":"daily","passwords":["a"]}`,
 	} {
@@ -276,7 +276,7 @@ func TestPasswordSourceRedaction(t *testing.T) {
 		data, _ := io.ReadAll(r)
 		_ = r.Close()
 		check("the bundle file "+f.Name, string(data))
-		if strings.HasSuffix(f.Name, "gonzbd.log") && bytes.Contains(data, []byte("unpack opened")) {
+		if strings.HasSuffix(f.Name, "gonzo.log") && bytes.Contains(data, []byte("unpack opened")) {
 			logsSeen = true
 		}
 	}

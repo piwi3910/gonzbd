@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/auth"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/stats"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/auth"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/stats"
 )
 
 func TestIntegrationSettingsEndpoint(t *testing.T) {
@@ -162,8 +162,8 @@ func TestResetStatistics(t *testing.T) {
 	h := authSvc.Middleware(mux)
 	do := func(method, path, body string, ck *http.Cookie, csrf string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
-		r.Host, r.RemoteAddr = "gonzbd.test", "192.0.2.1:5555"
-		r.Header.Set("Origin", "http://gonzbd.test")
+		r.Host, r.RemoteAddr = "gonzo.test", "192.0.2.1:5555"
+		r.Header.Set("Origin", "http://gonzo.test")
 		if ck != nil {
 			r.AddCookie(ck)
 			r.Header.Set(auth.CSRFHeader, csrf)

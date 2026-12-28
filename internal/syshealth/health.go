@@ -28,8 +28,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/servers"
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/servers"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // Severity of a check, from harmless to broken.
@@ -97,7 +97,7 @@ type Report struct {
 	Pending   bool      `json:"pending"`
 }
 
-// Dir is a folder gonzbd writes to.
+// Dir is a folder Gonzo writes to.
 type Dir struct {
 	Role string // "incomplete", "complete" or "temp"
 	Path string
@@ -168,10 +168,10 @@ type DiskFigure struct {
 	SyncMs      float64 `json:"sync_ms"`
 }
 
-// ProbePrefix names the files of the write probe. They are gonzbd's own: a
+// ProbePrefix names the files of the write probe. They are Gonzo's own: a
 // probe removes its file when it ends, and the next probe removes what a probe
 // that was killed halfway left behind.
-const ProbePrefix = ".gonzbd-health-"
+const ProbePrefix = ".gonzo-health-"
 
 var (
 	probeMu    sync.Mutex
@@ -525,7 +525,7 @@ func (s *Service) serverChecks(ctx context.Context, cs *checker) {
 		}
 		if len(lowConns) > 0 {
 			add(Check{Code: "server_few_connections", Params: P{"names": lowConns, "limit": LowConns}, Title: "A server allows few connections", Severity: SevInfo, Fix: fixServers,
-				Detail: names(lowConns) + " allows fewer than " + fmt.Sprint(LowConns) + " connections. That is right for a small allowance; with a larger one, raise it so the line can be used fully. The ceiling is not a target: gonzbd decides how many to use."})
+				Detail: names(lowConns) + " allows fewer than " + fmt.Sprint(LowConns) + " connections. That is right for a small allowance; with a larger one, raise it so the line can be used fully. The ceiling is not a target: Gonzo decides how many to use."})
 		}
 		if len(lowRet) > 0 {
 			add(Check{Code: "server_low_retention", Params: P{"names": lowRet, "days": LowRetentionDays}, Title: "A server has a low retention", Severity: SevInfo, Fix: fixServers,
@@ -589,7 +589,7 @@ func (s *Service) folderChecks(ctx context.Context, sl *slow, cs *checker) {
 			}
 			if len(bad) > 0 {
 				add(Check{Code: "folder_unwritable", Params: P{"items": items}, Title: "A folder cannot be written", Severity: SevError, Fix: fixStorage,
-					Detail: strings.Join(bad, "; ") + ". Jobs cannot download or publish there. Check that it exists and that gonzbd's user may write to it."})
+					Detail: strings.Join(bad, "; ") + ". Jobs cannot download or publish there. Check that it exists and that Gonzo's user may write to it."})
 			}
 		})
 		cs.run("disk_speed", func(add func(Check)) {
@@ -631,7 +631,7 @@ func (s *Service) folderChecks(ctx context.Context, sl *slow, cs *checker) {
 	cs.run("folders_filesystem", func(add func(Check)) {
 		if split != nil {
 			add(Check{Code: "folders_split_filesystem", Title: "Incomplete and complete folders are on different filesystems", Severity: SevWarning, Fix: fixStorage,
-				Detail: "Finished jobs cannot be moved into place with a rename. gonzbd copies them, checks the copy and then publishes it, which takes extra time and about one more job's worth of free space. Put both folders on one filesystem to publish with a rename."})
+				Detail: "Finished jobs cannot be moved into place with a rename. Gonzo copies them, checks the copy and then publishes it, which takes extra time and about one more job's worth of free space. Put both folders on one filesystem to publish with a rename."})
 		}
 	})
 	cs.run("hardlinks_filesystem", func(add func(Check)) {

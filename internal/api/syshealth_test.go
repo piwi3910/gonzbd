@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/servers"
-	"github.com/piwi3910/gonzbd/internal/syshealth"
+	"github.com/piwi3910/gonzo/internal/servers"
+	"github.com/piwi3910/gonzo/internal/syshealth"
 )
 
 func newHealthEnv(t *testing.T) *env {

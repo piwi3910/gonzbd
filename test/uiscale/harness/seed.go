@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/piwi3910/gonzbd/internal/backup"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/backup"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // SeedSpec describes the jobs written to a fresh state directory before
-// gonzbd starts.
+// Gonzo starts.
 type SeedSpec struct {
 	// Lead is queued first, so it is the job the engine downloads.
 	Lead *job.NewJob
@@ -38,7 +38,7 @@ func FillerName(prefix string, n int) string {
 	return fmt.Sprintf("%s.S%02dE%04d.1080p.WEB-DL.DDP5.1.H.264-GRP", prefix, n%30+1, n)
 }
 
-// Seed writes the jobs of spec into the database under stateDir. gonzbd must
+// Seed writes the jobs of spec into the database under stateDir. Gonzo must
 // not be running on that directory.
 func Seed(ctx context.Context, stateDir string, spec SeedSpec) error {
 	st, err := store.OpenWith(ctx, filepath.Join(stateDir, backup.DBFile), store.Options{Synchronous: "NORMAL"})

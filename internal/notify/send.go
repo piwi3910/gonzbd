@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/redact"
+	"github.com/piwi3910/gonzo/internal/redact"
 )
 
 // Message is what a channel delivers.
@@ -39,7 +39,7 @@ type Message struct {
 
 // SignatureHeader carries the hex HMAC-SHA256 of a webhook body, prefixed
 // "sha256=", when the channel has a secret.
-const SignatureHeader = "X-Gonzbd-Signature"
+const SignatureHeader = "X-Gonzo-Signature"
 
 // Sender delivers messages. The zero value is not usable; use NewSender.
 type Sender struct {
@@ -53,7 +53,7 @@ type Sender struct {
 	TLS *tls.Config
 	// Timeout bounds one SMTP exchange.
 	Timeout time.Duration
-	// PublicURL is the address users reach gonzbd at, for links to jobs;
+	// PublicURL is the address users reach Gonzo at, for links to jobs;
 	// empty sends messages without links.
 	PublicURL string
 	// Base overrides a provider's API base by kind (tests).
@@ -115,7 +115,7 @@ func (s *Sender) post(ctx context.Context, url string, body []byte, header map[s
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "gonzbd")
+	req.Header.Set("User-Agent", "gonzo")
 	for k, v := range header {
 		req.Header.Set(k, v)
 	}
@@ -183,7 +183,7 @@ func Sign(secret string, body []byte) string {
 
 func (s *Sender) webhook(ctx context.Context, c Config, m Message) error {
 	body, _ := json.Marshal(m)
-	h := map[string]string{"X-Gonzbd-Event": m.Type}
+	h := map[string]string{"X-Gonzo-Event": m.Type}
 	if c.Secret != "" {
 		h[SignatureHeader] = Sign(c.Secret, body)
 	}
@@ -295,7 +295,7 @@ func buildMail(from string, to []string, m Message) []byte {
 	var b strings.Builder
 	b.WriteString("From: " + oneLine(from) + "\r\n")
 	b.WriteString("To: " + oneLine(strings.Join(to, ", ")) + "\r\n")
-	b.WriteString("Subject: " + mime.QEncoding.Encode("utf-8", "[gonzbd] "+oneLine(m.Title)) + "\r\n")
+	b.WriteString("Subject: " + mime.QEncoding.Encode("utf-8", "[gonzo] "+oneLine(m.Title)) + "\r\n")
 	b.WriteString("Date: " + m.At.Format(time.RFC1123Z) + "\r\n")
 	b.WriteString("MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n")
 	body := firstNonEmpty(m.Detail, m.Title)

@@ -14,7 +14,7 @@ var ErrUnsafePath = errors.New("storage: refusing to remove a path outside the j
 // RemoveJobDir deletes root/<jobID> and nothing else. It refuses ids that are
 // empty, ".", "..", or contain a separator, an empty root, and a job
 // directory that is a symlink (never followed, and not removed either:
-// gonzbd did not create it). root itself may be a symlink; it is resolved
+// Gonzo did not create it). root itself may be a symlink; it is resolved
 // first and the job directory must lie directly inside it. A missing
 // directory is not an error.
 func RemoveJobDir(root, jobID string) error {

@@ -1,11 +1,11 @@
-// Package worker runs gonzbd's post-processing workers (PAR2 repair, archive
+// Package worker runs Gonzo's post-processing workers (PAR2 repair, archive
 // extraction) and external tools as supervised subprocesses (GONZBD-ADR-3).
 //
 // The package has two halves. The supervisor (Supervisor) lives in the main
 // process: it starts workers in their own process group, enforces
 // per-kind concurrency, nice/ionice and free-space admission, captures a
 // capped log and kills the whole group on cancel. The worker side (Serve and
-// Register) runs inside the re-exec'd `gonzbd repair|extract` process.
+// Register) runs inside the re-exec'd `gonzod repair|extract` process.
 //
 // Workers never touch the database: this package must not import the store or
 // database/sql (TestWorkersNeverOpenDatabase enforces it). Results flow back

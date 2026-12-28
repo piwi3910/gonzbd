@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // The disk figures of the queue header (GONZBD-210). SABnzbd's build_header (sabnzbd/api.py)
