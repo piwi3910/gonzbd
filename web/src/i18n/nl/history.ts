@@ -2,7 +2,32 @@ import type { history } from "../en/history.ts";
 
 // Dutch. Typed against the English keys: a key missing here fails tsc.
 export const nlHistory = {
+  "history.details.cannotRerunBody.link":
+    "{text} Probeer in plaats daarvan de download opnieuw, of voeg de link opnieuw toe.",
+  "history.details.cannotRerunBody.remote":
+    "{text} Probeer in plaats daarvan de download opnieuw, of voeg het bestand opnieuw toe.",
+  "history.details.cannotRerunBody.torrent":
+    "{text} Probeer in plaats daarvan de download opnieuw, of voeg de torrent opnieuw toe.",
+  "history.details.droppedMirrors": "Uitgesloten mirrors",
+  "history.details.retryHint.debrid":
+    "Opnieuw proberen vraagt de bestanden opnieuw bij de dienst op en gaat verder met wat op schijf staat. ",
+  "history.details.retryHint.http":
+    "Opnieuw proberen downloadt het bestand opnieuw van zijn adres en gaat verder met wat op schijf staat als de server hervatten toestaat. ",
+  "history.details.retryHint.remote":
+    "Opnieuw proberen kopieert de bestanden opnieuw van de bron en gaat verder met wat op schijf staat. ",
+  "history.details.retryHint.torrent":
+    "Opnieuw proberen sluit weer aan bij de swarm en gaat verder met de stukken die op schijf nog gecontroleerd zijn. ",
+  "history.details.seeding": "Seeden",
+  "history.details.servedBy": "Gedownload van",
+  "history.details.uploaded": "Geüpload",
   "history.failure.articles_missing": "Artikelen ontbreken op alle servers",
+  "history.failure.failed.debrid": "De debrid-download is mislukt",
+  "history.failure.failed.http": "De webdownload is mislukt",
+  "history.failure.failed.remote": "De externe overdracht is mislukt",
+  "history.failure.failed.torrent": "De torrentdownload is mislukt",
+  "history.failure.fetch_failed.source": "De bron was niet bereikbaar",
+  "history.failure.fetch_failed.torrent":
+    "De torrent kon niet worden opgehaald",
   "history.failure.repair_insufficient": "Te weinig herstelgegevens",
   "history.failure.password_required": "Wachtwoord nodig",
   "history.failure.encrypted_no_password":
@@ -17,9 +42,16 @@ export const nlHistory = {
   "history.failure.past_retention": "Ouder dan elke server bewaart",
   "history.failure.failed": "Mislukt",
   "history.data.loadError": "De geschiedenis kon niet worden geladen",
+  "history.failure.verify_failed.http": "De controlesom komt niet overeen",
+  "history.failure.verify_failed.torrent":
+    "De stukken kwamen niet door de controle",
   "history.model.finished.today": "Vandaag {time}",
   "history.model.finished.yesterday": "Gisteren {time}",
   "history.model.finished.day": "{day} {time}",
+  "history.model.stage.fetchSource": "Bron bereiken",
+  "history.model.stage.fetchTorrent": "Torrent ophalen",
+  "history.model.stage.verifyChecksum": "Controlesom",
+  "history.model.stage.verifyTorrent": "Stukken controleren",
   "history.model.took.hm": "{h} u {m} m",
   "history.model.took.ms": "{m} m {s} s",
   "history.model.took.s": "{s} s",

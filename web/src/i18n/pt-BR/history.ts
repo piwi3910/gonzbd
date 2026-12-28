@@ -2,7 +2,31 @@ import type { history } from "../en/history.ts";
 
 // Brazilian Portuguese. Typed against the English keys: a key missing here fails tsc.
 export const ptBRHistory = {
+  "history.details.cannotRerunBody.link":
+    "{text} Tente o download novamente ou adicione o link de novo.",
+  "history.details.cannotRerunBody.remote":
+    "{text} Tente o download novamente ou adicione o arquivo de novo.",
+  "history.details.cannotRerunBody.torrent":
+    "{text} Tente o download novamente ou adicione o torrent de novo.",
+  "history.details.droppedMirrors": "Espelhos descartados",
+  "history.details.retryHint.debrid":
+    "Tentar de novo pede os arquivos ao serviço outra vez e continua do que está no disco. ",
+  "history.details.retryHint.http":
+    "Tentar de novo baixa o arquivo outra vez do seu endereço e continua do que está no disco se o servidor permitir retomar. ",
+  "history.details.retryHint.remote":
+    "Tentar de novo copia os arquivos outra vez da origem e continua do que está no disco. ",
+  "history.details.retryHint.torrent":
+    "Tentar de novo reconecta ao enxame e continua a partir das peças que ainda estão verificadas no disco. ",
+  "history.details.seeding": "Semeadura",
+  "history.details.servedBy": "Baixado de",
+  "history.details.uploaded": "Enviado",
   "history.failure.articles_missing": "Artigos ausentes em todos os servidores",
+  "history.failure.failed.debrid": "Falha no download via debrid",
+  "history.failure.failed.http": "Falha no download da web",
+  "history.failure.failed.remote": "Falha na transferência remota",
+  "history.failure.failed.torrent": "Falha no download do torrent",
+  "history.failure.fetch_failed.source": "Não foi possível acessar a origem",
+  "history.failure.fetch_failed.torrent": "Não foi possível buscar o torrent",
   "history.failure.repair_insufficient": "Dados de reparo insuficientes",
   "history.failure.password_required": "Senha necessária",
   "history.failure.encrypted_no_password":
@@ -18,9 +42,15 @@ export const ptBRHistory = {
     "Mais antiga do que qualquer servidor guarda",
   "history.failure.failed": "Falhou",
   "history.data.loadError": "Não foi possível carregar o histórico",
+  "history.failure.verify_failed.http": "O checksum não confere",
+  "history.failure.verify_failed.torrent": "As peças falharam na checagem",
   "history.model.finished.today": "Hoje {time}",
   "history.model.finished.yesterday": "Ontem {time}",
   "history.model.finished.day": "{day} {time}",
+  "history.model.stage.fetchSource": "Acessar a origem",
+  "history.model.stage.fetchTorrent": "Buscar torrent",
+  "history.model.stage.verifyChecksum": "Checksum",
+  "history.model.stage.verifyTorrent": "Checagem das peças",
   "history.model.took.hm": "{h} h {m} min",
   "history.model.took.ms": "{m} min {s} s",
   "history.model.took.s": "{s} s",

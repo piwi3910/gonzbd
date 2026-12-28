@@ -2,7 +2,31 @@ import type { history } from "../en/history.ts";
 
 // Swedish. Typed against the English keys: a key missing here fails tsc.
 export const svHistory = {
+  "history.details.cannotRerunBody.link":
+    "{text} Försök nedladdningen igen eller lägg till länken på nytt.",
+  "history.details.cannotRerunBody.remote":
+    "{text} Försök nedladdningen igen eller lägg till filen på nytt.",
+  "history.details.cannotRerunBody.torrent":
+    "{text} Försök nedladdningen igen eller lägg till torrenten på nytt.",
+  "history.details.droppedMirrors": "Uteslutna speglar",
+  "history.details.retryHint.debrid":
+    "Ett nytt försök ber tjänsten om filerna igen och fortsätter från det som finns på disken. ",
+  "history.details.retryHint.http":
+    "Ett nytt försök laddar ned filen igen från dess adress och fortsätter från det som finns på disken om servern tillåter återupptagning. ",
+  "history.details.retryHint.remote":
+    "Ett nytt försök kopierar filerna igen från källan och fortsätter från det som finns på disken. ",
+  "history.details.retryHint.torrent":
+    "Ett nytt försök ansluter till svärmen igen och fortsätter från de bitar som fortfarande är verifierade på disken. ",
+  "history.details.seeding": "Seedning",
+  "history.details.servedBy": "Hämtad från",
+  "history.details.uploaded": "Uppladdat",
   "history.failure.articles_missing": "Artiklar saknas på alla servrar",
+  "history.failure.failed.debrid": "Debrid-nedladdningen misslyckades",
+  "history.failure.failed.http": "Webbnedladdningen misslyckades",
+  "history.failure.failed.remote": "Fjärröverföringen misslyckades",
+  "history.failure.failed.torrent": "Torrentnedladdningen misslyckades",
+  "history.failure.fetch_failed.source": "Det gick inte att nå källan",
+  "history.failure.fetch_failed.torrent": "Torrenten kunde inte hämtas",
   "history.failure.repair_insufficient": "För lite reparationsdata",
   "history.failure.password_required": "Lösenord krävs",
   "history.failure.encrypted_no_password": "Inget lösenord öppnar arkivet",
@@ -16,9 +40,15 @@ export const svHistory = {
   "history.failure.past_retention": "Äldre än vad någon server sparar",
   "history.failure.failed": "Misslyckades",
   "history.data.loadError": "Kunde inte läsa in historiken",
+  "history.failure.verify_failed.http": "Kontrollsumman stämmer inte",
+  "history.failure.verify_failed.torrent": "Bitarna klarade inte kontrollen",
   "history.model.finished.today": "Idag {time}",
   "history.model.finished.yesterday": "Igår {time}",
   "history.model.finished.day": "{day} {time}",
+  "history.model.stage.fetchSource": "Nå källan",
+  "history.model.stage.fetchTorrent": "Hämta torrent",
+  "history.model.stage.verifyChecksum": "Kontrollsumma",
+  "history.model.stage.verifyTorrent": "Kontrollera bitar",
   "history.model.took.hm": "{h} h {m} min",
   "history.model.took.ms": "{m} min {s} s",
   "history.model.took.s": "{s} s",

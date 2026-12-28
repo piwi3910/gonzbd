@@ -147,7 +147,9 @@ credential.
   query parameters such as `token`, `signature`, `key` or `password` replaced by
   `REDACTED`), `filename` and `size` (what the server said, once the first request was
   answered), `resume` (`true` when the server serves byte ranges, `null` before the first
-  answer), `mirrors` (a Metalink file only: `host`, `url` masked like the address,
+  answer), `served_by` (the hosts that delivered a part of the file) and `retries` (the
+  requests that had to be tried again, over every run of the job), both kept once the job is
+  over, `mirrors` (a Metalink file only: `host`, `url` masked like the address,
   `priority`, `state` `active`, `standby` or `dropped` and the `reason` of a dropped one),
   `checksum` (`algorithm`, `value`, `state` `pending`, `verifying`, `verified` or
   `mismatch`; absent when none was given) and `live` (`connections` and `retries`, the

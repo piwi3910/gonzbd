@@ -3,7 +3,9 @@ package httpdl
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/piwi3910/gonzo/internal/store"
@@ -22,18 +24,60 @@ type state struct {
 	// Dropped says which mirrors of a Metalink were dropped for good (they served the wrong bytes or a
 	// different file), as JSON; they are not asked again after a restart.
 	Dropped string
+	// Used are the hosts that delivered a part of the file and Retries the requests that were tried again,
+	// over every run of the job: what the job's history says about where the file came from.
+	Used    []string
+	Retries int
+}
+
+// mirrorFacts is what the mirror_state column holds: the dropped mirrors (a JSON list, which is all that older
+// versions wrote) and, as an object, also the hosts that served the file and how often a request had to be
+// tried again.
+type mirrorFacts struct {
+	Dropped json.RawMessage `json:"dropped,omitempty"`
+	Used    []string        `json:"used,omitempty"`
+	Retries int             `json:"retries,omitempty"`
+}
+
+func decodeFacts(raw string, s *state) {
+	switch {
+	case strings.HasPrefix(raw, "{"):
+		var f mirrorFacts
+		if json.Unmarshal([]byte(raw), &f) == nil {
+			s.Dropped, s.Used, s.Retries = string(f.Dropped), f.Used, f.Retries
+		}
+	default:
+		s.Dropped = raw
+	}
+}
+
+func encodeFacts(s state) string {
+	if len(s.Used) == 0 && s.Retries == 0 {
+		return s.Dropped
+	}
+	f := mirrorFacts{Used: s.Used, Retries: s.Retries}
+	if s.Dropped != "" {
+		f.Dropped = json.RawMessage(s.Dropped)
+	}
+	b, err := json.Marshal(f)
+	if err != nil {
+		return s.Dropped
+	}
+	return string(b)
 }
 
 func loadState(ctx context.Context, st *store.Store, id string) (state, error) {
 	var s state
 	var ranges int
+	var facts string
 	err := st.Read().QueryRowContext(ctx,
 		`SELECT filename, size, etag, last_modified, ranges, chunk_size, done, mirror_state FROM job_http WHERE job_id = ?`, id).
-		Scan(&s.Filename, &s.Size, &s.ETag, &s.LastModified, &ranges, &s.ChunkSize, &s.Done, &s.Dropped)
+		Scan(&s.Filename, &s.Size, &s.ETag, &s.LastModified, &ranges, &s.ChunkSize, &s.Done, &facts)
 	if err != nil {
 		return state{}, fmt.Errorf("httpdl: read state of %s: %w", id, err)
 	}
 	s.Ranges = ranges != 0
+	decodeFacts(facts, &s)
 	return s, nil
 }
 
@@ -52,7 +96,7 @@ func saveState(ctx context.Context, st *store.Store, id string, s state, lazy bo
 		_, err := tx.ExecContext(ctx,
 			`UPDATE job_http SET filename = ?, size = ?, etag = ?, last_modified = ?, ranges = ?, chunk_size = ?, done = ?, mirror_state = ?, updated_at = ?
 			 WHERE job_id = ?`,
-			s.Filename, s.Size, s.ETag, s.LastModified, r, s.ChunkSize, s.Done, s.Dropped, time.Now().UTC().Format(time.RFC3339Nano), id)
+			s.Filename, s.Size, s.ETag, s.LastModified, r, s.ChunkSize, s.Done, encodeFacts(s), time.Now().UTC().Format(time.RFC3339Nano), id)
 		return err
 	}
 	if lazy {

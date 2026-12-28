@@ -2,7 +2,31 @@ import type { history } from "../en/history.ts";
 
 // Polish. Typed against the English keys: a key missing here fails tsc.
 export const plHistory = {
+  "history.details.cannotRerunBody.link":
+    "{text} Zamiast tego ponów pobieranie lub dodaj link ponownie.",
+  "history.details.cannotRerunBody.remote":
+    "{text} Zamiast tego ponów pobieranie lub dodaj plik ponownie.",
+  "history.details.cannotRerunBody.torrent":
+    "{text} Zamiast tego ponów pobieranie lub dodaj torrent ponownie.",
+  "history.details.droppedMirrors": "Odrzucone lustra",
+  "history.details.retryHint.debrid":
+    "Ponowienie ponownie prosi usługę o pliki i kontynuuje od tego, co jest na dysku. ",
+  "history.details.retryHint.http":
+    "Ponowienie pobiera plik jeszcze raz z jego adresu i kontynuuje od tego, co jest na dysku, jeśli serwer pozwala na wznawianie. ",
+  "history.details.retryHint.remote":
+    "Ponowienie kopiuje pliki jeszcze raz ze źródła i kontynuuje od tego, co jest na dysku. ",
+  "history.details.retryHint.torrent":
+    "Ponowienie ponownie dołącza do roju i kontynuuje od fragmentów, które na dysku nadal są zweryfikowane. ",
+  "history.details.seeding": "Seedowanie",
+  "history.details.servedBy": "Pobrano z",
+  "history.details.uploaded": "Wysłano",
   "history.failure.articles_missing": "Brakujące artykuły na każdym serwerze",
+  "history.failure.failed.debrid": "Pobieranie przez debrid nie powiodło się",
+  "history.failure.failed.http": "Pobieranie z sieci nie powiodło się",
+  "history.failure.failed.remote": "Transfer zdalny nie powiódł się",
+  "history.failure.failed.torrent": "Pobieranie torrenta nie powiodło się",
+  "history.failure.fetch_failed.source": "Nie udało się połączyć ze źródłem",
+  "history.failure.fetch_failed.torrent": "Nie udało się pobrać torrenta",
   "history.failure.repair_insufficient": "Za mało danych naprawczych",
   "history.failure.password_required": "Wymagane hasło",
   "history.failure.encrypted_no_password": "Żadne hasło nie otwiera archiwum",
@@ -16,9 +40,15 @@ export const plHistory = {
   "history.failure.past_retention": "Starsze, niż trzyma którykolwiek serwer",
   "history.failure.failed": "Nieudane",
   "history.data.loadError": "Nie udało się załadować historii",
+  "history.failure.verify_failed.http": "Suma kontrolna się nie zgadza",
+  "history.failure.verify_failed.torrent": "Fragmenty nie przeszły sprawdzenia",
   "history.model.finished.today": "Dziś {time}",
   "history.model.finished.yesterday": "Wczoraj {time}",
   "history.model.finished.day": "{day} {time}",
+  "history.model.stage.fetchSource": "Połączenie ze źródłem",
+  "history.model.stage.fetchTorrent": "Pobranie torrenta",
+  "history.model.stage.verifyChecksum": "Suma kontrolna",
+  "history.model.stage.verifyTorrent": "Sprawdzanie fragmentów",
   "history.model.took.hm": "{h} h {m} min",
   "history.model.took.ms": "{m} min {s} s",
   "history.model.took.s": "{s} s",

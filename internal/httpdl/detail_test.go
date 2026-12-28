@@ -66,3 +66,50 @@ func TestDetail(t *testing.T) {
 		}
 	})
 }
+
+// TestDetailRecordsWhatServedTheFile: once a download is over its job still says which hosts delivered the
+// file and how many requests had to be tried again, which is what the history of the job shows.
+func TestDetailRecordsWhatServedTheFile(t *testing.T) {
+	data := payload(600<<10+5, 31)
+	a := newFileServer(t, data, true)
+	b := newFileServer(t, data, true)
+	e := newEnv(t, a)
+	e.opt.MaxAttempts, e.opt.Backoff = 12, 2*time.Millisecond
+	ctx := context.Background()
+
+	// A plain address that fails a few times with a server error before it answers.
+	a.set(func() { a.status = 503 })
+	time.AfterFunc(40*time.Millisecond, func() { a.set(func() { a.status = 0 }) })
+	j, src := e.newJob(a.URL+"/file.bin", "")
+	d := New(e.opt)
+	if _, err := e.run(d, j, src); err != nil {
+		t.Fatal(err)
+	}
+	got := d.Detail(ctx, j.ID, src)
+	if len(got.ServedBy) != 1 || !strings.Contains(a.URL, got.ServedBy[0]) || got.Retries < 1 || got.Live != nil {
+		t.Errorf("served by %v, %d retries, live %+v", got.ServedBy, got.Retries, got.Live)
+	}
+
+	// A Metalink: the hosts that delivered, in the order of the mirrors.
+	doc := meta4("big.iso", data, true, []testMirror{{a.URL + "/file.bin", 1}, {b.URL + "/file.bin", 1}})
+	j2, src2 := e.metaJob(parseOne(t, doc))
+	if _, err := e.run(New(e.opt), j2, src2); err != nil {
+		t.Fatal(err)
+	}
+	m := d.Detail(ctx, j2.ID, src2)
+	if len(m.ServedBy) == 0 {
+		t.Fatalf("no host is recorded as serving the file: %+v", m)
+	}
+	for _, h := range m.ServedBy {
+		if !strings.Contains(a.URL, h) && !strings.Contains(b.URL, h) {
+			t.Errorf("host %q is not a mirror", h)
+		}
+	}
+
+	// The column an older version wrote (a bare list of dropped mirrors) still reads.
+	var s state
+	decodeFacts(`[{"i":1,"why":"x"}]`, &s)
+	if s.Dropped != `[{"i":1,"why":"x"}]` || len(s.Used) != 0 {
+		t.Errorf("legacy state %+v", s)
+	}
+}

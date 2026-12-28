@@ -3,6 +3,7 @@ import type {
   FailureReason,
   HistoryFailure,
   HistoryJob,
+  Protocol,
 } from "../api/types.ts";
 import {
   formatBytes,
@@ -126,15 +127,24 @@ export function bytesParts(n: number): { value: string; unit: string } {
   return { value, unit };
 }
 
-/** The name of the stage a job failed in. */
-export function stageLabel(stage: HistoryFailure["stage"]): string {
+/** The name of the stage a job failed in, in the words of its protocol. */
+export function stageLabel(
+  stage: HistoryFailure["stage"],
+  kind: Protocol = "nzb",
+): string {
   switch (stage) {
     case "fetch":
-      return t("history.model.stage.fetch");
+      if (kind === "nzb") return t("history.model.stage.fetch");
+      return kind === "torrent"
+        ? t("history.model.stage.fetchTorrent")
+        : t("history.model.stage.fetchSource");
     case "download":
       return t("history.model.stage.download");
     case "verify":
-      return t("history.model.stage.verify");
+      if (kind === "torrent") return t("history.model.stage.verifyTorrent");
+      return kind === "http"
+        ? t("history.model.stage.verifyChecksum")
+        : t("history.model.stage.verify");
     case "repair":
       return t("history.model.stage.repair");
     case "extract":
@@ -145,14 +155,61 @@ export function stageLabel(stage: HistoryFailure["stage"]): string {
 }
 
 /**
- * The alert title for a failure code. A code this interface does not know (a
- * newer server) gets the generic title; the server's own reason is shown
+ * The alert title for a failure code, in the words of the job's protocol where
+ * the code means something else for it: a torrent that cannot be fetched is not
+ * an NZB, a checksum is not a par2 verification. A code this interface does not
+ * know (a newer server) gets the generic title; the server's own reason is shown
  * beside it.
  */
-export function failureTitle(code: HistoryFailure["code"]): string {
+export function failureTitle(
+  code: HistoryFailure["code"],
+  kind: Protocol = "nzb",
+): string {
+  if (kind !== "nzb") {
+    // i18n: history.failure.*.*
+    const own = (
+      {
+        fetch_failed: kind === "torrent" ? "torrent" : "source",
+        verify_failed: kind === "http" || kind === "torrent" ? kind : "",
+        failed: kind,
+      } as Record<string, string>
+    )[code];
+    const key = `history.failure.${code}.${own}`;
+    if (own && key in en) return (t as (k: string) => string)(key);
+  }
   // i18n: history.failure.*
   const key = `history.failure.${code}` as const;
   return key in en ? t(key) : t("history.failure.failed");
+}
+
+/** What the page says when post-processing cannot run again: the way back is to add the job again. */
+export function rerunRefusal(kind: Protocol, text: string): string {
+  switch (kind) {
+    case "nzb":
+      return t("history.details.cannotRerunBody", { text });
+    case "torrent":
+      return t("history.details.cannotRerunBody.torrent", { text });
+    case "remote":
+      return t("history.details.cannotRerunBody.remote", { text });
+    default:
+      return t("history.details.cannotRerunBody.link", { text });
+  }
+}
+
+/** What a retry of a failed download does for a kind that is not Usenet; "" for Usenet. */
+export function retryHint(kind: Protocol): string {
+  switch (kind) {
+    case "torrent":
+      return t("history.details.retryHint.torrent");
+    case "http":
+      return t("history.details.retryHint.http");
+    case "remote":
+      return t("history.details.retryHint.remote");
+    case "debrid":
+      return t("history.details.retryHint.debrid");
+    default:
+      return "";
+  }
 }
 
 /**

@@ -214,7 +214,7 @@ func (d *Downloader) Run(ctx context.Context, req Request) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	r := &run{d: d, req: req, want: want, st: st}
+	r := &run{d: d, req: req, want: want, st: st, prior: st}
 	if err := r.setupMirrors(ctx, u); err != nil {
 		return Result{}, err
 	}
@@ -277,7 +277,8 @@ type run struct {
 	usage   atomic.Int64 // bytes of run not yet reported to Usage
 	ranged  bool
 
-	retries   atomic.Int32 // requests tried again after a transient error (Detail)
+	prior     state        // what the runs before this one recorded: the hosts that served and the retries
+	retries   atomic.Int32 // requests tried again after a transient error, in this run (Detail)
 	verifying atomic.Bool  // the finished file is being checked against its checksum (Detail)
 }
 
@@ -323,7 +324,7 @@ func (r *run) do(ctx context.Context) (Result, error) {
 
 // resetProgress forgets the chunks on disk: the next attempt starts from zero.
 func (r *run) resetProgress(ctx context.Context) {
-	r.st = state{Filename: r.st.Filename, Dropped: r.droppedState()}
+	r.st = r.withFacts(state{Filename: r.st.Filename})
 	r.mu.Lock()
 	r.done, r.committed, r.doneBytes, r.dirty = nil, nil, 0, false
 	r.mu.Unlock()
@@ -679,7 +680,7 @@ func (r *run) finishEmpty(ctx context.Context, name string) error {
 	if err := r.f.Sync(); err != nil {
 		return diskError("cannot write the file", err)
 	}
-	return saveState(ctx, r.d.o.Store, r.req.JobID, state{Filename: name, Dropped: r.droppedState()}, true)
+	return saveState(ctx, r.d.o.Store, r.req.JobID, r.withFacts(state{Filename: name}), true)
 }
 
 // copyBody copies body to the file at off, at most max bytes (max < 0: to the end), throttled and
@@ -780,10 +781,10 @@ func (r *run) parallel(ctx context.Context, p *probeResult, name string, resume,
 			return diskError("cannot size the file", err)
 		}
 	}
-	r.st = state{
+	r.st = r.withFacts(state{
 		Filename: name, Size: r.size, ETag: p.valid.etag, LastModified: p.valid.lastModified,
-		Ranges: true, ChunkSize: r.chunk, Done: append([]byte(nil), r.done...), Dropped: r.droppedState(),
-	}
+		Ranges: true, ChunkSize: r.chunk, Done: append([]byte(nil), r.done...),
+	})
 	if err := saveState(ctx, r.d.o.Store, r.req.JobID, r.st, false); err != nil {
 		return err
 	}
@@ -1003,7 +1004,7 @@ func (r *run) fetchRange(ctx context.Context, m *mirror, from, to int64) (int64,
 func (r *run) stream(ctx context.Context, p *probeResult, name string) error {
 	r.size = p.total
 	r.streamed = r.primary
-	r.st = state{Filename: name, Size: max(p.total, 0), ETag: p.valid.etag, LastModified: p.valid.lastModified, Dropped: r.droppedState()}
+	r.st = r.withFacts(state{Filename: name, Size: max(p.total, 0), ETag: p.valid.etag, LastModified: p.valid.lastModified})
 	if err := saveState(ctx, r.d.o.Store, r.req.JobID, r.st, false); err != nil {
 		return err
 	}
@@ -1078,7 +1079,8 @@ func (r *run) stream(ctx context.Context, p *probeResult, name string) error {
 	if err := r.f.Sync(); err != nil {
 		return diskError("cannot write the file", err)
 	}
-	return nil
+	r.markServed(r.primary)
+	return saveState(ctx, r.d.o.Store, r.req.JobID, r.withFacts(r.st), true)
 }
 
 func (r *run) checkLength(want, got int64) error {
@@ -1121,7 +1123,7 @@ func (r *run) checkpoint(ctx context.Context) error {
 	}
 	s := r.st
 	s.Done = snap
-	s.Dropped = r.droppedState()
+	s = r.withFacts(s)
 	if err := saveState(ctx, r.d.o.Store, r.req.JobID, s, true); err != nil {
 		return fail(err)
 	}

@@ -128,7 +128,7 @@ func TestJobSourceDetails(t *testing.T) {
 	f := true
 
 	t.Run("a web file", func(t *testing.T) {
-		s.fake.det = httpdl.Detail{Filename: "disk.iso", Size: 4096, Resume: &f, Live: &httpdl.LiveInfo{Connections: 3, Retries: 2}}
+		s.fake.det = httpdl.Detail{Filename: "disk.iso", Size: 4096, Resume: &f, ServedBy: []string{"files.example.com"}, Retries: 3, Live: &httpdl.LiveInfo{Connections: 3, Retries: 2}}
 		d, _ := s.detail(t, s.httpID)
 		h := d.Detail.HTTP
 		if h == nil || d.Detail.Remote != nil || d.Detail.Debrid != nil || d.Detail.Torrent != nil {
@@ -139,6 +139,9 @@ func TestJobSourceDetails(t *testing.T) {
 		}
 		if h.Filename != "disk.iso" || h.Size != 4096 || h.Resume == nil || !*h.Resume || len(h.Mirrors) != 0 {
 			t.Errorf("http %+v", h)
+		}
+		if len(h.ServedBy) != 1 || h.ServedBy[0] != "files.example.com" || h.Retries != 3 {
+			t.Errorf("served by %v, retries %d", h.ServedBy, h.Retries)
 		}
 		if h.Live == nil || h.Live.Connections != 3 || h.Live.Retries != 2 {
 			t.Errorf("live %+v", h.Live)

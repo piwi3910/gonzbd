@@ -123,6 +123,10 @@ export interface HttpSourceInfo {
   size: number;
   /** Whether the server serves byte ranges; null until the first request was answered. */
   resume: boolean | null;
+  /** The hosts that delivered a part of the file, kept once the job is over. */
+  served_by?: string[];
+  /** Requests that had to be tried again, over every run of the job. */
+  retries?: number;
   /** The mirrors of a Metalink file; absent for a plain address. */
   mirrors?: MirrorInfo[];
   checksum?: { algorithm: string; value: string; state: ChecksumState };

@@ -2,7 +2,31 @@ import type { history } from "../en/history.ts";
 
 // Chinese (Simplified). Typed against the English keys: a key missing here fails tsc.
 export const zhCNHistory = {
+  "history.details.cannotRerunBody.link":
+    "{text} 请改为重试下载，或重新添加该链接。",
+  "history.details.cannotRerunBody.remote":
+    "{text} 请改为重试下载，或重新添加该文件。",
+  "history.details.cannotRerunBody.torrent":
+    "{text} 请改为重试下载，或重新添加该种子。",
+  "history.details.droppedMirrors": "已弃用的镜像",
+  "history.details.retryHint.debrid":
+    "重试会再次向服务请求文件，并从磁盘上已有的部分继续。",
+  "history.details.retryHint.http":
+    "重试会从其地址重新下载文件；如果服务器支持断点续传，则从磁盘上已有的部分继续。",
+  "history.details.retryHint.remote":
+    "重试会从来源重新复制文件，并从磁盘上已有的部分继续。",
+  "history.details.retryHint.torrent":
+    "重试会重新加入种群，并从磁盘上仍然有效的分块继续。",
+  "history.details.seeding": "做种",
+  "history.details.servedBy": "下载自",
+  "history.details.uploaded": "已上传",
   "history.failure.articles_missing": "所有服务器上的文章均缺失",
+  "history.failure.failed.debrid": "Debrid 下载失败",
+  "history.failure.failed.http": "网页下载失败",
+  "history.failure.failed.remote": "远程传输失败",
+  "history.failure.failed.torrent": "种子下载失败",
+  "history.failure.fetch_failed.source": "无法连接到来源",
+  "history.failure.fetch_failed.torrent": "无法获取种子",
   "history.failure.repair_insufficient": "修复数据不足",
   "history.failure.password_required": "需要密码",
   "history.failure.encrypted_no_password": "没有密码能打开压缩包",
@@ -16,9 +40,15 @@ export const zhCNHistory = {
   "history.failure.past_retention": "早于所有服务器的保留期",
   "history.failure.failed": "失败",
   "history.data.loadError": "无法加载历史记录",
+  "history.failure.verify_failed.http": "校验和不匹配",
+  "history.failure.verify_failed.torrent": "分块未通过检查",
   "history.model.finished.today": "今天 {time}",
   "history.model.finished.yesterday": "昨天 {time}",
   "history.model.finished.day": "{day} {time}",
+  "history.model.stage.fetchSource": "连接来源",
+  "history.model.stage.fetchTorrent": "获取种子",
+  "history.model.stage.verifyChecksum": "校验和",
+  "history.model.stage.verifyTorrent": "检查分块",
   "history.model.took.hm": "{h} 小时 {m} 分",
   "history.model.took.ms": "{m} 分 {s} 秒",
   "history.model.took.s": "{s} 秒",
