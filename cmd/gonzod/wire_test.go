@@ -95,14 +95,64 @@ func probe(addr, name string) int {
 	return resp.StatusCode
 }
 
+// waitFor polls f every 50 ms until it holds, and fails once d has passed in
+// which the test process ran. A CI runner that freezes the whole process (a
+// starved or paused VM; the same run failed throughput tests of internal/engine
+// with the process standing still) would otherwise spend the budget of a start
+// that was about to finish: the poll finds the deadline passed on waking, before
+// the server it waits for has run again. A gap far beyond the poll interval is
+// time the process did not run, so it is not charged. A start that is slow
+// while the process runs still fails.
 func waitFor(t *testing.T, what string, d time.Duration, f func() bool) {
 	t.Helper()
+	if !pollUntil(d, f) {
+		t.Fatalf("timed out waiting for %s", what)
+	}
+}
+
+// pollUntil is waitFor's loop: whether f held within d of running time.
+func pollUntil(d time.Duration, f func() bool) bool {
+	const (
+		poll       = 50 * time.Millisecond
+		stallAfter = time.Second // far above one poll, which includes a probe round trip
+	)
 	deadline := time.Now().Add(d)
+	last := time.Now() // when the previous round began
 	for !f() {
-		if time.Now().After(deadline) {
-			t.Fatalf("timed out waiting for %s", what)
+		now := time.Now()
+		if gap := now.Sub(last); gap > stallAfter {
+			deadline = deadline.Add(gap - poll)
 		}
-		time.Sleep(50 * time.Millisecond)
+		if now.After(deadline) {
+			return false
+		}
+		last = now
+		time.Sleep(poll)
+	}
+	return true
+}
+
+// TestWaitForDoesNotChargeAStall fails if waitFor counts the time the process
+// stood still against its budget (the CI failure "timed out waiting for ready"
+// of a server that was starting normally), or if it stops failing a condition
+// that never holds. The stall is a round that takes 2 s against a 300 ms budget.
+func TestWaitForDoesNotChargeAStall(t *testing.T) {
+	calls := 0
+	if !pollUntil(300*time.Millisecond, func() bool {
+		calls++
+		if calls == 2 {
+			time.Sleep(2 * time.Second)
+		}
+		return calls >= 3
+	}) {
+		t.Fatal("a stall of the process used up the budget")
+	}
+	start := time.Now()
+	if pollUntil(300*time.Millisecond, func() bool { return false }) {
+		t.Fatal("a condition that never holds was reported as met")
+	}
+	if took := time.Since(start); took > 2*time.Second {
+		t.Fatalf("a running process got %v for a 300 ms budget", took)
 	}
 }
 
