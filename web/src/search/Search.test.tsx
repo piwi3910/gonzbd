@@ -397,7 +397,7 @@ describe("Search page", () => {
       screen
         .getByRole("link", { name: "Set up indexers" })
         .getAttribute("href"),
-    ).toBe("#/settings/indexers");
+    ).toBe("#/usenet");
   });
 });
 

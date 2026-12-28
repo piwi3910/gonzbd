@@ -304,7 +304,7 @@ export function Search() {
             action={
               <a
                 className="az-btn az-btn--secondary az-btn--sm"
-                href="#/settings/indexers"
+                href="#/usenet"
               >
                 {t("search.noIndexers.action")}
               </a>

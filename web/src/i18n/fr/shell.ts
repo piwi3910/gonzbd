@@ -7,7 +7,6 @@ export const frShell = {
   "app.route.job": "Tâche",
   "app.route.addNzb": "Ajouter un téléchargement",
   "app.route.history": "Historique",
-  "app.route.servers": "Serveurs",
   "app.route.statistics": "Statistiques",
   "app.route.scheduler": "Planificateur",
   "app.route.diagnostics": "Diagnostics",
@@ -338,4 +337,28 @@ export const frShell = {
   "prefs.cards.health.sub": "Part des articles trouvés",
   "shell.app.roleUser": "Utilisateur",
   "app.route.account": "Compte",
+  "app.route.usenet": "Usenet",
+  "app.route.bittorrent": "BitTorrent",
+  "app.route.debrid": "Debrid",
+  "app.route.remoteSources": "Sources distantes",
+  "app.route.webSites": "Sites web",
+  "protocols.notSetUp": "Non configuré",
+  "protocols.setup.title": "Configurer {protocol}",
+  "protocols.setup.bittorrent":
+    "Faites passer le trafic des torrents par une interface VPN ou un proxy SOCKS5, choisissez quand les torrents terminés cessent d'être partagés, et ajoutez un indexeur Torznab pour chercher des torrents. Un lien magnet ou un fichier .torrent peut être ajouté sans rien de tout cela.",
+  "protocols.setup.debrid":
+    "Ajoutez ci-dessous le jeton d'API d'un service debrid. Le service récupère de son côté un torrent, un lien magnet ou un lien d'hébergeur et donne à Gonzo des liens HTTPS à télécharger.",
+  "protocols.setup.remoteSources":
+    "Ajoutez ci-dessous un emplacement FTP, SFTP, WebDAV ou S3. Gonzo en liste les fichiers, les télécharge et peut surveiller un dossier pour en trouver de nouveaux.",
+  "protocols.setup.webSites":
+    "Aucun site n'a encore ses propres en-têtes ou son propre cookie. Les fichiers web se téléchargent sans : n'ajoutez un site ci-dessous que s'il demande un cookie de connexion ou un en-tête.",
+  "protocols.sub.bittorrent":
+    "Route réseau et VPN, partage et indexeurs Torznab utilisés pour chercher des torrents",
+  "protocols.sub.debrid":
+    "Comptes des services debrid qui récupèrent pour vous les torrents et les liens d'hébergeurs",
+  "protocols.sub.remoteSources":
+    "Emplacements FTP, SFTP, WebDAV et S3 à télécharger",
+  "protocols.sub.webSites":
+    "Comment les fichiers web sont téléchargés, et les en-têtes et le cookie de chaque site",
+  "protocols.bittorrent.qbit": "qBittorrent API",
 } satisfies Record<keyof typeof shell, string>;

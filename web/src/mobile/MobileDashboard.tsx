@@ -256,7 +256,7 @@ export function MobileDashboard() {
       )}
 
       <div className="gz-md__pair">
-        <a className="az-card gz-md__stat" href={hrefFor("servers")}>
+        <a className="az-card gz-md__stat" href={hrefFor("usenet")}>
           <span className="az-eyebrow">
             {t("mobile.mobileDashboard.servers")}
           </span>

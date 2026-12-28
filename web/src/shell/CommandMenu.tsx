@@ -45,7 +45,7 @@ const GO_HINTS: Partial<Record<Route, string>> = {
   dashboard: "G D",
   queue: "G Q",
   history: "G H",
-  servers: "G S",
+  usenet: "G S",
   settings: "G ,",
 };
 

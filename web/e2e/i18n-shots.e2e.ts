@@ -10,7 +10,7 @@ for (const [name, hash] of [
   ["queue", "#/queue"],
   ["history", "#/history"],
   ["settings-general", "#/settings/general"],
-  ["servers", "#/servers"],
+  ["usenet", "#/usenet"],
 ] as const) {
   test(`dutch ${name}`, async ({ page }) => {
     test.skip(!dir, "set SHOTS_DIR to take screenshots");

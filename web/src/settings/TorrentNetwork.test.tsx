@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
 import { heldText } from "../queue/QueueTable.tsx";
-import { Settings } from "./Settings.tsx";
+import { BitTorrentPage } from "../protocols/ProtocolPages.tsx";
 import { baseRoutes } from "./testFixtures.ts";
 
 beforeEach(() => setCsrfToken("tok"));
@@ -42,11 +42,11 @@ function setup(state: Record<string, unknown> = net(), extra = {}) {
     ...extra,
   });
   vi.stubGlobal("fetch", api.fetch);
-  render(<Settings route="settings" param="downloads" />);
+  render(<BitTorrentPage />);
   return api;
 }
 
-describe("Torrent network in the Downloads pane", () => {
+describe("Torrent network on its page", () => {
   it("warns that the default route exposes the address, and saves an interface", async () => {
     // Fails if the exposure is not stated in direct mode, or the body of a save is not the form.
     const api = setup();

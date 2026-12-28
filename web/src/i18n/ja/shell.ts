@@ -7,7 +7,6 @@ export const jaShell = {
   "app.route.job": "ジョブ",
   "app.route.addNzb": "ダウンロードを追加",
   "app.route.history": "履歴",
-  "app.route.servers": "サーバー",
   "app.route.statistics": "統計",
   "app.route.scheduler": "スケジューラ",
   "app.route.diagnostics": "診断",
@@ -330,4 +329,28 @@ export const jaShell = {
   "prefs.cards.health.sub": "見つかった記事の割合",
   "shell.app.roleUser": "ユーザー",
   "app.route.account": "アカウント",
+  "app.route.usenet": "Usenet",
+  "app.route.bittorrent": "BitTorrent",
+  "app.route.debrid": "Debrid",
+  "app.route.remoteSources": "リモートソース",
+  "app.route.webSites": "Web サイト",
+  "protocols.notSetUp": "未設定",
+  "protocols.setup.title": "{protocol} を設定する",
+  "protocols.setup.bittorrent":
+    "トレントの通信を VPN インターフェースまたは SOCKS5 プロキシ経由にし、完了したトレントがシードをやめる条件を選び、トレントを検索するには Torznab インデクサーを追加します。マグネットリンクや .torrent ファイルは、これらがなくても追加できます。",
+  "protocols.setup.debrid":
+    "下に debrid サービスの API トークンを追加します。サービスがトレント、マグネットリンク、ホスターのリンクを先に取得し、Gonzo にダウンロード用の HTTPS リンクを渡します。",
+  "protocols.setup.remoteSources":
+    "下に FTP、SFTP、WebDAV、S3 の場所を追加します。Gonzo はそのファイルを一覧し、ダウンロードし、フォルダーを監視して新しいファイルを見つけられます。",
+  "protocols.setup.webSites":
+    "独自のヘッダーや Cookie を持つサイトはまだありません。Web ファイルはそれがなくてもダウンロードできます。ログイン用 Cookie やヘッダーが必要なサイトだけ、下に追加してください。",
+  "protocols.sub.bittorrent":
+    "ネットワーク経路と VPN、シード、トレント検索に使う Torznab インデクサー",
+  "protocols.sub.debrid":
+    "トレントやホスターのリンクを代わりに取得する debrid サービスのアカウント",
+  "protocols.sub.remoteSources":
+    "ダウンロード元の FTP、SFTP、WebDAV、S3 の場所",
+  "protocols.sub.webSites":
+    "Web ファイルのダウンロード方法と、サイトごとのヘッダーと Cookie",
+  "protocols.bittorrent.qbit": "qBittorrent API",
 } satisfies Record<keyof typeof shell, string>;

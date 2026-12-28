@@ -34,6 +34,7 @@ rules:
       - internal/membudget/**
       - web/src/settings/**
       - web/src/servers/**
+      - web/src/protocols/**
       - web/src/scheduler/**
     docs: [docs/configuration.md]
 

@@ -7,7 +7,6 @@ export const deShell = {
   "app.route.job": "Auftrag",
   "app.route.addNzb": "Download hinzufügen",
   "app.route.history": "Verlauf",
-  "app.route.servers": "Server",
   "app.route.statistics": "Statistiken",
   "app.route.scheduler": "Zeitplaner",
   "app.route.diagnostics": "Diagnose",
@@ -339,4 +338,28 @@ export const deShell = {
   "prefs.cards.health.sub": "Anteil gefundener Artikel",
   "shell.app.roleUser": "Benutzer",
   "app.route.account": "Konto",
+  "app.route.usenet": "Usenet",
+  "app.route.bittorrent": "BitTorrent",
+  "app.route.debrid": "Debrid",
+  "app.route.remoteSources": "Remote-Quellen",
+  "app.route.webSites": "Webseiten",
+  "protocols.notSetUp": "Nicht eingerichtet",
+  "protocols.setup.title": "{protocol} einrichten",
+  "protocols.setup.bittorrent":
+    "Leiten Sie den Torrent-Verkehr über eine VPN-Schnittstelle oder einen SOCKS5-Proxy, legen Sie fest, wann fertige Torrents nicht mehr geseedet werden, und fügen Sie einen Torznab-Indexer für die Torrent-Suche hinzu. Ein Magnet-Link oder eine .torrent-Datei lässt sich auch ohne all das hinzufügen.",
+  "protocols.setup.debrid":
+    "Tragen Sie unten das API-Token eines Debrid-Dienstes ein. Der Dienst holt einen Torrent, Magnet-Link oder Hoster-Link auf seiner Seite und gibt Gonzo HTTPS-Links zum Herunterladen.",
+  "protocols.setup.remoteSources":
+    "Fügen Sie unten einen FTP-, SFTP-, WebDAV- oder S3-Speicherort hinzu. Gonzo listet seine Dateien auf, lädt sie herunter und kann einen Ordner auf neue Dateien überwachen.",
+  "protocols.setup.webSites":
+    "Noch keine Seite hat eigene Header oder ein eigenes Cookie. Webdateien werden auch ohne geladen: Fügen Sie unten nur dann eine Seite hinzu, wenn sie ein Anmelde-Cookie oder einen Header braucht.",
+  "protocols.sub.bittorrent":
+    "Netzwerkroute und VPN, Seeding und die Torznab-Indexer für die Torrent-Suche",
+  "protocols.sub.debrid":
+    "Konten von Debrid-Diensten, die Torrents und Hoster-Links für Sie abholen",
+  "protocols.sub.remoteSources":
+    "FTP-, SFTP-, WebDAV- und S3-Speicherorte zum Herunterladen",
+  "protocols.sub.webSites":
+    "Wie Webdateien heruntergeladen werden und welche Header und welches Cookie jede Seite erhält",
+  "protocols.bittorrent.qbit": "qBittorrent API",
 } satisfies Record<keyof typeof shell, string>;

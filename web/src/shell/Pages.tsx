@@ -10,7 +10,13 @@ import { Search } from "../search/Search.tsx";
 import { t } from "../i18n/index.ts";
 import type { Route } from "../router.ts";
 import { PluginPage } from "../plugins/PluginPage.tsx";
-import { Servers } from "../servers/Servers.tsx";
+import {
+  BitTorrentPage,
+  DebridPage,
+  RemoteSourcesPage,
+  UsenetPage,
+  WebSitesPage,
+} from "../protocols/ProtocolPages.tsx";
 import { ImportPage } from "../settings/ImportPage.tsx";
 import { Scheduler } from "../scheduler/Scheduler.tsx";
 import { Settings } from "../settings/Settings.tsx";
@@ -65,8 +71,16 @@ export function Page({ route, param }: { route: Route; param: string }) {
       return <Queue />;
     case "history":
       return <History />;
-    case "servers":
-      return <Servers />;
+    case "usenet":
+      return <UsenetPage />;
+    case "bittorrent":
+      return <BitTorrentPage />;
+    case "debrid":
+      return <DebridPage />;
+    case "remote-sources":
+      return <RemoteSourcesPage />;
+    case "web-sites":
+      return <WebSitesPage />;
     case "diagnostics":
       return <Diagnostics />;
     case "settings":

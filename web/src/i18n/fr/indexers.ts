@@ -3,15 +3,10 @@ import type { indexers } from "../en/indexers.ts";
 // French. Typed against the English keys: a key missing here fails tsc.
 export const frIndexers = {
   "app.route.search": "Recherche",
-  "settings.panes.indexers": "Indexeurs",
   "settings.indexers.what": "les indexeurs",
   "settings.indexers.title": "Indexeurs",
-  "settings.indexers.sub":
-    "Indexeurs Newznab et Torznab que Gonzo interroge lui-même, depuis la page Recherche. La clé API d'un indexeur est traitée comme le mot de passe d'un serveur de news : masquée ici, scellée dans les sauvegardes et absente des journaux.",
   "settings.indexers.add": "Ajouter un indexeur",
   "settings.indexers.importProwlarr": "Importer depuis Prowlarr",
-  "settings.indexers.empty":
-    "Aucun indexeur pour l'instant. Ajoutez-en un avec son adresse d'API et sa clé, ou importez-les depuis Prowlarr.",
   "settings.indexers.col.indexer": "Indexeur",
   "settings.indexers.col.categories": "Catégories",
   "settings.indexers.col.limits": "Requêtes",
@@ -245,4 +240,12 @@ export const frIndexers = {
   "settings.prowlarr.action.sync": "Synchroniser les indexeurs",
   "search.sub.prowlarr": "Recherche via {name}, qui interroge ses indexeurs",
   "search.prowlarr.failed": "{name} n'a pas répondu à la recherche",
+  "settings.indexers.sub.newznab":
+    "Les indexeurs Newznab que Gonzo interroge lui-même, depuis la page Recherche. La clé d'API d'un indexeur est traitée comme le mot de passe d'un serveur de news : masquée ici, scellée dans les sauvegardes et exclue des journaux.",
+  "settings.indexers.sub.torznab":
+    "Les indexeurs Torznab que Gonzo interroge lui-même pour chercher des torrents, depuis la page Recherche. La clé d'API d'un indexeur est traitée comme le mot de passe d'un serveur de news : masquée ici, scellée dans les sauvegardes et exclue des journaux.",
+  "settings.indexers.empty.newznab":
+    "Aucun indexeur Newznab pour l'instant. Ajoutez-en un avec son adresse d'API et sa clé, ou importez-les depuis Prowlarr.",
+  "settings.indexers.empty.torznab":
+    "Aucun indexeur Torznab pour l'instant. Ajoutez-en un avec son adresse d'API et sa clé, ou importez-les depuis Prowlarr.",
 } satisfies Record<keyof typeof indexers, string>;

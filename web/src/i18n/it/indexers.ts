@@ -3,15 +3,10 @@ import type { indexers } from "../en/indexers.ts";
 // Italian. Typed against the English keys: a key missing here fails tsc.
 export const itIndexers = {
   "app.route.search": "Cerca",
-  "settings.panes.indexers": "Indexer",
   "settings.indexers.what": "gli indexer",
   "settings.indexers.title": "Indexer",
-  "settings.indexers.sub":
-    "Indexer Newznab e Torznab che Gonzo interroga da sé, dalla pagina Cerca. La chiave API di un indexer è trattata come la password di un server di news: mascherata qui, sigillata nei backup e tenuta fuori dai log.",
   "settings.indexers.add": "Aggiungi indexer",
   "settings.indexers.importProwlarr": "Importa da Prowlarr",
-  "settings.indexers.empty":
-    "Ancora nessun indexer. Aggiungerne uno con il suo indirizzo API e la chiave, oppure importarli da Prowlarr.",
   "settings.indexers.col.indexer": "Indexer",
   "settings.indexers.col.categories": "Categorie",
   "settings.indexers.col.limits": "Richieste",
@@ -246,4 +241,12 @@ export const itIndexers = {
   "settings.prowlarr.action.sync": "Sincronizza indexer",
   "search.sub.prowlarr": "Ricerca tramite {name}, che interroga i suoi indexer",
   "search.prowlarr.failed": "{name} non ha risposto alla ricerca",
+  "settings.indexers.sub.newznab":
+    "Gli indexer Newznab che Gonzo interroga da sé, dalla pagina Cerca. La chiave API di un indexer è trattata come la password di un server di news: mascherata qui, sigillata nei backup ed esclusa dai log.",
+  "settings.indexers.sub.torznab":
+    "Gli indexer Torznab che Gonzo interroga da sé per cercare torrent, dalla pagina Cerca. La chiave API di un indexer è trattata come la password di un server di news: mascherata qui, sigillata nei backup ed esclusa dai log.",
+  "settings.indexers.empty.newznab":
+    "Ancora nessun indexer Newznab. Aggiungine uno con indirizzo API e chiave, oppure importali da Prowlarr.",
+  "settings.indexers.empty.torznab":
+    "Ancora nessun indexer Torznab. Aggiungine uno con indirizzo API e chiave, oppure importali da Prowlarr.",
 } satisfies Record<keyof typeof indexers, string>;

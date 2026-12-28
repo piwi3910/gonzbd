@@ -9,7 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
-import { Settings } from "./Settings.tsx";
+import { WebSitesPage } from "../protocols/ProtocolPages.tsx";
 import { baseRoutes } from "./testFixtures.ts";
 import { parseHeaders } from "./headers.ts";
 
@@ -35,7 +35,7 @@ describe("parseHeaders", () => {
   });
 });
 
-describe("Web file downloads in the Downloads pane", () => {
+describe("Web file downloads on its page", () => {
   function setup(extra: Record<string, unknown> = {}) {
     const api = mockApi({
       ...baseRoutes(),
@@ -59,7 +59,7 @@ describe("Web file downloads in the Downloads pane", () => {
       ...extra,
     });
     vi.stubGlobal("fetch", api.fetch);
-    render(<Settings route="settings" param="downloads" />);
+    render(<WebSitesPage />);
     return api;
   }
 

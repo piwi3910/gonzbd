@@ -3,15 +3,10 @@ import type { indexers } from "../en/indexers.ts";
 // German. Typed against the English keys: a key missing here fails tsc.
 export const deIndexers = {
   "app.route.search": "Suche",
-  "settings.panes.indexers": "Indexer",
   "settings.indexers.what": "die Indexer",
   "settings.indexers.title": "Indexer",
-  "settings.indexers.sub":
-    "Newznab- und Torznab-Indexer, die Gonzo selbst über die Seite Suche durchsucht. Der API-Schlüssel eines Indexers wird wie das Passwort eines News-Servers behandelt: hier maskiert, in Backups versiegelt und aus Protokollen herausgehalten.",
   "settings.indexers.add": "Indexer hinzufügen",
   "settings.indexers.importProwlarr": "Aus Prowlarr importieren",
-  "settings.indexers.empty":
-    "Noch keine Indexer. Fügen Sie einen mit API-Adresse und Schlüssel hinzu oder importieren Sie sie aus Prowlarr.",
   "settings.indexers.col.indexer": "Indexer",
   "settings.indexers.col.categories": "Kategorien",
   "settings.indexers.col.limits": "Anfragen",
@@ -246,4 +241,12 @@ export const deIndexers = {
   "settings.prowlarr.action.sync": "Indexer synchronisieren",
   "search.sub.prowlarr": "Suche über {name}, das seine Indexer abfragt",
   "search.prowlarr.failed": "{name} hat die Suche nicht beantwortet",
+  "settings.indexers.sub.newznab":
+    "Die Newznab-Indexer, die Gonzo selbst über die Seite Suche durchsucht. Der API-Schlüssel eines Indexers wird wie das Passwort eines News-Servers behandelt: hier maskiert, in Backups versiegelt und aus Protokollen herausgehalten.",
+  "settings.indexers.sub.torznab":
+    "Die Torznab-Indexer, die Gonzo selbst über die Seite Suche nach Torrents durchsucht. Der API-Schlüssel eines Indexers wird wie das Passwort eines News-Servers behandelt: hier maskiert, in Backups versiegelt und aus Protokollen herausgehalten.",
+  "settings.indexers.empty.newznab":
+    "Noch keine Newznab-Indexer. Fügen Sie einen mit API-Adresse und Schlüssel hinzu oder importieren Sie sie aus Prowlarr.",
+  "settings.indexers.empty.torznab":
+    "Noch keine Torznab-Indexer. Fügen Sie einen mit API-Adresse und Schlüssel hinzu oder importieren Sie sie aus Prowlarr.",
 } satisfies Record<keyof typeof indexers, string>;

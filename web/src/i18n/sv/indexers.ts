@@ -3,15 +3,10 @@ import type { indexers } from "../en/indexers.ts";
 // Swedish. Typed against the English keys: a key missing here fails tsc.
 export const svIndexers = {
   "app.route.search": "Sök",
-  "settings.panes.indexers": "Indexerare",
   "settings.indexers.what": "indexerarna",
   "settings.indexers.title": "Indexerare",
-  "settings.indexers.sub":
-    "Newznab- och Torznab-indexerare som Gonzo söker i själv, från sidan Sök. API-nyckeln till en indexerare hanteras som lösenordet till en nyhetsserver: maskerad här, förseglad i säkerhetskopior och utelämnad ur loggar.",
   "settings.indexers.add": "Lägg till indexerare",
   "settings.indexers.importProwlarr": "Importera från Prowlarr",
-  "settings.indexers.empty":
-    "Inga indexerare ännu. Lägg till en med dess API-adress och nyckel, eller importera dem från Prowlarr.",
   "settings.indexers.col.indexer": "Indexerare",
   "settings.indexers.col.categories": "Kategorier",
   "settings.indexers.col.limits": "Förfrågningar",
@@ -243,4 +238,12 @@ export const svIndexers = {
   "settings.prowlarr.action.sync": "Synkronisera indexerare",
   "search.sub.prowlarr": "Söker via {name}, som frågar sina indexerare",
   "search.prowlarr.failed": "{name} svarade inte på sökningen",
+  "settings.indexers.sub.newznab":
+    "De Newznab-indexerare som Gonzo söker i själv, från sidan Sök. En indexerares API-nyckel hanteras som lösenordet till en nyhetsserver: maskerad här, förseglad i säkerhetskopior och utelämnad ur loggar.",
+  "settings.indexers.sub.torznab":
+    "De Torznab-indexerare som Gonzo söker i själv efter torrenter, från sidan Sök. En indexerares API-nyckel hanteras som lösenordet till en nyhetsserver: maskerad här, förseglad i säkerhetskopior och utelämnad ur loggar.",
+  "settings.indexers.empty.newznab":
+    "Inga Newznab-indexerare än. Lägg till en med API-adress och nyckel, eller importera dem från Prowlarr.",
+  "settings.indexers.empty.torznab":
+    "Inga Torznab-indexerare än. Lägg till en med API-adress och nyckel, eller importera dem från Prowlarr.",
 } satisfies Record<keyof typeof indexers, string>;

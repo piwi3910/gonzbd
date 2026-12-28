@@ -3,15 +3,10 @@ import type { indexers } from "../en/indexers.ts";
 // Russian. Typed against the English keys: a key missing here fails tsc.
 export const ruIndexers = {
   "app.route.search": "Поиск",
-  "settings.panes.indexers": "Индексаторы",
   "settings.indexers.what": "индексаторы",
   "settings.indexers.title": "Индексаторы",
-  "settings.indexers.sub":
-    "Индексаторы Newznab и Torznab, которые Gonzo опрашивает сам, со страницы «Поиск». Ключ API индексатора хранится как пароль новостного сервера: здесь он скрыт, в резервных копиях запечатан и в журналы не попадает.",
   "settings.indexers.add": "Добавить индексатор",
   "settings.indexers.importProwlarr": "Импорт из Prowlarr",
-  "settings.indexers.empty":
-    "Индексаторов пока нет. Добавьте один с адресом API и ключом или импортируйте их из Prowlarr.",
   "settings.indexers.col.indexer": "Индексатор",
   "settings.indexers.col.categories": "Категории",
   "settings.indexers.col.limits": "Запросы",
@@ -245,4 +240,12 @@ export const ruIndexers = {
   "search.sub.prowlarr":
     "Поиск через {name}, который опрашивает свои индексаторы",
   "search.prowlarr.failed": "{name} не ответил на поисковый запрос",
+  "settings.indexers.sub.newznab":
+    "Индексаторы Newznab, которые Gonzo опрашивает сам, со страницы «Поиск». API-ключ индексатора хранится как пароль новостного сервера: здесь он скрыт, в резервных копиях запечатан, в журналы не попадает.",
+  "settings.indexers.sub.torznab":
+    "Индексаторы Torznab, которые Gonzo опрашивает сам для поиска торрентов, со страницы «Поиск». API-ключ индексатора хранится как пароль новостного сервера: здесь он скрыт, в резервных копиях запечатан, в журналы не попадает.",
+  "settings.indexers.empty.newznab":
+    "Индексаторов Newznab пока нет. Добавьте индексатор с адресом API и ключом или импортируйте их из Prowlarr.",
+  "settings.indexers.empty.torznab":
+    "Индексаторов Torznab пока нет. Добавьте индексатор с адресом API и ключом или импортируйте их из Prowlarr.",
 } satisfies Record<keyof typeof indexers, string>;

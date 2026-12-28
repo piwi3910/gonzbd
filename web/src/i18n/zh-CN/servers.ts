@@ -3,7 +3,6 @@ import type { servers } from "../en/servers.ts";
 // Chinese (Simplified). Typed against the English keys: a key missing here fails tsc.
 export const zhCNServers = {
   "servers.page.eyebrow": "来源",
-  "servers.page.title": "服务器",
   "servers.page.sub":
     "{servers, plural, other {# 台服务器}} · 允许 {conns} 个连接 · 调优器{tuner, select, on {已开启} other {已关闭}} · 缺失的文章会按优先级在后备服务器上重试",
   "servers.page.import": "从 SABnzbd 导入",

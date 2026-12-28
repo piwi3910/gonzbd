@@ -19,7 +19,7 @@ it never runs or copies SABnzbd's scripts.
 | Complete and incomplete folders                                                                                            | Applied through Map paths when the mapped folder exists and is writable (see below); otherwise shown as a path warning only, and Gonzo's own folders stay                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 Two settings are only pointed out, not applied: `propagation_delay` (set the
-same minutes under Settings, Downloads, Hold back very new posts) and
+same minutes on the Usenet page, Hold back very new posts) and
 `direct_unpack` (set `GONZO_DIRECT_UNPACK`).
 
 Everything else is listed in the preview as **not imported** with the reason:

@@ -3,15 +3,10 @@ import type { indexers } from "../en/indexers.ts";
 // Brazilian Portuguese. Typed against the English keys: a key missing here fails tsc.
 export const ptBRIndexers = {
   "app.route.search": "Pesquisa",
-  "settings.panes.indexers": "Indexadores",
   "settings.indexers.what": "os indexadores",
   "settings.indexers.title": "Indexadores",
-  "settings.indexers.sub":
-    "Indexadores Newznab e Torznab que o Gonzo consulta por conta própria, a partir da página Buscar. A chave de API de um indexador é tratada como a senha de um servidor de notícias: mascarada aqui, selada nos backups e fora dos logs.",
   "settings.indexers.add": "Adicionar indexador",
   "settings.indexers.importProwlarr": "Importar do Prowlarr",
-  "settings.indexers.empty":
-    "Nenhum indexador ainda. Adicione um com o endereço da API e a chave, ou importe-os do Prowlarr.",
   "settings.indexers.col.indexer": "Indexador",
   "settings.indexers.col.categories": "Categorias",
   "settings.indexers.col.limits": "Requisições",
@@ -248,4 +243,12 @@ export const ptBRIndexers = {
   "search.sub.prowlarr":
     "Pesquisando por meio de {name}, que consulta os indexadores dele",
   "search.prowlarr.failed": "{name} não respondeu à pesquisa",
+  "settings.indexers.sub.newznab":
+    "Os indexadores Newznab que o Gonzo consulta por conta própria, na página Pesquisar. A chave de API de um indexador é tratada como a senha de um servidor de notícias: mascarada aqui, selada nos backups e omitida dos logs.",
+  "settings.indexers.sub.torznab":
+    "Os indexadores Torznab que o Gonzo consulta por conta própria para buscar torrents, na página Pesquisar. A chave de API de um indexador é tratada como a senha de um servidor de notícias: mascarada aqui, selada nos backups e omitida dos logs.",
+  "settings.indexers.empty.newznab":
+    "Ainda não há indexadores Newznab. Adicione um com o endereço da API e a chave, ou importe-os do Prowlarr.",
+  "settings.indexers.empty.torznab":
+    "Ainda não há indexadores Torznab. Adicione um com o endereço da API e a chave, ou importe-os do Prowlarr.",
 } satisfies Record<keyof typeof indexers, string>;

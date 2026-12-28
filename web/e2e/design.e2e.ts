@@ -152,9 +152,9 @@ const screens: Screen[] = [
   { name: "history", hash: "#/history", ready: heading("History") },
   {
     name: "servers",
-    hash: "#/servers",
+    hash: "#/usenet",
     ready: async (p) => {
-      await heading("Servers")(p);
+      await heading("Usenet")(p);
       await expect(
         p.getByRole("heading", { name: "Shared accounts" }),
       ).toBeVisible();
@@ -452,20 +452,70 @@ const screens: Screen[] = [
       await expect(
         p.getByRole("heading", { name: "History retention" }),
       ).toBeVisible();
-      // GONZBD-226: the remote sources and the speed limit of remote files.
+      // GONZBD-279: the protocols have pages of their own, so the pane no longer holds them.
       await expect(
         p.getByRole("heading", { name: "Remote sources" }),
-      ).toBeVisible();
+      ).toHaveCount(0);
+    },
+  },
+  {
+    // GONZBD-226, GONZBD-279: the remote sources and their address.
+    name: "remote sources page",
+    hash: "#/remote-sources",
+    ready: async (p) => {
+      await heading("Remote sources")(p);
       await expect(
         p.getByText("sftp://seed.example.net:22/downloads"),
       ).toBeVisible();
     },
   },
   {
-    name: "settings remote source editor",
-    hash: "#/settings/downloads",
+    // GONZBD-279: a protocol that is not set up says so on its page and in the navigation.
+    name: "bittorrent page not set up",
+    hash: "#/bittorrent",
     ready: async (p) => {
-      await heading("Settings")(p);
+      await heading("BitTorrent")(p);
+      await expect(
+        p.getByRole("heading", { name: "Set up BitTorrent" }),
+      ).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "Torrent network" }),
+      ).toBeVisible();
+      await expect(
+        p.getByRole("button", { name: "qBittorrent API" }),
+      ).toBeVisible();
+      const nav = p.getByRole("navigation", { name: "Primary" });
+      await expect(
+        nav.getByRole("link", { name: /BitTorrent.*Not set up/ }),
+      ).toBeVisible();
+      await expect(nav.getByRole("link", { name: "Usenet" })).toBeVisible();
+    },
+  },
+  {
+    name: "debrid page not set up",
+    hash: "#/debrid",
+    ready: async (p) => {
+      await heading("Debrid")(p);
+      await expect(
+        p.getByRole("heading", { name: "Set up Debrid" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "web sites page not set up",
+    hash: "#/web-sites",
+    ready: async (p) => {
+      await heading("Web sites")(p);
+      await expect(
+        p.getByRole("heading", { name: "Set up Web sites" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "settings remote source editor",
+    hash: "#/remote-sources",
+    ready: async (p) => {
+      await heading("Remote sources")(p);
       await p.getByRole("button", { name: "Edit Seedbox" }).click();
       await expect(
         p.getByRole("heading", { name: "Edit remote source · Seedbox" }),
@@ -513,10 +563,12 @@ const screens: Screen[] = [
     },
   },
   {
-    name: "settings indexers",
+    // GONZBD-279: the Newznab indexers are on the Usenet page; the old address leads there.
+    name: "usenet indexers",
     hash: "#/settings/indexers",
     ready: async (p) => {
-      await heading("Settings")(p);
+      await heading("Usenet")(p);
+      await expect(p).toHaveURL(/#\/usenet$/);
       await expect(
         p.getByRole("heading", { name: "Indexers", exact: true }),
       ).toBeVisible();
@@ -2142,7 +2194,7 @@ test("mobile / the bottom nav moves between screens and More lists the rest", as
   await expect(page).toHaveURL(/#\/settings$/);
 });
 
-for (const hash of ["#/queue", "#/history", "#/servers", "#/settings"]) {
+for (const hash of ["#/queue", "#/history", "#/usenet", "#/settings"]) {
   test(`mobile / ${hash} fits 390px without horizontal scrolling`, async ({
     page,
   }) => {
@@ -2471,7 +2523,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
   });
 
-  test(`settings downloads / ${theme} saves the propagation delay alone and is axe clean`, async ({
+  test(`usenet / ${theme} saves the propagation delay alone and is axe clean`, async ({
     page,
   }) => {
     // GONZBD-178: the card must send only its own field, so the cancel behaviour is not touched.
@@ -2481,7 +2533,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
       theme,
     );
     const writes = await mockApi(page);
-    await page.goto("/#/settings/downloads");
+    await page.goto("/#/usenet");
     const field = page.getByLabel("Propagation delay (minutes)");
     await expect(field).toBeEnabled();
     await field.fill("15");
@@ -2495,7 +2547,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
           )?.body,
       )
       .toBe('{"propagation_delay_minutes":15}');
-    await shot(page, "settings-downloads-propagation", theme);
+    await shot(page, "usenet-propagation", theme);
     await audit(page);
   });
 
@@ -2541,7 +2593,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
         },
       });
     });
-    await page.goto("/#/servers");
+    await page.goto("/#/usenet");
     const line = page
       .getByText(
         "Errors: 451 removed ×3,263 in the last hour, and 1 other reply",
@@ -2711,7 +2763,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
         });
       },
     );
-    await page.goto("/#/servers");
+    await page.goto("/#/usenet");
     const card = page.getByRole("region", { name: "Primary provider" });
     const block = card.getByTestId("endpoint-stats");
     await expect(block).toBeVisible();
@@ -2744,7 +2796,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
       theme,
     );
     await mockApi(page);
-    await page.goto("/#/servers");
+    await page.goto("/#/usenet");
     const card = page.getByTestId("provider-hours");
     await card.scrollIntoViewIfNeeded();
     await expect(
@@ -2811,7 +2863,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     );
     await mockApi(page);
     startHoursApplied("s1");
-    await page.goto("/#/servers");
+    await page.goto("/#/usenet");
     const card = page.getByTestId("provider-hours");
     await card.scrollIntoViewIfNeeded();
     await expect(card.getByTestId("hours-now")).toContainText(
@@ -2852,7 +2904,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
       theme,
     );
     await mockApi(page);
-    await page.goto("/#/servers");
+    await page.goto("/#/usenet");
     const sw = page.getByRole("switch", {
       name: /Skip articles older than retention/,
     });
@@ -2874,7 +2926,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
       theme,
     );
     await mockApi(page);
-    await page.goto("/#/servers");
+    await page.goto("/#/usenet");
     const group = page.getByLabel("Provider group");
     await group.scrollIntoViewIfNeeded();
     await group.fill("Provider One");
@@ -2895,7 +2947,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
       theme,
     );
     await mockApi(page);
-    await page.goto("/#/servers");
+    await page.goto("/#/usenet");
     const family = page.getByLabel("Address family");
     await family.scrollIntoViewIfNeeded();
     await page.getByLabel("Host", { exact: true }).fill("news.example.net");
@@ -3335,7 +3387,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(nav.getByText("History", { exact: true })).toBeVisible();
     await expect(nav.getByText("Account", { exact: true })).toBeVisible();
     await expect(nav.getByText("Settings", { exact: true })).toHaveCount(0);
-    await expect(nav.getByText("Servers", { exact: true })).toHaveCount(0);
+    await expect(nav.getByText("Usenet", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Pause all" })).toHaveCount(
       0,
     );
@@ -3343,7 +3395,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(page.getByText("User", { exact: true })).toBeVisible();
     await audit(page);
     await shot(page, "queue-user", theme);
-    await page.goto("/#/servers");
+    await page.goto("/#/usenet");
     await expect(page).toHaveURL(/#\/queue$/);
   });
 

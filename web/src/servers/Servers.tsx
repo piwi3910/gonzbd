@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { api } from "../api/client.ts";
 import type { Account, ServerEntry, TestResult } from "../api/types.ts";
 import { Alert, Button, EmptyState, Modal, Skeleton } from "../ds/index.ts";
@@ -32,7 +39,8 @@ type Deleting =
   | { kind: "server"; server: ServerEntry }
   | { kind: "account"; account: Account };
 
-export function Servers() {
+/** The Usenet page: the servers, and below them what `children` adds (the indexers and the settings of Usenet). */
+export function Servers({ children }: { children?: ReactNode }) {
   const live = useLive();
   const [servers, setServers] = useState<ServerEntry[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -195,7 +203,7 @@ export function Servers() {
     <>
       <PageHead
         eyebrow={t("servers.page.eyebrow")}
-        title={t("servers.page.title")}
+        title={t("app.route.usenet")}
         sub={sub}
         actions={
           <>
@@ -334,6 +342,8 @@ export function Servers() {
           />
         </div>
       </div>
+
+      {children}
 
       {deleting && (
         <Modal

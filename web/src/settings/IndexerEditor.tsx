@@ -75,8 +75,11 @@ export function IndexerEditor({
   onClose,
   onSaved,
   onDeleted,
+  type: pageType,
 }: {
   indexer: Indexer | null;
+  /** The kind of the page the editor opens on: a new indexer is of it and the kind cannot be changed. */
+  type?: Indexer["type"];
   push: Push;
   viewer: boolean;
   onClose: () => void;
@@ -87,7 +90,9 @@ export function IndexerEditor({
   /** A Prowlarr integration's sync owns the name, address and key (GONZBD-245). */
   const managed = indexer?.managed === true;
   const [name, setName] = useState(indexer?.name ?? "");
-  const [type, setType] = useState<Indexer["type"]>(indexer?.type ?? "newznab");
+  const [type, setType] = useState<Indexer["type"]>(
+    indexer?.type ?? pageType ?? "newznab",
+  );
   const [url, setUrl] = useState(indexer?.url ?? "");
   const [key, setKey] = useState(indexer?.api_key ?? "");
   const [hour, setHour] = useState(String(indexer?.limit_hour ?? 0));
@@ -277,7 +282,7 @@ export function IndexerEditor({
         <Select
           label={t("settings.indexerEditor.type")}
           value={type}
-          disabled={managed}
+          disabled={managed || pageType !== undefined}
           options={[
             {
               value: "newznab",

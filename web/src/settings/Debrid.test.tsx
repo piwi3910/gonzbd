@@ -9,7 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
-import { Settings } from "./Settings.tsx";
+import { DebridPage } from "../protocols/ProtocolPages.tsx";
 import { baseRoutes } from "./testFixtures.ts";
 
 beforeEach(() => setCsrfToken("tok"));
@@ -55,11 +55,11 @@ function setup(extra: Record<string, unknown> = {}) {
     ...extra,
   });
   vi.stubGlobal("fetch", api.fetch);
-  render(<Settings route="settings" param="downloads" />);
+  render(<DebridPage />);
   return api;
 }
 
-describe("Debrid accounts in the Downloads pane", () => {
+describe("Debrid accounts on its page", () => {
   it("lists accounts without their tokens, tests one, adds one and removes one", async () => {
     // Fails if a token is shown, Test does not ask the stored account, a new account is saved without its
     // token and service, or removing one asks the wrong address.

@@ -321,10 +321,10 @@ The Add download dialog and the protocol views keep "download" (the dialog is
 "Download toevoegen"), "torrent", "magnet" and "Usenet" as they are, and say
 "protocol" for the kind of source a download comes from ("per protocol").
 
-The pipelining texts of the Servers page use "pipelining" as the English term
+The pipelining texts of the Usenet page use "pipelining" as the English term
 in Dutch too ("Pipelining: niet ondersteund"), with "diepte" for depth.
 
-The "Downloaded per server" texts (Dashboard and Servers page) say "Decoded" for
+The "Downloaded per server" texts (Dashboard and Usenet page) say "Decoded" for
 what was actually downloaded and "Network" for what crossed the wire; Dutch
 uses "Gedecodeerd" and "Netwerk", and "laatste {n} d" for the 30-day range.
 

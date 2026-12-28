@@ -7,7 +7,6 @@ export const plShell = {
   "app.route.job": "Zadanie",
   "app.route.addNzb": "Dodaj pobieranie",
   "app.route.history": "Historia",
-  "app.route.servers": "Serwery",
   "app.route.statistics": "Statystyki",
   "app.route.scheduler": "Harmonogram",
   "app.route.diagnostics": "Diagnostyka",
@@ -332,4 +331,28 @@ export const plShell = {
   "prefs.cards.health.sub": "Odsetek znalezionych artykułów",
   "shell.app.roleUser": "Użytkownik",
   "app.route.account": "Konto",
+  "app.route.usenet": "Usenet",
+  "app.route.bittorrent": "BitTorrent",
+  "app.route.debrid": "Debrid",
+  "app.route.remoteSources": "Źródła zdalne",
+  "app.route.webSites": "Strony WWW",
+  "protocols.notSetUp": "Nie skonfigurowano",
+  "protocols.setup.title": "Skonfiguruj: {protocol}",
+  "protocols.setup.bittorrent":
+    "Kieruj ruch torrentów przez interfejs VPN lub proxy SOCKS5, wybierz, kiedy ukończone torrenty przestają być udostępniane, i dodaj indekser Torznab do wyszukiwania torrentów. Link magnet lub plik .torrent można dodać także bez tego wszystkiego.",
+  "protocols.setup.debrid":
+    "Dodaj poniżej token API usługi debrid. Usługa pobiera po swojej stronie torrent, link magnet lub link hostingu i przekazuje Gonzo linki HTTPS do pobrania.",
+  "protocols.setup.remoteSources":
+    "Dodaj poniżej lokalizację FTP, SFTP, WebDAV lub S3. Gonzo wyświetla jej pliki, pobiera je i może obserwować folder pod kątem nowych plików.",
+  "protocols.setup.webSites":
+    "Żadna strona nie ma jeszcze własnych nagłówków ani ciasteczka. Pliki z sieci pobierają się bez nich: dodaj stronę poniżej tylko wtedy, gdy wymaga ciasteczka logowania lub nagłówka.",
+  "protocols.sub.bittorrent":
+    "Trasa sieciowa i VPN, udostępnianie oraz indeksery Torznab używane do wyszukiwania torrentów",
+  "protocols.sub.debrid":
+    "Konta usług debrid, które pobierają dla Ciebie torrenty i linki hostingów",
+  "protocols.sub.remoteSources":
+    "Lokalizacje FTP, SFTP, WebDAV i S3, z których można pobierać",
+  "protocols.sub.webSites":
+    "Jak pobierane są pliki z sieci oraz jakie nagłówki i ciasteczko dostaje każda strona",
+  "protocols.bittorrent.qbit": "qBittorrent API",
 } satisfies Record<keyof typeof shell, string>;

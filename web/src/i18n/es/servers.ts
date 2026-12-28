@@ -3,7 +3,6 @@ import type { servers } from "../en/servers.ts";
 // Spanish. Typed against the English keys: a key missing here fails tsc.
 export const esServers = {
   "servers.page.eyebrow": "Fuentes",
-  "servers.page.title": "Servidores",
   "servers.page.sub":
     "{servers, plural, one {# servidor} other {# servidores}} · {conns} conexiones permitidas · ajuste automático {tuner, select, on {activado} other {desactivado}} · los artículos que faltan se reintentan en los servidores de respaldo por prioridad",
   "servers.page.import": "Importar desde SABnzbd",

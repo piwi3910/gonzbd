@@ -159,7 +159,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(page.getByText("No indexers to search")).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Set up indexers" }),
-    ).toHaveAttribute("href", "#/settings/indexers");
+    ).toHaveAttribute("href", "#/usenet");
     await audit(page);
   });
 
@@ -207,7 +207,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     );
     await mockApi(page);
     addSyncedIndexers();
-    await page.goto("/#/settings/indexers");
+    await page.goto("/#/usenet");
     const table = page.getByRole("table", { name: "Indexers", exact: true });
     await expect(table.getByText("From Prowlarr")).toHaveCount(2);
     await expect(
@@ -227,7 +227,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   test(`settings / ${theme} indexer editor and Prowlarr import are axe clean`, async ({
     page,
   }) => {
-    const writes = await open(page, theme, "#/settings/indexers");
+    const writes = await open(page, theme, "#/usenet");
     await expect(
       page.getByRole("heading", { name: "Indexers", exact: true }),
     ).toBeVisible();
@@ -238,13 +238,16 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await page.getByRole("button", { name: "Edit Alpha" }).click();
     await expect(page.getByLabel("API key")).toHaveValue("********");
     await expect(page.getByTestId("idx-caps")).toBeVisible();
-    await page.getByRole("button", { name: "Test", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Test", exact: true })
+      .last()
+      .click();
     await expect(page.getByTestId("idx-test")).toContainText(
       "The indexer answered",
     );
     await audit(page);
     await shot(page, "indexer-editor", theme);
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     const put = writes.find(
       (w) => w.method === "PUT" && w.path.endsWith("/alpha"),
     )!;

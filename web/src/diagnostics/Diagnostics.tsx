@@ -677,7 +677,7 @@ function ConnectionsCard({ s }: { s: MetricsSummary }) {
                     <td>
                       <a
                         className="az-table__primary gz-dg-link"
-                        href={hrefFor("servers")}
+                        href={hrefFor("usenet")}
                       >
                         {v.name}
                       </a>

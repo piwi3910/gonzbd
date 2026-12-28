@@ -3,7 +3,6 @@ import type { servers } from "../en/servers.ts";
 // Dutch. Typed against the English keys: a key missing here fails tsc.
 export const nlServers = {
   "servers.page.eyebrow": "Bronnen",
-  "servers.page.title": "Servers",
   "servers.page.sub":
     "{servers, plural, one {# server} other {# servers}} · {conns} verbindingen toegestaan · tuner {tuner, select, on {aan} other {uit}} · ontbrekende artikelen worden opnieuw geprobeerd op reserveservers, op volgorde van prioriteit",
   "servers.page.import": "Importeren uit SABnzbd",

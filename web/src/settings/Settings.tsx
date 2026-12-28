@@ -25,7 +25,6 @@ import { PluginSettings } from "../plugins/PluginSettings.tsx";
 import { withSettings } from "../plugins/model.ts";
 import { usePlugins } from "../plugins/store.ts";
 import { PostProcessSection } from "./PostProcessSection.tsx";
-import { IndexersPane } from "./IndexersPane.tsx";
 import { RssPane } from "./RssPane.tsx";
 import { SortingPane } from "./SortingPane.tsx";
 import { StoragePane } from "./StoragePane.tsx";
@@ -67,8 +66,6 @@ function Body({
       );
     case "watch":
       return <WatchSection push={push} />;
-    case "indexers":
-      return <IndexersPane push={push} />;
     case "rss":
       return <RssPane push={push} />;
     case "plugins":

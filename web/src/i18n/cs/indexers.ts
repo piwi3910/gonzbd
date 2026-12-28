@@ -3,15 +3,10 @@ import type { indexers } from "../en/indexers.ts";
 // Czech. Typed against the English keys: a key missing here fails tsc.
 export const csIndexers = {
   "app.route.search": "Hledání",
-  "settings.panes.indexers": "Indexery",
   "settings.indexers.what": "indexery",
   "settings.indexers.title": "Indexery",
-  "settings.indexers.sub":
-    "Indexery Newznab a Torznab, které Gonzo prohledává sám, ze stránky Hledat. Klíč API indexeru se chrání jako heslo zpravodajského serveru: zde maskovaný, v zálohách zapečetěný a vynechaný z logů.",
   "settings.indexers.add": "Přidat indexer",
   "settings.indexers.importProwlarr": "Importovat z Prowlarr",
-  "settings.indexers.empty":
-    "Zatím žádné indexery. Přidejte jeden s adresou API a klíčem, nebo je importujte z Prowlarr.",
   "settings.indexers.col.indexer": "Indexer",
   "settings.indexers.col.categories": "Kategorie",
   "settings.indexers.col.limits": "Požadavky",
@@ -244,4 +239,12 @@ export const csIndexers = {
   "settings.prowlarr.action.sync": "Synchronizovat indexery",
   "search.sub.prowlarr": "Hledá se přes {name}, který se ptá svých indexerů",
   "search.prowlarr.failed": "{name} na hledání neodpověděl",
+  "settings.indexers.sub.newznab":
+    "Indexery Newznab, které Gonzo prohledává sám ze stránky Hledání. API klíč indexeru se uchovává jako heslo zpravodajského serveru: zde je maskovaný, v zálohách zapečetěný a z protokolů vynechaný.",
+  "settings.indexers.sub.torznab":
+    "Indexery Torznab, které Gonzo prohledává sám při hledání torrentů ze stránky Hledání. API klíč indexeru se uchovává jako heslo zpravodajského serveru: zde je maskovaný, v zálohách zapečetěný a z protokolů vynechaný.",
+  "settings.indexers.empty.newznab":
+    "Zatím žádné indexery Newznab. Přidejte jeden s adresou API a klíčem nebo je importujte z Prowlarru.",
+  "settings.indexers.empty.torznab":
+    "Zatím žádné indexery Torznab. Přidejte jeden s adresou API a klíčem nebo je importujte z Prowlarru.",
 } satisfies Record<keyof typeof indexers, string>;

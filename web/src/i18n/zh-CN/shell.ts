@@ -7,7 +7,6 @@ export const zhCNShell = {
   "app.route.job": "任务",
   "app.route.addNzb": "添加下载",
   "app.route.history": "历史记录",
-  "app.route.servers": "服务器",
   "app.route.statistics": "统计",
   "app.route.scheduler": "计划任务",
   "app.route.diagnostics": "诊断",
@@ -320,4 +319,26 @@ export const zhCNShell = {
   "prefs.cards.health.sub": "找到的文章占比",
   "shell.app.roleUser": "用户",
   "app.route.account": "账户",
+  "app.route.usenet": "Usenet",
+  "app.route.bittorrent": "BitTorrent",
+  "app.route.debrid": "Debrid",
+  "app.route.remoteSources": "远程源",
+  "app.route.webSites": "网站",
+  "protocols.notSetUp": "未设置",
+  "protocols.setup.title": "设置 {protocol}",
+  "protocols.setup.bittorrent":
+    "让种子流量经由 VPN 接口或 SOCKS5 代理，选择完成的种子何时停止做种，并添加 Torznab 索引器来搜索种子。不做这些，也可以添加磁力链接或 .torrent 文件。",
+  "protocols.setup.debrid":
+    "在下方添加 debrid 服务的 API 令牌。该服务会在其一侧获取种子、磁力链接或托管站链接，并把可下载的 HTTPS 链接交给 Gonzo。",
+  "protocols.setup.remoteSources":
+    "在下方添加 FTP、SFTP、WebDAV 或 S3 位置。Gonzo 会列出其中的文件并下载，还可以监视文件夹中的新文件。",
+  "protocols.setup.webSites":
+    "还没有网站拥有自己的请求头或 Cookie。网页文件无需它们也能下载：只有网站需要登录 Cookie 或请求头时，才在下方添加。",
+  "protocols.sub.bittorrent":
+    "网络路由与 VPN、做种，以及用于搜索种子的 Torznab 索引器",
+  "protocols.sub.debrid": "为您获取种子和托管站链接的 debrid 服务账户",
+  "protocols.sub.remoteSources": "可下载的 FTP、SFTP、WebDAV 和 S3 位置",
+  "protocols.sub.webSites":
+    "网页文件如何下载，以及每个网站使用的请求头和 Cookie",
+  "protocols.bittorrent.qbit": "qBittorrent API",
 } satisfies Record<keyof typeof shell, string>;

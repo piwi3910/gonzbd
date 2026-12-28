@@ -420,7 +420,7 @@ describe("Diagnostics live figures", () => {
     expect(row.textContent).toContain("6.54%"); // 7 missing of 107 articles
     expect(
       within(row).getByRole("link", { name: "Main" }).getAttribute("href"),
-    ).toContain("servers");
+    ).toContain("usenet");
   });
 
   it("shows API classes, the event stream freshness and the stage timings", async () => {

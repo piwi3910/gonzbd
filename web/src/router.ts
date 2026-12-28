@@ -19,7 +19,11 @@ export type Route =
   | "job"
   | "add"
   | "history"
-  | "servers"
+  | "usenet"
+  | "bittorrent"
+  | "debrid"
+  | "remote-sources"
+  | "web-sites"
   | "statistics"
   | "scheduler"
   | "diagnostics"
@@ -79,7 +83,15 @@ export const ROUTE_TABLE: RouteInfo[] = [
     "app.route.addNzb",
   ]),
   entry("history", "history", "app.route.history", ["app.route.history"]),
-  entry("servers", "servers", "app.route.servers", ["app.route.servers"]),
+  entry("usenet", "usenet", "app.route.usenet", ["app.route.usenet"]),
+  entry("bittorrent", "bittorrent", "app.route.bittorrent", [
+    "app.route.bittorrent",
+  ]),
+  entry("debrid", "debrid", "app.route.debrid", ["app.route.debrid"]),
+  entry("remote-sources", "remote-sources", "app.route.remoteSources", [
+    "app.route.remoteSources",
+  ]),
+  entry("web-sites", "web-sites", "app.route.webSites", ["app.route.webSites"]),
   entry("statistics", "statistics", "app.route.statistics", [
     "app.route.statistics",
   ]),
@@ -141,7 +153,11 @@ export const NAV: { route: Route; label: string; icon: string }[] = [
   navEntry("queue", "app.route.queue", "download"),
   navEntry("search", "app.route.search", "search"),
   navEntry("history", "app.route.history", "history"),
-  navEntry("servers", "app.route.servers", "server"),
+  navEntry("usenet", "app.route.usenet", "server"),
+  navEntry("bittorrent", "app.route.bittorrent", "magnet"),
+  navEntry("debrid", "app.route.debrid", "cloud-download"),
+  navEntry("remote-sources", "app.route.remoteSources", "folder-sync"),
+  navEntry("web-sites", "app.route.webSites", "globe"),
   navEntry("statistics", "app.route.statistics", "chart-column"),
   navEntry("scheduler", "app.route.scheduler", "calendar-clock"),
   navEntry("diagnostics", "app.route.diagnostics", "activity"),
@@ -177,7 +193,26 @@ export interface Location {
   param: string;
 }
 
+/**
+ * Addresses of before the pages of the protocols (GONZBD-279), and the page each one moved to:
+ * the servers page and the indexers pane became Usenet. A path with a trailing part keeps it.
+ */
+const MOVED: [from: string, to: string][] = [
+  ["servers", "usenet"],
+  ["settings/indexers", "usenet"],
+];
+
+/** The address a moved page has now, or null when the hash is current. */
+export function redirectFor(hash: string): string | null {
+  const [path = "", query] = hash.replace(/^#\/?/, "").split("?");
+  for (const [from, to] of MOVED)
+    if (path === from || path.startsWith(from + "/"))
+      return `#/${to}${path.slice(from.length)}${query === undefined ? "" : "?" + query}`;
+  return null;
+}
+
 export function parseHash(hash: string): Location {
+  hash = redirectFor(hash) ?? hash;
   const clean = hash.replace(/^#\/?/, "").split(/[?]/)[0] ?? "";
   // Longest path first so "settings/storage" wins over "settings".
   const hit = [...ROUTE_TABLE]
@@ -227,7 +262,16 @@ export function useLocation(): Location {
     parseHash(window.location.hash),
   );
   useEffect(() => {
-    const on = () => setLoc(parseHash(window.location.hash));
+    // An old address is replaced, not added, so Back does not return to it.
+    const fix = () => {
+      const to = redirectFor(window.location.hash);
+      if (to) window.history.replaceState(null, "", to);
+    };
+    fix();
+    const on = () => {
+      fix();
+      setLoc(parseHash(window.location.hash));
+    };
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);

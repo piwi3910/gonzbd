@@ -3,15 +3,10 @@ import type { indexers } from "../en/indexers.ts";
 // Spanish. Typed against the English keys: a key missing here fails tsc.
 export const esIndexers = {
   "app.route.search": "Buscar",
-  "settings.panes.indexers": "Indexadores",
   "settings.indexers.what": "los indexadores",
   "settings.indexers.title": "Indexadores",
-  "settings.indexers.sub":
-    "Indexadores Newznab y Torznab que Gonzo consulta por sí mismo, desde la página Buscar. La clave API de un indexador se trata como la contraseña de un servidor de noticias: enmascarada aquí, sellada en las copias de seguridad y fuera de los registros.",
   "settings.indexers.add": "Añadir indexador",
   "settings.indexers.importProwlarr": "Importar desde Prowlarr",
-  "settings.indexers.empty":
-    "Aún no hay indexadores. Añada uno con su dirección de API y su clave, o impórtelos desde Prowlarr.",
   "settings.indexers.col.indexer": "Indexador",
   "settings.indexers.col.categories": "Categorías",
   "settings.indexers.col.limits": "Solicitudes",
@@ -247,4 +242,12 @@ export const esIndexers = {
   "search.sub.prowlarr":
     "Buscando a través de {name}, que consulta a sus indexadores",
   "search.prowlarr.failed": "{name} no respondió a la búsqueda",
+  "settings.indexers.sub.newznab":
+    "Los indexadores Newznab que Gonzo consulta por sí mismo, desde la página Buscar. La clave de API de un indexador se trata como la contraseña de un servidor de noticias: aquí aparece enmascarada, va sellada en las copias de seguridad y se omite de los registros.",
+  "settings.indexers.sub.torznab":
+    "Los indexadores Torznab que Gonzo consulta por sí mismo para buscar torrents, desde la página Buscar. La clave de API de un indexador se trata como la contraseña de un servidor de noticias: aquí aparece enmascarada, va sellada en las copias de seguridad y se omite de los registros.",
+  "settings.indexers.empty.newznab":
+    "Aún no hay indexadores Newznab. Añada uno con su dirección de API y su clave, o impórtelos desde Prowlarr.",
+  "settings.indexers.empty.torznab":
+    "Aún no hay indexadores Torznab. Añada uno con su dirección de API y su clave, o impórtelos desde Prowlarr.",
 } satisfies Record<keyof typeof indexers, string>;

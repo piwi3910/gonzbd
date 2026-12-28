@@ -3,7 +3,6 @@ import type { servers } from "../en/servers.ts";
 // Russian. Typed against the English keys: a key missing here fails tsc.
 export const ruServers = {
   "servers.page.eyebrow": "Источники",
-  "servers.page.title": "Серверы",
   "servers.page.sub":
     "{servers, plural, one {# сервер} few {# сервера} many {# серверов} other {# сервера}} · допустимо соединений: {conns} · тюнер {tuner, select, on {включён} other {выключен}} · отсутствующие статьи повторно запрашиваются на резервных серверах по приоритету",
   "servers.page.import": "Импорт из SABnzbd",

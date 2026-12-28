@@ -3,15 +3,10 @@ import type { indexers } from "../en/indexers.ts";
 // Polish. Typed against the English keys: a key missing here fails tsc.
 export const plIndexers = {
   "app.route.search": "Wyszukiwanie",
-  "settings.panes.indexers": "Indeksatory",
   "settings.indexers.what": "indeksatory",
   "settings.indexers.title": "Indeksatory",
-  "settings.indexers.sub":
-    "Indeksery Newznab i Torznab, które Gonzo przeszukuje sam, ze strony Szukaj. Klucz API indeksera jest traktowany jak hasło serwera newsów: tu zamaskowany, w kopiach zapasowych zapieczętowany i nieobecny w logach.",
   "settings.indexers.add": "Dodaj indeksator",
   "settings.indexers.importProwlarr": "Importuj z Prowlarr",
-  "settings.indexers.empty":
-    "Brak indeksatorów. Dodaj jeden z jego adresem API i kluczem lub zaimportuj je z Prowlarr.",
   "settings.indexers.col.indexer": "Indeksator",
   "settings.indexers.col.categories": "Kategorie",
   "settings.indexers.col.limits": "Żądania",
@@ -246,4 +241,12 @@ export const plIndexers = {
   "search.sub.prowlarr":
     "Wyszukiwanie przez {name}, który pyta swoje indeksatory",
   "search.prowlarr.failed": "{name} nie odpowiedział na wyszukiwanie",
+  "settings.indexers.sub.newznab":
+    "Indeksery Newznab, które Gonzo przeszukuje samodzielnie, ze strony Szukaj. Klucz API indeksera jest traktowany jak hasło serwera newsów: tutaj zamaskowany, zaszyfrowany w kopiach zapasowych i pomijany w logach.",
+  "settings.indexers.sub.torznab":
+    "Indeksery Torznab, które Gonzo przeszukuje samodzielnie w poszukiwaniu torrentów, ze strony Szukaj. Klucz API indeksera jest traktowany jak hasło serwera newsów: tutaj zamaskowany, zaszyfrowany w kopiach zapasowych i pomijany w logach.",
+  "settings.indexers.empty.newznab":
+    "Brak indekserów Newznab. Dodaj jeden z adresem API i kluczem lub zaimportuj je z Prowlarr.",
+  "settings.indexers.empty.torznab":
+    "Brak indekserów Torznab. Dodaj jeden z adresem API i kluczem lub zaimportuj je z Prowlarr.",
 } satisfies Record<keyof typeof indexers, string>;

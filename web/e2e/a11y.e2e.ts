@@ -144,7 +144,7 @@ const views: View[] = [
   {
     name: "servers",
     session: "authenticated",
-    hash: "#/servers",
+    hash: "#/usenet",
     ready: async (p) => {
       await expect(p.getByText("50.0 MiB/s").first()).toBeVisible();
       await expect(p.getByText("Down", { exact: true })).toBeVisible();
@@ -173,7 +173,7 @@ const views: View[] = [
   {
     name: "servers edit form",
     session: "authenticated",
-    hash: "#/servers",
+    hash: "#/usenet",
     ready: async (p) => {
       await p.getByRole("button", { name: "Edit Primary provider" }).click();
       await expect(
@@ -189,7 +189,7 @@ const views: View[] = [
   {
     name: "servers add form with validation errors",
     session: "authenticated",
-    hash: "#/servers",
+    hash: "#/usenet",
     ready: async (p) => {
       await p.getByRole("button", { name: "Add server" }).click();
       await p.getByLabel("Port").fill("0");

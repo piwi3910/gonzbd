@@ -9,7 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
-import { Settings } from "./Settings.tsx";
+import { IndexersPane } from "./IndexersPane.tsx";
 import { baseRoutes } from "./testFixtures.ts";
 import { limitsText, type Indexer, type IndexerCaps } from "./indexers.ts";
 
@@ -72,7 +72,10 @@ const indexers: Indexer[] = [
   },
 ];
 
-function setup(extra: Record<string, unknown> = {}) {
+function setup(
+  extra: Record<string, unknown> = {},
+  type: Indexer["type"] = "newznab",
+) {
   const api = mockApi({
     ...baseRoutes(),
     "GET /api/v1/indexers": { indexers },
@@ -80,7 +83,7 @@ function setup(extra: Record<string, unknown> = {}) {
     ...extra,
   });
   vi.stubGlobal("fetch", api.fetch);
-  render(<Settings route="settings" param="indexers" />);
+  render(<IndexersPane push={vi.fn()} type={type} />);
   return api;
 }
 
@@ -211,27 +214,26 @@ describe("Indexers pane", () => {
     });
   });
 
-  it("TestTorznabSearch: adds a Torznab indexer with its type and shows it as one", async () => {
-    const api = setup({
-      "POST /api/v1/indexers": {
-        ...indexers[0],
-        id: "i9",
-        name: "Tracker",
-        type: "torznab",
+  it("TestTorznabSearch: adds a Torznab indexer of the page's type, which the form cannot change", async () => {
+    const api = setup(
+      {
+        "POST /api/v1/indexers": {
+          ...indexers[0],
+          id: "i9",
+          name: "Tracker",
+          type: "torznab",
+        },
+        "POST /api/v1/indexers/i9/test": { ok: true, caps },
       },
-      "POST /api/v1/indexers/i9/test": { ok: true, caps },
-    });
+      "torznab",
+    );
     await userEvent.click(
       await screen.findByRole("button", { name: "Add indexer" }),
     );
-    expect((screen.getByLabelText("Type") as HTMLSelectElement).value).toBe(
-      "newznab",
-    );
+    const type = screen.getByLabelText("Type") as HTMLSelectElement;
+    expect(type.value).toBe("torznab");
+    expect(type.disabled).toBe(true);
     await userEvent.type(screen.getByLabelText("Name"), "Tracker");
-    await userEvent.selectOptions(
-      screen.getByLabelText("Type"),
-      "Torznab (torrents)",
-    );
     await userEvent.type(
       screen.getByLabelText("API address"),
       "http://jackett:9117/api/v2.0/indexers/x/results/torznab/api",
@@ -253,14 +255,25 @@ describe("Indexers pane", () => {
     });
   });
 
-  it("marks a Torznab indexer in the list", async () => {
-    setup({
+  // One list in the API, two pages: each shows the indexers of its own type and no other.
+  it("shows each page the indexers of its own type", async () => {
+    const mixed = {
       "GET /api/v1/indexers": {
-        indexers: [{ ...indexers[0], name: "Tracker", type: "torznab" }],
+        indexers: [
+          { ...indexers[0], id: "n1", name: "Usenet one", type: "newznab" },
+          { ...indexers[0], id: "t1", name: "Torrent one", type: "torznab" },
+        ],
       },
-    });
-    const table = await screen.findByRole("table");
-    expect(within(table).getByText("Torznab")).toBeTruthy();
+    };
+    setup(mixed, "torznab");
+    const table = await screen.findByRole("table", { name: "Indexers" });
+    expect(within(table).getByText("Torrent one")).toBeTruthy();
+    expect(within(table).queryByText("Usenet one")).toBeNull();
+    cleanup();
+    setup(mixed, "newznab");
+    const usenet = await screen.findByRole("table", { name: "Indexers" });
+    expect(within(usenet).getByText("Usenet one")).toBeTruthy();
+    expect(within(usenet).queryByText("Torrent one")).toBeNull();
   });
 
   it("imports indexers from Prowlarr: lists the usenet ones and imports the picked", async () => {

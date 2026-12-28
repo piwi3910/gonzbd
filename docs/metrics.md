@@ -291,7 +291,7 @@ agree for the same bytes. `/api/v1/metrics/series` returns `decoded_bytes`,
 downloaded (the article data after decoding); network bytes are what crossed
 the wire. `GET /api/v1/metrics/series/servers?window=&step=` returns the same
 per server (and the global figures to compare), which feeds the "Downloaded per
-server" view of the Dashboard and the Servers page. A gap (Gonzo was not
+server" view of the Dashboard and the Usenet page. A gap (Gonzo was not
 running) counts as zero bytes. The Statistics view's daily totals come from
 their own tables and are unchanged. The Dashboard picks the step of the bars by
 range: 1 minute for 1h, 5 minutes for 6h, 15 minutes for 24h, 1 hour for 7d,

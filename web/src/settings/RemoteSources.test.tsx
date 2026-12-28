@@ -9,7 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
-import { Settings } from "./Settings.tsx";
+import { RemoteSourcesPage } from "../protocols/ProtocolPages.tsx";
 import { baseRoutes } from "./testFixtures.ts";
 
 // GONZBD-226: remote sources are the servers remote file downloads pull from. The page lists them
@@ -70,7 +70,7 @@ function setup(extra: Record<string, unknown> = {}) {
     ...extra,
   });
   vi.stubGlobal("fetch", api.fetch);
-  render(<Settings route="settings" param="downloads" />);
+  render(<RemoteSourcesPage />);
   return api;
 }
 
@@ -81,6 +81,7 @@ const calls = (api: ReturnType<typeof mockApi>, method: string, path: string) =>
 async function section() {
   const heading = await screen.findByRole("heading", {
     name: "Remote sources",
+    level: 2,
   });
   return heading.closest("section") as HTMLElement;
 }

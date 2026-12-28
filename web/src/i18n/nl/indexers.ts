@@ -3,16 +3,11 @@ import type { indexers } from "../en/indexers.ts";
 // Dutch. Typed against the English keys: a key missing here fails tsc.
 export const nlIndexers = {
   "app.route.search": "Zoeken",
-  "settings.panes.indexers": "Indexers",
 
   "settings.indexers.what": "de indexers",
   "settings.indexers.title": "Indexers",
-  "settings.indexers.sub":
-    "Newznab- en Torznab-indexers die Gonzo zelf doorzoekt, vanaf de pagina Zoeken. De API-sleutel van een indexer wordt bewaard zoals het wachtwoord van een nieuwsserver: hier gemaskeerd, in back-ups verzegeld en niet in logboeken.",
   "settings.indexers.add": "Indexer toevoegen",
   "settings.indexers.importProwlarr": "Importeren uit Prowlarr",
-  "settings.indexers.empty":
-    "Nog geen indexers. Voeg er een toe met het API-adres en de sleutel, of importeer ze uit Prowlarr.",
   "settings.indexers.col.indexer": "Indexer",
   "settings.indexers.col.categories": "Categorieën",
   "settings.indexers.col.limits": "Verzoeken",
@@ -250,4 +245,12 @@ export const nlIndexers = {
   "settings.prowlarr.action.sync": "Indexers synchroniseren",
   "search.sub.prowlarr": "Zoeken via {name}, dat zijn indexers bevraagt",
   "search.prowlarr.failed": "{name} gaf geen antwoord op de zoekopdracht",
+  "settings.indexers.sub.newznab":
+    "De Newznab-indexers die Gonzo zelf doorzoekt, vanaf de pagina Zoeken. De API-sleutel van een indexer wordt behandeld als het wachtwoord van een nieuwsserver: hier gemaskeerd, verzegeld in back-ups en weggelaten uit logs.",
+  "settings.indexers.sub.torznab":
+    "De Torznab-indexers die Gonzo zelf doorzoekt naar torrents, vanaf de pagina Zoeken. De API-sleutel van een indexer wordt behandeld als het wachtwoord van een nieuwsserver: hier gemaskeerd, verzegeld in back-ups en weggelaten uit logs.",
+  "settings.indexers.empty.newznab":
+    "Nog geen Newznab-indexers. Voeg er een toe met API-adres en sleutel, of importeer ze uit Prowlarr.",
+  "settings.indexers.empty.torznab":
+    "Nog geen Torznab-indexers. Voeg er een toe met API-adres en sleutel, of importeer ze uit Prowlarr.",
 } satisfies Record<keyof typeof indexers, string>;

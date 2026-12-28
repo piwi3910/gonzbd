@@ -3,7 +3,6 @@ import type { servers } from "../en/servers.ts";
 // Japanese. Typed against the English keys: a key missing here fails tsc.
 export const jaServers = {
   "servers.page.eyebrow": "ソース",
-  "servers.page.title": "サーバー",
   "servers.page.sub":
     "{servers, plural, other {# 台のサーバー}} · 許可される接続数 {conns} · チューナー{tuner, select, on {オン} other {オフ}} · 欠落した記事は優先度順にフォールバックサーバーで再試行します",
   "servers.page.import": "SABnzbd からインポート",

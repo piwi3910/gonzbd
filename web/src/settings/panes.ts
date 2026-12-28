@@ -58,7 +58,6 @@ export const PANES: PaneDef[] = [
   pane("app", "settings.panes.app", "smartphone"),
   pane("metrics", "settings.panes.metrics", "activity"),
   pane("watch", "settings.panes.watch", "folder-input"),
-  pane("indexers", "settings.panes.indexers", "search"),
   pane("rss", "settings.panes.rss", "rss"),
   pane("plugins", "settings.panes.plugins", "puzzle"),
   pane(

@@ -28,7 +28,7 @@ logs and diagnostics, sent to that service's host only, and sealed in backups.
 | Topic                                | Page                                           |
 | ------------------------------------ | ---------------------------------------------- |
 | Accounts, sending, routing, failures | [Debrid services](../usage.md#debrid-services) |
-| Accounts                             | **Settings, Downloads, Debrid accounts**       |
+| Accounts                             | **Debrid** page                                |
 | API                                  | [API](../api.md#debrid-accounts)               |
 | Tokens and what a service sees       | [Security](../security.md)                     |
 
