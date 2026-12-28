@@ -134,7 +134,7 @@ minutes. The Sonarr, Radarr and qBittorrent client settings do not change (see s
 8. **Check that the apps that use Gonzo did not change.** These addresses and keys stay as they
    were, so Sonarr, Radarr, Prowlarr and qBittorrent clients keep working without a change:
    - the SABnzbd API at `/sabnzbd/api` and `/api`, with the same main and NZB-only API keys;
-   - the qBittorrent API at `/api/v2`, with its login;
+   - the qBittorrent API at `/api/v2`, signing in with an API key (the separate qBittorrent password is gone, see the [changelog](changelog.md));
    - the JSON API at `/api/v1`, its tokens and the paths of the web UI, including a base URL.
 
    Send a test download from Sonarr or Radarr to confirm.

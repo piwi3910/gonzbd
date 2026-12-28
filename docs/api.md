@@ -69,14 +69,14 @@ replaces one, `torrents/filePrio` sets the priority of files (0 skips them, 1 is
 high) and the limit calls set the torrent's own limits (0 or less is none). The same settings are in
 the native API, below.
 
-Sign in with the user name and password you set in Settings, Integrations, or
-with an API key as the password (the main key or a per-app key of the scope
-`full`, `add_only`, `read_only` or `own_jobs_only`, which limits what the client
-may do); a `Bearer` key works without a login. Failed logins are limited per
+Sign in with any user name and an API key as the password (the main key or a
+per-app key of the scope `full`, `add_only`, `read_only` or `own_jobs_only`, which
+limits what the client may do); there is no separate qBittorrent password
+(GONZBD-290). A `Bearer` key works without a login. Failed logins are limited per
 address, each credential is rate limited and every login and change is audited.
 The API is on by default and is switched off with `PUT /api/v1/settings/qbittorrent`
-(`{"enabled": false}`), which also sets the user name and password; the password
-is never returned.
+(`{"enabled": false}`); `enabled` is its only field, and a body with a `username` or
+`password` is refused with 400.
 
 The complete endpoint inventory with the source file of each application, the
 fields of every answer, the state mapping and the deliberate differences are in

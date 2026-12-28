@@ -87,8 +87,6 @@ export const ptBRSetup = {
     "Para torrents. Na outra ferramenta, escolha qBittorrent como tipo de cliente de download e informe estes valores.",
   "setup.apps.qbit.off": "A API compatível com qBittorrent está desligada.",
   "setup.apps.qbit.open": "Ligue em Integrações",
-  "setup.apps.qbit.password":
-    "Senha: uma chave de API (principal ou por app) ou a senha definida em Integrações. Com uma chave, o nome de usuário é ignorado.",
   "setup.title.protocols": "Escolha o que você vai baixar",
   "setup.title.torrent": "Configurar o BitTorrent",
   "setup.title.debrid": "Adicionar uma conta debrid",

@@ -87,8 +87,6 @@ export const itSetup = {
     "Per i torrent. Nell'altro strumento scegliere qBittorrent come tipo di client di download e inserire questi valori.",
   "setup.apps.qbit.off": "L'API compatibile con qBittorrent è disattivata.",
   "setup.apps.qbit.open": "Attivarla in Integrazioni",
-  "setup.apps.qbit.password":
-    "Password: una chiave API (principale o per app) oppure la password impostata in Integrazioni. Con una chiave il nome utente viene ignorato.",
   "setup.title.protocols": "Scegliere cosa scaricare",
   "setup.title.torrent": "Configurare BitTorrent",
   "setup.title.debrid": "Aggiungere un account debrid",

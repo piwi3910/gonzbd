@@ -84,8 +84,6 @@ export const zhCNSetup = {
     "用于 BT 种子。请在另一个工具中选择 qBittorrent 作为下载客户端类型，并填入这些值。",
   "setup.apps.qbit.off": "兼容 qBittorrent 的 API 已关闭。",
   "setup.apps.qbit.open": "在“集成”中开启",
-  "setup.apps.qbit.password":
-    "密码：API 密钥（主密钥或各应用的密钥），或在“集成”中设置的密码。使用密钥时会忽略用户名。",
   "setup.title.protocols": "选择您要下载的内容",
   "setup.title.torrent": "设置 BitTorrent",
   "setup.title.debrid": "添加 Debrid 账户",

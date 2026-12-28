@@ -625,8 +625,6 @@ function CopyApiKey() {
 function QbitValues() {
   const [q, setQ] = useState<{
     enabled: boolean;
-    username: string;
-    password_set: boolean;
     path: string;
   } | null>(null);
   const [off, setOff] = useState(false);
@@ -663,12 +661,9 @@ function QbitValues() {
           {q?.path ? (
             <CopyValue label={t("settings.qbit.urlBase")} value={q.path} />
           ) : null}
-          {q?.username ? (
-            <CopyValue label={t("settings.qbit.username")} value={q.username} />
-          ) : null}
         </div>
       )}
-      <p className="gz-setup__hint">{t("setup.apps.qbit.password")}</p>
+      <p className="gz-setup__hint">{t("settings.qbit.keys")}</p>
     </section>
   );
 }

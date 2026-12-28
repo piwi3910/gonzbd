@@ -80,6 +80,29 @@ func (st *Store) Set(ctx context.Context, key, value string) error {
 	return nil
 }
 
+// Delete removes the keys and returns how many of them were stored.
+func (st *Store) Delete(ctx context.Context, keys ...string) (int, error) {
+	n := 0
+	err := st.s.Tx(ctx, func(tx *sql.Tx) error {
+		for _, k := range keys {
+			res, err := tx.ExecContext(ctx, `DELETE FROM settings WHERE key = ?`, k)
+			if err != nil {
+				return err
+			}
+			c, err := res.RowsAffected()
+			if err != nil {
+				return err
+			}
+			n += int(c)
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, fmt.Errorf("settings: delete %v: %w", keys, err)
+	}
+	return n, nil
+}
+
 // snapshot returns a view of st whose Get answers the keys from one query. A key not set reads as
 // unset, as it does live. The view is for one read of a pane: it never sees a later Set.
 func (st *Store) snapshot(ctx context.Context, keys ...string) (*Store, error) {

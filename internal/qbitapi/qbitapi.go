@@ -347,10 +347,7 @@ func (a *API) audit(e AuditEvent) {
 
 // label words a credential for the audit log.
 func (a *API) label(ctx context.Context, c credential) string {
-	switch {
-	case c.kind == "login":
-		return "qBittorrent API login"
-	case c.keyID == "":
+	if c.keyID == "" {
 		return "main API key"
 	}
 	k, err := a.o.Keys.GetClient(ctx, c.keyID)
@@ -360,9 +357,8 @@ func (a *API) label(ctx context.Context, c credential) string {
 	return `API key "` + k.Name + `" (` + k.Prefix + `)`
 }
 
-// login serves POST /api/v2/auth/login: the user name and password of Settings, or a password that
-// is a key. The answer is "Ok." with the SID cookie, or "Fails." with status 200 as qBittorrent
-// does; an address with too many failures is refused with 403.
+// login serves POST /api/v2/auth/login: any user name, and a password that is an API key.
+// The answer is "Ok." with the SID cookie, or "Fails." with status 200 as qBittorrent does; an address with too many failures is refused with 403.
 func (a *API) login(w http.ResponseWriter, r *http.Request) {
 	if !a.o.Access.Enabled() {
 		http.NotFound(w, r)
@@ -382,7 +378,7 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user, pw := r.FormValue("username"), r.FormValue("password")
-	cred, ok := a.checkLogin(r.Context(), user, pw)
+	cred, ok := a.keyCredential(r.Context(), pw)
 	client, _ := sabapi.ClientInfo(r.UserAgent())
 	if !ok {
 		banned := a.logins.fail(ip)
@@ -412,14 +408,6 @@ func clip(s string) string {
 		return s[:64]
 	}
 	return s
-}
-
-// checkLogin resolves a login to a credential.
-func (a *API) checkLogin(ctx context.Context, user, pw string) (credential, bool) {
-	if _, ok := a.o.Access.Check(user, pw); ok {
-		return credential{kind: "login", scope: apikeys.ScopeFull, label: "qBittorrent API login", gen: a.o.Access.gen.Load()}, true
-	}
-	return a.keyCredential(ctx, pw)
 }
 
 // keyCredential resolves a key to a credential.
@@ -455,14 +443,10 @@ func (a *API) authenticate(r *http.Request) (credential, bool) {
 	if !ok {
 		return credential{}, false
 	}
-	// A session ends with the credential it was opened with: a key that was revoked, disabled or
-	// replaced, or the API's own login after its user name or password changed.
-	valid := cred.kind == "login" && cred.gen == a.o.Access.gen.Load()
-	if cred.kind == "key" {
-		now, ok := a.keyCredential(r.Context(), cred.secret)
-		valid = ok && now.keyID == cred.keyID && now.scope == cred.scope
-		cred = now
-	}
+	// A session ends with the key it was opened with: a key that was revoked, disabled or replaced.
+	now, ok := a.keyCredential(r.Context(), cred.secret)
+	valid := ok && now.keyID == cred.keyID && now.scope == cred.scope
+	cred = now
 	if !valid {
 		a.sess.drop(c.Value)
 		return credential{}, false

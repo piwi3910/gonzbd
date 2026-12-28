@@ -1,23 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
-import {
-  Button,
-  Input,
-  SettingsRow,
-  SettingsSection,
-  Switch,
-} from "../ds/index.ts";
+import { IconButton, SettingsRow, Switch } from "../ds/index.ts";
 import { t } from "../i18n/index.ts";
 import type { Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import { useReadOnly } from "./IntegrationsPane.tsx";
+import { KEY_SCOPES, type KeysState } from "./keys.tsx";
 
-/** What GET /api/v1/settings/qbittorrent returns (GONZBD-231). */
+/** What GET /api/v1/settings/qbittorrent returns (GONZBD-231). It has no sign-in of its own (GONZBD-290). */
 export interface QbitSettings {
   enabled: boolean;
-  username: string;
-  /** A password is stored; it is never returned. */
-  password_set: boolean;
   /** The base URL the API is served below: the "URL base" a client is given, "" for none. */
   path: string;
   version: string;
@@ -27,23 +19,20 @@ export interface QbitSettings {
 const PATH = "/api/v1/settings/qbittorrent";
 
 /**
- * qBittorrent-compatible API: lets Sonarr, Radarr and Prowlarr use Gonzo as a qBittorrent download
- * client (GONZBD-231). On by default; it signs in with the user name and password set here, or with a
- * main or per-app API key as the password.
+ * The qBittorrent-compatible API (GONZBD-231) as rows of the API access section: the switch, the
+ * address to enter in Sonarr, Radarr or Prowlarr, and how to sign in. The API has no credentials of its
+ * own: any user name, and an API key (main or per-app) as the password (GONZBD-290). `keys` is the
+ * section's key state, so the copy button is the one of the main key above.
  */
-export function QbitSection({ push }: { push: Push }) {
+export function QbitRows({ push, keys }: { push: Push; keys: KeysState }) {
   const viewer = useReadOnly();
   const [s, setS] = useState<QbitSettings | null>(null);
   const [hidden, setHidden] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
 
   const load = useCallback(async () => {
     try {
-      const v = await api<QbitSettings>(PATH);
-      setS(v);
-      setUsername(v.username);
+      setS(await api<QbitSettings>(PATH));
     } catch (e) {
       if (
         e instanceof ApiError &&
@@ -62,14 +51,14 @@ export function QbitSection({ push }: { push: Push }) {
     void load();
   }, [load]);
 
-  async function put(body: object, ok: string) {
+  async function setEnabled(enabled: boolean) {
     setBusy(true);
     try {
-      const v = await api<QbitSettings>(PATH, { method: "PUT", body });
-      setS(v);
-      setUsername(v.username);
-      setPassword("");
-      push({ tone: "good", title: ok });
+      setS(await api<QbitSettings>(PATH, { method: "PUT", body: { enabled } }));
+      push({
+        tone: "good",
+        title: enabled ? t("settings.qbit.on") : t("settings.qbit.off"),
+      });
     } catch (e) {
       push({
         tone: "bad",
@@ -86,10 +75,7 @@ export function QbitSection({ push }: { push: Push }) {
   const { hostname, port, protocol } = window.location;
   const shownPort = port || (protocol === "https:" ? "443" : "80");
   return (
-    <SettingsSection
-      title={t("settings.qbit.title")}
-      description={t("settings.qbit.description")}
-    >
+    <>
       <SettingsRow
         label={t("settings.qbit.enable")}
         description={t("settings.qbit.enable.hint")}
@@ -98,12 +84,7 @@ export function QbitSection({ push }: { push: Push }) {
           aria-label={t("settings.qbit.enable")}
           checked={!!s?.enabled}
           disabled={off}
-          onChange={(e) =>
-            void put(
-              { enabled: e.target.checked },
-              e.target.checked ? t("settings.qbit.on") : t("settings.qbit.off"),
-            )
-          }
+          onChange={(e) => void setEnabled(e.target.checked)}
         />
       </SettingsRow>
       {s?.enabled && (
@@ -123,64 +104,22 @@ export function QbitSection({ push }: { push: Push }) {
               </dd>
             </dl>
           </SettingsRow>
-          <div
-            className="gz-set-grid"
-            role="form"
-            aria-label={t("settings.qbit.credentials")}
+          <SettingsRow
+            label={t("settings.qbit.credentials")}
+            description={t("settings.qbit.keys")}
           >
-            <Input
-              label={t("settings.qbit.username")}
-              value={username}
-              disabled={off}
-              autoComplete="off"
-              onChange={(e) => setUsername(e.target.value)}
-            />
-            <Input
-              label={t("settings.qbit.password")}
-              type="password"
-              value={password}
-              disabled={off}
-              autoComplete="new-password"
-              placeholder={
-                s.password_set ? t("settings.qbit.password.stored") : undefined
-              }
-              hint={t("settings.qbit.password.hint")}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-          <div className="gz-set-actions">
-            <Button
-              size="sm"
-              icon="check"
-              disabled={off}
-              onClick={() =>
-                void put(
-                  {
-                    username,
-                    ...(password ? { password } : {}),
-                  },
-                  t("settings.qbit.saved"),
-                )
-              }
-            >
-              {t("settings.qbit.save")}
-            </Button>
-            {s.password_set && (
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={off}
-                onClick={() =>
-                  void put({ password: "" }, t("settings.qbit.removed"))
-                }
-              >
-                {t("settings.qbit.removePassword")}
-              </Button>
+            {!viewer && (
+              <IconButton
+                icon="copy"
+                label={t("settings.keys.copy", {
+                  name: KEY_SCOPES.main.label,
+                })}
+                onClick={() => void keys.copy("main")}
+              />
             )}
-          </div>
-          <p className="hint">{t("settings.qbit.keys")}</p>
+          </SettingsRow>
         </>
       )}
-    </SettingsSection>
+    </>
   );
 }

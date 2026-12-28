@@ -13,81 +13,12 @@ import (
 )
 
 // TestQbitAuth fails when the login of the qBittorrent-compatible API takes a credential it should
-// refuse or refuses one it should take: its own user name and password (kept only as a hash), a main key
-// or per-app key as the password, and a Bearer key; when a scope reaches more than it may; or when the
+// refuse or refuses one it should take: a main key or per-app key as the password, and a Bearer key; when a scope reaches more than it may; or when the
 // limits and the audit are missing: failed logins ban an address, every credential is rate limited, and
 // the log names the credential (never the secret) of every login and of every call that changes
 // something.
 func TestQbitAuth(t *testing.T) {
 	ctx := context.Background()
-
-	t.Run("own credentials", func(t *testing.T) {
-		h := newHarness(t)
-		c := h.client()
-		if r := c.post("/api/v2/auth/login", "username", "admin", "password", "hunter2hunter2"); r.Body != "Fails." || r.Status != 200 {
-			t.Fatalf("no credentials are set yet: %d %q, want 200 Fails.", r.Status, r.Body)
-		}
-		put := func(body string) reply {
-			req, _ := http.NewRequestWithContext(ctx, http.MethodPut, h.srv.URL+"/api/v1/settings/qbittorrent", strings.NewReader(body))
-			resp, err := http.DefaultClient.Do(req)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer func() { _ = resp.Body.Close() }()
-			b, _ := io.ReadAll(resp.Body)
-			return reply{Status: resp.StatusCode, Body: string(b)}
-		}
-		if r := put(`{"username":"arr","password":"short"}`); r.Status != http.StatusBadRequest {
-			t.Errorf("a password of 5 characters: HTTP %d, want 400", r.Status)
-		}
-		r := put(`{"username":"arr","password":"hunter2hunter2"}`)
-		if r.Status != 200 || strings.Contains(r.Body, "hunter2") || !strings.Contains(r.Body, `"password_set":true`) {
-			t.Fatalf("setting the credentials: %d %s (the password must not come back)", r.Status, r.Body)
-		}
-		if v, _, _ := h.set.Get(ctx, KeyPassword); v == "" || strings.Contains(v, "hunter2") || !strings.HasPrefix(v, "argon2id$") {
-			t.Errorf("the stored password is %q, want an argon2id hash", v)
-		}
-		for _, bad := range [][2]string{{"arr", "wrong-password"}, {"other", "hunter2hunter2"}, {"", ""}} {
-			if r := c.post("/api/v2/auth/login", "username", bad[0], "password", bad[1]); r.Body != "Fails." {
-				t.Errorf("login %q: %q, want Fails.", bad[0], r.Body)
-			}
-		}
-		r = c.post("/api/v2/auth/login", "username", "arr", "password", "hunter2hunter2")
-		if r.Body != "Ok." || !strings.Contains(strings.Join(r.Header.Values("Set-Cookie"), ";"), "SID=") || !strings.Contains(strings.Join(r.Header.Values("Set-Cookie"), ";"), "HttpOnly") {
-			t.Fatalf("login: %d %q %v", r.Status, r.Body, r.Header)
-		}
-		if r := c.get("/api/v2/app/version"); r.Status != 200 {
-			t.Errorf("after the login: HTTP %d", r.Status)
-		}
-		// Radarr sends Authorization: Basic with every request, also after it signed in: the session decides.
-		if r := c.do(http.MethodGet, "/api/v2/app/version", nil, map[string]string{"Authorization": "Basic YXJyOmh1bnRlcjJodW50ZXIy"}); r.Status != 200 {
-			t.Errorf("a signed-in client that also sends a Basic header: HTTP %d, want 200", r.Status)
-		}
-		if r := h.client().do(http.MethodGet, "/api/v2/app/version", nil, map[string]string{"Authorization": "Basic YXJyOmh1bnRlcjJodW50ZXIy"}); r.Status != http.StatusForbidden {
-			t.Errorf("a Basic header without a session: HTTP %d, want 403", r.Status)
-		}
-		// The setting survives a restart: a new Access reads it back.
-		a2, err := NewAccess(ctx, h.set, "")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, ok := a2.Check("arr", "hunter2hunter2"); !ok {
-			t.Error("the credentials are not read back from the settings")
-		}
-		// Changing the password ends the sessions it opened; removing it ends the login.
-		if r := put(`{"password":"another-password"}`); r.Status != 200 {
-			t.Fatalf("changing the password: %d", r.Status)
-		}
-		if r := c.get("/api/v2/app/version"); r.Status != http.StatusForbidden {
-			t.Errorf("a session opened with the old password: HTTP %d, want 403", r.Status)
-		}
-		if r := put(`{"password":""}`); r.Status != 200 {
-			t.Fatalf("removing the password: %d", r.Status)
-		}
-		if r := h.client().post("/api/v2/auth/login", "username", "arr", "password", "another-password"); r.Body != "Fails." {
-			t.Errorf("login after removing the password: %q", r.Body)
-		}
-	})
 
 	t.Run("without a session", func(t *testing.T) {
 		h := newHarness(t)
@@ -370,4 +301,88 @@ func TestQbitAuth(t *testing.T) {
 			t.Errorf("a refused call: %+v", ev[4])
 		}
 	})
+}
+
+// TestQbitLoginWithAPIKeysOnly: GONZBD-290. The API signs in with the API keys and nothing else: any
+// user name with the main key is a full session, with a per-app key a session of that key's scope, and
+// a made-up key, a password stored by an earlier version, a Basic header and the settings endpoint's
+// old fields are refused; no setting or endpoint for a separate sign-in is left.
+// Fails if: a user name matters, the main key or a per-app key is refused or gets more than its
+// scope, a former user name and password still signs in, or PUT settings/qbittorrent takes a
+// username or password again.
+func TestQbitLoginWithAPIKeysOnly(t *testing.T) {
+	ctx := context.Background()
+	h := newHarness(t)
+	h.scenario()
+	_, readKey, _ := h.keys.CreateClient(ctx, "dashboard", apikeys.ScopeReadOnly)
+	_, fullKey, _ := h.keys.CreateClient(ctx, "sonarr", apikeys.ScopeFull)
+
+	login := func(user, pw string) *client {
+		c := h.client()
+		if r := c.post("/api/v2/auth/login", "username", user, "password", pw); r.Body != "Ok." || r.Status != 200 {
+			return nil
+		}
+		return c
+	}
+	for _, user := range []string{"", "sonarr", "admin", "any name at all"} {
+		c := login(user, h.main)
+		if c == nil {
+			t.Fatalf("the main key with the user name %q was refused", user)
+		}
+		if c.get("/api/v2/torrents/info").Status != 200 || c.post("/api/v2/torrents/createCategory", "category", "n"+user).Status != 200 {
+			t.Errorf("the main key (user name %q) does not have the full scope", user)
+		}
+	}
+	if c := login("whoever", fullKey); c == nil || c.post("/api/v2/torrents/createCategory", "category", "f").Status != 200 {
+		t.Error("a full per-app key does not get its scope")
+	}
+	ro := login("whoever", readKey)
+	if ro == nil || ro.get("/api/v2/torrents/info").Status != 200 {
+		t.Fatal("a read-only key cannot read")
+	}
+	if r := ro.post("/api/v2/torrents/delete", "hashes", hSeed); r.Status != http.StatusForbidden {
+		t.Errorf("a read-only key deleted: HTTP %d, want 403", r.Status)
+	}
+
+	// What an earlier version took is refused: its user name and password (the old settings are not
+	// even read), a wrong key, the user name given as the password, and Basic credentials.
+	if err := h.set.Set(ctx, "qbit.username", "arr"); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.set.Set(ctx, "qbit.password_hash", "argon2id$5$7168$1$c2FsdHNhbHRzYWx0$a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2U"); err != nil {
+		t.Fatal(err)
+	}
+	a2, err := NewAccess(ctx, h.set, "")
+	if err != nil || !a2.Enabled() {
+		t.Fatalf("a new Access: %v", err)
+	}
+	for _, bad := range [][2]string{{"arr", "hunter2hunter2"}, {"arr", "arr"}, {"arr", "wrong-key"}, {h.main, ""}, {"", ""}} {
+		if c := login(bad[0], bad[1]); c != nil {
+			t.Errorf("login %q / %q signed in", bad[0], bad[1])
+		}
+	}
+	if r := h.client().do(http.MethodGet, "/api/v2/app/version", nil, map[string]string{"Authorization": "Basic YXJyOmh1bnRlcjJodW50ZXIy"}); r.Status != http.StatusForbidden {
+		t.Errorf("a Basic header without a session: HTTP %d, want 403", r.Status)
+	}
+
+	// The settings endpoint has the switch and the address only.
+	put := func(body string) reply {
+		req, _ := http.NewRequestWithContext(ctx, http.MethodPut, h.srv.URL+"/api/v1/settings/qbittorrent", strings.NewReader(body))
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		b, _ := io.ReadAll(resp.Body)
+		return reply{Status: resp.StatusCode, Body: string(b)}
+	}
+	for _, body := range []string{`{"username":"arr"}`, `{"password":"hunter2hunter2"}`} {
+		if r := put(body); r.Status != http.StatusBadRequest {
+			t.Errorf("PUT %s: HTTP %d, want 400", body, r.Status)
+		}
+	}
+	r := put(`{"enabled":true}`)
+	if r.Status != 200 || strings.Contains(r.Body, "username") || strings.Contains(r.Body, "password") {
+		t.Errorf("PUT enabled: %d %s", r.Status, r.Body)
+	}
 }

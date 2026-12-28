@@ -31,8 +31,7 @@ Details: [Users and API keys](users.md).
 - **Personal API tokens** (`gzt_...`, read, write or admin, optional expiry)
   act as the person who made them and never do more than the role allows.
 - The **qBittorrent-compatible API** (`/api/v2`, for Sonarr, Radarr and Prowlarr as torrent
-  clients) takes its own user name and password (set in Settings, Integrations; stored only
-  as an argon2id hash, never returned) or an API key as the password, with the same scopes
+  clients) signs in with any user name and an API key as the password (no password of its own, GONZBD-290), with the same scopes
   as the SABnzbd API (the NZB key and the `widget`, `metrics`, `mcp` and `stream` keys do not
   sign in). Its sessions are in memory, last an hour from the last request and end with
   their credential. Five failed logins ban the address for five minutes, every credential is

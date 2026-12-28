@@ -12,7 +12,7 @@ import (
 
 // credential is who a request is: the API's own login or a key, with the scope that limits it.
 type credential struct {
-	// kind is "login" for the user name and password of Settings, "key" for a main or per-app key.
+	// kind is "key": a main or per-app key.
 	kind    string
 	scope   apikeys.Scope
 	keyID   string
@@ -22,8 +22,6 @@ type credential struct {
 	// secret is the key of a "key" login, kept in memory with the session so that a key that is revoked
 	// or replaced ends the sessions it opened at once. It is never logged or returned.
 	secret string
-	// gen is the generation of the API's own credentials a "login" session was opened under.
-	gen uint64
 }
 
 // limitKey names the credential in the rate limiter.

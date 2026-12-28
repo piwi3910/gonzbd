@@ -52,8 +52,6 @@ export const setup = {
     "For torrents. Choose qBittorrent as the download client type in the other tool and enter these values.",
   "setup.apps.qbit.off": "The qBittorrent-compatible API is off.",
   "setup.apps.qbit.open": "Turn it on under Integrations",
-  "setup.apps.qbit.password":
-    "Password: an API key (main or per-app), or the password set under Integrations. With a key the user name is ignored.",
   "setup.apps.hostPort": "Host and port",
   "setup.apps.apiKey": "API key",
   "setup.apps.showKey": "Show the API key",

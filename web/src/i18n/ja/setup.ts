@@ -87,8 +87,6 @@ export const jaSetup = {
     "トレント用です。もう一方のツールでダウンロードクライアントの種類に qBittorrent を選び、これらの値を入力してください。",
   "setup.apps.qbit.off": "qBittorrent 互換 API はオフです。",
   "setup.apps.qbit.open": "連携でオンにする",
-  "setup.apps.qbit.password":
-    "パスワード: API キー (メインまたはアプリごと)、または連携で設定したパスワード。キーを使う場合、ユーザー名は無視されます。",
   "setup.title.protocols": "ダウンロードする内容を選択",
   "setup.title.torrent": "BitTorrent を設定",
   "setup.title.debrid": "Debrid アカウントを追加",

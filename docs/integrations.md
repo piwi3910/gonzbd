@@ -151,6 +151,12 @@ seeding". The endpoints and fields are in
 For Usenet the same applications use the [SABnzbd client](sonarr-radarr.md); the two
 clients can be added side by side.
 
+The qBittorrent API is part of Settings, **API access**: its switch, the address to enter (host, port,
+URL base) and the sign-in instruction, with a copy button for the main key, sit next to the SABnzbd
+API values and the keys.
+
+![The qBittorrent rows in Settings, API access](assets/settings-api-qbittorrent.png)
+
 In Sonarr or Radarr, Settings, Download Clients, add **qBittorrent**:
 
 | Field                                  | Value                                                                                                                                                                      |
@@ -158,8 +164,8 @@ In Sonarr or Radarr, Settings, Download Clients, add **qBittorrent**:
 | Host, Port                             | Gonzo's address and port (`gonzo` and `8080` on the same Docker network)                                                                                                   |
 | Use SSL                                | Off for the direct connection; on only behind an HTTPS reverse proxy                                                                                                       |
 | URL Base                               | Empty, or Gonzo's `GONZO_BASE_URL`; not `sabnzbd`                                                                                                                          |
-| API Key (Sonarr, Prowlarr)             | A per-app key of the scope `full` (Settings, API access, Per-app keys), or leave empty and use the next two fields                                                         |
-| Username, Password                     | The user name and password you set under Settings, Integrations, "qBittorrent-compatible API"; or any user name and an API key as the password                             |
+| API Key (Sonarr, Prowlarr)             | A per-app key of the scope `full` (Settings, API access, API keys per app), or leave empty and use the next two fields                                                     |
+| Username, Password                     | Any user name, and an API key as the password: the main key or a per-app key (its scope limits what the application may do). There is no separate qBittorrent password   |
 | Category                               | A name such as `tv-sonarr` or `radarr`. The client's Test creates it in Gonzo (a category that publishes into a folder of that name below the completed folder)            |
 | Post-Import Category                   | Optional; set it to a category of Gonzo that exists, or the Test creates it                                                                                                |
 | Initial State                          | Start, Force Start (resumes a paused torrent) or Stop (adds it paused)                                                                                                     |

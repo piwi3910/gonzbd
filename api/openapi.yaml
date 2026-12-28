@@ -6178,10 +6178,10 @@ paths:
       summary: qBittorrent-compatible API settings (GONZBD-231)
       description: >
         Whether the qBittorrent-compatible Web API (/api/v2, outside /api/v1)
-        answers, the user name of its own login and whether a password is set,
-        and the base URL it is served below. The password is never returned.
-        Admins only: a viewer, a read-only key or a read token does not see
-        the user name.
+        answers, and the base URL it is served below. The API has no sign-in of
+        its own: an application signs in with any user name and an API key (the
+        main key or a per-app key) as the password, and the key's scope limits
+        what it may do. Admins only.
       responses:
         "200":
           description: The settings; the API is on until switched off.
@@ -6193,9 +6193,9 @@ paths:
       summary: Change the qBittorrent-compatible API settings
       description: >
         Applies at once, without a restart. A field that is absent stays as it
-        is; an empty password removes the stored one. Changing the user name
-        or the password ends the sessions that were opened with the old ones.
-        While the API is off, /api/v2 answers 404. Admins only.
+        is. While the API is off, /api/v2 answers 404. A body with any other
+        field, such as the former username and password, is refused with 400.
+        Admins only.
       requestBody:
         required: true
         content:
@@ -6204,17 +6204,7 @@ paths:
               type: object
               properties:
                 enabled: { type: boolean }
-                username:
-                  type: string
-                  maxLength: 64
-                  description: No control characters and no colon.
-                password:
-                  type: string
-                  minLength: 0
-                  maxLength: 128
-                  description: >
-                    8 to 128 characters; stored only as an argon2id hash. An
-                    empty string removes it.
+              additionalProperties: false
       responses:
         "200":
           description: The settings now in force.
@@ -11504,8 +11494,6 @@ components:
       type: object
       properties:
         enabled: { type: boolean }
-        username: { type: string }
-        password_set: { type: boolean }
         path:
           type: string
           example: ""

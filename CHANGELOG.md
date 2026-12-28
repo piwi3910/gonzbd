@@ -23,6 +23,19 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
   `/api/v1/settings/downloads` with another port is refused with `400` naming the variable. A value that is
   not a port from 1024 to 65535 stops startup. Unset, nothing changes.
 
+### Changed
+
+- The qBittorrent-compatible API signs in with the API keys only (GONZBD-290). The separate qBittorrent
+  user name and password (`qbit.username`, `qbit.password_hash`, the "Save sign-in" form and the
+  `username` and `password` fields of `PUT /api/v1/settings/qbittorrent`, which is now `enabled` only)
+  are gone: an application signs in with any user name and the main or a per-app API key as the
+  password, and the key's scope limits what it may do. The qBittorrent block moved from its own section
+  into Settings, API access, next to the SABnzbd API values, with a copy button for the main key, and the
+  setup apps step shows the same instruction. **Upgrading:** a stored qBittorrent sign-in is removed at
+  the first start and the activity log says so once. Sonarr, Radarr or Prowlarr signed in with the old
+  qBittorrent password must be changed to an API key as the password (or the key in their API key field);
+  until then their login fails.
+
 ## [0.21.1] - 2026-12-28
 
 ### Added

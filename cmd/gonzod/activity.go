@@ -199,6 +199,24 @@ func (p *activityParts) onAPICall(c auth.APICall) {
 	})
 }
 
+// removeOldQbitSignIn deletes the separate user name and password the qBittorrent-compatible API had
+// before it signed in with the API keys (GONZBD-290), and says so once in the activity log, naming
+// that apps signed in with it must use an API key. A start without one writes nothing.
+func (p *activityParts) removeOldQbitSignIn(ctx context.Context, r qbitapi.Remover) error {
+	removed, err := qbitapi.RemoveOldSignIn(ctx, r)
+	if err != nil {
+		return fmt.Errorf("remove the old qBittorrent API sign-in: %w", err)
+	}
+	if removed {
+		p.svc.Note(ctx, activity.Event{
+			Type: "settings.qbit_sign_in_removed", Source: activity.SourceSettings, Level: activity.LevelWarn,
+			Title:  "qBittorrent API sign-in removed",
+			Detail: "the separate user name and password are gone; apps that signed in with them must use an API key as the password (any user name)",
+		})
+	}
+	return nil
+}
+
 // onQbitCall records a login to the qBittorrent-compatible API and the calls of it that change
 // something (GONZBD-231): who (the credential's name and prefix, never the secret), what and from where.
 func (p *activityParts) onQbitCall(e qbitapi.AuditEvent) {
