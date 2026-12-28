@@ -104,10 +104,11 @@ export const nlQueue = {
   "queue.queue.downloadNew": "Nieuwe artikelen downloaden",
   "queue.queue.downloadNew.hint": "Gepauzeerde taken houden hun plek",
   "queue.queue.downloadsCount": "Downloads {count}",
-  "queue.queue.drop.aria": "NZB-bestanden neerzetten",
+  "queue.queue.drop.aria": "Download toevoegen door bestanden neer te zetten",
   "queue.queue.drop.description":
-    "Bestanden die je op een willekeurige pagina neerzet, komen in deze wachtrij met een categorie die uit de naam wordt afgeleid. URL's die je plakt met {key} worden ook opgehaald.",
-  "queue.queue.drop.title": "Zet NZB-bestanden waar je maar wilt neer",
+    "Bestanden die je op een willekeurige pagina neerzet (NZB's, torrents, Metalinks) openen Download toevoegen, met het protocol en de categorie van elk. Links die je plakt met {key} (web, magnet of extern) openen het ook.",
+  "queue.queue.drop.title":
+    "Zet bestanden waar je maar wilt neer om Download toevoegen te openen",
   "queue.queue.eyebrow": "Downloadclient",
   "queue.queue.importFolder": "NZB-map importeren",
   "queue.queue.left": "resterend",

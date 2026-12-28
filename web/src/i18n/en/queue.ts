@@ -100,10 +100,10 @@ export const queue = {
   "queue.queue.downloadNew": "Download new articles",
   "queue.queue.downloadNew.hint": "Paused jobs keep their place",
   "queue.queue.downloadsCount": "Downloads {count}",
-  "queue.queue.drop.aria": "Drop NZB files",
+  "queue.queue.drop.aria": "Add download by dropping files",
   "queue.queue.drop.description":
-    "Files dropped on any page go to this queue with their category guessed from the name. URLs pasted with {key} are fetched too.",
-  "queue.queue.drop.title": "Drop NZB files anywhere",
+    "Files dropped on any page (NZBs, torrents, Metalinks) open Add download with the protocol and category of each shown. Links pasted with {key} (web, magnet or remote) open it too.",
+  "queue.queue.drop.title": "Drop files anywhere to open Add download",
   "queue.queue.eyebrow": "Download client",
   "queue.queue.importFolder": "Import NZB folder",
   "queue.queue.left": "left",

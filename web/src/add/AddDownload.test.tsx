@@ -10,93 +10,96 @@ import {
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
-import { AddNzb } from "./AddNzb.tsx";
-import {
-  detectKind,
-  linkLines,
-  type LinkListResult,
-  type Source,
-} from "./actions.ts";
+import { AddDownload } from "./AddDownload.tsx";
+import type { CheckItem, HealthItem } from "./actions.ts";
+
+const nzb = (name: string, body = "<nzb/>") =>
+  new File([body], name, { type: "application/x-nzb" });
 
 const categories = [
   { name: "*", dir: "", priority: 0, post_process: 3 },
   { name: "tv", dir: "tv", priority: 0, post_process: 3 },
+  { name: "movies", dir: "movies", priority: 1, post_process: 2 },
 ];
 
-const answer: LinkListResult = {
-  added: 1,
-  duplicates: 2,
-  invalid: 1,
-  unsupported: 1,
-  ids: ["nzo_1", "nzo_2"],
-  max: 100,
-  items: [
-    {
-      line: 1,
-      url: "https://x.test/a.nzb",
-      status: "added",
-      id: "nzo_1",
-      name: "Show.S01E01",
-    },
-    {
-      line: 2,
-      url: "https://x.test/b.nzb",
-      status: "duplicate",
-      existing_id: "nzo_0",
-      existing_name: "Show.S01E02",
-      duplicate_action: "refuse",
-    },
-    {
-      line: 3,
-      url: "https://x.test/c.nzb",
-      status: "duplicate",
-      id: "nzo_2",
-      name: "Show.S01E03",
-      existing_id: "nzo_0",
-      existing_name: "Show.S01E03.old",
-      duplicate_action: "pause",
-    },
-    {
-      line: 4,
-      url: "magnet:?xt=urn:btih:abc",
-      status: "unsupported",
-      reason: "not supported yet",
-    },
-    {
-      line: 5,
-      url: "https://x.test/gone",
-      status: "invalid",
-      reason: "the server answered 404 Not Found",
-    },
-  ],
+const item = (name: string, extra: Partial<CheckItem> = {}): CheckItem => ({
+  index: 0,
+  name,
+  bytes: 412 * 1024,
+  hash: name,
+  category_guess: "",
+  matches: [],
+  ...extra,
+});
+
+const finished = new Date();
+finished.setHours(13, 57, 0, 0);
+const hashMatch = {
+  by: "hash" as const,
+  job: {
+    id: "nzo_9",
+    name: "Spring.Blender.Studio.4K",
+    category: "movies",
+    state: "completed",
+    bytes: 1,
+    where: "history" as const,
+    finished_at: finished.toISOString(),
+  },
 };
 
+type Form = FormData;
+
+/**
+ * Mounts the dialog with a check that answers per file name from `checks`
+ * (in the order the server numbers them) and a submit that answers `submit`.
+ */
 function setup(
-  reply: (body: Record<string, unknown>) => unknown = () => answer,
+  checks: Record<string, CheckItem>,
+  submit: (form: Form) => Response = () =>
+    new Response(JSON.stringify({ ids: ["a"], jobs: [], items: [] }), {
+      status: 201,
+    }),
+  duplicateActions: Record<string, string> = {},
 ) {
   const onAdded = vi.fn();
   const onClose = vi.fn();
   const api = mockApi({
     "GET /api/v1/categories": { categories },
-    "GET /api/v1/storage": { dirs: [] },
-    "POST /api/v1/jobs/links": ({ init }: { init: RequestInit | undefined }) =>
-      reply(JSON.parse(String(init?.body))),
+    "POST /api/v1/jobs/check-duplicates": ({
+      init,
+    }: {
+      init: RequestInit | undefined;
+    }) => {
+      const f = init?.body as Form;
+      const names = [
+        ...f.getAll("nzb").map((x) => (x as File).name),
+        ...f.getAll("url").map(String),
+      ];
+      return {
+        items: names.map((n, i) => ({
+          // The server names a URL after its path, never with the query.
+          ...(checks[n] ?? item(n.startsWith("http") ? "Show" : n)),
+          index: i,
+        })),
+        duplicate_actions: duplicateActions,
+      };
+    },
+    "POST /api/v1/jobs": ({ init }: { init: RequestInit | undefined }) =>
+      submit(init?.body as Form),
   });
   vi.stubGlobal("fetch", api.fetch);
-  render(<AddNzb open onClose={onClose} onAdded={onAdded} />);
+  render(<AddDownload open onClose={onClose} onAdded={onAdded} />);
   return { ...api, onAdded, onClose };
 }
 
-const posts = (calls: { method: string; path: string; body: unknown }[]) =>
-  calls.filter((c) => c.method === "POST" && c.path === "/api/v1/jobs/links");
+const submits = (calls: { method: string; path: string; body: unknown }[]) =>
+  calls
+    .filter((c) => c.method === "POST" && c.path === "/api/v1/jobs")
+    .map((c) => c.body as Form);
 
-async function openLinks() {
-  await userEvent.click(screen.getByRole("tab", { name: "Link list" }));
-}
-
-async function paste(text: string) {
-  await userEvent.click(screen.getByLabelText("Links"));
-  await userEvent.paste(text);
+async function drop(files: File[]) {
+  fireEvent.drop(window, { dataTransfer: { files, types: ["Files"] } });
+  await screen.findByRole("list", { name: "Files to add" });
 }
 
 beforeEach(() => setCsrfToken("tok"));
@@ -105,233 +108,675 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("linkLines", () => {
-  it("keeps one link per line and drops blank and # lines", () => {
-    expect(
-      linkLines("﻿# list\r\nhttp://a/1\r\n\r\n  http://b/2  \n#x\n"),
-    ).toEqual(["http://a/1", "http://b/2"]);
-  });
-});
+// Pasting a value is one step where typing it is one per character: the long
+// strings of these tests stay inside the test timeout on a loaded machine.
+async function pasteInto(label: string, text: string) {
+  await userEvent.click(screen.getByLabelText(label));
+  await userEvent.paste(text);
+}
 
-describe("Add download: link list", () => {
-  it("counts the links, sends one request with the shared options and lists every line", async () => {
-    const { calls, onAdded } = setup();
-    await screen.findByRole("option", { name: "tv" });
-    await openLinks();
+describe("Add download dialog", () => {
+  it("shows the artboard: drop zone, tabs, options, and the three actions", async () => {
+    setup({});
+    expect(screen.getByRole("dialog", { name: "Add download" })).toBeTruthy();
     expect(
-      (screen.getByRole("button", { name: "Add 0 links" }) as HTMLButtonElement)
+      screen.getByText("Drop .nzb, .nzb.gz, .zip, .7z, .rar or .torrent files"),
+    ).toBeTruthy();
+    for (const t of ["Upload", "From URL", "Paste NZB"])
+      expect(screen.getByRole("tab", { name: t })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Normal" })).toBeTruthy();
+    await screen.findByRole("option", { name: "movies" });
+    expect(screen.getByLabelText("Archive password")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Add paused" }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
-    await paste(
-      "# my season\nhttps://x.test/a.nzb\n\nhttps://x.test/b.nzb\nmagnet:?xt=urn:btih:abc\n",
-    );
-    expect(screen.getByText("3 links")).toBeTruthy();
-    await userEvent.selectOptions(screen.getByLabelText("Category"), "tv");
-    await userEvent.click(screen.getByRole("radio", { name: "High" }));
-    await userEvent.click(screen.getByRole("button", { name: "Add 3 links" }));
-
-    const list = await screen.findByRole("list", { name: "Result per link" });
-    const sent = JSON.parse(String(posts(calls)[0]!.body)) as Record<
-      string,
-      unknown
-    >;
-    expect(sent.category).toBe("tv");
-    expect(sent.priority).toBe(1);
-    expect(sent.text).toContain("magnet:");
-    expect(sent.start_paused).toBeUndefined();
-
-    const rows = within(list).getAllByRole("listitem");
-    expect(rows).toHaveLength(5);
-    expect(within(rows[0]!).getByText("Added")).toBeTruthy();
     expect(
-      within(rows[0]!).getByRole("link", { name: "Show.S01E01" }),
-    ).toBeTruthy();
-    expect(within(rows[1]!).getByText("Skipped, duplicate")).toBeTruthy();
-    expect(
-      within(rows[1]!).getByText("Skipped: a copy of Show.S01E02"),
-    ).toBeTruthy();
-    expect(within(rows[2]!).getByText("Added, duplicate")).toBeTruthy();
-    expect(
-      within(rows[2]!).getByText(/Added paused: a copy of Show.S01E03.old/),
-    ).toBeTruthy();
-    expect(within(rows[3]!).getByText("Not supported yet")).toBeTruthy();
-    expect(within(rows[4]!).getByText("Invalid")).toBeTruthy();
-    expect(
-      within(rows[4]!).getByText("the server answered 404 Not Found"),
-    ).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toContain("2 jobs added");
-    expect(screen.getByRole("status").textContent).toContain("3 lines skipped");
-    // Only the jobs that exist are announced, once.
-    expect(onAdded).toHaveBeenCalledTimes(1);
-    expect(onAdded).toHaveBeenCalledWith(2, false);
-    // The dialog stays open on the result until the user is done.
-    expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Back to the list" }),
-    );
-    expect(
-      (screen.getByLabelText("Links") as HTMLTextAreaElement).value,
-    ).toContain("https://x.test/a.nzb");
-  });
-
-  it("reads a .txt file into the list and adds it paused", async () => {
-    const { calls, onAdded } = setup(() => ({
-      ...answer,
-      ids: ["nzo_1"],
-      items: [answer.items[0]!],
-    }));
-    await openLinks();
-    const file = new File(
-      ["https://x.test/a.nzb\nhttps://x.test/b.nzb\n"],
-      "season.txt",
-      { type: "text/plain" },
-    );
-    fireEvent.change(screen.getByLabelText("Text file with links"), {
-      target: { files: [file] },
-    });
-    await screen.findByText("2 links");
-    await userEvent.click(screen.getByRole("button", { name: "Add paused" }));
-    await screen.findByRole("list", { name: "Result per link" });
-    const sent = JSON.parse(String(posts(calls)[0]!.body)) as Record<
-      string,
-      unknown
-    >;
-    expect(sent.start_paused).toBe(true);
-    expect(String(sent.text)).toContain("b.nzb");
-    expect(onAdded).toHaveBeenCalledWith(1, true);
-  });
-
-  it("refuses a list over the limit before sending it", async () => {
-    const { calls } = setup();
-    await openLinks();
-    await paste(
-      Array.from({ length: 101 }, (_, i) => `https://x.test/${i}.nzb`).join(
-        "\n",
-      ),
-    );
-    expect(
-      screen.getByText(/101 links; a list takes at most 100/),
-    ).toBeTruthy();
-    expect(
-      (
-        screen.getByRole("button", {
-          name: "Add 101 links",
-        }) as HTMLButtonElement
-      ).disabled,
+      (screen.getByRole("button", { name: "Add 0 NZBs" }) as HTMLButtonElement)
+        .disabled,
     ).toBe(true);
-    expect(posts(calls)).toHaveLength(0);
   });
 
-  it("shows the server's refusal and keeps the list", async () => {
-    setup(
+  // Checks go to the server as files arrive; a guess, a hash match and a bad file each show on their own row.
+  it("checks dropped files and shows guesses, a duplicate warning and a rejected file", async () => {
+    const { calls } = setup({
+      "Agent.327.nzb": item("Agent.327", { category_guess: "movies" }),
+      "Spring.Blender.Studio.4K.nzb": item("Spring.Blender.Studio.4K", {
+        matches: [hashMatch],
+      }),
+      "broken.nzb": item("", {
+        bytes: 0,
+        error: "unsupported NZB: broken.nzb",
+      }),
+    });
+    await drop([
+      nzb("Agent.327.nzb"),
+      nzb("Spring.Blender.Studio.4K.nzb"),
+      nzb("broken.nzb"),
+    ]);
+    await screen.findByText(/category guess: movies/);
+    expect(
+      calls.filter((c) => c.path.endsWith("check-duplicates")),
+    ).toHaveLength(1);
+    expect(screen.getByText(/Already downloaded 13:57/)).toBeTruthy();
+    const alert = screen
+      .getByText("1 duplicate")
+      .closest(".az-alert") as HTMLElement;
+    expect(alert.textContent).toContain(
+      "Spring.Blender.Studio.4K matches a job completed today at 13:57 by NZB hash.",
+    );
+    expect(alert.textContent).toContain("skipped unless you add anyway");
+    expect(screen.getByText("unsupported NZB: broken.nzb")).toBeTruthy();
+    expect(screen.getByText("Not an NZB")).toBeTruthy();
+    // Only the first file is added: the duplicate waits for "Add anyway", the broken one never goes.
+    expect(screen.getByRole("button", { name: "Add 1 NZB" })).toBeTruthy();
+    expect(screen.getByText(/2 files ready/)).toBeTruthy();
+  });
+
+  // TestPreviewSmartDuplicate's screen: GONZBD-212.
+  it("shows a smart duplicate match with the original, a link to it and the action that will apply", async () => {
+    const original = {
+      reason: "smart" as const,
+      detail: "Some Show S02E05",
+      job: {
+        id: "nzo_77",
+        name: "Some.Show.S02E05.720p.HDTV",
+        category: "tv",
+        state: "downloading",
+        bytes: 1,
+        where: "queue" as const,
+      },
+    };
+    const { calls } = setup(
+      {
+        "Some.Show.S02E05.1080p.WEB-DL.nzb": item(
+          "Some.Show.S02E05.1080p.WEB-DL",
+          { category_guess: "tv", smart: original },
+        ),
+        "Dune.2021.2160p.nzb": item("Dune.2021.2160p", {
+          category_guess: "movies",
+          smart: {
+            ...original,
+            detail: "Dune (2021)",
+            job: {
+              ...original.job,
+              id: "nzo_5",
+              name: "Dune.2021.1080p",
+              where: "history",
+            },
+          },
+        }),
+      },
+      undefined,
+      { "": "refuse", tv: "pause", movies: "refuse" },
+    );
+    await drop([
+      nzb("Some.Show.S02E05.1080p.WEB-DL.nzb"),
+      nzb("Dune.2021.2160p.nzb"),
+    ]);
+    const tv = await screen.findByText(/Same release \(Some Show S02E05\) as/);
+    // The original is named and linked, and the category's action is said.
+    const link = within(tv).getByRole("link", {
+      name: "Some.Show.S02E05.720p.HDTV",
+    });
+    expect(link.getAttribute("href")).toBe("#/job/nzo_77");
+    expect(tv.textContent).toContain("(in the queue)");
+    expect(tv.textContent).toContain("added paused until you decide");
+    // The movie category refuses only exact copies, so the similar release goes in as usual.
+    const movie = screen.getByText(/Same release \(Dune \(2021\)\) as/);
+    expect(movie.textContent).toContain("(in the history)");
+    expect(movie.textContent).toContain(
+      "added as usual, because only exact copies are refused",
+    );
+    // A similar release is not an exact duplicate: it never waits for "Add anyway".
+    expect(
+      screen.queryByText(/duplicate/i, { selector: ".az-alert *" }),
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: "Add 2 NZBs" })).toBeTruthy();
+    expect(
+      calls.filter((c) => c.path.endsWith("check-duplicates")),
+    ).toHaveLength(1);
+    // Choosing another category changes the action that is said.
+    await userEvent.selectOptions(
+      screen.getByLabelText("Category for Dune.2021.2160p.nzb"),
+      "tv",
+    );
+    expect(
+      screen.getByText(/Same release \(Dune \(2021\)\) as/).textContent,
+    ).toContain("added paused until you decide");
+  });
+
+  // GONZBD-186: an archive of several NZBs shows one row per NZB it holds.
+  it("lists one row per NZB of an archive", async () => {
+    setup({
+      "Season.zip": item("Season", {
+        bytes: 300,
+        entries: [
+          item("Show.S01E01", { bytes: 100 }),
+          item("Show.S01E02", { bytes: 100, matches: [hashMatch] }),
+          { ...item("Broken"), error: "unsupported NZB: Broken.nzb" },
+        ],
+      }),
+    });
+    await drop([nzb("Season.zip")]);
+    const rows = await screen.findByRole("list", {
+      name: "NZBs in Season.zip",
+    });
+    expect(rows.querySelectorAll("li")).toHaveLength(3);
+    expect(rows.textContent).toContain("Show.S01E01");
+    expect(rows.textContent).toContain(
+      "duplicate of a job in the queue or history",
+    );
+    expect(rows.textContent).toContain("unsupported NZB: Broken.nzb");
+    expect(screen.getByText(/3 NZBs, one job each/)).toBeTruthy();
+  });
+
+  // One request carries every file, each with its own category and priority; the duplicate is skipped.
+  it("submits one request with per-file category and priority and skips the duplicate", async () => {
+    const { calls, onAdded, onClose } = setup({
+      "Agent.327.nzb": item("Agent.327", { category_guess: "movies" }),
+      "Show.S01E01.nzb": item("Show.S01E01", { category_guess: "tv" }),
+      "Spring.nzb": item("Spring", { matches: [hashMatch] }),
+    });
+    await drop([
+      nzb("Agent.327.nzb"),
+      nzb("Spring.nzb"),
+      nzb("Show.S01E01.nzb"),
+    ]);
+    await screen.findByText(/category guess: tv/);
+    // Own priority for the show; the movie keeps the guess.
+    await userEvent.selectOptions(
+      screen.getByLabelText("Priority for Show.S01E01.nzb"),
+      "Force",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add 2 NZBs" }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(2, false));
+    expect(onClose).toHaveBeenCalled();
+    const [form] = submits(calls);
+    expect(form!.getAll("nzb").map((f) => (f as File).name)).toEqual([
+      "Agent.327.nzb",
+      "Show.S01E01.nzb",
+    ]);
+    expect(JSON.parse(String(form!.get("items")))).toEqual([
+      { category: "movies" },
+      { category: "tv", priority: 2 },
+    ]);
+    expect(form!.get("start_paused")).toBeNull();
+    expect(form!.get("post_process")).toBeNull();
+  });
+
+  // "Add anyway" is the only way a duplicate is sent, and it says so per item.
+  it("adds a duplicate with force_duplicate after Add anyway", async () => {
+    const { calls } = setup({
+      "Spring.nzb": item("Spring", { matches: [hashMatch] }),
+    });
+    await drop([nzb("Spring.nzb")]);
+    await screen.findByText("1 duplicate");
+    expect(
+      (screen.getByRole("button", { name: "Add 0 NZBs" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Add anyway" }));
+    expect(screen.getByText("1 duplicate will be added")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 NZB" }));
+    await waitFor(() => expect(submits(calls)).toHaveLength(1));
+    expect(JSON.parse(String(submits(calls)[0]!.get("items")))).toEqual([
+      { category: "", force_duplicate: true },
+    ]);
+  });
+
+  // GONZBD-186: a refused NZB of an archive is not counted as added.
+  it("counts the NZBs of an archive that were added, not the refused ones", async () => {
+    const { onAdded } = setup(
+      {},
       () =>
-        new Response(JSON.stringify({ error: "no links" }), { status: 400 }),
+        new Response(
+          JSON.stringify({
+            ids: ["a", "b"],
+            jobs: [],
+            items: [
+              { id: "a", name: "One" },
+              { id: "", name: "Two", refused: true, reason: "duplicate" },
+              { id: "b", name: "Three" },
+            ],
+          }),
+          { status: 201 },
+        ),
     );
-    await openLinks();
-    await paste("https://x.test/a.nzb");
-    await userEvent.click(screen.getByRole("button", { name: "Add 1 link" }));
+    await drop([nzb("Pack.zip")]);
+    await screen.findByText(/no category guess/);
+    await userEvent.click(screen.getByRole("button", { name: /^Add 1 NZB/ }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(2, false, 1));
+  });
+
+  it("applies the dialog's category, priority, post-processing, password, paused and name", async () => {
+    const { calls, onAdded } = setup({});
+    await drop([nzb("one.nzb")]);
+    await screen.findByText(/no category guess/);
+    await userEvent.selectOptions(screen.getByLabelText("Category"), "tv");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Post-processing"),
+      "Repair only",
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "High" }));
+    await userEvent.type(screen.getByLabelText("Archive password"), "hunter2");
+    await userEvent.click(screen.getByRole("button", { name: /Advanced/ }));
+    await userEvent.type(screen.getByLabelText("Rename job"), "Pretty Name");
+    await userEvent.click(screen.getByRole("button", { name: "Add paused" }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(1, true));
+    const [form] = submits(calls);
+    expect(form!.get("post_process")).toBe("1");
+    expect(form!.get("password")).toBe("hunter2");
+    expect(form!.get("start_paused")).toBe("true");
+    expect(JSON.parse(String(form!.get("items")))).toEqual([
+      { category: "tv", priority: 1, name: "Pretty Name" },
+    ]);
+  });
+
+  it("adds URLs and pasted NZBs to the same list", async () => {
+    const { calls } = setup({});
+    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
+    await pasteInto("URLs and magnet links", "nope.example/x.nzb");
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
+    expect(screen.getByText(/Not a URL or a magnet link/)).toBeTruthy();
+    await userEvent.clear(screen.getByLabelText("URLs and magnet links"));
+    await pasteInto(
+      "URLs and magnet links",
+      "https://idx.example/getnzb/Show.nzb?apikey=SECRET",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
+    await screen.findByText(/fetched when added/);
+    // The key in the query string is not shown.
+    expect(document.body.textContent).not.toContain("SECRET");
+    await userEvent.click(screen.getByRole("tab", { name: "Paste NZB" }));
+    fireEvent.change(screen.getByLabelText("NZB document"), {
+      target: { value: "<nzb></nzb>" },
+    });
+    await pasteInto("Name", "my paste");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add pasted NZB" }),
+    );
     await waitFor(() =>
-      expect(screen.getByText("Could not add the NZBs")).toBeTruthy(),
+      expect(screen.getByRole("button", { name: "Add 2 NZBs" })).toBeTruthy(),
     );
-    expect(
-      (screen.getByLabelText("Links") as HTMLTextAreaElement).value,
-    ).toContain("a.nzb");
+    await userEvent.click(screen.getByRole("button", { name: "Add 2 NZBs" }));
+    await waitFor(() => expect(submits(calls)).toHaveLength(1));
+    const form = submits(calls)[0]!;
+    expect(form.getAll("nzb").map((f) => (f as File).name)).toEqual([
+      "my paste.nzb",
+    ]);
+    expect(form.getAll("url")).toEqual([
+      "https://idx.example/getnzb/Show.nzb?apikey=SECRET",
+    ]);
+  });
+
+  // The server can still refuse (a race, or a duplicate by name and size); its words show and nothing closes.
+  it("shows the server's refusal and keeps the dialog open", async () => {
+    const { onAdded, onClose } = setup(
+      {},
+      () =>
+        new Response(
+          JSON.stringify({
+            error: "duplicate NZB",
+            detail: "duplicate of job nzo_1 (X)",
+            reason: "duplicate",
+          }),
+          { status: 409 },
+        ),
+    );
+    await drop([nzb("x.nzb")]);
+    await screen.findByText(/no category guess/);
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 NZB" }));
+    const alert = await screen.findByText("Could not add the NZBs");
+    expect(alert.closest(".az-alert")!.textContent).toContain(
+      "duplicate NZB: duplicate of job nzo_1 (X)",
+    );
+    expect(onAdded).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    // A removed file leaves the list.
+    await userEvent.click(
+      screen.getByRole("button", { name: "Remove file x.nzb" }),
+    );
+    expect(screen.queryByRole("list", { name: "Files to add" })).toBeNull();
+  });
+
+  it("marks a repeat inside the list and a failed check without blocking the add", async () => {
+    const { calls } = setup({
+      "a.nzb": item("a", { hash: "h" }),
+      "b.nzb": item("b", { hash: "h", duplicate_of: 0 }),
+    });
+    await drop([nzb("a.nzb"), nzb("b.nzb")]);
+    await screen.findByText(/Repeated in this list/);
+    const dup = screen
+      .getByText("1 duplicate")
+      .closest(".az-alert") as HTMLElement;
+    expect(within(dup).getByText(/b.nzb is in this list twice/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add 1 NZB" })).toBeTruthy();
+    expect(calls.filter((c) => c.path === "/api/v1/jobs")).toHaveLength(0);
   });
 });
 
-// GONZBD-223: every download has a source kind, detected and shown before it is added.
-describe("detectKind", () => {
-  const url = (u: string): Source => ({ kind: "url", url: u });
-  const file = (name: string): Source => ({
-    kind: "file",
-    file: new File(["x"], name),
+// GONZBD-158: the sampled availability of each NZB is shown before it is added.
+describe("Add download health and output folder", () => {
+  const health = (over: Partial<HealthItem> = {}): HealthItem => ({
+    index: 0,
+    checked: true,
+    health: 99.8,
+    verdict: "healthy",
+    sampled: 12,
+    par2_blocks: 100,
+    ...over,
   });
-  it("tells an NZB, an NZB URL, a torrent and a remote file apart", () => {
-    // Fails if a magnet link or a .torrent is taken for an NZB, or an http(s) URL for anything but the NZB-URL path.
-    expect(detectKind(file("a.nzb"))).toEqual({ kind: "nzb", supported: true });
-    expect(detectKind(file("a.NZB.gz"))).toEqual({
-      kind: "nzb",
-      supported: true,
-    });
-    expect(detectKind(url("https://x.test/getnzb/abc?apikey=k"))).toEqual({
-      kind: "nzb",
-      supported: true,
-      viaUrl: true,
-    });
-    // A link whose path names a file starts as a web file (GONZBD-224); an NZB name never does.
-    expect(detectKind(url("https://x.test/files/movie.mkv"))).toMatchObject({
-      kind: "http",
-      supported: true,
-      viaUrl: true,
-    });
-    expect(detectKind(url("https://x.test/files/a.nzb.gz"))).toMatchObject({
-      kind: "nzb",
-    });
-    for (const torrent of [
-      file("show.torrent"),
-      url("magnet:?xt=urn:btih:abc"),
-      url("  MAGNET:?xt=urn:btih:abc"),
-      url("https://t.test/dl/show.TORRENT?pk=1"),
-    ])
-      expect(detectKind(torrent)).toMatchObject({
-        kind: "torrent",
-        supported: true,
-      });
-    for (const remote of [
-      "ftp://h.test/a",
-      "sftp://h.test/a",
-      "s3://bucket/key",
-      "webdavs://h.test/a",
-    ])
-      expect(detectKind(url(remote))).toMatchObject({
-        kind: "remote",
-        supported: true,
-      });
-  });
-});
 
-describe("Add download: Metalink", () => {
-  const url = (u: string): Source => ({ kind: "url", url: u });
-  it("takes a .meta4 or .metalink file or link for a Metalink, not for an NZB or a web file", () => {
-    // Fails if a Metalink is checked as an NZB, offered the web file switch, or told apart by anything but its name.
-    expect(
-      detectKind({ kind: "file", file: new File(["x"], "files.META4") }),
-    ).toMatchObject({ kind: "http", supported: true, metalink: true });
-    expect(
-      detectKind({ kind: "file", file: new File(["x"], "old.metalink") }),
-    ).toMatchObject({ metalink: true });
-    expect(
-      detectKind(url("https://x.test/dl/files.meta4?token=1")),
-    ).toMatchObject({ kind: "http", metalink: true, viaUrl: true });
-    expect(
-      detectKind({ kind: "file", file: new File(["x"], "a.nzb") }),
-    ).toEqual({ kind: "nzb", supported: true });
-    expect(
-      detectKind(url("https://x.test/files/movie.mkv")).metalink,
-    ).toBeUndefined();
-  });
-});
-
-describe("Add download: source kind", () => {
-  function kindSetup() {
+  function setupHealth(
+    answers: HealthItem[] | "fail",
+    submit: (form: Form) => Response = () =>
+      new Response(JSON.stringify({ ids: ["a"], jobs: [], items: [] }), {
+        status: 201,
+      }),
+  ) {
+    const onClose = vi.fn();
     const onAdded = vi.fn();
-    const checked: string[][] = [];
+    const api = mockApi({
+      "GET /api/v1/categories": { categories },
+      "GET /api/v1/storage": {
+        dirs: [{ role: "complete", path: "/downloads/complete" }],
+      },
+      "POST /api/v1/jobs/check-duplicates": ({
+        init,
+      }: {
+        init: RequestInit | undefined;
+      }) => {
+        const form = init!.body as Form;
+        const names = form.getAll("nzb").map((x) => (x as File).name);
+        return {
+          items: names.map((n, i) => ({ ...item(n), index: i })),
+        };
+      },
+      "POST /api/v1/jobs/check-health": () =>
+        answers === "fail"
+          ? new Response(JSON.stringify({ error: "no" }), { status: 501 })
+          : { items: answers },
+      "POST /api/v1/jobs": ({ init }: { init: RequestInit | undefined }) =>
+        submit(init?.body as Form),
+    });
+    vi.stubGlobal("fetch", api.fetch);
+    const view = render(
+      <AddDownload open onClose={onClose} onAdded={onAdded} />,
+    );
+    return { ...api, onAdded, onClose, view };
+  }
+
+  it("replaces Valid NZB with the sampled health of each file, toned by the verdict", async () => {
+    const { calls } = setupHealth([
+      health({ health: 99.8 }),
+      health({
+        index: 1,
+        health: 62.5,
+        verdict: "likely_to_fail",
+        detail: "More articles look missing than the PAR2 blocks can rebuild.",
+      }),
+      health({ index: 2, health: 100 }),
+    ]);
+    await drop([nzb("a.nzb"), nzb("b.nzb"), nzb("c.nzb")]);
+    expect(await screen.findByText("Health 99.8%")).toBeTruthy();
+    expect(screen.getByText("Health 62.5%").className).toContain("bad");
+    expect(screen.getByText("Health 99.8%").className).toContain("good");
+    expect(screen.getByText("Health 100%")).toBeTruthy();
+    expect(screen.queryByText("Valid NZB")).toBeNull();
+    // The reason of a bad verdict is on the row; a healthy file says nothing more.
+    expect(
+      screen.getByText(/More articles look missing than the PAR2 blocks/),
+    ).toBeTruthy();
+    // One call for the three files, in file order, and nothing was added.
+    const sent = calls.filter((c) => c.path === "/api/v1/jobs/check-health");
+    expect(sent).toHaveLength(1);
+    expect(
+      (sent[0]!.body as Form).getAll("nzb").map((f) => (f as File).name),
+    ).toEqual(["a.nzb", "b.nzb", "c.nzb"]);
+    expect(calls.filter((c) => c.path === "/api/v1/jobs")).toHaveLength(0);
+  });
+
+  // GONZBD-203: the check before adding carries a completion forecast.
+  it("shows the forecast of each NZB with its reasons before it is added", async () => {
+    // Fails if the forecast badge or a reason is missing from the row, a reason is not
+    // worded from its code and figures, or a doubtful NZB can no longer be added.
+    const { calls, onAdded } = setupHealth([
+      health({
+        health: 15,
+        verdict: "likely_to_fail",
+        forecast: {
+          class: "unlikely",
+          sampled: 40,
+          missing_share: 0.85,
+          par2_coverage: 0.08,
+          age_days: 3300,
+          age_rate: 0.61,
+          created_at: "2026-12-12T10:00:00Z",
+          reasons: [
+            {
+              code: "sample_missing",
+              severity: "bad",
+              params: { missing: 34, sampled: 40 },
+            },
+            {
+              code: "par2_short",
+              severity: "bad",
+              params: { coverage_pct: 8, missing_pct: 85 },
+            },
+            {
+              code: "age_rate",
+              severity: "warn",
+              params: { age_days: 3300, rate_pct: 61 },
+            },
+          ],
+        },
+      }),
+      health({
+        index: 1,
+        forecast: {
+          class: "likely",
+          sampled: 12,
+          missing_share: 0,
+          par2_coverage: 0.1,
+          age_days: 2,
+          age_rate: null,
+          created_at: "2026-12-12T10:00:00Z",
+          reasons: [
+            {
+              code: "sample_complete",
+              severity: "info",
+              params: { sampled: 12 },
+            },
+            { code: "par2_none", severity: "warn" },
+          ],
+        },
+      }),
+    ]);
+    await drop([nzb("a.nzb"), nzb("b.nzb")]);
+    expect(await screen.findByText("Unlikely to complete")).toBeTruthy();
+    expect(screen.getByText("Unlikely to complete").className).toContain("bad");
+    expect(screen.getByText("Likely to complete").className).toContain("good");
+    expect(
+      screen.getByText("34 of 40 sampled articles missing on all servers"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("PAR2 covers 8 % but 85 % look missing"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Posted 9 years ago; your servers have 61 % success at that age",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("All 12 sampled articles are on a server"),
+    ).toBeTruthy();
+    expect(screen.getByText("No PAR2 recovery data")).toBeTruthy();
+    // The forecast never holds back the add.
+    await userEvent.click(screen.getByRole("button", { name: "Add 2 NZBs" }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalled());
+    expect(calls.filter((c) => c.path === "/api/v1/jobs")).toHaveLength(1);
+  });
+
+  it("adds without a forecast when none could be made", async () => {
+    // Fails if an NZB without a forecast (null) breaks the row or the add.
+    setupHealth([health({ forecast: null })]);
+    await drop([nzb("a.nzb")]);
+    expect(await screen.findByText("Health 99.8%")).toBeTruthy();
+    expect(screen.queryByText("Likely to complete")).toBeNull();
+    expect(
+      (screen.getByRole("button", { name: "Add 1 NZB" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
+
+  // GONZBD-162: a URL is checked like a file; the server fetches it.
+  it("checks a URL as it does a file and never blocks the add", async () => {
+    const { calls } = setupHealth([health({ health: 98.4 })]);
+    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
+    await userEvent.type(
+      screen.getByLabelText("URLs and magnet links"),
+      "https://idx.example/getnzb/Show.nzb?apikey=SECRET",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
+    expect(await screen.findByText("Health 98.4%")).toBeTruthy();
+    const sent = calls.filter((c) => c.path === "/api/v1/jobs/check-health");
+    expect(sent).toHaveLength(1);
+    expect((sent[0]!.body as Form).getAll("url")).toEqual([
+      "https://idx.example/getnzb/Show.nzb?apikey=SECRET",
+    ]);
+    expect(document.body.textContent).not.toContain("SECRET");
+    expect(
+      (screen.getByRole("button", { name: "Add 1 NZB" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
+
+  it("says why a URL could not be checked and still lets it be added", async () => {
+    setupHealth([
+      health({
+        health: null,
+        checked: false,
+        verdict: "unknown",
+        error: "Could not fetch the NZB: the server answered 404 Not Found",
+      }),
+    ]);
+    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
+    await userEvent.type(
+      screen.getByLabelText("URLs and magnet links"),
+      "https://idx.example/getnzb/Show.nzb",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
+    expect(
+      await screen.findByText(
+        /Could not fetch the NZB: the server answered 404/,
+      ),
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Add 1 NZB" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
+
+  it("keeps Valid NZB when no health is known and never blocks the add", async () => {
+    setupHealth([health({ health: null, checked: false, verdict: "unknown" })]);
+    await drop([nzb("a.nzb")]);
+    expect(await screen.findByText("Valid NZB")).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Add 1 NZB" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+    cleanup();
+    vi.unstubAllGlobals();
+    setupHealth("fail");
+    await drop([nzb("a.nzb")]);
+    expect(await screen.findByText("Valid NZB")).toBeTruthy();
+    expect(screen.queryByText(/Health \d/)).toBeNull();
+  });
+
+  it("stops the checks that are still running when the dialog goes away", async () => {
+    let signal: AbortSignal | undefined;
+    const api = mockApi({
+      "GET /api/v1/categories": { categories },
+      "POST /api/v1/jobs/check-duplicates": { items: [item("a.nzb")] },
+    });
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+      if (String(url).endsWith("/jobs/check-health")) {
+        signal = init?.signal ?? undefined;
+        return new Promise(() => undefined); // never answers
+      }
+      return api.fetch(url, init);
+    });
+    const { unmount } = render(
+      <AddDownload open onClose={vi.fn()} onAdded={vi.fn()} />,
+    );
+    await drop([nzb("a.nzb")]);
+    await waitFor(() => expect(signal).toBeDefined());
+    expect(signal!.aborted).toBe(false);
+    unmount();
+    expect(signal!.aborted).toBe(true);
+  });
+
+  it("sends the custom output folder with the submit and counts three advanced options", async () => {
+    const { calls, onAdded } = setupHealth([health()]);
+    await drop([nzb("a.nzb")]);
+    await screen.findByText("Health 99.8%");
+    expect(screen.getByText("3 options")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: /Advanced/ }));
+    const folder = screen.getByLabelText("Custom output folder");
+    expect(screen.getByText(/Under \/downloads\/complete/)).toBeTruthy();
+    await userEvent.type(folder, " films/4k ");
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 NZB" }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalled());
+    const [form] = submits(calls);
+    expect(form!.get("output_dir")).toBe("films/4k");
+  });
+
+  it("shows the refusal of a bad output folder and keeps the dialog", async () => {
+    const { onAdded } = setupHealth(
+      [health()],
+      () =>
+        new Response(
+          JSON.stringify({
+            error: "invalid output_dir",
+            detail: 'destination "../x" is outside the complete directory',
+            field: "output_dir",
+          }),
+          { status: 400 },
+        ),
+    );
+    await drop([nzb("a.nzb")]);
+    await screen.findByText("Health 99.8%");
+    await userEvent.click(screen.getByRole("button", { name: /Advanced/ }));
+    await userEvent.type(screen.getByLabelText("Custom output folder"), "../x");
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 NZB" }));
+    const alert = await screen.findByText("Could not add the NZBs");
+    expect(alert.closest(".az-alert")!.textContent).toContain(
+      "invalid output_dir: destination",
+    );
+    expect(onAdded).not.toHaveBeenCalled();
+  });
+});
+
+describe("Add download: one dialog for every protocol (GONZBD-283)", () => {
+  const account = {
+    id: "deb_1",
+    name: "Main RD",
+    service: "realdebrid",
+    token: "********",
+    created_at: "",
+  };
+
+  function mixedSetup(accounts: unknown[] = []) {
+    const onAdded = vi.fn();
     const api = mockApi({
       "GET /api/v1/categories": { categories },
       "GET /api/v1/storage": { dirs: [] },
-      "POST /api/v1/jobs/check-health": ({ init }: { init?: RequestInit }) => {
-        const f = init?.body as FormData;
-        return {
-          items: [...f.getAll("nzb"), ...f.getAll("url")].map((_, i) => ({
-            index: i,
-            checked: false,
-            health: null,
-            verdict: "unknown",
-            sampled: 0,
-            par2_blocks: 0,
-          })),
-        };
-      },
+      "GET /api/v1/settings/debrid-accounts": { accounts, services: [] },
+      "GET /api/v1/remote-sources": { sources: [] },
+      "GET /api/v1/prefs": { show_torrent_files: false },
+      "POST /api/v1/jobs/check-health": { items: [] },
       "POST /api/v1/jobs/check-duplicates": ({
         init,
       }: {
@@ -342,16 +787,8 @@ describe("Add download: source kind", () => {
           ...f.getAll("nzb").map((x) => (x as File).name),
           ...f.getAll("url").map(String),
         ];
-        checked.push(names);
         return {
-          items: names.map((n, i) => ({
-            index: i,
-            name: n,
-            bytes: 1000,
-            hash: n,
-            category_guess: "",
-            matches: [],
-          })),
+          items: names.map((n, i) => ({ ...item(n), index: i })),
           duplicate_actions: {},
         };
       },
@@ -361,293 +798,167 @@ describe("Add download: source kind", () => {
         }),
     });
     vi.stubGlobal("fetch", api.fetch);
-    render(<AddNzb open onClose={() => undefined} onAdded={onAdded} />);
-    return { ...api, onAdded, checked };
+    render(<AddDownload open onClose={() => undefined} onAdded={onAdded} />);
+    return { ...api, onAdded };
   }
 
-  const rowOf = (text: string) =>
+  const row = (text: string) =>
     within(screen.getByRole("list", { name: "Files to add" }))
       .getAllByRole("listitem")
       .find((li) => li.textContent?.includes(text))!;
+  const protocolOfRow = (text: string) =>
+    row(text).querySelector("[data-protocol]")?.getAttribute("data-protocol");
 
-  it("is the Add download dialog and names the kinds it takes", async () => {
-    // Fails if the dialog is still called Add NZBs or does not offer .torrent files and magnet links.
-    kindSetup();
-    expect(screen.getByRole("dialog", { name: "Add download" })).toBeTruthy();
-    expect(screen.getByText(/\.torrent/)).toBeTruthy();
-    const input = screen.getByLabelText("NZB files") as HTMLInputElement;
-    expect(input.accept).toContain(".torrent");
-  });
-
-  it("adds a remote file from a saved source and a path, and a pasted remote address as its own kind", async () => {
-    // Fails if a remote file is checked as an NZB, is sent with anything but the source id and the path (a pasted
-    // address keeps its credentials out of the request body), or a pasted ftp address is sent as an NZB URL.
-    const onAdded = vi.fn();
-    const api = mockApi({
-      "GET /api/v1/categories": { categories },
-      "GET /api/v1/storage": { dirs: [] },
-      "GET /api/v1/remote-sources": {
-        sources: [
-          { id: "rs_1", name: "Seedbox" },
-          { id: "rs_2", name: "Bucket" },
-        ],
-      },
-      "POST /api/v1/jobs": () =>
-        new Response(JSON.stringify({ ids: ["a", "b"], jobs: [], items: [] }), {
-          status: 201,
-        }),
-    });
-    vi.stubGlobal("fetch", api.fetch);
-    render(<AddNzb open onClose={() => undefined} onAdded={onAdded} />);
-    await userEvent.click(screen.getByRole("tab", { name: "Remote" }));
-    await userEvent.selectOptions(
-      await screen.findByLabelText("Remote source"),
-      "rs_2",
-    );
-    await userEvent.type(screen.getByLabelText("Path"), "/Show/Season 1/");
-    await userEvent.click(screen.getByRole("button", { name: "Add to list" }));
-    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
-    await userEvent.click(screen.getByLabelText("URLs and magnet links"));
-    await userEvent.paste("sftp://seed.example.net/files/a.mkv");
-    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
-    const list = await screen.findByRole("list", { name: "Files to add" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(list).getByText("Bucket: Show/Season 1")).toBeTruthy();
-    expect(within(list).getAllByText("Remote file")).toHaveLength(2);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Add 2 NZBs" }),
-    );
-    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(2, false));
-    const post = api.calls.find(
-      (c) => c.method === "POST" && c.path === "/api/v1/jobs",
-    )!;
-    const sent = post.body as FormData;
-    expect(sent.getAll("remote")).toEqual([
-      JSON.stringify({ source_id: "rs_2", path: "Show/Season 1" }),
+  async function addMixed() {
+    await drop([
+      nzb("Show.S01E01.nzb"),
+      new File(["d8:announce"], "Movie.torrent", {
+        type: "application/x-bittorrent",
+      }),
     ]);
-    expect(sent.getAll("url")).toEqual(["sftp://seed.example.net/files/a.mkv"]);
-    // Neither is an NZB: nothing was checked as one.
-    expect(
-      api.calls.filter((c) => c.path === "/api/v1/jobs/check-duplicates"),
-    ).toHaveLength(0);
-    // The server numbers the URLs before the remote files.
-    expect(JSON.parse(String(sent.get("items")))).toEqual([
-      { category: "", kind: "remote" },
-      { category: "" },
-    ]);
-  });
-
-  it("shows the kind of each URL before adding and sends the torrents as links, with the download order they ask for", async () => {
-    // Fails if a magnet link is sent as an NZB URL, is refused as not supported (torrents have a downloader),
-    // is looked at by the NZB checks, loses the download order, or an NZB URL loses its kind.
-    const { calls, checked, onAdded } = kindSetup();
     await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
-    await userEvent.click(screen.getByLabelText("URLs and magnet links"));
-    await userEvent.paste(
-      "https://x.test/getnzb/abc\nmagnet:?xt=urn:btih:abc\nhttps://t.test/a.torrent",
+    await pasteInto(
+      "URLs and magnet links",
+      "magnet:?xt=urn:btih:abc&dn=Linux\nhttps://x.test/disc.iso\nsftp://nas.test/share/a.rar",
     );
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
-    const list = await screen.findByRole("list", { name: "Files to add" });
-    const rows = within(list).getAllByRole("listitem");
-    expect(rows).toHaveLength(3);
-    const nzbRow = rowOf("x.test/getnzb/abc");
-    expect(within(nzbRow).getByText("NZB from URL")).toBeTruthy();
-    const magnet = rowOf("magnet:");
-    expect(within(magnet).getByText("Torrent")).toBeTruthy();
-    expect(within(magnet).queryByText("Not supported yet")).toBeNull();
-    expect(within(rowOf("t.test/a.torrent")).getByText("Torrent")).toBeTruthy();
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Add 3 NZBs" })).toBeTruthy(),
+      expect(
+        within(screen.getByRole("list", { name: "Files to add" })).getAllByRole(
+          "listitem",
+        ),
+      ).toHaveLength(5),
     );
-    // Only the NZB URL was looked at by the checks.
-    expect(checked).toEqual([["https://x.test/getnzb/abc"]]);
-    expect(screen.queryByText(/not supported yet/i)).toBeNull();
-    await userEvent.click(
-      within(magnet).getByRole("switch", { name: /Download in order/ }),
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Add 3 NZBs" }));
-    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(3, false));
-    const post = calls.find(
-      (c) => c.method === "POST" && c.path === "/api/v1/jobs",
-    )!;
-    const sent = post.body as FormData;
-    expect(sent.getAll("url")).toEqual([
-      "https://x.test/getnzb/abc",
-      "magnet:?xt=urn:btih:abc",
-      "https://t.test/a.torrent",
-    ]);
-    expect(sent.getAll("nzb")).toHaveLength(0);
-    const items = JSON.parse(String(sent.get("items"))) as {
-      sequential?: boolean;
-    }[];
-    expect(items.map((i) => i.sequential)).toEqual([
-      undefined,
-      true,
-      undefined,
-    ]);
+  }
+
+  it("names the protocol of each row of mixed input: an NZB, a torrent file, a magnet link, a web link and an sftp path", async () => {
+    // Fails if a row of mixed input has no protocol badge or the wrong one (a magnet link shown as an NZB, an sftp path as a web file).
+    mixedSetup();
+    await addMixed();
+    expect(protocolOfRow("Show.S01E01.nzb")).toBe("nzb");
+    expect(protocolOfRow("Movie.torrent")).toBe("torrent");
+    expect(protocolOfRow("magnet:")).toBe("torrent");
+    expect(protocolOfRow("x.test/disc.iso")).toBe("http");
+    expect(protocolOfRow("nas.test/share/a.rar")).toBe("remote");
   });
 
-  it("sends a link switched to a web file as kind http with its checksum, and does not check it as an NZB", async () => {
-    // Fails if a web file is looked at by the duplicate and health checks (it is not an NZB), is sent without
-    // its kind or checksum, or the switch of a row does not change what is sent.
-    const { calls, checked, onAdded } = kindSetup();
+  it("shows an option only on the rows its protocol has: the order of a torrent, the checksum of a web file", async () => {
+    // Fails if the download-in-order switch shows on an NZB or a web file, or the checksum on a torrent or an NZB.
+    mixedSetup();
+    await addMixed();
+    const order = /Download in order/;
+    expect(
+      within(row("Movie.torrent")).queryByRole("switch", { name: order }),
+    ).not.toBeNull();
+    expect(
+      within(row("magnet:")).queryByRole("switch", { name: order }),
+    ).not.toBeNull();
+    for (const r of [
+      "Show.S01E01.nzb",
+      "x.test/disc.iso",
+      "nas.test/share/a.rar",
+    ])
+      expect(within(row(r)).queryByRole("switch", { name: order })).toBeNull();
+    const sum = (r: string) =>
+      within(row(r)).queryByPlaceholderText(/Checksum/);
+    // A link to a file starts as a web file, which has a checksum.
+    expect(sum("x.test/disc.iso")).not.toBeNull();
+    expect(sum("Movie.torrent")).toBeNull();
+    expect(sum("Show.S01E01.nzb")).toBeNull();
+  });
+
+  it("offers the password for an NZB and an archive, and not when only torrents are listed", async () => {
+    // Fails if the password field stays when every row is a torrent or a magnet link, or is missing for an NZB.
+    const { calls } = mixedSetup();
+    expect(screen.queryByLabelText("Archive password")).not.toBeNull();
     await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
-    await userEvent.click(screen.getByLabelText("URLs and magnet links"));
-    await userEvent.paste(
-      "https://x.test/files/movie.mkv\nhttps://x.test/getnzb/abc",
-    );
+    await pasteInto("URLs and magnet links", "magnet:?xt=urn:btih:abc");
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
     await screen.findByRole("list", { name: "Files to add" });
-    // The file name starts as a web file, the NZB link as an NZB.
-    const web = rowOf("x.test/files/movie.mkv");
-    expect(within(web).getByText("Web file")).toBeTruthy();
-    expect(
-      within(rowOf("x.test/getnzb/abc")).getByText("NZB from URL"),
-    ).toBeTruthy();
+    expect(screen.queryByLabelText("Archive password")).toBeNull();
+    await drop([nzb("Show.S01E01.nzb")]);
+    const pw = await screen.findByLabelText("Archive password");
+    await userEvent.type(pw, "secret");
+    await userEvent.click(screen.getByRole("button", { name: /^Add \d/ }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Add 2 NZBs" })).toBeTruthy(),
+      expect(
+        calls.some((c) => c.method === "POST" && c.path === "/api/v1/jobs"),
+      ).toBe(true),
     );
-    expect(checked).toEqual([["https://x.test/getnzb/abc"]]);
+    const sent = calls.find(
+      (c) => c.method === "POST" && c.path === "/api/v1/jobs",
+    )!.body as FormData;
+    expect(sent.get("password")).toBe("secret");
+  });
+
+  it("does not send a password typed earlier once no row takes one", async () => {
+    // Fails if a password typed for an NZB goes along with a torrent added after the NZB was removed.
+    const { calls } = mixedSetup();
+    await drop([nzb("Show.S01E01.nzb")]);
     await userEvent.type(
-      within(web).getByLabelText("Checksum of x.test/files/movie.mkv"),
-      " sha256:" + "ab".repeat(32),
+      await screen.findByLabelText("Archive password"),
+      "secret",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Add 2 NZBs" }));
-    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(2, false));
-    const post = calls.find(
+    await userEvent.click(
+      screen.getByRole("button", { name: /Remove file Show\.S01E01\.nzb/ }),
+    );
+    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
+    await pasteInto("URLs and magnet links", "magnet:?xt=urn:btih:abc");
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
+    await waitFor(() =>
+      expect(screen.queryByLabelText("Archive password")).toBeNull(),
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^Add \d/ }));
+    await waitFor(() =>
+      expect(
+        calls.some((c) => c.method === "POST" && c.path === "/api/v1/jobs"),
+      ).toBe(true),
+    );
+    const sent = calls.find(
       (c) => c.method === "POST" && c.path === "/api/v1/jobs",
-    )!;
-    const sent = post.body as FormData;
-    expect(sent.getAll("url")).toEqual([
-      "https://x.test/files/movie.mkv",
-      "https://x.test/getnzb/abc",
-    ]);
-    const items = JSON.parse(String(sent.get("items"))) as {
-      kind?: string;
-      checksum?: string;
-    }[];
-    expect(items[0]).toMatchObject({
-      kind: "http",
-      checksum: "sha256:" + "ab".repeat(32),
-    });
-    expect(items[1]!.kind).toBeUndefined();
+    )!.body as FormData;
+    expect(sent.get("password")).toBeNull();
   });
 
-  it("switches an NZB link to a web file and back", async () => {
-    // Fails if the switch of a link row does not change its kind or still sends a checksum for an NZB.
-    kindSetup();
+  it("offers the debrid account only when a row can go to debrid, and says debrid on that row", async () => {
+    // Fails if the account choice shows with only an NZB or a remote path listed, or a row sent to debrid still says its own protocol.
+    mixedSetup([account]);
+    await screen.findByLabelText("Debrid account");
+    await drop([nzb("Show.S01E01.nzb")]);
+    await waitFor(() =>
+      expect(screen.queryByLabelText("Debrid account")).toBeNull(),
+    );
     await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
-    await userEvent.click(screen.getByLabelText("URLs and magnet links"));
-    await userEvent.paste("https://x.test/download?id=7");
+    await pasteInto("URLs and magnet links", "magnet:?xt=urn:btih:abc");
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
-    await screen.findByRole("list", { name: "Files to add" });
-    const row = rowOf("x.test/download");
-    expect(within(row).getByText("NZB from URL")).toBeTruthy();
-    const sw = within(row).getByRole("switch", {
-      name: /Download as a web file/,
-    });
-    await userEvent.click(sw);
-    expect(within(rowOf("x.test/download")).getByText("Web file")).toBeTruthy();
-    expect(
-      within(rowOf("x.test/download")).getByLabelText(
-        "Checksum of x.test/download",
-      ),
-    ).toBeTruthy();
+    await screen.findByLabelText("Debrid account");
+    expect(protocolOfRow("magnet:")).toBe("torrent");
     await userEvent.click(
-      within(rowOf("x.test/download")).getByRole("switch", {
-        name: /Download as a web file/,
+      within(row("magnet:")).getByRole("switch", {
+        name: /Send to a debrid service/,
       }),
     );
+    expect(protocolOfRow("magnet:")).toBe("debrid");
     expect(
-      within(rowOf("x.test/download")).getByText("NZB from URL"),
-    ).toBeTruthy();
-    expect(
-      within(rowOf("x.test/download")).queryByLabelText(
-        "Checksum of x.test/download",
-      ),
+      within(row("Show.S01E01.nzb")).queryByRole("switch", { name: /debrid/i }),
     ).toBeNull();
   });
 
-  it("shows a .torrent file as a torrent that can be added, and an NZB file as an NZB", async () => {
-    // Fails if a .torrent file is checked as an NZB, is shown as not supported, or an NZB file shows no kind.
-    const { checked } = kindSetup();
-    const torrent = new File(["d4:infod4:name1:xee"], "show.torrent");
-    const nzb = new File(["<nzb/>"], "show.nzb");
-    fireEvent.drop(window, {
-      dataTransfer: { files: [torrent], types: ["Files"] },
-    });
-    await screen.findByRole("list", { name: "Files to add" });
-    expect(within(rowOf("show.torrent")).getByText("Torrent")).toBeTruthy();
-    expect(
-      within(rowOf("show.torrent")).queryByText("Not supported yet"),
-    ).toBeNull();
-    expect(
-      (screen.getByRole("button", { name: "Add 1 NZB" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(false);
-    expect(checked).toEqual([]);
-    fireEvent.drop(window, {
-      dataTransfer: { files: [nzb], types: ["Files"] },
-    });
-    await waitFor(() =>
-      expect(within(rowOf("show.nzb")).getByText("NZB")).toBeTruthy(),
+  it("takes an NZB document pasted into the link box as a file", async () => {
+    // Fails if pasted NZB XML is refused as a bad link in the box that takes links.
+    mixedSetup();
+    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
+    await pasteInto(
+      "URLs and magnet links",
+      '<?xml version="1.0"?><nzb></nzb>',
     );
-    expect(checked).toEqual([["show.nzb"]]);
-  });
-
-  it("shows the refusal of the server for a kind it cannot take", async () => {
-    // Fails if a 422 from the API is swallowed instead of being shown with its reason.
-    const api = mockApi({
-      "GET /api/v1/categories": { categories },
-      "GET /api/v1/storage": { dirs: [] },
-      "POST /api/v1/jobs/check-health": {
-        items: [
-          {
-            index: 0,
-            checked: false,
-            health: null,
-            verdict: "unknown",
-            sampled: 0,
-            par2_blocks: 0,
-          },
-        ],
-      },
-      "POST /api/v1/jobs/check-duplicates": {
-        items: [
-          {
-            index: 0,
-            name: "a",
-            bytes: 1,
-            hash: "a",
-            category_guess: "",
-            matches: [],
-          },
-        ],
-        duplicate_actions: {},
-      },
-      "POST /api/v1/jobs": () =>
-        new Response(
-          JSON.stringify({
-            error: "torrent downloads are not supported yet",
-            detail: "only NZB downloads are supported yet",
-            reason: "kind_not_supported",
-          }),
-          { status: 422 },
-        ),
-    });
-    vi.stubGlobal("fetch", api.fetch);
-    render(<AddNzb open onClose={() => undefined} onAdded={() => undefined} />);
-    fireEvent.drop(window, {
-      dataTransfer: {
-        files: [new File(["<nzb/>"], "a.nzb")],
-        types: ["Files"],
-      },
-    });
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Add 1 NZB" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
+    const list = await screen.findByRole("list", { name: "Files to add" });
+    expect(within(list).getByText("pasted.nzb")).toBeTruthy();
     expect(
-      await screen.findByText(/torrent downloads are not supported yet/),
-    ).toBeTruthy();
+      row("pasted.nzb")
+        .querySelector("[data-protocol]")
+        ?.getAttribute("data-protocol"),
+    ).toBe("nzb");
   });
 });

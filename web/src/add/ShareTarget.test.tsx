@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
-import { AddNzb } from "./AddNzb.tsx";
+import { AddDownload } from "./AddDownload.tsx";
 import { ShareTarget } from "./ShareTarget.tsx";
 import {
   planShare,
@@ -229,7 +229,9 @@ describe("Add download with a share", () => {
       "GET /api/v1/storage": { dirs: [] },
     });
     vi.stubGlobal("fetch", api.fetch);
-    render(<AddNzb open onClose={() => {}} onAdded={() => {}} incoming={i} />);
+    render(
+      <AddDownload open onClose={() => {}} onAdded={() => {}} incoming={i} />,
+    );
     return api;
   }
 
@@ -278,7 +280,7 @@ describe("Add download with a share", () => {
     });
     vi.stubGlobal("fetch", api.fetch);
     render(
-      <AddNzb
+      <AddDownload
         open
         onClose={() => {}}
         onAdded={() => {}}

@@ -70,7 +70,7 @@ export const esShell = {
     "pausar reanudar detener iniciar descargas pause resume stop start downloads",
   "shell.commandMenu.addNzb": "Añadir descarga",
   "shell.commandMenu.addKeywords":
-    "subir nzb archivo url nuevo upload file new",
+    "añadir descarga subir archivo enlace url magnet torrent nzb metalink nuevo add download upload file link new",
   "shell.commandMenu.switchTheme": "Cambiar entre tema claro y oscuro",
   "shell.commandMenu.themeKeywords":
     "tema oscuro claro apariencia theme dark light appearance",

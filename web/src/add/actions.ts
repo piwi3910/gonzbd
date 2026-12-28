@@ -1,6 +1,6 @@
 import { api } from "../api/client.ts";
 import type { Forecast } from "../forecast/model.ts";
-import type { Category, SubmitResult } from "../api/types.ts";
+import type { Category, Protocol, SubmitResult } from "../api/types.ts";
 import { formatBytes, formatClock, formatNumber, locale } from "../format.ts";
 import { t } from "../i18n/index.ts";
 
@@ -175,6 +175,31 @@ export function detectKind(s: Source): Detected {
   if (METALINK.test(path)) return { ...asMetalink, viaUrl: true };
   if (WEB_FILE.test(path) && !NZB_NAME.test(path)) return asWebFile;
   return asNzbLink;
+}
+
+/**
+ * The protocol that fetches a row: the kind it was recognised as, or debrid when the row is sent to a
+ * debrid account. This is the protocol the badge of the row names.
+ */
+export const protocolOf = (d: Detected, viaDebrid = false): Protocol =>
+  viaDebrid ? "debrid" : d.kind;
+
+const ARCHIVE_NAME = /\.(zip|7z|rar|r\d\d|gz|bz2|xz|zst|tar|tgz|001)$/i;
+
+/**
+ * Whether a password can apply to a row: an NZB (its files may be archives) or a web or remote file
+ * that is itself an archive. A torrent, a magnet link or a row sent to debrid has none: the
+ * password is not sent for it.
+ */
+export function takesPassword(
+  d: Detected,
+  name: string,
+  viaDebrid = false,
+): boolean {
+  if (viaDebrid || !d.supported) return false;
+  if (d.kind === "nzb") return true;
+  if (d.kind === "http" || d.kind === "remote") return ARCHIVE_NAME.test(name);
+  return false;
 }
 
 /** What the kind is called in the dialog. */

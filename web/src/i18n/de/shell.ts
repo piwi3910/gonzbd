@@ -70,7 +70,7 @@ export const deShell = {
     "pausieren fortsetzen stoppen starten downloads pause resume stop start",
   "shell.commandMenu.addNzb": "Download hinzufügen",
   "shell.commandMenu.addKeywords":
-    "hochladen nzb datei url neu hinzufügen upload file new",
+    "hinzufügen herunterladen hochladen datei link url magnet torrent nzb metalink neu add download upload file new",
   "shell.commandMenu.switchTheme":
     "Zwischen hellem und dunklem Design wechseln",
   "shell.commandMenu.themeKeywords":

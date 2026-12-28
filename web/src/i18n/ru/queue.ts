@@ -104,10 +104,11 @@ export const ruQueue = {
   "queue.queue.downloadNew": "Загружать новые статьи",
   "queue.queue.downloadNew.hint": "Приостановленные задания сохраняют место",
   "queue.queue.downloadsCount": "Загрузки {count}",
-  "queue.queue.drop.aria": "Перетащите файлы NZB",
+  "queue.queue.drop.aria": "Добавить загрузку, перетащив файлы",
   "queue.queue.drop.description":
-    "Файлы, брошенные на любую страницу, попадают в эту очередь, а категория определяется по имени. URL, вставленные с {key}, тоже загружаются.",
-  "queue.queue.drop.title": "Бросайте файлы NZB куда угодно",
+    "Файлы, брошенные на любую страницу (NZB, торренты, Metalink), открывают «Добавить загрузку» с протоколом и категорией каждого. Ссылки (веб, magnet или удалённые), вставленные с {key}, тоже открывают её.",
+  "queue.queue.drop.title":
+    "Бросьте файлы куда угодно, чтобы открыть «Добавить загрузку»",
   "queue.queue.eyebrow": "Клиент загрузки",
   "queue.queue.importFolder": "Импорт папки NZB",
   "queue.queue.left": "осталось",

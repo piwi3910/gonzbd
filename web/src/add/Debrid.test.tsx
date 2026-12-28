@@ -9,7 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
-import { AddNzb } from "./AddNzb.tsx";
+import { AddDownload } from "./AddDownload.tsx";
 
 const accounts = [
   {
@@ -75,7 +75,7 @@ function setup(debridAccounts = accounts, tvRoute = "deb_1") {
       }),
   });
   vi.stubGlobal("fetch", api.fetch);
-  render(<AddNzb open onClose={() => undefined} onAdded={onAdded} />);
+  render(<AddDownload open onClose={() => undefined} onAdded={onAdded} />);
   return { ...api, onAdded };
 }
 

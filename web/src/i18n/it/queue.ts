@@ -104,10 +104,11 @@ export const itQueue = {
   "queue.queue.downloadNew": "Scarica nuovi articoli",
   "queue.queue.downloadNew.hint": "I job in pausa mantengono il loro posto",
   "queue.queue.downloadsCount": "Download {count}",
-  "queue.queue.drop.aria": "Rilascia file NZB",
+  "queue.queue.drop.aria": "Aggiungi un download rilasciando file",
   "queue.queue.drop.description":
-    "I file rilasciati su qualsiasi pagina finiscono in questa coda, con la categoria stimata dal nome. Vengono scaricati anche gli URL incollati con {key}.",
-  "queue.queue.drop.title": "Rilascia file NZB ovunque",
+    "I file rilasciati su qualsiasi pagina (NZB, torrent, Metalink) aprono Aggiungi download, con il protocollo e la categoria di ciascuno. Lo aprono anche i link incollati con {key} (web, magnet o remoti).",
+  "queue.queue.drop.title":
+    "Rilascia file ovunque per aprire Aggiungi download",
   "queue.queue.eyebrow": "Client di download",
   "queue.queue.importFolder": "Importa cartella di NZB",
   "queue.queue.left": "rimanenti",

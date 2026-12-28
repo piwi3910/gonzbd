@@ -69,7 +69,7 @@ export const jaShell = {
     "一時停止 再開 停止 開始 ダウンロード pause resume stop start downloads",
   "shell.commandMenu.addNzb": "ダウンロードを追加",
   "shell.commandMenu.addKeywords":
-    "アップロード nzb ファイル url 新規 upload file new",
+    "追加 ダウンロード アップロード ファイル リンク url マグネット torrent nzb metalink 新規 add download upload file link new",
   "shell.commandMenu.switchTheme": "ライトテーマとダークテーマを切り替え",
   "shell.commandMenu.themeKeywords":
     "テーマ ダーク ライト 外観 theme dark light appearance",

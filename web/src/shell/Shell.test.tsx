@@ -578,7 +578,7 @@ describe("drop and paste", () => {
   };
 
   // Fails if a dropped NZB on a page other than the queue is ignored (or sent without asking), or a file that is not an NZB opens the dialog.
-  it("NZB files dropped on any page open Add NZB with them listed", async () => {
+  it("NZB files dropped on any page open Add download with them listed", async () => {
     setup(dupes);
     await screen.findByRole("heading", { name: "Dashboard" });
     fireEvent.drop(window, {
@@ -599,6 +599,61 @@ describe("drop and paste", () => {
     expect(within(list).queryByText("notes.txt")).toBeNull();
   });
 
+  // GONZBD-283: any download file opens the one dialog, which names the protocol of each row.
+  it("torrent and Metalink files dropped on any page open Add download with their protocol", async () => {
+    setup(dupes);
+    await screen.findByRole("heading", { name: "Dashboard" });
+    fireEvent.drop(window, {
+      dataTransfer: {
+        types: ["Files"],
+        files: [
+          new File(["d8:announce"], "Movie.torrent"),
+          new File(["<metalink/>"], "Disc.meta4"),
+        ],
+      },
+    });
+    const dialog = await screen.findByRole("dialog", { name: "Add download" });
+    const list = await within(dialog).findByRole("list", {
+      name: "Files to add",
+    });
+    const proto = (name: string) =>
+      within(list)
+        .getByText(name)
+        .closest("li")
+        ?.querySelector("[data-protocol]")
+        ?.getAttribute("data-protocol");
+    expect(proto("Movie.torrent")).toBe("torrent");
+    expect(proto("Disc.meta4")).toBe("http");
+  });
+
+  it("a magnet link pasted outside a text field opens Add download with it", async () => {
+    setup(dupes);
+    await screen.findByRole("heading", { name: "Dashboard" });
+    fireEvent.paste(document.body, {
+      clipboardData: {
+        files: [],
+        getData: () => "magnet:?xt=urn:btih:abc&dn=Linux",
+      },
+    });
+    const dialog = await screen.findByRole("dialog", { name: "Add download" });
+    const list = await within(dialog).findByRole("list", {
+      name: "Files to add",
+    });
+    expect(
+      list.querySelector("[data-protocol]")?.getAttribute("data-protocol"),
+    ).toBe("torrent");
+  });
+
+  it("the drop-anywhere panel of the queue names Add download, not NZB files", async () => {
+    setup(dupes);
+    window.location.hash = "#/queue";
+    const panel = await screen.findByRole("region", {
+      name: "Add download by dropping files",
+    });
+    expect(panel.textContent).toContain("Add download");
+    expect(panel.textContent).not.toMatch(/NZB files/);
+  });
+
   it("a drop without an NZB does not open the dialog", async () => {
     setup(dupes);
     await screen.findByRole("heading", { name: "Dashboard" });
@@ -610,7 +665,7 @@ describe("drop and paste", () => {
   });
 
   // Fails if Cmd+V / Ctrl+V of an NZB URL on a page outside a text field is ignored, or the URL is sent without the dialog.
-  it("an NZB URL pasted with Cmd+V or Ctrl+V opens Add NZB with it listed", async () => {
+  it("an NZB URL pasted with Cmd+V or Ctrl+V opens Add download with it listed", async () => {
     const { calls } = setup(dupes);
     await screen.findByRole("heading", { name: "Dashboard" });
     fireEvent.paste(document.body, {

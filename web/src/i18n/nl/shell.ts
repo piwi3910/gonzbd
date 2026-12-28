@@ -69,7 +69,7 @@ export const nlShell = {
     "pauzeren hervatten stoppen starten downloads pause resume stop start",
   "shell.commandMenu.addNzb": "Download toevoegen",
   "shell.commandMenu.addKeywords":
-    "uploaden nzb bestand url nieuw upload file new",
+    "toevoegen download uploaden bestand link url magnet torrent nzb metalink nieuw add upload file new",
   "shell.commandMenu.switchTheme": "Wisselen tussen licht en donker thema",
   "shell.commandMenu.themeKeywords":
     "thema donker licht uiterlijk theme dark light appearance",

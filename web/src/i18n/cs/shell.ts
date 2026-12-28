@@ -68,7 +68,8 @@ export const csShell = {
   "shell.commandMenu.pauseKeywords":
     "pozastavit obnovit zastavit spustit stahování pause resume stop start downloads",
   "shell.commandMenu.addNzb": "Přidat stahování",
-  "shell.commandMenu.addKeywords": "nahrát nzb soubor url nový upload file new",
+  "shell.commandMenu.addKeywords":
+    "přidat stáhnout nahrát soubor odkaz url magnet torrent nzb metalink nový add download upload file link new",
   "shell.commandMenu.switchTheme": "Přepnout světlý nebo tmavý motiv",
   "shell.commandMenu.themeKeywords":
     "motiv tmavý světlý vzhled theme dark light appearance",

@@ -68,7 +68,8 @@ export const svShell = {
   "shell.commandMenu.pauseKeywords":
     "pausa återuppta stoppa starta nedladdningar pause resume stop start downloads",
   "shell.commandMenu.addNzb": "Lägg till nedladdning",
-  "shell.commandMenu.addKeywords": "ladda upp nzb fil url ny upload file new",
+  "shell.commandMenu.addKeywords":
+    "lägg till nedladdning ladda upp fil länk url magnet torrent nzb metalink ny add download upload file link new",
   "shell.commandMenu.switchTheme": "Byt mellan ljust och mörkt tema",
   "shell.commandMenu.themeKeywords":
     "tema mörkt ljust utseende theme dark light appearance",

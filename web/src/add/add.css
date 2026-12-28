@@ -1,4 +1,4 @@
-/* Add NZB dialog, from the AddNzb artboard (its page-local gz-* rules). */
+/* Add download dialog, from the AddNzb artboard (its page-local gz-* rules). */
 
 .gz-add .az-modal__body {
   gap: 18px;

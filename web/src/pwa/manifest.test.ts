@@ -63,3 +63,18 @@ describe("service worker and page agree on the share cache", () => {
     expect(sw.slice(start, end)).not.toMatch(/\bfetch\(/);
   });
 });
+
+describe("manifest shortcuts", () => {
+  // GONZBD-283: the add shortcut opens the dialog of every protocol, so it is not called for NZBs.
+  it("names the add shortcut Add download", () => {
+    const names = (manifest.shortcuts as { name: string; url: string }[]).map(
+      (x) => x.name,
+    );
+    expect(names).toContain("Add download");
+    expect(names.join(" ")).not.toMatch(/NZB/);
+    const add = manifest.shortcuts.find(
+      (x: { name: string }) => x.name === "Add download",
+    );
+    expect(add.url).toBe("./#/add");
+  });
+});

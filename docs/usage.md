@@ -228,6 +228,18 @@ added, and a torrent or magnet link can be sent to a [debrid service](#debrid-se
 after the download is the same for every kind, and only Usenet jobs appear in
 the SABnzbd-compatible API.
 
+Add download is one dialog for every kind: drop or browse for files (NZB,
+torrent, Metalink), paste links or text (an NZB document pasted into the link box
+is taken as a file), or choose a remote source and path. Each row carries a badge
+naming the protocol that fetches it (Usenet, BitTorrent, HTTP, Remote files or Debrid) and
+shows only the options that apply to it: **Download in order** on a torrent, the
+**checksum** on a web file, the **debrid** switch on a torrent, magnet or hoster
+link when a debrid account exists, and the **archive password** only when an NZB or
+an archive is listed (it is not sent for a torrent). Category, priority,
+post-processing, the output folder and **Start paused** apply to every row. Files
+dropped anywhere on a page (NZB, torrent or Metalink) and links pasted outside a
+text field (web, magnet or remote) open the dialog with them already listed.
+
 ### Adding a direct download
 
 A link to a file on a web server (not an NZB) is a **web file**. In the Add

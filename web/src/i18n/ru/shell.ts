@@ -70,7 +70,7 @@ export const ruShell = {
     "пауза продолжить стоп старт загрузки pause resume stop start downloads",
   "shell.commandMenu.addNzb": "Добавить загрузку",
   "shell.commandMenu.addKeywords":
-    "загрузить отправить nzb файл url новый upload file new",
+    "добавить загрузка скачать файл ссылка url magnet торрент nzb metalink новый add download upload file link new",
   "shell.commandMenu.switchTheme": "Переключить светлую или тёмную тему",
   "shell.commandMenu.themeKeywords":
     "тема тёмная светлая оформление theme dark light appearance",
