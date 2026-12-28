@@ -5,6 +5,8 @@ appears in the share sheet, so a link or an NZB file reaches Add download in one
 
 The phone Dashboard has the same split as the desktop one ([Dashboard](usage.md#dashboard)): the speed and the queue, the active downloads by protocol and the volume of the last 24 hours by protocol first, then a section for each protocol in use with a few figures (Usenet: servers up, connections and article health; BitTorrent: peers, upload, ratio and seeding; Debrid: conversions and what the accounts delivered; web and remote files: transfers and sources). A section starts with the protocol's name, a link to its page, and the same state line as the sidebar ([Using Gonzo](usage.md#pages-of-the-protocols)); one in trouble is a link. The phone shows the same download speed as the desktop top bar and the browser tab, in your speed unit (see [Which speed is which](usage.md#which-speed-is-which)).
 
+![The phone Dashboard: active downloads and volume by protocol, then a section for each protocol in use](assets/dashboard-protocols-phone.png)
+
 The bottom bar has Home, Queue, History, Usenet and More. More lists the other protocol pages (BitTorrent, Debrid, Remote sources and Web sites), Statistics, the Scheduler, Diagnostics, the Activity log and Settings; a protocol that is not set up is marked there as it is in the desktop sidebar ([Pages of the protocols](usage.md#pages-of-the-protocols)).
 
 ## Share to Gonzo

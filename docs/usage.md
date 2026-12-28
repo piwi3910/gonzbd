@@ -24,6 +24,8 @@ that is in use, that is configured or has jobs (the same rule as the
 [lines at the foot of the sidebar](#pages-of-the-protocols)); a protocol that is not in use has no section.
 The heading of a section links to the page of the protocol.
 
+![The Dashboard with the cards that count every protocol, then the sections of Usenet, BitTorrent, Debrid and web and remote files](assets/dashboard-protocols.png)
+
 - **Usenet**: connections, article health, the servers, the volume per server and the block
   quota.
 - **BitTorrent**: the peers of the torrents that seed, the upload speed (measured between
