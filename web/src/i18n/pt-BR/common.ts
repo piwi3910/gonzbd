@@ -31,6 +31,7 @@ export const ptBRCommon = {
   "common.owner.system": "Sistema",
   "common.owner.unknown": "Usuário excluído",
   "common.owner.all": "Todos os proprietários",
+  "common.protocol.all": "Todos os protocolos",
   "common.owner.filter": "Proprietário",
   "common.owner.addedBy": "Adicionado por {name}",
 } satisfies Record<keyof typeof common, string>;

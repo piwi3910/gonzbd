@@ -126,6 +126,16 @@ history results of the command palette (`GET /api/v1/search`) and the events
 about a job in the notification log (`GET /api/v1/notifications/log`) carry
 `source_kind` too; an event whose job is gone has none.
 
+`GET /api/v1/queue` and `GET /api/v1/history` (and the history summary and CSV
+export) take `kind`, repeated or as a comma list, and return only the jobs of
+those source kinds (`?kind=torrent&kind=http`); a name that is not a kind is a
+**400** that lists the kinds. `DELETE /api/v1/history` takes the same as `kind`
+in its `filter`. Both lists also answer `kinds`: the protocols the web
+interface offers in its filter, that is those with a job the caller may see,
+`nzb`, which is always there, and those that are set up (a debrid account, a
+saved remote source). Torrents and web files need no setup, so they are listed
+once a job of the kind exists.
+
 ### Torrents
 
 `POST /api/v1/jobs` makes a job of `source_kind` `torrent` of a magnet link (`url`),

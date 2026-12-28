@@ -171,6 +171,8 @@ export const csHistory = {
     "Z historie se odeberou všechny neúspěšné úlohy za {range}.",
   "history.page.clearFailedTextFiltered":
     "Z historie se odeberou všechny neúspěšné úlohy za {range}, které odpovídají hledání a kategorii.",
+  "history.page.clearFailedTextProtocol":
+    "Z historie se odeberou všechny neúspěšné úlohy za {range} zvoleného protokolu, které odpovídají případnému hledání a kategorii.",
   "history.page.pathCopied": "Cesta k výstupu zkopírována",
   "history.page.pathCopyFailed": "Cestu se nepodařilo zkopírovat",
   "history.page.menu.openDetails": "Otevřít podrobnosti",

@@ -51,6 +51,15 @@ search results of the Search page, in the command palette (`Ctrl+K`) and in the
 notification log, next to an event about a job. A job from before the protocols
 were added is a Usenet job.
 
+The queue and the history have a **Protocol** filter next to the category filter: all
+protocols, or one of them, so you can work on only the torrents or only the Usenet
+jobs. It lists Usenet, the protocols that have a job and the ones you have set up
+(a debrid account, a saved remote source); with nothing to choose between it is not
+shown. The choice is kept in the address (`#/queue?kind=torrent`), so a reload or a
+shared link keeps it. The history summary, the CSV export and **Clear failed** follow
+the filter. The API takes `kind` (repeatable) on `GET /api/v1/queue` and
+`GET /api/v1/history`; a name that is not a kind is a 400.
+
 ![The queue with one job of each protocol: Usenet, BitTorrent, Debrid, HTTP and Remote files, each with its badge under the name](assets/queue-protocol-badges.png)
 
 When several users share one Gonzo, the queue shows each user's own jobs (an

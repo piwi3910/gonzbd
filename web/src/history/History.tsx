@@ -1,6 +1,9 @@
 import { isUserRole, useSession } from "../auth/session.ts";
 import { OwnerChip, ownerChoices, ownerOptions } from "../ui/owner.tsx";
 import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
+import { ProtocolFilter } from "../ui/ProtocolFilter.tsx";
+import { useHashParam } from "../router.ts";
+import { asProtocol } from "../ui/protocols.ts";
 import { useEffect, useMemo, useState } from "react";
 import type {
   Category,
@@ -131,6 +134,9 @@ export function History() {
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
   const [owner, setOwner] = useState("");
+  // The protocol filter is in the address ("#/history?kind=torrent"), so a reload keeps it.
+  const [kindParam, setKind] = useHashParam("kind");
+  const kind = asProtocol(kindParam);
   const [code, setCode] = useState<FailureCode>("");
   // The Storage settings link here with ?not_imported=1.
   const [notImported, setNotImported] = useState(() =>
@@ -156,7 +162,7 @@ export function History() {
   }, [search, q]);
   useEffect(
     () => setPage(1),
-    [view, tab, q, category, owner, code, notImported, range, sort],
+    [view, tab, q, category, owner, kind, code, notImported, range, sort],
   );
 
   // A range still being picked (one end chosen) waits for its second end.
@@ -176,12 +182,13 @@ export function History() {
       outcome: tab === "all" ? "" : tab,
       category,
       owner,
+      kind,
       code,
       notImported,
       archived: archive,
       ...bounds,
     }),
-    [q, tab, category, owner, code, notImported, bounds, archive],
+    [q, tab, category, owner, kind, code, notImported, bounds, archive],
   );
   const query = useMemo(
     () => ({ ...filter, sort, limit: PAGE, offset: (page - 1) * PAGE }),
@@ -234,7 +241,14 @@ export function History() {
   const picked = jobs.filter((j) => selected.has(j.id));
   const pickedFailed = picked.filter((j) => j.state === "failed");
   const allSelected = jobs.length > 0 && jobs.every((j) => selected.has(j.id));
-  const filtered = !!(q || category || code || notImported || tab !== "all");
+  const filtered = !!(
+    q ||
+    category ||
+    kind ||
+    code ||
+    notImported ||
+    tab !== "all"
+  );
 
   async function retry(js: HistoryJob[]) {
     const ids = js.filter((j) => j.state === "failed").map((j) => j.id);
@@ -402,9 +416,11 @@ export function History() {
       },
       title: t("history.page.clearFailedTitle", { count: n }),
       text: t(
-        q || category
-          ? "history.page.clearFailedTextFiltered"
-          : "history.page.clearFailedText",
+        kind
+          ? "history.page.clearFailedTextProtocol"
+          : q || category
+            ? "history.page.clearFailedTextFiltered"
+            : "history.page.clearFailedText",
         { range: rangeText(applied) },
       ),
       deleteFiles: false,
@@ -742,6 +758,11 @@ export function History() {
                       />
                     </div>
                   )}
+                  <ProtocolFilter
+                    offered={list?.kinds}
+                    value={kind}
+                    onChange={setKind}
+                  />
                   <div style={{ width: 190 }}>
                     <Select
                       size="sm"

@@ -31,6 +31,7 @@ export const zhCNCommon = {
   "common.owner.system": "系统",
   "common.owner.unknown": "已删除的用户",
   "common.owner.all": "全部所有者",
+  "common.protocol.all": "所有协议",
   "common.owner.filter": "所有者",
   "common.owner.addedBy": "添加者：{name}",
 } satisfies Record<keyof typeof common, string>;

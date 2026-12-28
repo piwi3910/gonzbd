@@ -29,6 +29,7 @@ export const common = {
   "common.owner.system": "System",
   "common.owner.unknown": "Deleted user",
   "common.owner.all": "All owners",
+  "common.protocol.all": "All protocols",
   "common.owner.filter": "Owner",
   "common.owner.addedBy": "Added by {name}",
 } as const;

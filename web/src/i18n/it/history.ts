@@ -173,6 +173,8 @@ export const itHistory = {
     "Ogni job non riuscito in {range} viene rimosso dalla cronologia.",
   "history.page.clearFailedTextFiltered":
     "Ogni job non riuscito in {range} che corrisponde alla ricerca e alla categoria viene rimosso dalla cronologia.",
+  "history.page.clearFailedTextProtocol":
+    "Ogni job non riuscito in {range} del protocollo scelto, e corrispondente all'eventuale ricerca e categoria, viene rimosso dalla cronologia.",
   "history.page.pathCopied": "Percorso di output copiato",
   "history.page.pathCopyFailed": "Impossibile copiare il percorso",
   "history.page.menu.openDetails": "Apri i dettagli",

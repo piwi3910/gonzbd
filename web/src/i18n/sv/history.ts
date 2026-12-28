@@ -172,6 +172,8 @@ export const svHistory = {
     "Alla misslyckade jobb i {range} tas bort från historiken.",
   "history.page.clearFailedTextFiltered":
     "Alla misslyckade jobb i {range} som matchar sökningen och kategorin tas bort från historiken.",
+  "history.page.clearFailedTextProtocol":
+    "Alla misslyckade jobb i {range} med det valda protokollet, som matchar eventuell sökning och kategori, tas bort från historiken.",
   "history.page.pathCopied": "Sökvägen till resultatet kopierades",
   "history.page.pathCopyFailed": "Kunde inte kopiera sökvägen",
   "history.page.menu.openDetails": "Öppna detaljer",

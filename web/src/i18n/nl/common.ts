@@ -31,6 +31,7 @@ export const nlCommon = {
   "common.owner.system": "Systeem",
   "common.owner.unknown": "Verwijderde gebruiker",
   "common.owner.all": "Alle eigenaren",
+  "common.protocol.all": "Alle protocollen",
   "common.owner.filter": "Eigenaar",
   "common.owner.addedBy": "Toegevoegd door {name}",
 } satisfies Record<keyof typeof common, string>;

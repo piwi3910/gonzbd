@@ -159,6 +159,8 @@ export const zhCNHistory = {
     "{range}内的所有失败任务都将从历史记录中移除。",
   "history.page.clearFailedTextFiltered":
     "{range}内符合搜索和分类条件的所有失败任务都将从历史记录中移除。",
+  "history.page.clearFailedTextProtocol":
+    "{range}内使用所选协议、且符合搜索和分类条件（如已设置）的所有失败任务都将从历史记录中移除。",
   "history.page.pathCopied": "已复制输出路径",
   "history.page.pathCopyFailed": "无法复制路径",
   "history.page.menu.openDetails": "打开详情",

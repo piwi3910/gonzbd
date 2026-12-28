@@ -175,6 +175,64 @@ describe("Queue screen", () => {
     ).toBe("Usenet");
   });
 
+  // GONZBD-275: the protocol filter lists what the server offers, narrows the list and lives in the address.
+  it("filters by protocol, keeps the choice in the address and keeps it over a reload", async () => {
+    const mixed = [
+      queueJob("n", { source_kind: "nzb" }),
+      queueJob("t", { source_kind: "torrent" }),
+    ];
+    const answer = ({ url }: { url: URL }) => {
+      const k = url.searchParams.get("kind");
+      const js = mixed.filter((j) => !k || j.source_kind === k);
+      return { ...queueList(js), kinds: ["nzb", "torrent"] };
+    };
+    const first = setup({ "GET /api/v1/queue": answer });
+    const select = (await screen.findByRole("combobox", {
+      name: "Protocol",
+    })) as HTMLSelectElement;
+    // Only what the server offers, after "All protocols".
+    expect([...select.options].map((o) => o.textContent)).toEqual([
+      "All protocols",
+      "Usenet",
+      "BitTorrent",
+    ]);
+    expect(gets(first.calls)[0]!.search).not.toContain("kind=");
+    await userEvent.selectOptions(select, "torrent");
+    await waitFor(() =>
+      expect(gets(first.calls).at(-1)!.search).toContain("kind=torrent"),
+    );
+    await waitFor(() => expect(screen.queryByText("Show n")).toBeNull());
+    expect(screen.getByText("Show t")).toBeTruthy();
+    expect(window.location.hash).toBe("#/queue?kind=torrent");
+
+    // A reload: the same address gives the same filter, before anything is chosen.
+    cleanup();
+    const again = setup({ "GET /api/v1/queue": answer });
+    await screen.findByText("Show t");
+    expect(gets(again.calls)[0]!.search).toContain("kind=torrent");
+    expect(
+      (screen.getByRole("combobox", { name: "Protocol" }) as HTMLSelectElement)
+        .value,
+    ).toBe("torrent");
+    expect(screen.queryByText("Show n")).toBeNull();
+
+    // Back to all protocols drops it from the address.
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Protocol" }),
+      "",
+    );
+    await waitFor(() => expect(window.location.hash).toBe("#/queue"));
+    expect(await screen.findByText("Show n")).toBeTruthy();
+  });
+
+  it("has no protocol filter while there is only one protocol, and ignores a kind that does not exist", async () => {
+    window.location.hash = "#/queue?kind=bogus";
+    const { calls } = setup();
+    await screen.findByRole("link", { name: "Show b" });
+    expect(screen.queryByRole("combobox", { name: "Protocol" })).toBeNull();
+    expect(gets(calls)[0]!.search).not.toContain("kind=");
+  });
+
   // GONZBD-229: a finished torrent that still uploads is a completed job; it is listed apart from the queue.
   it("lists the seeding torrents on a tab of their own, with ratio and seed time", async () => {
     // Fails if there is no Seeding tab when torrents seed, the tab leaves out the ratio against its limit or the

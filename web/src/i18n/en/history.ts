@@ -166,6 +166,8 @@ export const history = {
     "Every failed job in {range} is removed from history.",
   "history.page.clearFailedTextFiltered":
     "Every failed job in {range} matching the search and category is removed from history.",
+  "history.page.clearFailedTextProtocol":
+    "Every failed job in {range} of the chosen protocol, and matching any search and category, is removed from history.",
   "history.page.pathCopied": "Output path copied",
   "history.page.pathCopyFailed": "Could not copy the path",
   "history.page.menu.openDetails": "Open details",

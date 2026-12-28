@@ -112,7 +112,8 @@ feature.
   instead of a copy: the names of the protocols (Usenet, BitTorrent, Debrid,
   HTTP, Remote files) are `statistics.protocol.name.*`, and the protocol badge
   of the queue, the history, the job page, Search, the command palette and the
-  notification log reads them through `protocolName`.
+  notification log reads them through `protocolName`. The protocol filter of the
+  queue and the history adds only `common.protocol.all`.
 - Keys live in `web/src/i18n/en/<file>.ts` and are `as const` objects of
   `"key": "text"`; `en/index.ts` merges the files. There are 27 files, mostly
   one per area. Some files hold more than one prefix: `health.ts` (system

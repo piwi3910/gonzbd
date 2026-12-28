@@ -116,6 +116,36 @@ func (r *Repo) Owners(ctx context.Context) ([]int64, error) {
 	return out, rows.Err()
 }
 
+// Kinds lists the distinct source kinds of the jobs visible to ctx, in the order of AllKinds: the
+// protocols the filter of the queue and the history can offer because they have jobs.
+func (r *Repo) Kinds(ctx context.Context) ([]Kind, error) {
+	cond, args := ownerCond(ctx)
+	//nolint:gosec // cond is a fixed fragment with a ? placeholder; the value is bound
+	rows, err := r.s.Read().QueryContext(ctx, `SELECT DISTINCT kind FROM jobs WHERE 1 = 1`+cond, args...)
+	if err != nil {
+		return nil, fmt.Errorf("job: kinds: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	have := map[Kind]bool{}
+	for rows.Next() {
+		var k string
+		if err := rows.Scan(&k); err != nil {
+			return nil, fmt.Errorf("job: kinds: %w", err)
+		}
+		have[Kind(k)] = true
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	var out []Kind
+	for _, k := range AllKinds {
+		if have[k] {
+			out = append(out, k)
+		}
+	}
+	return out, nil
+}
+
 // OwnerOf returns the owner of a job, whatever the scope of ctx: the event stream and the push
 // notifications decide who may be told about a job with it. ok is false for an unknown job.
 func (r *Repo) OwnerOf(ctx context.Context, id string) (ownerID int64, ok bool) {

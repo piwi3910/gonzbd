@@ -176,6 +176,8 @@ export const esHistory = {
     "Se quitan del historial todas las tareas fallidas de {range}.",
   "history.page.clearFailedTextFiltered":
     "Se quitan del historial todas las tareas fallidas de {range} que coinciden con la búsqueda y la categoría.",
+  "history.page.clearFailedTextProtocol":
+    "Se quitan del historial todas las tareas fallidas de {range} del protocolo elegido que coinciden con la búsqueda y la categoría, si las hay.",
   "history.page.pathCopied": "Ruta de salida copiada",
   "history.page.pathCopyFailed": "No se pudo copiar la ruta",
   "history.page.menu.openDetails": "Abrir detalles",

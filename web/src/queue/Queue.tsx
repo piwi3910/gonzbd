@@ -28,7 +28,7 @@ import {
 } from "../format.ts";
 import { limitPresets } from "../shell/limit.tsx";
 import { DEFAULT_UNIT, type SpeedMode } from "../settings/units.ts";
-import { navigate } from "../router.ts";
+import { navigate, useHashParam } from "../router.ts";
 import { pasteKey } from "../shell/incoming.ts";
 import { useNextChange } from "../scheduler/hooks.ts";
 import { nextRuleParts } from "../scheduler/model.ts";
@@ -66,6 +66,8 @@ import {
 } from "./order.ts";
 import { isUserRole, useSession } from "../auth/session.ts";
 import { ownerChoices, ownerOptions } from "../ui/owner.tsx";
+import { asProtocol } from "../ui/protocols.ts";
+import { ProtocolFilter } from "../ui/ProtocolFilter.tsx";
 import { QueueTable } from "./QueueTable.tsx";
 import { SeedingTable, useSeeding } from "./Seeding.tsx";
 import { useQueueActions } from "./useQueueActions.tsx";
@@ -164,6 +166,9 @@ export function Queue() {
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
   const [owner, setOwner] = useState("");
+  // The protocol filter is in the address ("#/queue?kind=torrent"), so a reload keeps it.
+  const [kindParam, setKind] = useHashParam("kind");
+  const kind = asProtocol(kindParam);
   const [sort, setSort] = useState("position");
   const [compact, setCompact] = useState(false);
   const [page, setPage] = useState(1);
@@ -186,7 +191,7 @@ export function Queue() {
     const timer = setTimeout(() => setQ(search.trim()), 250);
     return () => clearTimeout(timer);
   }, [search]);
-  useEffect(() => setPage(1), [tab, q, category, owner, sort]);
+  useEffect(() => setPage(1), [tab, q, category, owner, kind, sort]);
 
   const groups = TABS.find((x) => x.id === tab)?.groups ?? [];
   const query = useMemo(
@@ -196,10 +201,11 @@ export function Queue() {
       q: q || undefined,
       category: category || undefined,
       owner: owner || undefined,
+      kind: kind || undefined,
       states: groups.length ? statesOf(groups) : undefined,
       sort,
     }),
-    [page, q, category, owner, sort, groups],
+    [page, q, category, owner, kind, sort, groups],
   );
   const { list, summary, error, loaded, reload } = useQueueData(query);
   // Finished torrents that still upload are completed jobs: they are listed apart from the queue (GONZBD-229).
@@ -842,6 +848,11 @@ export function Queue() {
                   />
                 </div>
               )}
+              <ProtocolFilter
+                offered={list?.kinds}
+                value={kind}
+                onChange={setKind}
+              />
               <div style={{ width: 170 }}>
                 <Select
                   size="sm"

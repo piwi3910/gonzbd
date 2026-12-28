@@ -171,6 +171,8 @@ export const plHistory = {
     "Każde nieudane zadanie z zakresu: {range} zostanie usunięte z historii.",
   "history.page.clearFailedTextFiltered":
     "Każde nieudane zadanie z zakresu: {range}, pasujące do wyszukiwania i kategorii, zostanie usunięte z historii.",
+  "history.page.clearFailedTextProtocol":
+    "Każde nieudane zadanie z zakresu: {range}, używające wybranego protokołu i pasujące do ewentualnego wyszukiwania i kategorii, zostanie usunięte z historii.",
   "history.page.pathCopied": "Skopiowano ścieżkę wyniku",
   "history.page.pathCopyFailed": "Nie udało się skopiować ścieżki",
   "history.page.menu.openDetails": "Otwórz szczegóły",

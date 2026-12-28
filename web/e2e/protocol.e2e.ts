@@ -2,8 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { mockApi } from "./mock.ts";
 
-// GONZBD-274: the protocol badge in the queue and the history, one of each kind, with the axe
-// audit. Set DESIGN_SHOTS to a directory to also save screenshots.
+// GONZBD-274, GONZBD-275: the protocol badge in the queue and the history, one of each kind, and
+// the filter by protocol, with the axe audit. Set DESIGN_SHOTS to a directory to also save screenshots.
 
 type Theme = "light" | "dark";
 
@@ -73,5 +73,48 @@ test("protocol badge / the history shows the badge of each job", async ({
   );
   await expect(table.locator("[data-protocol=http]")).toHaveText("HTTP");
   await shot(page, "history-protocols", "light");
+  await audit(page);
+});
+
+test("protocol filter / the queue filters by protocol, keeps it in the address over a reload", async ({
+  page,
+}) => {
+  // A filter that does not narrow the rows, is lost on reload or fails the axe audit fails here.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockApi(page);
+  await page.goto("/#/queue");
+  const table = page.getByRole("table");
+  await expect(table.locator("[data-protocol]")).toHaveCount(5);
+  const filter = page.getByRole("combobox", { name: "Protocol" });
+  await expect(filter.locator("option")).toHaveText([
+    "All protocols",
+    "Usenet",
+    "BitTorrent",
+    "Debrid",
+    "HTTP",
+    "Remote files",
+  ]);
+  await filter.selectOption("torrent");
+  await expect(table.locator("[data-protocol]")).toHaveCount(1);
+  await expect(page).toHaveURL(/#\/queue\?kind=torrent$/);
+  await shot(page, "queue-protocol-filter", "light");
+  await audit(page);
+  await page.reload();
+  await expect(table.locator("[data-protocol]")).toHaveCount(1);
+  await expect(page.getByRole("combobox", { name: "Protocol" })).toHaveValue(
+    "torrent",
+  );
+});
+
+test("protocol filter / the history filters by protocol", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockApi(page);
+  await page.goto("/#/history?kind=http");
+  const table = page.getByRole("table");
+  await expect(table.locator("[data-protocol]")).toHaveCount(1);
+  await expect(table.locator("[data-protocol=http]")).toHaveText("HTTP");
+  await expect(page.getByRole("combobox", { name: "Protocol" })).toHaveValue(
+    "http",
+  );
   await audit(page);
 });

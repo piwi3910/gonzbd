@@ -12,6 +12,11 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
   HTTP, Remote files) in the queue, the history, the job page, the search results, the command palette
   and the notification log. `GET /api/v1/search` results of jobs and `GET /api/v1/notifications/log`
   events about a job carry `source_kind`.
+- Filter the queue and the history by protocol (GONZBD-275): `kind` (repeatable; nzb, torrent, debrid,
+  http, remote) on `GET /api/v1/queue`, `GET /api/v1/history`, its summary and export, and in the filter
+  of the history removal; a name that is not a kind is a 400. Both lists answer `kinds`, the protocols
+  the filter offers (those with a job, Usenet and those that are set up). The queue and the history have
+  a Protocol filter that is kept in the address.
 
 ## [0.20.0] - 2026-12-28
 

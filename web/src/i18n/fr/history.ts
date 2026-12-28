@@ -177,6 +177,8 @@ export const frHistory = {
     "Toutes les tâches échouées de {range} sont retirées de l'historique.",
   "history.page.clearFailedTextFiltered":
     "Toutes les tâches échouées de {range} correspondant à la recherche et à la catégorie sont retirées de l'historique.",
+  "history.page.clearFailedTextProtocol":
+    "Toutes les tâches échouées de {range} utilisant le protocole choisi, et correspondant à la recherche et à la catégorie éventuelles, sont retirées de l'historique.",
   "history.page.pathCopied": "Chemin de sortie copié",
   "history.page.pathCopyFailed": "Impossible de copier le chemin",
   "history.page.menu.openDetails": "Ouvrir les détails",

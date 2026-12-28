@@ -33,6 +33,8 @@ export interface HistoryFilter {
   notImported?: boolean;
   /** Only the jobs of one owner: a user's id, or "system" (an admin's filter). */
   owner?: string;
+  /** Only the jobs of one protocol (a source kind); "" is all. */
+  kind?: string;
 }
 
 export interface HistoryQuery extends HistoryFilter {
@@ -52,6 +54,7 @@ function params(f: HistoryFilter, withOutcome = true): URLSearchParams {
   if (f.to) p.set("to", f.to);
   if (f.archived) p.set("archived", "true");
   if (f.owner) p.set("owner", f.owner);
+  if (f.kind) p.set("kind", f.kind);
   if (f.notImported) p.set("not_imported", "true");
   return p;
 }
@@ -85,7 +88,18 @@ export const deleteHistory = (
 ) =>
   api<HistoryDeleteResult>("/api/v1/history", {
     method: "DELETE",
-    body: { ...target, delete_files: deleteFiles },
+    // The server takes the kinds of a filter as a list.
+    body: {
+      ...("filter" in target
+        ? {
+            filter: {
+              ...target.filter,
+              kind: target.filter.kind ? [target.filter.kind] : undefined,
+            },
+          }
+        : target),
+      delete_files: deleteFiles,
+    },
   });
 
 /** Queues failed jobs again; files kept from the failed run are re-used. */

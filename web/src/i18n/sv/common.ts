@@ -31,6 +31,7 @@ export const svCommon = {
   "common.owner.system": "System",
   "common.owner.unknown": "Raderad användare",
   "common.owner.all": "Alla ägare",
+  "common.protocol.all": "Alla protokoll",
   "common.owner.filter": "Ägare",
   "common.owner.addedBy": "Tillagd av {name}",
 } satisfies Record<keyof typeof common, string>;

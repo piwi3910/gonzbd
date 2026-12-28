@@ -174,6 +174,8 @@ export const deHistory = {
     "Jeder fehlgeschlagene Auftrag von {range} wird aus dem Verlauf entfernt.",
   "history.page.clearFailedTextFiltered":
     "Jeder fehlgeschlagene Auftrag von {range}, der zu Suche und Kategorie passt, wird aus dem Verlauf entfernt.",
+  "history.page.clearFailedTextProtocol":
+    "Jeder fehlgeschlagene Auftrag von {range} mit dem gewählten Protokoll, der zu Suche und Kategorie passt (falls gesetzt), wird aus dem Verlauf entfernt.",
   "history.page.pathCopied": "Ausgabepfad kopiert",
   "history.page.pathCopyFailed": "Der Pfad konnte nicht kopiert werden",
   "history.page.menu.openDetails": "Details öffnen",
