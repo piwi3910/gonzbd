@@ -285,9 +285,21 @@ func TestAdoptRefusesAStampOfAnotherFile(t *testing.T) {
 // TestSyncClosedRefusesAFreshFile fails if a stamp is vouched for a file
 // modified less than the margin before the fsync ended: a write right after it
 // could carry the same time.
+//
+// The margin is measured at the end of the fsync, so a file only stays fresh
+// through an fsync shorter than the margin: on a slow disk (a CI runner) the
+// fsync of a file written just before alone takes the 100 ms and the file is
+// legitimately old enough when it ends. The test therefore does not depend on
+// how long the fsync takes: the file's time is set to after the end of any
+// fsync, which is "modified less than the margin before it ended" for every
+// duration.
 func TestSyncClosedRefusesAFreshFile(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "fresh")
 	if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	future := time.Now().Add(time.Hour)
+	if err := os.Chtimes(p, future, future); err != nil {
 		t.Fatal(err)
 	}
 	f, err := os.Open(p) //nolint:gosec // test
@@ -297,7 +309,7 @@ func TestSyncClosedRefusesAFreshFile(t *testing.T) {
 	defer func() { _ = f.Close() }()
 	var synced bool
 	if _, ok := SyncClosed(f, func(f *os.File) error { synced = true; return f.Sync() }); ok {
-		t.Error("a file written just now was vouched for")
+		t.Error("a file modified within the margin of the fsync end was vouched for")
 	}
 	if !synced {
 		t.Error("the file was not fsynced")
