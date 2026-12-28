@@ -207,9 +207,10 @@ func TestHardLinkRemovedOnFailure(t *testing.T) {
 			t.Fatalf("the job's own %s is gone: %v", n, err)
 		}
 	}
-	if !strings.Contains(r.logs.String(), "removed the early output links") {
-		t.Fatalf("no log note about the removal:\n%s", r.logs)
-	}
+	// The note is logged after the folder is removed, so it can come a moment after the folder is gone.
+	waitFor(t, "the log note about the removal", 30*time.Second, func() bool {
+		return strings.Contains(r.logs.String(), "removed the early output links")
+	})
 }
 
 // TestHeldFileIsLast: the file the hard-link tests hold back must be the last
