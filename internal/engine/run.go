@@ -182,7 +182,11 @@ type jobRun struct {
 	lagQ       []*segState
 	lagHead    int
 	dirtyBytes int64
-	prioSkip   atomic.Uint64 // flush epoch whose wait already ran out
+	// syncingBytes is the part of the lagged bytes a running flush has taken
+	// over and not yet fsynced: still unsynced, so still counted by the dirty
+	// bound.
+	syncingBytes int64
+	prioSkip     atomic.Uint64 // flush epoch whose wait already ran out
 	// dirtyBound is where writers wait for a flush when the lag is on (see
 	// Engine.dirtyBound); fixed when the run is prepared.
 	dirtyBound int64
@@ -635,7 +639,7 @@ func (r *jobRun) throttleDirty() {
 	r.mu.Lock()
 	over, ch := r.unflushedBytes >= 2*r.e.o.CheckpointBytes, r.drained
 	if r.lag() > 0 {
-		over = r.dirtyBytes >= r.dirtyBound
+		over = r.dirtyBytes+r.syncingBytes >= r.dirtyBound
 	}
 	r.mu.Unlock()
 	if !over {

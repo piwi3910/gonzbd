@@ -325,11 +325,26 @@ func (r *jobRun) validate(c ckptRow) string {
 // bitmaps are copied first and the files fsynced afterwards, so every
 // segment a committed bitmap names is already durable.
 func (r *jobRun) flush(ctx context.Context, final bool) error {
+	if h := r.e.beforeFlush; h != nil {
+		h()
+	}
 	r.flushMu.Lock()
 	defer r.flushMu.Unlock()
 	r.countUsage()
 	r.mu.Lock()
+	before := r.dirtyBytes
 	r.commitLagged(final)
+	// The bytes this flush takes over are not durable until its fsyncs return:
+	// they keep counting against the dirty bound meanwhile.
+	moved := before - r.dirtyBytes
+	r.syncingBytes += moved
+	defer func() {
+		r.mu.Lock()
+		r.syncingBytes -= moved
+		close(r.drained)
+		r.drained = make(chan struct{})
+		r.mu.Unlock()
+	}()
 	var rows []ckptRow
 	for _, fs := range r.files {
 		if !fs.ckptDirty {
