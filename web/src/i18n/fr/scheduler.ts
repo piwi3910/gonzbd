@@ -113,7 +113,7 @@ export const frScheduler = {
     "Baisser la priorité des processus de travail",
   "scheduler.worker.title": "Modifier la priorité des processus de travail",
   "scheduler.worker.description":
-    "La réparation par par2 et l’extraction s’exécutent avec cette valeur nice pendant ces heures, afin que le NAS reste réactif.",
+    "La réparation et l’extraction s’exécutent avec cette valeur nice pendant ces heures, afin que le NAS reste réactif.",
   "scheduler.worker.nice": "Valeur nice",
   "scheduler.worker.nice.hint":
     "1 est à peine inférieure à la normale, {max} est la priorité la plus basse",
@@ -130,7 +130,7 @@ export const frScheduler = {
   "scheduler.model.when": "{days} · {time}",
   "scheduler.model.ruleName": "Règle {n}",
   "scheduler.model.workerPriority":
-    "nice {nice} pour par2 et l’extraction, {from}–{until}",
+    "nice {nice} pour la réparation et l’extraction, {from}–{until}",
   "scheduler.model.action.limit": "Limiter à {limit}",
   "scheduler.model.action.limit.verb": "limite à {limit}",
   "scheduler.model.action.full": "Pleine vitesse, sans limite",

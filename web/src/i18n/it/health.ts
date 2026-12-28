@@ -125,7 +125,7 @@ export const itHealth = {
   "diagnostics.health.clock_unknown.title":
     "Impossibile confrontare l’orologio",
   "diagnostics.health.clock_unknown.detail":
-    "Nessun server di news né indirizzo web ha risposto con la propria ora ({error}), quindi l’orologio non è stato controllato.",
+    "Nessun server né indirizzo web ha risposto con la propria ora ({error}), quindi l’orologio non è stato controllato.",
   "diagnostics.health.clock_off.title": "L’orologio non è allineato",
   "diagnostics.health.clock_far_off.title": "L’orologio è molto sfasato",
   "diagnostics.health.clock.detailAhead":

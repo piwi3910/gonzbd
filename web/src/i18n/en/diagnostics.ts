@@ -61,7 +61,7 @@ export const diagnostics = {
 
   "diagnostics.process.title": "Process",
   "diagnostics.process.cpu": "CPU · Gonzo",
-  "diagnostics.process.workers": "CPU · workers (par2, unrar)",
+  "diagnostics.process.workers": "CPU · repair and extraction workers",
   "diagnostics.process.cores": "{used} of {limit} cores",
   "diagnostics.process.memoryContainer": "Memory · container",
   "diagnostics.process.memoryProcess": "Memory · process",

@@ -162,7 +162,7 @@ export const jaShell = {
     "エラーの発生により、チューナーが {count, plural, other {# 接続}}に減らしました",
   "states.states.emptyQueueTitle": "キューは空です",
   "states.states.emptyQueueBody":
-    "NZB、torrent、Metalink ファイルをここにドロップするか、⌘V でリンクを貼り付けるか、API にアプリを接続して自動でジョブを送信させてください。",
+    "ファイルをここにドロップするか、⌘V でリンクを貼り付けるか、API にアプリを接続して自動でジョブを送信させてください。",
   "states.states.addNzb": "ダウンロードを追加",
   "states.states.noServersTitle": "プロトコルを設定して開始",
   "states.states.noServersBody":

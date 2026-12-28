@@ -211,7 +211,7 @@ export const nlSettingsC = {
   "settings.storageSection.save.aria": "Opslag opslaan",
   "settings.storageSection.incomplete": "Map voor onvolledige downloads",
   "settings.storageSection.incomplete.hint":
-    "Gedeeltelijke downloads en par2-werk",
+    "Gedeeltelijke downloads en herstelwerk",
   "settings.storageSection.complete": "Map voor voltooide downloads",
   "settings.storageSection.complete.hint": "Voltooide downloads",
   "settings.storageSection.pause": "Toevoer pauzeren onder",
@@ -423,7 +423,7 @@ export const nlSettingsC = {
   "settings.unpackingPolicy.unw.mode.aria": "Modus voor ongewenste extensies",
   "settings.unpackingPolicy.unw.extensions": "Extensies",
   "settings.unpackingPolicy.unw.extensions.hint":
-    "Zonder punt, hoofdletters maken niet uit; * en ? zijn jokertekens, zoals exe, scr of r??. PAR2-bestanden worden nooit gecontroleerd",
+    "Zonder punt, hoofdletters maken niet uit; * en ? zijn jokertekens, zoals exe, scr of r??. Herstelbestanden worden nooit gecontroleerd",
   "settings.unpackingPolicy.unw.extensions.placeholder": "exe, *.scr, r??",
   "settings.unpackingPolicy.unw.when": "Als een bestand ongewenst is",
   "settings.unpackingPolicy.unw.when.off":

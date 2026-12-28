@@ -60,7 +60,8 @@ export const frDiagnostics = {
   "diagnostics.pipeline.write.meter": "Arriéré d’écriture",
   "diagnostics.process.title": "Processus",
   "diagnostics.process.cpu": "CPU · Gonzo",
-  "diagnostics.process.workers": "CPU · processus de travail (par2, unrar)",
+  "diagnostics.process.workers":
+    "CPU · processus de réparation et d’extraction",
   "diagnostics.process.cores": "{used} cœurs sur {limit}",
   "diagnostics.process.memoryContainer": "Mémoire · conteneur",
   "diagnostics.process.memoryProcess": "Mémoire · processus",

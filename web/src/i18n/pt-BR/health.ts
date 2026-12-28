@@ -126,7 +126,7 @@ export const ptBRHealth = {
   "diagnostics.health.clock_unknown.title":
     "Não foi possível comparar o relógio",
   "diagnostics.health.clock_unknown.detail":
-    "Nenhum servidor de notícias ou endereço web respondeu com a hora ({error}), então o relógio não foi verificado.",
+    "Nenhum servidor ou endereço web respondeu com a hora ({error}), então o relógio não foi verificado.",
   "diagnostics.health.clock_off.title": "O relógio está desajustado",
   "diagnostics.health.clock_far_off.title": "O relógio está muito desajustado",
   "diagnostics.health.clock.detailAhead":

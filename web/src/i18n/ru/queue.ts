@@ -101,7 +101,7 @@ export const ruQueue = {
   "queue.queue.density.comfortable": "Свободная",
   "queue.queue.density.compact": "Компактная",
   "queue.queue.doneAround": "всё будет готово примерно",
-  "queue.queue.downloadNew": "Загружать новые статьи",
+  "queue.queue.downloadNew": "Загружать новые данные",
   "queue.queue.downloadNew.hint": "Приостановленные задания сохраняют место",
   "queue.queue.downloadsCount": "Загрузки {count}",
   "queue.queue.drop.aria": "Добавить загрузку, перетащив файлы",

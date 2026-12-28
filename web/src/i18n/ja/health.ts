@@ -123,7 +123,7 @@ export const jaHealth = {
     "サーバーテストで 1 接続あたり約 {rate} を計測した場合",
   "diagnostics.health.clock_unknown.title": "クロックを比較できませんでした",
   "diagnostics.health.clock_unknown.detail":
-    "時刻を返したニュースサーバーや Web アドレスがなかったため ({error})、クロックをチェックしませんでした。",
+    "時刻を返したサーバーや Web アドレスがなかったため ({error})、クロックをチェックしませんでした。",
   "diagnostics.health.clock_off.title": "クロックがずれています",
   "diagnostics.health.clock_far_off.title": "クロックが大きくずれています",
   "diagnostics.health.clock.detailAhead":

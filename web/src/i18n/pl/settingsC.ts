@@ -210,7 +210,8 @@ export const plSettingsC = {
     "Każdy folder jest sprawdzany pod kątem uprawnień i wolnego miejsca przy zapisie",
   "settings.storageSection.save.aria": "Zapisz pamięć",
   "settings.storageSection.incomplete": "Folder niekompletnych",
-  "settings.storageSection.incomplete.hint": "Pobrania częściowe i praca par2",
+  "settings.storageSection.incomplete.hint":
+    "Pobrania częściowe i praca naprawy",
   "settings.storageSection.complete": "Folder ukończonych",
   "settings.storageSection.complete.hint": "Zakończone pobrania",
   "settings.storageSection.pause": "Wstrzymaj przyjmowanie poniżej",
@@ -418,7 +419,7 @@ export const plSettingsC = {
   "settings.unpackingPolicy.unw.mode.aria": "Tryb niechcianych rozszerzeń",
   "settings.unpackingPolicy.unw.extensions": "Rozszerzenia",
   "settings.unpackingPolicy.unw.extensions.hint":
-    "Bez kropki, wielkość liter bez znaczenia; * i ? to symbole wieloznaczne, na przykład exe, scr lub r??. Pliki PAR2 nigdy nie są sprawdzane",
+    "Bez kropki, wielkość liter bez znaczenia; * i ? to symbole wieloznaczne, na przykład exe, scr lub r??. Pliki odzyskiwania nigdy nie są sprawdzane",
   "settings.unpackingPolicy.unw.extensions.placeholder": "exe, *.scr, r??",
   "settings.unpackingPolicy.unw.when": "Gdy plik jest niechciany",
   "settings.unpackingPolicy.unw.when.off":

@@ -104,7 +104,7 @@ export const frQueue = {
   "queue.queue.density.comfortable": "Confortable",
   "queue.queue.density.compact": "Compacte",
   "queue.queue.doneAround": "tout sera fini vers",
-  "queue.queue.downloadNew": "Télécharger les nouveaux articles",
+  "queue.queue.downloadNew": "Télécharger les nouvelles données",
   "queue.queue.downloadNew.hint": "Les tâches en pause gardent leur place",
   "queue.queue.downloadsCount": "Téléchargements {count}",
   "queue.queue.drop.aria": "Ajouter un téléchargement en déposant des fichiers",

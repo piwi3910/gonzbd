@@ -210,7 +210,7 @@ export const jaSettingsC = {
   "settings.storageSection.save.aria": "ストレージを保存",
   "settings.storageSection.incomplete": "未完了フォルダ",
   "settings.storageSection.incomplete.hint":
-    "ダウンロード途中のファイルと par2 の作業用",
+    "ダウンロード途中のファイルと修復の作業用",
   "settings.storageSection.complete": "完了フォルダ",
   "settings.storageSection.complete.hint": "完了したダウンロード",
   "settings.storageSection.pause": "これを下回ったら受付を一時停止",
@@ -415,7 +415,7 @@ export const jaSettingsC = {
   "settings.unpackingPolicy.unw.mode.aria": "不要な拡張子のモード",
   "settings.unpackingPolicy.unw.extensions": "拡張子",
   "settings.unpackingPolicy.unw.extensions.hint":
-    "ドットなしで、大文字小文字は区別しません。* と ? はワイルドカードです（例: exe、scr、r??）。PAR2 ファイルは検査されません",
+    "ドットなしで、大文字小文字は区別しません。* と ? はワイルドカードです（例: exe、scr、r??）。復旧ファイルは検査されません",
   "settings.unpackingPolicy.unw.extensions.placeholder": "exe, *.scr, r??",
   "settings.unpackingPolicy.unw.when": "不要なファイルがあったとき",
   "settings.unpackingPolicy.unw.when.off": "一覧がオフの間は何も起こりません",

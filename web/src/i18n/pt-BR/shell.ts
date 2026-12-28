@@ -163,7 +163,7 @@ export const ptBRShell = {
     "O ajuste automático o reduziu para {count, plural, one {# conexão} other {# conexões}} após erros",
   "states.states.emptyQueueTitle": "Nada na fila",
   "states.states.emptyQueueBody":
-    "Solte aqui arquivos NZB, torrent ou Metalink, cole um link com ⌘V ou conecte um aplicativo à API para que ele envie trabalhos sozinho.",
+    "Solte aqui arquivos, cole um link com ⌘V ou conecte um aplicativo à API para que ele envie trabalhos sozinho.",
   "states.states.addNzb": "Adicionar download",
   "states.states.noServersTitle": "Configure um protocolo para começar",
   "states.states.noServersBody":

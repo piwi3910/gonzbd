@@ -61,7 +61,7 @@ export const plDiagnostics = {
   "diagnostics.pipeline.write.meter": "Zaległość zapisu",
   "diagnostics.process.title": "Proces",
   "diagnostics.process.cpu": "CPU · Gonzo",
-  "diagnostics.process.workers": "CPU · procesy robocze (par2, unrar)",
+  "diagnostics.process.workers": "CPU · procesy naprawy i rozpakowywania",
   "diagnostics.process.cores": "{used} z {limit} rdzeni",
   "diagnostics.process.memoryContainer": "Pamięć · kontener",
   "diagnostics.process.memoryProcess": "Pamięć · proces",

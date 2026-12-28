@@ -691,7 +691,7 @@ export const zhCNSettingsA = {
   "settings.downloadsPane.jobsSaved": "同时下载的任务数已保存",
   "settings.downloadsPane.jobs.title": "同时下载的任务数",
   "settings.downloadsPane.jobs.description":
-    "按队列顺序同时下载多少个任务。只有使用连接的任务才计入：几秒钟没有获取任何文章的任务视为停滞，在恢复之前不再计入，因此始终有最多这么多个有效任务。无论数字多少，当服务器的连接因运行中的任务无可取而空闲几秒时，下一个任务也会自动开始，因此缓慢或停滞的任务绝不会阻塞队列。服务器连接限制对所有任务合计有效，队列中靠前的任务优先获得连接。",
+    "按队列顺序同时下载多少个任务。只有使用连接的任务才计入：几秒钟没有获取任何数据的任务视为停滞，在恢复之前不再计入，因此始终有最多这么多个有效任务。无论数字多少，当服务器的连接因运行中的任务无可取而空闲几秒时，下一个任务也会自动开始，因此缓慢或停滞的任务绝不会阻塞队列。服务器连接限制对所有任务合计有效，队列中靠前的任务优先获得连接。",
   "settings.downloadsPane.jobs.save": "保存同时任务数",
   "settings.downloadsPane.jobs": "同时下载的任务数",
   "settings.downloadsPane.jobs.hint": "1 到 8；默认为 1",

@@ -101,7 +101,7 @@ export const svQueue = {
   "queue.queue.density.comfortable": "Luftig",
   "queue.queue.density.compact": "Kompakt",
   "queue.queue.doneAround": "klart ungefär",
-  "queue.queue.downloadNew": "Ladda ned nya artiklar",
+  "queue.queue.downloadNew": "Ladda ned nya data",
   "queue.queue.downloadNew.hint": "Pausade jobb behåller sin plats",
   "queue.queue.downloadsCount": "Nedladdningar {count}",
   "queue.queue.drop.aria": "Lägg till en nedladdning genom att släppa filer",

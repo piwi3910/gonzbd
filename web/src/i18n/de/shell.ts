@@ -167,7 +167,7 @@ export const deShell = {
     "Der Tuner hat ihn nach Fehlern auf {count, plural, one {# Verbindung} other {# Verbindungen}} reduziert",
   "states.states.emptyQueueTitle": "Nichts in der Warteschlange",
   "states.states.emptyQueueBody":
-    "Legen Sie NZB-, Torrent- oder Metalink-Dateien hier ab, fügen Sie einen Link mit ⌘V ein oder verbinden Sie eine App mit der API, damit sie selbst Aufträge sendet.",
+    "Legen Sie Dateien hier ab, fügen Sie einen Link mit ⌘V ein oder verbinden Sie eine App mit der API, damit sie selbst Aufträge sendet.",
   "states.states.addNzb": "Download hinzufügen",
   "states.states.noServersTitle":
     "Richten Sie ein Protokoll ein, um zu starten",

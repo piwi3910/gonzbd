@@ -162,7 +162,7 @@ export const nlShell = {
     "De tuner heeft het na fouten verlaagd naar {count, plural, one {# verbinding} other {# verbindingen}}",
   "states.states.emptyQueueTitle": "Niets in de wachtrij",
   "states.states.emptyQueueBody":
-    "Zet NZB-, torrent- of Metalink-bestanden hier neer, plak een link met ⌘V, of koppel een app aan de API zodat die zelf taken verstuurt.",
+    "Zet bestanden hier neer, plak een link met ⌘V, of koppel een app aan de API zodat die zelf taken verstuurt.",
   "states.states.addNzb": "Download toevoegen",
   "states.states.noServersTitle": "Stel een protocol in om te beginnen",
   "states.states.noServersBody":

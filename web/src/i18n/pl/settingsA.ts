@@ -762,7 +762,7 @@ export const plSettingsA = {
     "Zapisano liczbę jednocześnie pobieranych zadań",
   "settings.downloadsPane.jobs.title": "Jednocześnie pobierane zadania",
   "settings.downloadsPane.jobs.description":
-    "Ile zadań pobiera się jednocześnie, w kolejności kolejki. Liczą się tylko zadania używające połączeń: zadanie, które przez kilka sekund nie pobrało żadnego artykułu, jest zablokowane i przestaje się liczyć, dopóki nie ruszy, więc zawsze działa do tylu produktywnych zadań. Niezależnie od liczby, następne zadanie startuje też samo, gdy połączenia serwera stoją bezczynnie przez kilka sekund, bo trwające zadania nie mają już z niego czego pobierać, więc wolne lub zablokowane zadanie nigdy nie blokuje kolejki. Limity połączeń serwera obowiązują dla wszystkich zadań razem, a zadanie wcześniejsze w kolejce dostaje połączenia pierwsze.",
+    "Ile zadań pobiera się jednocześnie, w kolejności kolejki. Liczą się tylko zadania używające połączeń: zadanie, które przez kilka sekund nie pobrało żadnych danych, jest zablokowane i przestaje się liczyć, dopóki nie ruszy, więc zawsze działa do tylu produktywnych zadań. Niezależnie od liczby, następne zadanie startuje też samo, gdy połączenia serwera stoją bezczynnie przez kilka sekund, bo trwające zadania nie mają już z niego czego pobierać, więc wolne lub zablokowane zadanie nigdy nie blokuje kolejki. Limity połączeń serwera obowiązują dla wszystkich zadań razem, a zadanie wcześniejsze w kolejce dostaje połączenia pierwsze.",
   "settings.downloadsPane.jobs.save": "Zapisz liczbę zadań naraz",
   "settings.downloadsPane.jobs": "Jednocześnie pobierane zadania",
   "settings.downloadsPane.jobs.hint": "Od 1 do 8; domyślnie 1",

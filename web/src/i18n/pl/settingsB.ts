@@ -360,7 +360,7 @@ export const plSettingsB = {
   "settings.networkPane.trusted.locked":
     "Ustawione przez GONZO_TRUSTED_PROXIES lub plik konfiguracji; zmień je tam",
   "settings.networkPane.web.description":
-    "Proxy dla pobierania adresów URL NZB, webhooków i sprawdzania aktualizacji. Serwery Usenet nie są przez nie osiągane, zobacz proxy serwerów newsów poniżej",
+    "Proxy dla pobierania linków, webhooków i sprawdzania aktualizacji. Serwery Usenet nie są przez nie osiągane, zobacz proxy serwerów newsów poniżej",
   "settings.networkPane.web.footerNote": "Obowiązuje od razu",
   "settings.networkPane.web.hint":
     "http://, https:// lub socks5://, z user:password@, gdy wymaga logowania. Pozostaw puste, aby nie używać",
@@ -488,7 +488,7 @@ export const plSettingsB = {
   "settings.postProcessSection.hardlink":
     "Twarde dowiązania ukończonych plików w trakcie pobierania",
   "settings.postProcessSection.hardlink.hint":
-    "Plik kompletny i zweryfikowany (nie archiwum ani plik PAR2) jest dowiązywany do folderu zadania w Ukończonych, gdy tylko jest gotowy. Wynik końcowy zachowuje dowiązania; jeśli zadanie się nie powiedzie, są ponownie usuwane. Wymaga niekompletnych i ukończonych w jednym systemie plików.",
+    "Plik kompletny i zweryfikowany (nie archiwum ani plik odzyskiwania) jest dowiązywany do folderu zadania w Ukończonych, gdy tylko jest gotowy. Wynik końcowy zachowuje dowiązania; jeśli zadanie się nie powiedzie, są ponownie usuwane. Wymaga niekompletnych i ukończonych w jednym systemie plików.",
   "settings.postProcessSection.hardlink.notPossible":
     "Teraz niemożliwe: {reason}",
   "settings.postProcessSection.health.description":
@@ -575,7 +575,7 @@ export const plSettingsB = {
   "settings.resetSection.clearModal.title": "Wyczyścić całą historię?",
   "settings.resetSection.description": "Tego nie można cofnąć",
   "settings.resetSection.forgetModal.body":
-    "Opróżnia wykresy Statystyk, zeruje liczniki artykułów każdego serwera i sprawia, że tuner połączeń uczy się od nowa. Zadania, historia, zużycie limitu i ręczne limity połączeń zostają. Tego nie można cofnąć.",
+    "Opróżnia wykresy Statystyk, zeruje liczniki każdego serwera i sprawia, że tuner połączeń uczy się od nowa. Zadania, historia, zużycie limitu i ręczne limity połączeń zostają. Tego nie można cofnąć.",
   "settings.resetSection.forgetModal.title": "Zapomnieć statystyki serwerów?",
   "settings.resetSection.forgetStats": "Zapomnij statystyki serwerów",
   "settings.resetSection.forgetStats.hint": "Zeruje liczniki i naukę tunera",

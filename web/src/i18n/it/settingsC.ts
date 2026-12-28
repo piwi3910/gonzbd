@@ -213,7 +213,7 @@ export const itSettingsC = {
   "settings.storageSection.save.aria": "Salva l’archiviazione",
   "settings.storageSection.incomplete": "Cartella dei file incompleti",
   "settings.storageSection.incomplete.hint":
-    "Download parziali e lavoro di par2",
+    "Download parziali e lavoro di riparazione",
   "settings.storageSection.complete": "Cartella dei file completati",
   "settings.storageSection.complete.hint": "Download terminati",
   "settings.storageSection.pause": "Sospendi l’acquisizione sotto",
@@ -425,7 +425,7 @@ export const itSettingsC = {
     "Modalità delle estensioni indesiderate",
   "settings.unpackingPolicy.unw.extensions": "Estensioni",
   "settings.unpackingPolicy.unw.extensions.hint":
-    "Senza il punto, maiuscole e minuscole indifferenti; * e ? sono caratteri jolly, come exe, scr o r??. I file PAR2 non vengono mai controllati",
+    "Senza il punto, maiuscole e minuscole indifferenti; * e ? sono caratteri jolly, come exe, scr o r??. I file di ripristino non vengono mai controllati",
   "settings.unpackingPolicy.unw.extensions.placeholder": "exe, *.scr, r??",
   "settings.unpackingPolicy.unw.when": "Quando un file è indesiderato",
   "settings.unpackingPolicy.unw.when.off":

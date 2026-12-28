@@ -763,7 +763,7 @@ export const ptBRSettingsA = {
   "settings.downloadsPane.jobsSaved": "Tarefas baixadas ao mesmo tempo salvas",
   "settings.downloadsPane.jobs.title": "Tarefas baixadas ao mesmo tempo",
   "settings.downloadsPane.jobs.description":
-    "Quantas tarefas são baixadas ao mesmo tempo, na ordem da fila. Só contam as tarefas que usam conexões: uma tarefa que não pegou nenhum artigo por alguns segundos está parada e deixa de contar até voltar a pegar, de modo que sempre há até este número de tarefas produtivas. Seja qual for o número, a próxima tarefa também começa sozinha quando as conexões de um servidor ficam ociosas por alguns segundos porque as tarefas em execução não têm mais nada a buscar nele, então uma tarefa lenta ou parada nunca bloqueia a fila. Os limites de conexão do servidor valem para todas as tarefas juntas, e a tarefa à frente na fila recebe as conexões primeiro.",
+    "Quantas tarefas são baixadas ao mesmo tempo, na ordem da fila. Só contam as tarefas que usam conexões: uma tarefa que não recebeu nenhum dado por alguns segundos está parada e deixa de contar até voltar a pegar, de modo que sempre há até este número de tarefas produtivas. Seja qual for o número, a próxima tarefa também começa sozinha quando as conexões de um servidor ficam ociosas por alguns segundos porque as tarefas em execução não têm mais nada a buscar nele, então uma tarefa lenta ou parada nunca bloqueia a fila. Os limites de conexão do servidor valem para todas as tarefas juntas, e a tarefa à frente na fila recebe as conexões primeiro.",
   "settings.downloadsPane.jobs.save": "Salvar tarefas ao mesmo tempo",
   "settings.downloadsPane.jobs": "Tarefas baixadas ao mesmo tempo",
   "settings.downloadsPane.jobs.hint": "1 a 8; 1 é o padrão",

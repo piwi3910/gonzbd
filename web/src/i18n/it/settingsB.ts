@@ -373,7 +373,7 @@ export const itSettingsB = {
   "settings.networkPane.trusted.locked":
     "Impostati con GONZO_TRUSTED_PROXIES o con il file di configurazione; modificarli lì",
   "settings.networkPane.web.description":
-    "Un proxy per il recupero di URL NZB, i webhook e il controllo degli aggiornamenti. I server Usenet non vengono raggiunti tramite di esso, vedere il proxy dei server di news qui sotto",
+    "Un proxy per il recupero dei link, i webhook e il controllo degli aggiornamenti. I server Usenet non vengono raggiunti tramite di esso, vedere il proxy dei server di news qui sotto",
   "settings.networkPane.web.footerNote": "Si applica subito",
   "settings.networkPane.web.hint":
     "http://, https:// o socks5://, con utente:password@ quando richiede un accesso. Lasciare vuoto per nessuno",
@@ -499,7 +499,7 @@ export const itSettingsB = {
   "settings.postProcessSection.hardlink":
     "Crea hard link dei file terminati durante il download",
   "settings.postProcessSection.hardlink.hint":
-    "Un file completo e verificato (non un archivio né un file PAR2) viene collegato nella cartella del job in Completati appena è pronto. L’output finale mantiene i link; se il job non riesce, vengono rimossi di nuovo. Richiede Incompleti e Completati sullo stesso filesystem.",
+    "Un file completo e verificato (non un archivio né un file di ripristino) viene collegato nella cartella del job in Completati appena è pronto. L’output finale mantiene i link; se il job non riesce, vengono rimossi di nuovo. Richiede Incompleti e Completati sullo stesso filesystem.",
   "settings.postProcessSection.hardlink.notPossible":
     "Non possibile ora: {reason}",
   "settings.postProcessSection.health.description":
@@ -586,7 +586,7 @@ export const itSettingsB = {
   "settings.resetSection.clearModal.title": "Cancellare tutta la cronologia?",
   "settings.resetSection.description": "Non si possono annullare",
   "settings.resetSection.forgetModal.body":
-    "Svuota i grafici delle Statistiche, azzera i contatori degli articoli di ogni server e fa ripartire da zero l’apprendimento dell’ottimizzatore delle connessioni. Job, cronologia, uso delle quote e limiti manuali di connessioni restano. Non si può annullare.",
+    "Svuota i grafici delle Statistiche, azzera i contatori di ogni server e fa ripartire da zero l’apprendimento dell’ottimizzatore delle connessioni. Job, cronologia, uso delle quote e limiti manuali di connessioni restano. Non si può annullare.",
   "settings.resetSection.forgetModal.title":
     "Dimenticare le statistiche dei server?",
   "settings.resetSection.forgetStats": "Dimentica le statistiche dei server",

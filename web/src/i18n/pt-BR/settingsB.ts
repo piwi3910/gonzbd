@@ -373,7 +373,7 @@ export const ptBRSettingsB = {
   "settings.networkPane.trusted.locked":
     "Definidos com GONZO_TRUSTED_PROXIES ou no arquivo de configuração; altere lá",
   "settings.networkPane.web.description":
-    "Um proxy para a busca de URLs de NZB, webhooks e a verificação de atualizações. Os servidores Usenet não são acessados por ele; veja o proxy dos servidores de notícias abaixo",
+    "Um proxy para a busca de links, webhooks e a verificação de atualizações. Os servidores Usenet não são acessados por ele; veja o proxy dos servidores de notícias abaixo",
   "settings.networkPane.web.footerNote": "Vale imediatamente",
   "settings.networkPane.web.hint":
     "http://, https:// ou socks5://, com usuário:senha@ quando ele pede login. Deixe vazio para nenhum",
@@ -496,7 +496,7 @@ export const ptBRSettingsB = {
   "settings.postProcessSection.hardlink":
     "Criar hard links dos arquivos concluídos durante o download",
   "settings.postProcessSection.hardlink.hint":
-    "Um arquivo completo e verificado (que não seja um arquivo compactado nem um arquivo PAR2) é ligado por link à pasta da tarefa em Concluídos assim que fica pronto. A saída final mantém os links; se a tarefa falhar, eles são removidos de novo. Exige Incompletos e Concluídos no mesmo sistema de arquivos.",
+    "Um arquivo completo e verificado (que não seja um arquivo compactado nem um arquivo de recuperação) é ligado por link à pasta da tarefa em Concluídos assim que fica pronto. A saída final mantém os links; se a tarefa falhar, eles são removidos de novo. Exige Incompletos e Concluídos no mesmo sistema de arquivos.",
   "settings.postProcessSection.hardlink.notPossible":
     "Não é possível agora: {reason}",
   "settings.postProcessSection.health.description":
@@ -584,7 +584,7 @@ export const ptBRSettingsB = {
   "settings.resetSection.clearModal.title": "Limpar todo o histórico?",
   "settings.resetSection.description": "Isto não pode ser desfeito",
   "settings.resetSection.forgetModal.body":
-    "Isto esvazia os gráficos de Estatísticas, zera os contadores de artigos de todos os servidores e faz o ajuste de conexões aprender do zero. As tarefas, o histórico, o uso da cota e os limites manuais de conexões permanecem. Não pode ser desfeito.",
+    "Isto esvazia os gráficos de Estatísticas, zera os contadores de todos os servidores e faz o ajuste de conexões aprender do zero. As tarefas, o histórico, o uso da cota e os limites manuais de conexões permanecem. Não pode ser desfeito.",
   "settings.resetSection.forgetModal.title":
     "Esquecer as estatísticas dos servidores?",
   "settings.resetSection.forgetStats": "Esquecer estatísticas dos servidores",

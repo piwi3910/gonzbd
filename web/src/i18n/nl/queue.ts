@@ -101,7 +101,7 @@ export const nlQueue = {
   "queue.queue.density.comfortable": "Ruim",
   "queue.queue.density.compact": "Compact",
   "queue.queue.doneAround": "alles klaar rond",
-  "queue.queue.downloadNew": "Nieuwe artikelen downloaden",
+  "queue.queue.downloadNew": "Nieuwe gegevens downloaden",
   "queue.queue.downloadNew.hint": "Gepauzeerde taken houden hun plek",
   "queue.queue.downloadsCount": "Downloads {count}",
   "queue.queue.drop.aria": "Download toevoegen door bestanden neer te zetten",

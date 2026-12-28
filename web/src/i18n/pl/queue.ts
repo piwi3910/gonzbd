@@ -99,7 +99,7 @@ export const plQueue = {
   "queue.queue.density.comfortable": "Wygodna",
   "queue.queue.density.compact": "Zwarta",
   "queue.queue.doneAround": "wszystko gotowe około",
-  "queue.queue.downloadNew": "Pobieraj nowe artykuły",
+  "queue.queue.downloadNew": "Pobieraj nowe dane",
   "queue.queue.downloadNew.hint": "Wstrzymane zadania zachowują swoje miejsce",
   "queue.queue.downloadsCount": "Pobierania: {count}",
   "queue.queue.drop.aria": "Dodaj pobieranie, upuszczając pliki",

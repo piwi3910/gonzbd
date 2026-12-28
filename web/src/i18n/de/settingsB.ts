@@ -378,7 +378,7 @@ export const deSettingsB = {
   "settings.networkPane.trusted.locked":
     "Mit GONZO_TRUSTED_PROXIES oder in der Konfigurationsdatei gesetzt; ändern Sie sie dort",
   "settings.networkPane.web.description":
-    "Ein Proxy für NZB-URL-Abrufe, Webhooks und die Update-Prüfung. Usenet-Server werden nicht darüber erreicht, siehe den News-Server-Proxy unten",
+    "Ein Proxy für das Abrufen von Links, Webhooks und die Update-Prüfung. Usenet-Server werden nicht darüber erreicht, siehe den News-Server-Proxy unten",
   "settings.networkPane.web.footerNote": "Gilt sofort",
   "settings.networkPane.web.hint":
     "http://, https:// oder socks5://, mit Benutzer:Passwort@, wenn eine Anmeldung verlangt wird. Leer lassen für keinen",
@@ -503,7 +503,7 @@ export const deSettingsB = {
   "settings.postProcessSection.hardlink":
     "Fertige Dateien schon während des Downloads per Hardlink verknüpfen",
   "settings.postProcessSection.hardlink.hint":
-    "Eine vollständige und geprüfte Datei (kein Archiv und keine PAR2-Datei) wird, sobald sie fertig ist, in den Ordner des Auftrags unter „Fertig“ verknüpft. Die endgültige Ausgabe behält die Links; schlägt der Auftrag fehl, werden sie wieder entfernt. Erfordert „Unvollständig“ und „Fertig“ auf einem Dateisystem.",
+    "Eine vollständige und geprüfte Datei (kein Archiv und keine Wiederherstellungsdatei) wird, sobald sie fertig ist, in den Ordner des Auftrags unter „Fertig“ verknüpft. Die endgültige Ausgabe behält die Links; schlägt der Auftrag fehl, werden sie wieder entfernt. Erfordert „Unvollständig“ und „Fertig“ auf einem Dateisystem.",
   "settings.postProcessSection.hardlink.notPossible":
     "Derzeit nicht möglich: {reason}",
   "settings.postProcessSection.health.description":
@@ -594,7 +594,7 @@ export const deSettingsB = {
   "settings.resetSection.description":
     "Dies kann nicht rückgängig gemacht werden",
   "settings.resetSection.forgetModal.body":
-    "Dies leert die Diagramme der Statistiken, setzt die Artikelzähler jedes Servers auf null und lässt den Verbindungs-Tuner von vorn lernen. Aufträge, Verlauf, Kontingentverbrauch und manuelle Verbindungslimits bleiben. Es kann nicht rückgängig gemacht werden.",
+    "Dies leert die Diagramme der Statistiken, setzt die Zähler jedes Servers auf null und lässt den Verbindungs-Tuner von vorn lernen. Aufträge, Verlauf, Kontingentverbrauch und manuelle Verbindungslimits bleiben. Es kann nicht rückgängig gemacht werden.",
   "settings.resetSection.forgetModal.title": "Die Serverstatistiken vergessen?",
   "settings.resetSection.forgetStats": "Serverstatistiken vergessen",
   "settings.resetSection.forgetStats.hint":

@@ -765,7 +765,7 @@ export const svSettingsA = {
   "settings.downloadsPane.jobsSaved": "Samtidiga jobb sparade",
   "settings.downloadsPane.jobs.title": "Jobb som laddas ned samtidigt",
   "settings.downloadsPane.jobs.description":
-    "Hur många jobb som laddas ned samtidigt, i köordning. Bara jobb som använder anslutningar räknas: ett jobb som inte har tagit någon artikel på några sekunder har fastnat och slutar räknas tills det gör det igen, så det finns alltid upp till så här många produktiva jobb. Oavsett antal startar nästa jobb också av sig självt när en servers anslutningar står lediga några sekunder eftersom de pågående jobben inte har något kvar att hämta från den, så ett långsamt eller fastnat jobb blockerar aldrig kön. Serverns anslutningsgränser gäller för alla jobb tillsammans, och jobbet längre fram i kön får anslutningar först.",
+    "Hur många jobb som laddas ned samtidigt, i köordning. Bara jobb som använder anslutningar räknas: ett jobb som inte har tagit emot några data på några sekunder har fastnat och slutar räknas tills det gör det igen, så det finns alltid upp till så här många produktiva jobb. Oavsett antal startar nästa jobb också av sig självt när en servers anslutningar står lediga några sekunder eftersom de pågående jobben inte har något kvar att hämta från den, så ett långsamt eller fastnat jobb blockerar aldrig kön. Serverns anslutningsgränser gäller för alla jobb tillsammans, och jobbet längre fram i kön får anslutningar först.",
   "settings.downloadsPane.jobs.save": "Spara samtidiga jobb",
   "settings.downloadsPane.jobs": "Jobb som laddas ned samtidigt",
   "settings.downloadsPane.jobs.hint": "1 till 8; 1 är standard",

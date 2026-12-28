@@ -211,7 +211,8 @@ export const deSettingsC = {
     "Jeder Ordner wird beim Speichern auf Berechtigungen und freien Platz geprüft",
   "settings.storageSection.save.aria": "Speicher speichern",
   "settings.storageSection.incomplete": "Ordner für unvollständige Downloads",
-  "settings.storageSection.incomplete.hint": "Teil-Downloads und par2-Arbeit",
+  "settings.storageSection.incomplete.hint":
+    "Teil-Downloads und Reparaturarbeit",
   "settings.storageSection.complete": "Ordner für fertige Downloads",
   "settings.storageSection.complete.hint": "Fertige Downloads",
   "settings.storageSection.pause": "Annahme pausieren unter",
@@ -428,7 +429,7 @@ export const deSettingsC = {
   "settings.unpackingPolicy.unw.mode.aria": "Modus für unerwünschte Endungen",
   "settings.unpackingPolicy.unw.extensions": "Endungen",
   "settings.unpackingPolicy.unw.extensions.hint":
-    "Ohne Punkt, Groß-/Kleinschreibung egal; * und ? sind Platzhalter, etwa exe, scr oder r??. PAR2-Dateien werden nie geprüft",
+    "Ohne Punkt, Groß-/Kleinschreibung egal; * und ? sind Platzhalter, etwa exe, scr oder r??. Wiederherstellungsdateien werden nie geprüft",
   "settings.unpackingPolicy.unw.extensions.placeholder": "exe, *.scr, r??",
   "settings.unpackingPolicy.unw.when": "Wenn eine Datei unerwünscht ist",
   "settings.unpackingPolicy.unw.when.off":

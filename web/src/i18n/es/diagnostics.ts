@@ -60,7 +60,7 @@ export const esDiagnostics = {
   "diagnostics.pipeline.write.meter": "Acumulación de escritura",
   "diagnostics.process.title": "Proceso",
   "diagnostics.process.cpu": "CPU · Gonzo",
-  "diagnostics.process.workers": "CPU · procesos de trabajo (par2, unrar)",
+  "diagnostics.process.workers": "CPU · procesos de reparación y extracción",
   "diagnostics.process.cores": "{used} de {limit} núcleos",
   "diagnostics.process.memoryContainer": "Memoria · contenedor",
   "diagnostics.process.memoryProcess": "Memoria · proceso",

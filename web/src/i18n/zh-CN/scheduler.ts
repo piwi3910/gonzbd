@@ -100,7 +100,7 @@ export const zhCNScheduler = {
   "scheduler.overrides.worker.switch": "降低工作进程优先级",
   "scheduler.worker.title": "编辑工作进程优先级",
   "scheduler.worker.description":
-    "par2 修复和解压在这些时段以此 nice 值运行，使 NAS 保持响应。",
+    "修复和解压在这些时段以此 nice 值运行，使 NAS 保持响应。",
   "scheduler.worker.nice": "Nice 值",
   "scheduler.worker.nice.hint": "1 仅比正常略低，{max} 为最低优先级",
   "scheduler.worker.until.hint": "时段可以跨越午夜",
@@ -114,7 +114,7 @@ export const zhCNScheduler = {
   "scheduler.model.when": "{days} · {time}",
   "scheduler.model.ruleName": "规则 {n}",
   "scheduler.model.workerPriority":
-    "par2 和解压的 nice 值为 {nice}，{from}–{until}",
+    "修复和解压的 nice 值为 {nice}，{from}–{until}",
   "scheduler.model.action.limit": "限速 {limit}",
   "scheduler.model.action.limit.verb": "限速为 {limit}",
   "scheduler.model.action.full": "全速，无限制",

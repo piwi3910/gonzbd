@@ -217,7 +217,7 @@ export const frSettingsC = {
   "settings.storageSection.save.aria": "Enregistrer le stockage",
   "settings.storageSection.incomplete": "Dossier des téléchargements en cours",
   "settings.storageSection.incomplete.hint":
-    "Téléchargements partiels et travail par2",
+    "Téléchargements partiels et travail de réparation",
   "settings.storageSection.complete": "Dossier des téléchargements terminés",
   "settings.storageSection.complete.hint": "Téléchargements terminés",
   "settings.storageSection.pause": "Suspendre la prise en charge sous",
@@ -431,7 +431,7 @@ export const frSettingsC = {
   "settings.unpackingPolicy.unw.mode.aria": "Mode des extensions indésirables",
   "settings.unpackingPolicy.unw.extensions": "Extensions",
   "settings.unpackingPolicy.unw.extensions.hint":
-    "Sans le point, sans distinction de casse ; * et ? sont des jokers, comme exe, scr ou r??. Les fichiers PAR2 ne sont jamais vérifiés",
+    "Sans le point, sans distinction de casse ; * et ? sont des jokers, comme exe, scr ou r??. Les fichiers de récupération ne sont jamais vérifiés",
   "settings.unpackingPolicy.unw.extensions.placeholder": "exe, *.scr, r??",
   "settings.unpackingPolicy.unw.when": "Quand un fichier est indésirable",
   "settings.unpackingPolicy.unw.when.off":

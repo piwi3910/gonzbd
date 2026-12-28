@@ -108,7 +108,7 @@ export const csScheduler = {
   "scheduler.overrides.worker.switch": "Snížit prioritu pracovních procesů",
   "scheduler.worker.title": "Upravit prioritu pracovních procesů",
   "scheduler.worker.description":
-    "Oprava par2 a rozbalování v těchto hodinách běží s touto hodnotou nice, aby NAS zůstal responzivní.",
+    "Oprava a rozbalování v těchto hodinách běží s touto hodnotou nice, aby NAS zůstal responzivní.",
   "scheduler.worker.nice": "Hodnota nice",
   "scheduler.worker.nice.hint":
     "1 je sotva nižší než normální, {max} je nejnižší priorita",
@@ -124,7 +124,7 @@ export const csScheduler = {
   "scheduler.model.when": "{days} · {time}",
   "scheduler.model.ruleName": "Pravidlo {n}",
   "scheduler.model.workerPriority":
-    "nice {nice} pro par2 a rozbalování, {from}–{until}",
+    "nice {nice} pro opravu a rozbalování, {from}–{until}",
   "scheduler.model.action.limit": "Omezit na {limit}",
   "scheduler.model.action.limit.verb": "omezuje na {limit}",
   "scheduler.model.action.full": "Plná rychlost, bez limitu",

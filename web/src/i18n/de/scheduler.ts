@@ -113,7 +113,7 @@ export const deScheduler = {
   "scheduler.overrides.worker.switch": "Worker-Priorität senken",
   "scheduler.worker.title": "Worker-Priorität bearbeiten",
   "scheduler.worker.description":
-    "par2-Reparatur und Entpacken laufen in diesen Stunden mit diesem Nice-Wert, damit das NAS reaktionsfähig bleibt.",
+    "Reparatur und Entpacken laufen in diesen Stunden mit diesem Nice-Wert, damit das NAS reaktionsfähig bleibt.",
   "scheduler.worker.nice": "Nice-Wert",
   "scheduler.worker.nice.hint":
     "1 ist kaum niedriger als normal, {max} ist die niedrigste Priorität",
@@ -131,7 +131,7 @@ export const deScheduler = {
   "scheduler.model.when": "{days} · {time}",
   "scheduler.model.ruleName": "Regel {n}",
   "scheduler.model.workerPriority":
-    "nice {nice} für par2 und Entpacken, {from}–{until}",
+    "nice {nice} für Reparatur und Entpacken, {from}–{until}",
   "scheduler.model.action.limit": "Limit {limit}",
   "scheduler.model.action.limit.verb": "begrenzt auf {limit}",
   "scheduler.model.action.full": "Volle Geschwindigkeit, kein Limit",

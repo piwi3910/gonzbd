@@ -2331,7 +2331,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
       page.getByRole("heading", { name: "Overrides" }),
     ).toBeVisible();
     await expect(
-      page.getByText("nice 15 for par2 and extraction, 08:00–23:00"),
+      page.getByText("nice 15 for repair and extraction, 08:00–23:00"),
     ).toBeVisible();
     await shot(page, "scheduler-overrides", theme);
     await page

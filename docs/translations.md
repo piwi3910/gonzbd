@@ -279,6 +279,16 @@ TypeScript, so the check lives with them; it plays the role of
 - a text names a media manager, Sonarr or Radarr outside the list of
   ready-made integrations (`settings.thirdParty*`): the interface speaks of
   "the app that added the job".
+- an English text says a Usenet word (NZB, article, news server, PAR2, Usenet,
+  newsgroup, yEnc) and its key is neither under a Usenet section
+  (`USENET_SECTIONS`: the Usenet page and server forms, the forecast, the
+  article map and health of a job, the Usenet cards of the dashboard and the
+  statistics, the failure reasons of an NZB job, the Usenet pipeline
+  diagnostics and the Usenet download settings) nor listed with its reason in
+  `USENET_OK` (the NZB rows and the NZB-only folder import and watch folder, the
+  SABnzbd API, the Newznab indexers). Everywhere else the interface says
+  "download", "source", "server" or "service", so a torrent never reads as an
+  NZB.
 
 `web/src/i18n/rawtext.test.ts` parses every interface source file and fails
 on text that skipped the catalogues: JSX text, a string (also in a ternary or a

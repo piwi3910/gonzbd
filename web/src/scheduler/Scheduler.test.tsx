@@ -630,7 +630,7 @@ describe("Overrides section", () => {
       within(card).getByText("Lower worker priority while you use the NAS"),
     ).toBeTruthy();
     expect(
-      within(card).getByText("nice 15 for par2 and extraction, 08:00–23:00"),
+      within(card).getByText("nice 15 for repair and extraction, 08:00–23:00"),
     ).toBeTruthy();
     expect(
       (

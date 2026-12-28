@@ -751,7 +751,7 @@ export const csSettingsA = {
   "settings.downloadsPane.jobsSaved": "Počet souběžně stahovaných úloh uložen",
   "settings.downloadsPane.jobs.title": "Souběžně stahované úlohy",
   "settings.downloadsPane.jobs.description":
-    "Kolik úloh se stahuje najednou, v pořadí fronty. Počítají se jen úlohy, které využívají připojení: úloha, která několik sekund nepřevzala žádný článek, je zaseknutá a nepočítá se, dokud znovu nezačne, takže vždy běží až tento počet produktivních úloh. Bez ohledu na číslo se další úloha spustí i sama, když připojení serveru několik sekund nečinně čekají, protože běžící úlohy z něj nemají co stahovat, takže pomalá nebo zaseknutá úloha nikdy neblokuje frontu. Limity připojení serveru platí pro všechny úlohy dohromady a úloha dříve ve frontě dostává připojení první.",
+    "Kolik úloh se stahuje najednou, v pořadí fronty. Počítají se jen úlohy, které využívají připojení: úloha, která několik sekund nepřevzala žádná data, je zaseknutá a nepočítá se, dokud znovu nezačne, takže vždy běží až tento počet produktivních úloh. Bez ohledu na číslo se další úloha spustí i sama, když připojení serveru několik sekund nečinně čekají, protože běžící úlohy z něj nemají co stahovat, takže pomalá nebo zaseknutá úloha nikdy neblokuje frontu. Limity připojení serveru platí pro všechny úlohy dohromady a úloha dříve ve frontě dostává připojení první.",
   "settings.downloadsPane.jobs.save": "Uložit souběžné úlohy",
   "settings.downloadsPane.jobs": "Souběžně stahované úlohy",
   "settings.downloadsPane.jobs.hint": "1 až 8; výchozí je 1",

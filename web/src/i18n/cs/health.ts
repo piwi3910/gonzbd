@@ -123,7 +123,7 @@ export const csHealth = {
     "kdy test serveru naměřil asi {rate} na připojení",
   "diagnostics.health.clock_unknown.title": "Hodiny se nepodařilo porovnat",
   "diagnostics.health.clock_unknown.detail":
-    "Žádný news server ani webová adresa neodpověděly svým časem ({error}), takže hodiny nebyly zkontrolovány.",
+    "Žádný server ani webová adresa neodpověděly svým časem ({error}), takže hodiny nebyly zkontrolovány.",
   "diagnostics.health.clock_off.title": "Hodiny jdou špatně",
   "diagnostics.health.clock_far_off.title": "Hodiny jdou velmi špatně",
   "diagnostics.health.clock.detailAhead":

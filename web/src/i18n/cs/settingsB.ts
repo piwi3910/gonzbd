@@ -358,7 +358,7 @@ export const csSettingsB = {
   "settings.networkPane.trusted.locked":
     "Nastaveno pomocí GONZO_TRUSTED_PROXIES nebo konfiguračního souboru; měňte je tam",
   "settings.networkPane.web.description":
-    "Proxy pro stahování URL souborů NZB, webhooky a kontrolu aktualizací. Servery Usenetu se přes ni nepřipojují, viz proxy pro news servery níže",
+    "Proxy pro stahování odkazů, webhooky a kontrolu aktualizací. Servery Usenetu se přes ni nepřipojují, viz proxy pro news servery níže",
   "settings.networkPane.web.footerNote": "Použije se ihned",
   "settings.networkPane.web.hint":
     "http://, https:// nebo socks5://, s user:password@, pokud vyžaduje přihlášení. Prázdné pole znamená žádnou",
@@ -479,7 +479,7 @@ export const csSettingsB = {
   "settings.postProcessSection.hardlink":
     "Během stahování vytvářet pevné odkazy na hotové soubory",
   "settings.postProcessSection.hardlink.hint":
-    "Soubor, který je kompletní a ověřený (není archiv ani soubor PAR2), se hned po dokončení propojí do složky úlohy v Dokončených. Konečný výstup si odkazy ponechá; pokud úloha selže, odkazy se opět odstraní. Vyžaduje, aby Nedokončené a Dokončené byly na jednom souborovém systému.",
+    "Soubor, který je kompletní a ověřený (není archiv ani soubor pro obnovu), se hned po dokončení propojí do složky úlohy v Dokončených. Konečný výstup si odkazy ponechá; pokud úloha selže, odkazy se opět odstraní. Vyžaduje, aby Nedokončené a Dokončené byly na jednom souborovém systému.",
   "settings.postProcessSection.hardlink.notPossible":
     "Nyní není možné: {reason}",
   "settings.postProcessSection.health.description":
@@ -563,7 +563,7 @@ export const csSettingsB = {
   "settings.resetSection.clearModal.title": "Vymazat celou historii?",
   "settings.resetSection.description": "Toto nelze vrátit zpět",
   "settings.resetSection.forgetModal.body":
-    "Tím se vyprázdní grafy Statistik, vynulují se čítače článků každého serveru a ladění připojení se začne učit od nuly. Úlohy, historie, využití kvóty a ruční limity připojení zůstanou. Nelze to vrátit zpět.",
+    "Tím se vyprázdní grafy Statistik, vynulují se čítače každého serveru a ladění připojení se začne učit od nuly. Úlohy, historie, využití kvóty a ruční limity připojení zůstanou. Nelze to vrátit zpět.",
   "settings.resetSection.forgetModal.title": "Zapomenout statistiky serverů?",
   "settings.resetSection.forgetStats": "Zapomenout statistiky serverů",
   "settings.resetSection.forgetStats.hint": "Vynuluje čítače a učení ladění",

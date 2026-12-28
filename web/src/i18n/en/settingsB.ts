@@ -349,7 +349,7 @@ export const settingsB = {
   "settings.networkPane.trusted.locked":
     "Set with GONZO_TRUSTED_PROXIES or the config file; change them there",
   "settings.networkPane.web.description":
-    "A proxy for NZB URL fetches, webhooks and the update check. Usenet servers are not reached through it, see the news server proxy below",
+    "A proxy for fetching links, webhooks and the update check. Usenet servers are not reached through it, see the news server proxy below",
   "settings.networkPane.web.footerNote": "Applies at once",
   "settings.networkPane.web.hint":
     "http://, https:// or socks5://, with user:password@ when it asks for a sign-in. Leave empty for none",
@@ -470,7 +470,7 @@ export const settingsB = {
   "settings.postProcessSection.hardlink":
     "Hard-link finished files while downloading",
   "settings.postProcessSection.hardlink.hint":
-    "A file that is complete and verified (not an archive or a PAR2 file) is linked into the job's folder in Complete as soon as it is done. The final output keeps the links; if the job fails they are removed again. Needs Incomplete and Complete on one filesystem.",
+    "A file that is complete and verified (not an archive or a recovery file) is linked into the job's folder in Complete as soon as it is done. The final output keeps the links; if the job fails they are removed again. Needs Incomplete and Complete on one filesystem.",
   "settings.postProcessSection.hardlink.notPossible":
     "Not possible now: {reason}",
   "settings.postProcessSection.health.description":
@@ -553,7 +553,7 @@ export const settingsB = {
   "settings.resetSection.clearModal.title": "Clear the whole history?",
   "settings.resetSection.description": "These cannot be undone",
   "settings.resetSection.forgetModal.body":
-    "This empties the Statistics charts, sets every server's article counters to zero and makes the connection tuner learn from scratch. Jobs, history, quota usage and manual connection limits stay. It cannot be undone.",
+    "This empties the Statistics charts, sets every server's counters to zero and makes the connection tuner learn from scratch. Jobs, history, quota usage and manual connection limits stay. It cannot be undone.",
   "settings.resetSection.forgetModal.title": "Forget the server statistics?",
   "settings.resetSection.forgetStats": "Forget server statistics",
   "settings.resetSection.forgetStats.hint":

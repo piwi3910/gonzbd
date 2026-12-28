@@ -101,7 +101,7 @@ export const esQueue = {
   "queue.queue.density.comfortable": "Cómoda",
   "queue.queue.density.compact": "Compacta",
   "queue.queue.doneAround": "todo listo hacia las",
-  "queue.queue.downloadNew": "Descargar artículos nuevos",
+  "queue.queue.downloadNew": "Descargar datos nuevos",
   "queue.queue.downloadNew.hint": "Las tareas en pausa conservan su lugar",
   "queue.queue.downloadsCount": "Descargas {count}",
   "queue.queue.drop.aria": "Añadir una descarga soltando archivos",

@@ -111,7 +111,7 @@ export const esScheduler = {
   "scheduler.overrides.worker.switch": "Reducir la prioridad de los procesos",
   "scheduler.worker.title": "Editar prioridad de los procesos",
   "scheduler.worker.description":
-    "La reparación con par2 y la extracción se ejecutan con este valor nice durante estas horas, para que el NAS siga respondiendo.",
+    "La reparación y la extracción se ejecutan con este valor nice durante estas horas, para que el NAS siga respondiendo.",
   "scheduler.worker.nice": "Valor nice",
   "scheduler.worker.nice.hint":
     "1 es apenas inferior a lo normal; {max} es la prioridad más baja",
@@ -128,7 +128,7 @@ export const esScheduler = {
   "scheduler.model.when": "{days} · {time}",
   "scheduler.model.ruleName": "Regla {n}",
   "scheduler.model.workerPriority":
-    "nice {nice} para par2 y extracción, {from}–{until}",
+    "nice {nice} para reparación y extracción, {from}–{until}",
   "scheduler.model.action.limit": "Límite {limit}",
   "scheduler.model.action.limit.verb": "limita a {limit}",
   "scheduler.model.action.full": "Velocidad máxima, sin límite",

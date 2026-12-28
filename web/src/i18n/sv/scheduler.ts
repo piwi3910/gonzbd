@@ -108,7 +108,7 @@ export const svScheduler = {
   "scheduler.overrides.worker.switch": "Sänk arbetarprioriteten",
   "scheduler.worker.title": "Redigera arbetarprioritet",
   "scheduler.worker.description":
-    "par2-reparation och uppackning körs med det här nice-värdet under de här timmarna, så att NAS:en förblir responsiv.",
+    "Reparation och uppackning körs med det här nice-värdet under de här timmarna, så att NAS:en förblir responsiv.",
   "scheduler.worker.nice": "Nice-värde",
   "scheduler.worker.nice.hint":
     "1 är knappt lägre än normalt, {max} är lägsta prioritet",
@@ -123,7 +123,7 @@ export const svScheduler = {
   "scheduler.model.when": "{days} · {time}",
   "scheduler.model.ruleName": "Regel {n}",
   "scheduler.model.workerPriority":
-    "nice {nice} för par2 och uppackning, {from}–{until}",
+    "nice {nice} för reparation och uppackning, {from}–{until}",
   "scheduler.model.action.limit": "Begränsa {limit}",
   "scheduler.model.action.limit.verb": "begränsar till {limit}",
   "scheduler.model.action.full": "Full hastighet, ingen gräns",

@@ -194,7 +194,7 @@ export const zhCNSettingsC = {
     "保存时会检查每个文件夹的权限和可用空间",
   "settings.storageSection.save.aria": "保存存储设置",
   "settings.storageSection.incomplete": "未完成文件夹",
-  "settings.storageSection.incomplete.hint": "部分下载和 par2 工作",
+  "settings.storageSection.incomplete.hint": "部分下载和修复工作",
   "settings.storageSection.complete": "完成文件夹",
   "settings.storageSection.complete.hint": "已完成的下载",
   "settings.storageSection.pause": "剩余空间低于此值时暂停接收",
@@ -383,7 +383,7 @@ export const zhCNSettingsC = {
   "settings.unpackingPolicy.unw.mode.aria": "不需要的扩展名模式",
   "settings.unpackingPolicy.unw.extensions": "扩展名",
   "settings.unpackingPolicy.unw.extensions.hint":
-    "不含点号，不区分大小写；* 和 ? 为通配符，例如 exe、scr 或 r??。绝不会检查 PAR2 文件",
+    "不含点号，不区分大小写；* 和 ? 为通配符，例如 exe、scr 或 r??。绝不会检查恢复文件",
   "settings.unpackingPolicy.unw.extensions.placeholder": "exe, *.scr, r??",
   "settings.unpackingPolicy.unw.when": "文件不需要时",
   "settings.unpackingPolicy.unw.when.off": "列表关闭时不起作用",

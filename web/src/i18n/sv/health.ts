@@ -126,7 +126,7 @@ export const svHealth = {
     "där ett servertest mätte ungefär {rate} per anslutning",
   "diagnostics.health.clock_unknown.title": "Klockan kunde inte jämföras",
   "diagnostics.health.clock_unknown.detail":
-    "Ingen nyhetsserver eller webbadress svarade med sin tid ({error}), så klockan kontrollerades inte.",
+    "Ingen server eller webbadress svarade med sin tid ({error}), så klockan kontrollerades inte.",
   "diagnostics.health.clock_off.title": "Klockan går fel",
   "diagnostics.health.clock_far_off.title": "Klockan går mycket fel",
   "diagnostics.health.clock.detailAhead":

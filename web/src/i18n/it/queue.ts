@@ -101,7 +101,7 @@ export const itQueue = {
   "queue.queue.density.comfortable": "Comoda",
   "queue.queue.density.compact": "Compatta",
   "queue.queue.doneAround": "tutto finito verso le",
-  "queue.queue.downloadNew": "Scarica nuovi articoli",
+  "queue.queue.downloadNew": "Scarica nuovi dati",
   "queue.queue.downloadNew.hint": "I job in pausa mantengono il loro posto",
   "queue.queue.downloadsCount": "Download {count}",
   "queue.queue.drop.aria": "Aggiungi un download rilasciando file",
