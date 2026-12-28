@@ -141,7 +141,7 @@ export const MQTT = "mqtt";
 
 /**
  * The kind of the Prowlarr integration (GONZBD-245): one connection, no rules.
- * Its mode is "sync" (keep gonzbd's indexers in step) or "search" (search
+ * Its mode is "sync" (keep Gonzo's indexers in step) or "search" (search
  * through Prowlarr).
  */
 export const PROWLARR = "prowlarr";

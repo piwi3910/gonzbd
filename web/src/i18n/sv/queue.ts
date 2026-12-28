@@ -58,7 +58,7 @@ export const svQueue = {
     "Lägger till alla NZB-filer i en mapp på servern. Filerna ligger kvar där de är, om det inte är den bevakade mappen.",
   "queue.importFolder.folder": "Mapp på servern",
   "queue.importFolder.folder.hint":
-    "En absolut sökväg som gonzbd-processen kan läsa",
+    "En absolut sökväg som Gonzo-processen kan läsa",
   "queue.importFolder.import": "Importera",
   "queue.importFolder.notice":
     "Lade till {count, plural, one {# NZB} other {# NZB}} från {path}.",

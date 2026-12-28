@@ -25,7 +25,7 @@ const SKIP_FILES = new Set([
 
 /** Text that is the same in every language: names, protocols, symbols. */
 const ALLOWED = new Set([
-  "gonzbd",
+  "gonzo",
   "SABnzbd",
   "Torznab",
   "NZB",
@@ -52,7 +52,7 @@ const ALLOWED = new Set([
   "Par2",
   "STARTTLS",
   "TLS (SMTPS)",
-  "gonzbd.log · tail",
+  "gonzo.log · tail",
   // The logo placeholder of the design system, shown only without an emblem.
   "Emblem",
   // Example values in a placeholder: the shape of what to type, not a sentence.
@@ -61,7 +61,7 @@ const ALLOWED = new Set([
   "8 GB",
   "- CD%1",
   "-----BEGIN OPENSSH PRIVATE KEY-----",
-  "gonzbd <gonzbd@example.com>",
+  "gonzo <gonzo@example.com>",
   '<?xml version="1.0"?><nzb …',
   "hunter2\nsecond-password",
   '{"text": "{{title}}", "job": "{{job.name}}"}',

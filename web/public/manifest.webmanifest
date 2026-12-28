@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "gonzbd",
-  "short_name": "gonzbd",
-  "description": "A self-hosted Usenet downloader",
+  "name": "Gonzo",
+  "short_name": "Gonzo",
+  "description": "A self-hosted download client for Usenet, BitTorrent, debrid services and direct links",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

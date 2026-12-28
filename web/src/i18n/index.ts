@@ -60,7 +60,7 @@ const LOADERS: Record<string, () => Promise<{ default: Catalogue }>> = {
 /** The preference value that follows the browser. */
 export const AUTO = "auto";
 
-const STORE_KEY = "gonzbd.language";
+const STORE_KEY = "gonzo.language";
 
 let lang = "en";
 let messages: Catalogue = en;

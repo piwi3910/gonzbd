@@ -17,7 +17,7 @@ export const esSettingsC = {
   "settings.signInBox.passkeys": "Passkeys",
   "settings.signInBox.noPasskeys": "Aún no hay passkeys",
   "settings.signInBox.needPublicUrl":
-    "Defina GONZBD_PUBLIC_URL para activar las passkeys",
+    "Defina GONZO_PUBLIC_URL para activar las passkeys",
   "settings.signInBox.removePasskey": "Quitar la passkey {name}",
   "settings.signInBox.addPasskey": "Añadir passkey",
   "settings.signInBox.password": "Contraseña",
@@ -341,11 +341,11 @@ export const esSettingsC = {
   "settings.passwordSources.what": "las fuentes de listas de contraseñas",
   "settings.passwordSources.title": "Fuentes de listas de contraseñas",
   "settings.passwordSources.sub":
-    "Listas de contraseñas de archivos que gonzbd obtiene por usted y prueba después de su propia lista. Texto sin formato, una contraseña por línea, # para comentarios, hasta {entries} contraseñas. Cuentan para las contraseñas probadas por archivo",
+    "Listas de contraseñas de archivos que Gonzo obtiene por usted y prueba después de su propia lista. Texto sin formato, una contraseña por línea, # para comentarios, hasta {entries} contraseñas. Cuentan para las contraseñas probadas por archivo",
   "settings.passwordSources.viewer":
     "Solo los administradores pueden ver o cambiar las fuentes de listas de contraseñas.",
   "settings.passwordSources.empty":
-    "No hay fuentes. gonzbd no incluye ninguna lista; añada una dirección https o un archivo en la carpeta de configuración",
+    "No hay fuentes. Gonzo no incluye ninguna lista; añada una dirección https o un archivo en la carpeta de configuración",
   "settings.passwordSources.add": "Añadir fuente",
   "settings.passwordSources.refreshAll": "Actualizar todas",
   "settings.passwordSources.refreshedAll": "Listas de contraseñas actualizadas",
@@ -474,7 +474,7 @@ export const esSettingsC = {
   "settings.mqtt.connectedAt": "Conectado {at}",
   "settings.mqtt.lostAt": "Sin conexión {at}",
   "settings.mqtt.editor.hint":
-    "gonzbd mantiene una conexión con el broker y publica el estado en el intervalo que defina, y de inmediato cuando cambia entre descargando, en pausa e inactivo. Los comandos llegan a los temas de comando del tema base; el historial muestra cada uno.",
+    "Gonzo mantiene una conexión con el broker y publica el estado en el intervalo que defina, y de inmediato cuando cambia entre descargando, en pausa e inactivo. Los comandos llegan a los temas de comando del tema base; el historial muestra cada uno.",
   "settings.mqtt.test.hint":
     "Se conecta al broker con un ID de cliente propio y no publica nada.",
   "settings.mqtt.trigger.connection": "Conexión",
@@ -535,7 +535,7 @@ export const esSettingsC = {
   "settings.thirdPartyCard.failed": "{code} · falló {at}",
   "settings.thirdPartyCard.add.title": "Añadir una integración",
   "settings.thirdPartyCard.add.description":
-    "Elija la aplicación con la que gonzbd debe comunicarse.",
+    "Elija la aplicación con la que Gonzo debe comunicarse.",
   "settings.thirdPartyCard.toggleFailed": "No se pudo cambiar {name}",
   "settings.thirdPartyCard.test.reachable": "{name} es accesible",
   "settings.thirdPartyCard.test.reachableInfo": "{name} es accesible: {info}",
@@ -548,7 +548,7 @@ export const esSettingsC = {
   "settings.thirdPartyCard.what": "las integraciones",
   "settings.thirdPartyCard.title": "Integraciones de terceros",
   "settings.thirdPartyCard.sub":
-    "Conecte las aplicaciones que rodean a gonzbd: les avisa cuando una descarga está lista o llama a cualquier URL. gonzbd llama a su API; nunca ejecuta código.",
+    "Conecte las aplicaciones que rodean a Gonzo: les avisa cuando una descarga está lista o llama a cualquier URL. Gonzo llama a su API; nunca ejecuta código.",
   "settings.thirdPartyCard.add": "Añadir integración",
   "settings.thirdPartyCard.empty":
     "Aún no hay integraciones. Añada Sonarr, Plex, Jellyfin, Home Assistant o un webhook personalizado para que una aplicación actúe cuando termine una tarea.",
@@ -652,7 +652,7 @@ export const esSettingsC = {
     "Envía los campos de la carga como parámetros de consulta",
   "settings.thirdPartyEditor.signing": "Secreto de firma (HMAC-SHA256)",
   "settings.thirdPartyEditor.signing.hint":
-    "Se envía como X-Gonzbd-Signature: sha256=…",
+    "Se envía como X-Gonzo-Signature: sha256=…",
   "settings.thirdPartyEditor.categories": "Solo estas categorías",
   "settings.thirdPartyEditor.categories.hint":
     "Déjelo vacío para todas las categorías.",

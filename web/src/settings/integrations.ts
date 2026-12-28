@@ -7,7 +7,7 @@ export interface PathMapping {
 export interface IntegrationSettings {
   /** Failed jobs are listed as Failed in the SABnzbd API history. */
   report_failures: boolean;
-  /** Rewrites SABnzbd API paths from gonzbd's prefix to the client's. */
+  /** Rewrites SABnzbd API paths from Gonzo's prefix to the client's. */
   path_mappings: PathMapping[];
   /** Extra folders the API call addlocalfile may add NZB files from. */
   local_folders: string[];
@@ -16,7 +16,7 @@ export interface IntegrationSettings {
 const trimSlash = (p: string) => (p.length > 1 ? p.replace(/[/\\]+$/, "") : p);
 
 /**
- * The "Path seen by the tool" row maps gonzbd's complete folder; every other
+ * The "Path seen by the tool" row maps Gonzo's complete folder; every other
  * mapping is an extra row. Returns the client's prefix of the first one and
  * the rest.
  */

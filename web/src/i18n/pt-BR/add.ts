@@ -57,7 +57,7 @@ export const ptBRAdd = {
   "add.kind.viaDebrid": "{kind} via debrid",
   "add.row.debrid": "Enviar a um serviço debrid",
   "add.row.debrid.hint":
-    "Um serviço debrid busca o link, o torrent ou o link magnet do lado dele, e o gonzbd baixa o resultado de lá.",
+    "Um serviço debrid busca o link, o torrent ou o link magnet do lado dele, e o Gonzo baixa o resultado de lá.",
   "add.row.sequential": "Baixar em ordem",
   "add.row.sequential.hint":
     "Busca as partes em ordem, para que um vídeo possa ser reproduzido enquanto baixa. Pode ser mais lento.",
@@ -192,13 +192,13 @@ export const ptBRAdd = {
   "add.links.dup.pause": "Adicionado pausado: uma cópia de {name}",
   "add.links.dup.fail": "Adicionado como com falha: uma cópia de {name}",
   "add.links.dup.backup": "Adicionado como reserva de {name}",
-  "add.share.title": "Compartilhado com o gonzbd",
+  "add.share.title": "Compartilhado com o Gonzo",
   "add.share.body":
     "Nada é adicionado até você confirmar aqui. Confira primeiro o que foi compartilhado.",
   "add.share.unsupported":
     "{count, plural, one {# link magnet ou arquivo torrent compartilhado foi deixado de fora} other {# links magnet ou arquivos torrent compartilhados foram deixados de fora}}: links magnet e arquivos torrent ainda não têm suporte, somente arquivos e links de NZB.",
   "add.share.empty":
-    "Nada do que foi compartilhado pôde ser adicionado: o gonzbd aceita arquivos NZB e links http ou https.",
+    "Nada do que foi compartilhado pôde ser adicionado: o Gonzo aceita arquivos NZB e links http ou https.",
   "add.files.loadingFile": "Lendo a lista de arquivos…",
   "add.files.loadingMagnet":
     "Aguardando a lista de arquivos do swarm. Pode levar até 3 minutos.",

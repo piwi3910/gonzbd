@@ -59,7 +59,7 @@ export const svDiagnostics = {
     "kö {queue} · skrivning {latency} · eftersläpning {backlog}",
   "diagnostics.pipeline.write.meter": "Skrivkö",
   "diagnostics.process.title": "Process",
-  "diagnostics.process.cpu": "CPU · gonzbd",
+  "diagnostics.process.cpu": "CPU · Gonzo",
   "diagnostics.process.workers": "CPU · arbetare (par2, unrar)",
   "diagnostics.process.cores": "{used} av {limit} kärnor",
   "diagnostics.process.memoryContainer": "Minne · container",
@@ -110,11 +110,11 @@ export const svDiagnostics = {
   "diagnostics.stages.title": "Steg i efterbearbetningen",
   "diagnostics.stages.last":
     "{days, plural, one {Senaste dygnet} other {Senaste # dagarna}}",
-  "diagnostics.stages.since": "Sedan gonzbd startade",
+  "diagnostics.stages.since": "Sedan Gonzo startade",
   "diagnostics.stages.none":
     "Ingen efterbearbetning har körts {days, plural, one {senaste dygnet} other {de senaste # dagarna}}.",
   "diagnostics.stages.noneSince":
-    "Ingen efterbearbetning har körts sedan gonzbd startade.",
+    "Ingen efterbearbetning har körts sedan Gonzo startade.",
   "diagnostics.stages.runs":
     "{name} · {runs, plural, one {# körning} other {# körningar}}",
   "diagnostics.stages.runsFailed":
@@ -179,7 +179,7 @@ export const svDiagnostics = {
   "diagnostics.model.stage.repair": "Reparera",
   "diagnostics.model.stage.extract": "Packa upp",
   "diagnostics.model.stage.finalize": "Slutför",
-  "diagnostics.model.line.cpu": "gonzbd-CPU",
+  "diagnostics.model.line.cpu": "Gonzo-CPU",
   "diagnostics.model.line.workers": "Arbetar-CPU",
   "diagnostics.model.line.memory": "Minne",
   "diagnostics.model.cause.provider": "Leverantörens genomströmning",

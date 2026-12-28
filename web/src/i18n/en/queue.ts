@@ -55,7 +55,7 @@ export const queue = {
     "Adds every NZB in a folder on the server. The files stay where they are, unless it is the watched folder.",
   "queue.importFolder.folder": "Folder on the server",
   "queue.importFolder.folder.hint":
-    "An absolute path the gonzbd process can read",
+    "An absolute path the Gonzo process can read",
   "queue.importFolder.import": "Import",
   "queue.importFolder.notice":
     "Added {count, plural, one {# NZB} other {# NZBs}} from {path}.",

@@ -5,15 +5,15 @@ export const plHealth = {
   "shell.update.title": "Dostępna aktualizacja",
   "shell.update.reload": "Załaduj ponownie",
   "shell.update.body":
-    "Nowa wersja gonzbd jest gotowa. Załaduj ponownie, aby jej użyć; pobieranie trwa dalej.",
+    "Nowa wersja Gonzo jest gotowa. Załaduj ponownie, aby jej użyć; pobieranie trwa dalej.",
   "settings.appSection.install.installed":
-    "gonzbd jest zainstalowany na tym urządzeniu",
+    "Gonzo jest zainstalowany na tym urządzeniu",
   "settings.appSection.install.ios":
     "Dotknij Udostępnij w Safari, a potem wybierz Dodaj do ekranu początkowego",
   "settings.appSection.install.prompt":
-    "Dodaje gonzbd do aplikacji tego urządzenia, we własnym oknie",
+    "Dodaje Gonzo do aplikacji tego urządzenia, we własnym oknie",
   "settings.appSection.installButton": "Zainstaluj aplikację",
-  "settings.appSection.install.started": "gonzbd jest instalowany",
+  "settings.appSection.install.started": "Gonzo jest instalowany",
   "settings.appSection.install.failed": "Nie udało się zainstalować aplikacji",
   "diagnostics.health.title": "Kondycja systemu",
   "diagnostics.health.sub":
@@ -85,7 +85,7 @@ export const plHealth = {
   "diagnostics.health.server_few_connections.title":
     "Serwer dopuszcza mało połączeń",
   "diagnostics.health.server_few_connections.detail":
-    "{names} {count, plural, one {dopuszcza} few {dopuszczają} many {dopuszczają} other {dopuszczają}} mniej niż {limit} połączeń. To właściwe przy małym limicie; przy większym zwiększ wartość, aby w pełni wykorzystać łącze. Pułap nie jest celem: gonzbd decyduje, ile użyć.",
+    "{names} {count, plural, one {dopuszcza} few {dopuszczają} many {dopuszczają} other {dopuszczają}} mniej niż {limit} połączeń. To właściwe przy małym limicie; przy większym zwiększ wartość, aby w pełni wykorzystać łącze. Pułap nie jest celem: Gonzo decyduje, ile użyć.",
   "diagnostics.health.server_low_retention.title": "Serwer ma niską retencję",
   "diagnostics.health.server_low_retention.detail":
     "{names} {count, plural, one {ma ustawioną} few {mają ustawioną} many {mają ustawioną} other {mają ustawioną}} retencję krótszą niż {days} dni. Jeśli pomijanie nie jest włączone, wartość tylko porządkuje serwery, ale starsze posty są mniej prawdopodobne.",
@@ -99,7 +99,7 @@ export const plHealth = {
   "diagnostics.health.folder_unwritable.title":
     "Nie można zapisywać w folderze",
   "diagnostics.health.folder_unwritable.detail":
-    "{items}. Zadania nie mogą tam pobierać ani publikować. Sprawdź, czy folder istnieje i czy użytkownik gonzbd może w nim zapisywać.",
+    "{items}. Zadania nie mogą tam pobierać ani publikować. Sprawdź, czy folder istnieje i czy użytkownik Gonzo może w nim zapisywać.",
   "diagnostics.health.folder_very_slow.title": "{folder}: bardzo wolny zapis",
   "diagnostics.health.folder_very_slow.detail":
     "Krótki zapis z synchronizacją do {path} przebiegł z szybkością {rate}. Pobierania nie da się zapisywać szybciej. Wskaż folder na dysku lokalnym lub SSD; zwykle winny jest udział sieciowy lub karta SD.",
@@ -111,7 +111,7 @@ export const plHealth = {
   "diagnostics.health.folders_split_filesystem.title":
     "Foldery niekompletnych i ukończonych są na różnych systemach plików",
   "diagnostics.health.folders_split_filesystem.detail":
-    "Ukończonych zadań nie można przenieść na miejsce przez zmianę nazwy. gonzbd kopiuje je, sprawdza kopię i dopiero publikuje, co zajmuje więcej czasu i około jednego dodatkowego zadania wolnego miejsca. Umieść oba foldery w jednym systemie plików, aby publikować przez zmianę nazwy.",
+    "Ukończonych zadań nie można przenieść na miejsce przez zmianę nazwy. Gonzo kopiuje je, sprawdza kopię i dopiero publikuje, co zajmuje więcej czasu i około jednego dodatkowego zadania wolnego miejsca. Umieść oba foldery w jednym systemie plików, aby publikować przez zmianę nazwy.",
   "diagnostics.health.hardlinks_split_filesystem.title":
     "Twarde dowiązania są włączone, ale foldery są na różnych systemach plików",
   "diagnostics.health.hardlinks_split_filesystem.detail":

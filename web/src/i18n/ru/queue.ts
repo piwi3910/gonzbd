@@ -58,7 +58,7 @@ export const ruQueue = {
     "Добавляет все NZB из папки на сервере. Файлы остаются на месте, если это не отслеживаемая папка.",
   "queue.importFolder.folder": "Папка на сервере",
   "queue.importFolder.folder.hint":
-    "Абсолютный путь, доступный для чтения процессу gonzbd",
+    "Абсолютный путь, доступный для чтения процессу Gonzo",
   "queue.importFolder.import": "Импортировать",
   "queue.importFolder.notice":
     "Добавлено из {path}: {count, plural, one {# NZB} few {# NZB} many {# NZB} other {# NZB}}.",

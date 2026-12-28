@@ -17,7 +17,7 @@ export const csSettingsC = {
   "settings.signInBox.passkeys": "Přístupové klíče",
   "settings.signInBox.noPasskeys": "Zatím žádné přístupové klíče",
   "settings.signInBox.needPublicUrl":
-    "Pro zapnutí přístupových klíčů nastavte GONZBD_PUBLIC_URL",
+    "Pro zapnutí přístupových klíčů nastavte GONZO_PUBLIC_URL",
   "settings.signInBox.removePasskey": "Odebrat přístupový klíč {name}",
   "settings.signInBox.addPasskey": "Přidat přístupový klíč",
   "settings.signInBox.password": "Heslo",
@@ -332,11 +332,11 @@ export const csSettingsC = {
   "settings.passwordSources.what": "zdroje seznamů hesel",
   "settings.passwordSources.title": "Zdroje seznamů hesel",
   "settings.passwordSources.sub":
-    "Seznamy hesel k archivům, které gonzbd pro vás stahuje a zkouší po vašem vlastním seznamu. Prostý text, jedno heslo na řádek, # pro komentáře, nejvýše {entries} hesel. Počítají se do počtu zkoušených hesel na archiv",
+    "Seznamy hesel k archivům, které Gonzo pro vás stahuje a zkouší po vašem vlastním seznamu. Prostý text, jedno heslo na řádek, # pro komentáře, nejvýše {entries} hesel. Počítají se do počtu zkoušených hesel na archiv",
   "settings.passwordSources.viewer":
     "Zdroje seznamů hesel mohou zobrazit nebo měnit jen správci.",
   "settings.passwordSources.empty":
-    "Žádné zdroje. gonzbd žádný seznam nedodává; přidejte adresu https nebo soubor ve složce konfigurace",
+    "Žádné zdroje. Gonzo žádný seznam nedodává; přidejte adresu https nebo soubor ve složce konfigurace",
   "settings.passwordSources.add": "Přidat zdroj",
   "settings.passwordSources.refreshAll": "Obnovit vše",
   "settings.passwordSources.refreshedAll": "Seznamy hesel obnoveny",
@@ -459,7 +459,7 @@ export const csSettingsC = {
   "settings.mqtt.connectedAt": "Připojeno {at}",
   "settings.mqtt.lostAt": "Nepřipojeno {at}",
   "settings.mqtt.editor.hint":
-    "gonzbd udržuje jedno spojení s brokerem a publikuje stav v nastaveném intervalu i okamžitě při přepnutí mezi stahováním, pozastavením a nečinností. Příkazy přicházejí na tématech příkazů základního tématu; historie je uvádí jednotlivě.",
+    "Gonzo udržuje jedno spojení s brokerem a publikuje stav v nastaveném intervalu i okamžitě při přepnutí mezi stahováním, pozastavením a nečinností. Příkazy přicházejí na tématech příkazů základního tématu; historie je uvádí jednotlivě.",
   "settings.mqtt.test.hint":
     "Připojí se k brokeru s vlastním ID klienta a nic nepublikuje.",
   "settings.mqtt.trigger.connection": "Připojení",
@@ -519,7 +519,7 @@ export const csSettingsC = {
   "settings.thirdPartyCard.failed": "{code} · selhalo {at}",
   "settings.thirdPartyCard.add.title": "Přidat integraci",
   "settings.thirdPartyCard.add.description":
-    "Vyberte aplikaci, se kterou má gonzbd komunikovat.",
+    "Vyberte aplikaci, se kterou má Gonzo komunikovat.",
   "settings.thirdPartyCard.toggleFailed": "{name} se nepodařilo změnit",
   "settings.thirdPartyCard.test.reachable": "{name} je dostupný",
   "settings.thirdPartyCard.test.reachableInfo": "{name} je dostupný: {info}",
@@ -531,7 +531,7 @@ export const csSettingsC = {
   "settings.thirdPartyCard.what": "integrace",
   "settings.thirdPartyCard.title": "Integrace třetích stran",
   "settings.thirdPartyCard.sub":
-    "Propojte aplikace kolem gonzbd: dá jim vědět, že je stahování hotové, nebo zavolá libovolnou adresu URL. gonzbd volá jejich API; nikdy nespouští kód.",
+    "Propojte aplikace kolem Gonzo: dá jim vědět, že je stahování hotové, nebo zavolá libovolnou adresu URL. Gonzo volá jejich API; nikdy nespouští kód.",
   "settings.thirdPartyCard.add": "Přidat integraci",
   "settings.thirdPartyCard.empty":
     "Zatím žádné integrace. Přidejte Sonarr, Plex, Jellyfin, Home Assistant nebo vlastní webhook, aby aplikace po dokončení úlohy něco provedla.",
@@ -635,7 +635,7 @@ export const csSettingsC = {
     "Odesílá pole obsahu jako parametry dotazu",
   "settings.thirdPartyEditor.signing": "Podpisový tajný klíč (HMAC-SHA256)",
   "settings.thirdPartyEditor.signing.hint":
-    "Odesílá se jako X-Gonzbd-Signature: sha256=…",
+    "Odesílá se jako X-Gonzo-Signature: sha256=…",
   "settings.thirdPartyEditor.categories": "Pouze tyto kategorie",
   "settings.thirdPartyEditor.categories.hint":
     "Ponechte prázdné pro každou kategorii.",

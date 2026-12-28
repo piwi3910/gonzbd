@@ -5,15 +5,15 @@ export const ruHealth = {
   "shell.update.title": "Доступно обновление",
   "shell.update.reload": "Перезагрузить",
   "shell.update.body":
-    "Новая версия gonzbd готова. Перезагрузите страницу, чтобы её использовать; загрузки продолжат выполняться.",
+    "Новая версия Gonzo готова. Перезагрузите страницу, чтобы её использовать; загрузки продолжат выполняться.",
   "settings.appSection.install.installed":
-    "gonzbd установлен на этом устройстве",
+    "Gonzo установлен на этом устройстве",
   "settings.appSection.install.ios":
     "Нажмите «Поделиться» в Safari, затем выберите «На экран “Домой”»",
   "settings.appSection.install.prompt":
-    "Добавляет gonzbd в приложения этого устройства с собственным окном",
+    "Добавляет Gonzo в приложения этого устройства с собственным окном",
   "settings.appSection.installButton": "Установить приложение",
-  "settings.appSection.install.started": "gonzbd устанавливается",
+  "settings.appSection.install.started": "Gonzo устанавливается",
   "settings.appSection.install.failed": "Не удалось установить приложение",
   "diagnostics.health.title": "Состояние системы",
   "diagnostics.health.sub":
@@ -83,7 +83,7 @@ export const ruHealth = {
   "diagnostics.health.server_few_connections.title":
     "Сервер допускает мало соединений",
   "diagnostics.health.server_few_connections.detail":
-    "{names} {count, plural, one {допускает} few {допускают} many {допускают} other {допускают}} меньше {limit} соединений. Для небольшого лимита это правильно; при большем лимите увеличьте значение, чтобы канал использовался полностью. Потолок не является целью: сколько соединений использовать, решает gonzbd.",
+    "{names} {count, plural, one {допускает} few {допускают} many {допускают} other {допускают}} меньше {limit} соединений. Для небольшого лимита это правильно; при большем лимите увеличьте значение, чтобы канал использовался полностью. Потолок не является целью: сколько соединений использовать, решает Gonzo.",
   "diagnostics.health.server_low_retention.title":
     "У сервера малый срок хранения",
   "diagnostics.health.server_low_retention.detail":
@@ -97,7 +97,7 @@ export const ruHealth = {
     "{pairs}: это одна и та же папка, или одна лежит внутри другой. Очистка одной может затронуть файлы другой; выделите каждой отдельную папку.",
   "diagnostics.health.folder_unwritable.title": "В папку нельзя записывать",
   "diagnostics.health.folder_unwritable.detail":
-    "{items}. Задания не могут там загружаться или публиковаться. Проверьте, что папка существует и пользователю gonzbd разрешена запись.",
+    "{items}. Задания не могут там загружаться или публиковаться. Проверьте, что папка существует и пользователю Gonzo разрешена запись.",
   "diagnostics.health.folder_very_slow.title":
     "Очень медленная запись: {folder}",
   "diagnostics.health.folder_very_slow.detail":
@@ -110,7 +110,7 @@ export const ruHealth = {
   "diagnostics.health.folders_split_filesystem.title":
     "Папки незавершённых и завершённых загрузок находятся на разных файловых системах",
   "diagnostics.health.folders_split_filesystem.detail":
-    "Завершённые задания нельзя переместить на место простым переименованием. gonzbd копирует их, проверяет копию и затем публикует, на что уходит больше времени и примерно на одно задание больше свободного места. Разместите обе папки на одной файловой системе, чтобы публиковать переименованием.",
+    "Завершённые задания нельзя переместить на место простым переименованием. Gonzo копирует их, проверяет копию и затем публикует, на что уходит больше времени и примерно на одно задание больше свободного места. Разместите обе папки на одной файловой системе, чтобы публиковать переименованием.",
   "diagnostics.health.hardlinks_split_filesystem.title":
     "Жёсткие ссылки включены, но папки находятся на разных файловых системах",
   "diagnostics.health.hardlinks_split_filesystem.detail":

@@ -7,7 +7,7 @@ export const ptBRIndexers = {
   "settings.indexers.what": "os indexadores",
   "settings.indexers.title": "Indexadores",
   "settings.indexers.sub":
-    "Indexadores Newznab e Torznab que o gonzbd consulta por conta própria, a partir da página Buscar. A chave de API de um indexador é tratada como a senha de um servidor de notícias: mascarada aqui, selada nos backups e fora dos logs.",
+    "Indexadores Newznab e Torznab que o Gonzo consulta por conta própria, a partir da página Buscar. A chave de API de um indexador é tratada como a senha de um servidor de notícias: mascarada aqui, selada nos backups e fora dos logs.",
   "settings.indexers.add": "Adicionar indexador",
   "settings.indexers.importProwlarr": "Importar do Prowlarr",
   "settings.indexers.empty":
@@ -205,7 +205,7 @@ export const ptBRIndexers = {
   "settings.indexerEditor.managed.off": "Desativado: {reason}.",
   "settings.thirdParty.group.indexers": "Indexadores",
   "settings.prowlarr.summary":
-    "Mantém os indexadores do gonzbd em sincronia com os do Prowlarr, ou pesquisa por meio do Prowlarr",
+    "Mantém os indexadores do Gonzo em sincronia com os do Prowlarr, ou pesquisa por meio do Prowlarr",
   "settings.prowlarr.does.sync":
     "Mantém os indexadores em sincronia com o Prowlarr",
   "settings.prowlarr.does.search": "Pesquisa por meio do Prowlarr",
@@ -217,7 +217,7 @@ export const ptBRIndexers = {
     "Prowlarr, Settings, General, Security. Guardada protegida; nunca é exibida novamente.",
   "settings.prowlarr.field.mode.label": "Modo",
   "settings.prowlarr.field.mode.help":
-    "Sincronizar indexadores adiciona, atualiza e desativa os indexadores próprios do gonzbd para que correspondam aos do Prowlarr. Buscar pelo Prowlarr envia as buscas da página Buscar ao Prowlarr e deixa de fora os indexadores próprios do gonzbd.",
+    "Sincronizar indexadores adiciona, atualiza e desativa os indexadores próprios do Gonzo para que correspondam aos do Prowlarr. Buscar pelo Prowlarr envia as buscas da página Buscar ao Prowlarr e deixa de fora os indexadores próprios do Gonzo.",
   "settings.prowlarr.field.syncEvery.label": "Sincronizar a cada",
   "settings.prowlarr.field.syncEvery.help":
     "Somente no modo de sincronização. Uma sincronização também ocorre quando você salva a integração e quando você pressiona Sincronizar agora.",
@@ -229,9 +229,9 @@ export const ptBRIndexers = {
   "settings.prowlarr.option.every360": "6 horas",
   "settings.prowlarr.option.every1440": "24 horas",
   "settings.prowlarr.editor.hint.sync":
-    "Os indexadores usenet e torrent ativados do Prowlarr viram indexadores do gonzbd, marcados Do Prowlarr (Newznab para usenet, Torznab para torrents). Um que o Prowlarr desativa ou remove é desativado aqui, nunca excluído. Os indexadores que você mesmo adicionou ficam como estão.",
+    "Os indexadores usenet e torrent ativados do Prowlarr viram indexadores do Gonzo, marcados Do Prowlarr (Newznab para usenet, Torznab para torrents). Um que o Prowlarr desativa ou remove é desativado aqui, nunca excluído. Os indexadores que você mesmo adicionou ficam como estão.",
   "settings.prowlarr.editor.hint.search":
-    "A página Pesquisa consulta o Prowlarr em uma única requisição e mostra de qual dos indexadores dele cada resultado veio. Os indexadores do próprio gonzbd não são consultados, e os limites de requisição são os do Prowlarr.",
+    "A página Pesquisa consulta o Prowlarr em uma única requisição e mostra de qual dos indexadores dele cada resultado veio. Os indexadores do próprio Gonzo não são consultados, e os limites de requisição são os do Prowlarr.",
   "settings.prowlarr.test.hint":
     "Lê o status do sistema do Prowlarr e a lista de indexadores dele; nada é alterado.",
   "settings.prowlarr.syncNow": "Sincronizar agora",

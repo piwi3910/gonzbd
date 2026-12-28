@@ -114,7 +114,7 @@ describe("Settings layout", () => {
       {},
       {
         "POST /api/v1/backups": {
-          name: "gonzbd-manual.tar.gz",
+          name: "gonzo-manual.tar.gz",
           kind: "manual",
         },
       },
@@ -143,7 +143,7 @@ describe("Settings layout", () => {
 });
 
 const general = {
-  instance_name: "gonzbd",
+  instance_name: "gonzo",
   time_zone: "Europe/Brussels",
   chosen_time_zone: "Europe/Brussels",
   use_host: false,
@@ -202,15 +202,13 @@ describe("General pane", () => {
         "PUT /api/v1/settings/general": {
           ...general,
           instance_name: "Basement",
-          base_url: "/gonzbd",
+          base_url: "/gonzo",
           restart_required: true,
         },
       },
     );
     const name = await screen.findByLabelText("Instance name");
-    await waitFor(() =>
-      expect((name as HTMLInputElement).value).toBe("gonzbd"),
-    );
+    await waitFor(() => expect((name as HTMLInputElement).value).toBe("gonzo"));
     expect((screen.getByLabelText("Time zone") as HTMLInputElement).value).toBe(
       "Europe/Brussels",
     );
@@ -219,7 +217,7 @@ describe("General pane", () => {
     await userEvent.click(screen.getByLabelText("Time zone"));
     await userEvent.type(screen.getByLabelText("Time zone"), "tokyo");
     await userEvent.click(screen.getByRole("option", { name: "Asia/Tokyo" }));
-    await userEvent.type(screen.getByLabelText("Base URL"), "/gonzbd");
+    await userEvent.type(screen.getByLabelText("Base URL"), "/gonzo");
     await userEvent.click(
       screen.getByRole("button", { name: "Save general settings" }),
     );
@@ -228,12 +226,12 @@ describe("General pane", () => {
         instance_name: "Basement",
         time_zone: "Asia/Tokyo",
         use_host: false,
-        base_url: "/gonzbd",
+        base_url: "/gonzo",
       }),
     );
     // A setting that only applies at the next start says so.
     expect(
-      await screen.findByText("Restart gonzbd to apply the base URL"),
+      await screen.findByText("Restart Gonzo to apply the base URL"),
     ).toBeTruthy();
   });
 
@@ -332,7 +330,7 @@ describe("Network and proxy pane", () => {
     await waitFor(() =>
       expect((proxies as HTMLTextAreaElement).value).toBe("10.0.0.0/8"),
     );
-    expect(screen.getByText("Applies after gonzbd restarts")).toBeTruthy();
+    expect(screen.getByText("Applies after Gonzo restarts")).toBeTruthy();
     await userEvent.type(proxies, "{Enter}192.168.1.5");
     await userEvent.type(
       screen.getByLabelText("Public URL"),
@@ -348,7 +346,7 @@ describe("Network and proxy pane", () => {
       }),
     );
     expect(
-      await screen.findByText("Restart gonzbd to apply these settings"),
+      await screen.findByText("Restart Gonzo to apply these settings"),
     ).toBeTruthy();
   });
 

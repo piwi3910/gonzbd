@@ -13,7 +13,7 @@ const themes: Theme[] = ["dark", "light"];
 async function open(page: Page, theme: Theme, hash: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(
-    (t) => window.localStorage.setItem("gonzbd.theme", t),
+    (t) => window.localStorage.setItem("gonzo.theme", t),
     theme,
   );
   await mockApi(page);
@@ -87,7 +87,7 @@ for (const theme of themes) {
     // The session cookie is what a page would steal: it is set on the app's origin.
     await context.addCookies([
       {
-        name: "gonzbd_session",
+        name: "gonzo_session",
         value: "stealable-session-token",
         url: baseURL!,
       },
@@ -378,7 +378,7 @@ test("plugin page / a page that navigates its frame to another plugin or to anot
     });
   });
 
-  // To another plugin's page: it loads (it is a gonzbd address), speaks the protocol and is not answered.
+  // To another plugin's page: it loads (it is a Gonzo address), speaks the protocol and is not answered.
   const seen = await open(page, "dark", "#/plugins/hello/escape-plugin");
   await expect(page.locator("iframe.gz-plugin-frame--page")).toHaveAttribute(
     "sandbox",
@@ -409,7 +409,7 @@ test("plugin page / a page that navigates its frame to another plugin or to anot
 
 // The policy is what stops the frame; this fails if the preview server (and so internal/web, which
 // sends the same value) stops sending it.
-test("the app's pages carry a policy that lets a frame load only gonzbd's own addresses", async ({
+test("the app's pages carry a policy that lets a frame load only Gonzo's own addresses", async ({
   request,
 }) => {
   const res = await request.get("/");

@@ -7,7 +7,7 @@ export const deIndexers = {
   "settings.indexers.what": "die Indexer",
   "settings.indexers.title": "Indexer",
   "settings.indexers.sub":
-    "Newznab- und Torznab-Indexer, die gonzbd selbst über die Seite Suche durchsucht. Der API-Schlüssel eines Indexers wird wie das Passwort eines News-Servers behandelt: hier maskiert, in Backups versiegelt und aus Protokollen herausgehalten.",
+    "Newznab- und Torznab-Indexer, die Gonzo selbst über die Seite Suche durchsucht. Der API-Schlüssel eines Indexers wird wie das Passwort eines News-Servers behandelt: hier maskiert, in Backups versiegelt und aus Protokollen herausgehalten.",
   "settings.indexers.add": "Indexer hinzufügen",
   "settings.indexers.importProwlarr": "Aus Prowlarr importieren",
   "settings.indexers.empty":
@@ -204,7 +204,7 @@ export const deIndexers = {
   "settings.indexerEditor.managed.off": "Ausgeschaltet: {reason}.",
   "settings.thirdParty.group.indexers": "Indexer",
   "settings.prowlarr.summary":
-    "Hält die Indexer von gonzbd mit denen von Prowlarr synchron oder sucht über Prowlarr",
+    "Hält die Indexer von Gonzo mit denen von Prowlarr synchron oder sucht über Prowlarr",
   "settings.prowlarr.does.sync": "Hält die Indexer mit Prowlarr synchron",
   "settings.prowlarr.does.search": "Sucht über Prowlarr",
   "settings.prowlarr.okAt": "OK um {at}",
@@ -215,7 +215,7 @@ export const deIndexers = {
     "Prowlarr, Einstellungen, Allgemein, Sicherheit. Wird versiegelt gespeichert und nie wieder angezeigt.",
   "settings.prowlarr.field.mode.label": "Modus",
   "settings.prowlarr.field.mode.help":
-    "Indexer synchronisieren fügt die eigenen Indexer von gonzbd hinzu, aktualisiert und deaktiviert sie passend zu den Indexern von Prowlarr. Suche über Prowlarr schickt die Suchen der Seite Suche an Prowlarr und lässt die eigenen Indexer von gonzbd aus.",
+    "Indexer synchronisieren fügt die eigenen Indexer von Gonzo hinzu, aktualisiert und deaktiviert sie passend zu den Indexern von Prowlarr. Suche über Prowlarr schickt die Suchen der Seite Suche an Prowlarr und lässt die eigenen Indexer von Gonzo aus.",
   "settings.prowlarr.field.syncEvery.label": "Synchronisieren alle",
   "settings.prowlarr.field.syncEvery.help":
     "Nur im Synchronisierungsmodus. Eine Synchronisierung läuft auch beim Speichern der Integration und bei „Jetzt synchronisieren“.",
@@ -227,9 +227,9 @@ export const deIndexers = {
   "settings.prowlarr.option.every360": "6 Stunden",
   "settings.prowlarr.option.every1440": "24 Stunden",
   "settings.prowlarr.editor.hint.sync":
-    "Die aktivierten Usenet- und Torrent-Indexer von Prowlarr werden zu Indexern von gonzbd, markiert als Von Prowlarr (Newznab für Usenet, Torznab für Torrents). Ein Indexer, den Prowlarr deaktiviert oder entfernt, wird hier deaktiviert und nie gelöscht. Selbst hinzugefügte Indexer bleiben unberührt.",
+    "Die aktivierten Usenet- und Torrent-Indexer von Prowlarr werden zu Indexern von Gonzo, markiert als Von Prowlarr (Newznab für Usenet, Torznab für Torrents). Ein Indexer, den Prowlarr deaktiviert oder entfernt, wird hier deaktiviert und nie gelöscht. Selbst hinzugefügte Indexer bleiben unberührt.",
   "settings.prowlarr.editor.hint.search":
-    "Die Suchseite fragt Prowlarr in einer Anfrage ab und zeigt, von welchem seiner Indexer jedes Ergebnis stammt. Die eigenen Indexer von gonzbd werden nicht gefragt, und die Anfragelimits sind die von Prowlarr.",
+    "Die Suchseite fragt Prowlarr in einer Anfrage ab und zeigt, von welchem seiner Indexer jedes Ergebnis stammt. Die eigenen Indexer von Gonzo werden nicht gefragt, und die Anfragelimits sind die von Prowlarr.",
   "settings.prowlarr.test.hint":
     "Liest den Systemstatus von Prowlarr und seine Indexerliste; es wird nichts geändert.",
   "settings.prowlarr.syncNow": "Jetzt synchronisieren",

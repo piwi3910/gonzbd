@@ -5,7 +5,7 @@ export const ptBRFailureReasons = {
   "history.reason.intake.fetch_failed":
     "Não foi possível buscar o NZB a partir da URL.",
   "history.reason.intake.nzb_invalid":
-    "O NZB não é válido ou usa algo que o gonzbd não suporta.",
+    "O NZB não é válido ou usa algo que o Gonzo não suporta.",
   "history.reason.intake.nzb_empty": "O NZB não lista nenhum arquivo.",
   "history.reason.intake.nzb_too_large":
     "O NZB é maior que o limite de tamanho.",
@@ -69,7 +69,7 @@ export const ptBRFailureReasons = {
   "history.reason.publish.failed": "Não foi possível publicar a saída.",
   "history.reason.plugin.job_failed": "Um plugin fez a tarefa falhar.",
   "history.reason.system.interrupted":
-    "O gonzbd parou ou reiniciou enquanto a tarefa estava em execução.",
+    "O Gonzo parou ou reiniciou enquanto a tarefa estava em execução.",
   "history.reason.system.unknown": "A tarefa falhou.",
   "history.reason.user.cancelled": "Cancelada pelo usuário.",
 } satisfies Record<keyof typeof failureReasons, string>;

@@ -49,7 +49,7 @@ export const zhCNAdd = {
   "add.kind.viaDebrid": "通过 debrid 的{kind}",
   "add.row.debrid": "发送到 debrid 服务",
   "add.row.debrid.hint":
-    "debrid 服务在其一侧获取链接、种子或磁力链接，gonzbd 再从那里下载结果。",
+    "debrid 服务在其一侧获取链接、种子或磁力链接，Gonzo 再从那里下载结果。",
   "add.row.sequential": "按顺序下载",
   "add.row.sequential.hint":
     "按顺序获取分块，这样视频可以边下载边播放。速度可能较慢。",
@@ -170,12 +170,12 @@ export const zhCNAdd = {
   "add.links.dup.pause": "已添加为暂停：{name} 的副本",
   "add.links.dup.fail": "已添加为失败：{name} 的副本",
   "add.links.dup.backup": "已添加为 {name} 的备份",
-  "add.share.title": "已分享到 gonzbd",
+  "add.share.title": "已分享到 Gonzo",
   "add.share.body": "在您于此确认之前不会添加任何内容。请先检查分享的内容。",
   "add.share.unsupported":
     "{count, plural, other {# 个分享的磁力链接或种子文件已被忽略}}：暂不支持磁力链接和种子文件，仅支持 NZB 文件和链接。",
   "add.share.empty":
-    "无法添加分享中的任何内容：gonzbd 只接受 NZB 文件以及 http 或 https 链接。",
+    "无法添加分享中的任何内容：Gonzo 只接受 NZB 文件以及 http 或 https 链接。",
   "add.files.loadingFile": "正在读取文件列表…",
   "add.files.loadingMagnet":
     "正在等待来自种子群的文件列表。最多可能需要 3 分钟。",

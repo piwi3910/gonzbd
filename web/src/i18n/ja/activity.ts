@@ -55,7 +55,7 @@ export const jaActivity = {
   "activity.page.eyebrow": "システム",
   "activity.page.title": "アクティビティログ",
   "activity.page.sub":
-    "gonzbd の動作と gonzbd への操作をすべて新しい順に表示します。機密情報は伏せ字になります",
+    "Gonzo の動作と Gonzo への操作をすべて新しい順に表示します。機密情報は伏せ字になります",
   "activity.page.follow": "ライブ追従",
   "activity.page.markAllRead": "すべて既読にする",
   "activity.page.export": "エクスポート",

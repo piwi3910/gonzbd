@@ -143,7 +143,7 @@ export function Activity() {
               disabled={list.events.length === 0}
               onClick={() =>
                 download(
-                  "gonzbd-activity.csv",
+                  "gonzo-activity.csv",
                   "text/csv",
                   activityCsv(list.events),
                 )
@@ -278,7 +278,7 @@ export function Activity() {
               </ErrorAlert>
             )}
             <CodeBlock
-              title="gonzbd.log · tail"
+              title="gonzo.log · tail"
               code={logText || t("activity.logs.empty")}
               maxHeight={520}
             />
@@ -297,7 +297,7 @@ export function Activity() {
                 disabled={logs.lines.length === 0}
                 onClick={() =>
                   download(
-                    "gonzbd.log",
+                    "gonzo.log",
                     "text/plain",
                     [...logs.lines].map(logLine).join("\n") + "\n",
                   )

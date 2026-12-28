@@ -60,7 +60,7 @@ export const diagnostics = {
   "diagnostics.pipeline.write.meter": "Write backlog",
 
   "diagnostics.process.title": "Process",
-  "diagnostics.process.cpu": "CPU · gonzbd",
+  "diagnostics.process.cpu": "CPU · Gonzo",
   "diagnostics.process.workers": "CPU · workers (par2, unrar)",
   "diagnostics.process.cores": "{used} of {limit} cores",
   "diagnostics.process.memoryContainer": "Memory · container",
@@ -115,11 +115,11 @@ export const diagnostics = {
   "diagnostics.stages.title": "Post-processing stages",
   "diagnostics.stages.last":
     "{days, plural, one {Last day} other {Last # days}}",
-  "diagnostics.stages.since": "Since gonzbd started",
+  "diagnostics.stages.since": "Since Gonzo started",
   "diagnostics.stages.none":
     "No post-processing has run in the last {days, plural, one {day} other {# days}}.",
   "diagnostics.stages.noneSince":
-    "No post-processing has run since gonzbd started.",
+    "No post-processing has run since Gonzo started.",
   "diagnostics.stages.runs":
     "{name} · {runs, plural, one {# run} other {# runs}}",
   "diagnostics.stages.runsFailed":
@@ -186,7 +186,7 @@ export const diagnostics = {
   "diagnostics.model.stage.repair": "Repair",
   "diagnostics.model.stage.extract": "Extract",
   "diagnostics.model.stage.finalize": "Finalize",
-  "diagnostics.model.line.cpu": "gonzbd CPU",
+  "diagnostics.model.line.cpu": "Gonzo CPU",
   "diagnostics.model.line.workers": "Workers CPU",
   "diagnostics.model.line.memory": "Memory",
   "diagnostics.model.cause.provider": "Provider throughput",

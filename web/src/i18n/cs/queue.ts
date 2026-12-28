@@ -58,7 +58,7 @@ export const csQueue = {
     "Přidá všechny NZB ve složce na serveru. Soubory zůstanou na místě, pokud nejde o sledovanou složku.",
   "queue.importFolder.folder": "Složka na serveru",
   "queue.importFolder.folder.hint":
-    "Absolutní cesta, kterou proces gonzbd přečte",
+    "Absolutní cesta, kterou proces Gonzo přečte",
   "queue.importFolder.import": "Importovat",
   "queue.importFolder.notice":
     "Přidáno {count, plural, one {# NZB} few {# NZB} many {# NZB} other {# NZB}} z {path}.",

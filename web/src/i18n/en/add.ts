@@ -61,7 +61,7 @@ export const add = {
   "add.kind.viaDebrid": "{kind} via debrid",
   "add.row.debrid": "Send to a debrid service",
   "add.row.debrid.hint":
-    "A debrid service fetches the link, torrent or magnet link, and gonzbd downloads the result from it.",
+    "A debrid service fetches the link, torrent or magnet link, and Gonzo downloads the result from it.",
   "add.row.sequential": "Download in order",
   "add.row.sequential.hint":
     "Fetches the pieces in order, so a video can be played while it downloads. This can be slower.",
@@ -183,13 +183,13 @@ export const add = {
   "add.links.dup.pause": "Added paused: a copy of {name}",
   "add.links.dup.fail": "Added as failed: a copy of {name}",
   "add.links.dup.backup": "Added as a backup of {name}",
-  "add.share.title": "Shared to gonzbd",
+  "add.share.title": "Shared to Gonzo",
   "add.share.body":
     "Nothing is added until you confirm it here. Check what was shared first.",
   "add.share.unsupported":
     "{count, plural, one {# shared magnet link or torrent file was left out} other {# shared magnet links or torrent files were left out}}: magnet links and torrent files are not supported yet, only NZB files and links.",
   "add.share.empty":
-    "Nothing in the share could be added: gonzbd takes NZB files and http or https links.",
+    "Nothing in the share could be added: Gonzo takes NZB files and http or https links.",
   "add.files.loadingFile": "Reading the file list…",
   "add.files.loadingMagnet":
     "Waiting for the file list from the swarm. This can take up to 3 minutes.",

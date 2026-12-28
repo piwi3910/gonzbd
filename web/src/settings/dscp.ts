@@ -1,6 +1,6 @@
 import { t } from "../i18n/index.ts";
 
-/** The four kinds of traffic gonzbd marks. */
+/** The four kinds of traffic Gonzo marks. */
 export type DscpClassId = "usenet" | "download" | "api" | "web";
 
 export type DscpEffect = "off" | "pending" | "ok" | "refused";

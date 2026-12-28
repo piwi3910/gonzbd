@@ -57,7 +57,7 @@ export const plAdd = {
   "add.kind.viaDebrid": "{kind} przez debrid",
   "add.row.debrid": "Wyślij do usługi debrid",
   "add.row.debrid.hint":
-    "Usługa debrid pobiera link, torrent lub link magnet po swojej stronie, a gonzbd pobiera stamtąd wynik.",
+    "Usługa debrid pobiera link, torrent lub link magnet po swojej stronie, a Gonzo pobiera stamtąd wynik.",
   "add.row.sequential": "Pobieraj po kolei",
   "add.row.sequential.hint":
     "Pobiera fragmenty po kolei, aby film można było oglądać w trakcie pobierania. Może to być wolniejsze.",
@@ -192,13 +192,13 @@ export const plAdd = {
   "add.links.dup.pause": "Dodano jako wstrzymane: kopia {name}",
   "add.links.dup.fail": "Dodano jako nieudane: kopia {name}",
   "add.links.dup.backup": "Dodano jako zapasowe dla {name}",
-  "add.share.title": "Udostępniono w gonzbd",
+  "add.share.title": "Udostępniono w Gonzo",
   "add.share.body":
     "Nic nie zostanie dodane, dopóki tego tutaj nie potwierdzisz. Najpierw sprawdź, co zostało udostępnione.",
   "add.share.unsupported":
     "{count, plural, one {Pominięto # udostępniony link magnet lub plik torrent} few {Pominięto # udostępnione linki magnet lub pliki torrent} many {Pominięto # udostępnionych linków magnet lub plików torrent} other {Pominięto # udostępnionego linku magnet lub pliku torrent}}: linki magnet i pliki torrent nie są jeszcze obsługiwane, tylko pliki i linki NZB.",
   "add.share.empty":
-    "Nic z udostępnionych treści nie mogło zostać dodane: gonzbd przyjmuje pliki NZB oraz linki http lub https.",
+    "Nic z udostępnionych treści nie mogło zostać dodane: Gonzo przyjmuje pliki NZB oraz linki http lub https.",
   "add.files.loadingFile": "Odczytywanie listy plików…",
   "add.files.loadingMagnet":
     "Oczekiwanie na listę plików z roju. Może to potrwać do 3 minut.",

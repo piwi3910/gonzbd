@@ -4,7 +4,7 @@
 
 import { useSyncExternalStore } from "react";
 
-const PREFIX = "gonzbd.tabStatus.";
+const PREFIX = "gonzo.tabStatus.";
 
 let user = "";
 const listeners = new Set<() => void>();

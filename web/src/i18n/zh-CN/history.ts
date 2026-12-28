@@ -95,7 +95,7 @@ export const zhCNHistory = {
     "此任务失败后被标记为已完成。其文件保留在原处，也没有发出完成通知。",
   "history.details.notImportedTitle": "未导入",
   "history.details.notImportedBody":
-    "此下载已完成，其文件夹仍在原位：没有应用取走它。请检查添加它的应用是否能读取 {path}。如果您不需要这些文件，请使用下方的“删除文件”；gonzbd 绝不会自行删除它们。",
+    "此下载已完成，其文件夹仍在原位：没有应用取走它。请检查添加它的应用是否能读取 {path}。如果您不需要这些文件，请使用下方的“删除文件”；Gonzo 绝不会自行删除它们。",
   "history.details.cannotRerun": "无法再次运行后处理",
   "history.details.cannotRerunBody":
     "{text} 请改为重试下载，或重新添加该 NZB。",

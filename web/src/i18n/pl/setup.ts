@@ -32,7 +32,7 @@ export const plSetup = {
   "setup.storage.incomplete": "Folder niekompletnych",
   "setup.storage.complete": "Folder ukończonych",
   "setup.storage.lead":
-    "gonzbd sprawdza, czy może zapisywać w obu folderach i ile mają miejsca. Sprawdzenie niczego nie tworzy ani nie zapisuje.",
+    "Gonzo sprawdza, czy może zapisywać w obu folderach i ile mają miejsca. Sprawdzenie niczego nie tworzy ani nie zapisuje.",
   "setup.storage.checkFailed": "Nie udało się sprawdzić folderów",
   "setup.storage.categories": "Kategorie",
   "setup.storage.categoriesLead":
@@ -42,7 +42,7 @@ export const plSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "Folder",
   "setup.apps.lead":
-    "Inne narzędzia łączą się z gonzbd przez jego API. W takim narzędziu dodaj klienta pobierania z tym adresem i swoim pełnym kluczem API (znajdziesz go w panelu Dostęp do API w Ustawieniach). Jako typ klienta pobierania wybierz SABnzbd.",
+    "Inne narzędzia łączą się z Gonzo przez jego API. W takim narzędziu dodaj klienta pobierania z tym adresem i swoim pełnym kluczem API (znajdziesz go w panelu Dostęp do API w Ustawieniach). Jako typ klienta pobierania wybierz SABnzbd.",
   "setup.apps.hostPort": "Host i port",
   "setup.apps.apiKey": "Klucz API",
   "setup.apps.showKey": "Pokaż klucz API",
@@ -70,7 +70,7 @@ export const plSetup = {
   "setup.title.done": "Wszystko gotowe",
   "setup.main.free": "Wolne: {size}",
   "setup.main.firstRun": "Pierwsze uruchomienie",
-  "setup.main.heading": "Skonfiguruj gonzbd w około dwie minuty",
+  "setup.main.heading": "Skonfiguruj Gonzo w około dwie minuty",
   "setup.main.intro":
     "Jeśli masz konfigurację SABnzbd, większość pól wypełni się sama: serwery, klucze, kategorie i ścieżki. Kolejki i historia nie są importowane.",
   "setup.main.stateFolder": "Folder stanu",

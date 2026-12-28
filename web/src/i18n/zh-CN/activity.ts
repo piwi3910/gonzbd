@@ -54,7 +54,7 @@ export const zhCNActivity = {
   "activity.page.eyebrow": "系统",
   "activity.page.title": "活动日志",
   "activity.page.sub":
-    "gonzbd 所做的一切以及对它所做的一切，按时间倒序排列。机密信息已被遮蔽",
+    "Gonzo 所做的一切以及对它所做的一切，按时间倒序排列。机密信息已被遮蔽",
   "activity.page.follow": "实时跟随",
   "activity.page.markAllRead": "全部标为已读",
   "activity.page.export": "导出",

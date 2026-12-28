@@ -9,7 +9,7 @@ export const nlSettingsB = {
     "Eerst is een back-up met de naam {name} gemaakt. ",
   "settings.importPage.cancel": "Import annuleren",
   "settings.importPage.changeHost":
-    "Verander de host in de apps die de API gebruiken naar deze, zodat ze gonzbd gebruiken.",
+    "Verander de host in de apps die de API gebruiken naar deze, zodat ze Gonzo gebruiken.",
   "settings.importPage.check.connected": "Verbonden.",
   "settings.importPage.check.failed": "Mislukt.",
   "settings.importPage.check.ok": "Goed.",
@@ -130,7 +130,7 @@ export const nlSettingsB = {
   "settings.importReview.keys.title": "API-sleutels",
   "settings.importReview.notImported.row": "{label} ({count})",
   "settings.importReview.notImported.sub":
-    "Deze SABnzbd-instellingen hebben geen equivalent in gonzbd of vallen buiten het bereik",
+    "Deze SABnzbd-instellingen hebben geen equivalent in Gonzo of vallen buiten het bereik",
   "settings.importReview.notImported.title": "Niet geïmporteerd",
   "settings.importReview.note.noTls": "geen TLS",
   "settings.importReview.note.priority": "prioriteit {n}",
@@ -144,7 +144,7 @@ export const nlSettingsB = {
   "settings.importReview.path.placeholder": "Kies een map",
   "settings.importReview.paths.aria": "Te koppelen mappen",
   "settings.importReview.paths.sub":
-    "De mappen van SABnzbd komen van een andere machine of container. Koppel elke map aan een map waarin gonzbd kan schrijven.",
+    "De mappen van SABnzbd komen van een andere machine of container. Koppel elke map aan een map waarin Gonzo kan schrijven.",
   "settings.importReview.paths.title": "Paden",
   "settings.importReview.scope.main": "Volledige toegang",
   "settings.importReview.scope.nzb": "Alleen toevoegen",
@@ -179,26 +179,26 @@ export const nlSettingsB = {
   "settings.importReview.stat.settings": "instellingen",
   "settings.importReview.stat.willImport": "Wordt geïmporteerd",
   "settings.importReview.stillSab.body":
-    "Het importeren van de API-sleutels verplaatst ze niet. Verander na het toepassen de host in elke app naar deze, of stop SABnzbd en geef gonzbd zijn poort.",
+    "Het importeren van de API-sleutels verplaatst ze niet. Verander na het toepassen de host in elke app naar deze, of stop SABnzbd en geef Gonzo zijn poort.",
   "settings.importReview.stillSab.title":
     "Apps die de API gebruiken wijzen nog naar SABnzbd",
   "settings.integrationsPane.addFolder": "Een extra map toevoegen",
   "settings.integrationsPane.addMapping": "Nog een padkoppeling toevoegen",
   "settings.integrationsPane.anotherPath": "Nog een pad",
   "settings.integrationsPane.anotherPath.hint":
-    "Het langst passende gonzbd-pad wint",
+    "Het langst passende gonzo-pad wint",
   "settings.integrationsPane.clientsSeen": "Geziene clients",
   "settings.integrationsPane.clientsSeen.hint":
     "Tools die de API de afgelopen {hours} uur hebben aangeroepen",
   "settings.integrationsPane.description":
-    "Andere tools bereiken gonzbd via de API op {where}, met de sleutel hieronder.",
+    "Andere tools bereiken Gonzo via de API op {where}, met de sleutel hieronder.",
   "settings.integrationsPane.extraFolder": "Extra map",
   "settings.integrationsPane.extraFolder.n": "Extra map {n}",
   "settings.integrationsPane.extraFolders":
     "Extra mappen waaruit de API bestanden mag toevoegen",
   "settings.integrationsPane.extraFolders.hint":
     "Naast de bewaakte, onvolledige en voltooide mappen; voor tools die NZB-bestanden via een pad toevoegen",
-  "settings.integrationsPane.gonzbdPath.n": "gonzbd-pad {n}",
+  "settings.integrationsPane.gonzoPath.n": "gonzo-pad {n}",
   "settings.integrationsPane.host": "host {host}, poort {port}",
   "settings.integrationsPane.keysFailed":
     "De API-sleutels konden niet worden geladen",
@@ -225,7 +225,7 @@ export const nlSettingsB = {
     "Selecteer de link en kopieer hem zelf.",
   "settings.kioskDialogs.copyLink": "Link kopiëren",
   "settings.kioskDialogs.link.description":
-    "Kopieer hem nu. Hij wordt maar één keer getoond; gonzbd bewaart alleen een hash en kan hem niet nog eens laten zien.",
+    "Kopieer hem nu. Hij wordt maar één keer getoond; Gonzo bewaart alleen een hash en kan hem niet nog eens laten zien.",
   "settings.kioskDialogs.link.hint":
     "Open hem één keer op het scherm. Je wordt ingelogd als kijker en het token verdwijnt daarna uit het adres.",
   "settings.kioskDialogs.link.hintRotated":
@@ -269,10 +269,10 @@ export const nlSettingsB = {
   "settings.mcp.tools": "Hulpmiddelen: {tools}",
   "settings.qbit.address": "Adres",
   "settings.qbit.address.hint":
-    "Voeg gonzbd met deze waarden toe als qBittorrent-downloadclient in de app",
+    "Voeg Gonzo met deze waarden toe als qBittorrent-downloadclient in de app",
   "settings.qbit.credentials": "Aanmelden",
   "settings.qbit.description":
-    "Laat de apps die je downloads beheren gonzbd als qBittorrent-downloadclient voor torrents gebruiken. Het dekt wat die apps gebruiken, niet heel qBittorrent.",
+    "Laat de apps die je downloads beheren Gonzo als qBittorrent-downloadclient voor torrents gebruiken. Het dekt wat die apps gebruiken, niet heel qBittorrent.",
   "settings.qbit.enable": "De qBittorrent-compatibele API inschakelen",
   "settings.qbit.enable.hint":
     "Standaard aan. Zolang hij uit staat, antwoordt de API met 404.",
@@ -338,7 +338,7 @@ export const nlSettingsB = {
   "settings.model.priority.normal": "Normaal",
   "settings.networkPane.listen": "Luisteradres",
   "settings.networkPane.listen.hint":
-    "Ingesteld met GONZBD_LISTEN; wijzigen vraagt een herstart",
+    "Ingesteld met GONZO_LISTEN; wijzigen vraagt een herstart",
   "settings.networkPane.news.description":
     "Een SOCKS5-proxy voor verbindingen met nieuwsservers. Een server kan in zijn instellingen een eigen proxy hebben; die gaat voor. TLS blijft end-to-end: het servercertificaat wordt gecontroleerd tegen de naam van de nieuwsserver",
   "settings.networkPane.news.footerNote":
@@ -352,17 +352,17 @@ export const nlSettingsB = {
   "settings.networkPane.proxyAddress": "Proxyadres",
   "settings.networkPane.publicUrl": "Openbare URL",
   "settings.networkPane.publicUrl.hint":
-    "Het adres waarop mensen gonzbd bereiken. Passkeys hebben dit nodig achter een reverse proxy. Geldt na een herstart",
+    "Het adres waarop mensen Gonzo bereiken. Passkeys hebben dit nodig achter een reverse proxy. Geldt na een herstart",
   "settings.networkPane.publicUrl.locked":
-    "Ingesteld met GONZBD_PUBLIC_URL of het configuratiebestand; pas hem daar aan",
+    "Ingesteld met GONZO_PUBLIC_URL of het configuratiebestand; pas hem daar aan",
   "settings.networkPane.restartBody":
-    "De vertrouwde proxy's en de openbare URL worden gelezen als gonzbd start. De opgeslagen waarden wijken af van die in gebruik zijn.",
+    "De vertrouwde proxy's en de openbare URL worden gelezen als Gonzo start. De opgeslagen waarden wijken af van die in gebruik zijn.",
   "settings.networkPane.restartTitle":
-    "Start gonzbd opnieuw om deze instellingen toe te passen",
+    "Start Gonzo opnieuw om deze instellingen toe te passen",
   "settings.networkPane.reverse.description":
-    "Wat gonzbd aanneemt over de proxy ervoor",
+    "Wat Gonzo aanneemt over de proxy ervoor",
   "settings.networkPane.reverse.footerNote":
-    "Geldt nadat gonzbd opnieuw is gestart",
+    "Geldt nadat Gonzo opnieuw is gestart",
   "settings.networkPane.reverse.save": "Reverse-proxyinstellingen opslaan",
   "settings.networkPane.reverse.saved": "Reverse-proxyinstellingen opgeslagen",
   "settings.networkPane.reverse.title": "Reverse proxy",
@@ -370,7 +370,7 @@ export const nlSettingsB = {
   "settings.networkPane.trusted.hint":
     "Adressen of CIDR-bereiken, één per regel, waarvan X-Forwarded-For en X-Forwarded-Proto worden geloofd. Geldt na een herstart",
   "settings.networkPane.trusted.locked":
-    "Ingesteld met GONZBD_TRUSTED_PROXIES of het configuratiebestand; pas ze daar aan",
+    "Ingesteld met GONZO_TRUSTED_PROXIES of het configuratiebestand; pas ze daar aan",
   "settings.networkPane.web.description":
     "Een proxy voor het ophalen van NZB-URL's, webhooks en de updatecontrole. Usenetservers lopen er niet doorheen, zie de nieuwsserverproxy hieronder",
   "settings.networkPane.web.footerNote": "Geldt direct",
@@ -435,11 +435,11 @@ export const nlSettingsB = {
   "settings.notificationsSection.configure": "Configureren",
   "settings.notificationsSection.configure.aria": "{name} configureren",
   "settings.notificationsSection.description":
-    "Waar gonzbd je meldt dat iets mislukt, de schijf bijna vol is of servers uitvallen",
+    "Waar Gonzo je meldt dat iets mislukt, de schijf bijna vol is of servers uitvallen",
   "settings.notificationsSection.documentation": "Documentatie van {type}",
   "settings.notificationsSection.editor.addTitle": "{type}-kanaal toevoegen",
   "settings.notificationsSection.editor.description":
-    "Meldingen worden door gonzbd zelf verstuurd. Geheimen worden opgeslagen maar nooit meer getoond.",
+    "Meldingen worden door Gonzo zelf verstuurd. Geheimen worden opgeslagen maar nooit meer getoond.",
   "settings.notificationsSection.editor.editTitle": "{type}-kanaal bewerken",
   "settings.notificationsSection.editor.saveFailed":
     "Het kanaal kon niet worden opgeslagen",
@@ -536,7 +536,7 @@ export const nlSettingsB = {
     "Meldingen zijn voor deze site geblokkeerd. Sta ze toe in de siteinstellingen van de browser en probeer het opnieuw.",
   "settings.push.needsBrowser": "Push heeft een browser nodig.",
   "settings.push.needsHttps":
-    "Push heeft HTTPS nodig (of localhost). Open gonzbd via HTTPS om het in te schakelen.",
+    "Push heeft HTTPS nodig (of localhost). Open Gonzo via HTTPS om het in te schakelen.",
   "settings.push.unsupported": "Deze browser ondersteunt geen webpush.",
   "push.action.open": "Openen",
   "push.action.remove": "Uit geschiedenis halen",
@@ -548,7 +548,7 @@ export const nlSettingsB = {
   "push.result.resumeJob": "{name} is hervat.",
   "push.result.retry": "{name} staat weer in de wachtrij.",
   "push.result.unreachable":
-    "gonzbd is niet bereikbaar. Open de app om het opnieuw te proberen.",
+    "Gonzo is niet bereikbaar. Open de app om het opnieuw te proberen.",
   "settings.quotaAlerts.alertAt": "Melden bij",
   "settings.quotaAlerts.alertAt.hint":
     "Percentage van het quotum van een server, gescheiden door komma's (1 tot 100, maximaal zes)",
@@ -706,7 +706,7 @@ export const nlSettingsB = {
     "{count, plural, one {# item} other {# items}} · {time}",
   "settings.rssPane.statusError": "Fout",
   "settings.rssPane.sub":
-    "gonzbd leest elke feed op zijn interval en voegt de items toe die de regels accepteren. Een item dat door geen enkele acceptatieregel wordt genomen, wordt genegeerd, dus een feed zonder regels voegt niets toe. Bij het eerste ophalen van een feed wordt alles wat erin staat als gezien gemarkeerd.",
+    "Gonzo leest elke feed op zijn interval en voegt de items toe die de regels accepteren. Een item dat door geen enkele acceptatieregel wordt genomen, wordt genegeerd, dus een feed zonder regels voegt niets toe. Bij het eerste ophalen van een feed wordt alles wat erin staat als gezien gemarkeerd.",
   "settings.rssPane.title": "RSS-feeds",
   "settings.rssPane.unavailable": "RSS-feeds zijn niet beschikbaar",
   "settings.rssPane.unreadable": "{name} kon niet worden gelezen",

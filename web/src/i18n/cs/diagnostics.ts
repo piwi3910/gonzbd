@@ -59,7 +59,7 @@ export const csDiagnostics = {
     "fronta {queue} · zápis {latency} · nahromadění {backlog}",
   "diagnostics.pipeline.write.meter": "Nahromadění zápisů",
   "diagnostics.process.title": "Proces",
-  "diagnostics.process.cpu": "CPU · gonzbd",
+  "diagnostics.process.cpu": "CPU · Gonzo",
   "diagnostics.process.workers": "CPU · pracovní procesy (par2, unrar)",
   "diagnostics.process.cores": "{used} z {limit} jader",
   "diagnostics.process.memoryContainer": "Paměť · kontejner",
@@ -110,11 +110,11 @@ export const csDiagnostics = {
   "diagnostics.stages.title": "Fáze následného zpracování",
   "diagnostics.stages.last":
     "{days, plural, one {Poslední den} few {Poslední # dny} many {Posledních # dne} other {Posledních # dní}}",
-  "diagnostics.stages.since": "Od spuštění gonzbd",
+  "diagnostics.stages.since": "Od spuštění Gonzo",
   "diagnostics.stages.none":
     "Za {days, plural, one {poslední den} few {poslední # dny} many {posledních # dne} other {posledních # dní}} neproběhlo žádné následné zpracování.",
   "diagnostics.stages.noneSince":
-    "Od spuštění gonzbd neproběhlo žádné následné zpracování.",
+    "Od spuštění Gonzo neproběhlo žádné následné zpracování.",
   "diagnostics.stages.runs":
     "{name} · {runs, plural, one {# běh} few {# běhy} many {# běhu} other {# běhů}}",
   "diagnostics.stages.runsFailed":
@@ -179,7 +179,7 @@ export const csDiagnostics = {
   "diagnostics.model.stage.repair": "Oprava",
   "diagnostics.model.stage.extract": "Rozbalení",
   "diagnostics.model.stage.finalize": "Dokončení",
-  "diagnostics.model.line.cpu": "CPU gonzbd",
+  "diagnostics.model.line.cpu": "CPU Gonzo",
   "diagnostics.model.line.workers": "CPU pracovních procesů",
   "diagnostics.model.line.memory": "Paměť",
   "diagnostics.model.cause.provider": "Propustnost poskytovatele",

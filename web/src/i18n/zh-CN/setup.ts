@@ -31,7 +31,7 @@ export const zhCNSetup = {
   "setup.storage.incomplete": "未完成文件夹",
   "setup.storage.complete": "完成文件夹",
   "setup.storage.lead":
-    "gonzbd 会检查能否写入这两个文件夹以及它们有多少空间。检查不会创建或写入任何内容。",
+    "Gonzo 会检查能否写入这两个文件夹以及它们有多少空间。检查不会创建或写入任何内容。",
   "setup.storage.checkFailed": "无法检查文件夹",
   "setup.storage.categories": "分类",
   "setup.storage.categoriesLead":
@@ -41,7 +41,7 @@ export const zhCNSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "文件夹",
   "setup.apps.lead":
-    "其他工具通过 API 连接 gonzbd。请在该工具中使用此地址和您的完整 API 密钥（位于“设置”的 API 访问面板）添加下载客户端。在该工具中选择 SABnzbd 作为下载客户端类型。",
+    "其他工具通过 API 连接 Gonzo。请在该工具中使用此地址和您的完整 API 密钥（位于“设置”的 API 访问面板）添加下载客户端。在该工具中选择 SABnzbd 作为下载客户端类型。",
   "setup.apps.hostPort": "主机和端口",
   "setup.apps.apiKey": "API 密钥",
   "setup.apps.showKey": "显示 API 密钥",
@@ -66,7 +66,7 @@ export const zhCNSetup = {
   "setup.title.done": "一切就绪",
   "setup.main.free": "剩余 {size}",
   "setup.main.firstRun": "首次运行",
-  "setup.main.heading": "大约两分钟设置好 gonzbd",
+  "setup.main.heading": "大约两分钟设置好 Gonzo",
   "setup.main.intro":
     "带上 SABnzbd 配置，大部分内容会自动填好：服务器、密钥、分类和路径。队列和历史记录不会导入。",
   "setup.main.stateFolder": "状态文件夹",

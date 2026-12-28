@@ -4,7 +4,7 @@ import type { auth } from "../en/auth.ts";
 export const ruAuth = {
   "auth.forms.passwordShort": "Пароль должен содержать не менее 8 символов",
   "auth.forms.passwordMismatch": "Пароли не совпадают",
-  "auth.forms.title": "Настройка gonzbd",
+  "auth.forms.title": "Настройка Gonzo",
   "auth.forms.intro": "Создайте учётную запись администратора.",
   "auth.forms.username": "Имя пользователя",
   "auth.forms.password": "Пароль",
@@ -12,7 +12,7 @@ export const ruAuth = {
   "auth.forms.create": "Создать учётную запись",
   "auth.login.noPasskeys":
     "Этот браузер не поддерживает passkey. Используйте пароль.",
-  "auth.login.title": "Вход в gonzbd",
+  "auth.login.title": "Вход в Gonzo",
   "auth.login.passkey": "Войти с помощью passkey",
   "auth.login.orPassword": "или с паролем",
   "auth.login.username": "Имя пользователя",

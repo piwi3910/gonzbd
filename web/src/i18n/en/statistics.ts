@@ -17,7 +17,7 @@ export const statistics = {
   "statistics.page.eyebrow": "Insights",
   "statistics.page.title": "Statistics",
   "statistics.page.sub":
-    "What gonzbd has done for you, measured from job records and server counters",
+    "What Gonzo has done for you, measured from job records and server counters",
   "statistics.page.range.aria": "Range",
   "statistics.page.range.all": "All",
   "statistics.page.export": "Export",
@@ -106,7 +106,7 @@ export const statistics = {
   "statistics.quota.blockTip": "Lower block use",
   "statistics.quota.noCost": "No cost yet",
   "statistics.quota.noCostBody":
-    "Gonzbd records the bytes each server delivers every day, so the cost appears here as soon as a server has a price.",
+    "Gonzo records the bytes each server delivers every day, so the cost appears here as soon as a server has a price.",
   "statistics.users.title": "Use per user",
   "statistics.users.col.user": "User",
   "statistics.users.col.bytes": "Downloaded",

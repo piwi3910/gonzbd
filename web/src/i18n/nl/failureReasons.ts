@@ -5,7 +5,7 @@ export const nlFailureReasons = {
   "history.reason.intake.fetch_failed":
     "De NZB kon niet worden opgehaald van zijn URL.",
   "history.reason.intake.nzb_invalid":
-    "De NZB is ongeldig of gebruikt iets dat gonzbd niet ondersteunt.",
+    "De NZB is ongeldig of gebruikt iets dat Gonzo niet ondersteunt.",
   "history.reason.intake.nzb_empty": "De NZB bevat geen bestanden.",
   "history.reason.intake.nzb_too_large":
     "De NZB is groter dan de groottelimiet.",
@@ -69,7 +69,7 @@ export const nlFailureReasons = {
   "history.reason.plugin.job_failed":
     "Een plugin heeft de taak laten mislukken.",
   "history.reason.system.interrupted":
-    "gonzbd stopte of herstartte terwijl de taak liep.",
+    "Gonzo stopte of herstartte terwijl de taak liep.",
   "history.reason.system.unknown": "De taak is mislukt.",
   "history.reason.user.cancelled": "Geannuleerd door de gebruiker.",
 } satisfies Record<keyof typeof failureReasons, string>;

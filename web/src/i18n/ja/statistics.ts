@@ -19,7 +19,7 @@ export const jaStatistics = {
   "statistics.page.eyebrow": "インサイト",
   "statistics.page.title": "統計",
   "statistics.page.sub":
-    "gonzbd の実績を、ジョブの記録とサーバーのカウンターから集計しています",
+    "Gonzo の実績を、ジョブの記録とサーバーのカウンターから集計しています",
   "statistics.page.range.aria": "期間",
   "statistics.page.range.all": "すべて",
   "statistics.page.export": "エクスポート",
@@ -109,7 +109,7 @@ export const jaStatistics = {
   "statistics.quota.blockTip": "ブロックの使用量を減らす",
   "statistics.quota.noCost": "費用はまだありません",
   "statistics.quota.noCostBody":
-    "gonzbd は各サーバーが毎日配信したバイト数を記録しているため、サーバーに価格を設定するとすぐにここへ費用が表示されます。",
+    "Gonzo は各サーバーが毎日配信したバイト数を記録しているため、サーバーに価格を設定するとすぐにここへ費用が表示されます。",
   "statistics.users.title": "ユーザー別の使用状況",
   "statistics.users.col.user": "ユーザー",
   "statistics.users.col.bytes": "ダウンロード量",

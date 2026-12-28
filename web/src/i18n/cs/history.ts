@@ -99,7 +99,7 @@ export const csHistory = {
     "Tato úloha selhala a byla označena jako dokončená. Její soubory zůstaly na místě a dokončení nebylo oznámeno.",
   "history.details.notImportedTitle": "Neimportováno",
   "history.details.notImportedBody":
-    "Toto stahování skončilo a jeho složka je stále na místě: žádná aplikace si ho nevyzvedla. Zkontrolujte, zda aplikace, která ho přidala, umí číst {path}. Pokud soubory nepotřebujete, použijte níže Smazat soubory; gonzbd je sám nikdy neodstraní.",
+    "Toto stahování skončilo a jeho složka je stále na místě: žádná aplikace si ho nevyzvedla. Zkontrolujte, zda aplikace, která ho přidala, umí číst {path}. Pokud soubory nepotřebujete, použijte níže Smazat soubory; Gonzo je sám nikdy neodstraní.",
   "history.details.cannotRerun": "Následné zpracování nelze spustit znovu",
   "history.details.cannotRerunBody":
     "{text} Zopakujte raději stahování nebo přidejte NZB znovu.",

@@ -243,7 +243,7 @@ describe("Add download with a share", () => {
     expect((box as HTMLTextAreaElement).value).toBe(
       "https://a.test/1\nhttps://a.test/2",
     );
-    expect(screen.getByText("Shared to gonzbd")).toBeTruthy();
+    expect(screen.getByText("Shared to Gonzo")).toBeTruthy();
     expect(api.calls.filter((c) => c.method === "POST")).toEqual([]);
   });
 

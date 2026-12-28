@@ -9,7 +9,7 @@ export const csSettingsB = {
     "Nejprve byla vytvořena záloha s názvem {name}. ",
   "settings.importPage.cancel": "Zrušit import",
   "settings.importPage.changeHost":
-    "V aplikacích používajících API změňte hostitele na tento, aby používaly gonzbd.",
+    "V aplikacích používajících API změňte hostitele na tento, aby používaly Gonzo.",
   "settings.importPage.check.connected": "Připojeno.",
   "settings.importPage.check.failed": "Selhalo.",
   "settings.importPage.check.ok": "V pořádku.",
@@ -129,7 +129,7 @@ export const csSettingsB = {
   "settings.importReview.keys.title": "Klíče API",
   "settings.importReview.notImported.row": "{label} ({count})",
   "settings.importReview.notImported.sub":
-    "Tato nastavení SABnzbd nemají v gonzbd obdobu nebo jsou mimo rozsah",
+    "Tato nastavení SABnzbd nemají v Gonzo obdobu nebo jsou mimo rozsah",
   "settings.importReview.notImported.title": "Neimportováno",
   "settings.importReview.note.noTls": "bez TLS",
   "settings.importReview.note.priority": "priorita {n}",
@@ -143,7 +143,7 @@ export const csSettingsB = {
   "settings.importReview.path.placeholder": "Vyberte složku",
   "settings.importReview.paths.aria": "Složky k namapování",
   "settings.importReview.paths.sub":
-    "Složky SABnzbd pocházejí z jiného počítače nebo kontejneru. Každou namapujte na složku, do které gonzbd může zapisovat.",
+    "Složky SABnzbd pocházejí z jiného počítače nebo kontejneru. Každou namapujte na složku, do které Gonzo může zapisovat.",
   "settings.importReview.paths.title": "Cesty",
   "settings.importReview.scope.main": "Plný přístup",
   "settings.importReview.scope.nzb": "Jen přidávání",
@@ -177,26 +177,26 @@ export const csSettingsB = {
   "settings.importReview.stat.settings": "nastavení",
   "settings.importReview.stat.willImport": "Bude importováno",
   "settings.importReview.stillSab.body":
-    "Import klíčů API je nepřesouvá. Po použití změňte v každé aplikaci hostitele na tento, nebo zastavte SABnzbd a přidělte gonzbd jeho port.",
+    "Import klíčů API je nepřesouvá. Po použití změňte v každé aplikaci hostitele na tento, nebo zastavte SABnzbd a přidělte Gonzo jeho port.",
   "settings.importReview.stillSab.title":
     "Aplikace používající API stále míří na SABnzbd",
   "settings.integrationsPane.addFolder": "Přidat další složku",
   "settings.integrationsPane.addMapping": "Přidat další mapování cest",
   "settings.integrationsPane.anotherPath": "Další cesta",
   "settings.integrationsPane.anotherPath.hint":
-    "Vyhrává nejdelší odpovídající cesta gonzbd",
+    "Vyhrává nejdelší odpovídající cesta Gonzo",
   "settings.integrationsPane.clientsSeen": "Zaznamenaní klienti",
   "settings.integrationsPane.clientsSeen.hint":
     "Nástroje, které volaly API za posledních {hours} h",
   "settings.integrationsPane.description":
-    "Další nástroje se k gonzbd dostanou přes jeho API na {where} pomocí níže uvedeného klíče.",
+    "Další nástroje se k Gonzo dostanou přes jeho API na {where} pomocí níže uvedeného klíče.",
   "settings.integrationsPane.extraFolder": "Další složka",
   "settings.integrationsPane.extraFolder.n": "Další složka {n}",
   "settings.integrationsPane.extraFolders":
     "Další složky, ze kterých může API přidávat soubory",
   "settings.integrationsPane.extraFolders.hint":
     "Kromě sledované složky a složek nedokončených a dokončených; pro nástroje, které přidávají soubory NZB podle cesty",
-  "settings.integrationsPane.gonzbdPath.n": "Cesta gonzbd {n}",
+  "settings.integrationsPane.gonzoPath.n": "Cesta Gonzo {n}",
   "settings.integrationsPane.host": "hostitel {host}, port {port}",
   "settings.integrationsPane.keysFailed": "Klíče API se nepodařilo načíst",
   "settings.integrationsPane.lastSeen": "Naposledy viděno: {list}",
@@ -221,7 +221,7 @@ export const csSettingsB = {
     "Vyberte odkaz a zkopírujte ho ručně.",
   "settings.kioskDialogs.copyLink": "Kopírovat odkaz",
   "settings.kioskDialogs.link.description":
-    "Zkopírujte ho hned. Zobrazuje se jen jednou; gonzbd uchovává pouze otisk a znovu ho zobrazit nemůže.",
+    "Zkopírujte ho hned. Zobrazuje se jen jednou; Gonzo uchovává pouze otisk a znovu ho zobrazit nemůže.",
   "settings.kioskDialogs.link.hint":
     "Otevřete ho jednou na displeji. Přihlásí se jako divák a poté odstraní token z adresy.",
   "settings.kioskDialogs.link.hintRotated":
@@ -264,10 +264,10 @@ export const csSettingsB = {
   "settings.mcp.tools": "Nástroje: {tools}",
   "settings.qbit.address": "Adresa",
   "settings.qbit.address.hint":
-    "Přidejte gonzbd jako stahovacího klienta qBittorrent v aplikaci s těmito hodnotami",
+    "Přidejte Gonzo jako stahovacího klienta qBittorrent v aplikaci s těmito hodnotami",
   "settings.qbit.credentials": "Přihlášení",
   "settings.qbit.description":
-    "Umožní aplikacím, které spravují vaše stahování, používat gonzbd jako stahovacího klienta qBittorrent pro torrenty. Pokrývá to, co tyto aplikace používají, ne celý qBittorrent.",
+    "Umožní aplikacím, které spravují vaše stahování, používat Gonzo jako stahovacího klienta qBittorrent pro torrenty. Pokrývá to, co tyto aplikace používají, ne celý qBittorrent.",
   "settings.qbit.enable": "Povolit API kompatibilní s qBittorrent",
   "settings.qbit.enable.hint":
     "Ve výchozím stavu zapnuto. Dokud je vypnuto, API odpovídá 404.",
@@ -325,7 +325,7 @@ export const csSettingsB = {
   "settings.model.priority.normal": "Normální",
   "settings.networkPane.listen": "Adresa naslouchání",
   "settings.networkPane.listen.hint":
-    "Nastavuje se pomocí GONZBD_LISTEN; změna vyžaduje restart",
+    "Nastavuje se pomocí GONZO_LISTEN; změna vyžaduje restart",
   "settings.networkPane.news.description":
     "Proxy SOCKS5 pro připojení k news serverům. Server může mít ve svém nastavení vlastní proxy, která má přednost. TLS zůstává end-to-end: certifikát serveru se ověřuje podle jména news serveru",
   "settings.networkPane.news.footerNote":
@@ -339,16 +339,16 @@ export const csSettingsB = {
   "settings.networkPane.proxyAddress": "Adresa proxy",
   "settings.networkPane.publicUrl": "Veřejná URL",
   "settings.networkPane.publicUrl.hint":
-    "Adresa, na které lidé gonzbd otevírají. Passkeys ji za reverzní proxy potřebují. Použije se po restartu",
+    "Adresa, na které lidé Gonzo otevírají. Passkeys ji za reverzní proxy potřebují. Použije se po restartu",
   "settings.networkPane.publicUrl.locked":
-    "Nastaveno pomocí GONZBD_PUBLIC_URL nebo konfiguračního souboru; měňte ji tam",
+    "Nastaveno pomocí GONZO_PUBLIC_URL nebo konfiguračního souboru; měňte ji tam",
   "settings.networkPane.restartBody":
-    "Důvěryhodné proxy a veřejná URL se čtou při spuštění gonzbd. Uložené hodnoty se liší od používaných.",
+    "Důvěryhodné proxy a veřejná URL se čtou při spuštění Gonzo. Uložené hodnoty se liší od používaných.",
   "settings.networkPane.restartTitle":
-    "Restartujte gonzbd, aby se tato nastavení použila",
+    "Restartujte Gonzo, aby se tato nastavení použila",
   "settings.networkPane.reverse.description":
-    "Čemu gonzbd věří o proxy před sebou",
-  "settings.networkPane.reverse.footerNote": "Použije se po restartu gonzbd",
+    "Čemu Gonzo věří o proxy před sebou",
+  "settings.networkPane.reverse.footerNote": "Použije se po restartu Gonzo",
   "settings.networkPane.reverse.save": "Uložit nastavení reverzní proxy",
   "settings.networkPane.reverse.saved": "Nastavení reverzní proxy uloženo",
   "settings.networkPane.reverse.title": "Reverzní proxy",
@@ -356,7 +356,7 @@ export const csSettingsB = {
   "settings.networkPane.trusted.hint":
     "Adresy nebo rozsahy CIDR, jeden na řádek, jejichž X-Forwarded-For a X-Forwarded-Proto se považují za důvěryhodné. Použije se po restartu",
   "settings.networkPane.trusted.locked":
-    "Nastaveno pomocí GONZBD_TRUSTED_PROXIES nebo konfiguračního souboru; měňte je tam",
+    "Nastaveno pomocí GONZO_TRUSTED_PROXIES nebo konfiguračního souboru; měňte je tam",
   "settings.networkPane.web.description":
     "Proxy pro stahování URL souborů NZB, webhooky a kontrolu aktualizací. Servery Usenetu se přes ni nepřipojují, viz proxy pro news servery níže",
   "settings.networkPane.web.footerNote": "Použije se ihned",
@@ -418,11 +418,11 @@ export const csSettingsB = {
   "settings.notificationsSection.configure": "Nastavit",
   "settings.notificationsSection.configure.aria": "Nastavit {name}",
   "settings.notificationsSection.description":
-    "Kde vás gonzbd informuje o selháních, nedostatku místa na disku a výpadcích serverů",
+    "Kde vás Gonzo informuje o selháních, nedostatku místa na disku a výpadcích serverů",
   "settings.notificationsSection.documentation": "Dokumentace {type}",
   "settings.notificationsSection.editor.addTitle": "Přidat kanál {type}",
   "settings.notificationsSection.editor.description":
-    "Oznámení odesílá přímo gonzbd. Tajné údaje se uloží, ale už se nikdy nezobrazí.",
+    "Oznámení odesílá přímo Gonzo. Tajné údaje se uloží, ale už se nikdy nezobrazí.",
   "settings.notificationsSection.editor.editTitle": "Upravit kanál {type}",
   "settings.notificationsSection.editor.saveFailed":
     "Kanál se nepodařilo uložit",
@@ -518,7 +518,7 @@ export const csSettingsB = {
     "Oznámení jsou pro tento web zablokována. Povolte je v nastavení webů v prohlížeči a zkuste to znovu.",
   "settings.push.needsBrowser": "Push vyžaduje prohlížeč.",
   "settings.push.needsHttps":
-    "Push vyžaduje HTTPS (nebo localhost). Pro zapnutí otevřete gonzbd přes HTTPS.",
+    "Push vyžaduje HTTPS (nebo localhost). Pro zapnutí otevřete Gonzo přes HTTPS.",
   "settings.push.unsupported": "Tento prohlížeč nepodporuje Web Push.",
   "push.action.open": "Otevřít",
   "push.action.remove": "Odebrat z historie",
@@ -530,7 +530,7 @@ export const csSettingsB = {
   "push.result.resumeJob": "{name} pokračuje.",
   "push.result.retry": "{name} je znovu zařazena do fronty.",
   "push.result.unreachable":
-    "gonzbd není dostupný. Otevřete aplikaci a zkuste to znovu.",
+    "Gonzo není dostupný. Otevřete aplikaci a zkuste to znovu.",
   "settings.quotaAlerts.alertAt": "Upozornit při",
   "settings.quotaAlerts.alertAt.hint":
     "Procenta kvóty serveru, oddělená čárkami (1 až 100, nejvýše šest)",
@@ -683,7 +683,7 @@ export const csSettingsB = {
     "{count, plural, one {# položka} few {# položky} many {# položky} other {# položek}} · {time}",
   "settings.rssPane.statusError": "Chyba",
   "settings.rssPane.sub":
-    "gonzbd čte každý zdroj v jeho intervalu a přidává položky, které jeho pravidla přijmou. Položka, kterou nepřijme žádné pravidlo typu přijmout, se ignoruje, takže zdroj bez pravidel nepřidá nic. První načtení zdroje označí uvedené položky jako viděné.",
+    "Gonzo čte každý zdroj v jeho intervalu a přidává položky, které jeho pravidla přijmou. Položka, kterou nepřijme žádné pravidlo typu přijmout, se ignoruje, takže zdroj bez pravidel nepřidá nic. První načtení zdroje označí uvedené položky jako viděné.",
   "settings.rssPane.title": "Zdroje RSS",
   "settings.rssPane.unavailable": "Zdroje RSS nejsou dostupné",
   "settings.rssPane.unreadable": "{name} se nepodařilo přečíst",

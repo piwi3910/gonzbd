@@ -17,7 +17,7 @@ export const frSettingsC = {
   "settings.signInBox.passkeys": "Clés d'accès",
   "settings.signInBox.noPasskeys": "Aucune clé d'accès pour l'instant",
   "settings.signInBox.needPublicUrl":
-    "Définissez GONZBD_PUBLIC_URL pour activer les clés d'accès",
+    "Définissez GONZO_PUBLIC_URL pour activer les clés d'accès",
   "settings.signInBox.removePasskey": "Supprimer la clé d'accès {name}",
   "settings.signInBox.addPasskey": "Ajouter une clé d'accès",
   "settings.signInBox.password": "Mot de passe",
@@ -348,11 +348,11 @@ export const frSettingsC = {
   "settings.passwordSources.what": "les sources de listes de mots de passe",
   "settings.passwordSources.title": "Sources de listes de mots de passe",
   "settings.passwordSources.sub":
-    "Listes de mots de passe d'archives que gonzbd récupère pour vous et essaie après votre propre liste. Texte brut, un mot de passe par ligne, # pour les commentaires, jusqu'à {entries} mots de passe. Elles comptent dans les mots de passe essayés par archive",
+    "Listes de mots de passe d'archives que Gonzo récupère pour vous et essaie après votre propre liste. Texte brut, un mot de passe par ligne, # pour les commentaires, jusqu'à {entries} mots de passe. Elles comptent dans les mots de passe essayés par archive",
   "settings.passwordSources.viewer":
     "Seuls les administrateurs peuvent voir ou modifier les sources de listes de mots de passe.",
   "settings.passwordSources.empty":
-    "Aucune source. gonzbd ne fournit aucune liste ; ajoutez une adresse https ou un fichier du dossier de configuration",
+    "Aucune source. Gonzo ne fournit aucune liste ; ajoutez une adresse https ou un fichier du dossier de configuration",
   "settings.passwordSources.add": "Ajouter une source",
   "settings.passwordSources.refreshAll": "Tout actualiser",
   "settings.passwordSources.refreshedAll":
@@ -482,7 +482,7 @@ export const frSettingsC = {
   "settings.mqtt.connectedAt": "Connecté {at}",
   "settings.mqtt.lostAt": "Non connecté {at}",
   "settings.mqtt.editor.hint":
-    "gonzbd garde une connexion au broker et publie l'état à l'intervalle choisi, et aussitôt qu'il passe entre téléchargement, pause et inactivité. Les commandes arrivent sur les sujets de commande du sujet de base ; l'historique les liste une à une.",
+    "Gonzo garde une connexion au broker et publie l'état à l'intervalle choisi, et aussitôt qu'il passe entre téléchargement, pause et inactivité. Les commandes arrivent sur les sujets de commande du sujet de base ; l'historique les liste une à une.",
   "settings.mqtt.test.hint":
     "Se connecte au broker avec un ID client propre et ne publie rien.",
   "settings.mqtt.trigger.connection": "Connexion",
@@ -542,7 +542,7 @@ export const frSettingsC = {
   "settings.thirdPartyCard.failed": "{code} · échec {at}",
   "settings.thirdPartyCard.add.title": "Ajouter une intégration",
   "settings.thirdPartyCard.add.description":
-    "Choisissez l'application avec laquelle gonzbd doit communiquer.",
+    "Choisissez l'application avec laquelle Gonzo doit communiquer.",
   "settings.thirdPartyCard.toggleFailed": "Impossible de modifier {name}",
   "settings.thirdPartyCard.test.reachable": "{name} est joignable",
   "settings.thirdPartyCard.test.reachableInfo": "{name} est joignable : {info}",
@@ -555,7 +555,7 @@ export const frSettingsC = {
   "settings.thirdPartyCard.what": "les intégrations",
   "settings.thirdPartyCard.title": "Intégrations tierces",
   "settings.thirdPartyCard.sub":
-    "Connectez les applications autour de gonzbd : il les prévient quand un téléchargement est prêt, ou appelle n'importe quelle URL. gonzbd appelle leur API ; il n'exécute jamais de code.",
+    "Connectez les applications autour de Gonzo : il les prévient quand un téléchargement est prêt, ou appelle n'importe quelle URL. Gonzo appelle leur API ; il n'exécute jamais de code.",
   "settings.thirdPartyCard.add": "Ajouter une intégration",
   "settings.thirdPartyCard.empty":
     "Aucune intégration pour l'instant. Ajoutez Sonarr, Plex, Jellyfin, Home Assistant ou un webhook personnalisé pour qu'une application agisse à la fin d'une tâche.",
@@ -661,7 +661,7 @@ export const frSettingsC = {
     "Envoie les champs de la charge utile comme paramètres de requête",
   "settings.thirdPartyEditor.signing": "Secret de signature (HMAC-SHA256)",
   "settings.thirdPartyEditor.signing.hint":
-    "Envoyé sous la forme X-Gonzbd-Signature: sha256=…",
+    "Envoyé sous la forme X-Gonzo-Signature: sha256=…",
   "settings.thirdPartyEditor.categories": "Uniquement ces catégories",
   "settings.thirdPartyEditor.categories.hint":
     "Laissez vide pour toutes les catégories.",

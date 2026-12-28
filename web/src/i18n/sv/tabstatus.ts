@@ -6,7 +6,7 @@ export const svTabstatus = {
   "tabstatus.paused": "Pausad",
   "tabstatus.section.title": "Webbläsarflik och appikon",
   "tabstatus.section.description":
-    "Vad gonzbd visar medan den här sidan ligger i bakgrunden",
+    "Vad Gonzo visar medan den här sidan ligger i bakgrunden",
   "tabstatus.pref": "Visa nedladdningsstatus i webbläsarfliken och appikonen",
   "tabstatus.pref.hint":
     "Hastigheten, antalet jobb och förloppet i fliktiteln, en förloppsring på flikikonen och, för den installerade appen, antalet jobb på ikonen i aktivitetsfältet eller dockan. Sparas i den här webbläsaren för ditt konto",

@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { mockApi } from "./mock.ts";
 
-// GONZBD-193: gonzbd installs as an app. The pane is Settings > "Phone and
+// GONZBD-193: Gonzo installs as an app. The pane is Settings > "Phone and
 // desktop app" (it holds "Install as app"; there is no install control under
 // Appearance). The page is the production build, so the manifest, the icons
 // and the service worker are the files the Go binary embeds.
@@ -11,7 +11,7 @@ test.use({ serviceWorkers: "allow" });
 
 async function openApp(page: Page, theme: "dark" | "light" = "dark") {
   await page.addInitScript(
-    (t) => window.localStorage.setItem("gonzbd.theme", t),
+    (t) => window.localStorage.setItem("gonzo.theme", t),
     theme,
   );
   await mockApi(page);
@@ -106,11 +106,11 @@ test("the service worker caches the app shell under a build-versioned name and n
   const got = await shell();
   // The other cache is the button texts of push notifications (GONZBD-239): no
   // file, no API response, and it is not the shell cache a release replaces.
-  const shellCaches = got.names.filter((n) => n.startsWith("gonzbd-shell-"));
+  const shellCaches = got.names.filter((n) => n.startsWith("gonzo-shell-"));
   expect(shellCaches).toHaveLength(1);
-  expect(shellCaches[0]).toMatch(/^gonzbd-shell-[0-9a-f]{12}$/);
-  expect(got.names.filter((n) => !n.startsWith("gonzbd-shell-"))).toEqual(
-    got.names.length > 1 ? ["gonzbd-push-labels"] : [],
+  expect(shellCaches[0]).toMatch(/^gonzo-shell-[0-9a-f]{12}$/);
+  expect(got.names.filter((n) => !n.startsWith("gonzo-shell-"))).toEqual(
+    got.names.length > 1 ? ["gonzo-push-labels"] : [],
   );
   expect(got.index).toBe(true);
   expect(got.icon).toBe(true);
@@ -119,7 +119,7 @@ test("the service worker caches the app shell under a build-versioned name and n
   await page.context().setOffline(true);
   await page.goto("/");
   await expect(page.locator("#root")).toBeAttached();
-  await expect(page).toHaveTitle(/gonzbd/); // the app booted, not the browser offline page
+  await expect(page).toHaveTitle(/gonzo/); // the app booted, not the browser offline page
   await page.context().setOffline(false);
 });
 
@@ -143,7 +143,7 @@ test("Install app offers the browser's install prompt and runs it once", async (
       ),
     )
     .toBe("prompted");
-  await expect(page.getByText("gonzbd is being installed")).toBeVisible();
+  await expect(page.getByText("Gonzo is being installed")).toBeVisible();
   // The event is single-use: the button goes away.
   await expect(page.getByRole("button", { name: "Install app" })).toHaveCount(
     0,
@@ -162,7 +162,7 @@ test("an installed app says so instead of offering the install again", async ({
   await expect(page.getByRole("button", { name: "Install app" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
   await expect(
-    page.getByText("gonzbd is installed on this device"),
+    page.getByText("Gonzo is installed on this device"),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Install app" })).toHaveCount(
     0,

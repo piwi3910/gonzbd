@@ -16,7 +16,7 @@ export const ruSettingsC = {
   "settings.signInBox.passkeys": "Ключи доступа",
   "settings.signInBox.noPasskeys": "Ключей доступа пока нет",
   "settings.signInBox.needPublicUrl":
-    "Задайте GONZBD_PUBLIC_URL, чтобы включить ключи доступа",
+    "Задайте GONZO_PUBLIC_URL, чтобы включить ключи доступа",
   "settings.signInBox.removePasskey": "Удалить ключ доступа {name}",
   "settings.signInBox.addPasskey": "Добавить ключ доступа",
   "settings.signInBox.password": "Пароль",
@@ -341,11 +341,11 @@ export const ruSettingsC = {
   "settings.passwordSources.what": "источники списков паролей",
   "settings.passwordSources.title": "Источники списков паролей",
   "settings.passwordSources.sub":
-    "Списки паролей к архивам, которые gonzbd загружает для вас и пробует после вашего списка. Простой текст, один пароль в строке, # для комментариев, до {entries} паролей. Они входят в число паролей, пробуемых на архив",
+    "Списки паролей к архивам, которые Gonzo загружает для вас и пробует после вашего списка. Простой текст, один пароль в строке, # для комментариев, до {entries} паролей. Они входят в число паролей, пробуемых на архив",
   "settings.passwordSources.viewer":
     "Только администраторы могут видеть и менять источники списков паролей.",
   "settings.passwordSources.empty":
-    "Источников нет. gonzbd не поставляется со списком; добавьте адрес https или файл в папке конфигурации",
+    "Источников нет. Gonzo не поставляется со списком; добавьте адрес https или файл в папке конфигурации",
   "settings.passwordSources.add": "Добавить источник",
   "settings.passwordSources.refreshAll": "Обновить все",
   "settings.passwordSources.refreshedAll": "Списки паролей обновлены",
@@ -469,7 +469,7 @@ export const ruSettingsC = {
   "settings.mqtt.connectedAt": "Подключено {at}",
   "settings.mqtt.lostAt": "Нет подключения {at}",
   "settings.mqtt.editor.hint":
-    "gonzbd держит одно соединение с брокером и публикует состояние с заданным интервалом, а также сразу при переходе между загрузкой, паузой и простоем. Команды приходят в топики команд базового топика; история показывает каждую из них.",
+    "Gonzo держит одно соединение с брокером и публикует состояние с заданным интервалом, а также сразу при переходе между загрузкой, паузой и простоем. Команды приходят в топики команд базового топика; история показывает каждую из них.",
   "settings.mqtt.test.hint":
     "Подключается к брокеру с собственным ID клиента и ничего не публикует.",
   "settings.mqtt.trigger.connection": "Соединение",
@@ -529,7 +529,7 @@ export const ruSettingsC = {
   "settings.thirdPartyCard.failed": "{code} · ошибка {at}",
   "settings.thirdPartyCard.add.title": "Добавить интеграцию",
   "settings.thirdPartyCard.add.description":
-    "Выберите приложение, с которым должен работать gonzbd.",
+    "Выберите приложение, с которым должен работать Gonzo.",
   "settings.thirdPartyCard.toggleFailed": "Не удалось изменить {name}",
   "settings.thirdPartyCard.test.reachable": "{name} доступен",
   "settings.thirdPartyCard.test.reachableInfo": "{name} доступен: {info}",
@@ -541,7 +541,7 @@ export const ruSettingsC = {
   "settings.thirdPartyCard.what": "интеграции",
   "settings.thirdPartyCard.title": "Сторонние интеграции",
   "settings.thirdPartyCard.sub":
-    "Подключите приложения вокруг gonzbd: он сообщает им, что загрузка готова, или обращается к любому URL. gonzbd вызывает их API; он никогда не выполняет код.",
+    "Подключите приложения вокруг Gonzo: он сообщает им, что загрузка готова, или обращается к любому URL. Gonzo вызывает их API; он никогда не выполняет код.",
   "settings.thirdPartyCard.add": "Добавить интеграцию",
   "settings.thirdPartyCard.empty":
     "Интеграций пока нет. Добавьте Sonarr, Plex, Jellyfin, Home Assistant или свой вебхук, чтобы приложение действовало по завершении задания.",
@@ -645,7 +645,7 @@ export const ruSettingsC = {
     "Передаёт поля нагрузки как параметры запроса",
   "settings.thirdPartyEditor.signing": "Секрет подписи (HMAC-SHA256)",
   "settings.thirdPartyEditor.signing.hint":
-    "Отправляется как X-Gonzbd-Signature: sha256=…",
+    "Отправляется как X-Gonzo-Signature: sha256=…",
   "settings.thirdPartyEditor.categories": "Только эти категории",
   "settings.thirdPartyEditor.categories.hint":
     "Оставьте пустым для всех категорий.",

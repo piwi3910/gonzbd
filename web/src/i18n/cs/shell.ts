@@ -38,11 +38,11 @@ export const csShell = {
   "shell.app.search": "Hledat",
   "shell.app.openNavigation": "Otevřít navigaci",
   "shell.app.downloadStatus": "Stav stahování",
-  "shell.resources.label": "Využití zdrojů gonzbd",
+  "shell.resources.label": "Využití zdrojů Gonzo",
   "shell.resources.cpu": "CPU {value}",
   "shell.resources.memory": "RAM {value}",
   "shell.resources.cpu.title": "CPU {value} dostupných procesorů",
-  "shell.resources.cpu.process": "Proces gonzbd: {cores} jader",
+  "shell.resources.cpu.process": "Proces Gonzo: {cores} jader",
   "shell.resources.cpu.workers":
     "Pracovní procesy opravy a rozbalení: {cores} jader",
   "shell.resources.cpu.available": "Dostupná jádra: {cores}",
@@ -50,7 +50,7 @@ export const csShell = {
   "shell.resources.memory.title": "Paměť {used}",
   "shell.resources.memory.ofLimit": "Paměť {used} / {limit}",
   "shell.resources.memory.container": "Kontejner: {value}",
-  "shell.resources.memory.process": "Proces gonzbd: {value}",
+  "shell.resources.memory.process": "Proces Gonzo: {value}",
   "shell.resources.memory.heap": "Halda Go: {value}",
   "shell.app.pausedUntil": "Pozastaveno do {time}",
   "shell.app.paused": "Pozastaveno",
@@ -166,7 +166,7 @@ export const csShell = {
   "states.states.noServersBody":
     "Úlohy čekají ve frontě, dokud není server nastaven a neprojde testem.",
   "states.states.addServer": "Přidat server",
-  "states.states.reconnecting": "Obnovuje se připojení ke gonzbd…",
+  "states.states.reconnecting": "Obnovuje se připojení ke Gonzo…",
   "states.states.retryNow": "Zkusit znovu",
   "states.states.offlineBodySeconds":
     "Živé aktualizace se zastavily před {seconds} s. Čísla níže mohou být zastaralá; po obnovení připojení se hned aktualizují.",
@@ -222,7 +222,7 @@ export const csShell = {
   "ui.pathInput.path": "cesta",
   "ui.pathInput.browse": "Procházet složky pro {name}",
   "ui.folderPicker.title": "Vyberte složku",
-  "ui.folderPicker.description": "Složky na serveru, na kterém gonzbd běží",
+  "ui.folderPicker.description": "Složky na serveru, na kterém Gonzo běží",
   "ui.folderPicker.select": "Vybrat tuto složku",
   "ui.folderPicker.up": "Nahoru",
   "ui.folderPicker.newFolder": "Nová složka",
@@ -240,7 +240,7 @@ export const csShell = {
   "ui.folderPicker.truncated":
     "Zobrazuje se prvních {count} složek. Ostatní najdete zadáním cesty.",
   "ui.folderPicker.free": "{size} volných",
-  "ui.folderPicker.notWritable": "gonzbd sem nemůže zapisovat",
+  "ui.folderPicker.notWritable": "Gonzo sem nemůže zapisovat",
   "customize.customize.added": "Přidáno: {name}",
   "customize.customize.moved":
     "{name} přesunuto na pozici {position} z {total}",

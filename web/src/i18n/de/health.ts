@@ -5,15 +5,15 @@ export const deHealth = {
   "shell.update.title": "Update verfügbar",
   "shell.update.reload": "Neu laden",
   "shell.update.body":
-    "Eine neue Version von gonzbd ist bereit. Laden Sie neu, um sie zu verwenden; Downloads laufen weiter.",
+    "Eine neue Version von Gonzo ist bereit. Laden Sie neu, um sie zu verwenden; Downloads laufen weiter.",
   "settings.appSection.install.installed":
-    "gonzbd ist auf diesem Gerät installiert",
+    "Gonzo ist auf diesem Gerät installiert",
   "settings.appSection.install.ios":
     "Tippen Sie in Safari auf Teilen und wählen Sie dann „Zum Home-Bildschirm“",
   "settings.appSection.install.prompt":
-    "Fügt gonzbd den Apps dieses Geräts hinzu, mit eigenem Fenster",
+    "Fügt Gonzo den Apps dieses Geräts hinzu, mit eigenem Fenster",
   "settings.appSection.installButton": "App installieren",
-  "settings.appSection.install.started": "gonzbd wird installiert",
+  "settings.appSection.install.started": "Gonzo wird installiert",
   "settings.appSection.install.failed":
     "Die App konnte nicht installiert werden",
   "diagnostics.health.title": "Systemzustand",
@@ -85,7 +85,7 @@ export const deHealth = {
   "diagnostics.health.server_few_connections.title":
     "Ein Server erlaubt wenige Verbindungen",
   "diagnostics.health.server_few_connections.detail":
-    "{names} {count, plural, one {erlaubt} other {erlauben}} weniger als {limit} Verbindungen. Bei einem kleinen Kontingent ist das richtig; bei einem größeren erhöhen Sie den Wert, damit die Leitung voll genutzt werden kann. Die Obergrenze ist kein Ziel: gonzbd entscheidet, wie viele genutzt werden.",
+    "{names} {count, plural, one {erlaubt} other {erlauben}} weniger als {limit} Verbindungen. Bei einem kleinen Kontingent ist das richtig; bei einem größeren erhöhen Sie den Wert, damit die Leitung voll genutzt werden kann. Die Obergrenze ist kein Ziel: Gonzo entscheidet, wie viele genutzt werden.",
   "diagnostics.health.server_low_retention.title":
     "Ein Server hat eine niedrige Retention",
   "diagnostics.health.server_low_retention.detail":
@@ -100,7 +100,7 @@ export const deHealth = {
   "diagnostics.health.folder_unwritable.title":
     "Ein Ordner ist nicht beschreibbar",
   "diagnostics.health.folder_unwritable.detail":
-    "{items}. Aufträge können dort nicht herunterladen oder veröffentlichen. Prüfen Sie, ob er existiert und ob der Benutzer von gonzbd dort schreiben darf.",
+    "{items}. Aufträge können dort nicht herunterladen oder veröffentlichen. Prüfen Sie, ob er existiert und ob der Benutzer von Gonzo dort schreiben darf.",
   "diagnostics.health.folder_very_slow.title":
     "{folder}: sehr langsames Schreiben",
   "diagnostics.health.folder_very_slow.detail":
@@ -113,7 +113,7 @@ export const deHealth = {
   "diagnostics.health.folders_split_filesystem.title":
     "Ordner für unvollständige und fertige Downloads liegen auf verschiedenen Dateisystemen",
   "diagnostics.health.folders_split_filesystem.detail":
-    "Fertige Aufträge können nicht per Umbenennen an ihren Platz verschoben werden. gonzbd kopiert sie, prüft die Kopie und veröffentlicht sie dann; das dauert länger und braucht etwa den Platz eines weiteren Auftrags. Legen Sie beide Ordner auf ein Dateisystem, um per Umbenennen zu veröffentlichen.",
+    "Fertige Aufträge können nicht per Umbenennen an ihren Platz verschoben werden. Gonzo kopiert sie, prüft die Kopie und veröffentlicht sie dann; das dauert länger und braucht etwa den Platz eines weiteren Auftrags. Legen Sie beide Ordner auf ein Dateisystem, um per Umbenennen zu veröffentlichen.",
   "diagnostics.health.hardlinks_split_filesystem.title":
     "Hardlinks sind aktiv, aber die Ordner liegen auf verschiedenen Dateisystemen",
   "diagnostics.health.hardlinks_split_filesystem.detail":

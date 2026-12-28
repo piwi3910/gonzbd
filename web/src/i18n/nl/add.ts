@@ -59,7 +59,7 @@ export const nlAdd = {
   "add.kind.viaDebrid": "{kind} via debrid",
   "add.row.debrid": "Naar een debrid-dienst sturen",
   "add.row.debrid.hint":
-    "Een debrid-dienst haalt de link, torrent of magneetlink op en gonzbd downloadt het resultaat daar vandaan.",
+    "Een debrid-dienst haalt de link, torrent of magneetlink op en Gonzo downloadt het resultaat daar vandaan.",
   "add.row.sequential": "In volgorde downloaden",
   "add.row.sequential.hint":
     "Haalt de delen in volgorde op, zodat je een video kunt afspelen terwijl die downloadt. Dit kan trager zijn.",
@@ -195,13 +195,13 @@ export const nlAdd = {
   "add.links.dup.pause": "Gepauzeerd toegevoegd: een kopie van {name}",
   "add.links.dup.fail": "Als mislukt toegevoegd: een kopie van {name}",
   "add.links.dup.backup": "Toegevoegd als reserve van {name}",
-  "add.share.title": "Gedeeld met gonzbd",
+  "add.share.title": "Gedeeld met Gonzo",
   "add.share.body":
     "Er wordt niets toegevoegd voordat je het hier bevestigt. Controleer eerst wat er gedeeld is.",
   "add.share.unsupported":
     "{count, plural, one {# gedeelde magnetlink of torrentbestand is weggelaten} other {# gedeelde magnetlinks of torrentbestanden zijn weggelaten}}: magnetlinks en torrentbestanden worden nog niet ondersteund, alleen NZB-bestanden en links.",
   "add.share.empty":
-    "Er viel niets uit het gedeelde toe te voegen: gonzbd neemt NZB-bestanden en http- of https-links.",
+    "Er viel niets uit het gedeelde toe te voegen: Gonzo neemt NZB-bestanden en http- of https-links.",
   "add.files.loadingFile": "De bestandslijst wordt gelezen…",
   "add.files.loadingMagnet":
     "Wachten op de bestandslijst van de swarm. Dit kan tot 3 minuten duren.",

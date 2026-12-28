@@ -4,15 +4,15 @@ export const health = {
   "shell.update.title": "Update available",
   "shell.update.reload": "Reload",
   "shell.update.body":
-    "A new version of gonzbd is ready. Reload to use it; downloads keep running.",
+    "A new version of Gonzo is ready. Reload to use it; downloads keep running.",
 
-  "settings.appSection.install.installed": "gonzbd is installed on this device",
+  "settings.appSection.install.installed": "Gonzo is installed on this device",
   "settings.appSection.install.ios":
     "Tap Share in Safari, then choose Add to Home Screen",
   "settings.appSection.install.prompt":
-    "Adds gonzbd to this device's apps, with its own window",
+    "Adds Gonzo to this device's apps, with its own window",
   "settings.appSection.installButton": "Install app",
-  "settings.appSection.install.started": "gonzbd is being installed",
+  "settings.appSection.install.started": "Gonzo is being installed",
   "settings.appSection.install.failed": "Could not install the app",
 
   "diagnostics.health.title": "System health",
@@ -85,7 +85,7 @@ export const health = {
   "diagnostics.health.server_few_connections.title":
     "A server allows few connections",
   "diagnostics.health.server_few_connections.detail":
-    "{names} {count, plural, one {allows} other {allow}} fewer than {limit} connections. That is right for a small allowance; with a larger one, raise it so the line can be used fully. The ceiling is not a target: gonzbd decides how many to use.",
+    "{names} {count, plural, one {allows} other {allow}} fewer than {limit} connections. That is right for a small allowance; with a larger one, raise it so the line can be used fully. The ceiling is not a target: Gonzo decides how many to use.",
   "diagnostics.health.server_low_retention.title":
     "A server has a low retention",
   "diagnostics.health.server_low_retention.detail":
@@ -99,7 +99,7 @@ export const health = {
     "{pairs}: the same folder, or one lies inside the other. Cleanup of one can then reach the other's files; give each its own folder.",
   "diagnostics.health.folder_unwritable.title": "A folder cannot be written",
   "diagnostics.health.folder_unwritable.detail":
-    "{items}. Jobs cannot download or publish there. Check that it exists and that gonzbd's user may write to it.",
+    "{items}. Jobs cannot download or publish there. Check that it exists and that Gonzo's user may write to it.",
   "diagnostics.health.folder_very_slow.title":
     "The {folder} writes very slowly",
   "diagnostics.health.folder_very_slow.detail":
@@ -112,7 +112,7 @@ export const health = {
   "diagnostics.health.folders_split_filesystem.title":
     "Incomplete and complete folders are on different filesystems",
   "diagnostics.health.folders_split_filesystem.detail":
-    "Finished jobs cannot be moved into place with a rename. gonzbd copies them, checks the copy and then publishes it, which takes extra time and about one more job's worth of free space. Put both folders on one filesystem to publish with a rename.",
+    "Finished jobs cannot be moved into place with a rename. Gonzo copies them, checks the copy and then publishes it, which takes extra time and about one more job's worth of free space. Put both folders on one filesystem to publish with a rename.",
   "diagnostics.health.hardlinks_split_filesystem.title":
     "Hard links are on, but the folders are on different filesystems",
   "diagnostics.health.hardlinks_split_filesystem.detail":

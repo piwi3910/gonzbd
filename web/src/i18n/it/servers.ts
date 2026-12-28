@@ -72,7 +72,7 @@ export const itServers = {
   "servers.replies.explain.503":
     "Il server non può servire al momento (errore del programma o una funzione che non supporta).",
   "servers.replies.explain.other":
-    "Il server ha risposto con un codice che gonzbd non conosce; viene mostrato il suo testo.",
+    "Il server ha risposto con un codice che Gonzo non conosce; viene mostrato il suo testo.",
   "servers.replies.explain.timeout":
     "Il server non ha risposto in tempo (timeout).",
   "servers.replies.explain.reset":
@@ -391,7 +391,7 @@ export const itServers = {
     "Annulla l’ultimo riordino degli indirizzi di {name}",
   "servers.hours.title": "Orari del provider di {name}",
   "servers.hours.sub":
-    "gonzbd confronta ogni giorno della settimana e ora con le altre ore del server nelle ultime 4 settimane. Giorni e ore sono nel fuso orario della pianificazione, {zone}",
+    "Gonzo confronta ogni giorno della settimana e ora con le altre ore del server nelle ultime 4 settimane. Giorni e ore sono nel fuso orario della pianificazione, {zone}",
   "servers.hours.server": "Server",
   "servers.hours.mode.label": "Orari del provider di {name}",
   "servers.hours.mode.off": "Off",
@@ -408,7 +408,7 @@ export const itServers = {
     "Invece di abbassarne soltanto la priorità. Un server trattenuto viene comunque interrogato per gli articoli che nessun altro server ha, e non viene mai trattenuto se nessun altro server può prenderne il posto",
   "servers.hours.notEnough.title": "Dati ancora insufficienti",
   "servers.hours.notEnough.body":
-    "{days} giorni di cronologia finora. gonzbd ne richiede circa 3 settimane, e almeno 6 giorni della settimana e ore con 3 o più osservazioni ciascuno, prima di segnalare qualcosa",
+    "{days} giorni di cronologia finora. Gonzo ne richiede circa 3 settimane, e almeno 6 giorni della settimana e ore con 3 o più osservazioni ciascuno, prima di segnalare qualcosa",
   "servers.hours.now.none":
     "{day} {hour} non è un’ora sfavorevole per questo server",
   "servers.hours.now.lowered":

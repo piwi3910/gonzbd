@@ -1,12 +1,12 @@
 /* global self, caches, crypto, fetch, URL, Response */
-// gonzbd service worker. Two jobs:
+// Gonzo service worker. Two jobs:
 //
 // 1. Web Push (GONZBD-139): shows notifications and opens the job (or the
 //    activity log) when one is clicked. A push carries the JSON
 //    {title, body, url, event, tag}; url is a hash route such as "#/job/<id>",
 //    relative to the app root.
 //    GONZBD-239: a push may carry action buttons (Retry, Resume, Remove, Open).
-//    GONZBD-256: a job held by gonzbd (job.held) offers Resume only where the server
+//    GONZBD-256: a job held by Gonzo (job.held) offers Resume only where the server
 //    decided it is safe; the other holds, and a summary of several, carry no buttons.
 //    Each button except Open holds a single-use token the server made for it;
 //    tapping one posts the token to /api/v1/push/actions (no cookie, works with
@@ -19,7 +19,7 @@
 // 3. Web Share Target (GONZBD-240): the manifest's share_target posts what the
 //    system share sheet sends (title, text, url, .nzb and .torrent files) to
 //    share-target under the scope. The worker answers that POST itself: it
-//    keeps the share in the "gonzbd-share" cache for ten minutes and redirects
+//    keeps the share in the "gonzo-share" cache for ten minutes and redirects
 //    (303) to the app, which takes the share out of the cache and opens Add
 //    download with it filled in. The server never sees a share and the worker
 //    never sends one anywhere: nothing is submitted until the user confirms in
@@ -42,7 +42,7 @@
 
 const BUILD = "dev";
 const PRECACHE = [];
-const PREFIX = "gonzbd-shell-";
+const PREFIX = "gonzo-shell-";
 const CACHE = PREFIX + BUILD;
 
 /** The address of the app root: the scope with no query. */
@@ -153,8 +153,8 @@ self.addEventListener("fetch", (e) => {
 // The cache is not the shell cache: a release must not delete a share waiting
 // to be opened. The addresses are keys only (the .invalid host is never
 // fetched); src/add/share.ts reads the same ones.
-const SHARE_CACHE = "gonzbd-share";
-const SHARE_KEY = "https://gonzbd.invalid/share/";
+const SHARE_CACHE = "gonzo-share";
+const SHARE_KEY = "https://gonzo.invalid/share/";
 const SHARE_ACTION = "share-target";
 const SHARE_TTL_MS = 10 * 60 * 1000;
 const SHARE_MAX_FILES = 20;
@@ -242,8 +242,8 @@ async function stashShare(req) {
 
 // ---- Push notifications and their action buttons (GONZBD-239) ----
 
-const LABEL_CACHE = "gonzbd-push-labels"; // not the shell cache: it must survive a release
-const LABEL_URL = "https://gonzbd.invalid/push-labels";
+const LABEL_CACHE = "gonzo-push-labels"; // not the shell cache: it must survive a release
+const LABEL_URL = "https://gonzo.invalid/push-labels";
 const ACTIONS = ["retry", "remove", "resume", "open"];
 const MAX_TOKEN = 1024;
 
@@ -264,7 +264,7 @@ const DEFAULT_LABELS = {
   "push.result.resume": "Downloads resumed.",
   "push.result.resumeJob": "{name} is resumed.",
   "push.result.unreachable":
-    "Could not reach gonzbd. Open the app to try again.",
+    "Could not reach Gonzo. Open the app to try again.",
 };
 
 async function storedLabels() {
@@ -335,7 +335,7 @@ self.addEventListener("push", (e) => {
   } catch {
     d = { body: e.data ? e.data.text() : "" };
   }
-  const title = typeof d.title === "string" && d.title ? d.title : "gonzbd";
+  const title = typeof d.title === "string" && d.title ? d.title : "Gonzo";
   e.waitUntil(
     (async () => {
       const data = { url: typeof d.url === "string" ? d.url : "#/activity" };
@@ -411,7 +411,7 @@ async function runAction(action, token, href, tag) {
       },
     );
   } catch {
-    await self.registration.showNotification("gonzbd", {
+    await self.registration.showNotification("Gonzo", {
       body: labels["push.result.unreachable"],
       tag,
       data: { url: href },
@@ -434,7 +434,7 @@ async function runAction(action, token, href, tag) {
       ? "resumeJob"
       : action;
   const text = labels["push.result." + key] || labels["push.result.resume"];
-  await self.registration.showNotification("gonzbd", {
+  await self.registration.showNotification("Gonzo", {
     body: text.replace("{name}", done.name || ""),
     tag: tag || undefined, // replaces the notification the button was on
     data: { url: href },

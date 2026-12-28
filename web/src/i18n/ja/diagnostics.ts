@@ -59,7 +59,7 @@ export const jaDiagnostics = {
     "キュー {queue} · 書き込み {latency} · バックログ {backlog}",
   "diagnostics.pipeline.write.meter": "書き込みバックログ",
   "diagnostics.process.title": "プロセス",
-  "diagnostics.process.cpu": "CPU · gonzbd",
+  "diagnostics.process.cpu": "CPU · Gonzo",
   "diagnostics.process.workers": "CPU · ワーカー (par2、unrar)",
   "diagnostics.process.cores": "{limit} コア中 {used}",
   "diagnostics.process.memoryContainer": "メモリ · コンテナー",
@@ -109,11 +109,11 @@ export const jaDiagnostics = {
   "diagnostics.api.freshness.under": "< 1 秒",
   "diagnostics.stages.title": "後処理のステージ",
   "diagnostics.stages.last": "{days, plural, =1 {直近1日} other {直近 # 日}}",
-  "diagnostics.stages.since": "gonzbd の起動以降",
+  "diagnostics.stages.since": "Gonzo の起動以降",
   "diagnostics.stages.none":
     "直近{days, plural, =1 {1日} other {# 日}}に実行された後処理はありません。",
   "diagnostics.stages.noneSince":
-    "gonzbd の起動以降、実行された後処理はありません。",
+    "Gonzo の起動以降、実行された後処理はありません。",
   "diagnostics.stages.runs": "{name} · {runs, plural, other {# 回}}実行",
   "diagnostics.stages.runsFailed":
     "{name} · {runs, plural, other {# 回}}実行、{failed} 回失敗",
@@ -177,7 +177,7 @@ export const jaDiagnostics = {
   "diagnostics.model.stage.repair": "修復",
   "diagnostics.model.stage.extract": "展開",
   "diagnostics.model.stage.finalize": "仕上げ",
-  "diagnostics.model.line.cpu": "gonzbd の CPU",
+  "diagnostics.model.line.cpu": "Gonzo の CPU",
   "diagnostics.model.line.workers": "ワーカーの CPU",
   "diagnostics.model.line.memory": "メモリ",
   "diagnostics.model.cause.provider": "プロバイダーのスループット",

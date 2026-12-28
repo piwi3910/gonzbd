@@ -10,7 +10,7 @@ const ok = (body: unknown, status = 200): Reply => ({ body, status });
 
 export function createInstanceMock() {
   const general = {
-    instance_name: "gonzbd",
+    instance_name: "Gonzo",
     time_zone: "Europe/Brussels",
     chosen_time_zone: "Europe/Brussels",
     use_host: false,

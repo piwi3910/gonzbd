@@ -14,7 +14,7 @@ const MIN = 44;
 async function open(page: Page, theme: Theme, hash: string) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(
-    (t) => window.localStorage.setItem("gonzbd.theme", t),
+    (t) => window.localStorage.setItem("gonzo.theme", t),
     theme,
   );
   await mockApi(page);

@@ -3,13 +3,13 @@ import type { dscp } from "../en/dscp.ts";
 export const itDscp = {
   "dscp.title": "Marcatura del traffico (DSCP)",
   "dscp.description":
-    "Contrassegna ciò che gonzbd invia con un valore DSCP per tipo di traffico, così un router che accoda per classe può dare ai download una priorità bassa senza dover riconoscere porte o indirizzi. Vengono marcati solo i pacchetti inviati da gonzbd; per marcare i dati in arrivo serve il router (vedere la documentazione).",
+    "Contrassegna ciò che Gonzo invia con un valore DSCP per tipo di traffico, così un router che accoda per classe può dare ai download una priorità bassa senza dover riconoscere porte o indirizzi. Vengono marcati solo i pacchetti inviati da Gonzo; per marcare i dati in arrivo serve il router (vedere la documentazione).",
   "dscp.enable": "Marca il traffico",
   "dscp.enable.hint":
-    "Disattivata per impostazione predefinita: finché è disattivata, gonzbd non imposta alcuna opzione del socket. Una modifica vale per le nuove connessioni, senza riavvio; quelle aperte mantengono il valore con cui sono state create. Per i download si consiglia CS1 (priorità bassa).",
+    "Disattivata per impostazione predefinita: finché è disattivata, Gonzo non imposta alcuna opzione del socket. Una modifica vale per le nuove connessioni, senza riavvio; quelle aperte mantengono il valore con cui sono state create. Per i download si consiglia CS1 (priorità bassa).",
   "dscp.class.usenet": "Download Usenet",
   "dscp.class.usenet.hint":
-    "Ogni connessione ai server di news, endpoint alternativi inclusi. Con un proxy viene marcata solo la connessione che gonzbd apre verso il proxy.",
+    "Ogni connessione ai server di news, endpoint alternativi inclusi. Con un proxy viene marcata solo la connessione che Gonzo apre verso il proxy.",
   "dscp.class.download": "Altri download in uscita",
   "dscp.class.download.hint":
     "Recupero di file NZB tramite indirizzo e, in futuro, le altre fonti di download.",
@@ -17,7 +17,7 @@ export const itDscp = {
   "dscp.class.api.hint": "Chiamate a indexer e integrazioni, e webhook.",
   "dscp.class.web": "Interfaccia web e risposte API",
   "dscp.class.web.hint":
-    "Ciò che gonzbd serve ai browser e alle app che usano le sue API.",
+    "Ciò che gonzod serve ai browser e alle app che usano le sue API.",
   "dscp.value.none": "Non marcato",
   "dscp.value.number": "Numero (da 0 a 63)",
   "dscp.number.aria": "{class}: numero DSCP da 0 a 63",
@@ -31,7 +31,7 @@ export const itDscp = {
   "dscp.status.ok": "Marcato",
   "dscp.status.refused": "Rifiutato dal sistema",
   "dscp.refused.detail":
-    "Il sistema ha risposto: {error}. gonzbd continua a funzionare, senza marcatura.",
+    "Il sistema ha risposto: {error}. Gonzo continua a funzionare, senza marcatura.",
   "diagnostics.dscp.title": "Marcatura del traffico (DSCP)",
   "diagnostics.dscp.sub":
     "Se ogni tipo di traffico è marcato e se il sistema ha accettato la marcatura.",

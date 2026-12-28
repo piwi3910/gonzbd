@@ -55,7 +55,7 @@ export const svActivity = {
   "activity.page.eyebrow": "System",
   "activity.page.title": "Aktivitetslogg",
   "activity.page.sub":
-    "Allt gonzbd har gjort och allt som har gjorts med det, nyast först. Hemligheter är maskerade",
+    "Allt Gonzo har gjort och allt som har gjorts med det, nyast först. Hemligheter är maskerade",
   "activity.page.follow": "Följ live",
   "activity.page.markAllRead": "Markera alla som lästa",
   "activity.page.export": "Exportera",

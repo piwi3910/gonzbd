@@ -32,7 +32,7 @@ export const nlSetup = {
   "setup.storage.incomplete": "Map voor onvolledige downloads",
   "setup.storage.complete": "Map voor voltooide downloads",
   "setup.storage.lead":
-    "gonzbd controleert of het naar beide mappen kan schrijven en hoeveel ruimte er is. De controle maakt of schrijft niets.",
+    "Gonzo controleert of het naar beide mappen kan schrijven en hoeveel ruimte er is. De controle maakt of schrijft niets.",
   "setup.storage.checkFailed": "De mappen konden niet worden gecontroleerd",
   "setup.storage.categories": "Categorieën",
   "setup.storage.categoriesLead":
@@ -42,7 +42,7 @@ export const nlSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "Map",
   "setup.apps.lead":
-    "Andere tools bereiken gonzbd via de API. Voeg in die tool een downloadclient toe met dit adres en je volledige API-sleutel (die staat op het tabblad API-toegang van de instellingen). Kies in de andere tool SABnzbd als type downloadclient.",
+    "Andere tools bereiken Gonzo via de API. Voeg in die tool een downloadclient toe met dit adres en je volledige API-sleutel (die staat op het tabblad API-toegang van de instellingen). Kies in de andere tool SABnzbd als type downloadclient.",
   "setup.apps.hostPort": "Host en poort",
   "setup.apps.apiKey": "API-sleutel",
   "setup.apps.showKey": "De API-sleutel tonen",
@@ -69,7 +69,7 @@ export const nlSetup = {
   "setup.title.done": "Alles is klaar",
   "setup.main.free": "{size} vrij",
   "setup.main.firstRun": "Eerste start",
-  "setup.main.heading": "Stel gonzbd in in ongeveer twee minuten",
+  "setup.main.heading": "Stel Gonzo in in ongeveer twee minuten",
   "setup.main.intro":
     "Neem een SABnzbd-configuratie mee en het grootste deel vult zichzelf in: servers, sleutels, categorieën en paden. Wachtrijen en geschiedenis worden niet geïmporteerd.",
   "setup.main.stateFolder": "Statusmap",

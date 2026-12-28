@@ -95,7 +95,7 @@ export const history = {
     "This job failed and was marked completed. Its files were left where they are and no completion was announced.",
   "history.details.notImportedTitle": "Not imported",
   "history.details.notImportedBody":
-    "This download finished and its folder is still in place: no app picked it up. Check that the app that added it can read {path}. If you do not need the files, use Delete files below; gonzbd never removes them by itself.",
+    "This download finished and its folder is still in place: no app picked it up. Check that the app that added it can read {path}. If you do not need the files, use Delete files below; Gonzo never removes them by itself.",
   "history.details.cannotRerun": "Cannot run post-processing again",
   "history.details.cannotRerunBody":
     "{text} Retry the download instead, or add the NZB again.",

@@ -59,7 +59,7 @@ export const frDiagnostics = {
     "file {queue} · écriture {latency} · arriéré {backlog}",
   "diagnostics.pipeline.write.meter": "Arriéré d’écriture",
   "diagnostics.process.title": "Processus",
-  "diagnostics.process.cpu": "CPU · gonzbd",
+  "diagnostics.process.cpu": "CPU · Gonzo",
   "diagnostics.process.workers": "CPU · processus de travail (par2, unrar)",
   "diagnostics.process.cores": "{used} cœurs sur {limit}",
   "diagnostics.process.memoryContainer": "Mémoire · conteneur",
@@ -110,11 +110,11 @@ export const frDiagnostics = {
   "diagnostics.stages.title": "Étapes du post-traitement",
   "diagnostics.stages.last":
     "{days, plural, one {Dernier jour} other {# derniers jours}}",
-  "diagnostics.stages.since": "Depuis le démarrage de gonzbd",
+  "diagnostics.stages.since": "Depuis le démarrage de Gonzo",
   "diagnostics.stages.none":
     "Aucun post-traitement n’a eu lieu {days, plural, one {le dernier jour} other {ces # derniers jours}}.",
   "diagnostics.stages.noneSince":
-    "Aucun post-traitement n’a eu lieu depuis le démarrage de gonzbd.",
+    "Aucun post-traitement n’a eu lieu depuis le démarrage de Gonzo.",
   "diagnostics.stages.runs":
     "{name} · {runs, plural, one {# exécution} other {# exécutions}}",
   "diagnostics.stages.runsFailed":
@@ -179,7 +179,7 @@ export const frDiagnostics = {
   "diagnostics.model.stage.repair": "Réparation",
   "diagnostics.model.stage.extract": "Extraction",
   "diagnostics.model.stage.finalize": "Finalisation",
-  "diagnostics.model.line.cpu": "CPU gonzbd",
+  "diagnostics.model.line.cpu": "CPU Gonzo",
   "diagnostics.model.line.workers": "CPU des processus de travail",
   "diagnostics.model.line.memory": "Mémoire",
   "diagnostics.model.cause.provider": "Débit du fournisseur",

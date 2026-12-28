@@ -100,7 +100,7 @@ export const deHistory = {
     "Dieser Auftrag ist fehlgeschlagen und wurde als abgeschlossen markiert. Seine Dateien blieben, wo sie sind, und es wurde kein Abschluss gemeldet.",
   "history.details.notImportedTitle": "Nicht importiert",
   "history.details.notImportedBody":
-    "Dieser Download ist fertig und sein Ordner ist noch vorhanden: Keine App hat ihn übernommen. Prüfen Sie, ob die App, die ihn hinzugefügt hat, {path} lesen kann. Wenn Sie die Dateien nicht brauchen, verwenden Sie unten „Dateien löschen“; gonzbd entfernt sie nie von selbst.",
+    "Dieser Download ist fertig und sein Ordner ist noch vorhanden: Keine App hat ihn übernommen. Prüfen Sie, ob die App, die ihn hinzugefügt hat, {path} lesen kann. Wenn Sie die Dateien nicht brauchen, verwenden Sie unten „Dateien löschen“; Gonzo entfernt sie nie von selbst.",
   "history.details.cannotRerun":
     "Die Nachbearbeitung kann nicht erneut ausgeführt werden",
   "history.details.cannotRerunBody":

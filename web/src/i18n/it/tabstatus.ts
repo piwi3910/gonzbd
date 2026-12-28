@@ -5,7 +5,7 @@ export const itTabstatus = {
   "tabstatus.paused": "In pausa",
   "tabstatus.section.title": "Scheda del browser e icona dell’app",
   "tabstatus.section.description":
-    "Cosa mostra gonzbd mentre questa pagina è in background",
+    "Cosa mostra Gonzo mentre questa pagina è in background",
   "tabstatus.pref":
     "Mostra lo stato dei download nella scheda del browser e nell’icona dell’app",
   "tabstatus.pref.hint":

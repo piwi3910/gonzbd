@@ -5,7 +5,7 @@ export const plFailureReasons = {
   "history.reason.intake.fetch_failed":
     "Nie udało się pobrać NZB z jego adresu URL.",
   "history.reason.intake.nzb_invalid":
-    "NZB jest nieprawidłowy lub używa czegoś, czego gonzbd nie obsługuje.",
+    "NZB jest nieprawidłowy lub używa czegoś, czego Gonzo nie obsługuje.",
   "history.reason.intake.nzb_empty": "NZB nie zawiera żadnych plików.",
   "history.reason.intake.nzb_too_large": "NZB przekracza limit rozmiaru.",
   "history.reason.intake.duplicate":
@@ -66,7 +66,7 @@ export const plFailureReasons = {
   "history.reason.plugin.job_failed":
     "Wtyczka zakończyła zadanie niepowodzeniem.",
   "history.reason.system.interrupted":
-    "gonzbd zatrzymał się lub został uruchomiony ponownie, gdy zadanie trwało.",
+    "Gonzo zatrzymał się lub został uruchomiony ponownie, gdy zadanie trwało.",
   "history.reason.system.unknown": "Zadanie nie powiodło się.",
   "history.reason.user.cancelled": "Anulowane przez użytkownika.",
 } satisfies Record<keyof typeof failureReasons, string>;

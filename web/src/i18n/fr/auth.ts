@@ -5,7 +5,7 @@ export const frAuth = {
   "auth.forms.passwordShort":
     "Le mot de passe doit comporter au moins 8 caractères",
   "auth.forms.passwordMismatch": "Les mots de passe ne correspondent pas",
-  "auth.forms.title": "Configurer gonzbd",
+  "auth.forms.title": "Configurer Gonzo",
   "auth.forms.intro": "Créez le compte administrateur.",
   "auth.forms.username": "Nom d'utilisateur",
   "auth.forms.password": "Mot de passe",
@@ -13,7 +13,7 @@ export const frAuth = {
   "auth.forms.create": "Créer le compte",
   "auth.login.noPasskeys":
     "Ce navigateur ne prend pas en charge les clés d'accès. Utilisez votre mot de passe.",
-  "auth.login.title": "Se connecter à gonzbd",
+  "auth.login.title": "Se connecter à Gonzo",
   "auth.login.passkey": "Se connecter avec une clé d'accès",
   "auth.login.orPassword": "ou avec un mot de passe",
   "auth.login.username": "Nom d'utilisateur",

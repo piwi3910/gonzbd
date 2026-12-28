@@ -17,7 +17,7 @@ export const jaSettingsC = {
   "settings.signInBox.passkeys": "パスキー",
   "settings.signInBox.noPasskeys": "パスキーはまだありません",
   "settings.signInBox.needPublicUrl":
-    "パスキーを有効にするには GONZBD_PUBLIC_URL を設定してください",
+    "パスキーを有効にするには GONZO_PUBLIC_URL を設定してください",
   "settings.signInBox.removePasskey": "パスキー {name} を削除",
   "settings.signInBox.addPasskey": "パスキーを追加",
   "settings.signInBox.password": "パスワード",
@@ -335,11 +335,11 @@ export const jaSettingsC = {
   "settings.passwordSources.what": "パスワード一覧のソース",
   "settings.passwordSources.title": "パスワード一覧のソース",
   "settings.passwordSources.sub":
-    "gonzbd が取得し、ユーザー自身の一覧の後に試すアーカイブパスワードの一覧です。プレーンテキストで 1 行に 1 つのパスワード、# はコメント、最大 {entries} 件。アーカイブごとに試すパスワード数に含まれます",
+    "Gonzo が取得し、ユーザー自身の一覧の後に試すアーカイブパスワードの一覧です。プレーンテキストで 1 行に 1 つのパスワード、# はコメント、最大 {entries} 件。アーカイブごとに試すパスワード数に含まれます",
   "settings.passwordSources.viewer":
     "パスワード一覧のソースを表示・変更できるのは管理者のみです。",
   "settings.passwordSources.empty":
-    "ソースはありません。gonzbd には一覧が付属していません。https アドレスまたは設定フォルダ内のファイルを追加してください",
+    "ソースはありません。Gonzo には一覧が付属していません。https アドレスまたは設定フォルダ内のファイルを追加してください",
   "settings.passwordSources.add": "ソースを追加",
   "settings.passwordSources.refreshAll": "すべて更新",
   "settings.passwordSources.refreshedAll": "パスワード一覧を更新しました",
@@ -464,7 +464,7 @@ export const jaSettingsC = {
   "settings.mqtt.connectedAt": "{at} に接続",
   "settings.mqtt.lostAt": "{at} から未接続",
   "settings.mqtt.editor.hint":
-    "gonzbd はブローカーへの接続を 1 つ維持し、設定した間隔で、またダウンロード中、一時停止中、アイドルの切り替わり時には直ちに状態を発行します。コマンドはベーストピックのコマンドトピックで受信され、履歴に 1 件ずつ記録されます。",
+    "Gonzo はブローカーへの接続を 1 つ維持し、設定した間隔で、またダウンロード中、一時停止中、アイドルの切り替わり時には直ちに状態を発行します。コマンドはベーストピックのコマンドトピックで受信され、履歴に 1 件ずつ記録されます。",
   "settings.mqtt.test.hint":
     "専用のクライアント ID でブローカーに接続し、何も発行しません。",
   "settings.mqtt.trigger.connection": "接続",
@@ -524,7 +524,7 @@ export const jaSettingsC = {
   "settings.thirdPartyCard.failed": "{code} · {at} に失敗",
   "settings.thirdPartyCard.add.title": "連携を追加",
   "settings.thirdPartyCard.add.description":
-    "gonzbd が連携するアプリを選択してください。",
+    "Gonzo が連携するアプリを選択してください。",
   "settings.thirdPartyCard.toggleFailed": "{name} を変更できませんでした",
   "settings.thirdPartyCard.test.reachable": "{name} に到達できます",
   "settings.thirdPartyCard.test.reachableInfo": "{name} に到達できます: {info}",
@@ -536,7 +536,7 @@ export const jaSettingsC = {
   "settings.thirdPartyCard.what": "連携",
   "settings.thirdPartyCard.title": "サードパーティ連携",
   "settings.thirdPartyCard.sub":
-    "gonzbd の周辺アプリと連携します。ダウンロードの準備ができたことをアプリに通知したり、任意の URL を呼び出したりします。gonzbd はアプリの API を呼び出すだけで、コードは実行しません。",
+    "Gonzo の周辺アプリと連携します。ダウンロードの準備ができたことをアプリに通知したり、任意の URL を呼び出したりします。Gonzo はアプリの API を呼び出すだけで、コードは実行しません。",
   "settings.thirdPartyCard.add": "連携を追加",
   "settings.thirdPartyCard.empty":
     "連携はまだありません。Sonarr、Plex、Jellyfin、Home Assistant、またはカスタム Webhook を追加すると、ジョブの完了時にアプリが動作します。",
@@ -639,7 +639,7 @@ export const jaSettingsC = {
     "ペイロードのフィールドをクエリパラメーターとして送信します",
   "settings.thirdPartyEditor.signing": "署名シークレット（HMAC-SHA256）",
   "settings.thirdPartyEditor.signing.hint":
-    "X-Gonzbd-Signature: sha256=… として送信されます",
+    "X-Gonzo-Signature: sha256=… として送信されます",
   "settings.thirdPartyEditor.categories": "これらのカテゴリのみ",
   "settings.thirdPartyEditor.categories.hint":
     "空欄の場合はすべてのカテゴリが対象です。",

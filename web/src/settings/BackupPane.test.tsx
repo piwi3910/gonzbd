@@ -46,7 +46,7 @@ const posts = (api: ReturnType<typeof mockApi>, path: string) =>
 
 const encryptedPreview = {
   ...restorePreview,
-  name: "gonzbd-2026-12-12.tar.gz",
+  name: "gonzo-2026-12-12.tar.gz",
   secrets: "encrypted",
 };
 
@@ -138,7 +138,7 @@ describe("Back up now", () => {
     const api = setup({
       "POST /api/v1/backups": { name: "backup-1.tar.gz", kind: "manual" },
     });
-    await screen.findByText("gonzbd-2026-12-12.tar.gz");
+    await screen.findByText("gonzo-2026-12-12.tar.gz");
     await userEvent.click(
       screen.getAllByRole("button", { name: "Back up now" }).slice(-1)[0]!,
     );
@@ -151,7 +151,7 @@ describe("Back up now", () => {
     const api = setup({
       "POST /api/v1/backups": { name: "backup-2.tar.gz", kind: "manual" },
     });
-    await screen.findByText("gonzbd-2026-12-12.tar.gz");
+    await screen.findByText("gonzo-2026-12-12.tar.gz");
     await userEvent.click(
       screen.getByRole("button", { name: "Seal with a passphrase instead" }),
     );
@@ -330,7 +330,7 @@ describe("Backup key", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Download" }),
     );
-    expect(names).toEqual(["gonzbd-backup-key-a1b2c3d4e5f60718.txt"]);
+    expect(names).toEqual(["gonzo-backup-key-a1b2c3d4e5f60718.txt"]);
     click.mockRestore();
   });
 });
@@ -340,7 +340,7 @@ describe("Restore with encrypted secrets", () => {
     result: unknown,
     onApply?: (body: Record<string, unknown>) => Response | undefined,
   ) => ({
-    "POST /api/v1/backups/gonzbd-2026-12-12.tar.gz/restore": ({
+    "POST /api/v1/backups/gonzo-2026-12-12.tar.gz/restore": ({
       init,
     }: {
       init?: RequestInit;
@@ -353,7 +353,7 @@ describe("Restore with encrypted secrets", () => {
   const open = async () => {
     await userEvent.click(
       await screen.findByRole("button", {
-        name: "Restore gonzbd-2026-12-12.tar.gz",
+        name: "Restore gonzo-2026-12-12.tar.gz",
       }),
     );
     return screen.findByRole("dialog", { name: /Restore/ });
@@ -363,7 +363,7 @@ describe("Restore with encrypted secrets", () => {
     const api = setup(
       restoreRoute({
         restored: true,
-        name: "gonzbd-2026-12-12.tar.gz",
+        name: "gonzo-2026-12-12.tar.gz",
         previous_backup: "pre-restore-1.tar.gz",
         was_paused: false,
         resumed: true,
@@ -396,7 +396,7 @@ describe("Restore with encrypted secrets", () => {
     const api = setup(
       restoreRoute({
         restored: true,
-        name: "gonzbd-2026-12-12.tar.gz",
+        name: "gonzo-2026-12-12.tar.gz",
         previous_backup: "",
         was_paused: false,
         resumed: true,
@@ -423,7 +423,7 @@ describe("Restore with encrypted secrets", () => {
       restoreRoute(
         {
           restored: true,
-          name: "gonzbd-2026-12-12.tar.gz",
+          name: "gonzo-2026-12-12.tar.gz",
           previous_backup: "",
           was_paused: false,
           resumed: true,
@@ -468,7 +468,7 @@ describe("Restore with the backup key", () => {
     preview: Record<string, unknown>,
     onApply?: (b: Record<string, unknown>) => Response | undefined,
   ) => ({
-    "POST /api/v1/backups/gonzbd-2026-12-12.tar.gz/restore": ({
+    "POST /api/v1/backups/gonzo-2026-12-12.tar.gz/restore": ({
       init,
     }: {
       init?: RequestInit;
@@ -478,7 +478,7 @@ describe("Restore with the backup key", () => {
       return (
         onApply?.(body) ?? {
           restored: true,
-          name: "gonzbd-2026-12-12.tar.gz",
+          name: "gonzo-2026-12-12.tar.gz",
           previous_backup: "",
           was_paused: false,
           resumed: true,
@@ -491,7 +491,7 @@ describe("Restore with the backup key", () => {
   const open = async () => {
     await userEvent.click(
       await screen.findByRole("button", {
-        name: "Restore gonzbd-2026-12-12.tar.gz",
+        name: "Restore gonzo-2026-12-12.tar.gz",
       }),
     );
     return screen.findByRole("dialog", { name: /Restore/ });

@@ -32,7 +32,7 @@ export const itSetup = {
   "setup.storage.incomplete": "Cartella dei file incompleti",
   "setup.storage.complete": "Cartella dei file completati",
   "setup.storage.lead":
-    "gonzbd controlla di poter scrivere in entrambe le cartelle e quanto spazio hanno. Il controllo non crea né scrive nulla.",
+    "Gonzo controlla di poter scrivere in entrambe le cartelle e quanto spazio hanno. Il controllo non crea né scrive nulla.",
   "setup.storage.checkFailed": "Impossibile controllare le cartelle",
   "setup.storage.categories": "Categorie",
   "setup.storage.categoriesLead":
@@ -42,7 +42,7 @@ export const itSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "Cartella",
   "setup.apps.lead":
-    "Altri strumenti raggiungono gonzbd tramite la sua API. Nello strumento, aggiungere un client di download con questo indirizzo e la propria chiave API completa (si trova nel pannello Accesso API delle Impostazioni). Nell’altro strumento scegliere SABnzbd come tipo di client di download.",
+    "Altri strumenti raggiungono Gonzo tramite la sua API. Nello strumento, aggiungere un client di download con questo indirizzo e la propria chiave API completa (si trova nel pannello Accesso API delle Impostazioni). Nell’altro strumento scegliere SABnzbd come tipo di client di download.",
   "setup.apps.hostPort": "Host e porta",
   "setup.apps.apiKey": "Chiave API",
   "setup.apps.showKey": "Mostra la chiave API",
@@ -69,7 +69,7 @@ export const itSetup = {
   "setup.title.done": "È tutto pronto",
   "setup.main.free": "{size} liberi",
   "setup.main.firstRun": "Primo avvio",
-  "setup.main.heading": "Configura gonzbd in circa due minuti",
+  "setup.main.heading": "Configura Gonzo in circa due minuti",
   "setup.main.intro":
     "Portando una configurazione SABnzbd, gran parte di questo si compila da sé: server, chiavi, categorie e percorsi. Code e cronologia non vengono importate.",
   "setup.main.stateFolder": "Cartella di stato",

@@ -38,11 +38,11 @@ export const plShell = {
   "shell.app.search": "Szukaj",
   "shell.app.openNavigation": "Otwórz nawigację",
   "shell.app.downloadStatus": "Stan pobierania",
-  "shell.resources.label": "Zużycie zasobów przez gonzbd",
+  "shell.resources.label": "Zużycie zasobów przez Gonzo",
   "shell.resources.cpu": "CPU {value}",
   "shell.resources.memory": "RAM {value}",
   "shell.resources.cpu.title": "CPU {value} dostępnych procesorów",
-  "shell.resources.cpu.process": "Proces gonzbd: rdzenie: {cores}",
+  "shell.resources.cpu.process": "Proces Gonzo: rdzenie: {cores}",
   "shell.resources.cpu.workers":
     "Procesy robocze naprawy i rozpakowywania: rdzenie: {cores}",
   "shell.resources.cpu.available": "Dostępne rdzenie: {cores}",
@@ -51,7 +51,7 @@ export const plShell = {
   "shell.resources.memory.title": "Pamięć {used}",
   "shell.resources.memory.ofLimit": "Pamięć {used} / {limit}",
   "shell.resources.memory.container": "Kontener: {value}",
-  "shell.resources.memory.process": "Proces gonzbd: {value}",
+  "shell.resources.memory.process": "Proces Gonzo: {value}",
   "shell.resources.memory.heap": "Sterta Go: {value}",
   "shell.app.pausedUntil": "Wstrzymano do {time}",
   "shell.app.paused": "Wstrzymano",
@@ -169,7 +169,7 @@ export const plShell = {
   "states.states.noServersBody":
     "Zadania czekają w kolejce, dopóki serwer nie zostanie skonfigurowany i nie przejdzie testu.",
   "states.states.addServer": "Dodaj serwer",
-  "states.states.reconnecting": "Ponowne łączenie z gonzbd…",
+  "states.states.reconnecting": "Ponowne łączenie z Gonzo…",
   "states.states.retryNow": "Ponów teraz",
   "states.states.offlineBodySeconds":
     "Aktualizacje na żywo zatrzymały się {seconds} s temu. Poniższe liczby mogą być nieaktualne; odświeżą się, gdy tylko wróci połączenie.",
@@ -227,7 +227,7 @@ export const plShell = {
   "ui.pathInput.path": "ścieżka",
   "ui.pathInput.browse": "Przeglądaj foldery: {name}",
   "ui.folderPicker.title": "Wybierz folder",
-  "ui.folderPicker.description": "Foldery na serwerze, na którym działa gonzbd",
+  "ui.folderPicker.description": "Foldery na serwerze, na którym działa Gonzo",
   "ui.folderPicker.select": "Wybierz ten folder",
   "ui.folderPicker.up": "W górę",
   "ui.folderPicker.newFolder": "Nowy folder",
@@ -245,7 +245,7 @@ export const plShell = {
   "ui.folderPicker.truncated":
     "Pokazano pierwsze {count} folderów. Wpisz ścieżkę, aby dotrzeć do pozostałych.",
   "ui.folderPicker.free": "Wolne: {size}",
-  "ui.folderPicker.notWritable": "gonzbd nie może tu zapisywać",
+  "ui.folderPicker.notWritable": "Gonzo nie może tu zapisywać",
   "customize.customize.added": "Dodano: {name}",
   "customize.customize.moved":
     "{name} przeniesiono na pozycję {position} z {total}",

@@ -5,7 +5,7 @@ export const deFailureReasons = {
   "history.reason.intake.fetch_failed":
     "Die NZB konnte nicht von ihrer URL abgerufen werden.",
   "history.reason.intake.nzb_invalid":
-    "Die NZB ist ungültig oder verwendet etwas, das gonzbd nicht unterstützt.",
+    "Die NZB ist ungültig oder verwendet etwas, das Gonzo nicht unterstützt.",
   "history.reason.intake.nzb_empty": "Die NZB enthält keine Dateien.",
   "history.reason.intake.nzb_too_large":
     "Die NZB ist größer als das Größenlimit.",
@@ -68,7 +68,7 @@ export const deFailureReasons = {
   "history.reason.plugin.job_failed":
     "Ein Plugin hat den Auftrag fehlschlagen lassen.",
   "history.reason.system.interrupted":
-    "gonzbd wurde beendet oder neu gestartet, während der Auftrag lief.",
+    "Gonzo wurde beendet oder neu gestartet, während der Auftrag lief.",
   "history.reason.system.unknown": "Der Auftrag ist fehlgeschlagen.",
   "history.reason.user.cancelled": "Vom Benutzer abgebrochen.",
 } satisfies Record<keyof typeof failureReasons, string>;

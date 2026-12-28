@@ -5,15 +5,15 @@ export const itHealth = {
   "shell.update.title": "Aggiornamento disponibile",
   "shell.update.reload": "Ricarica",
   "shell.update.body":
-    "È pronta una nuova versione di gonzbd. Ricaricare per usarla; i download continuano.",
+    "È pronta una nuova versione di Gonzo. Ricaricare per usarla; i download continuano.",
   "settings.appSection.install.installed":
-    "gonzbd è installato su questo dispositivo",
+    "Gonzo è installato su questo dispositivo",
   "settings.appSection.install.ios":
     "Toccare Condividi in Safari, poi scegliere Aggiungi alla schermata Home",
   "settings.appSection.install.prompt":
-    "Aggiunge gonzbd alle app di questo dispositivo, con una finestra propria",
+    "Aggiunge Gonzo alle app di questo dispositivo, con una finestra propria",
   "settings.appSection.installButton": "Installa l’app",
-  "settings.appSection.install.started": "Installazione di gonzbd in corso",
+  "settings.appSection.install.started": "Installazione di Gonzo in corso",
   "settings.appSection.install.failed": "Impossibile installare l’app",
   "diagnostics.health.title": "Integrità del sistema",
   "diagnostics.health.sub":
@@ -82,7 +82,7 @@ export const itHealth = {
   "diagnostics.health.server_few_connections.title":
     "Un server consente poche connessioni",
   "diagnostics.health.server_few_connections.detail":
-    "{names} {count, plural, one {consente} other {consentono}} meno di {limit} connessioni. È corretto per un abbonamento piccolo; con uno più ampio, aumentarle per sfruttare appieno la linea. Il massimo non è un obiettivo: è gonzbd a decidere quante usarne.",
+    "{names} {count, plural, one {consente} other {consentono}} meno di {limit} connessioni. È corretto per un abbonamento piccolo; con uno più ampio, aumentarle per sfruttare appieno la linea. Il massimo non è un obiettivo: è Gonzo a decidere quante usarne.",
   "diagnostics.health.server_low_retention.title":
     "Un server ha una retention bassa",
   "diagnostics.health.server_low_retention.detail":
@@ -96,7 +96,7 @@ export const itHealth = {
     "{pairs}: la stessa cartella, o una si trova dentro l’altra. La pulizia dell’una può allora raggiungere i file dell’altra; assegnare a ciascuna la propria cartella.",
   "diagnostics.health.folder_unwritable.title": "Una cartella non è scrivibile",
   "diagnostics.health.folder_unwritable.detail":
-    "{items}. I job non possono scaricare né pubblicare lì. Verificare che esista e che l’utente di gonzbd possa scrivervi.",
+    "{items}. I job non possono scaricare né pubblicare lì. Verificare che esista e che l’utente di Gonzo possa scrivervi.",
   "diagnostics.health.folder_very_slow.title":
     "Scrittura molto lenta: {folder}",
   "diagnostics.health.folder_very_slow.detail":
@@ -109,7 +109,7 @@ export const itHealth = {
   "diagnostics.health.folders_split_filesystem.title":
     "Le cartelle dei file incompleti e completati sono su filesystem diversi",
   "diagnostics.health.folders_split_filesystem.detail":
-    "I job terminati non possono essere spostati con una semplice rinomina. gonzbd li copia, controlla la copia e poi la pubblica, il che richiede tempo extra e circa lo spazio libero di un job in più. Mettere entrambe le cartelle su un solo filesystem per pubblicare con una rinomina.",
+    "I job terminati non possono essere spostati con una semplice rinomina. Gonzo li copia, controlla la copia e poi la pubblica, il che richiede tempo extra e circa lo spazio libero di un job in più. Mettere entrambe le cartelle su un solo filesystem per pubblicare con una rinomina.",
   "diagnostics.health.hardlinks_split_filesystem.title":
     "Gli hard link sono attivi, ma le cartelle sono su filesystem diversi",
   "diagnostics.health.hardlinks_split_filesystem.detail":

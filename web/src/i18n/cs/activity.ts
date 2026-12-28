@@ -54,7 +54,7 @@ export const csActivity = {
   "activity.page.eyebrow": "Systém",
   "activity.page.title": "Protokol aktivity",
   "activity.page.sub":
-    "Vše, co gonzbd udělal, i vše, co se s ním dělo, od nejnovějších. Tajné údaje jsou skryty",
+    "Vše, co Gonzo udělal, i vše, co se s ním dělo, od nejnovějších. Tajné údaje jsou skryty",
   "activity.page.follow": "Sledovat živě",
   "activity.page.markAllRead": "Označit vše jako přečtené",
   "activity.page.export": "Exportovat",

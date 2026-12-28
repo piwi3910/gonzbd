@@ -19,7 +19,7 @@ export const svStatistics = {
   "statistics.page.eyebrow": "Insikter",
   "statistics.page.title": "Statistik",
   "statistics.page.sub":
-    "Vad gonzbd har gjort åt dig, mätt från jobbposter och serverräknare",
+    "Vad Gonzo har gjort åt dig, mätt från jobbposter och serverräknare",
   "statistics.page.range.aria": "Intervall",
   "statistics.page.range.all": "Alla",
   "statistics.page.export": "Exportera",
@@ -110,7 +110,7 @@ export const svStatistics = {
   "statistics.quota.blockTip": "Lägre blockanvändning",
   "statistics.quota.noCost": "Ingen kostnad ännu",
   "statistics.quota.noCostBody":
-    "Gonzbd registrerar byten som varje server levererar varje dag, så kostnaden visas här så fort en server har ett pris.",
+    "Gonzo registrerar byten som varje server levererar varje dag, så kostnaden visas här så fort en server har ett pris.",
   "statistics.users.title": "Användning per användare",
   "statistics.users.col.user": "Användare",
   "statistics.users.col.bytes": "Nedladdat",

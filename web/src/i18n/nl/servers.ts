@@ -73,7 +73,7 @@ export const nlServers = {
   "servers.replies.explain.503":
     "De server kan nu niet bedienen (een programmafout of een functie die hij niet ondersteunt).",
   "servers.replies.explain.other":
-    "De server antwoordde met een code die gonzbd niet kent; zijn eigen tekst staat erbij.",
+    "De server antwoordde met een code die Gonzo niet kent; zijn eigen tekst staat erbij.",
   "servers.replies.explain.timeout":
     "De server antwoordde niet op tijd (time-out).",
   "servers.replies.explain.reset":
@@ -394,7 +394,7 @@ export const nlServers = {
     "Maak de laatste herordening van de adressen van {name} ongedaan",
   "servers.hours.title": "Providertijden van {name}",
   "servers.hours.sub":
-    "gonzbd vergelijkt elke weekdag en elk uur met de andere uren van de server over de afgelopen 4 weken. Weekdagen en uren staan in de tijdzone van de planning, {zone}",
+    "Gonzo vergelijkt elke weekdag en elk uur met de andere uren van de server over de afgelopen 4 weken. Weekdagen en uren staan in de tijdzone van de planning, {zone}",
   "servers.hours.server": "Server",
   "servers.hours.mode.label": "Providertijden van {name}",
   "servers.hours.mode.off": "Uit",
@@ -411,7 +411,7 @@ export const nlServers = {
     "In plaats van alleen de prioriteit te verlagen. Een geblokkeerde server krijgt nog steeds de artikelen die geen enkele andere server heeft, en wordt nooit geblokkeerd als geen andere server zijn plaats kan innemen",
   "servers.hours.notEnough.title": "Nog niet genoeg gegevens",
   "servers.hours.notEnough.body":
-    "Tot nu toe {days} dagen geschiedenis. gonzbd heeft ongeveer 3 weken nodig, en minstens 6 weekdagen en uren met elk 3 of meer waarnemingen, voordat het iets markeert",
+    "Tot nu toe {days} dagen geschiedenis. Gonzo heeft ongeveer 3 weken nodig, en minstens 6 weekdagen en uren met elk 3 of meer waarnemingen, voordat het iets markeert",
   "servers.hours.now.none": "{day} {hour} is geen slecht uur voor deze server",
   "servers.hours.now.lowered":
     "{day} {hour} is een slecht uur: deze server staat lager in prioriteit tot het voorbij is",

@@ -9,7 +9,7 @@ export const svSettingsB = {
     "En säkerhetskopia med namnet {name} gjordes först. ",
   "settings.importPage.cancel": "Avbryt importen",
   "settings.importPage.changeHost":
-    "Ändra värden i apparna som använder API:et till den här så att de använder gonzbd.",
+    "Ändra värden i apparna som använder API:et till den här så att de använder Gonzo.",
   "settings.importPage.check.connected": "Ansluten.",
   "settings.importPage.check.failed": "Misslyckades.",
   "settings.importPage.check.ok": "Ok.",
@@ -127,7 +127,7 @@ export const svSettingsB = {
   "settings.importReview.keys.title": "API-nycklar",
   "settings.importReview.notImported.row": "{label} ({count})",
   "settings.importReview.notImported.sub":
-    "De här SABnzbd-inställningarna saknar motsvarighet i gonzbd eller ligger utanför omfånget",
+    "De här SABnzbd-inställningarna saknar motsvarighet i Gonzo eller ligger utanför omfånget",
   "settings.importReview.notImported.title": "Inte importerade",
   "settings.importReview.note.noTls": "ingen TLS",
   "settings.importReview.note.priority": "prioritet {n}",
@@ -141,7 +141,7 @@ export const svSettingsB = {
   "settings.importReview.path.placeholder": "Välj en mapp",
   "settings.importReview.paths.aria": "Mappar att mappa",
   "settings.importReview.paths.sub":
-    "SABnzbds mappar kommer från en annan maskin eller container. Mappa var och en till en mapp som gonzbd kan skriva till.",
+    "SABnzbds mappar kommer från en annan maskin eller container. Mappa var och en till en mapp som Gonzo kan skriva till.",
   "settings.importReview.paths.title": "Sökvägar",
   "settings.importReview.scope.main": "Full åtkomst",
   "settings.importReview.scope.nzb": "Endast tillägg",
@@ -174,26 +174,26 @@ export const svSettingsB = {
   "settings.importReview.stat.settings": "inställningar",
   "settings.importReview.stat.willImport": "Importeras",
   "settings.importReview.stillSab.body":
-    "Att importera API-nycklarna flyttar dem inte. Efter att du tillämpat, ändra värden i varje app till den här, eller stoppa SABnzbd och ge gonzbd dess port.",
+    "Att importera API-nycklarna flyttar dem inte. Efter att du tillämpat, ändra värden i varje app till den här, eller stoppa SABnzbd och ge Gonzo dess port.",
   "settings.importReview.stillSab.title":
     "Appar som använder API:et pekar fortfarande på SABnzbd",
   "settings.integrationsPane.addFolder": "Lägg till en extra mapp",
   "settings.integrationsPane.addMapping": "Lägg till en sökvägsmappning till",
   "settings.integrationsPane.anotherPath": "En annan sökväg",
   "settings.integrationsPane.anotherPath.hint":
-    "Den längsta matchande gonzbd-sökvägen vinner",
+    "Den längsta matchande Gonzo-sökvägen vinner",
   "settings.integrationsPane.clientsSeen": "Sedda klienter",
   "settings.integrationsPane.clientsSeen.hint":
     "Verktyg som anropade API:et de senaste {hours} h",
   "settings.integrationsPane.description":
-    "Andra verktyg når gonzbd via dess API på {where}, med nyckeln nedan.",
+    "Andra verktyg når Gonzo via dess API på {where}, med nyckeln nedan.",
   "settings.integrationsPane.extraFolder": "Extra mapp",
   "settings.integrationsPane.extraFolder.n": "Extra mapp {n}",
   "settings.integrationsPane.extraFolders":
     "Extra mappar som API:et får lägga till filer från",
   "settings.integrationsPane.extraFolders.hint":
     "Utöver bevakade mappar samt mapparna för ofullständiga och färdiga; för verktyg som lägger till NZB-filer via sökväg",
-  "settings.integrationsPane.gonzbdPath.n": "gonzbd-sökväg {n}",
+  "settings.integrationsPane.gonzoPath.n": "Gonzo-sökväg {n}",
   "settings.integrationsPane.host": "värd {host}, port {port}",
   "settings.integrationsPane.keysFailed":
     "Det gick inte att läsa in API-nycklarna",
@@ -219,7 +219,7 @@ export const svSettingsB = {
     "Markera länken och kopiera den för hand.",
   "settings.kioskDialogs.copyLink": "Kopiera länk",
   "settings.kioskDialogs.link.description":
-    "Kopiera den nu. Den visas bara en gång; gonzbd sparar bara en hash och kan inte visa den igen.",
+    "Kopiera den nu. Den visas bara en gång; Gonzo sparar bara en hash och kan inte visa den igen.",
   "settings.kioskDialogs.link.hint":
     "Öppna den en gång på skärmen. Den loggar in som tittare och tar sedan bort token från adressen.",
   "settings.kioskDialogs.link.hintRotated":
@@ -263,10 +263,10 @@ export const svSettingsB = {
   "settings.mcp.tools": "Verktyg: {tools}",
   "settings.qbit.address": "Adress",
   "settings.qbit.address.hint":
-    "Lägg till gonzbd som qBittorrent-nedladdningsklient i appen med dessa värden",
+    "Lägg till Gonzo som qBittorrent-nedladdningsklient i appen med dessa värden",
   "settings.qbit.credentials": "Inloggning",
   "settings.qbit.description":
-    "Låter de appar som hanterar dina nedladdningar använda gonzbd som qBittorrent-nedladdningsklient för torrenter. Det täcker det de apparna använder, inte hela qBittorrent.",
+    "Låter de appar som hanterar dina nedladdningar använda Gonzo som qBittorrent-nedladdningsklient för torrenter. Det täcker det de apparna använder, inte hela qBittorrent.",
   "settings.qbit.enable": "Aktivera det qBittorrent-kompatibla API:et",
   "settings.qbit.enable.hint":
     "På som standard. När det är av svarar API:et 404.",
@@ -329,7 +329,7 @@ export const svSettingsB = {
   "settings.model.priority.normal": "Normal",
   "settings.networkPane.listen": "Lyssningsadress",
   "settings.networkPane.listen.hint":
-    "Anges med GONZBD_LISTEN; en ändring kräver omstart",
+    "Anges med GONZO_LISTEN; en ändring kräver omstart",
   "settings.networkPane.news.description":
     "En SOCKS5-proxy för anslutningar till nyhetsservrar. En server kan ha en egen proxy i sina inställningar, som går före den här. TLS förblir från ände till ände: servercertifikatet kontrolleras mot nyhetsserverns namn",
   "settings.networkPane.news.footerNote":
@@ -343,17 +343,17 @@ export const svSettingsB = {
   "settings.networkPane.proxyAddress": "Proxyadress",
   "settings.networkPane.publicUrl": "Publik URL",
   "settings.networkPane.publicUrl.hint":
-    "Adressen som folk når gonzbd på. Passkeys behöver den bakom en omvänd proxy. Gäller efter en omstart",
+    "Adressen som folk når Gonzo på. Passkeys behöver den bakom en omvänd proxy. Gäller efter en omstart",
   "settings.networkPane.publicUrl.locked":
-    "Anges med GONZBD_PUBLIC_URL eller konfigurationsfilen; ändra den där",
+    "Anges med GONZO_PUBLIC_URL eller konfigurationsfilen; ändra den där",
   "settings.networkPane.restartBody":
-    "De betrodda proxyerna och den publika URL:en läses när gonzbd startar. De sparade värdena skiljer sig från dem som används.",
+    "De betrodda proxyerna och den publika URL:en läses när Gonzo startar. De sparade värdena skiljer sig från dem som används.",
   "settings.networkPane.restartTitle":
-    "Starta om gonzbd för att tillämpa de här inställningarna",
+    "Starta om Gonzo för att tillämpa de här inställningarna",
   "settings.networkPane.reverse.description":
-    "Vad gonzbd tror om proxyn framför det",
+    "Vad Gonzo tror om proxyn framför det",
   "settings.networkPane.reverse.footerNote":
-    "Gäller efter att gonzbd startat om",
+    "Gäller efter att Gonzo startat om",
   "settings.networkPane.reverse.save": "Spara inställningar för omvänd proxy",
   "settings.networkPane.reverse.saved":
     "Inställningar för omvänd proxy sparade",
@@ -362,7 +362,7 @@ export const svSettingsB = {
   "settings.networkPane.trusted.hint":
     "Adresser eller CIDR-intervall, en per rad, vars X-Forwarded-For och X-Forwarded-Proto tros. Gäller efter en omstart",
   "settings.networkPane.trusted.locked":
-    "Anges med GONZBD_TRUSTED_PROXIES eller konfigurationsfilen; ändra dem där",
+    "Anges med GONZO_TRUSTED_PROXIES eller konfigurationsfilen; ändra dem där",
   "settings.networkPane.web.description":
     "En proxy för hämtning av NZB-URL:er, webhooks och uppdateringskontrollen. Usenet-servrar nås inte genom den, se proxyn för nyhetsservrar nedan",
   "settings.networkPane.web.footerNote": "Gäller direkt",
@@ -426,11 +426,11 @@ export const svSettingsB = {
   "settings.notificationsSection.configure": "Konfigurera",
   "settings.notificationsSection.configure.aria": "Konfigurera {name}",
   "settings.notificationsSection.description":
-    "Dit gonzbd meddelar dig om fel, lite diskutrymme och servrar som går ner",
+    "Dit Gonzo meddelar dig om fel, lite diskutrymme och servrar som går ner",
   "settings.notificationsSection.documentation": "Dokumentation för {type}",
   "settings.notificationsSection.editor.addTitle": "Lägg till kanalen {type}",
   "settings.notificationsSection.editor.description":
-    "Aviseringar skickas från gonzbd självt. Hemligheter sparas men visas aldrig igen.",
+    "Aviseringar skickas från Gonzo självt. Hemligheter sparas men visas aldrig igen.",
   "settings.notificationsSection.editor.editTitle": "Redigera kanalen {type}",
   "settings.notificationsSection.editor.saveFailed":
     "Det gick inte att spara kanalen",
@@ -526,7 +526,7 @@ export const svSettingsB = {
     "Aviseringar är blockerade för den här webbplatsen. Tillåt dem i webbläsarens webbplatsinställningar och försök igen.",
   "settings.push.needsBrowser": "Push kräver en webbläsare.",
   "settings.push.needsHttps":
-    "Push kräver HTTPS (eller localhost). Öppna gonzbd över HTTPS för att slå på det.",
+    "Push kräver HTTPS (eller localhost). Öppna Gonzo över HTTPS för att slå på det.",
   "settings.push.unsupported": "Den här webbläsaren stöder inte Web Push.",
   "push.action.open": "Öppna",
   "push.action.remove": "Ta bort från historiken",
@@ -537,7 +537,7 @@ export const svSettingsB = {
   "push.result.resumeJob": "{name} återupptogs.",
   "push.result.retry": "{name} är köad igen.",
   "push.result.unreachable":
-    "Det gick inte att nå gonzbd. Öppna appen för att försöka igen.",
+    "Det gick inte att nå Gonzo. Öppna appen för att försöka igen.",
   "settings.quotaAlerts.alertAt": "Varna vid",
   "settings.quotaAlerts.alertAt.hint":
     "Procent av en servers kvot, separerade med kommatecken (1 till 100, högst sex)",
@@ -694,7 +694,7 @@ export const svSettingsB = {
     "{count, plural, one {# post} other {# poster}} · {time}",
   "settings.rssPane.statusError": "Fel",
   "settings.rssPane.sub":
-    "gonzbd läser varje flöde enligt dess intervall och lägger till de poster som reglerna godkänner. En post som ingen godkännanderegel tar ignoreras, så ett flöde utan regler lägger inte till något. Den första hämtningen av ett flöde markerar det som listas som sett.",
+    "Gonzo läser varje flöde enligt dess intervall och lägger till de poster som reglerna godkänner. En post som ingen godkännanderegel tar ignoreras, så ett flöde utan regler lägger inte till något. Den första hämtningen av ett flöde markerar det som listas som sett.",
   "settings.rssPane.title": "RSS-flöden",
   "settings.rssPane.unavailable": "RSS-flöden är inte tillgängliga",
   "settings.rssPane.unreadable": "{name} kunde inte läsas",

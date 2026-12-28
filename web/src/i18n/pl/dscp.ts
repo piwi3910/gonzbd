@@ -4,13 +4,13 @@ import type { dscp } from "../en/dscp.ts";
 export const plDscp = {
   "dscp.title": "Znakowanie ruchu (DSCP)",
   "dscp.description":
-    "Oznaczaj to, co wysyła gonzbd, wartością DSCP dla każdego rodzaju ruchu, aby router kolejkujący według klas mógł nadać pobieraniom niski priorytet bez dopasowywania portów ani adresów. Oznaczane są tylko pakiety wysyłane przez gonzbd; oznaczanie danych przychodzących wymaga routera (zobacz dokumentację).",
+    "Oznaczaj to, co wysyła Gonzo, wartością DSCP dla każdego rodzaju ruchu, aby router kolejkujący według klas mógł nadać pobieraniom niski priorytet bez dopasowywania portów ani adresów. Oznaczane są tylko pakiety wysyłane przez Gonzo; oznaczanie danych przychodzących wymaga routera (zobacz dokumentację).",
   "dscp.enable": "Oznaczaj ruch",
   "dscp.enable.hint":
-    "Domyślnie wyłączone: gdy jest wyłączone, gonzbd nie ustawia opcji gniazda. Zmiana dotyczy nowych połączeń, bez restartu; otwarte połączenia zachowują wartość, z jaką zostały utworzone. Dla pobierań zalecane jest CS1 (niski priorytet).",
+    "Domyślnie wyłączone: gdy jest wyłączone, Gonzo nie ustawia opcji gniazda. Zmiana dotyczy nowych połączeń, bez restartu; otwarte połączenia zachowują wartość, z jaką zostały utworzone. Dla pobierań zalecane jest CS1 (niski priorytet).",
   "dscp.class.usenet": "Pobieranie z Usenet",
   "dscp.class.usenet.hint":
-    "Każde połączenie z serwerem newsów, także z alternatywnymi punktami końcowymi. Przez proxy oznaczane jest tylko połączenie, które gonzbd otwiera do proxy.",
+    "Każde połączenie z serwerem newsów, także z alternatywnymi punktami końcowymi. Przez proxy oznaczane jest tylko połączenie, które Gonzo otwiera do proxy.",
   "dscp.class.download": "Inne pobieranie wychodzące",
   "dscp.class.download.hint":
     "Pobieranie plików NZB według adresu, a w przyszłości także z innych źródeł.",
@@ -19,7 +19,7 @@ export const plDscp = {
     "Wywołania do indeksatorów i integracji oraz webhooki.",
   "dscp.class.web": "Interfejs WWW i odpowiedzi API",
   "dscp.class.web.hint":
-    "To, co gonzbd udostępnia przeglądarkom i aplikacjom korzystającym z jego API.",
+    "To, co Gonzo udostępnia przeglądarkom i aplikacjom korzystającym z jego API.",
   "dscp.value.none": "Nieoznaczane",
   "dscp.value.number": "Liczba (0 do 63)",
   "dscp.number.aria": "{class}: liczba DSCP od 0 do 63",
@@ -33,7 +33,7 @@ export const plDscp = {
   "dscp.status.ok": "Oznaczone",
   "dscp.status.refused": "Odrzucone przez system",
   "dscp.refused.detail":
-    "System zgłosił: {error}. gonzbd działa dalej, bez oznaczania.",
+    "System zgłosił: {error}. Gonzo działa dalej, bez oznaczania.",
   "diagnostics.dscp.title": "Znakowanie ruchu (DSCP)",
   "diagnostics.dscp.sub":
     "Czy każdy rodzaj ruchu jest oznaczany i czy system przyjął oznaczenie.",

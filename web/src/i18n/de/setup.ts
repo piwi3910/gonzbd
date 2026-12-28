@@ -32,7 +32,7 @@ export const deSetup = {
   "setup.storage.incomplete": "Ordner für unvollständige Downloads",
   "setup.storage.complete": "Ordner für fertige Downloads",
   "setup.storage.lead":
-    "gonzbd prüft, ob es in beide Ordner schreiben kann und wie viel Platz sie haben. Die Prüfung legt nichts an und schreibt nichts.",
+    "Gonzo prüft, ob es in beide Ordner schreiben kann und wie viel Platz sie haben. Die Prüfung legt nichts an und schreibt nichts.",
   "setup.storage.checkFailed": "Die Ordner konnten nicht geprüft werden",
   "setup.storage.categories": "Kategorien",
   "setup.storage.categoriesLead":
@@ -42,7 +42,7 @@ export const deSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "Ordner",
   "setup.apps.lead":
-    "Andere Tools erreichen gonzbd über seine API. Fügen Sie im Tool einen Download-Client mit dieser Adresse und Ihrem vollen API-Schlüssel hinzu (er steht im Bereich „API-Zugriff“ der Einstellungen). Wählen Sie im anderen Tool SABnzbd als Download-Client-Typ.",
+    "Andere Tools erreichen Gonzo über seine API. Fügen Sie im Tool einen Download-Client mit dieser Adresse und Ihrem vollen API-Schlüssel hinzu (er steht im Bereich „API-Zugriff“ der Einstellungen). Wählen Sie im anderen Tool SABnzbd als Download-Client-Typ.",
   "setup.apps.hostPort": "Host und Port",
   "setup.apps.apiKey": "API-Schlüssel",
   "setup.apps.showKey": "Den API-Schlüssel anzeigen",
@@ -70,7 +70,7 @@ export const deSetup = {
   "setup.title.done": "Alles bereit",
   "setup.main.free": "{size} frei",
   "setup.main.firstRun": "Erster Start",
-  "setup.main.heading": "gonzbd in etwa zwei Minuten einrichten",
+  "setup.main.heading": "Gonzo in etwa zwei Minuten einrichten",
   "setup.main.intro":
     "Bringen Sie eine SABnzbd-Konfiguration mit, und das meiste füllt sich von selbst: Server, Schlüssel, Kategorien und Pfade. Warteschlangen und Verlauf werden nicht importiert.",
   "setup.main.stateFolder": "Statusordner",

@@ -15,7 +15,7 @@ export const zhCNSettingsC = {
     "通行密钥可配合 Touch ID、Windows Hello 和手机使用",
   "settings.signInBox.passkeys": "通行密钥",
   "settings.signInBox.noPasskeys": "还没有通行密钥",
-  "settings.signInBox.needPublicUrl": "设置 GONZBD_PUBLIC_URL 以开启通行密钥",
+  "settings.signInBox.needPublicUrl": "设置 GONZO_PUBLIC_URL 以开启通行密钥",
   "settings.signInBox.removePasskey": "移除通行密钥 {name}",
   "settings.signInBox.addPasskey": "添加通行密钥",
   "settings.signInBox.password": "密码",
@@ -309,10 +309,10 @@ export const zhCNSettingsC = {
   "settings.passwordSources.what": "密码列表来源",
   "settings.passwordSources.title": "密码列表来源",
   "settings.passwordSources.sub":
-    "gonzbd 为您获取、并在您自己的列表之后尝试的压缩包密码列表。纯文本，每行一个密码，# 开头为注释，最多 {entries} 个密码。它们计入每个压缩包尝试的密码数",
+    "Gonzo 为您获取、并在您自己的列表之后尝试的压缩包密码列表。纯文本，每行一个密码，# 开头为注释，最多 {entries} 个密码。它们计入每个压缩包尝试的密码数",
   "settings.passwordSources.viewer": "只有管理员才能查看或更改密码列表来源。",
   "settings.passwordSources.empty":
-    "没有来源。gonzbd 不附带列表；请添加 https 地址或配置文件夹中的文件",
+    "没有来源。Gonzo 不附带列表；请添加 https 地址或配置文件夹中的文件",
   "settings.passwordSources.add": "添加来源",
   "settings.passwordSources.refreshAll": "全部刷新",
   "settings.passwordSources.refreshedAll": "密码列表已刷新",
@@ -428,7 +428,7 @@ export const zhCNSettingsC = {
   "settings.mqtt.connectedAt": "{at}已连接",
   "settings.mqtt.lostAt": "{at}未连接",
   "settings.mqtt.editor.hint":
-    "gonzbd 与代理保持一个连接，按您设置的间隔发布状态，并在下载、暂停和空闲之间切换时立即发布。命令通过基础主题下的命令主题到达；历史记录会列出每一条。",
+    "Gonzo 与代理保持一个连接，按您设置的间隔发布状态，并在下载、暂停和空闲之间切换时立即发布。命令通过基础主题下的命令主题到达；历史记录会列出每一条。",
   "settings.mqtt.test.hint": "使用自己的客户端 ID 连接代理，不发布任何内容。",
   "settings.mqtt.trigger.connection": "连接",
   "settings.mqtt.trigger.command": "命令",
@@ -485,7 +485,7 @@ export const zhCNSettingsC = {
   "settings.thirdPartyCard.retrying": "{code} · {at}重试",
   "settings.thirdPartyCard.failed": "{code} · {at}失败",
   "settings.thirdPartyCard.add.title": "添加集成",
-  "settings.thirdPartyCard.add.description": "选择 gonzbd 要对接的应用。",
+  "settings.thirdPartyCard.add.description": "选择 Gonzo 要对接的应用。",
   "settings.thirdPartyCard.toggleFailed": "无法更改 {name}",
   "settings.thirdPartyCard.test.reachable": "{name} 可访问",
   "settings.thirdPartyCard.test.reachableInfo": "{name} 可访问：{info}",
@@ -497,7 +497,7 @@ export const zhCNSettingsC = {
   "settings.thirdPartyCard.what": "集成",
   "settings.thirdPartyCard.title": "第三方集成",
   "settings.thirdPartyCard.sub":
-    "连接 gonzbd 周围的应用：下载就绪时通知它们，或调用任意 URL。gonzbd 调用它们的 API；绝不运行代码。",
+    "连接 Gonzo 周围的应用：下载就绪时通知它们，或调用任意 URL。Gonzo 调用它们的 API；绝不运行代码。",
   "settings.thirdPartyCard.add": "添加集成",
   "settings.thirdPartyCard.empty":
     "还没有集成。添加 Sonarr、Plex、Jellyfin、Home Assistant 或自定义 webhook，让应用在任务完成时执行操作。",
@@ -593,7 +593,7 @@ export const zhCNSettingsC = {
   "settings.thirdPartyEditor.method.get": "将载荷字段作为查询参数发送",
   "settings.thirdPartyEditor.signing": "签名密钥 (HMAC-SHA256)",
   "settings.thirdPartyEditor.signing.hint":
-    "以 X-Gonzbd-Signature: sha256=… 发送",
+    "以 X-Gonzo-Signature: sha256=… 发送",
   "settings.thirdPartyEditor.categories": "仅限这些分类",
   "settings.thirdPartyEditor.categories.hint": "留空表示所有分类。",
   "settings.thirdPartyEditor.triggers": "触发器",

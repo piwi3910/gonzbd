@@ -18,7 +18,7 @@ export const deSettingsC = {
   "settings.signInBox.passkeys": "Passkeys",
   "settings.signInBox.noPasskeys": "Noch keine Passkeys",
   "settings.signInBox.needPublicUrl":
-    "Setzen Sie GONZBD_PUBLIC_URL, um Passkeys einzuschalten",
+    "Setzen Sie GONZO_PUBLIC_URL, um Passkeys einzuschalten",
   "settings.signInBox.removePasskey": "Passkey {name} entfernen",
   "settings.signInBox.addPasskey": "Passkey hinzufügen",
   "settings.signInBox.password": "Passwort",
@@ -345,11 +345,11 @@ export const deSettingsC = {
   "settings.passwordSources.what": "die Quellen der Passwortlisten",
   "settings.passwordSources.title": "Quellen von Passwortlisten",
   "settings.passwordSources.sub":
-    "Listen von Archivpasswörtern, die gonzbd für Sie abruft und nach Ihrer eigenen Liste probiert. Klartext, ein Passwort pro Zeile, # für Kommentare, bis zu {entries} Passwörter. Sie zählen auf die pro Archiv probierten Passwörter",
+    "Listen von Archivpasswörtern, die Gonzo für Sie abruft und nach Ihrer eigenen Liste probiert. Klartext, ein Passwort pro Zeile, # für Kommentare, bis zu {entries} Passwörter. Sie zählen auf die pro Archiv probierten Passwörter",
   "settings.passwordSources.viewer":
     "Nur Administratoren können die Quellen der Passwortlisten sehen oder ändern.",
   "settings.passwordSources.empty":
-    "Keine Quellen. gonzbd liefert keine Liste mit; fügen Sie eine https-Adresse oder eine Datei im Konfigurationsordner hinzu",
+    "Keine Quellen. Gonzo liefert keine Liste mit; fügen Sie eine https-Adresse oder eine Datei im Konfigurationsordner hinzu",
   "settings.passwordSources.add": "Quelle hinzufügen",
   "settings.passwordSources.refreshAll": "Alle aktualisieren",
   "settings.passwordSources.refreshedAll": "Passwortlisten aktualisiert",
@@ -478,7 +478,7 @@ export const deSettingsC = {
   "settings.mqtt.connectedAt": "Verbunden {at}",
   "settings.mqtt.lostAt": "Nicht verbunden {at}",
   "settings.mqtt.editor.hint":
-    "gonzbd hält eine Verbindung zum Broker und veröffentlicht den Status im eingestellten Intervall und sofort, wenn er zwischen Herunterladen, Pausiert und Leerlauf wechselt. Befehle kommen auf den Befehls-Topics des Basis-Topics an; der Verlauf listet jeden auf.",
+    "Gonzo hält eine Verbindung zum Broker und veröffentlicht den Status im eingestellten Intervall und sofort, wenn er zwischen Herunterladen, Pausiert und Leerlauf wechselt. Befehle kommen auf den Befehls-Topics des Basis-Topics an; der Verlauf listet jeden auf.",
   "settings.mqtt.test.hint":
     "Verbindet sich mit dem Broker mit einer eigenen Client-ID und veröffentlicht nichts.",
   "settings.mqtt.trigger.connection": "Verbindung",
@@ -539,7 +539,7 @@ export const deSettingsC = {
   "settings.thirdPartyCard.failed": "{code} · fehlgeschlagen {at}",
   "settings.thirdPartyCard.add.title": "Eine Integration hinzufügen",
   "settings.thirdPartyCard.add.description":
-    "Wählen Sie die App, mit der gonzbd sprechen soll.",
+    "Wählen Sie die App, mit der Gonzo sprechen soll.",
   "settings.thirdPartyCard.toggleFailed": "{name} konnte nicht geändert werden",
   "settings.thirdPartyCard.test.reachable": "{name} ist erreichbar",
   "settings.thirdPartyCard.test.reachableInfo": "{name} ist erreichbar: {info}",
@@ -552,7 +552,7 @@ export const deSettingsC = {
   "settings.thirdPartyCard.what": "die Integrationen",
   "settings.thirdPartyCard.title": "Drittanbieter-Integrationen",
   "settings.thirdPartyCard.sub":
-    "Verbinden Sie die Apps rund um gonzbd: Es meldet ihnen, wenn ein Download fertig ist, oder ruft eine beliebige URL auf. gonzbd ruft deren API auf; es führt nie Code aus.",
+    "Verbinden Sie die Apps rund um Gonzo: Es meldet ihnen, wenn ein Download fertig ist, oder ruft eine beliebige URL auf. Gonzo ruft deren API auf; es führt nie Code aus.",
   "settings.thirdPartyCard.add": "Integration hinzufügen",
   "settings.thirdPartyCard.empty":
     "Noch keine Integrationen. Fügen Sie Sonarr, Plex, Jellyfin, Home Assistant oder einen benutzerdefinierten Webhook hinzu, damit eine App reagiert, wenn ein Auftrag fertig ist.",
@@ -661,7 +661,7 @@ export const deSettingsC = {
     "Sendet die Nutzdatenfelder als Query-Parameter",
   "settings.thirdPartyEditor.signing": "Signaturgeheimnis (HMAC-SHA256)",
   "settings.thirdPartyEditor.signing.hint":
-    "Gesendet als X-Gonzbd-Signature: sha256=…",
+    "Gesendet als X-Gonzo-Signature: sha256=…",
   "settings.thirdPartyEditor.categories": "Nur diese Kategorien",
   "settings.thirdPartyEditor.categories.hint":
     "Leer lassen für jede Kategorie.",

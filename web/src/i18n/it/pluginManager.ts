@@ -6,7 +6,7 @@ export const itPluginManager = {
   "settings.pluginMgr.what": "i plugin",
   "settings.pluginMgr.title": "Plugin",
   "settings.pluginMgr.sub":
-    "Piccoli programmi che gonzbd richiama in punti fissi della vita di un job. Un plugin non fa nulla finché non viene attivato, e poi solo ciò che è stato approvato.",
+    "Piccoli programmi che Gonzo richiama in punti fissi della vita di un job. Un plugin non fa nulla finché non viene attivato, e poi solo ciò che è stato approvato.",
   "settings.pluginMgr.install": "Installa plugin",
   "settings.pluginMgr.keys": "Chiavi attendibili",
   "settings.pluginMgr.rescan": "Riesamina la cartella",
@@ -86,7 +86,7 @@ export const itPluginManager = {
   "settings.pluginMgr.detail.signature": "Firma",
   "settings.pluginMgr.detail.checksum": "SHA-256",
   "settings.pluginMgr.detail.handPlaced":
-    "Questo plugin è stato messo a mano nella cartella dei plugin. gonzbd non sa da dove provenga e non ne ha verificato la firma.",
+    "Questo plugin è stato messo a mano nella cartella dei plugin. Gonzo non sa da dove provenga e non ne ha verificato la firma.",
   "settings.pluginMgr.detail.moreAsked":
     "I suoi file ora richiedono più di quanto approvato: {what}. Approvarlo quando si attiva il plugin.",
   "settings.pluginMgr.close": "Chiudi",
@@ -103,7 +103,7 @@ export const itPluginManager = {
   "settings.pluginMgr.stats.ms": "{n} ms",
   "settings.pluginMgr.log.refresh": "Aggiorna",
   "settings.pluginMgr.log.empty": "Ancora nulla registrato.",
-  "settings.pluginMgr.log.host": "gonzbd",
+  "settings.pluginMgr.log.host": "Gonzo",
   "settings.pluginMgr.log.plugin": "plugin",
   "settings.pluginMgr.action.enable": "Attiva",
   "settings.pluginMgr.action.disable": "Disattiva",
@@ -120,7 +120,7 @@ export const itPluginManager = {
   "settings.pluginMgr.updateFailed": "Impossibile aggiornare {name}",
   "settings.pluginMgr.remove.title": "Rimuovere {name}?",
   "settings.pluginMgr.remove.body":
-    "Elimina i file del plugin e tutto ciò che gonzbd ha memorizzato per esso: dati, stato e credenziali. Non si può tornare indietro. I job non vengono toccati.",
+    "Elimina i file del plugin e tutto ciò che Gonzo ha memorizzato per esso: dati, stato e credenziali. Non si può tornare indietro. I job non vengono toccati.",
   "settings.pluginMgr.remove.confirm": "Rimuovi plugin e dati",
   "settings.pluginMgr.install.title": "Installa un plugin",
   "settings.pluginMgr.install.sub":
@@ -151,7 +151,7 @@ export const itPluginManager = {
   "settings.pluginMgr.install.catalogue.aria": "Plugin nel catalogo",
   "settings.pluginMgr.install.url": "Indirizzo del manifest",
   "settings.pluginMgr.install.url.hint":
-    "Un plugin remoto gira su un’altra macchina; questo è l’indirizzo del suo gonzbd-plugin.json. Non può essere firmato.",
+    "Un plugin remoto gira su un’altra macchina; questo è l’indirizzo del suo gonzo-plugin.json. Non può essere firmato.",
   "settings.pluginMgr.install.fetch": "Leggi il manifest",
   "settings.pluginMgr.install.needUrl": "Inserire prima un indirizzo.",
   "settings.pluginMgr.approve.title.install": "Installare {name} {version}?",
@@ -180,29 +180,29 @@ export const itPluginManager = {
     "La firma è valida: questo pacchetto è stato firmato da {signer} (chiave {id}) e non è stato modificato.",
   "settings.pluginMgr.sigBox.unsigned.title": "Questo pacchetto non è firmato",
   "settings.pluginMgr.sigBox.unsigned":
-    "gonzbd non può sapere chi lo ha creato né se è stato modificato lungo il percorso. Installarlo solo se ci si fida della sua provenienza.",
+    "Gonzo non può sapere chi lo ha creato né se è stato modificato lungo il percorso. Installarlo solo se ci si fida della sua provenienza.",
   "settings.pluginMgr.sigBox.unknown.title":
     "Firmato con una chiave non attendibile",
   "settings.pluginMgr.sigBox.unknown":
-    "Il pacchetto reca una firma della chiave {id}, che non è la chiave del produttore né una di quelle aggiunte. gonzbd non può verificarla. Aggiungere la chiave in Chiavi attendibili per verificarla la prossima volta.",
+    "Il pacchetto reca una firma della chiave {id}, che non è la chiave del produttore né una di quelle aggiunte. Gonzo non può verificarla. Aggiungere la chiave in Chiavi attendibili per verificarla la prossima volta.",
   "settings.pluginMgr.sigBox.accept":
     "Ho capito e voglio installarlo senza una firma verificata.",
   "settings.pluginMgr.sigBox.remote":
     "Un plugin remoto gira su un’altra macchina e non è firmato. Riceve gli eventi a cui lo si iscrive, e la chiave API che ottiene raggiunge solo ciò che le sue funzionalità consentono.",
   "settings.pluginMgr.creds.title": "Credenziali di {name}",
   "settings.pluginMgr.creds.body":
-    "Copiarle ora: vengono mostrate una sola volta. Della chiave viene memorizzato solo un hash; il segreto di firma serve a verificare gli eventi che gonzbd invia.",
+    "Copiarle ora: vengono mostrate una sola volta. Della chiave viene memorizzato solo un hash; il segreto di firma serve a verificare gli eventi che Gonzo invia.",
   "settings.pluginMgr.creds.key": "Chiave API",
   "settings.pluginMgr.creds.secret": "Segreto di firma",
   "settings.pluginMgr.keys.title": "Chiavi attendibili",
   "settings.pluginMgr.keys.sub":
-    "Le firme dei plugin vengono verificate con queste chiavi pubbliche. La chiave del produttore fa parte di gonzbd; aggiungere la chiave di un autore di cui ci si fida per verificare anche i suoi plugin.",
+    "Le firme dei plugin vengono verificate con queste chiavi pubbliche. La chiave del produttore fa parte di Gonzo; aggiungere la chiave di un autore di cui ci si fida per verificare anche i suoi plugin.",
   "settings.pluginMgr.keys.firstParty": "Produttore",
   "settings.pluginMgr.keys.id": "Chiave {id}",
   "settings.pluginMgr.keys.add": "Aggiungi una chiave",
   "settings.pluginMgr.keys.public": "Chiave pubblica",
   "settings.pluginMgr.keys.public.hint":
-    "Il testo base64 della chiave pubblica da 32 byte, come stampato da `gonzbd plugin keygen`.",
+    "Il testo base64 della chiave pubblica da 32 byte, come stampato da `gonzod plugin keygen`.",
   "settings.pluginMgr.keys.label": "Etichetta",
   "settings.pluginMgr.keys.label.placeholder": "A chi appartiene",
   "settings.pluginMgr.keys.added": "La chiave è stata aggiunta",

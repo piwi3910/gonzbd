@@ -2,7 +2,7 @@ import { useState, type SyntheticEvent } from "react";
 import { ApiError, login, type SessionState } from "../api/client.ts";
 import { Button, Checkbox, Input } from "../ds/index.ts";
 import { t } from "../i18n/index.ts";
-import logo from "../ds/assets/gonzbd-logo.png";
+import logo from "../ds/assets/gonzo-logo.png";
 import { isCancelled, passkeyLogin, passkeysSupported } from "./webauthn.ts";
 import "./login.css";
 
@@ -79,7 +79,7 @@ export function LoginPage({ onDone, session, notice }: Props) {
     <main className="gz-login">
       <form className="az-card gz-login__card" onSubmit={submit} noValidate>
         <div className="gz-login__brand">
-          <img src={logo} alt="gonzbd" />
+          <img src={logo} alt="gonzo" />
           <h1>{t("auth.login.title")}</h1>
           <span className="gz-mono">{window.location.host}</span>
         </div>
@@ -192,7 +192,7 @@ export function LoginPage({ onDone, session, notice }: Props) {
         </Button>
 
         <p className="gz-login__foot">
-          {t("auth.login.forgot", { command: "gonzbd reset-password" })}
+          {t("auth.login.forgot", { command: "gonzod reset-password" })}
         </p>
       </form>
     </main>

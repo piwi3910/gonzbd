@@ -98,7 +98,7 @@ export const plHistory = {
     "To zadanie nie powiodło się i zostało oznaczone jako ukończone. Jego pliki pozostawiono tam, gdzie są, i nie ogłoszono ukończenia.",
   "history.details.notImportedTitle": "Nie zaimportowano",
   "history.details.notImportedBody":
-    "To pobieranie się zakończyło, a jego folder nadal jest na miejscu: żadna aplikacja go nie przejęła. Sprawdź, czy aplikacja, która je dodała, może odczytać {path}. Jeśli nie potrzebujesz plików, użyj poniżej Usuń pliki; gonzbd nigdy nie usuwa ich sam.",
+    "To pobieranie się zakończyło, a jego folder nadal jest na miejscu: żadna aplikacja go nie przejęła. Sprawdź, czy aplikacja, która je dodała, może odczytać {path}. Jeśli nie potrzebujesz plików, użyj poniżej Usuń pliki; Gonzo nigdy nie usuwa ich sam.",
   "history.details.cannotRerun":
     "Nie można ponownie uruchomić przetwarzania końcowego",
   "history.details.cannotRerunBody":

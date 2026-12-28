@@ -33,7 +33,7 @@ function Status({ i }: { i: Indexer }) {
   return <span className="hint">{t("settings.indexers.notUsed")}</span>;
 }
 
-/** Indexers: the Newznab indexers gonzbd searches itself (GONZBD-201). */
+/** Indexers: the Newznab indexers Gonzo searches itself (GONZBD-201). */
 export function IndexersPane({ push }: { push: Push }) {
   const list = useLoad<{ indexers: Indexer[] }>("/api/v1/indexers");
   const viewer = useReadOnly();

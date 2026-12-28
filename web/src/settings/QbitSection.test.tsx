@@ -16,7 +16,7 @@ function setup(role: "admin" | "viewer" = "admin", passwordSet = false) {
     enabled: true,
     username: "",
     password_set: passwordSet,
-    path: "/gonzbd",
+    path: "/gonzo",
     version: "v5.1.0",
     webapi_version: "2.11.4",
   };
@@ -49,7 +49,7 @@ describe("QbitSection", () => {
     expect((await screen.findByTestId("qbit-host")).textContent).toBe(
       window.location.hostname,
     );
-    expect(screen.getByTestId("qbit-base").textContent).toBe("/gonzbd");
+    expect(screen.getByTestId("qbit-base").textContent).toBe("/gonzo");
     expect(screen.getByTestId("qbit-port").textContent).not.toBe("");
   });
 

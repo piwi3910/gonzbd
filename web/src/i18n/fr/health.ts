@@ -5,15 +5,15 @@ export const frHealth = {
   "shell.update.title": "Mise à jour disponible",
   "shell.update.reload": "Recharger",
   "shell.update.body":
-    "Une nouvelle version de gonzbd est prête. Rechargez pour l'utiliser ; les téléchargements continuent.",
+    "Une nouvelle version de Gonzo est prête. Rechargez pour l'utiliser ; les téléchargements continuent.",
   "settings.appSection.install.installed":
-    "gonzbd est installé sur cet appareil",
+    "Gonzo est installé sur cet appareil",
   "settings.appSection.install.ios":
     "Touchez Partager dans Safari, puis choisissez Sur l'écran d'accueil",
   "settings.appSection.install.prompt":
-    "Ajoute gonzbd aux applications de cet appareil, dans sa propre fenêtre",
+    "Ajoute Gonzo aux applications de cet appareil, dans sa propre fenêtre",
   "settings.appSection.installButton": "Installer l'application",
-  "settings.appSection.install.started": "gonzbd est en cours d'installation",
+  "settings.appSection.install.started": "Gonzo est en cours d'installation",
   "settings.appSection.install.failed": "Impossible d'installer l'application",
   "diagnostics.health.title": "État du système",
   "diagnostics.health.sub":
@@ -85,7 +85,7 @@ export const frHealth = {
   "diagnostics.health.server_few_connections.title":
     "Un serveur autorise peu de connexions",
   "diagnostics.health.server_few_connections.detail":
-    "{names} {count, plural, one {autorise} other {autorisent}} moins de {limit} connexions. C'est normal pour un petit forfait ; avec un forfait plus large, augmentez la limite pour exploiter pleinement la ligne. Le plafond n'est pas un objectif : gonzbd décide du nombre à utiliser.",
+    "{names} {count, plural, one {autorise} other {autorisent}} moins de {limit} connexions. C'est normal pour un petit forfait ; avec un forfait plus large, augmentez la limite pour exploiter pleinement la ligne. Le plafond n'est pas un objectif : Gonzo décide du nombre à utiliser.",
   "diagnostics.health.server_low_retention.title":
     "Un serveur a une faible rétention",
   "diagnostics.health.server_low_retention.detail":
@@ -100,7 +100,7 @@ export const frHealth = {
   "diagnostics.health.folder_unwritable.title":
     "Un dossier n'est pas accessible en écriture",
   "diagnostics.health.folder_unwritable.detail":
-    "{items}. Les tâches ne peuvent pas y être téléchargées ni publiées. Vérifiez qu'il existe et que l'utilisateur de gonzbd peut y écrire.",
+    "{items}. Les tâches ne peuvent pas y être téléchargées ni publiées. Vérifiez qu'il existe et que l'utilisateur de Gonzo peut y écrire.",
   "diagnostics.health.folder_very_slow.title":
     "Le {folder} écrit très lentement",
   "diagnostics.health.folder_very_slow.detail":
@@ -113,7 +113,7 @@ export const frHealth = {
   "diagnostics.health.folders_split_filesystem.title":
     "Les dossiers des téléchargements incomplets et terminés sont sur des systèmes de fichiers différents",
   "diagnostics.health.folders_split_filesystem.detail":
-    "Les tâches terminées ne peuvent pas être mises en place par un simple renommage. gonzbd les copie, vérifie la copie puis la publie, ce qui demande du temps en plus et environ l'espace libre d'une tâche supplémentaire. Placez les deux dossiers sur un même système de fichiers pour publier par renommage.",
+    "Les tâches terminées ne peuvent pas être mises en place par un simple renommage. Gonzo les copie, vérifie la copie puis la publie, ce qui demande du temps en plus et environ l'espace libre d'une tâche supplémentaire. Placez les deux dossiers sur un même système de fichiers pour publier par renommage.",
   "diagnostics.health.hardlinks_split_filesystem.title":
     "Les liens physiques sont activés, mais les dossiers sont sur des systèmes de fichiers différents",
   "diagnostics.health.hardlinks_split_filesystem.detail":

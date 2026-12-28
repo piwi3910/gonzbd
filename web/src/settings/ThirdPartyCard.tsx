@@ -114,7 +114,7 @@ function AddDialog({
 }
 
 /**
- * The 3rd-party integrations: connections to the apps around gonzbd and the
+ * The 3rd-party integrations: connections to the apps around Gonzo and the
  * actions they run when a job is added, completes or fails. The custom webhook
  * is one kind of them.
  */

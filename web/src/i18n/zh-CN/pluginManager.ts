@@ -6,7 +6,7 @@ export const zhCNPluginManager = {
   "settings.pluginMgr.what": "插件",
   "settings.pluginMgr.title": "插件",
   "settings.pluginMgr.sub":
-    "gonzbd 在任务生命周期的固定节点调用的小程序。插件在您启用之前不会做任何事，启用后也只会做您批准的事。",
+    "Gonzo 在任务生命周期的固定节点调用的小程序。插件在您启用之前不会做任何事，启用后也只会做您批准的事。",
   "settings.pluginMgr.install": "安装插件",
   "settings.pluginMgr.keys": "受信任的密钥",
   "settings.pluginMgr.rescan": "重新扫描文件夹",
@@ -80,7 +80,7 @@ export const zhCNPluginManager = {
   "settings.pluginMgr.detail.signature": "签名",
   "settings.pluginMgr.detail.checksum": "SHA-256",
   "settings.pluginMgr.detail.handPlaced":
-    "此插件是手动放入插件文件夹的。gonzbd 没有其来源的记录，也未检查签名。",
+    "此插件是手动放入插件文件夹的。Gonzo 没有其来源的记录，也未检查签名。",
   "settings.pluginMgr.detail.moreAsked":
     "其文件现在请求的权限超出您之前批准的范围：{what}。启用插件时请批准。",
   "settings.pluginMgr.close": "关闭",
@@ -96,7 +96,7 @@ export const zhCNPluginManager = {
   "settings.pluginMgr.stats.ms": "{n} ms",
   "settings.pluginMgr.log.refresh": "刷新",
   "settings.pluginMgr.log.empty": "暂无日志。",
-  "settings.pluginMgr.log.host": "gonzbd",
+  "settings.pluginMgr.log.host": "Gonzo",
   "settings.pluginMgr.log.plugin": "插件",
   "settings.pluginMgr.action.enable": "启用",
   "settings.pluginMgr.action.disable": "禁用",
@@ -112,7 +112,7 @@ export const zhCNPluginManager = {
   "settings.pluginMgr.updateFailed": "无法更新 {name}",
   "settings.pluginMgr.remove.title": "要移除 {name} 吗？",
   "settings.pluginMgr.remove.body":
-    "这将删除插件的文件以及 gonzbd 为其存储的所有内容：数据、状态和凭据。无法恢复。任务不受影响。",
+    "这将删除插件的文件以及 Gonzo 为其存储的所有内容：数据、状态和凭据。无法恢复。任务不受影响。",
   "settings.pluginMgr.remove.confirm": "移除插件和数据",
   "settings.pluginMgr.install.title": "安装插件",
   "settings.pluginMgr.install.sub":
@@ -141,7 +141,7 @@ export const zhCNPluginManager = {
   "settings.pluginMgr.install.catalogue.aria": "目录中的插件",
   "settings.pluginMgr.install.url": "清单地址",
   "settings.pluginMgr.install.url.hint":
-    "远程插件在另一台机器上运行；这是其 gonzbd-plugin.json 的地址。无法签名。",
+    "远程插件在另一台机器上运行；这是其 gonzo-plugin.json 的地址。无法签名。",
   "settings.pluginMgr.install.fetch": "读取清单",
   "settings.pluginMgr.install.needUrl": "请先输入地址。",
   "settings.pluginMgr.approve.title.install": "要安装 {name} {version} 吗？",
@@ -170,28 +170,28 @@ export const zhCNPluginManager = {
     "签名有效：此包由 {signer} 签名（密钥 {id}），且未被更改。",
   "settings.pluginMgr.sigBox.unsigned.title": "此包未签名",
   "settings.pluginMgr.sigBox.unsigned":
-    "gonzbd 无法确定它由谁制作，或在传输过程中是否被更改。仅在您信任其来源时才安装。",
+    "Gonzo 无法确定它由谁制作，或在传输过程中是否被更改。仅在您信任其来源时才安装。",
   "settings.pluginMgr.sigBox.unknown.title": "使用了您不信任的密钥签名",
   "settings.pluginMgr.sigBox.unknown":
-    "此包带有密钥 {id} 的签名，该密钥不是官方密钥，也不是您添加的密钥。gonzbd 无法验证。请在“受信任的密钥”中添加该密钥，以便下次验证。",
+    "此包带有密钥 {id} 的签名，该密钥不是官方密钥，也不是您添加的密钥。Gonzo 无法验证。请在“受信任的密钥”中添加该密钥，以便下次验证。",
   "settings.pluginMgr.sigBox.accept":
     "我了解风险，并希望在没有已验证签名的情况下安装。",
   "settings.pluginMgr.sigBox.remote":
     "远程插件在另一台机器上运行且未签名。它会收到您为其订阅的事件，它获得的 API 密钥只能访问其权限所允许的内容。",
   "settings.pluginMgr.creds.title": "{name} 的凭据",
   "settings.pluginMgr.creds.body":
-    "请立即复制：它们仅显示一次。仅存储密钥的哈希；签名密钥用于验证 gonzbd 发出的事件。",
+    "请立即复制：它们仅显示一次。仅存储密钥的哈希；签名密钥用于验证 Gonzo 发出的事件。",
   "settings.pluginMgr.creds.key": "API 密钥",
   "settings.pluginMgr.creds.secret": "签名密钥",
   "settings.pluginMgr.keys.title": "受信任的密钥",
   "settings.pluginMgr.keys.sub":
-    "插件签名将与这些公钥核对。官方密钥已内置于 gonzbd；添加您信任的作者的密钥，也可验证其插件。",
+    "插件签名将与这些公钥核对。官方密钥已内置于 Gonzo；添加您信任的作者的密钥，也可验证其插件。",
   "settings.pluginMgr.keys.firstParty": "官方",
   "settings.pluginMgr.keys.id": "密钥 {id}",
   "settings.pluginMgr.keys.add": "添加密钥",
   "settings.pluginMgr.keys.public": "公钥",
   "settings.pluginMgr.keys.public.hint":
-    "32 字节公钥的 base64 文本，由 `gonzbd plugin keygen` 输出。",
+    "32 字节公钥的 base64 文本，由 `gonzod plugin keygen` 输出。",
   "settings.pluginMgr.keys.label": "标签",
   "settings.pluginMgr.keys.label.placeholder": "它属于谁",
   "settings.pluginMgr.keys.added": "密钥已添加",

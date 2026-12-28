@@ -17,7 +17,7 @@ export const svSettingsC = {
   "settings.signInBox.passkeys": "Passkeys",
   "settings.signInBox.noPasskeys": "Inga passkeys ännu",
   "settings.signInBox.needPublicUrl":
-    "Ange GONZBD_PUBLIC_URL för att aktivera passkeys",
+    "Ange GONZO_PUBLIC_URL för att aktivera passkeys",
   "settings.signInBox.removePasskey": "Ta bort passkey {name}",
   "settings.signInBox.addPasskey": "Lägg till passkey",
   "settings.signInBox.password": "Lösenord",
@@ -333,11 +333,11 @@ export const svSettingsC = {
   "settings.passwordSources.what": "källorna för lösenordslistor",
   "settings.passwordSources.title": "Källor för lösenordslistor",
   "settings.passwordSources.sub":
-    "Listor med arkivlösenord som gonzbd hämtar åt dig och prövar efter din egen lista. Ren text, ett lösenord per rad, # för kommentarer, upp till {entries} lösenord. De räknas mot lösenorden som prövas per arkiv",
+    "Listor med arkivlösenord som Gonzo hämtar åt dig och prövar efter din egen lista. Ren text, ett lösenord per rad, # för kommentarer, upp till {entries} lösenord. De räknas mot lösenorden som prövas per arkiv",
   "settings.passwordSources.viewer":
     "Bara administratörer kan se eller ändra källorna för lösenordslistor.",
   "settings.passwordSources.empty":
-    "Inga källor. gonzbd levereras utan lista; lägg till en https-adress eller en fil i konfigurationsmappen",
+    "Inga källor. Gonzo levereras utan lista; lägg till en https-adress eller en fil i konfigurationsmappen",
   "settings.passwordSources.add": "Lägg till källa",
   "settings.passwordSources.refreshAll": "Uppdatera alla",
   "settings.passwordSources.refreshedAll": "Lösenordslistorna uppdaterades",
@@ -460,7 +460,7 @@ export const svSettingsC = {
   "settings.mqtt.connectedAt": "Ansluten {at}",
   "settings.mqtt.lostAt": "Inte ansluten {at}",
   "settings.mqtt.editor.hint":
-    "gonzbd håller en anslutning till brokern och publicerar tillståndet med det intervall du anger, och direkt när det växlar mellan nedladdning, pausad och inaktiv. Kommandon kommer in på kommandoämnena under basämnet; historiken listar varje kommando.",
+    "Gonzo håller en anslutning till brokern och publicerar tillståndet med det intervall du anger, och direkt när det växlar mellan nedladdning, pausad och inaktiv. Kommandon kommer in på kommandoämnena under basämnet; historiken listar varje kommando.",
   "settings.mqtt.test.hint":
     "Ansluter till brokern med ett eget klient-ID och publicerar ingenting.",
   "settings.mqtt.trigger.connection": "Anslutning",
@@ -520,7 +520,7 @@ export const svSettingsC = {
   "settings.thirdPartyCard.failed": "{code} · misslyckades {at}",
   "settings.thirdPartyCard.add.title": "Lägg till en integration",
   "settings.thirdPartyCard.add.description":
-    "Välj appen som gonzbd ska prata med.",
+    "Välj appen som Gonzo ska prata med.",
   "settings.thirdPartyCard.toggleFailed": "Det gick inte att ändra {name}",
   "settings.thirdPartyCard.test.reachable": "{name} går att nå",
   "settings.thirdPartyCard.test.reachableInfo": "{name} går att nå: {info}",
@@ -532,7 +532,7 @@ export const svSettingsC = {
   "settings.thirdPartyCard.what": "integrationerna",
   "settings.thirdPartyCard.title": "Integrationer med tredjepart",
   "settings.thirdPartyCard.sub":
-    "Anslut apparna runt gonzbd: det berättar för dem när en nedladdning är klar, eller anropar valfri URL. gonzbd anropar deras API; det kör aldrig kod.",
+    "Anslut apparna runt Gonzo: det berättar för dem när en nedladdning är klar, eller anropar valfri URL. Gonzo anropar deras API; det kör aldrig kod.",
   "settings.thirdPartyCard.add": "Lägg till integration",
   "settings.thirdPartyCard.empty":
     "Inga integrationer ännu. Lägg till Sonarr, Plex, Jellyfin, Home Assistant eller en egen webhook så att en app agerar när ett jobb blir klart.",
@@ -636,7 +636,7 @@ export const svSettingsC = {
     "Skickar nyttolastens fält som frågeparametrar",
   "settings.thirdPartyEditor.signing": "Signeringshemlighet (HMAC-SHA256)",
   "settings.thirdPartyEditor.signing.hint":
-    "Skickas som X-Gonzbd-Signature: sha256=…",
+    "Skickas som X-Gonzo-Signature: sha256=…",
   "settings.thirdPartyEditor.categories": "Endast dessa kategorier",
   "settings.thirdPartyEditor.categories.hint":
     "Lämna tomt för alla kategorier.",

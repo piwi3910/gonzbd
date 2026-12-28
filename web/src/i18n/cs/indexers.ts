@@ -7,7 +7,7 @@ export const csIndexers = {
   "settings.indexers.what": "indexery",
   "settings.indexers.title": "Indexery",
   "settings.indexers.sub":
-    "Indexery Newznab a Torznab, které gonzbd prohledává sám, ze stránky Hledat. Klíč API indexeru se chrání jako heslo zpravodajského serveru: zde maskovaný, v zálohách zapečetěný a vynechaný z logů.",
+    "Indexery Newznab a Torznab, které Gonzo prohledává sám, ze stránky Hledat. Klíč API indexeru se chrání jako heslo zpravodajského serveru: zde maskovaný, v zálohách zapečetěný a vynechaný z logů.",
   "settings.indexers.add": "Přidat indexer",
   "settings.indexers.importProwlarr": "Importovat z Prowlarr",
   "settings.indexers.empty":
@@ -203,7 +203,7 @@ export const csIndexers = {
   "settings.indexerEditor.managed.off": "Vypnuto: {reason}.",
   "settings.thirdParty.group.indexers": "Indexery",
   "settings.prowlarr.summary":
-    "Udržuje indexery gonzbd v souladu s indexery Prowlarr, nebo hledá přes Prowlarr",
+    "Udržuje indexery Gonzo v souladu s indexery Prowlarr, nebo hledá přes Prowlarr",
   "settings.prowlarr.does.sync": "Udržuje indexery v souladu s Prowlarr",
   "settings.prowlarr.does.search": "Hledá přes Prowlarr",
   "settings.prowlarr.okAt": "OK v {at}",
@@ -214,7 +214,7 @@ export const csIndexers = {
     "Prowlarr, Nastavení, Obecné, Zabezpečení. Uložen zapečetěný; už se nikdy nezobrazí.",
   "settings.prowlarr.field.mode.label": "Režim",
   "settings.prowlarr.field.mode.help":
-    "Synchronizovat indexery přidává, aktualizuje a vypíná vlastní indexery gonzbd tak, aby odpovídaly indexerům Prowlarru. Hledat přes Prowlarr posílá hledání ze stránky Hledat do Prowlarru a vlastní indexery gonzbd vynechává.",
+    "Synchronizovat indexery přidává, aktualizuje a vypíná vlastní indexery Gonzo tak, aby odpovídaly indexerům Prowlarru. Hledat přes Prowlarr posílá hledání ze stránky Hledat do Prowlarru a vlastní indexery Gonzo vynechává.",
   "settings.prowlarr.field.syncEvery.label": "Synchronizovat každých",
   "settings.prowlarr.field.syncEvery.help":
     "Jen v režimu synchronizace. Synchronizace proběhne také při uložení integrace a po stisknutí Synchronizovat hned.",
@@ -226,9 +226,9 @@ export const csIndexers = {
   "settings.prowlarr.option.every360": "6 hodin",
   "settings.prowlarr.option.every1440": "24 hodin",
   "settings.prowlarr.editor.hint.sync":
-    "Zapnuté indexery usenet a torrent z Prowlarru se stanou indexery gonzbd, označenými Z Prowlarru (Newznab pro usenet, Torznab pro torrenty). Indexer, který Prowlarr vypne nebo odstraní, se zde vypne a nikdy nesmaže. Indexery, které jste přidali sami, zůstanou beze změny.",
+    "Zapnuté indexery usenet a torrent z Prowlarru se stanou indexery Gonzo, označenými Z Prowlarru (Newznab pro usenet, Torznab pro torrenty). Indexer, který Prowlarr vypne nebo odstraní, se zde vypne a nikdy nesmaže. Indexery, které jste přidali sami, zůstanou beze změny.",
   "settings.prowlarr.editor.hint.search":
-    "Stránka Hledání se ptá Prowlarr jedním požadavkem a ukazuje, z kterého jeho indexeru každý výsledek pochází. Vlastní indexery gonzbd se nedotazují a limity požadavků jsou limity Prowlarr.",
+    "Stránka Hledání se ptá Prowlarr jedním požadavkem a ukazuje, z kterého jeho indexeru každý výsledek pochází. Vlastní indexery Gonzo se nedotazují a limity požadavků jsou limity Prowlarr.",
   "settings.prowlarr.test.hint":
     "Přečte stav systému Prowlarr a jeho seznam indexerů; nic se nemění.",
   "settings.prowlarr.syncNow": "Synchronizovat hned",

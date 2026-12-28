@@ -58,7 +58,7 @@ export const deAdd = {
   "add.kind.viaDebrid": "{kind} über Debrid",
   "add.row.debrid": "An einen Debrid-Dienst senden",
   "add.row.debrid.hint":
-    "Ein Debrid-Dienst holt den Link, den Torrent oder den Magnet-Link ab, und gonzbd lädt das Ergebnis von dort herunter.",
+    "Ein Debrid-Dienst holt den Link, den Torrent oder den Magnet-Link ab, und Gonzo lädt das Ergebnis von dort herunter.",
   "add.row.sequential": "In Reihenfolge herunterladen",
   "add.row.sequential.hint":
     "Ruft die Teile der Reihe nach ab, sodass ein Video schon während des Downloads abgespielt werden kann. Das kann langsamer sein.",
@@ -198,13 +198,13 @@ export const deAdd = {
   "add.links.dup.pause": "Pausiert hinzugefügt: eine Kopie von {name}",
   "add.links.dup.fail": "Als fehlgeschlagen hinzugefügt: eine Kopie von {name}",
   "add.links.dup.backup": "Als Backup von {name} hinzugefügt",
-  "add.share.title": "Mit gonzbd geteilt",
+  "add.share.title": "Mit Gonzo geteilt",
   "add.share.body":
     "Es wird nichts hinzugefügt, bevor Sie es hier bestätigen. Prüfen Sie zuerst, was geteilt wurde.",
   "add.share.unsupported":
     "{count, plural, one {# geteilter Magnet-Link oder eine geteilte Torrent-Datei wurde} other {# geteilte Magnet-Links oder Torrent-Dateien wurden}} ausgelassen: Magnet-Links und Torrent-Dateien werden noch nicht unterstützt, nur NZB-Dateien und -Links.",
   "add.share.empty":
-    "Aus dem Geteilten konnte nichts hinzugefügt werden: gonzbd nimmt NZB-Dateien und http- oder https-Links an.",
+    "Aus dem Geteilten konnte nichts hinzugefügt werden: Gonzo nimmt NZB-Dateien und http- oder https-Links an.",
   "add.files.loadingFile": "Die Dateiliste wird gelesen…",
   "add.files.loadingMagnet":
     "Warten auf die Dateiliste aus dem Schwarm. Das kann bis zu 3 Minuten dauern.",

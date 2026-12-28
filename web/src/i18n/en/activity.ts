@@ -52,7 +52,7 @@ export const activity = {
   "activity.page.eyebrow": "System",
   "activity.page.title": "Activity log",
   "activity.page.sub":
-    "Everything gonzbd did and everything done to it, newest first. Secrets are redacted",
+    "Everything Gonzo did and everything done to it, newest first. Secrets are redacted",
   "activity.page.follow": "Follow live",
   "activity.page.markAllRead": "Mark all read",
   "activity.page.export": "Export",

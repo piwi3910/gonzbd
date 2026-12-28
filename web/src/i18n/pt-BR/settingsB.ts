@@ -9,7 +9,7 @@ export const ptBRSettingsB = {
     "Um backup chamado {name} foi feito antes. ",
   "settings.importPage.cancel": "Cancelar importação",
   "settings.importPage.changeHost":
-    "Altere o host nos apps que usam a API para este, para que usem o gonzbd.",
+    "Altere o host nos apps que usam a API para este, para que usem o Gonzo.",
   "settings.importPage.check.connected": "Conectado.",
   "settings.importPage.check.failed": "Falhou.",
   "settings.importPage.check.ok": "Ok.",
@@ -131,7 +131,7 @@ export const ptBRSettingsB = {
   "settings.importReview.keys.title": "Chaves de API",
   "settings.importReview.notImported.row": "{label} ({count})",
   "settings.importReview.notImported.sub":
-    "Estas configurações do SABnzbd não têm equivalente no gonzbd ou estão fora do escopo",
+    "Estas configurações do SABnzbd não têm equivalente no Gonzo ou estão fora do escopo",
   "settings.importReview.notImported.title": "Não importado",
   "settings.importReview.note.noTls": "sem TLS",
   "settings.importReview.note.priority": "prioridade {n}",
@@ -145,7 +145,7 @@ export const ptBRSettingsB = {
   "settings.importReview.path.placeholder": "Escolha uma pasta",
   "settings.importReview.paths.aria": "Pastas a mapear",
   "settings.importReview.paths.sub":
-    "As pastas do SABnzbd são de outra máquina ou contêiner. Mapeie cada uma para uma pasta em que o gonzbd possa gravar.",
+    "As pastas do SABnzbd são de outra máquina ou contêiner. Mapeie cada uma para uma pasta em que o Gonzo possa gravar.",
   "settings.importReview.paths.title": "Caminhos",
   "settings.importReview.scope.main": "Acesso total",
   "settings.importReview.scope.nzb": "Somente adicionar",
@@ -179,7 +179,7 @@ export const ptBRSettingsB = {
   "settings.importReview.stat.settings": "configurações",
   "settings.importReview.stat.willImport": "Será importado",
   "settings.importReview.stillSab.body":
-    "Importar as chaves de API não as move. Depois de aplicar, mude o host em cada app para este, ou pare o SABnzbd e dê a porta dele ao gonzbd.",
+    "Importar as chaves de API não as move. Depois de aplicar, mude o host em cada app para este, ou pare o SABnzbd e dê a porta dele ao Gonzo.",
   "settings.importReview.stillSab.title":
     "Os apps que usam a API ainda apontam para o SABnzbd",
   "settings.integrationsPane.addFolder": "Adicionar uma pasta extra",
@@ -187,19 +187,19 @@ export const ptBRSettingsB = {
     "Adicionar outro mapeamento de caminho",
   "settings.integrationsPane.anotherPath": "Outro caminho",
   "settings.integrationsPane.anotherPath.hint":
-    "Vale o caminho do gonzbd que corresponde por mais caracteres",
+    "Vale o caminho do Gonzo que corresponde por mais caracteres",
   "settings.integrationsPane.clientsSeen": "Clientes vistos",
   "settings.integrationsPane.clientsSeen.hint":
     "Ferramentas que chamaram a API nas últimas {hours} h",
   "settings.integrationsPane.description":
-    "Outras ferramentas acessam o gonzbd pela API dele em {where}, com a chave abaixo.",
+    "Outras ferramentas acessam o Gonzo pela API dele em {where}, com a chave abaixo.",
   "settings.integrationsPane.extraFolder": "Pasta extra",
   "settings.integrationsPane.extraFolder.n": "Pasta extra {n}",
   "settings.integrationsPane.extraFolders":
     "Pastas extras de onde a API pode adicionar arquivos",
   "settings.integrationsPane.extraFolders.hint":
     "Além das pastas monitorada, de incompletos e de concluídos; para ferramentas que adicionam arquivos NZB por caminho",
-  "settings.integrationsPane.gonzbdPath.n": "Caminho do gonzbd {n}",
+  "settings.integrationsPane.gonzoPath.n": "Caminho do Gonzo {n}",
   "settings.integrationsPane.host": "host {host}, porta {port}",
   "settings.integrationsPane.keysFailed":
     "Não foi possível carregar as chaves de API",
@@ -227,7 +227,7 @@ export const ptBRSettingsB = {
     "Selecione o link e copie-o manualmente.",
   "settings.kioskDialogs.copyLink": "Copiar link",
   "settings.kioskDialogs.link.description":
-    "Copie agora. Ele é exibido apenas uma vez; o gonzbd guarda só um hash e não pode mostrá-lo de novo.",
+    "Copie agora. Ele é exibido apenas uma vez; o Gonzo guarda só um hash e não pode mostrá-lo de novo.",
   "settings.kioskDialogs.link.hint":
     "Abra-o uma vez no display. Ele entra como visualizador e depois remove o token do endereço.",
   "settings.kioskDialogs.link.hintRotated":
@@ -271,10 +271,10 @@ export const ptBRSettingsB = {
   "settings.mcp.tools": "Ferramentas: {tools}",
   "settings.qbit.address": "Endereço",
   "settings.qbit.address.hint":
-    "Adicione o gonzbd como cliente de download qBittorrent no aplicativo com estes valores",
+    "Adicione o Gonzo como cliente de download qBittorrent no aplicativo com estes valores",
   "settings.qbit.credentials": "Login",
   "settings.qbit.description":
-    "Permite que os aplicativos que gerenciam seus downloads usem o gonzbd como cliente de download qBittorrent para torrents. Cobre o que esses aplicativos usam, não todo o qBittorrent.",
+    "Permite que os aplicativos que gerenciam seus downloads usem o Gonzo como cliente de download qBittorrent para torrents. Cobre o que esses aplicativos usam, não todo o qBittorrent.",
   "settings.qbit.enable": "Ativar a API compatível com qBittorrent",
   "settings.qbit.enable.hint":
     "Ativada por padrão. Enquanto estiver desativada, a API responde 404.",
@@ -339,7 +339,7 @@ export const ptBRSettingsB = {
   "settings.model.priority.normal": "Normal",
   "settings.networkPane.listen": "Endereço de escuta",
   "settings.networkPane.listen.hint":
-    "Definido com GONZBD_LISTEN; alterá-lo exige reiniciar",
+    "Definido com GONZO_LISTEN; alterá-lo exige reiniciar",
   "settings.networkPane.news.description":
     "Um proxy SOCKS5 para as conexões com os servidores de notícias. Um servidor pode ter o próprio proxy nas configurações dele, que vale mais que este. O TLS continua de ponta a ponta: o certificado do servidor é verificado com o nome do servidor de notícias",
   "settings.networkPane.news.footerNote":
@@ -354,16 +354,16 @@ export const ptBRSettingsB = {
   "settings.networkPane.proxyAddress": "Endereço do proxy",
   "settings.networkPane.publicUrl": "URL pública",
   "settings.networkPane.publicUrl.hint":
-    "O endereço em que as pessoas acessam o gonzbd. As chaves de acesso (passkeys) precisam dele atrás de um proxy reverso. Vale após reiniciar",
+    "O endereço em que as pessoas acessam o Gonzo. As chaves de acesso (passkeys) precisam dele atrás de um proxy reverso. Vale após reiniciar",
   "settings.networkPane.publicUrl.locked":
-    "Definida com GONZBD_PUBLIC_URL ou no arquivo de configuração; altere lá",
+    "Definida com GONZO_PUBLIC_URL ou no arquivo de configuração; altere lá",
   "settings.networkPane.restartBody":
-    "Os proxies confiáveis e a URL pública são lidos quando o gonzbd inicia. Os valores salvos são diferentes dos que estão em uso.",
+    "Os proxies confiáveis e a URL pública são lidos quando o Gonzo inicia. Os valores salvos são diferentes dos que estão em uso.",
   "settings.networkPane.restartTitle":
-    "Reinicie o gonzbd para aplicar estas configurações",
+    "Reinicie o Gonzo para aplicar estas configurações",
   "settings.networkPane.reverse.description":
-    "No que o gonzbd acredita sobre o proxy à frente dele",
-  "settings.networkPane.reverse.footerNote": "Vale após o gonzbd reiniciar",
+    "No que o Gonzo acredita sobre o proxy à frente dele",
+  "settings.networkPane.reverse.footerNote": "Vale após o Gonzo reiniciar",
   "settings.networkPane.reverse.save": "Salvar configurações do proxy reverso",
   "settings.networkPane.reverse.saved": "Configurações do proxy reverso salvas",
   "settings.networkPane.reverse.title": "Proxy reverso",
@@ -371,7 +371,7 @@ export const ptBRSettingsB = {
   "settings.networkPane.trusted.hint":
     "Endereços ou intervalos CIDR, um por linha, cujos X-Forwarded-For e X-Forwarded-Proto são considerados verdadeiros. Vale após reiniciar",
   "settings.networkPane.trusted.locked":
-    "Definidos com GONZBD_TRUSTED_PROXIES ou no arquivo de configuração; altere lá",
+    "Definidos com GONZO_TRUSTED_PROXIES ou no arquivo de configuração; altere lá",
   "settings.networkPane.web.description":
     "Um proxy para a busca de URLs de NZB, webhooks e a verificação de atualizações. Os servidores Usenet não são acessados por ele; veja o proxy dos servidores de notícias abaixo",
   "settings.networkPane.web.footerNote": "Vale imediatamente",
@@ -435,11 +435,11 @@ export const ptBRSettingsB = {
   "settings.notificationsSection.configure": "Configurar",
   "settings.notificationsSection.configure.aria": "Configurar {name}",
   "settings.notificationsSection.description":
-    "Onde o gonzbd avisa sobre falhas, pouco espaço em disco e servidores fora do ar",
+    "Onde o Gonzo avisa sobre falhas, pouco espaço em disco e servidores fora do ar",
   "settings.notificationsSection.documentation": "Documentação do {type}",
   "settings.notificationsSection.editor.addTitle": "Adicionar canal {type}",
   "settings.notificationsSection.editor.description":
-    "As notificações são enviadas pelo próprio gonzbd. Os segredos são guardados, mas nunca exibidos novamente.",
+    "As notificações são enviadas pelo próprio Gonzo. Os segredos são guardados, mas nunca exibidos novamente.",
   "settings.notificationsSection.editor.editTitle": "Editar canal {type}",
   "settings.notificationsSection.editor.saveFailed":
     "Não foi possível salvar o canal",
@@ -538,7 +538,7 @@ export const ptBRSettingsB = {
     "As notificações estão bloqueadas para este site. Permita-as nas configurações do site no navegador e tente novamente.",
   "settings.push.needsBrowser": "O push precisa de um navegador.",
   "settings.push.needsHttps":
-    "O push precisa de HTTPS (ou localhost). Abra o gonzbd por HTTPS para ligá-lo.",
+    "O push precisa de HTTPS (ou localhost). Abra o Gonzo por HTTPS para ligá-lo.",
   "settings.push.unsupported": "Este navegador não suporta Web Push.",
   "push.action.open": "Abrir",
   "push.action.remove": "Remover do histórico",
@@ -550,7 +550,7 @@ export const ptBRSettingsB = {
   "push.result.resumeJob": "{name} foi retomada.",
   "push.result.retry": "{name} está na fila de novo.",
   "push.result.unreachable":
-    "Não foi possível alcançar o gonzbd. Abra o app para tentar novamente.",
+    "Não foi possível alcançar o Gonzo. Abra o app para tentar novamente.",
   "settings.quotaAlerts.alertAt": "Alertar em",
   "settings.quotaAlerts.alertAt.hint":
     "Porcentagens da cota de um servidor, separadas por vírgulas (1 a 100, até seis)",
@@ -709,7 +709,7 @@ export const ptBRSettingsB = {
     "{count, plural, one {# item} other {# itens}} · {time}",
   "settings.rssPane.statusError": "Erro",
   "settings.rssPane.sub":
-    "O gonzbd lê cada feed no intervalo dele e adiciona os itens que as regras aceitam. Um item que nenhuma regra de aceitação pega é ignorado, então um feed sem regras não adiciona nada. A primeira busca de um feed marca como visto o que ele lista.",
+    "O Gonzo lê cada feed no intervalo dele e adiciona os itens que as regras aceitam. Um item que nenhuma regra de aceitação pega é ignorado, então um feed sem regras não adiciona nada. A primeira busca de um feed marca como visto o que ele lista.",
   "settings.rssPane.title": "Feeds RSS",
   "settings.rssPane.unavailable": "Os feeds RSS não estão disponíveis",
   "settings.rssPane.unreadable": "Não foi possível ler {name}",

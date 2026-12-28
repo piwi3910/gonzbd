@@ -58,7 +58,7 @@ export const esQueue = {
     "Añade todos los NZB de una carpeta del servidor. Los archivos se quedan donde están, salvo que sea la carpeta vigilada.",
   "queue.importFolder.folder": "Carpeta del servidor",
   "queue.importFolder.folder.hint":
-    "Una ruta absoluta que el proceso de gonzbd pueda leer",
+    "Una ruta absoluta que el proceso de Gonzo pueda leer",
   "queue.importFolder.import": "Importar",
   "queue.importFolder.notice":
     "{count, plural, one {Se añadió # NZB} other {Se añadieron # NZB}} desde {path}.",

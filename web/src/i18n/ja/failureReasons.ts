@@ -4,7 +4,7 @@ import type { failureReasons } from "../en/failureReasons.ts";
 export const jaFailureReasons = {
   "history.reason.intake.fetch_failed": "NZB を URL から取得できませんでした。",
   "history.reason.intake.nzb_invalid":
-    "NZB が不正か、gonzbd が対応していない内容を含んでいます。",
+    "NZB が不正か、Gonzo が対応していない内容を含んでいます。",
   "history.reason.intake.nzb_empty": "NZB にファイルが含まれていません。",
   "history.reason.intake.nzb_too_large": "NZB がサイズ上限を超えています。",
   "history.reason.intake.duplicate":
@@ -65,7 +65,7 @@ export const jaFailureReasons = {
   "history.reason.publish.failed": "出力を公開できませんでした。",
   "history.reason.plugin.job_failed": "プラグインがジョブを失敗させました。",
   "history.reason.system.interrupted":
-    "ジョブの実行中に gonzbd が停止または再起動しました。",
+    "ジョブの実行中に Gonzo が停止または再起動しました。",
   "history.reason.system.unknown": "ジョブが失敗しました。",
   "history.reason.user.cancelled": "ユーザーがキャンセルしました。",
 } satisfies Record<keyof typeof failureReasons, string>;

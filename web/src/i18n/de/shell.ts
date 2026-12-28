@@ -38,11 +38,11 @@ export const deShell = {
   "shell.app.search": "Suche",
   "shell.app.openNavigation": "Navigation öffnen",
   "shell.app.downloadStatus": "Download-Status",
-  "shell.resources.label": "Ressourcennutzung von gonzbd",
+  "shell.resources.label": "Ressourcennutzung von Gonzo",
   "shell.resources.cpu": "CPU {value}",
   "shell.resources.memory": "RAM {value}",
   "shell.resources.cpu.title": "CPU {value} der verfügbaren Prozessoren",
-  "shell.resources.cpu.process": "gonzbd-Prozess: {cores} Kerne",
+  "shell.resources.cpu.process": "Gonzo-Prozess: {cores} Kerne",
   "shell.resources.cpu.workers":
     "Worker für Reparatur und Entpacken: {cores} Kerne",
   "shell.resources.cpu.available": "Verfügbare Kerne: {cores}",
@@ -51,7 +51,7 @@ export const deShell = {
   "shell.resources.memory.title": "Speicher {used}",
   "shell.resources.memory.ofLimit": "Speicher {used} / {limit}",
   "shell.resources.memory.container": "Container: {value}",
-  "shell.resources.memory.process": "gonzbd-Prozess: {value}",
+  "shell.resources.memory.process": "Gonzo-Prozess: {value}",
   "shell.resources.memory.heap": "Go-Heap: {value}",
   "shell.app.pausedUntil": "Pausiert bis {time}",
   "shell.app.paused": "Pausiert",
@@ -175,7 +175,7 @@ export const deShell = {
   "states.states.noServersBody":
     "Aufträge warten in der Warteschlange, bis ein Server eingerichtet ist und seinen Test besteht.",
   "states.states.addServer": "Server hinzufügen",
-  "states.states.reconnecting": "Verbindung zu gonzbd wird wiederhergestellt…",
+  "states.states.reconnecting": "Verbindung zu Gonzo wird wiederhergestellt…",
   "states.states.retryNow": "Jetzt erneut versuchen",
   "states.states.offlineBodySeconds":
     "Die Live-Aktualisierungen sind seit {seconds} s ausgefallen. Die Zahlen unten sind eventuell veraltet; sie werden aktualisiert, sobald die Verbindung wieder steht.",
@@ -232,7 +232,7 @@ export const deShell = {
   "ui.pathInput.path": "Pfad",
   "ui.pathInput.browse": "Ordner für {name} durchsuchen",
   "ui.folderPicker.title": "Einen Ordner auswählen",
-  "ui.folderPicker.description": "Ordner auf dem Server, auf dem gonzbd läuft",
+  "ui.folderPicker.description": "Ordner auf dem Server, auf dem Gonzo läuft",
   "ui.folderPicker.select": "Diesen Ordner auswählen",
   "ui.folderPicker.up": "Nach oben",
   "ui.folderPicker.newFolder": "Neuer Ordner",
@@ -251,7 +251,7 @@ export const deShell = {
   "ui.folderPicker.truncated":
     "Angezeigt werden die ersten {count} Ordner. Geben Sie den Pfad ein, um andere zu erreichen.",
   "ui.folderPicker.free": "{size} frei",
-  "ui.folderPicker.notWritable": "gonzbd kann hier nicht schreiben",
+  "ui.folderPicker.notWritable": "Gonzo kann hier nicht schreiben",
   "customize.customize.added": "{name} hinzugefügt",
   "customize.customize.moved":
     "{name} auf Position {position} von {total} verschoben",

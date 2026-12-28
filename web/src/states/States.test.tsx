@@ -47,7 +47,7 @@ describe("states", () => {
       <OfflineBanner seconds={12} onRetry={onRetry} />,
     );
     expect(container.querySelector(".az-alert--warn i.icon-wifi")).toBeTruthy();
-    expect(screen.getByText("Reconnecting to gonzbd…")).toBeTruthy();
+    expect(screen.getByText("Reconnecting to Gonzo…")).toBeTruthy();
     expect(screen.getByText(/Live updates stopped 12 s ago/)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Retry now" }));
     expect(onRetry).toHaveBeenCalledOnce();

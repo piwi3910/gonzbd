@@ -301,7 +301,7 @@ function UrlTab({
         mono
         autoComplete="off"
         spellCheck={false}
-        placeholder="https://plugin.lan/gonzbd-plugin.json"
+        placeholder="https://plugin.lan/gonzo-plugin.json"
         value={url}
         error={need ? t("settings.pluginMgr.install.needUrl") : undefined}
         hint={t("settings.pluginMgr.install.url.hint")}

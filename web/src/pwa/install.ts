@@ -1,4 +1,4 @@
-// Installing gonzbd as an app (GONZBD-193). Chromium browsers fire
+// Installing Gonzo as an app (GONZBD-193). Chromium browsers fire
 // beforeinstallprompt once the manifest and the service worker qualify; the
 // event is kept so the "Install app" button in Settings can show the browser's
 // own install dialog. Safari on iOS has no such event: it gets instructions.

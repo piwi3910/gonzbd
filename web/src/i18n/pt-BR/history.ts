@@ -101,7 +101,7 @@ export const ptBRHistory = {
     "Esta tarefa falhou e foi marcada como concluída. Os arquivos foram deixados onde estão e nenhuma conclusão foi anunciada.",
   "history.details.notImportedTitle": "Não importado",
   "history.details.notImportedBody":
-    "Este download terminou e a pasta dele continua no lugar: nenhum app o recolheu. Verifique se o app que o adicionou consegue ler {path}. Se você não precisa dos arquivos, use Excluir arquivos abaixo; o gonzbd nunca os remove sozinho.",
+    "Este download terminou e a pasta dele continua no lugar: nenhum app o recolheu. Verifique se o app que o adicionou consegue ler {path}. Se você não precisa dos arquivos, use Excluir arquivos abaixo; o Gonzo nunca os remove sozinho.",
   "history.details.cannotRerun":
     "Não é possível executar o pós-processamento novamente",
   "history.details.cannotRerunBody":

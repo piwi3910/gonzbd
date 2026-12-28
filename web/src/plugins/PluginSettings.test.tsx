@@ -147,7 +147,7 @@ describe("Plugin settings", () => {
     expect(within(nav).queryByRole("button", { name: /Quiet/ })).toBeNull();
   });
 
-  it("draws the form with gonzbd's own controls and saves the changed fields", async () => {
+  it("draws the form with Gonzo's own controls and saves the changed fields", async () => {
     const user = userEvent.setup();
     render(<Settings route="settings" param="plugin.chatty" />);
     const webhook = await screen.findByRole("textbox", {

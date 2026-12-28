@@ -80,7 +80,7 @@ export function useReadOnly(): boolean {
 const hostText = () => {
   const { hostname, port, protocol } = window.location;
   return t("settings.integrationsPane.host", {
-    host: hostname || "gonzbd",
+    host: hostname || "gonzo",
     port: port || (protocol === "https:" ? "443" : "80"),
   });
 };
@@ -290,7 +290,7 @@ export function SonarrSection({
                   value={m.from}
                   placeholder="/downloads/tv"
                   disabled={viewer}
-                  aria-label={t("settings.integrationsPane.gonzbdPath.n", {
+                  aria-label={t("settings.integrationsPane.gonzoPath.n", {
                     n: i + 1,
                   })}
                   onChange={(e) => setExtra(i, { from: e.target.value })}

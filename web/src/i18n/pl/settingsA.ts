@@ -9,11 +9,11 @@ export const plSettingsA = {
   "settings.general.save": "Zapisz ustawienia ogólne",
   "settings.general.saved": "Zapisano ustawienia ogólne",
   "settings.general.baseUrlRestart":
-    "Bazowy adres URL zacznie obowiązywać po ponownym uruchomieniu gonzbd",
+    "Bazowy adres URL zacznie obowiązywać po ponownym uruchomieniu Gonzo",
   "settings.general.restartTitle":
-    "Uruchom ponownie gonzbd, aby zastosować bazowy adres URL",
+    "Uruchom ponownie Gonzo, aby zastosować bazowy adres URL",
   "settings.general.restartBody":
-    "gonzbd działa teraz pod {running}; zapisany bazowy adres URL to {saved}.",
+    "Gonzo działa teraz pod {running}; zapisany bazowy adres URL to {saved}.",
   "settings.general.instanceName": "Nazwa instancji",
   "settings.general.instanceName.hint":
     "Pokazywana w tytule karty przeglądarki",
@@ -26,9 +26,9 @@ export const plSettingsA = {
     "Podążaj za strefą hosta lub kontenera (zmienna TZ, w przeciwnym razie /etc/localtime) zamiast wybierać ją ręcznie. Teraz to {zone}",
   "settings.general.baseUrl": "Bazowy adres URL",
   "settings.general.baseUrl.provisioned":
-    "Ustawiony przez GONZBD_BASE_URL lub plik konfiguracji; zmień go tam",
+    "Ustawiony przez GONZO_BASE_URL lub plik konfiguracji; zmień go tam",
   "settings.general.baseUrl.hint":
-    "Ścieżka, pod którą działa gonzbd, na przykład /gonzbd. Puste oznacza katalog główny. Obowiązuje po ponownym uruchomieniu",
+    "Ścieżka, pod którą działa Gonzo, na przykład /gonzo. Puste oznacza katalog główny. Obowiązuje po ponownym uruchomieniu",
   "settings.general.speedUnits": "Jednostki prędkości",
   "settings.general.speedUnits.hint":
     "Każda prędkość jest pokazywana i wpisywana w bajtach (KiB/s, MiB/s, GiB/s) lub w bitach (Kbit/s, Mbit/s, Gbit/s), w zależności od tego, w czym sprzedawane jest Twoje łącze. 1 Mbit/s to 1 000 000 bitów na sekundę. Twój własny wybór, zapisywany od razu po wybraniu",
@@ -77,7 +77,7 @@ export const plSettingsA = {
   "settings.aboutPane.what": "szczegóły wersji",
   "settings.aboutPane.checkOn": "Włączono sprawdzanie aktualizacji",
   "settings.aboutPane.checkTurnedOff": "Wyłączono sprawdzanie aktualizacji",
-  "settings.aboutPane.alertTitle": "Dostępny jest gonzbd {latest}",
+  "settings.aboutPane.alertTitle": "Dostępny jest Gonzo {latest}",
   "settings.aboutPane.alertBody": "Używasz wersji {version}.",
   "settings.aboutPane.version.title": "Wersja",
   "settings.aboutPane.version.description": "Aktualnie działająca kompilacja",
@@ -90,7 +90,7 @@ export const plSettingsA = {
     "Dowiedz się, kiedy zostanie opublikowane nowe wydanie",
   "settings.aboutPane.check": "Sprawdzaj nowe wydania",
   "settings.aboutPane.check.hint":
-    "Domyślnie wyłączone. Po włączeniu gonzbd raz dziennie pyta wydania projektu na GitHubie, przez wychodzące proxy, jeśli jest ustawione. Żądanie zawiera tylko gonzbd/<version>; nic o Tobie ani o tej instalacji. Włącz zdarzenie Dostępna aktualizacja w Powiadomieniach, aby dostawać informacje",
+    "Domyślnie wyłączone. Po włączeniu Gonzo raz dziennie pyta wydania projektu na GitHubie, przez wychodzące proxy, jeśli jest ustawione. Żądanie zawiera tylko gonzo/<version>; nic o Tobie ani o tej instalacji. Włącz zdarzenie Dostępna aktualizacja w Powiadomieniach, aby dostawać informacje",
   "settings.aboutPane.latest": "Najnowsze wydanie",
   "settings.appearancePane.theme.system": "Systemowy",
   "settings.appearancePane.theme.light": "Jasny",
@@ -100,7 +100,7 @@ export const plSettingsA = {
   "settings.appearancePane.saved": "Zapisano wygląd",
   "settings.appearancePane.title": "Wygląd",
   "settings.appearancePane.description":
-    "Jak gonzbd wygląda dla Ciebie. Każdy użytkownik ma własny",
+    "Jak Gonzo wygląda dla Ciebie. Każdy użytkownik ma własny",
   "settings.appearancePane.save": "Zapisz wygląd",
   "settings.appearancePane.footerNote": "Zapisane na Twoim koncie",
   "settings.appearancePane.theme": "Motyw",
@@ -141,7 +141,7 @@ export const plSettingsA = {
     "Zasubskrybowano {count, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}} · {names}",
   "settings.appSection.title": "Aplikacja na telefon i komputer",
   "settings.appSection.description":
-    "Zainstaluj gonzbd z przeglądarki; bez sklepu z aplikacjami",
+    "Zainstaluj Gonzo z przeglądarki; bez sklepu z aplikacjami",
   "settings.appSection.install": "Zainstaluj jako aplikację",
   "settings.appSection.install.hint":
     "Otwórz tę stronę na telefonie i wybierz Dodaj do ekranu początkowego",
@@ -162,7 +162,7 @@ export const plSettingsA = {
     "Zeskanuj to aparatem telefonu, a następnie wybierz Dodaj do ekranu początkowego.",
   "settings.appSection.qr.aria": "Kod QR dla {address}",
   "settings.appSection.notHttps":
-    "Ten adres nie jest HTTPS, więc telefon zainstaluje go jako zakładkę i nie może odbierać push. Otwórz gonzbd przez HTTPS, aby uzyskać pełną aplikację.",
+    "Ten adres nie jest HTTPS, więc telefon zainstaluje go jako zakładkę i nie może odbierać push. Otwórz Gonzo przez HTTPS, aby uzyskać pełną aplikację.",
   "settings.backupKeyCard.copied": "Skopiowano klucz kopii zapasowej",
   "settings.backupKeyCard.couldNotCopy": "Nie udało się skopiować",
   "settings.backupKeyCard.copyByHand": "Zaznacz klucz i skopiuj go ręcznie.",
@@ -213,7 +213,7 @@ export const plSettingsA = {
   "settings.backupPane.passphrase.title": "Zaszyfruj frazą hasła",
   "settings.backupPane.passphrase.confirm": "Utwórz kopię z frazą hasła",
   "settings.backupPane.passphrase.note":
-    "Hasła serwerów i klucze API w tej kopii są szyfrowane kluczem utworzonym z tej frazy hasła, zamiast klucza kopii zapasowej tej instancji, aby kopię można było przywrócić na innej maszynie. gonzbd jej nie przechowuje: bez niej tych sekretów nie da się odzyskać. Reszta kopii nie jest szyfrowana.",
+    "Hasła serwerów i klucze API w tej kopii są szyfrowane kluczem utworzonym z tej frazy hasła, zamiast klucza kopii zapasowej tej instancji, aby kopię można było przywrócić na innej maszynie. Gonzo jej nie przechowuje: bez niej tych sekretów nie da się odzyskać. Reszta kopii nie jest szyfrowana.",
   "settings.backupPane.passphrase": "Fraza hasła",
   "settings.backupPane.passphrase.repeat": "Powtórz frazę hasła",
   "settings.backupPane.made": "Utworzono kopię zapasową",
@@ -242,7 +242,7 @@ export const plSettingsA = {
   "settings.backupPane.restoreFile": "Przywróć: {name}",
   "settings.backupPane.deleteFile": "Usuń: {name}",
   "settings.backupPane.restoreTitle": "Przywrócić {name}?",
-  "settings.backupPane.restoreMeta": "Utworzono {when} · gonzbd v{version}",
+  "settings.backupPane.restoreMeta": "Utworzono {when} · Gonzo v{version}",
   "settings.backupPane.restoreButton": "Przywróć",
   "settings.backupPane.checking": "Sprawdzanie pliku…",
   "settings.backupPane.cannotRestore":
@@ -253,7 +253,7 @@ export const plSettingsA = {
     "Około {seconds} s. Zadania będące teraz w kolejce są zachowywane i sprawdzane ponownie; pliki na dysku nie są ruszane. Najpierw tworzona jest kopia bieżącego stanu.",
   "settings.backupPane.plainTitle": "Ta kopia zapasowa zawiera sekrety",
   "settings.backupPane.plainBody":
-    "Hasła serwerów i klucze API są w pliku jako zwykły tekst, bez szyfrowania. Utworzył ją starszy gonzbd. Przywrócenie zastępuje te obecnie używane.",
+    "Hasła serwerów i klucze API są w pliku jako zwykły tekst, bez szyfrowania. Utworzył ją starszy Gonzo. Przywrócenie zastępuje te obecnie używane.",
   "settings.backupPane.secretsBackTitle": "Sekrety też wracają",
   "settings.backupPane.secretsBackBody":
     "Są zaszyfrowane kluczem kopii zapasowej tej instancji, więc hasła serwerów i klucze API są przywracane bez pytania.",
@@ -417,7 +417,7 @@ export const plSettingsA = {
   "settings.clientKeysBox.newKeyFor": "Nowy klucz dla: {name}",
   "settings.clientKeysBox.keyFor": "Klucz dla: {name}",
   "settings.clientKeysBox.shownOnce":
-    "Skopiuj go teraz. Jest pokazywany tylko raz; gonzbd przechowuje tylko skrót i nie może go pokazać ponownie.",
+    "Skopiuj go teraz. Jest pokazywany tylko raz; Gonzo przechowuje tylko skrót i nie może go pokazać ponownie.",
   "settings.clientKeysBox.copyKey": "Kopiuj klucz",
   "settings.clientKeysBox.apiKey": "Klucz API",
   "settings.clientKeysBox.rotatedHint":
@@ -468,7 +468,7 @@ export const plSettingsA = {
   "settings.apiTokensBox.whatTokenLower": "token",
   "settings.apiTokensBox.tokenTitle": "Token {name}",
   "settings.apiTokensBox.shownOnce":
-    "Skopiuj go teraz. Jest pokazywany tylko raz; gonzbd przechowuje tylko skrót i nie może go pokazać ponownie.",
+    "Skopiuj go teraz. Jest pokazywany tylko raz; Gonzo przechowuje tylko skrót i nie może go pokazać ponownie.",
   "settings.apiTokensBox.copyToken": "Kopiuj token",
   "settings.apiTokensBox.apiToken": "Token API",
   "settings.apiTokensBox.bearerHint":
@@ -513,7 +513,7 @@ export const plSettingsA = {
     "Token przestaje działać od razu, tak samo jak każdy otwarty przez niego strumień zdarzeń. Nie można go przywrócić; utwórz nowy token, jeśli coś nadal potrzebuje dostępu.",
   "settings.destinations.kind.folder": "Folder lub punkt montowania",
   "settings.destinations.kind.folder.hint":
-    "Folder, w którym gonzbd może zapisywać: dysk lokalny albo udział NFS lub SMB zamontowany w kontenerze",
+    "Folder, w którym Gonzo może zapisywać: dysk lokalny albo udział NFS lub SMB zamontowany w kontenerze",
   "settings.destinations.kind.sftp": "SFTP",
   "settings.destinations.kind.sftp.hint":
     "Transfer plików przez SSH, z przypiętym kluczem hosta",
@@ -564,7 +564,7 @@ export const plSettingsA = {
     "Nie udało się wyświetlić tamtejszych kopii zapasowych",
   "settings.destinationsCard.connecting": "Łączenie z {name}…",
   "settings.destinationsCard.noneStored":
-    "W tym miejscu docelowym nie ma jeszcze kopii zapasowych gonzbd.",
+    "W tym miejscu docelowym nie ma jeszcze kopii zapasowych Gonzo.",
   "settings.destinationsCard.remote.newestFirst":
     "Kopie zapasowe w {name}, od najnowszych",
   "settings.destinationsCard.col.file": "Plik",
@@ -601,7 +601,7 @@ export const plSettingsA = {
   "settings.destinationsCard.removeTitle": "Usunąć {name}?",
   "settings.destinationsCard.removeButton": "Usuń miejsce docelowe",
   "settings.destinationsCard.removeBody":
-    "gonzbd przestaje tam kopiować kopie zapasowe. Kopie już zapisane w miejscu docelowym nie są usuwane.",
+    "Gonzo przestaje tam kopiować kopie zapasowe. Kopie już zapisane w miejscu docelowym nie są usuwane.",
   "settings.destinationEditor.step.connect": "Połączenie i logowanie",
   "settings.destinationEditor.step.write": "Zapis pliku testowego",
   "settings.destinationEditor.step.read": "Odczyt z powrotem",
@@ -687,11 +687,11 @@ export const plSettingsA = {
   "settings.destinationEditor.keepFor.hint":
     "Dni. Gdy ustawione są oba, kopia jest zachowywana, jeśli zachowuje ją którekolwiek",
   "settings.destinationEditor.retention.proxy":
-    "Retencja usuwa tylko własne pliki kopii zapasowych gonzbd w tym miejscu, nigdy najnowszy ani kopię wykonaną przed aktualizacją. To miejsce docelowe korzysta z wychodzącego proxy.",
+    "Retencja usuwa tylko własne pliki kopii zapasowych Gonzo w tym miejscu, nigdy najnowszy ani kopię wykonaną przed aktualizacją. To miejsce docelowe korzysta z wychodzącego proxy.",
   "settings.destinationEditor.retention.folder":
-    "Retencja usuwa tylko własne pliki kopii zapasowych gonzbd w tym miejscu, nigdy najnowszy ani kopię wykonaną przed aktualizacją. Folder jest zapisywany bezpośrednio.",
+    "Retencja usuwa tylko własne pliki kopii zapasowych Gonzo w tym miejscu, nigdy najnowszy ani kopię wykonaną przed aktualizacją. Folder jest zapisywany bezpośrednio.",
   "settings.destinationEditor.retention.direct":
-    "Retencja usuwa tylko własne pliki kopii zapasowych gonzbd w tym miejscu, nigdy najnowszy ani kopię wykonaną przed aktualizacją. To miejsce docelowe łączy się bezpośrednio; wychodzące proxy nie ma zastosowania.",
+    "Retencja usuwa tylko własne pliki kopii zapasowych Gonzo w tym miejscu, nigdy najnowszy ani kopię wykonaną przed aktualizacją. To miejsce docelowe łączy się bezpośrednio; wychodzące proxy nie ma zastosowania.",
   "settings.destinationEditor.enabled": "Włączone",
   "settings.destinationEditor.beforeUpgrade":
     "Wysyłaj też kopię wykonaną przed aktualizacją",
@@ -819,7 +819,7 @@ export const plSettingsA = {
   "settings.downloadsPane.sites.save": "Zapisz dane logowania",
   "settings.debrid.title": "Konta debrid",
   "settings.debrid.description":
-    "Usługa debrid pobiera torrent, link magnet lub link do hostingu po swojej stronie i daje gonzbd linki HTTPS do pobrania. Nie jest potrzebny port przychodzący, a inni uczestnicy nigdy nie widzą twojego adresu. To, co pobierasz, jest twoją odpowiedzialnością i podlega warunkom każdej usługi.",
+    "Usługa debrid pobiera torrent, link magnet lub link do hostingu po swojej stronie i daje Gonzo linki HTTPS do pobrania. Nie jest potrzebny port przychodzący, a inni uczestnicy nigdy nie widzą twojego adresu. To, co pobierasz, jest twoją odpowiedzialnością i podlega warunkom każdej usługi.",
   "settings.debrid.none": "Nie ma jeszcze kont debrid.",
   "settings.debrid.name": "Nazwa",
   "settings.debrid.service": "Usługa",
@@ -857,7 +857,7 @@ export const plSettingsA = {
   "settings.torrentNet.mode.interface": "Interfejs sieciowy (VPN)",
   "settings.torrentNet.mode.socks5": "Proxy SOCKS5",
   "settings.torrentNet.directWarning":
-    "Ruch torrentów używa domyślnej trasy tego komputera i ujawnia jego adres każdemu peerowi i trackerowi. Wybierz interfejs lub proxy albo uruchom gonzbd za kontenerem VPN.",
+    "Ruch torrentów używa domyślnej trasy tego komputera i ujawnia jego adres każdemu peerowi i trackerowi. Wybierz interfejs lub proxy albo uruchom Gonzo za kontenerem VPN.",
   "settings.torrentNet.interface": "Interfejs",
   "settings.torrentNet.interface.choose": "Wybierz interfejs",
   "settings.torrentNet.interface.up": "działa",
@@ -892,7 +892,7 @@ export const plSettingsA = {
   "settings.torrentNet.check.cannot_bind":
     "Portu {port} nie można tu powiązać.",
   "settings.torrentNet.check.external":
-    "gonzbd nie wywołuje żadnej usługi zewnętrznej, więc nie wie, czy port jest otwarty z internetu.",
+    "Gonzo nie wywołuje żadnej usługi zewnętrznej, więc nie wie, czy port jest otwarty z internetu.",
   "settings.torrentNet.check.inbound":
     "Widziano połączeń przychodzących od peerów: {count}.",
   "settings.torrentNet.save": "Zapisz sieć torrentów",

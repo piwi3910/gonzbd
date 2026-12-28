@@ -4,7 +4,7 @@ import type { auth } from "../en/auth.ts";
 export const esAuth = {
   "auth.forms.passwordShort": "La contraseña debe tener al menos 8 caracteres",
   "auth.forms.passwordMismatch": "Las contraseñas no coinciden",
-  "auth.forms.title": "Configurar gonzbd",
+  "auth.forms.title": "Configurar Gonzo",
   "auth.forms.intro": "Cree la cuenta de administrador.",
   "auth.forms.username": "Nombre de usuario",
   "auth.forms.password": "Contraseña",
@@ -12,7 +12,7 @@ export const esAuth = {
   "auth.forms.create": "Crear cuenta",
   "auth.login.noPasskeys":
     "Este navegador no admite llaves de acceso. Use su contraseña.",
-  "auth.login.title": "Iniciar sesión en gonzbd",
+  "auth.login.title": "Iniciar sesión en Gonzo",
   "auth.login.passkey": "Iniciar sesión con una llave de acceso",
   "auth.login.orPassword": "o con una contraseña",
   "auth.login.username": "Nombre de usuario",

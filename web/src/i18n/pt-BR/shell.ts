@@ -38,11 +38,11 @@ export const ptBRShell = {
   "shell.app.search": "Pesquisar",
   "shell.app.openNavigation": "Abrir a navegação",
   "shell.app.downloadStatus": "Status dos downloads",
-  "shell.resources.label": "Uso de recursos do gonzbd",
+  "shell.resources.label": "Uso de recursos do Gonzo",
   "shell.resources.cpu": "CPU {value}",
   "shell.resources.memory": "RAM {value}",
   "shell.resources.cpu.title": "CPU {value} dos processadores disponíveis",
-  "shell.resources.cpu.process": "Processo do gonzbd: {cores} núcleos",
+  "shell.resources.cpu.process": "Processo do Gonzo: {cores} núcleos",
   "shell.resources.cpu.workers":
     "Workers de reparo e extração: {cores} núcleos",
   "shell.resources.cpu.available": "Núcleos disponíveis: {cores}",
@@ -51,7 +51,7 @@ export const ptBRShell = {
   "shell.resources.memory.title": "Memória {used}",
   "shell.resources.memory.ofLimit": "Memória {used} / {limit}",
   "shell.resources.memory.container": "Contêiner: {value}",
-  "shell.resources.memory.process": "Processo do gonzbd: {value}",
+  "shell.resources.memory.process": "Processo do Gonzo: {value}",
   "shell.resources.memory.heap": "Heap do Go: {value}",
   "shell.app.pausedUntil": "Pausado até {time}",
   "shell.app.paused": "Pausado",
@@ -170,7 +170,7 @@ export const ptBRShell = {
   "states.states.noServersBody":
     "As tarefas esperam na fila até que um servidor seja configurado e passe no teste.",
   "states.states.addServer": "Adicionar servidor",
-  "states.states.reconnecting": "Reconectando ao gonzbd…",
+  "states.states.reconnecting": "Reconectando ao Gonzo…",
   "states.states.retryNow": "Tentar agora",
   "states.states.offlineBodySeconds":
     "As atualizações ao vivo pararam há {seconds} s. Os números abaixo podem estar desatualizados; eles são atualizados assim que a conexão voltar.",
@@ -226,7 +226,7 @@ export const ptBRShell = {
   "ui.pathInput.path": "caminho",
   "ui.pathInput.browse": "Procurar pastas para {name}",
   "ui.folderPicker.title": "Escolher uma pasta",
-  "ui.folderPicker.description": "Pastas no servidor em que o gonzbd roda",
+  "ui.folderPicker.description": "Pastas no servidor em que o Gonzo roda",
   "ui.folderPicker.select": "Selecionar esta pasta",
   "ui.folderPicker.up": "Acima",
   "ui.folderPicker.newFolder": "Nova pasta",
@@ -244,7 +244,7 @@ export const ptBRShell = {
   "ui.folderPicker.truncated":
     "Mostrando as primeiras {count} pastas. Digite o caminho para chegar às outras.",
   "ui.folderPicker.free": "{size} livres",
-  "ui.folderPicker.notWritable": "o gonzbd não consegue gravar aqui",
+  "ui.folderPicker.notWritable": "o Gonzo não consegue gravar aqui",
   "customize.customize.added": "{name} adicionado",
   "customize.customize.moved":
     "{name} movido para a posição {position} de {total}",

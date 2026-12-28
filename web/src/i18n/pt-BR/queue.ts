@@ -59,7 +59,7 @@ export const ptBRQueue = {
     "Adiciona todos os NZBs de uma pasta no servidor. Os arquivos continuam onde estão, a menos que seja a pasta monitorada.",
   "queue.importFolder.folder": "Pasta no servidor",
   "queue.importFolder.folder.hint":
-    "Um caminho absoluto que o processo do gonzbd consegue ler",
+    "Um caminho absoluto que o processo do Gonzo consegue ler",
   "queue.importFolder.import": "Importar",
   "queue.importFolder.notice":
     "{count, plural, one {# NZB adicionado} other {# NZBs adicionados}} de {path}.",

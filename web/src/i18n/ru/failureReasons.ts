@@ -4,7 +4,7 @@ import type { failureReasons } from "../en/failureReasons.ts";
 export const ruFailureReasons = {
   "history.reason.intake.fetch_failed": "Не удалось получить NZB по его URL.",
   "history.reason.intake.nzb_invalid":
-    "NZB недействителен или использует то, что gonzbd не поддерживает.",
+    "NZB недействителен или использует то, что Gonzo не поддерживает.",
   "history.reason.intake.nzb_empty": "В NZB нет ни одного файла.",
   "history.reason.intake.nzb_too_large": "NZB больше допустимого размера.",
   "history.reason.intake.duplicate":
@@ -62,7 +62,7 @@ export const ruFailureReasons = {
   "history.reason.publish.failed": "Не удалось опубликовать результат.",
   "history.reason.plugin.job_failed": "Плагин завершил задание с ошибкой.",
   "history.reason.system.interrupted":
-    "gonzbd был остановлен или перезапущен во время выполнения задания.",
+    "Gonzo был остановлен или перезапущен во время выполнения задания.",
   "history.reason.system.unknown": "Задание завершилось ошибкой.",
   "history.reason.user.cancelled": "Отменено пользователем.",
 } satisfies Record<keyof typeof failureReasons, string>;

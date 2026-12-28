@@ -374,7 +374,7 @@ const screens: Screen[] = [
       await expect(
         p.getByRole("heading", { name: "Remote destinations" }),
       ).toBeVisible();
-      await expect(p.getByText("s3://gonzbd-backups/kw")).toBeVisible();
+      await expect(p.getByText("s3://gonzo-backups/kw")).toBeVisible();
       await expect(
         p.getByText("dial tcp 192.168.1.20:22: connect: no route to host"),
       ).toBeVisible();
@@ -537,7 +537,7 @@ const screens: Screen[] = [
       await expect(
         p.locator(".az-table__primary", { hasText: "Proper and repack first" }),
       ).toBeVisible();
-      await expect(p.getByText("Signed by gonzbd")).toBeVisible();
+      await expect(p.getByText("Signed by gonzo")).toBeVisible();
       await expect(p.getByText("Switched off")).toBeVisible();
     },
   },
@@ -690,7 +690,7 @@ const screens: Screen[] = [
         p.getByRole("heading", { name: "Metrics", exact: true }),
       ).toBeVisible();
       await expect(p.getByLabel("Grafana address")).toHaveValue(
-        "https://grafana.lan/d/gonzbd",
+        "https://grafana.lan/d/gonzo",
       );
       await expect(
         p.getByRole("link", { name: /Get dashboard JSON/ }),
@@ -801,7 +801,7 @@ async function open(
 ) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(
-    (t) => window.localStorage.setItem("gonzbd.theme", t),
+    (t) => window.localStorage.setItem("gonzo.theme", t),
     theme,
   );
   const writes = await mockApi(page, kind);
@@ -826,7 +826,7 @@ for (const s of screens) {
         page.getByRole("button", { name: "Pause all" }),
       ).toBeVisible();
       await expect(page.getByText("1 of 2 servers up")).toBeVisible();
-      // The top bar shows gonzbd's CPU and memory next to the speed.
+      // The top bar shows Gonzo's CPU and memory next to the speed.
       const status = page.getByRole("group", { name: "Download status" });
       await expect(status.getByText("CPU 23%")).toBeVisible();
       await expect(status.getByText("RAM 381 MiB")).toBeVisible();
@@ -874,7 +874,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // The compact job screen of the MobileJob artboard: no desktop cards, the same actions.
     await page.setViewportSize({ width: 390, height: 1100 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     await mockApi(page);
@@ -1180,12 +1180,12 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // A card that lost its passkey button, or a code step with a contrast bug, fails here.
     await open(page, theme, "", "signedOut");
     await expect(
-      page.getByRole("heading", { name: "Sign in to gonzbd" }),
+      page.getByRole("heading", { name: "Sign in to Gonzo" }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Sign in with a passkey" }),
     ).toBeVisible();
-    await expect(page.getByText("gonzbd reset-password")).toBeVisible();
+    await expect(page.getByText("gonzod reset-password")).toBeVisible();
     await audit(page);
     await shot(page, "login", theme);
   });
@@ -1456,7 +1456,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await open(page, theme, "#/settings/notifications");
     await page.getByRole("button", { name: "Configure Webhook" }).click();
     const dlg = page.getByRole("dialog", { name: "Edit Webhook channel" });
-    await expect(dlg.getByLabel("URL")).toHaveValue("https://hooks.lan/gonzbd");
+    await expect(dlg.getByLabel("URL")).toHaveValue("https://hooks.lan/gonzo");
     await expect(dlg.getByLabel("Signing secret (HMAC-SHA256)")).toHaveValue(
       "********",
     );
@@ -1509,7 +1509,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await page.getByRole("button", { name: "Add destination" }).click();
     await page.getByLabel("Name", { exact: true }).fill("Home NAS");
     await page.getByLabel("Host", { exact: true }).fill("nas.lan");
-    await page.getByLabel("User name", { exact: true }).fill("gonzbd");
+    await page.getByLabel("User name", { exact: true }).fill("gonzo");
     await page
       .getByLabel("Password", { exact: true })
       .fill("fake-sftp-password");
@@ -1582,10 +1582,10 @@ for (const theme of ["dark", "light"] as Theme[]) {
   }) => {
     // A base URL or proxy change that does not warn about the restart, or a warning with a contrast bug, fails here.
     await open(page, theme, "#/settings/general");
-    await page.getByLabel("Base URL").fill("/gonzbd");
+    await page.getByLabel("Base URL").fill("/gonzo");
     await page.getByRole("button", { name: "Save general settings" }).click();
     await expect(
-      page.getByText("Restart gonzbd to apply the base URL"),
+      page.getByText("Restart Gonzo to apply the base URL"),
     ).toBeVisible();
     await audit(page);
     await shot(page, "settings-general-restart", theme);
@@ -1595,7 +1595,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
       .getByRole("button", { name: "Save reverse proxy settings" })
       .click();
     await expect(
-      page.getByText("Restart gonzbd to apply these settings"),
+      page.getByText("Restart Gonzo to apply these settings"),
     ).toBeVisible();
     await audit(page);
     await shot(page, "settings-network-restart", theme);
@@ -2067,7 +2067,7 @@ test("add NZB / the top bar, the queue page and the palette open the dialog, and
 async function openMobile(page: Page, theme: Theme, hash: string) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(
-    (t) => window.localStorage.setItem("gonzbd.theme", t),
+    (t) => window.localStorage.setItem("gonzo.theme", t),
     theme,
   );
   await mockApi(page);
@@ -2171,7 +2171,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(page.getByText("Step 2 of 5")).toBeVisible();
     await expect(
       page.getByRole("heading", {
-        name: "Set up gonzbd in about two minutes",
+        name: "Set up Gonzo in about two minutes",
         level: 1,
       }),
     ).toBeVisible();
@@ -2192,7 +2192,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     const writes = await mockApi(page);
@@ -2247,7 +2247,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // The Overrides card: vacation mode off, "50 GB" threshold, worker priority on; switching vacation on adds a date.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     const writes = await mockApi(page);
@@ -2280,7 +2280,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     const writes = await mockApi(page);
@@ -2317,7 +2317,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // sends nothing, or a contrast bug in it fails here.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     const writes = await mockApi(page);
@@ -2360,7 +2360,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // GONZBD-153: the SettingsStorage artboard's rows with a working Save.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     const writes = await mockApi(page);
@@ -2396,7 +2396,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // A card that does not send its change, or a % limit that goes out as bytes, fails here.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     const writes = await mockApi(page);
@@ -2431,7 +2431,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // or that fails contrast, fails here.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     await mockApi(page);
@@ -2477,7 +2477,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // GONZBD-178: the card must send only its own field, so the cancel behaviour is not touched.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     const writes = await mockApi(page);
@@ -2505,7 +2505,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // Server replies: a takedown (451) and a refusal (502) must be visible on the card, with their meaning.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     await mockApi(page);
@@ -2566,7 +2566,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // GONZBD-247: one server, two addresses; the US address is down, the EU one carries the load.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     await mockApi(page);
@@ -2740,7 +2740,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // GONZBD-243: learned bad hours per server, with the reason, a mode switch, Undo and a scheduler rule.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     await mockApi(page);
@@ -2806,7 +2806,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     await mockApi(page);
@@ -2848,7 +2848,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // GONZBD-180: the switch must be reachable in the editor and keep its label contrast.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     await mockApi(page);
@@ -2870,7 +2870,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // GONZBD-179: required, optional and the group must be reachable in the editor with readable labels.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     await mockApi(page);
@@ -2891,7 +2891,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // GONZBD-183: address family and SOCKS5 proxy in the editor, both named in the test result.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     await mockApi(page);
@@ -2917,7 +2917,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     const writes = await mockApi(page);
@@ -2951,7 +2951,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // Files dropped or URLs pasted on a page other than the queue must reach Add NZB.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     await mockApi(page);
@@ -3002,7 +3002,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     await mockApi(page);
@@ -3037,7 +3037,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     }) => {
       await page.setViewportSize(size);
       await page.addInitScript(
-        (t) => window.localStorage.setItem("gonzbd.theme", t),
+        (t) => window.localStorage.setItem("gonzo.theme", t),
         theme,
       );
       await mockApi(page);
@@ -3083,7 +3083,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     await mockApi(page);
@@ -3094,7 +3094,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(page.getByText("4.1 of 4.2 GiB")).toBeVisible();
     await expect(
       page.getByRole("navigation", { name: "Breadcrumb" }),
-    ).toContainText("gonzbd");
+    ).toContainText("gonzo");
     await shot(page, "history-downloaded", theme);
     await audit(page);
   });

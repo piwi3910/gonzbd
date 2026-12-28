@@ -70,7 +70,7 @@ export const plServers = {
   "servers.replies.explain.503":
     "Serwer nie może teraz obsługiwać (błąd programu lub nieobsługiwana funkcja).",
   "servers.replies.explain.other":
-    "Serwer odpowiedział kodem, którego gonzbd nie zna; pokazany jest jego własny tekst.",
+    "Serwer odpowiedział kodem, którego Gonzo nie zna; pokazany jest jego własny tekst.",
   "servers.replies.explain.timeout":
     "Serwer nie odpowiedział na czas (przekroczenie czasu).",
   "servers.replies.explain.reset":
@@ -379,7 +379,7 @@ export const plServers = {
     "Cofnij ostatnią zmianę kolejności adresów: {name}",
   "servers.hours.title": "Godziny dostawcy: {name}",
   "servers.hours.sub":
-    "gonzbd porównuje każdy dzień tygodnia i godzinę z pozostałymi godzinami serwera z ostatnich 4 tygodni. Dni tygodnia i godziny są w strefie czasowej harmonogramu, {zone}",
+    "Gonzo porównuje każdy dzień tygodnia i godzinę z pozostałymi godzinami serwera z ostatnich 4 tygodni. Dni tygodnia i godziny są w strefie czasowej harmonogramu, {zone}",
   "servers.hours.server": "Serwer",
   "servers.hours.mode.label": "Godziny dostawcy: {name}",
   "servers.hours.mode.off": "Wyłączone",
@@ -396,7 +396,7 @@ export const plServers = {
     "Zamiast tylko obniżać jego priorytet. Wstrzymany serwer jest nadal pytany o artykuły, których nie ma żaden inny, i nigdy nie jest wstrzymywany, gdy żaden inny serwer nie może go zastąpić",
   "servers.hours.notEnough.title": "Jeszcze za mało danych",
   "servers.hours.notEnough.body":
-    "Dotychczas {days} dni historii. gonzbd potrzebuje około 3 tygodni oraz co najmniej 6 dni tygodnia i godzin z co najmniej 3 obserwacjami każda, zanim cokolwiek oznaczy",
+    "Dotychczas {days} dni historii. Gonzo potrzebuje około 3 tygodni oraz co najmniej 6 dni tygodnia i godzin z co najmniej 3 obserwacjami każda, zanim cokolwiek oznaczy",
   "servers.hours.now.none":
     "{day} {hour} nie jest złą godziną dla tego serwera",
   "servers.hours.now.lowered":

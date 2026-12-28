@@ -70,7 +70,7 @@ export const csServers = {
   "servers.replies.explain.503":
     "Server nyní nemůže obsluhovat (chyba programu nebo nepodporovaná funkce).",
   "servers.replies.explain.other":
-    "Server odpověděl kódem, který gonzbd nezná; zobrazí se jeho vlastní text.",
+    "Server odpověděl kódem, který Gonzo nezná; zobrazí se jeho vlastní text.",
   "servers.replies.explain.timeout":
     "Server neodpověděl včas (vypršel časový limit).",
   "servers.replies.explain.reset":
@@ -371,7 +371,7 @@ export const csServers = {
     "Vrátit poslední změnu pořadí adres serveru {name}",
   "servers.hours.title": "Hodiny poskytovatele {name}",
   "servers.hours.sub":
-    "gonzbd porovnává každý den v týdnu a hodinu s ostatními hodinami serveru za poslední 4 týdny. Dny a hodiny jsou v časovém pásmu plánu, {zone}",
+    "Gonzo porovnává každý den v týdnu a hodinu s ostatními hodinami serveru za poslední 4 týdny. Dny a hodiny jsou v časovém pásmu plánu, {zone}",
   "servers.hours.server": "Server",
   "servers.hours.mode.label": "Hodiny poskytovatele {name}",
   "servers.hours.mode.off": "Vypnuto",
@@ -388,7 +388,7 @@ export const csServers = {
     "Místo pouhého snížení priority. Držený server se stále dotazuje na články, které nemá žádný jiný server, a nikdy se nedrží, pokud ho nemůže nahradit jiný server",
   "servers.hours.notEnough.title": "Zatím nedostatek dat",
   "servers.hours.notEnough.body":
-    "Dosud {days} dní historie. gonzbd potřebuje asi 3 týdny a alespoň 6 dnů v týdnu a hodin s nejméně 3 pozorováními, než cokoli označí",
+    "Dosud {days} dní historie. Gonzo potřebuje asi 3 týdny a alespoň 6 dnů v týdnu a hodin s nejméně 3 pozorováními, než cokoli označí",
   "servers.hours.now.none": "{day} {hour} není pro tento server špatná hodina",
   "servers.hours.now.lowered":
     "{day} {hour} je špatná hodina: tomuto serveru je do jejího konce snížena priorita",

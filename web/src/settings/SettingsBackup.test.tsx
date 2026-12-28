@@ -34,7 +34,7 @@ describe("Backups", () => {
   it("lists backups with size, kind and the actions", async () => {
     setup();
     const nightly = (
-      await screen.findByText("gonzbd-2026-12-12.tar.gz")
+      await screen.findByText("gonzo-2026-12-12.tar.gz")
     ).closest("tr")!;
     expect(within(nightly).getByText("Nightly").className).toContain(
       "az-badge--good",
@@ -43,7 +43,7 @@ describe("Backups", () => {
     for (const a of ["Download", "Restore", "Delete"])
       expect(
         within(nightly).getByRole("button", {
-          name: `${a} gonzbd-2026-12-12.tar.gz`,
+          name: `${a} gonzo-2026-12-12.tar.gz`,
         }),
       ).toBeTruthy();
     const imp = screen.getByText("pre-import-sabnzbd.tar.gz").closest("tr")!;
@@ -68,9 +68,9 @@ describe("Backups", () => {
 
   it("makes a backup and reloads the list", async () => {
     const api = setup({
-      "POST /api/v1/backups": { name: "gonzbd-manual.tar.gz", kind: "manual" },
+      "POST /api/v1/backups": { name: "gonzo-manual.tar.gz", kind: "manual" },
     });
-    await screen.findByText("gonzbd-2026-12-12.tar.gz");
+    await screen.findByText("gonzo-2026-12-12.tar.gz");
     const before = api.calls.filter(
       (c) => c.path === "/api/v1/backups" && c.method === "GET",
     ).length;
@@ -91,7 +91,7 @@ describe("Backups", () => {
       headers: { "Content-Disposition": 'attachment; filename="x.tar.gz"' },
     });
     const api = setup({
-      "GET /api/v1/backups/gonzbd-2026-12-12.tar.gz": () => blob,
+      "GET /api/v1/backups/gonzo-2026-12-12.tar.gz": () => blob,
     });
     vi.stubGlobal(
       "URL",
@@ -102,7 +102,7 @@ describe("Backups", () => {
     );
     await userEvent.click(
       await screen.findByRole("button", {
-        name: "Download gonzbd-2026-12-12.tar.gz",
+        name: "Download gonzo-2026-12-12.tar.gz",
       }),
     );
     await waitFor(() =>
@@ -110,7 +110,7 @@ describe("Backups", () => {
         api.calls.some(
           (c) =>
             c.method === "GET" &&
-            c.path === "/api/v1/backups/gonzbd-2026-12-12.tar.gz",
+            c.path === "/api/v1/backups/gonzo-2026-12-12.tar.gz",
         ),
       ).toBe(true),
     );
@@ -209,16 +209,16 @@ describe("Restore", () => {
 
   it("keeps downloads paused when they were paused before", async () => {
     setup({
-      "POST /api/v1/backups/gonzbd-2026-12-12.tar.gz/restore": ({
+      "POST /api/v1/backups/gonzo-2026-12-12.tar.gz/restore": ({
         init,
       }: {
         init?: RequestInit;
       }) =>
         JSON.parse(String(init?.body)).dry_run
-          ? { ...restorePreview, name: "gonzbd-2026-12-12.tar.gz" }
+          ? { ...restorePreview, name: "gonzo-2026-12-12.tar.gz" }
           : {
               restored: true,
-              name: "gonzbd-2026-12-12.tar.gz",
+              name: "gonzo-2026-12-12.tar.gz",
               previous_backup: "",
               was_paused: true,
               resumed: false,
@@ -227,7 +227,7 @@ describe("Restore", () => {
     });
     await userEvent.click(
       await screen.findByRole("button", {
-        name: "Restore gonzbd-2026-12-12.tar.gz",
+        name: "Restore gonzo-2026-12-12.tar.gz",
       }),
     );
     const dlg = await screen.findByRole("dialog", { name: /Restore/ });
@@ -244,7 +244,7 @@ describe("Restore", () => {
   // A backup the server cannot read must not offer a Restore button.
   it("refuses a bad file at the check step", async () => {
     setup({
-      "POST /api/v1/backups/gonzbd-2026-12-12.tar.gz/restore": () =>
+      "POST /api/v1/backups/gonzo-2026-12-12.tar.gz/restore": () =>
         new Response(
           JSON.stringify({
             error: "invalid backup",
@@ -255,7 +255,7 @@ describe("Restore", () => {
     });
     await userEvent.click(
       await screen.findByRole("button", {
-        name: "Restore gonzbd-2026-12-12.tar.gz",
+        name: "Restore gonzo-2026-12-12.tar.gz",
       }),
     );
     const dlg = await screen.findByRole("dialog", { name: /Restore/ });

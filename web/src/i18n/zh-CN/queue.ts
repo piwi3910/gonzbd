@@ -52,7 +52,7 @@ export const zhCNQueue = {
   "queue.importFolder.description":
     "添加服务器上某个文件夹中的所有 NZB。文件保留在原处，除非该文件夹是监视文件夹。",
   "queue.importFolder.folder": "服务器上的文件夹",
-  "queue.importFolder.folder.hint": "gonzbd 进程可读取的绝对路径",
+  "queue.importFolder.folder.hint": "Gonzo 进程可读取的绝对路径",
   "queue.importFolder.import": "导入",
   "queue.importFolder.notice":
     "已从 {path} 添加 {count, plural, other {# 个 NZB}}。",

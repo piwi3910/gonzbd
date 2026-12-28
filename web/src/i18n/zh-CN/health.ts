@@ -5,14 +5,14 @@ export const zhCNHealth = {
   "shell.update.title": "有可用更新",
   "shell.update.reload": "重新加载",
   "shell.update.body":
-    "gonzbd 的新版本已就绪。重新加载即可使用；下载将继续运行。",
-  "settings.appSection.install.installed": "gonzbd 已安装在此设备上",
+    "Gonzo 的新版本已就绪。重新加载即可使用；下载将继续运行。",
+  "settings.appSection.install.installed": "Gonzo 已安装在此设备上",
   "settings.appSection.install.ios":
     "在 Safari 中点按“分享”，然后选择“添加到主屏幕”",
   "settings.appSection.install.prompt":
-    "将 gonzbd 添加到此设备的应用中，并使用独立窗口",
+    "将 Gonzo 添加到此设备的应用中，并使用独立窗口",
   "settings.appSection.installButton": "安装应用",
-  "settings.appSection.install.started": "正在安装 gonzbd",
+  "settings.appSection.install.started": "正在安装 Gonzo",
   "settings.appSection.install.failed": "无法安装应用",
   "diagnostics.health.title": "系统健康状况",
   "diagnostics.health.sub": "冲突、暴露数据或拖慢下载的设置",
@@ -73,7 +73,7 @@ export const zhCNHealth = {
     "{names}{count, plural, other {}}没有用户名。大多数提供商要求提供；没有用户名通常会连接失败。",
   "diagnostics.health.server_few_connections.title": "有服务器允许的连接数较少",
   "diagnostics.health.server_few_connections.detail":
-    "{names}{count, plural, other {}}允许的连接数少于 {limit}。对于小额度这是合适的；如果额度更大，请调高以充分利用线路。上限不是目标：由 gonzbd 决定使用多少。",
+    "{names}{count, plural, other {}}允许的连接数少于 {limit}。对于小额度这是合适的；如果额度更大，请调高以充分利用线路。上限不是目标：由 Gonzo 决定使用多少。",
   "diagnostics.health.server_low_retention.title": "有服务器的保留期较短",
   "diagnostics.health.server_low_retention.detail":
     "{names}{count, plural, other {}}的保留期设置为少于 {days} 天。除非开启了跳过，该数值仅用于对服务器排序，但较早的帖子更不容易存在。",
@@ -85,7 +85,7 @@ export const zhCNHealth = {
     "{pairs}：同一文件夹，或其中一个位于另一个内部。清理其中一个时可能影响另一个的文件；请为每个使用单独的文件夹。",
   "diagnostics.health.folder_unwritable.title": "有文件夹无法写入",
   "diagnostics.health.folder_unwritable.detail":
-    "{items}。任务无法在那里下载或发布。请检查它是否存在，以及 gonzbd 的用户是否有写入权限。",
+    "{items}。任务无法在那里下载或发布。请检查它是否存在，以及 Gonzo 的用户是否有写入权限。",
   "diagnostics.health.folder_very_slow.title": "{folder}写入非常慢",
   "diagnostics.health.folder_very_slow.detail":
     "对 {path} 的一次简短同步写入速度为 {rate}。下载的写入速度无法超过这个值。请将文件夹指向本地磁盘或 SSD；网络共享或 SD 卡是常见原因。",
@@ -97,7 +97,7 @@ export const zhCNHealth = {
   "diagnostics.health.folders_split_filesystem.title":
     "未完成和完成文件夹位于不同的文件系统",
   "diagnostics.health.folders_split_filesystem.detail":
-    "已完成的任务无法通过重命名移到位。gonzbd 会复制它们、检查副本然后发布，这需要额外时间，以及多约一个任务的可用空间。将两个文件夹放在同一文件系统上即可通过重命名发布。",
+    "已完成的任务无法通过重命名移到位。Gonzo 会复制它们、检查副本然后发布，这需要额外时间，以及多约一个任务的可用空间。将两个文件夹放在同一文件系统上即可通过重命名发布。",
   "diagnostics.health.hardlinks_split_filesystem.title":
     "已开启硬链接，但文件夹位于不同的文件系统",
   "diagnostics.health.hardlinks_split_filesystem.detail":

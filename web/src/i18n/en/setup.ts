@@ -30,7 +30,7 @@ export const setup = {
   "setup.storage.incomplete": "Incomplete folder",
   "setup.storage.complete": "Complete folder",
   "setup.storage.lead":
-    "gonzbd checks that it can write to both folders and how much room they have. Nothing is created or written by the check.",
+    "Gonzo checks that it can write to both folders and how much room they have. Nothing is created or written by the check.",
   "setup.storage.checkFailed": "Could not check the folders",
   "setup.storage.categories": "Categories",
   "setup.storage.categoriesLead":
@@ -40,7 +40,7 @@ export const setup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "Folder",
   "setup.apps.lead":
-    "Other tools reach gonzbd through its API. In the tool, add a download client with this address and your Full API key (it is on the API access pane of Settings). Choose SABnzbd as the download client type in the other tool.",
+    "Other tools reach Gonzo through its API. In the tool, add a download client with this address and your Full API key (it is on the API access pane of Settings). Choose SABnzbd as the download client type in the other tool.",
   "setup.apps.hostPort": "Host and port",
   "setup.apps.apiKey": "API key",
   "setup.apps.showKey": "Show the API key",
@@ -66,7 +66,7 @@ export const setup = {
   "setup.title.done": "You are all set",
   "setup.main.free": "{size} free",
   "setup.main.firstRun": "First run",
-  "setup.main.heading": "Set up gonzbd in about two minutes",
+  "setup.main.heading": "Set up Gonzo in about two minutes",
   "setup.main.intro":
     "Bring a SABnzbd config and most of this fills itself in: servers, keys, categories and paths. Queues and history are not imported.",
   "setup.main.stateFolder": "State folder",

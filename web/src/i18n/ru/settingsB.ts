@@ -8,7 +8,7 @@ export const ruSettingsB = {
   "settings.importPage.backupMade": "Сначала создана резервная копия {name}. ",
   "settings.importPage.cancel": "Отменить импорт",
   "settings.importPage.changeHost":
-    "Укажите этот хост в приложениях, которые используют API, чтобы они работали с gonzbd.",
+    "Укажите этот хост в приложениях, которые используют API, чтобы они работали с Gonzo.",
   "settings.importPage.check.connected": "Соединение установлено.",
   "settings.importPage.check.failed": "Сбой.",
   "settings.importPage.check.ok": "Хорошо.",
@@ -127,7 +127,7 @@ export const ruSettingsB = {
   "settings.importReview.keys.title": "Ключи API",
   "settings.importReview.notImported.row": "{label} ({count})",
   "settings.importReview.notImported.sub":
-    "Этим настройкам SABnzbd нет аналога в gonzbd, либо они вне рамок импорта",
+    "Этим настройкам SABnzbd нет аналога в Gonzo, либо они вне рамок импорта",
   "settings.importReview.notImported.title": "Не импортируется",
   "settings.importReview.note.noTls": "без TLS",
   "settings.importReview.note.priority": "приоритет {n}",
@@ -141,7 +141,7 @@ export const ruSettingsB = {
   "settings.importReview.path.placeholder": "Выберите папку",
   "settings.importReview.paths.aria": "Папки для сопоставления",
   "settings.importReview.paths.sub":
-    "Папки SABnzbd находятся на другом компьютере или в другом контейнере. Сопоставьте каждую с папкой, в которую gonzbd может писать.",
+    "Папки SABnzbd находятся на другом компьютере или в другом контейнере. Сопоставьте каждую с папкой, в которую Gonzo может писать.",
   "settings.importReview.paths.title": "Пути",
   "settings.importReview.scope.main": "Полный доступ",
   "settings.importReview.scope.nzb": "Только добавление",
@@ -175,7 +175,7 @@ export const ruSettingsB = {
   "settings.importReview.stat.settings": "настроек",
   "settings.importReview.stat.willImport": "Будет импортировано",
   "settings.importReview.stillSab.body":
-    "Импорт ключей API не переносит сами приложения. После применения укажите в каждом приложении этот хост либо остановите SABnzbd и отдайте gonzbd его порт.",
+    "Импорт ключей API не переносит сами приложения. После применения укажите в каждом приложении этот хост либо остановите SABnzbd и отдайте Gonzo его порт.",
   "settings.importReview.stillSab.title":
     "Приложения, использующие API, всё ещё обращаются к SABnzbd",
   "settings.integrationsPane.addFolder": "Добавить папку",
@@ -183,19 +183,19 @@ export const ruSettingsB = {
     "Добавить ещё одно сопоставление путей",
   "settings.integrationsPane.anotherPath": "Другой путь",
   "settings.integrationsPane.anotherPath.hint":
-    "Побеждает самый длинный совпадающий путь gonzbd",
+    "Побеждает самый длинный совпадающий путь Gonzo",
   "settings.integrationsPane.clientsSeen": "Замеченные клиенты",
   "settings.integrationsPane.clientsSeen.hint":
     "Инструменты, обращавшиеся к API за последние {hours} ч",
   "settings.integrationsPane.description":
-    "Другие инструменты обращаются к gonzbd через его API по адресу {where} с ключом ниже.",
+    "Другие инструменты обращаются к Gonzo через его API по адресу {where} с ключом ниже.",
   "settings.integrationsPane.extraFolder": "Дополнительная папка",
   "settings.integrationsPane.extraFolder.n": "Дополнительная папка {n}",
   "settings.integrationsPane.extraFolders":
     "Дополнительные папки, из которых API может добавлять файлы",
   "settings.integrationsPane.extraFolders.hint":
     "Помимо папок наблюдения, незавершённых и завершённых; для инструментов, которые добавляют файлы NZB по пути",
-  "settings.integrationsPane.gonzbdPath.n": "Путь gonzbd {n}",
+  "settings.integrationsPane.gonzoPath.n": "Путь Gonzo {n}",
   "settings.integrationsPane.host": "хост {host}, порт {port}",
   "settings.integrationsPane.keysFailed": "Не удалось загрузить ключи API",
   "settings.integrationsPane.lastSeen": "Последние обращения: {list}",
@@ -220,7 +220,7 @@ export const ruSettingsB = {
     "Выделите ссылку и скопируйте её вручную.",
   "settings.kioskDialogs.copyLink": "Копировать ссылку",
   "settings.kioskDialogs.link.description":
-    "Скопируйте её сейчас. Она показывается только один раз; gonzbd хранит лишь хеш и не сможет показать её снова.",
+    "Скопируйте её сейчас. Она показывается только один раз; Gonzo хранит лишь хеш и не сможет показать её снова.",
   "settings.kioskDialogs.link.hint":
     "Откройте её один раз на дисплее. Она выполнит вход как наблюдатель, после чего уберёт токен из адреса.",
   "settings.kioskDialogs.link.hintRotated":
@@ -264,10 +264,10 @@ export const ruSettingsB = {
   "settings.mcp.tools": "Инструменты: {tools}",
   "settings.qbit.address": "Адрес",
   "settings.qbit.address.hint":
-    "Добавьте gonzbd как клиент загрузки qBittorrent в приложении с этими значениями",
+    "Добавьте Gonzo как клиент загрузки qBittorrent в приложении с этими значениями",
   "settings.qbit.credentials": "Вход",
   "settings.qbit.description":
-    "Позволяет приложениям, которые управляют вашими загрузками, использовать gonzbd как клиент загрузки qBittorrent для торрентов. Покрывает то, что эти приложения используют, а не весь qBittorrent.",
+    "Позволяет приложениям, которые управляют вашими загрузками, использовать Gonzo как клиент загрузки qBittorrent для торрентов. Покрывает то, что эти приложения используют, а не весь qBittorrent.",
   "settings.qbit.enable": "Включить API, совместимый с qBittorrent",
   "settings.qbit.enable.hint":
     "По умолчанию включено. Пока выключено, API отвечает 404.",
@@ -328,7 +328,7 @@ export const ruSettingsB = {
   "settings.model.priority.normal": "Обычный",
   "settings.networkPane.listen": "Адрес прослушивания",
   "settings.networkPane.listen.hint":
-    "Задаётся через GONZBD_LISTEN; для изменения нужен перезапуск",
+    "Задаётся через GONZO_LISTEN; для изменения нужен перезапуск",
   "settings.networkPane.news.description":
     "Прокси SOCKS5 для соединений с серверами новостей. У сервера может быть собственный прокси в его настройках, он приоритетнее этого. TLS остаётся сквозным: сертификат сервера проверяется по имени сервера новостей",
   "settings.networkPane.news.footerNote":
@@ -342,17 +342,17 @@ export const ruSettingsB = {
   "settings.networkPane.proxyAddress": "Адрес прокси",
   "settings.networkPane.publicUrl": "Публичный URL",
   "settings.networkPane.publicUrl.hint":
-    "Адрес, по которому пользователи открывают gonzbd. Нужен для ключей доступа за обратным прокси. Применяется после перезапуска",
+    "Адрес, по которому пользователи открывают Gonzo. Нужен для ключей доступа за обратным прокси. Применяется после перезапуска",
   "settings.networkPane.publicUrl.locked":
-    "Задаётся через GONZBD_PUBLIC_URL или файл конфигурации; меняйте его там",
+    "Задаётся через GONZO_PUBLIC_URL или файл конфигурации; меняйте его там",
   "settings.networkPane.restartBody":
-    "Доверенные прокси и публичный URL читаются при запуске gonzbd. Сохранённые значения отличаются от используемых.",
+    "Доверенные прокси и публичный URL читаются при запуске Gonzo. Сохранённые значения отличаются от используемых.",
   "settings.networkPane.restartTitle":
-    "Перезапустите gonzbd, чтобы применить эти настройки",
+    "Перезапустите Gonzo, чтобы применить эти настройки",
   "settings.networkPane.reverse.description":
-    "Что gonzbd считает верным о прокси перед ним",
+    "Что Gonzo считает верным о прокси перед ним",
   "settings.networkPane.reverse.footerNote":
-    "Применяется после перезапуска gonzbd",
+    "Применяется после перезапуска Gonzo",
   "settings.networkPane.reverse.save": "Сохранить настройки обратного прокси",
   "settings.networkPane.reverse.saved": "Настройки обратного прокси сохранены",
   "settings.networkPane.reverse.title": "Обратный прокси",
@@ -360,7 +360,7 @@ export const ruSettingsB = {
   "settings.networkPane.trusted.hint":
     "Адреса или диапазоны CIDR, по одному в строке, чьим заголовкам X-Forwarded-For и X-Forwarded-Proto доверяют. Применяется после перезапуска",
   "settings.networkPane.trusted.locked":
-    "Задаются через GONZBD_TRUSTED_PROXIES или файл конфигурации; меняйте их там",
+    "Задаются через GONZO_TRUSTED_PROXIES или файл конфигурации; меняйте их там",
   "settings.networkPane.web.description":
     "Прокси для загрузки NZB по URL, вебхуков и проверки обновлений. К серверам Usenet через него не подключаются, см. прокси серверов новостей ниже",
   "settings.networkPane.web.footerNote": "Применяется сразу",
@@ -425,11 +425,11 @@ export const ruSettingsB = {
   "settings.notificationsSection.configure": "Настроить",
   "settings.notificationsSection.configure.aria": "Настроить {name}",
   "settings.notificationsSection.description":
-    "Куда gonzbd сообщает об ошибках, нехватке места на диске и недоступности серверов",
+    "Куда Gonzo сообщает об ошибках, нехватке места на диске и недоступности серверов",
   "settings.notificationsSection.documentation": "Документация {type}",
   "settings.notificationsSection.editor.addTitle": "Добавить канал {type}",
   "settings.notificationsSection.editor.description":
-    "Уведомления отправляет сам gonzbd. Секреты сохраняются, но больше не показываются.",
+    "Уведомления отправляет сам Gonzo. Секреты сохраняются, но больше не показываются.",
   "settings.notificationsSection.editor.editTitle": "Изменить канал {type}",
   "settings.notificationsSection.editor.saveFailed":
     "Не удалось сохранить канал",
@@ -526,7 +526,7 @@ export const ruSettingsB = {
     "Уведомления для этого сайта заблокированы. Разрешите их в настройках сайта в браузере и повторите попытку.",
   "settings.push.needsBrowser": "Для Push нужен браузер.",
   "settings.push.needsHttps":
-    "Для Push нужен HTTPS (или localhost). Откройте gonzbd по HTTPS, чтобы включить его.",
+    "Для Push нужен HTTPS (или localhost). Откройте Gonzo по HTTPS, чтобы включить его.",
   "settings.push.unsupported": "Этот браузер не поддерживает Web Push.",
   "push.action.open": "Открыть",
   "push.action.remove": "Удалить из истории",
@@ -537,7 +537,7 @@ export const ruSettingsB = {
   "push.result.resumeJob": "{name} возобновлено.",
   "push.result.retry": "{name} снова поставлено в очередь.",
   "push.result.unreachable":
-    "Не удалось связаться с gonzbd. Откройте приложение и повторите попытку.",
+    "Не удалось связаться с Gonzo. Откройте приложение и повторите попытку.",
   "settings.quotaAlerts.alertAt": "Оповещать при",
   "settings.quotaAlerts.alertAt.hint":
     "Процент квоты сервера, через запятую (от 1 до 100, до шести)",
@@ -694,7 +694,7 @@ export const ruSettingsB = {
     "{count, plural, one {# элемент} few {# элемента} many {# элементов} other {# элемента}} · {time}",
   "settings.rssPane.statusError": "Ошибка",
   "settings.rssPane.sub":
-    "gonzbd читает каждую ленту с её интервалом и добавляет элементы, которые принимают её правила. Элемент, который не принимает ни одно правило «Принять», игнорируется, поэтому лента без правил ничего не добавляет. Первая загрузка ленты отмечает всё, что в ней есть, как просмотренное.",
+    "Gonzo читает каждую ленту с её интервалом и добавляет элементы, которые принимают её правила. Элемент, который не принимает ни одно правило «Принять», игнорируется, поэтому лента без правил ничего не добавляет. Первая загрузка ленты отмечает всё, что в ней есть, как просмотренное.",
   "settings.rssPane.title": "RSS-ленты",
   "settings.rssPane.unavailable": "RSS-ленты недоступны",
   "settings.rssPane.unreadable": "Не удалось прочитать {name}",

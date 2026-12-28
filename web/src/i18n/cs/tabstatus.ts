@@ -6,7 +6,7 @@ export const csTabstatus = {
   "tabstatus.paused": "Pozastaveno",
   "tabstatus.section.title": "Karta prohlížeče a ikona aplikace",
   "tabstatus.section.description":
-    "Co gonzbd zobrazuje, když je tato stránka na pozadí",
+    "Co Gonzo zobrazuje, když je tato stránka na pozadí",
   "tabstatus.pref":
     "Zobrazovat stav stahování na kartě prohlížeče a na ikoně aplikace",
   "tabstatus.pref.hint":

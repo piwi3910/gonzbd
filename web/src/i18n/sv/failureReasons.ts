@@ -5,7 +5,7 @@ export const svFailureReasons = {
   "history.reason.intake.fetch_failed":
     "NZB-filen gick inte att hämta från sin URL.",
   "history.reason.intake.nzb_invalid":
-    "NZB-filen är ogiltig eller använder något som gonzbd inte stöder.",
+    "NZB-filen är ogiltig eller använder något som Gonzo inte stöder.",
   "history.reason.intake.nzb_empty": "NZB-filen listar inga filer.",
   "history.reason.intake.nzb_too_large":
     "NZB-filen är större än storleksgränsen.",
@@ -65,7 +65,7 @@ export const svFailureReasons = {
   "history.reason.publish.failed": "Resultatet kunde inte publiceras.",
   "history.reason.plugin.job_failed": "Ett tillägg underkände jobbet.",
   "history.reason.system.interrupted":
-    "gonzbd stoppades eller startades om medan jobbet pågick.",
+    "Gonzo stoppades eller startades om medan jobbet pågick.",
   "history.reason.system.unknown": "Jobbet misslyckades.",
   "history.reason.user.cancelled": "Avbrutet av användaren.",
 } satisfies Record<keyof typeof failureReasons, string>;

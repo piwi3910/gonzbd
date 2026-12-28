@@ -55,7 +55,7 @@ export const jaAdd = {
   "add.kind.viaDebrid": "debrid 経由の{kind}",
   "add.row.debrid": "debrid サービスに送る",
   "add.row.debrid.hint":
-    "debrid サービスがリンク、トレント、マグネットリンクを向こう側で取得し、gonzbd はそこから結果をダウンロードします。",
+    "debrid サービスがリンク、トレント、マグネットリンクを向こう側で取得し、Gonzo はそこから結果をダウンロードします。",
   "add.row.sequential": "順番にダウンロード",
   "add.row.sequential.hint":
     "ピースを順番に取得するため、ダウンロード中に動画を再生できます。遅くなることがあります。",
@@ -184,13 +184,13 @@ export const jaAdd = {
   "add.links.dup.pause": "一時停止で追加: {name} のコピー",
   "add.links.dup.fail": "失敗として追加: {name} のコピー",
   "add.links.dup.backup": "{name} のバックアップとして追加",
-  "add.share.title": "gonzbd に共有されました",
+  "add.share.title": "Gonzo に共有されました",
   "add.share.body":
     "ここで確認するまで何も追加されません。共有された内容を先にご確認ください。",
   "add.share.unsupported":
     "共有された{count, plural, other {# 件のマグネットリンクまたはトレントファイル}}は除外されました。マグネットリンクとトレントファイルにはまだ対応しておらず、対応しているのは NZB ファイルとリンクだけです。",
   "add.share.empty":
-    "共有された内容には追加できるものがありませんでした。gonzbd が受け付けるのは NZB ファイルと http または https のリンクです。",
+    "共有された内容には追加できるものがありませんでした。Gonzo が受け付けるのは NZB ファイルと http または https のリンクです。",
   "add.files.loadingFile": "ファイル一覧を読み込み中…",
   "add.files.loadingMagnet":
     "スウォームからのファイル一覧を待っています。最大 3 分かかることがあります。",

@@ -60,7 +60,7 @@ export const plDiagnostics = {
     "kolejka: {queue} · zapis: {latency} · zaległość: {backlog}",
   "diagnostics.pipeline.write.meter": "Zaległość zapisu",
   "diagnostics.process.title": "Proces",
-  "diagnostics.process.cpu": "CPU · gonzbd",
+  "diagnostics.process.cpu": "CPU · Gonzo",
   "diagnostics.process.workers": "CPU · procesy robocze (par2, unrar)",
   "diagnostics.process.cores": "{used} z {limit} rdzeni",
   "diagnostics.process.memoryContainer": "Pamięć · kontener",
@@ -112,11 +112,11 @@ export const plDiagnostics = {
   "diagnostics.stages.title": "Etapy przetwarzania końcowego",
   "diagnostics.stages.last":
     "{days, plural, one {Ostatni dzień} few {Ostatnie # dni} many {Ostatnie # dni} other {Ostatnie # dnia}}",
-  "diagnostics.stages.since": "Od uruchomienia gonzbd",
+  "diagnostics.stages.since": "Od uruchomienia Gonzo",
   "diagnostics.stages.none":
     "W ciągu {days, plural, one {ostatniego dnia} few {ostatnich # dni} many {ostatnich # dni} other {ostatnich # dnia}} nie wykonano żadnego przetwarzania końcowego.",
   "diagnostics.stages.noneSince":
-    "Od uruchomienia gonzbd nie wykonano żadnego przetwarzania końcowego.",
+    "Od uruchomienia Gonzo nie wykonano żadnego przetwarzania końcowego.",
   "diagnostics.stages.runs":
     "{name} · {runs, plural, one {# uruchomienie} few {# uruchomienia} many {# uruchomień} other {# uruchomienia}}",
   "diagnostics.stages.runsFailed":
@@ -183,7 +183,7 @@ export const plDiagnostics = {
   "diagnostics.model.stage.repair": "Naprawa",
   "diagnostics.model.stage.extract": "Rozpakowywanie",
   "diagnostics.model.stage.finalize": "Finalizacja",
-  "diagnostics.model.line.cpu": "CPU gonzbd",
+  "diagnostics.model.line.cpu": "CPU Gonzo",
   "diagnostics.model.line.workers": "CPU procesów roboczych",
   "diagnostics.model.line.memory": "Pamięć",
   "diagnostics.model.cause.provider": "Przepustowość dostawcy",

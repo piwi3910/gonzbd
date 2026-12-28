@@ -99,7 +99,7 @@ export const svHistory = {
     "Jobbet misslyckades och markerades som klart. Filerna lämnades där de är och ingen färdigsignal skickades.",
   "history.details.notImportedTitle": "Inte importerad",
   "history.details.notImportedBody":
-    "Nedladdningen blev klar och mappen finns kvar: ingen app hämtade den. Kontrollera att appen som lade till jobbet kan läsa {path}. Behöver du inte filerna kan du använda Radera filer nedan; gonzbd tar aldrig bort dem på egen hand.",
+    "Nedladdningen blev klar och mappen finns kvar: ingen app hämtade den. Kontrollera att appen som lade till jobbet kan läsa {path}. Behöver du inte filerna kan du använda Radera filer nedan; Gonzo tar aldrig bort dem på egen hand.",
   "history.details.cannotRerun":
     "Det går inte att köra efterbearbetningen igen",
   "history.details.cannotRerunBody":

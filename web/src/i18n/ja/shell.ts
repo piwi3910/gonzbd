@@ -38,11 +38,11 @@ export const jaShell = {
   "shell.app.search": "検索",
   "shell.app.openNavigation": "ナビゲーションを開く",
   "shell.app.downloadStatus": "ダウンロード状況",
-  "shell.resources.label": "gonzbd のリソース使用状況",
+  "shell.resources.label": "Gonzo のリソース使用状況",
   "shell.resources.cpu": "CPU {value}",
   "shell.resources.memory": "RAM {value}",
   "shell.resources.cpu.title": "利用可能なプロセッサーのうち CPU {value}",
-  "shell.resources.cpu.process": "gonzbd プロセス: {cores} コア",
+  "shell.resources.cpu.process": "Gonzo プロセス: {cores} コア",
   "shell.resources.cpu.workers": "修復・展開ワーカー: {cores} コア",
   "shell.resources.cpu.available": "利用可能なコア数: {cores}",
   "shell.resources.cpu.throttled":
@@ -50,7 +50,7 @@ export const jaShell = {
   "shell.resources.memory.title": "メモリ {used}",
   "shell.resources.memory.ofLimit": "メモリ {used} / {limit}",
   "shell.resources.memory.container": "コンテナー: {value}",
-  "shell.resources.memory.process": "gonzbd プロセス: {value}",
+  "shell.resources.memory.process": "Gonzo プロセス: {value}",
   "shell.resources.memory.heap": "Go ヒープ: {value}",
   "shell.app.pausedUntil": "{time} まで一時停止",
   "shell.app.paused": "一時停止中",
@@ -169,7 +169,7 @@ export const jaShell = {
   "states.states.noServersBody":
     "サーバーが設定されてテストに合格するまで、ジョブはキューで待機します。",
   "states.states.addServer": "サーバーを追加",
-  "states.states.reconnecting": "gonzbd に再接続中…",
+  "states.states.reconnecting": "Gonzo に再接続中…",
   "states.states.retryNow": "今すぐ再試行",
   "states.states.offlineBodySeconds":
     "ライブ更新が {seconds} 秒前に停止しました。以下の数値は古い可能性があります。接続が戻りしだい更新されます。",
@@ -224,7 +224,7 @@ export const jaShell = {
   "ui.pathInput.path": "パス",
   "ui.pathInput.browse": "{name} のフォルダを参照",
   "ui.folderPicker.title": "フォルダを選択",
-  "ui.folderPicker.description": "gonzbd が動作しているサーバー上のフォルダ",
+  "ui.folderPicker.description": "Gonzo が動作しているサーバー上のフォルダ",
   "ui.folderPicker.select": "このフォルダを選択",
   "ui.folderPicker.up": "上へ",
   "ui.folderPicker.newFolder": "新規フォルダ",
@@ -242,7 +242,7 @@ export const jaShell = {
   "ui.folderPicker.truncated":
     "最初の {count} 個のフォルダを表示しています。ほかのフォルダはパスを入力して移動してください。",
   "ui.folderPicker.free": "空き {size}",
-  "ui.folderPicker.notWritable": "gonzbd はここに書き込めません",
+  "ui.folderPicker.notWritable": "Gonzo はここに書き込めません",
   "customize.customize.added": "{name} を追加しました",
   "customize.customize.moved":
     "{name} を {total} 件中 {position} 番目に移動しました",

@@ -4,7 +4,7 @@ import type { auth } from "../en/auth.ts";
 export const svAuth = {
   "auth.forms.passwordShort": "Lösenordet måste vara minst 8 tecken",
   "auth.forms.passwordMismatch": "Lösenorden matchar inte",
-  "auth.forms.title": "Konfigurera gonzbd",
+  "auth.forms.title": "Konfigurera Gonzo",
   "auth.forms.intro": "Skapa administratörskontot.",
   "auth.forms.username": "Användarnamn",
   "auth.forms.password": "Lösenord",
@@ -12,7 +12,7 @@ export const svAuth = {
   "auth.forms.create": "Skapa konto",
   "auth.login.noPasskeys":
     "Den här webbläsaren stöder inte passkeys. Använd ditt lösenord.",
-  "auth.login.title": "Logga in på gonzbd",
+  "auth.login.title": "Logga in på Gonzo",
   "auth.login.passkey": "Logga in med en passkey",
   "auth.login.orPassword": "eller med ett lösenord",
   "auth.login.username": "Användarnamn",

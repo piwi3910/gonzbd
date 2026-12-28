@@ -38,11 +38,11 @@ export const ruShell = {
   "shell.app.search": "Поиск",
   "shell.app.openNavigation": "Открыть навигацию",
   "shell.app.downloadStatus": "Состояние загрузки",
-  "shell.resources.label": "Использование ресурсов gonzbd",
+  "shell.resources.label": "Использование ресурсов Gonzo",
   "shell.resources.cpu": "ЦП {value}",
   "shell.resources.memory": "ОЗУ {value}",
   "shell.resources.cpu.title": "ЦП {value} от доступных процессоров",
-  "shell.resources.cpu.process": "Процесс gonzbd: ядер {cores}",
+  "shell.resources.cpu.process": "Процесс Gonzo: ядер {cores}",
   "shell.resources.cpu.workers":
     "Процессы восстановления и распаковки: ядер {cores}",
   "shell.resources.cpu.available": "Доступно ядер: {cores}",
@@ -51,7 +51,7 @@ export const ruShell = {
   "shell.resources.memory.title": "Память {used}",
   "shell.resources.memory.ofLimit": "Память {used} / {limit}",
   "shell.resources.memory.container": "Контейнер: {value}",
-  "shell.resources.memory.process": "Процесс gonzbd: {value}",
+  "shell.resources.memory.process": "Процесс Gonzo: {value}",
   "shell.resources.memory.heap": "Куча Go: {value}",
   "shell.app.pausedUntil": "Приостановлено до {time}",
   "shell.app.paused": "Приостановлено",
@@ -171,7 +171,7 @@ export const ruShell = {
   "states.states.noServersBody":
     "Задания ждут в очереди, пока сервер не будет настроен и не пройдёт проверку.",
   "states.states.addServer": "Добавить сервер",
-  "states.states.reconnecting": "Переподключение к gonzbd…",
+  "states.states.reconnecting": "Переподключение к Gonzo…",
   "states.states.retryNow": "Повторить сейчас",
   "states.states.offlineBodySeconds":
     "Обновления в реальном времени остановились {seconds} с назад. Числа ниже могут быть устаревшими; они обновятся, как только вернётся соединение.",
@@ -227,7 +227,7 @@ export const ruShell = {
   "ui.pathInput.path": "путь",
   "ui.pathInput.browse": "Выбрать папку для {name}",
   "ui.folderPicker.title": "Выбор папки",
-  "ui.folderPicker.description": "Папки на сервере, где работает gonzbd",
+  "ui.folderPicker.description": "Папки на сервере, где работает Gonzo",
   "ui.folderPicker.select": "Выбрать эту папку",
   "ui.folderPicker.up": "Вверх",
   "ui.folderPicker.newFolder": "Новая папка",
@@ -245,7 +245,7 @@ export const ruShell = {
   "ui.folderPicker.truncated":
     "Показаны первые папки ({count}). Введите путь, чтобы перейти к другим.",
   "ui.folderPicker.free": "Свободно: {size}",
-  "ui.folderPicker.notWritable": "gonzbd не может писать сюда",
+  "ui.folderPicker.notWritable": "Gonzo не может писать сюда",
   "customize.customize.added": "{name} добавлено",
   "customize.customize.moved":
     "{name} перемещено на позицию {position} из {total}",

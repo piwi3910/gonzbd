@@ -124,7 +124,7 @@ async function frameOf(): Promise<{
 }
 
 const call = (id: string, method: string, params?: unknown) => ({
-  gonzbd: 1,
+  gonzo: 1,
   id,
   method,
   params,
@@ -225,7 +225,7 @@ describe("the bridge", () => {
     document.documentElement.setAttribute("data-theme", "light");
     await waitFor(() => expect(replies).toHaveLength(2));
     expect(replies[1]).toMatchObject({
-      gonzbd: 1,
+      gonzo: 1,
       event: "theme",
       data: { theme: "light" },
     });
@@ -236,7 +236,7 @@ describe("the bridge", () => {
     send(win, call("a1", "storage.get", { key: "k" }));
     await waitFor(() => expect(replies).toHaveLength(1));
     expect(replies[0]).toMatchObject({
-      gonzbd: 1,
+      gonzo: 1,
       id: "a1",
       result: { op: "kv.get", found: true, value: "stored" },
     });
@@ -312,14 +312,12 @@ describe("the bridge", () => {
     expect(replies).toEqual([]);
     expect(bridgeCalls()).toHaveLength(0);
     // The init is the one message the window got, and it carries the only port.
-    expect(windowPosts.get(win)).toEqual([
-      { gonzbd: "gonzbd:init", version: 1 },
-    ]);
+    expect(windowPosts.get(win)).toEqual([{ gonzo: "gonzo:init", version: 1 }]);
     // On the port, a request of the wrong shape is ignored without a reply: wrong protocol, no id, an
     // id that is not text or number, an object as id, something that is no object.
-    send(win, { ...call("x6", "hello"), gonzbd: 2 });
-    send(win, { gonzbd: 1, method: "hello" });
-    send(win, { gonzbd: 1, id: { a: 1 }, method: "hello" });
+    send(win, { ...call("x6", "hello"), gonzo: 2 });
+    send(win, { gonzo: 1, method: "hello" });
+    send(win, { gonzo: 1, id: { a: 1 }, method: "hello" });
     send(win, "hello");
     send(win, null);
     // The port is still answered after all that.

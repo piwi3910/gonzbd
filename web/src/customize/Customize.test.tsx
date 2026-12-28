@@ -253,7 +253,7 @@ describe("Theme from the preferences", () => {
     await waitFor(() =>
       expect(document.documentElement.dataset.theme).toBe("light"),
     );
-    expect(window.localStorage.getItem("gonzbd.theme")).toBe("light");
+    expect(window.localStorage.getItem("gonzo.theme")).toBe("light");
     // Toggling saves the choice.
     await userEvent.click(screen.getByRole("button", { name: "Switch theme" }));
     await waitFor(() => expect(saved(api)).toEqual([{ theme: "dark" }]));

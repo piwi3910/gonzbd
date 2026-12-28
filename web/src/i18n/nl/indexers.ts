@@ -8,7 +8,7 @@ export const nlIndexers = {
   "settings.indexers.what": "de indexers",
   "settings.indexers.title": "Indexers",
   "settings.indexers.sub":
-    "Newznab- en Torznab-indexers die gonzbd zelf doorzoekt, vanaf de pagina Zoeken. De API-sleutel van een indexer wordt bewaard zoals het wachtwoord van een nieuwsserver: hier gemaskeerd, in back-ups verzegeld en niet in logboeken.",
+    "Newznab- en Torznab-indexers die Gonzo zelf doorzoekt, vanaf de pagina Zoeken. De API-sleutel van een indexer wordt bewaard zoals het wachtwoord van een nieuwsserver: hier gemaskeerd, in back-ups verzegeld en niet in logboeken.",
   "settings.indexers.add": "Indexer toevoegen",
   "settings.indexers.importProwlarr": "Importeren uit Prowlarr",
   "settings.indexers.empty":
@@ -209,7 +209,7 @@ export const nlIndexers = {
   "settings.indexerEditor.managed.off": "Uitgeschakeld: {reason}.",
   "settings.thirdParty.group.indexers": "Indexers",
   "settings.prowlarr.summary":
-    "Houdt de indexers van gonzbd gelijk aan die van Prowlarr, of zoekt via Prowlarr",
+    "Houdt de indexers van Gonzo gelijk aan die van Prowlarr, of zoekt via Prowlarr",
   "settings.prowlarr.does.sync": "Houdt de indexers gelijk aan Prowlarr",
   "settings.prowlarr.does.search": "Zoekt via Prowlarr",
   "settings.prowlarr.okAt": "In orde om {at}",
@@ -220,7 +220,7 @@ export const nlIndexers = {
     "Prowlarr, Instellingen, Algemeen, Beveiliging. Wordt versleuteld bewaard en nooit meer getoond.",
   "settings.prowlarr.field.mode.label": "Modus",
   "settings.prowlarr.field.mode.help":
-    "Indexers synchroniseren voegt de eigen indexers van gonzbd toe, werkt ze bij en schakelt ze uit zodat ze overeenkomen met de indexers van Prowlarr. Zoeken via Prowlarr stuurt de zoekopdrachten van de pagina Zoeken naar Prowlarr en laat de eigen indexers van gonzbd erbuiten.",
+    "Indexers synchroniseren voegt de eigen indexers van Gonzo toe, werkt ze bij en schakelt ze uit zodat ze overeenkomen met de indexers van Prowlarr. Zoeken via Prowlarr stuurt de zoekopdrachten van de pagina Zoeken naar Prowlarr en laat de eigen indexers van Gonzo erbuiten.",
   "settings.prowlarr.field.syncEvery.label": "Synchroniseren elke",
   "settings.prowlarr.field.syncEvery.help":
     "Alleen in de synchronisatiemodus. Er wordt ook gesynchroniseerd als je de integratie opslaat en als je op Nu synchroniseren drukt.",
@@ -232,9 +232,9 @@ export const nlIndexers = {
   "settings.prowlarr.option.every360": "6 uur",
   "settings.prowlarr.option.every1440": "24 uur",
   "settings.prowlarr.editor.hint.sync":
-    "De ingeschakelde usenet- en torrent-indexers van Prowlarr worden indexers van gonzbd, gemarkeerd als Van Prowlarr (Newznab voor usenet, Torznab voor torrents). Een indexer die Prowlarr uitschakelt of verwijdert, wordt hier uitgeschakeld en nooit verwijderd. Indexers die je zelf hebt toegevoegd blijven met rust.",
+    "De ingeschakelde usenet- en torrent-indexers van Prowlarr worden indexers van Gonzo, gemarkeerd als Van Prowlarr (Newznab voor usenet, Torznab voor torrents). Een indexer die Prowlarr uitschakelt of verwijdert, wordt hier uitgeschakeld en nooit verwijderd. Indexers die je zelf hebt toegevoegd blijven met rust.",
   "settings.prowlarr.editor.hint.search":
-    "De zoekpagina vraagt het aan Prowlarr in één verzoek en toont van welke indexer van Prowlarr elk resultaat komt. De eigen indexers van gonzbd worden niet gevraagd en de limieten voor verzoeken zijn die van Prowlarr.",
+    "De zoekpagina vraagt het aan Prowlarr in één verzoek en toont van welke indexer van Prowlarr elk resultaat komt. De eigen indexers van Gonzo worden niet gevraagd en de limieten voor verzoeken zijn die van Prowlarr.",
   "settings.prowlarr.test.hint":
     "Leest de systeemstatus en de indexerlijst van Prowlarr; er wordt niets gewijzigd.",
   "settings.prowlarr.syncNow": "Nu synchroniseren",

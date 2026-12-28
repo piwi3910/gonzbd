@@ -43,7 +43,7 @@ const initial = () => [
       sha256: "9f".repeat(32),
       signature: "valid",
       key_id: "15cc10cfaf0fcba5",
-      signer: "gonzbd",
+      signer: "gonzo",
       approved,
       installed_at: minutesAgo(3000),
       updated_at: minutesAgo(3000),
@@ -66,7 +66,7 @@ const initial = () => [
     ui_slots: [],
     install: {
       source: "url",
-      source_url: "https://chat-hook.lan:9443/gonzbd-plugin.json",
+      source_url: "https://chat-hook.lan:9443/gonzo-plugin.json",
       version: "0.3.1",
       signature: "unsigned",
       approved: {
@@ -169,7 +169,7 @@ export function pluginsRoute(method: string, path: string): Reply | undefined {
       keys: [
         {
           id: "15cc10cfaf0fcba5",
-          label: "gonzbd",
+          label: "gonzo",
           public_key: "tIJ5u7uow9l+z/hPsXCCd/Qpiz+TtsnrEd7qqr+wE3w=",
           first_party: true,
         },
@@ -189,7 +189,7 @@ export function pluginsRoute(method: string, path: string): Reply | undefined {
         signature: {
           state: "valid",
           key_id: "15cc10cfaf0fcba5",
-          signer: "gonzbd",
+          signer: "gonzo",
         },
         needs_unsigned_confirm: false,
         requested: {

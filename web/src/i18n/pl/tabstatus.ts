@@ -6,7 +6,7 @@ export const plTabstatus = {
   "tabstatus.paused": "Wstrzymano",
   "tabstatus.section.title": "Karta przeglądarki i ikona aplikacji",
   "tabstatus.section.description":
-    "Co gonzbd pokazuje, gdy ta strona działa w tle",
+    "Co Gonzo pokazuje, gdy ta strona działa w tle",
   "tabstatus.pref":
     "Pokazuj stan pobierania na karcie przeglądarki i ikonie aplikacji",
   "tabstatus.pref.hint":

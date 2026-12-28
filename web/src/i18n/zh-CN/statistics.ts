@@ -18,7 +18,7 @@ export const zhCNStatistics = {
   "statistics.hooks.loadError": "无法加载统计",
   "statistics.page.eyebrow": "洞察",
   "statistics.page.title": "统计",
-  "statistics.page.sub": "gonzbd 为您做了什么，根据任务记录和服务器计数器测得",
+  "statistics.page.sub": "Gonzo 为您做了什么，根据任务记录和服务器计数器测得",
   "statistics.page.range.aria": "范围",
   "statistics.page.range.all": "全部",
   "statistics.page.export": "导出",
@@ -100,7 +100,7 @@ export const zhCNStatistics = {
   "statistics.quota.blockTip": "降低区块用量",
   "statistics.quota.noCost": "暂无费用",
   "statistics.quota.noCostBody":
-    "gonzbd 每天记录各服务器交付的字节数，因此服务器一旦有价格，费用就会显示在这里。",
+    "Gonzo 每天记录各服务器交付的字节数，因此服务器一旦有价格，费用就会显示在这里。",
   "statistics.users.title": "各用户用量",
   "statistics.users.col.user": "用户",
   "statistics.users.col.bytes": "已下载",

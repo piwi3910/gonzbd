@@ -71,7 +71,7 @@ export const ptBRServers = {
   "servers.replies.explain.503":
     "O servidor não pode atender agora (falha do programa ou um recurso que ele não suporta).",
   "servers.replies.explain.other":
-    "O servidor respondeu com um código que o gonzbd não conhece; o texto dele é exibido.",
+    "O servidor respondeu com um código que o Gonzo não conhece; o texto dele é exibido.",
   "servers.replies.explain.timeout":
     "O servidor não respondeu a tempo (tempo limite esgotado).",
   "servers.replies.explain.reset":
@@ -386,7 +386,7 @@ export const ptBRServers = {
     "Desfazer a última reordenação dos endereços de {name}",
   "servers.hours.title": "Horários do provedor de {name}",
   "servers.hours.sub":
-    "O gonzbd compara cada dia da semana e hora com as outras horas do servidor nas últimas 4 semanas. Dias da semana e horas estão no fuso horário do agendamento, {zone}",
+    "O Gonzo compara cada dia da semana e hora com as outras horas do servidor nas últimas 4 semanas. Dias da semana e horas estão no fuso horário do agendamento, {zone}",
   "servers.hours.server": "Servidor",
   "servers.hours.mode.label": "Horários do provedor de {name}",
   "servers.hours.mode.off": "Desligado",
@@ -403,7 +403,7 @@ export const ptBRServers = {
     "Em vez de apenas reduzir a prioridade dele. Um servidor retido ainda é consultado sobre os artigos que nenhum outro servidor tem, e nunca é retido quando nenhum outro servidor pode assumir o lugar dele",
   "servers.hours.notEnough.title": "Ainda não há dados suficientes",
   "servers.hours.notEnough.body":
-    "{days} dias de histórico até agora. O gonzbd precisa de cerca de 3 semanas, e de pelo menos 6 combinações de dia da semana e hora com 3 ou mais observações cada, antes de marcar qualquer coisa",
+    "{days} dias de histórico até agora. O Gonzo precisa de cerca de 3 semanas, e de pelo menos 6 combinações de dia da semana e hora com 3 ou mais observações cada, antes de marcar qualquer coisa",
   "servers.hours.now.none":
     "{day} {hour} não é um horário ruim para este servidor",
   "servers.hours.now.lowered":

@@ -20,7 +20,7 @@ export const plStatistics = {
   "statistics.page.eyebrow": "Wgląd",
   "statistics.page.title": "Statystyki",
   "statistics.page.sub":
-    "Co gonzbd dla Ciebie zrobił, na podstawie rekordów zadań i liczników serwerów",
+    "Co Gonzo dla Ciebie zrobił, na podstawie rekordów zadań i liczników serwerów",
   "statistics.page.range.aria": "Zakres",
   "statistics.page.range.all": "Wszystko",
   "statistics.page.export": "Eksportuj",
@@ -114,7 +114,7 @@ export const plStatistics = {
   "statistics.quota.blockTip": "Mniejsze użycie bloków",
   "statistics.quota.noCost": "Brak kosztów",
   "statistics.quota.noCostBody":
-    "gonzbd zapisuje bajty dostarczone codziennie przez każdy serwer, więc koszt pojawi się tutaj, gdy tylko serwer będzie miał cenę.",
+    "Gonzo zapisuje bajty dostarczone codziennie przez każdy serwer, więc koszt pojawi się tutaj, gdy tylko serwer będzie miał cenę.",
   "statistics.users.title": "Użycie według użytkownika",
   "statistics.users.col.user": "Użytkownik",
   "statistics.users.col.bytes": "Pobrano",

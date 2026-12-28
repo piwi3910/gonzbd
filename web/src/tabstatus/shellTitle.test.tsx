@@ -20,7 +20,7 @@ function open() {
     "GET /api/v1/status": status,
     "GET /api/v1/servers": [],
     "GET /api/v1/settings/general": {
-      instance_name: "gonzbd",
+      instance_name: "gonzo",
       time_zone: "UTC",
       base_url: "",
       base_url_running: "",

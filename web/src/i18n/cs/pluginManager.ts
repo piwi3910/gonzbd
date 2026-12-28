@@ -6,7 +6,7 @@ export const csPluginManager = {
   "settings.pluginMgr.what": "zásuvné moduly",
   "settings.pluginMgr.title": "Zásuvné moduly",
   "settings.pluginMgr.sub":
-    "Malé programy, které gonzbd volá v pevně daných okamžicích života úlohy. Zásuvný modul nedělá nic, dokud ho nezapnete, a pak jen to, co jste schválili.",
+    "Malé programy, které Gonzo volá v pevně daných okamžicích života úlohy. Zásuvný modul nedělá nic, dokud ho nezapnete, a pak jen to, co jste schválili.",
   "settings.pluginMgr.install": "Nainstalovat modul",
   "settings.pluginMgr.keys": "Důvěryhodné klíče",
   "settings.pluginMgr.rescan": "Znovu prohledat složku",
@@ -85,7 +85,7 @@ export const csPluginManager = {
   "settings.pluginMgr.detail.signature": "Podpis",
   "settings.pluginMgr.detail.checksum": "SHA-256",
   "settings.pluginMgr.detail.handPlaced":
-    "Tento modul byl do složky zásuvných modulů vložen ručně. gonzbd o jeho původu nic neeviduje a podpis nekontroloval.",
+    "Tento modul byl do složky zásuvných modulů vložen ručně. Gonzo o jeho původu nic neeviduje a podpis nekontroloval.",
   "settings.pluginMgr.detail.moreAsked":
     "Jeho soubory nyní žádají o víc, než jste schválili: {what}. Schvalte to při zapnutí modulu.",
   "settings.pluginMgr.close": "Zavřít",
@@ -101,7 +101,7 @@ export const csPluginManager = {
   "settings.pluginMgr.stats.ms": "{n} ms",
   "settings.pluginMgr.log.refresh": "Obnovit",
   "settings.pluginMgr.log.empty": "Zatím nic nezaznamenáno.",
-  "settings.pluginMgr.log.host": "gonzbd",
+  "settings.pluginMgr.log.host": "Gonzo",
   "settings.pluginMgr.log.plugin": "modul",
   "settings.pluginMgr.action.enable": "Zapnout",
   "settings.pluginMgr.action.disable": "Vypnout",
@@ -118,7 +118,7 @@ export const csPluginManager = {
   "settings.pluginMgr.updateFailed": "{name} se nepodařilo aktualizovat",
   "settings.pluginMgr.remove.title": "Odebrat {name}?",
   "settings.pluginMgr.remove.body":
-    "Tím se smažou soubory modulu a vše, co pro něj gonzbd uložil: jeho data, stav a přihlašovací údaje. Cesta zpět neexistuje. Úlohy se nedotknou.",
+    "Tím se smažou soubory modulu a vše, co pro něj Gonzo uložil: jeho data, stav a přihlašovací údaje. Cesta zpět neexistuje. Úlohy se nedotknou.",
   "settings.pluginMgr.remove.confirm": "Odebrat modul i data",
   "settings.pluginMgr.install.title": "Nainstalovat zásuvný modul",
   "settings.pluginMgr.install.sub":
@@ -148,7 +148,7 @@ export const csPluginManager = {
   "settings.pluginMgr.install.catalogue.aria": "Moduly v katalogu",
   "settings.pluginMgr.install.url": "Adresa manifestu",
   "settings.pluginMgr.install.url.hint":
-    "Vzdálený modul běží na jiném počítači; toto je adresa jeho gonzbd-plugin.json. Nelze ho podepsat.",
+    "Vzdálený modul běží na jiném počítači; toto je adresa jeho gonzo-plugin.json. Nelze ho podepsat.",
   "settings.pluginMgr.install.fetch": "Přečíst manifest",
   "settings.pluginMgr.install.needUrl": "Nejprve zadejte adresu.",
   "settings.pluginMgr.approve.title.install": "Nainstalovat {name} {version}?",
@@ -177,29 +177,29 @@ export const csPluginManager = {
     "Podpis je platný: tento balíček podepsal {signer} (klíč {id}) a nebyl změněn.",
   "settings.pluginMgr.sigBox.unsigned.title": "Tento balíček není podepsán",
   "settings.pluginMgr.sigBox.unsigned":
-    "gonzbd nemůže poznat, kdo ho vytvořil, ani zda nebyl cestou změněn. Instalujte ho jen tehdy, pokud důvěřujete jeho původu.",
+    "Gonzo nemůže poznat, kdo ho vytvořil, ani zda nebyl cestou změněn. Instalujte ho jen tehdy, pokud důvěřujete jeho původu.",
   "settings.pluginMgr.sigBox.unknown.title":
     "Podepsáno klíčem, kterému nedůvěřujete",
   "settings.pluginMgr.sigBox.unknown":
-    "Balíček nese podpis klíče {id}, který není klíčem prvního výrobce ani jste ho nepřidali. gonzbd ho nemůže ověřit. Přidejte klíč v Důvěryhodných klíčích, abyste ho příště ověřili.",
+    "Balíček nese podpis klíče {id}, který není klíčem prvního výrobce ani jste ho nepřidali. Gonzo ho nemůže ověřit. Přidejte klíč v Důvěryhodných klíčích, abyste ho příště ověřili.",
   "settings.pluginMgr.sigBox.accept":
     "Rozumím a chci ho nainstalovat bez ověřeného podpisu.",
   "settings.pluginMgr.sigBox.remote":
     "Vzdálený modul běží na jiném počítači a není podepsán. Přijímá události, které mu přihlásíte, a klíč API, který dostane, dosáhne jen na to, co dovolují jeho oprávnění.",
   "settings.pluginMgr.creds.title": "Přihlašovací údaje modulu {name}",
   "settings.pluginMgr.creds.body":
-    "Zkopírujte si je hned: zobrazují se jednou. Ukládá se jen hash klíče; podpisové tajemství je potřeba k ověření událostí, které gonzbd posílá.",
+    "Zkopírujte si je hned: zobrazují se jednou. Ukládá se jen hash klíče; podpisové tajemství je potřeba k ověření událostí, které Gonzo posílá.",
   "settings.pluginMgr.creds.key": "Klíč API",
   "settings.pluginMgr.creds.secret": "Podpisové tajemství",
   "settings.pluginMgr.keys.title": "Důvěryhodné klíče",
   "settings.pluginMgr.keys.sub":
-    "Podpisy modulů se kontrolují podle těchto veřejných klíčů. Klíč prvního výrobce je součástí gonzbd; přidejte klíč autora, kterému důvěřujete, a ověříte i jeho moduly.",
+    "Podpisy modulů se kontrolují podle těchto veřejných klíčů. Klíč prvního výrobce je součástí Gonzo; přidejte klíč autora, kterému důvěřujete, a ověříte i jeho moduly.",
   "settings.pluginMgr.keys.firstParty": "První výrobce",
   "settings.pluginMgr.keys.id": "Klíč {id}",
   "settings.pluginMgr.keys.add": "Přidat klíč",
   "settings.pluginMgr.keys.public": "Veřejný klíč",
   "settings.pluginMgr.keys.public.hint":
-    "Text veřejného 32bajtového klíče v base64, jak ho vypíše `gonzbd plugin keygen`.",
+    "Text veřejného 32bajtového klíče v base64, jak ho vypíše `gonzod plugin keygen`.",
   "settings.pluginMgr.keys.label": "Popisek",
   "settings.pluginMgr.keys.label.placeholder": "Komu patří",
   "settings.pluginMgr.keys.added": "Klíč byl přidán",

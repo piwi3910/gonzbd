@@ -32,7 +32,7 @@ export const jaSetup = {
   "setup.storage.incomplete": "未完了フォルダ",
   "setup.storage.complete": "完了フォルダ",
   "setup.storage.lead":
-    "gonzbd は両方のフォルダーに書き込めること、および空き容量を確認します。この確認で何かが作成されたり書き込まれたりすることはありません。",
+    "Gonzo は両方のフォルダーに書き込めること、および空き容量を確認します。この確認で何かが作成されたり書き込まれたりすることはありません。",
   "setup.storage.checkFailed": "フォルダーを確認できませんでした",
   "setup.storage.categories": "カテゴリ",
   "setup.storage.categoriesLead":
@@ -42,7 +42,7 @@ export const jaSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "フォルダ",
   "setup.apps.lead":
-    "ほかのツールは API 経由で gonzbd に接続します。ツール側でこのアドレスと Full API キー (設定の API アクセスにあります) を使ってダウンロードクライアントを追加してください。ダウンロードクライアントの種類には SABnzbd を選択します。",
+    "ほかのツールは API 経由で Gonzo に接続します。ツール側でこのアドレスと Full API キー (設定の API アクセスにあります) を使ってダウンロードクライアントを追加してください。ダウンロードクライアントの種類には SABnzbd を選択します。",
   "setup.apps.hostPort": "ホストとポート",
   "setup.apps.apiKey": "APIキー",
   "setup.apps.showKey": "APIキーを表示",
@@ -69,7 +69,7 @@ export const jaSetup = {
   "setup.title.done": "準備完了です",
   "setup.main.free": "空き {size}",
   "setup.main.firstRun": "初回起動",
-  "setup.main.heading": "約2分で gonzbd をセットアップ",
+  "setup.main.heading": "約2分で Gonzo をセットアップ",
   "setup.main.intro":
     "SABnzbd の設定を用意すると、サーバー、キー、カテゴリ、パスのほとんどが自動入力されます。キューと履歴はインポートされません。",
   "setup.main.stateFolder": "状態フォルダ",

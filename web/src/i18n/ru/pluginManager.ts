@@ -6,7 +6,7 @@ export const ruPluginManager = {
   "settings.pluginMgr.what": "плагины",
   "settings.pluginMgr.title": "Плагины",
   "settings.pluginMgr.sub":
-    "Небольшие программы, которые gonzbd вызывает в определённые моменты жизни задания. Плагин ничего не делает, пока вы его не включите, и затем только то, что вы одобрили.",
+    "Небольшие программы, которые Gonzo вызывает в определённые моменты жизни задания. Плагин ничего не делает, пока вы его не включите, и затем только то, что вы одобрили.",
   "settings.pluginMgr.install": "Установить плагин",
   "settings.pluginMgr.keys": "Доверенные ключи",
   "settings.pluginMgr.rescan": "Пересканировать папку",
@@ -84,7 +84,7 @@ export const ruPluginManager = {
   "settings.pluginMgr.detail.signature": "Подпись",
   "settings.pluginMgr.detail.checksum": "SHA-256",
   "settings.pluginMgr.detail.handPlaced":
-    "Этот плагин помещён в папку плагинов вручную. gonzbd не знает, откуда он взялся, и не проверял подпись.",
+    "Этот плагин помещён в папку плагинов вручную. Gonzo не знает, откуда он взялся, и не проверял подпись.",
   "settings.pluginMgr.detail.moreAsked":
     "Его файлы теперь запрашивают больше, чем вы одобрили: {what}. Одобрите это при включении плагина.",
   "settings.pluginMgr.close": "Закрыть",
@@ -101,7 +101,7 @@ export const ruPluginManager = {
   "settings.pluginMgr.stats.ms": "{n} мс",
   "settings.pluginMgr.log.refresh": "Обновить",
   "settings.pluginMgr.log.empty": "В журнал пока ничего не записано.",
-  "settings.pluginMgr.log.host": "gonzbd",
+  "settings.pluginMgr.log.host": "Gonzo",
   "settings.pluginMgr.log.plugin": "плагин",
   "settings.pluginMgr.action.enable": "Включить",
   "settings.pluginMgr.action.disable": "Выключить",
@@ -118,7 +118,7 @@ export const ruPluginManager = {
   "settings.pluginMgr.updateFailed": "Не удалось обновить {name}",
   "settings.pluginMgr.remove.title": "Удалить {name}?",
   "settings.pluginMgr.remove.body":
-    "Будут удалены файлы плагина и всё, что gonzbd сохранил для него: данные, состояние и учётные данные. Вернуть их нельзя. Задания не затрагиваются.",
+    "Будут удалены файлы плагина и всё, что Gonzo сохранил для него: данные, состояние и учётные данные. Вернуть их нельзя. Задания не затрагиваются.",
   "settings.pluginMgr.remove.confirm": "Удалить плагин и данные",
   "settings.pluginMgr.install.title": "Установка плагина",
   "settings.pluginMgr.install.sub":
@@ -148,7 +148,7 @@ export const ruPluginManager = {
   "settings.pluginMgr.install.catalogue.aria": "Плагины в каталоге",
   "settings.pluginMgr.install.url": "Адрес манифеста",
   "settings.pluginMgr.install.url.hint":
-    "Удалённый плагин работает на другой машине; это адрес его gonzbd-plugin.json. Подписать его нельзя.",
+    "Удалённый плагин работает на другой машине; это адрес его gonzo-plugin.json. Подписать его нельзя.",
   "settings.pluginMgr.install.fetch": "Прочитать манифест",
   "settings.pluginMgr.install.needUrl": "Сначала введите адрес.",
   "settings.pluginMgr.approve.title.install": "Установить {name} {version}?",
@@ -179,29 +179,29 @@ export const ruPluginManager = {
     "Подпись действительна: пакет подписан {signer} (ключ {id}) и не изменялся.",
   "settings.pluginMgr.sigBox.unsigned.title": "Пакет не подписан",
   "settings.pluginMgr.sigBox.unsigned":
-    "gonzbd не может определить, кто его создал и не изменялся ли он по пути. Устанавливайте его, только если доверяете источнику.",
+    "Gonzo не может определить, кто его создал и не изменялся ли он по пути. Устанавливайте его, только если доверяете источнику.",
   "settings.pluginMgr.sigBox.unknown.title":
     "Подписан ключом, которому вы не доверяете",
   "settings.pluginMgr.sigBox.unknown":
-    "Пакет содержит подпись ключа {id}, который не является ключом разработчика и не добавлен вами. gonzbd не может её проверить. Добавьте ключ в «Доверенные ключи», чтобы проверять его в дальнейшем.",
+    "Пакет содержит подпись ключа {id}, который не является ключом разработчика и не добавлен вами. Gonzo не может её проверить. Добавьте ключ в «Доверенные ключи», чтобы проверять его в дальнейшем.",
   "settings.pluginMgr.sigBox.accept":
     "Я понимаю это и хочу установить пакет без проверенной подписи.",
   "settings.pluginMgr.sigBox.remote":
     "Удалённый плагин работает на другой машине и не подписывается. Он получает события, на которые вы его подписали, а полученный им ключ API даёт доступ только к тому, что разрешают его возможности.",
   "settings.pluginMgr.creds.title": "Учётные данные {name}",
   "settings.pluginMgr.creds.body":
-    "Скопируйте их сейчас: они показываются один раз. Хранится только хеш ключа; секрет подписи нужен для проверки событий, которые отправляет gonzbd.",
+    "Скопируйте их сейчас: они показываются один раз. Хранится только хеш ключа; секрет подписи нужен для проверки событий, которые отправляет Gonzo.",
   "settings.pluginMgr.creds.key": "Ключ API",
   "settings.pluginMgr.creds.secret": "Секрет подписи",
   "settings.pluginMgr.keys.title": "Доверенные ключи",
   "settings.pluginMgr.keys.sub":
-    "Подписи плагинов проверяются по этим открытым ключам. Ключ разработчика входит в состав gonzbd; добавьте ключ доверенного автора, чтобы проверять и его плагины.",
+    "Подписи плагинов проверяются по этим открытым ключам. Ключ разработчика входит в состав Gonzo; добавьте ключ доверенного автора, чтобы проверять и его плагины.",
   "settings.pluginMgr.keys.firstParty": "Разработчик",
   "settings.pluginMgr.keys.id": "Ключ {id}",
   "settings.pluginMgr.keys.add": "Добавить ключ",
   "settings.pluginMgr.keys.public": "Открытый ключ",
   "settings.pluginMgr.keys.public.hint":
-    "Текст в base64 открытого ключа длиной 32 байта, как его выводит `gonzbd plugin keygen`.",
+    "Текст в base64 открытого ключа длиной 32 байта, как его выводит `gonzod plugin keygen`.",
   "settings.pluginMgr.keys.label": "Метка",
   "settings.pluginMgr.keys.label.placeholder": "Кому принадлежит",
   "settings.pluginMgr.keys.added": "Ключ добавлен",

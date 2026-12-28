@@ -521,7 +521,7 @@ export function ThirdPartyEditor({
             <Input
               label="URL"
               mono
-              placeholder="https://hooks.example.com/gonzbd"
+              placeholder="https://hooks.example.com/gonzo"
               value={it.custom?.url ?? ""}
               error={err("custom.url")}
               onChange={(e) => setCustom({ url: e.target.value })}

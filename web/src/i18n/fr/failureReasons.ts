@@ -5,7 +5,7 @@ export const frFailureReasons = {
   "history.reason.intake.fetch_failed":
     "Impossible de récupérer le NZB depuis son URL.",
   "history.reason.intake.nzb_invalid":
-    "Le NZB n'est pas valide ou utilise un élément que gonzbd ne prend pas en charge.",
+    "Le NZB n'est pas valide ou utilise un élément que Gonzo ne prend pas en charge.",
   "history.reason.intake.nzb_empty": "Le NZB ne liste aucun fichier.",
   "history.reason.intake.nzb_too_large": "Le NZB dépasse la taille maximale.",
   "history.reason.intake.duplicate":
@@ -70,7 +70,7 @@ export const frFailureReasons = {
   "history.reason.publish.failed": "Le résultat n'a pas pu être publié.",
   "history.reason.plugin.job_failed": "Un plugin a fait échouer la tâche.",
   "history.reason.system.interrupted":
-    "gonzbd s'est arrêté ou a redémarré pendant l'exécution de la tâche.",
+    "Gonzo s'est arrêté ou a redémarré pendant l'exécution de la tâche.",
   "history.reason.system.unknown": "La tâche a échoué.",
   "history.reason.user.cancelled": "Annulée par l'utilisateur.",
 } satisfies Record<keyof typeof failureReasons, string>;

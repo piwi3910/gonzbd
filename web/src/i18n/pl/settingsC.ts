@@ -16,7 +16,7 @@ export const plSettingsC = {
   "settings.signInBox.passkeys": "Klucze dostępu",
   "settings.signInBox.noPasskeys": "Brak kluczy dostępu",
   "settings.signInBox.needPublicUrl":
-    "Ustaw GONZBD_PUBLIC_URL, aby włączyć klucze dostępu",
+    "Ustaw GONZO_PUBLIC_URL, aby włączyć klucze dostępu",
   "settings.signInBox.removePasskey": "Usuń klucz dostępu {name}",
   "settings.signInBox.addPasskey": "Dodaj klucz dostępu",
   "settings.signInBox.password": "Hasło",
@@ -339,11 +339,11 @@ export const plSettingsC = {
   "settings.passwordSources.what": "źródła list haseł",
   "settings.passwordSources.title": "Źródła list haseł",
   "settings.passwordSources.sub":
-    "Listy haseł archiwów, które gonzbd pobiera dla Ciebie i próbuje po Twojej własnej liście. Zwykły tekst, jedno hasło w wierszu, # dla komentarzy, do {entries} haseł. Wliczają się do prób haseł na archiwum",
+    "Listy haseł archiwów, które Gonzo pobiera dla Ciebie i próbuje po Twojej własnej liście. Zwykły tekst, jedno hasło w wierszu, # dla komentarzy, do {entries} haseł. Wliczają się do prób haseł na archiwum",
   "settings.passwordSources.viewer":
     "Tylko administratorzy mogą widzieć lub zmieniać źródła list haseł.",
   "settings.passwordSources.empty":
-    "Brak źródeł. gonzbd nie dostarcza listy; dodaj adres https lub plik w folderze konfiguracji",
+    "Brak źródeł. Gonzo nie dostarcza listy; dodaj adres https lub plik w folderze konfiguracji",
   "settings.passwordSources.add": "Dodaj źródło",
   "settings.passwordSources.refreshAll": "Odśwież wszystkie",
   "settings.passwordSources.refreshedAll": "Odświeżono listy haseł",
@@ -467,7 +467,7 @@ export const plSettingsC = {
   "settings.mqtt.connectedAt": "Połączono {at}",
   "settings.mqtt.lostAt": "Brak połączenia {at}",
   "settings.mqtt.editor.hint":
-    "gonzbd utrzymuje jedno połączenie z brokerem i publikuje stan w ustawionym interwale oraz od razu, gdy przełącza się między pobieraniem, wstrzymaniem i bezczynnością. Polecenia przychodzą na tematy poleceń tematu bazowego; historia wymienia każde z nich.",
+    "Gonzo utrzymuje jedno połączenie z brokerem i publikuje stan w ustawionym interwale oraz od razu, gdy przełącza się między pobieraniem, wstrzymaniem i bezczynnością. Polecenia przychodzą na tematy poleceń tematu bazowego; historia wymienia każde z nich.",
   "settings.mqtt.test.hint":
     "Łączy się z brokerem z własnym ID klienta i niczego nie publikuje.",
   "settings.mqtt.trigger.connection": "Połączenie",
@@ -527,7 +527,7 @@ export const plSettingsC = {
   "settings.thirdPartyCard.failed": "{code} · niepowodzenie {at}",
   "settings.thirdPartyCard.add.title": "Dodaj integrację",
   "settings.thirdPartyCard.add.description":
-    "Wybierz aplikację, z którą ma rozmawiać gonzbd.",
+    "Wybierz aplikację, z którą ma rozmawiać Gonzo.",
   "settings.thirdPartyCard.toggleFailed": "Nie udało się zmienić: {name}",
   "settings.thirdPartyCard.test.reachable": "{name} jest osiągalny",
   "settings.thirdPartyCard.test.reachableInfo": "{name} jest osiągalny: {info}",
@@ -539,7 +539,7 @@ export const plSettingsC = {
   "settings.thirdPartyCard.what": "integracje",
   "settings.thirdPartyCard.title": "Integracje zewnętrzne",
   "settings.thirdPartyCard.sub":
-    "Połącz aplikacje wokół gonzbd: informuje je, gdy pobieranie jest gotowe, lub wywołuje dowolny adres URL. gonzbd wywołuje ich API; nigdy nie uruchamia kodu.",
+    "Połącz aplikacje wokół Gonzo: informuje je, gdy pobieranie jest gotowe, lub wywołuje dowolny adres URL. Gonzo wywołuje ich API; nigdy nie uruchamia kodu.",
   "settings.thirdPartyCard.add": "Dodaj integrację",
   "settings.thirdPartyCard.empty":
     "Brak integracji. Dodaj Sonarr, Plex, Jellyfin, Home Assistant lub własny webhook, aby aplikacja reagowała po zakończeniu zadania.",
@@ -644,7 +644,7 @@ export const plSettingsC = {
     "Wysyła pola ładunku jako parametry zapytania",
   "settings.thirdPartyEditor.signing": "Tajny klucz podpisu (HMAC-SHA256)",
   "settings.thirdPartyEditor.signing.hint":
-    "Wysyłany jako X-Gonzbd-Signature: sha256=…",
+    "Wysyłany jako X-Gonzo-Signature: sha256=…",
   "settings.thirdPartyEditor.categories": "Tylko te kategorie",
   "settings.thirdPartyEditor.categories.hint":
     "Pozostaw puste dla każdej kategorii.",

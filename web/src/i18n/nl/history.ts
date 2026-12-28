@@ -99,7 +99,7 @@ export const nlHistory = {
     "Deze taak is mislukt en als voltooid gemarkeerd. De bestanden zijn blijven staan waar ze stonden en er is geen voltooiing gemeld.",
   "history.details.notImportedTitle": "Niet geïmporteerd",
   "history.details.notImportedBody":
-    "Deze download is klaar en de map staat er nog: geen app heeft hem opgepikt. Controleer of de app die hem heeft toegevoegd {path} kan lezen. Heb je de bestanden niet nodig, gebruik dan hieronder Bestanden verwijderen; gonzbd verwijdert ze nooit uit zichzelf.",
+    "Deze download is klaar en de map staat er nog: geen app heeft hem opgepikt. Controleer of de app die hem heeft toegevoegd {path} kan lezen. Heb je de bestanden niet nodig, gebruik dan hieronder Bestanden verwijderen; Gonzo verwijdert ze nooit uit zichzelf.",
   "history.details.cannotRerun": "Nabewerking kan niet opnieuw draaien",
   "history.details.cannotRerunBody":
     "{text} Probeer in plaats daarvan de download opnieuw, of voeg de NZB opnieuw toe.",

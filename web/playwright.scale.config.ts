@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// TestUILiveAndScale (GONZBD-96.1) runs against a REAL gonzbd, not the mock
-// used by the other e2e tests: the webServer builds gonzbd, seeds a temporary
+// TestUILiveAndScale (GONZBD-96.1) runs against a REAL Gonzo, not the mock
+// used by the other e2e tests: the webServer builds Gonzo, seeds a temporary
 // state directory with 5,000 queued and 5,000 finished jobs, fakes a news
 // server and serves it (test/uiscale/cmd/seed-serve). It needs the frontend
 // built into internal/web/dist first (make web) and a C toolchain.

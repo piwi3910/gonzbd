@@ -7,7 +7,7 @@ export const nlPluginManager = {
   "settings.pluginMgr.what": "de plug-ins",
   "settings.pluginMgr.title": "Plug-ins",
   "settings.pluginMgr.sub":
-    "Kleine programma's die gonzbd op vaste momenten in het leven van een job aanroept. Een plug-in doet niets totdat u hem inschakelt, en dan alleen wat u hebt goedgekeurd.",
+    "Kleine programma's die Gonzo op vaste momenten in het leven van een job aanroept. Een plug-in doet niets totdat u hem inschakelt, en dan alleen wat u hebt goedgekeurd.",
   "settings.pluginMgr.install": "Plug-in installeren",
   "settings.pluginMgr.keys": "Vertrouwde sleutels",
   "settings.pluginMgr.rescan": "Map opnieuw lezen",
@@ -92,7 +92,7 @@ export const nlPluginManager = {
   "settings.pluginMgr.detail.signature": "Handtekening",
   "settings.pluginMgr.detail.checksum": "SHA-256",
   "settings.pluginMgr.detail.handPlaced":
-    "Deze plug-in is met de hand in de pluginsmap gezet. gonzbd weet niet waar hij vandaan komt en heeft geen handtekening gecontroleerd.",
+    "Deze plug-in is met de hand in de pluginsmap gezet. Gonzo weet niet waar hij vandaan komt en heeft geen handtekening gecontroleerd.",
   "settings.pluginMgr.detail.moreAsked":
     "Zijn bestanden vragen nu om meer dan u hebt goedgekeurd: {what}. Keur het goed wanneer u de plug-in inschakelt.",
   "settings.pluginMgr.close": "Sluiten",
@@ -111,7 +111,7 @@ export const nlPluginManager = {
 
   "settings.pluginMgr.log.refresh": "Vernieuwen",
   "settings.pluginMgr.log.empty": "Nog niets gelogd.",
-  "settings.pluginMgr.log.host": "gonzbd",
+  "settings.pluginMgr.log.host": "Gonzo",
   "settings.pluginMgr.log.plugin": "plug-in",
 
   "settings.pluginMgr.action.enable": "Inschakelen",
@@ -130,7 +130,7 @@ export const nlPluginManager = {
 
   "settings.pluginMgr.remove.title": "{name} verwijderen?",
   "settings.pluginMgr.remove.body":
-    "Dit verwijdert de bestanden van de plug-in en alles wat gonzbd ervoor bewaarde: zijn gegevens, status en inloggegevens. Er is geen weg terug. Jobs blijven ongemoeid.",
+    "Dit verwijdert de bestanden van de plug-in en alles wat Gonzo ervoor bewaarde: zijn gegevens, status en inloggegevens. Er is geen weg terug. Jobs blijven ongemoeid.",
   "settings.pluginMgr.remove.confirm": "Plug-in en gegevens verwijderen",
 
   "settings.pluginMgr.install.title": "Een plug-in installeren",
@@ -162,7 +162,7 @@ export const nlPluginManager = {
   "settings.pluginMgr.install.catalogue.aria": "Plug-ins in de catalogus",
   "settings.pluginMgr.install.url": "Adres van het manifest",
   "settings.pluginMgr.install.url.hint":
-    "Een externe plug-in draait op een andere machine; dit is het adres van zijn gonzbd-plugin.json. Hij kan niet worden ondertekend.",
+    "Een externe plug-in draait op een andere machine; dit is het adres van zijn gonzo-plugin.json. Hij kan niet worden ondertekend.",
   "settings.pluginMgr.install.fetch": "Manifest lezen",
   "settings.pluginMgr.install.needUrl": "Vul eerst een adres in.",
 
@@ -194,11 +194,11 @@ export const nlPluginManager = {
     "De handtekening klopt: dit pakket is ondertekend door {signer} (sleutel {id}) en niet gewijzigd.",
   "settings.pluginMgr.sigBox.unsigned.title": "Dit pakket is niet ondertekend",
   "settings.pluginMgr.sigBox.unsigned":
-    "gonzbd kan niet nagaan wie het maakte of of het onderweg is gewijzigd. Installeer het alleen als u de herkomst vertrouwt.",
+    "Gonzo kan niet nagaan wie het maakte of of het onderweg is gewijzigd. Installeer het alleen als u de herkomst vertrouwt.",
   "settings.pluginMgr.sigBox.unknown.title":
     "Ondertekend met een sleutel die u niet vertrouwt",
   "settings.pluginMgr.sigBox.unknown":
-    "Het pakket draagt een handtekening van sleutel {id}, die niet de eerstepartijsleutel is en niet door u is toegevoegd. gonzbd kan haar niet controleren. Voeg de sleutel toe onder Vertrouwde sleutels om haar de volgende keer te controleren.",
+    "Het pakket draagt een handtekening van sleutel {id}, die niet de eerstepartijsleutel is en niet door u is toegevoegd. Gonzo kan haar niet controleren. Voeg de sleutel toe onder Vertrouwde sleutels om haar de volgende keer te controleren.",
   "settings.pluginMgr.sigBox.accept":
     "Ik begrijp het en wil het installeren zonder gecontroleerde handtekening.",
   "settings.pluginMgr.sigBox.remote":
@@ -206,19 +206,19 @@ export const nlPluginManager = {
 
   "settings.pluginMgr.creds.title": "Inloggegevens van {name}",
   "settings.pluginMgr.creds.body":
-    "Kopieer ze nu: ze worden één keer getoond. Van de sleutel wordt alleen een hash bewaard; het ondertekeningsgeheim is nodig om de gebeurtenissen van gonzbd te controleren.",
+    "Kopieer ze nu: ze worden één keer getoond. Van de sleutel wordt alleen een hash bewaard; het ondertekeningsgeheim is nodig om de gebeurtenissen van Gonzo te controleren.",
   "settings.pluginMgr.creds.key": "API-sleutel",
   "settings.pluginMgr.creds.secret": "Ondertekeningsgeheim",
 
   "settings.pluginMgr.keys.title": "Vertrouwde sleutels",
   "settings.pluginMgr.keys.sub":
-    "Handtekeningen van plug-ins worden gecontroleerd tegen deze publieke sleutels. De eerstepartijsleutel zit in gonzbd; voeg de sleutel van een auteur die u vertrouwt toe om ook zijn plug-ins te controleren.",
+    "Handtekeningen van plug-ins worden gecontroleerd tegen deze publieke sleutels. De eerstepartijsleutel zit in Gonzo; voeg de sleutel van een auteur die u vertrouwt toe om ook zijn plug-ins te controleren.",
   "settings.pluginMgr.keys.firstParty": "Eerste partij",
   "settings.pluginMgr.keys.id": "Sleutel {id}",
   "settings.pluginMgr.keys.add": "Een sleutel toevoegen",
   "settings.pluginMgr.keys.public": "Publieke sleutel",
   "settings.pluginMgr.keys.public.hint":
-    "De base64-tekst van de publieke sleutel van 32 bytes, zoals `gonzbd plugin keygen` hem toont.",
+    "De base64-tekst van de publieke sleutel van 32 bytes, zoals `gonzod plugin keygen` hem toont.",
   "settings.pluginMgr.keys.label": "Label",
   "settings.pluginMgr.keys.label.placeholder": "Van wie hij is",
   "settings.pluginMgr.keys.added": "De sleutel is toegevoegd",

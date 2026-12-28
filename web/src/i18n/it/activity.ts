@@ -54,7 +54,7 @@ export const itActivity = {
   "activity.page.eyebrow": "Sistema",
   "activity.page.title": "Registro attività",
   "activity.page.sub":
-    "Tutto ciò che gonzbd ha fatto e tutto ciò che è stato fatto su di esso, dal più recente. I segreti sono oscurati",
+    "Tutto ciò che Gonzo ha fatto e tutto ciò che è stato fatto su di esso, dal più recente. I segreti sono oscurati",
   "activity.page.follow": "Segui in tempo reale",
   "activity.page.markAllRead": "Segna tutte come lette",
   "activity.page.export": "Esporta",

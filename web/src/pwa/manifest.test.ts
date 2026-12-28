@@ -54,7 +54,7 @@ describe("service worker and page agree on the share cache", () => {
   });
 
   it("keeps shares out of the shell cache a release deletes", () => {
-    expect(SHARE_CACHE.startsWith("gonzbd-shell-")).toBe(false);
+    expect(SHARE_CACHE.startsWith("gonzo-shell-")).toBe(false);
   });
 
   it("never sends a share anywhere: the share handler makes no fetch", () => {

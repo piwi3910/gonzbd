@@ -1,4 +1,4 @@
-// Fetch wrapper for the gonzbd API: sends the session cookie, adds the CSRF
+// Fetch wrapper for the Gonzo API: sends the session cookie, adds the CSRF
 // token to state-changing requests and routes the app to login on 401.
 
 import { t } from "../i18n/index.ts";
@@ -146,7 +146,7 @@ export async function apiDownload(
   }
   const disposition = res.headers.get("Content-Disposition") ?? "";
   const match = /filename="?([^";]+)"?/.exec(disposition);
-  return { blob: await res.blob(), filename: match?.[1] ?? "gonzbd-backup" };
+  return { blob: await res.blob(), filename: match?.[1] ?? "gonzo-backup" };
 }
 
 /** Loads the session and remembers its CSRF token. */

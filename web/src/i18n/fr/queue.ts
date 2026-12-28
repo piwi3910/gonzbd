@@ -61,7 +61,7 @@ export const frQueue = {
     "Ajoute tous les NZB d'un dossier du serveur. Les fichiers restent où ils sont, sauf s'il s'agit du dossier surveillé.",
   "queue.importFolder.folder": "Dossier sur le serveur",
   "queue.importFolder.folder.hint":
-    "Un chemin absolu que le processus gonzbd peut lire",
+    "Un chemin absolu que le processus Gonzo peut lire",
   "queue.importFolder.import": "Importer",
   "queue.importFolder.notice":
     "{count, plural, one {# NZB ajouté} other {# NZB ajoutés}} depuis {path}.",

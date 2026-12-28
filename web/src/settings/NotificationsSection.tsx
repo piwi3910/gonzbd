@@ -349,7 +349,7 @@ function Editor({
             <Input
               label={t("settings.notificationsSection.url")}
               mono
-              placeholder="https://hooks.example.com/gonzbd"
+              placeholder="https://hooks.example.com/gonzo"
               value={cfg.url ?? ""}
               hint={urlHint(cfg.url)}
               error={err("config.url")}
@@ -363,7 +363,7 @@ function Editor({
             <Input
               label={t("settings.notificationsSection.appriseUrl")}
               mono
-              placeholder="https://apprise.example.com/notify/gonzbd"
+              placeholder="https://apprise.example.com/notify/gonzo"
               value={cfg.url ?? ""}
               hint={urlHint(cfg.url)}
               error={err("config.url")}
@@ -426,7 +426,7 @@ function Editor({
             </div>
             <Input
               label={t("settings.notificationsSection.from")}
-              placeholder="gonzbd <gonzbd@example.com>"
+              placeholder="gonzo <gonzo@example.com>"
               value={cfg.from ?? ""}
               error={err("config.from")}
               onChange={(e) => set({ from: e.target.value })}

@@ -4,13 +4,13 @@ import type { dscp } from "../en/dscp.ts";
 export const jaDscp = {
   "dscp.title": "トラフィックマーキング (DSCP)",
   "dscp.description":
-    "gonzbd が送信するトラフィックの種類ごとに DSCP 値を付けます。クラスごとにキューイングするルーターが、ポートやアドレスを照合しなくてもダウンロードの優先度を下げられます。マーキングされるのは gonzbd が送信するパケットのみです。受信データのマーキングにはルーターの設定が必要です (ドキュメントを参照)。",
+    "Gonzo が送信するトラフィックの種類ごとに DSCP 値を付けます。クラスごとにキューイングするルーターが、ポートやアドレスを照合しなくてもダウンロードの優先度を下げられます。マーキングされるのは Gonzo が送信するパケットのみです。受信データのマーキングにはルーターの設定が必要です (ドキュメントを参照)。",
   "dscp.enable": "トラフィックをマーキング",
   "dscp.enable.hint":
-    "既定ではオフです。オフの間、gonzbd はソケットオプションを設定しません。変更は再起動なしで新しい接続に適用され、開いている接続は作成時の値のままです。ダウンロードには CS1 (低優先度) を推奨します。",
+    "既定ではオフです。オフの間、Gonzo はソケットオプションを設定しません。変更は再起動なしで新しい接続に適用され、開いている接続は作成時の値のままです。ダウンロードには CS1 (低優先度) を推奨します。",
   "dscp.class.usenet": "Usenet ダウンロード",
   "dscp.class.usenet.hint":
-    "代替エンドポイントを含む、すべてのニュースサーバー接続です。プロキシ経由の場合、gonzbd がプロキシに対して開く接続のみがマーキングされます。",
+    "代替エンドポイントを含む、すべてのニュースサーバー接続です。プロキシ経由の場合、Gonzo がプロキシに対して開く接続のみがマーキングされます。",
   "dscp.class.download": "その他の送信ダウンロード",
   "dscp.class.download.hint":
     "アドレス指定による NZB ファイルの取得と、今後追加される他のダウンロードソースです。",
@@ -18,7 +18,7 @@ export const jaDscp = {
   "dscp.class.api.hint": "インデクサー、連携先、Webhook への呼び出しです。",
   "dscp.class.web": "Web UI と API の応答",
   "dscp.class.web.hint":
-    "gonzbd がブラウザーや API を使うアプリに提供する内容です。",
+    "Gonzo がブラウザーや API を使うアプリに提供する内容です。",
   "dscp.value.none": "マーキングなし",
   "dscp.value.number": "数値 (0〜63)",
   "dscp.number.aria": "{class}: 0〜63 の DSCP 数値",
@@ -32,7 +32,7 @@ export const jaDscp = {
   "dscp.status.ok": "マーキング済み",
   "dscp.status.refused": "システムに拒否されました",
   "dscp.refused.detail":
-    "システムの応答: {error}。gonzbd はマーキングなしで動作を続けます。",
+    "システムの応答: {error}。Gonzo はマーキングなしで動作を続けます。",
   "diagnostics.dscp.title": "トラフィックマーキング (DSCP)",
   "diagnostics.dscp.sub":
     "トラフィックの種類ごとにマーキングされているか、システムがマークを受け付けたかを示します。",

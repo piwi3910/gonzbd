@@ -23,7 +23,7 @@ const tools = ["get_server_status", "list_queue", "list_history"];
 function setup(role: "admin" | "viewer" = "admin") {
   let state: McpSettings = {
     enabled: false,
-    path: "/gonzbd/mcp",
+    path: "/gonzo/mcp",
     protocol_versions: ["2026-07-28"],
     tools,
   };
@@ -56,7 +56,7 @@ describe("McpSection", () => {
       const put = api.calls.find((c) => c.method === "PUT");
       expect(JSON.parse(String(put?.body))).toEqual({ enabled: true });
     });
-    const url = `${window.location.origin}/gonzbd/mcp`;
+    const url = `${window.location.origin}/gonzo/mcp`;
     expect((await screen.findByTestId("mcp-url")).textContent).toBe(url);
     expect(push).toHaveBeenCalledWith(
       expect.objectContaining({ tone: "good", title: "The MCP server is on" }),
@@ -65,7 +65,7 @@ describe("McpSection", () => {
     const text = document.body.textContent ?? "";
     expect(text).toContain('"Authorization": "Bearer YOUR_KEY_OR_TOKEN"');
     expect(text).toContain('"mcpServers"');
-    expect(text).toContain(`claude mcp add --transport http gonzbd ${url}`);
+    expect(text).toContain(`claude mcp add --transport http gonzo ${url}`);
     expect(text).not.toMatch(/\?(api)?key=/i);
     expect(text).toContain("list_history");
   });
@@ -99,13 +99,13 @@ describe("McpSection", () => {
       url,
       headers: { Authorization: "Bearer YOUR_KEY_OR_TOKEN" },
     });
-    expect(JSON.parse(mcpServersConfig(url)).mcpServers.gonzbd).toEqual({
+    expect(JSON.parse(mcpServersConfig(url)).mcpServers.gonzo).toEqual({
       type: "http",
       url,
       headers: { Authorization: "Bearer YOUR_KEY_OR_TOKEN" },
     });
     expect(claudeCodeCommand(url)).toBe(
-      'claude mcp add --transport http gonzbd https://nas.lan/mcp --header "Authorization: Bearer YOUR_KEY_OR_TOKEN"',
+      'claude mcp add --transport http gonzo https://nas.lan/mcp --header "Authorization: Bearer YOUR_KEY_OR_TOKEN"',
     );
   });
 });

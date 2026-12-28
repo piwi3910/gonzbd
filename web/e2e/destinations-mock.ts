@@ -25,13 +25,13 @@ const destinations = [
     config: {
       endpoint: "s3.us-west-004.backblazeb2.com",
       region: "us-west-004",
-      bucket: "gonzbd-backups",
+      bucket: "gonzo-backups",
       path: "kw",
       path_style: true,
       access_key: "004abc",
     },
     secrets: { ...none, secret_key: "********" },
-    location: "s3://gonzbd-backups/kw",
+    location: "s3://gonzo-backups/kw",
     created_at: hoursAgo(300),
     uses_proxy: true,
     last: {
@@ -52,7 +52,7 @@ const destinations = [
     keep_days: 30,
     config: {
       host: "nas.lan",
-      username: "gonzbd",
+      username: "gonzo",
       path: "/volume1/backups",
       host_key: "SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8",
     },

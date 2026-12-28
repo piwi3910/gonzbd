@@ -70,7 +70,7 @@ export const servers = {
   "servers.replies.explain.503":
     "The server cannot serve right now (program fault or a feature it does not support).",
   "servers.replies.explain.other":
-    "The server answered with a code gonzbd does not know; its own text is shown.",
+    "The server answered with a code Gonzo does not know; its own text is shown.",
   "servers.replies.explain.timeout":
     "The server did not answer in time (timeout).",
   "servers.replies.explain.reset":
@@ -382,7 +382,7 @@ export const servers = {
     "Undo the last reordering of the addresses of {name}",
   "servers.hours.title": "Provider hours of {name}",
   "servers.hours.sub":
-    "gonzbd compares each weekday and hour with the server's other hours over the last 4 weeks. Weekdays and hours are in the schedule's time zone, {zone}",
+    "Gonzo compares each weekday and hour with the server's other hours over the last 4 weeks. Weekdays and hours are in the schedule's time zone, {zone}",
   "servers.hours.server": "Server",
   "servers.hours.mode.label": "Provider hours of {name}",
   "servers.hours.mode.off": "Off",
@@ -399,7 +399,7 @@ export const servers = {
     "Instead of only lowering its priority. A held server is still asked for the articles no other server has, and is never held when no other server can take its place",
   "servers.hours.notEnough.title": "Not enough data yet",
   "servers.hours.notEnough.body":
-    "{days} days of history so far. gonzbd needs about 3 weeks, and at least 6 weekdays and hours with 3 or more observations each, before it marks anything",
+    "{days} days of history so far. Gonzo needs about 3 weeks, and at least 6 weekdays and hours with 3 or more observations each, before it marks anything",
   "servers.hours.now.none": "{day} {hour} is not a bad hour for this server",
   "servers.hours.now.lowered":
     "{day} {hour} is a bad hour: this server is lowered in priority until it ends",

@@ -72,7 +72,7 @@ function check(f: SettingsField, v: unknown, hasSecret: boolean): string {
 }
 
 /**
- * The settings pane of one plugin: its manifest's form, drawn with gonzbd's own components (a plugin cannot
+ * The settings pane of one plugin: its manifest's form, drawn with Gonzo's own components (a plugin cannot
  * put its own code here) and saved to the plugin's storage. A secret is never shown again: the field says
  * that one is set, and typing replaces it.
  */

@@ -45,9 +45,9 @@ describe("kiosk sign-in link", () => {
     expect(
       signInLink("/login?token=3.abc", {
         origin: "https://dl.example",
-        pathname: "/gonzbd/",
+        pathname: "/gonzo/",
       } as Location),
-    ).toBe("https://dl.example/gonzbd/login?token=3.abc");
+    ).toBe("https://dl.example/gonzo/login?token=3.abc");
   });
 
   // The token must travel in a POST body, never in a GET URL.
@@ -70,7 +70,7 @@ describe("kiosk sign-in link", () => {
       ),
     );
     await waitFor(() =>
-      expect(screen.queryByText("Sign in to gonzbd")).toBeNull(),
+      expect(screen.queryByText("Sign in to Gonzo")).toBeNull(),
     );
     const post = api.calls.find((c) => c.path === "/api/v1/auth/token")!;
     expect(post.method).toBe("POST");
@@ -94,6 +94,6 @@ describe("kiosk sign-in link", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "that sign-in link is not valid",
     );
-    expect(screen.getByText("Sign in to gonzbd")).toBeTruthy();
+    expect(screen.getByText("Sign in to Gonzo")).toBeTruthy();
   });
 });

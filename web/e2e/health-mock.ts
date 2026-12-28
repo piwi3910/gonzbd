@@ -15,13 +15,13 @@ export const healthReport = {
       code: "folder_unwritable",
       params: {
         items: [
-          { role: "temp", path: "/tmp/gonzbd", error: "permission denied" },
+          { role: "temp", path: "/tmp/gonzo", error: "permission denied" },
         ],
       },
       title: "A folder cannot be written",
       severity: "error",
       detail:
-        "the temp folder (/tmp/gonzbd): permission denied. Jobs cannot download or publish there. Check that it exists and that gonzbd's user may write to it.",
+        "the temp folder (/tmp/gonzo): permission denied. Jobs cannot download or publish there. Check that it exists and that Gonzo's user may write to it.",
       fix: { label: "Open storage settings", href: "#/settings/storage" },
     },
     {
@@ -30,7 +30,7 @@ export const healthReport = {
       title: "Incomplete and complete folders are on different filesystems",
       severity: "warning",
       detail:
-        "Finished jobs cannot be moved into place with a rename. gonzbd copies them, checks the copy and then publishes it, which takes extra time and about one more job's worth of free space. Put both folders on one filesystem to publish with a rename.",
+        "Finished jobs cannot be moved into place with a rename. Gonzo copies them, checks the copy and then publishes it, which takes extra time and about one more job's worth of free space. Put both folders on one filesystem to publish with a rename.",
       fix: { label: "Open storage settings", href: "#/settings/storage" },
     },
     {
