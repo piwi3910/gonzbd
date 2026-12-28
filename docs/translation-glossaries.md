@@ -290,3 +290,7 @@ pipelining — конвейеризация? NO: keep "pipelining" as in nl ("Pi
 marking (DSCP) — маркировка | budget (memory) — бюджет | ceiling — потолок | memory limit — лимит памяти  
 Decoded — Декодировано | Network — Сеть  
 language — язык | theme — тема | account/user — пользователь | owner — владелец
+
+The command palette (and its search) finds "Add download" by the words of the language and by the
+English words as well (add, download, upload, file, link, url, magnet, torrent, nzb, metalink, new),
+so a person who types the English name of a kind of download finds it in every language (GONZBD-283).
