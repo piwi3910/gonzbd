@@ -401,10 +401,6 @@ const USENET_OK: Record<string, string> = {
   "add.badge.notNzb": "the check of an NZB row failed",
   "add.badge.valid": "the check of an NZB row passed (other rows say Ready)",
   "add.toast.added": "NZBs of an archive refused as duplicates",
-  // The tab takes an NZB document and nothing else.
-  "add.tabs.paste": "the Paste tab takes an NZB document",
-  "add.paste.document": "the Paste tab takes an NZB document",
-  "add.paste.add": "the Paste tab takes an NZB document",
   // NZB options and the difference between an NZB link and a web file.
   "add.url.webHint": "tells an NZB link from a web file",
   "add.row.webFile.hint": "the web file switch: not read as an NZB",
