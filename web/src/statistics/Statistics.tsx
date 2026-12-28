@@ -35,6 +35,7 @@ import { rich } from "../dashboard/rich.tsx";
 import { AccuracyPanel, ProviderPanel } from "../forecast/StatsPanels.tsx";
 import { useForecastStats } from "../forecast/statsApi.ts";
 import { useProtocolHealth } from "../protocols/health.tsx";
+import { protocolInUse } from "../protocols/inUse.ts";
 import { hrefFor } from "../router.ts";
 import { Icon } from "../ds/index.ts";
 
@@ -90,9 +91,7 @@ export function Statistics() {
   const [range, setRange] = useState<RangeValue>("30d");
   // The volume is split by protocol first: Usenet servers are one protocol's detail (GONZBD-282).
   const [by, setBy] = useState<VolumeBy>("protocol");
-  // Usenet is in use unless the state of the protocols says otherwise; until it arrives it is the default.
-  const health = useProtocolHealth();
-  const usenet = !health || !!health.usenet;
+  const usenet = protocolInUse(useProtocolHealth(), "nzb");
   const { data, error, reload } = useStatistics(range);
   const splitVolume = useSplitVolume(range, by === "server" ? null : by);
   const protocols = useProtocolStats(range);

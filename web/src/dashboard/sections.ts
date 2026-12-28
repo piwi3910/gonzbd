@@ -1,6 +1,7 @@
 import type { Protocol } from "../api/types.ts";
 import type { PlainKey } from "../i18n/index.ts";
 import type { ProtocolHealth } from "../protocols/health.tsx";
+import { protocolInUse } from "../protocols/inUse.ts";
 import type { Route } from "../router.ts";
 
 /**
@@ -64,25 +65,24 @@ export const sectionOfCard = (id: string): SectionDef | undefined =>
 
 /**
  * The pages of the protocols of a section that are in use, in the order of the navigation; empty
- * when the section is not in use. The state is the answer of GET /api/v1/protocols/health: a protocol
- * that is neither configured nor used by a job is absent from it. Until the answer arrives (or on
- * a server that has none) Usenet, the default protocol, is the one in use.
+ * when the section is not in use ([protocolInUse] decides which protocols are).
  */
 export function sectionRoutes(
   id: SectionId,
   health: ProtocolHealth | null,
 ): Route[] {
+  const on = (p: Protocol) => protocolInUse(health, p);
   switch (id) {
     case "usenet":
-      return !health || health.usenet ? ["usenet"] : [];
+      return on("nzb") ? ["usenet"] : [];
     case "torrent":
-      return health?.bittorrent ? ["bittorrent"] : [];
+      return on("torrent") ? ["bittorrent"] : [];
     case "debrid":
-      return health?.debrid ? ["debrid"] : [];
+      return on("debrid") ? ["debrid"] : [];
     case "web":
       return [
-        ...(health?.web_sites ? (["web-sites"] as Route[]) : []),
-        ...(health?.remote_sources ? (["remote-sources"] as Route[]) : []),
+        ...(on("http") ? (["web-sites"] as Route[]) : []),
+        ...(on("remote") ? (["remote-sources"] as Route[]) : []),
       ];
   }
 }
@@ -91,15 +91,6 @@ export function sectionRoutes(
 export const sectionsInUse = (health: ProtocolHealth | null): SectionDef[] =>
   SECTIONS.filter((s) => sectionRoutes(s.id, health).length > 0);
 
-/** The protocols in use: the source kinds of the sections in use. */
-export const protocolsInUse = (health: ProtocolHealth | null): Protocol[] => {
-  const used = sectionsInUse(health);
-  const out: Protocol[] = [];
-  for (const s of used)
-    for (const p of s.protocols) {
-      if (s.id !== "web") out.push(p);
-      else if (p === "http" ? health?.web_sites : health?.remote_sources)
-        out.push(p);
-    }
-  return out;
-};
+/** The protocols in use. */
+export const protocolsInUse = (health: ProtocolHealth | null): Protocol[] =>
+  SECTIONS.flatMap((s) => s.protocols).filter((p) => protocolInUse(health, p));
