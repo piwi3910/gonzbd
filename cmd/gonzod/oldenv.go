@@ -1,9 +1,12 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"sort"
 	"strings"
+
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // oldEnvPrefix is the prefix of the environment variables from before the
@@ -32,4 +35,24 @@ func reportOldEnv(environ []string, logger *slog.Logger) {
 		logger.Error("environment variable ignored: renamed with the product, set the new name instead",
 			"variable", name, "use", "GONZO_"+strings.TrimPrefix(name, oldEnvPrefix))
 	}
+}
+
+// oldInstanceName is the instance name the product showed by default before it
+// was renamed. An install that saved its General settings then still has it
+// stored.
+const oldInstanceName = "gonzb" + "d"
+
+// migrateOldInstanceName renames a stored instance name that is exactly the
+// old default to the new default, once. Any other value, or none, is left
+// alone, so a second call does nothing.
+func migrateOldInstanceName(ctx context.Context, st *settings.Store, logger *slog.Logger) error {
+	v, ok, err := st.Get(ctx, settings.KeyInstanceName)
+	if err != nil || !ok || v != oldInstanceName {
+		return err
+	}
+	if err := st.Set(ctx, settings.KeyInstanceName, settings.DefaultInstanceName); err != nil {
+		return err
+	}
+	logger.Info("instance name renamed with the product", "from", oldInstanceName, "to", settings.DefaultInstanceName)
+	return nil
 }

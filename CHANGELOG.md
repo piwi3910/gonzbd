@@ -16,6 +16,12 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
   alone. New how-to: the Sonarr and Radarr torrent blackhole. A `.txt` file in a watched folder is now taken as
   a link list (or refused), where it used to be left alone.
 
+### Fixed
+
+- An instance name still at the old default `gonzbd`, stored by an install that saved its General settings before the
+  rename, is renamed to `Gonzo` once at startup, so the browser tab title no longer shows the old name. A name you
+  chose is left alone.
+
 ## [0.21.1] - 2026-12-28
 
 ### Added

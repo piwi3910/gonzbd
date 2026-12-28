@@ -128,6 +128,9 @@ func runServe(ctx context.Context, configPath string, environ []string, stderr i
 	if err := settings.New(st).Set(appCtx, settings.KeyLastVersion, buildinfo.Version); err != nil {
 		logger.Warn("could not record the running version", "err", err)
 	}
+	if err := migrateOldInstanceName(appCtx, settings.New(st), logger); err != nil {
+		logger.Warn("could not rename the old instance name", "err", err)
+	}
 	a, err := start(appCtx, cfg, st, srv, logger)
 	if err != nil {
 		cancelApp()
