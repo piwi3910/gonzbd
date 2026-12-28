@@ -11551,6 +11551,15 @@ components:
         dashboard:
           type: object
           properties:
+            version:
+              type: integer
+              readOnly: true
+              description: >-
+                The layout version of the stored cards. A layout saved before
+                protocol cards existed (version 0) gets the cards added since
+                once, where the default layout has them, when it is read
+                (GONZBD-281); a card removed afterwards stays removed. Set by
+                the server; a write sets cards.
             cards:
               type: array
               items:

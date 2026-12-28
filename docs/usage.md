@@ -42,7 +42,8 @@ Until the state of the protocols has arrived, only the Usenet section is shown. 
 lets you drag the cards, choose their width and hide or add cards (every card above is one of them, and
 a section whose cards are all hidden disappears); **Reset to default** brings the standard layout back.
 The order of the cards decides the order inside the top cards and inside each section. A layout you saved before the
-protocol cards existed keeps its cards: add the new ones under **Add cards**. The phone layout has
+protocol cards existed gets them once, in the places the default layout has them; a card you remove
+afterwards stays removed. The phone layout has
 its own dashboard, with the same split, and a bottom navigation bar ([Phone and desktop app](mobile.md)).
 
 The charts (Dashboard, Servers, Diagnostics) keep history across a restart or an

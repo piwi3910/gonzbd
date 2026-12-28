@@ -37,7 +37,8 @@ export interface Preferences {
   show_resources: boolean;
   /** The file tree of a torrent in the Add download dialog (GONZBD-250); off takes every file. */
   show_torrent_files: boolean;
-  dashboard: { cards: CardPlacement[] };
+  /** version is the layout version the server keeps (read only); a save sends cards. */
+  dashboard: { cards: CardPlacement[]; version?: number };
 }
 
 export type PreferencesPatch = Partial<
