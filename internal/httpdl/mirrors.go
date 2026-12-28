@@ -30,6 +30,7 @@ type mirror struct {
 	// Guarded by run.mmu.
 	valid    validator
 	inflight int
+	served   int // chunks (or the whole file) this mirror delivered
 	dropped  bool
 	why      string
 	bad      bool // dropped because what it served was wrong (not because it could not be reached)
@@ -283,6 +284,7 @@ func (r *run) chunkFetch(ctx context.Context, i int, primed *probeResult) error 
 			return err
 		}
 		r.chunkDone(i, r.chunkLen(i))
+		r.markServed(r.primary)
 		return nil
 	}
 	for {
@@ -329,8 +331,48 @@ func (r *run) chunkFetch(ctx context.Context, i int, primed *probeResult) error 
 			continue
 		}
 		r.chunkDone(i, got)
+		r.markServed(m)
 		return nil
 	}
+}
+
+func (r *run) markServed(m *mirror) {
+	r.mmu.Lock()
+	m.served++
+	r.mmu.Unlock()
+}
+
+// usedHosts are the hosts that delivered a part of the file, in the order of the mirrors, with the ones an
+// earlier run recorded.
+func (r *run) usedHosts() []string {
+	r.mmu.Lock()
+	defer r.mmu.Unlock()
+	seen := map[string]bool{}
+	var out []string
+	add := func(h string) {
+		if h != "" && !seen[h] {
+			seen[h] = true
+			out = append(out, h)
+		}
+	}
+	for _, h := range r.prior.Used {
+		add(h)
+	}
+	for _, m := range r.mirrors {
+		if m.served > 0 {
+			add(m.label)
+		}
+	}
+	return out
+}
+
+// withFacts adds to s what the job's history reports: the dropped mirrors, the hosts that served the file and
+// the requests that were tried again over every run.
+func (r *run) withFacts(s state) state {
+	s.Dropped = r.droppedState()
+	s.Used = r.usedHosts()
+	s.Retries = r.prior.Retries + int(r.retries.Load())
+	return s
 }
 
 // chunkDone records that chunk i is on disk and verified.

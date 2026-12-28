@@ -2,7 +2,31 @@ import type { history } from "../en/history.ts";
 
 // Italian. Typed against the English keys: a key missing here fails tsc.
 export const itHistory = {
+  "history.details.cannotRerunBody.link":
+    "{text} Riprovare invece il download, oppure aggiungere di nuovo il link.",
+  "history.details.cannotRerunBody.remote":
+    "{text} Riprovare invece il download, oppure aggiungere di nuovo il file.",
+  "history.details.cannotRerunBody.torrent":
+    "{text} Riprovare invece il download, oppure aggiungere di nuovo il torrent.",
+  "history.details.droppedMirrors": "Mirror scartati",
+  "history.details.retryHint.debrid":
+    "Riprovando i file vengono richiesti di nuovo al servizio e si riparte da ciò che c’è su disco. ",
+  "history.details.retryHint.http":
+    "Riprovando il file viene scaricato di nuovo dal suo indirizzo e si riparte da ciò che c’è su disco se il server consente la ripresa. ",
+  "history.details.retryHint.remote":
+    "Riprovando i file vengono copiati di nuovo dall’origine e si riparte da ciò che c’è su disco. ",
+  "history.details.retryHint.torrent":
+    "Riprovando ci si ricollega allo swarm e si riparte dai pezzi ancora verificati su disco. ",
+  "history.details.seeding": "Seeding",
+  "history.details.servedBy": "Scaricato da",
+  "history.details.uploaded": "Caricato",
   "history.failure.articles_missing": "Articoli mancanti su ogni server",
+  "history.failure.failed.debrid": "Download debrid non riuscito",
+  "history.failure.failed.http": "Download dal web non riuscito",
+  "history.failure.failed.remote": "Trasferimento remoto non riuscito",
+  "history.failure.failed.torrent": "Download del torrent non riuscito",
+  "history.failure.fetch_failed.source": "Impossibile raggiungere l’origine",
+  "history.failure.fetch_failed.torrent": "Impossibile scaricare il torrent",
   "history.failure.repair_insufficient": "Dati di riparazione insufficienti",
   "history.failure.password_required": "Password necessaria",
   "history.failure.encrypted_no_password": "Nessuna password apre l’archivio",
@@ -17,9 +41,16 @@ export const itHistory = {
     "Più vecchio di quanto conserva ogni server",
   "history.failure.failed": "Non riuscito",
   "history.data.loadError": "Impossibile caricare la cronologia",
+  "history.failure.verify_failed.http": "Il checksum non corrisponde",
+  "history.failure.verify_failed.torrent":
+    "I pezzi non hanno superato il controllo",
   "history.model.finished.today": "Oggi {time}",
   "history.model.finished.yesterday": "Ieri {time}",
   "history.model.finished.day": "{day} {time}",
+  "history.model.stage.fetchSource": "Raggiungere l’origine",
+  "history.model.stage.fetchTorrent": "Scarica torrent",
+  "history.model.stage.verifyChecksum": "Checksum",
+  "history.model.stage.verifyTorrent": "Controllo dei pezzi",
   "history.model.took.hm": "{h} h {m} m",
   "history.model.took.ms": "{m} m {s} s",
   "history.model.took.s": "{s} s",

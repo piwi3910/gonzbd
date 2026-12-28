@@ -35,6 +35,10 @@ type httpDTO struct {
 	// Resume says the server serves byte ranges (an interrupted download continues): null until the first
 	// request was answered.
 	Resume *bool `json:"resume"`
+	// ServedBy are the hosts that delivered a part of the file; Retries counts the requests that had to be tried
+	// again over every run of the job. Both stay once the job is over, which is what its history shows.
+	ServedBy []string `json:"served_by,omitempty"`
+	Retries  int      `json:"retries"`
 	// Mirrors lists the mirrors of a Metalink file, best priority first; absent for a plain address.
 	Mirrors []mirrorDTO `json:"mirrors,omitempty"`
 	// Checksum is the checksum the download is verified against; absent when none was given.
@@ -130,6 +134,7 @@ func (a *API) httpOf(ctx context.Context, j job.Job) *httpDTO {
 	if a.http != nil {
 		det := a.http.Detail(ctx, j.ID, src)
 		out.Filename, out.Size, out.Resume = det.Filename, det.Size, det.Resume
+		out.ServedBy, out.Retries = det.ServedBy, det.Retries
 		for _, m := range det.Mirrors {
 			state := "standby"
 			switch {

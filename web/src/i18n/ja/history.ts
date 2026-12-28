@@ -2,7 +2,31 @@ import type { history } from "../en/history.ts";
 
 // Japanese. Typed against the English keys: a key missing here fails tsc.
 export const jaHistory = {
+  "history.details.cannotRerunBody.link":
+    "{text} 代わりにダウンロードを再試行するか、リンクを追加し直してください。",
+  "history.details.cannotRerunBody.remote":
+    "{text} 代わりにダウンロードを再試行するか、ファイルを追加し直してください。",
+  "history.details.cannotRerunBody.torrent":
+    "{text} 代わりにダウンロードを再試行するか、トレントを追加し直してください。",
+  "history.details.droppedMirrors": "除外されたミラー",
+  "history.details.retryHint.debrid":
+    "再試行するとサービスにファイルを再度要求し、ディスク上にある分から続行します。",
+  "history.details.retryHint.http":
+    "再試行するとアドレスからファイルを再度ダウンロードし、サーバーが再開に対応していればディスク上の続きから再開します。",
+  "history.details.retryHint.remote":
+    "再試行するとソースからファイルを再度コピーし、ディスク上にある分から続行します。",
+  "history.details.retryHint.torrent":
+    "再試行すると再びスウォームに参加し、ディスク上で検証済みのピースから続行します。",
+  "history.details.seeding": "シード",
+  "history.details.servedBy": "ダウンロード元",
+  "history.details.uploaded": "アップロード量",
   "history.failure.articles_missing": "すべてのサーバーで記事が欠落",
+  "history.failure.failed.debrid": "Debrid ダウンロードに失敗しました",
+  "history.failure.failed.http": "Web ダウンロードに失敗しました",
+  "history.failure.failed.remote": "リモート転送に失敗しました",
+  "history.failure.failed.torrent": "トレントのダウンロードに失敗しました",
+  "history.failure.fetch_failed.source": "ソースに接続できませんでした",
+  "history.failure.fetch_failed.torrent": "トレントを取得できませんでした",
   "history.failure.repair_insufficient": "修復データが不足",
   "history.failure.password_required": "パスワードが必要",
   "history.failure.encrypted_no_password":
@@ -17,9 +41,15 @@ export const jaHistory = {
   "history.failure.past_retention": "どのサーバーの保持期間よりも古い",
   "history.failure.failed": "失敗",
   "history.data.loadError": "履歴を読み込めませんでした",
+  "history.failure.verify_failed.http": "チェックサムが一致しません",
+  "history.failure.verify_failed.torrent": "ピースの確認に失敗しました",
   "history.model.finished.today": "今日 {time}",
   "history.model.finished.yesterday": "昨日 {time}",
   "history.model.finished.day": "{day} {time}",
+  "history.model.stage.fetchSource": "ソースへの接続",
+  "history.model.stage.fetchTorrent": "トレント取得",
+  "history.model.stage.verifyChecksum": "チェックサム",
+  "history.model.stage.verifyTorrent": "ピースの確認",
   "history.model.took.hm": "{h} 時間 {m} 分",
   "history.model.took.ms": "{m} 分 {s} 秒",
   "history.model.took.s": "{s} 秒",

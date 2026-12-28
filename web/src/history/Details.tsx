@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ApiError } from "../api/client.ts";
-import type { HistoryJob, JobDetail, JobLogs } from "../api/types.ts";
+import type { HistoryJob, JobDetail, JobLogs, Protocol } from "../api/types.ts";
 import {
   Alert,
   Button,
@@ -27,9 +27,12 @@ import {
   finishedText,
   outcomeBadge,
   reasonText,
+  rerunRefusal,
+  retryHint,
   stageLabel,
   tookText,
 } from "./model.ts";
+import { kindRows } from "./kindRows.tsx";
 
 const message = (e: unknown) =>
   e instanceof Error ? e.message : t("common.somethingWentWrong");
@@ -68,6 +71,7 @@ export function Details({
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const f = job.failure;
+  const kind: Protocol = job.source_kind ?? "nzb";
   const badge = outcomeBadge(job.outcome);
 
   useEffect(() => {
@@ -116,11 +120,11 @@ export function Details({
   const stage = f
     ? attempts.length > 0
       ? t("history.details.stageAttempt", {
-          stage: stageLabel(f.stage),
+          stage: stageLabel(f.stage, kind),
           attempt: Math.max(...attempts.map((a) => a.attempt)),
           total: attempts.length,
         })
-      : stageLabel(f.stage)
+      : stageLabel(f.stage, kind)
     : "";
   const took = [
     job.download_seconds > 0 &&
@@ -185,6 +189,7 @@ export function Details({
       : []),
     { label: t("history.details.added"), value: formatDate(job.created_at) },
     { label: t("history.details.finished"), value: formatDate(job.updated_at) },
+    ...kindRows(kind, detail?.detail),
     ...(job.archived
       ? [
           {
@@ -223,7 +228,7 @@ export function Details({
 
   const description = f
     ? t("history.details.failedAt", {
-        stage: stageLabel(f.stage).toLocaleLowerCase(locale()),
+        stage: stageLabel(f.stage, kind).toLocaleLowerCase(locale()),
         time: clock(job.updated_at),
       })
     : t("history.details.outcomeAt", {
@@ -297,7 +302,7 @@ export function Details({
       footer={footer}
     >
       {f && (
-        <Alert tone="bad" title={failureTitle(f.code)}>
+        <Alert tone="bad" title={failureTitle(f.code, kind)}>
           {f.detail && (
             <p className="gz-failure-reason" data-reason={f.detail.code}>
               {reasonText(f.detail)} <code>{f.detail.code}</code>
@@ -305,7 +310,8 @@ export function Details({
           )}
           {joinText(
             f.reason || t("history.details.noExplanation"),
-            f.short_blocks > 0 &&
+            kind === "nzb" &&
+              f.short_blocks > 0 &&
               t("history.details.shortBlocks", { count: f.short_blocks }),
           )}
         </Alert>
@@ -328,14 +334,14 @@ export function Details({
       {retry?.kind === "ok" && <Alert tone="good" title={retry.text} />}
       {retry?.kind === "refused" && (
         <Alert tone="warn" title={t("history.details.cannotRerun")}>
-          {t("history.details.cannotRerunBody", { text: retry.text })}
+          {rerunRefusal(kind, retry.text)}
         </Alert>
       )}
       {retry?.kind === "error" && <Alert tone="bad" title={retry.text} />}
 
       <PropertyList items={props} />
 
-      {f && f.missing_by_server.length > 0 && (
+      {f && kind === "nzb" && f.missing_by_server.length > 0 && (
         <>
           <h3 className="gz-drawer-h">
             {t("history.details.missingByServer")}
@@ -359,6 +365,7 @@ export function Details({
           {job.reported_to
             ? t("history.details.appSeesFailure", { app: job.reported_to })
             : ""}
+          {retryHint(kind)}
           {job.downloaded_bytes > 0 && job.kept
             ? t("history.details.retryReuses", {
                 size: formatBytes(job.downloaded_bytes),

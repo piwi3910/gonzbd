@@ -2,8 +2,32 @@ import type { history } from "../en/history.ts";
 
 // French. Typed against the English keys: a key missing here fails tsc.
 export const frHistory = {
+  "history.details.cannotRerunBody.link":
+    "{text} Réessayez plutôt le téléchargement, ou ajoutez à nouveau le lien.",
+  "history.details.cannotRerunBody.remote":
+    "{text} Réessayez plutôt le téléchargement, ou ajoutez à nouveau le fichier.",
+  "history.details.cannotRerunBody.torrent":
+    "{text} Réessayez plutôt le téléchargement, ou ajoutez à nouveau le torrent.",
+  "history.details.droppedMirrors": "Miroirs écartés",
+  "history.details.retryHint.debrid":
+    "Un nouvel essai redemande les fichiers au service et reprend là où le disque en est. ",
+  "history.details.retryHint.http":
+    "Un nouvel essai retélécharge le fichier depuis son adresse et reprend là où le disque en est si le serveur autorise la reprise. ",
+  "history.details.retryHint.remote":
+    "Un nouvel essai recopie les fichiers depuis la source et reprend là où le disque en est. ",
+  "history.details.retryHint.torrent":
+    "Un nouvel essai rejoint de nouveau l'essaim et reprend avec les pièces encore vérifiées sur le disque. ",
+  "history.details.seeding": "Partage",
+  "history.details.servedBy": "Téléchargé depuis",
+  "history.details.uploaded": "Envoyé",
   "history.failure.articles_missing":
     "Articles manquants sur tous les serveurs",
+  "history.failure.failed.debrid": "Échec du téléchargement debrid",
+  "history.failure.failed.http": "Échec du téléchargement web",
+  "history.failure.failed.remote": "Échec du transfert distant",
+  "history.failure.failed.torrent": "Échec du téléchargement du torrent",
+  "history.failure.fetch_failed.source": "Impossible de joindre la source",
+  "history.failure.fetch_failed.torrent": "Impossible de récupérer le torrent",
   "history.failure.repair_insufficient": "Données de réparation insuffisantes",
   "history.failure.password_required": "Mot de passe requis",
   "history.failure.encrypted_no_password":
@@ -19,9 +43,17 @@ export const frHistory = {
     "Plus ancienne que la rétention de tous les serveurs",
   "history.failure.failed": "Échec",
   "history.data.loadError": "Impossible de charger l'historique",
+  "history.failure.verify_failed.http":
+    "La somme de contrôle ne correspond pas",
+  "history.failure.verify_failed.torrent":
+    "Les pièces n'ont pas passé le contrôle",
   "history.model.finished.today": "Aujourd'hui {time}",
   "history.model.finished.yesterday": "Hier {time}",
   "history.model.finished.day": "{day} {time}",
+  "history.model.stage.fetchSource": "Joindre la source",
+  "history.model.stage.fetchTorrent": "Récupération du torrent",
+  "history.model.stage.verifyChecksum": "Somme de contrôle",
+  "history.model.stage.verifyTorrent": "Contrôle des pièces",
   "history.model.took.hm": "{h} h {m} min",
   "history.model.took.ms": "{m} min {s} s",
   "history.model.took.s": "{s} s",
