@@ -12716,7 +12716,17 @@ components:
         updates: { $ref: "#/components/schemas/UpdateStatus" }
     TorrentNetwork:
       type: object
-      required: [mode, interface, proxy, port_mapping, port, interfaces, status]
+      required:
+        [
+          mode,
+          interface,
+          proxy,
+          port_mapping,
+          port,
+          port_provisioned,
+          interfaces,
+          status,
+        ]
       properties:
         mode: { type: string, enum: [direct, interface, socks5] }
         interface: { type: string }
@@ -12739,6 +12749,9 @@ components:
             type: boolean,
             description: "Whether that host was confirmed; nothing is sent before.",
           }
+        port_provisioned:
+          type: boolean
+          description: True when GONZO_TORRENT_PORT sets the port; port is then that value and a PUT with another port is refused with 400 (the same port is accepted).
         interfaces:
           type: array
           items:

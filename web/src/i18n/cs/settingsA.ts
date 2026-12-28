@@ -863,6 +863,8 @@ export const csSettingsA = {
   "settings.torrentNet.port": "Port pro naslouchání",
   "settings.torrentNet.port.hint":
     "TCP a UDP, 1024 až 65535. Přesměrujte ho sami na routeru nebo VPN, nebo níže zapněte automatické mapování.",
+  "settings.torrentNet.port.provisioned":
+    "Nastaveno proměnnou GONZO_TORRENT_PORT v kontejneru. Zveřejněte tento port na obou stranách mapování, TCP i UDP (například 51413:51413 a 51413:51413/udp); změňte ho tam.",
   "settings.torrentNet.portMapping": "Mapovat port přes UPnP a NAT-PMP",
   "settings.torrentNet.portMapping.hint":
     "Ve výchozím stavu vypnuto. Jen pro výchozí trasu; s rozhraním nebo proxy nemá účinek.",

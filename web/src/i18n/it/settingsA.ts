@@ -888,6 +888,8 @@ export const itSettingsA = {
   "settings.torrentNet.port": "Porta di ascolto",
   "settings.torrentNet.port.hint":
     "TCP e UDP, da 1024 a 65535. Inoltrala tu sul router o sulla VPN, oppure attiva sotto la mappatura automatica.",
+  "settings.torrentNet.port.provisioned":
+    "Impostata da GONZO_TORRENT_PORT nel container. Pubblica questa porta su entrambi i lati della mappatura, TCP e UDP (ad esempio 51413:51413 e 51413:51413/udp); modificala lì.",
   "settings.torrentNet.portMapping": "Mappa la porta con UPnP e NAT-PMP",
   "settings.torrentNet.portMapping.hint":
     "Disattivato per impostazione predefinita. Solo per la route predefinita; con interfaccia o proxy non ha effetto.",

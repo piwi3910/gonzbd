@@ -69,11 +69,23 @@ type torrentNetworkDTO struct {
 	PortCheckURL       string              `json:"port_check_url"`
 	PortCheckHost      string              `json:"port_check_host"`
 	PortCheckConfirmed bool                `json:"port_check_confirmed"`
+	PortProvisioned    bool                `json:"port_provisioned"`
 	Interfaces         []torrentIfaceDTO   `json:"interfaces"`
 	Status             torrentNetStatusDTO `json:"status"`
 }
 
 var ifaceName = regexp.MustCompile(`^[A-Za-z0-9_.:@+-]{1,64}$`)
+
+// refuseFixedTorrentPort answers 400 (as the base URL does) and returns true when the environment fixes the listening port and
+// the request asks for another one; the same port, or none, is fine.
+func refuseFixedTorrentPort(w http.ResponseWriter, s *settings.Store, port *int, field string) bool {
+	fixed, ok := s.TorrentListenPortFixed()
+	if !ok || port == nil || *port == fixed {
+		return false
+	}
+	writeFieldErr(w, "the torrent port is set outside the app", "GONZO_TORRENT_PORT sets it to "+strconv.Itoa(fixed)+"; change it there", field)
+	return true
+}
 
 func (a *API) torrentNet() TorrentNetwork {
 	n, _ := a.torrent.(TorrentNetwork)
@@ -98,6 +110,7 @@ func (a *API) torrentNetworkDTO(ctx context.Context) (torrentNetworkDTO, error) 
 		if c, err := a.settings.TorrentPortCheckConfirmed(ctx); err == nil {
 			d.PortCheckConfirmed = d.PortCheckHost != "" && c == d.PortCheckHost
 		}
+		_, d.PortProvisioned = a.settings.TorrentListenPortFixed()
 	}
 	list := torrentnet.SystemInterfaces
 	if a.torrentIfaces != nil {
@@ -196,6 +209,9 @@ func (a *API) putTorrentNetwork(w http.ResponseWriter, r *http.Request) {
 			writeFieldErr(w, "invalid service address", "use an http or https address with a host and {port} where the port goes", "port_check_url")
 			return
 		}
+	}
+	if refuseFixedTorrentPort(w, a.settings, body.Port, "port") {
+		return
 	}
 	if err := a.settings.SetTorrentNet(ctx, next); err != nil {
 		a.fail(w, err)

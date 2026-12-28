@@ -873,6 +873,8 @@ export const jaSettingsA = {
   "settings.torrentNet.port": "待ち受けポート",
   "settings.torrentNet.port.hint":
     "TCP と UDP、1024 から 65535。ルーターや VPN で自分で転送するか、下の自動マッピングをオンにしてください。",
+  "settings.torrentNet.port.provisioned":
+    "コンテナの GONZO_TORRENT_PORT で設定されています。このポートをマッピングの両側で TCP と UDP の両方で公開してください (例: 51413:51413 と 51413:51413/udp)。変更もそこで行います。",
   "settings.torrentNet.portMapping": "UPnP と NAT-PMP でポートをマッピング",
   "settings.torrentNet.portMapping.hint":
     "既定ではオフ。既定のルートでのみ有効で、インターフェースやプロキシでは効果がありません。",

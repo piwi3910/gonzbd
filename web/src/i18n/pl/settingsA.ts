@@ -876,6 +876,8 @@ export const plSettingsA = {
   "settings.torrentNet.port": "Port nasłuchu",
   "settings.torrentNet.port.hint":
     "TCP i UDP, od 1024 do 65535. Przekieruj go sam na routerze lub VPN albo włącz poniżej automatyczne mapowanie.",
+  "settings.torrentNet.port.provisioned":
+    "Ustawiony przez GONZO_TORRENT_PORT w kontenerze. Opublikuj ten port po obu stronach mapowania, TCP i UDP (na przykład 51413:51413 i 51413:51413/udp); zmień go tam.",
   "settings.torrentNet.portMapping": "Mapuj port przez UPnP i NAT-PMP",
   "settings.torrentNet.portMapping.hint":
     "Domyślnie wyłączone. Tylko dla trasy domyślnej; przy interfejsie lub proxy bez skutku.",

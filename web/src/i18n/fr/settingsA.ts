@@ -907,6 +907,8 @@ export const frSettingsA = {
   "settings.torrentNet.port": "Port d'écoute",
   "settings.torrentNet.port.hint":
     "TCP et UDP, de 1024 à 65535. Redirigez-le vous-même sur votre routeur ou VPN, ou activez la redirection automatique ci-dessous.",
+  "settings.torrentNet.port.provisioned":
+    "Défini par GONZO_TORRENT_PORT dans le conteneur. Publiez ce port des deux côtés de la redirection, en TCP et en UDP (par exemple 51413:51413 et 51413:51413/udp) ; modifiez-le là.",
   "settings.torrentNet.portMapping": "Rediriger le port avec UPnP et NAT-PMP",
   "settings.torrentNet.portMapping.hint":
     "Désactivé par défaut. Uniquement pour la route par défaut ; sans effet avec une interface ou un proxy.",

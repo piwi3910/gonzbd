@@ -876,6 +876,8 @@ export const svSettingsA = {
   "settings.torrentNet.port": "Lyssningsport",
   "settings.torrentNet.port.hint":
     "TCP och UDP, 1024 till 65535. Vidarebefordra den själv i routern eller VPN:en, eller slå på automatisk mappning nedan.",
+  "settings.torrentNet.port.provisioned":
+    "Satt av GONZO_TORRENT_PORT i containern. Publicera den här porten på båda sidor av mappningen, TCP och UDP (till exempel 51413:51413 och 51413:51413/udp); ändra den där.",
   "settings.torrentNet.portMapping": "Mappa porten med UPnP och NAT-PMP",
   "settings.torrentNet.portMapping.hint":
     "Av som standard. Bara för standardrutten; med gränssnitt eller proxy har det ingen effekt.",

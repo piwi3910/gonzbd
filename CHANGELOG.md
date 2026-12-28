@@ -25,6 +25,13 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
   to connect back to the listening port, through the torrent route, and reads open, closed or could not be
   tested. Off until pressed, confirmed once per service host, off in SOCKS5 mode and refused while the path is
   down. New `POST /api/v1/settings/torrent-network/check-external`; `port_check_url` on the torrent network.
+- `GONZO_TORRENT_PORT` pins the torrent listening port from the container environment (GONZBD-289): a
+  container cannot see its own port mapping, so the variable names the port the mapping publishes. With it
+  set the client listens on that port and the stored setting is ignored; the BitTorrent page shows the
+  Listening port read-only with a note that the container environment sets it; `GET
+/api/v1/settings/torrent-network` answers `port_provisioned: true`, and `PUT` of that endpoint or of
+  `/api/v1/settings/downloads` with another port is refused with `400` naming the variable. A value that is
+  not a port from 1024 to 65535 stops startup. Unset, nothing changes.
 
 ### Fixed
 

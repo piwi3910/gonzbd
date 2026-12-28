@@ -260,7 +260,9 @@ like every route of a job. The speed limits of the torrents are part of the spee
 torrent traffic goes: `mode` (`direct`, `interface` or `socks5`), `interface`, `proxy`
 (`socks5://[user:password@]host:port`, the password shown as `********`; send the mask
 back to keep it), `port_mapping` (UPnP and NAT-PMP, direct mode only), `port` (the same
-setting as `torrent_listen_port`), `interfaces` (the interfaces of the machine with their
+setting as `torrent_listen_port`), `port_provisioned` (true when `GONZO_TORRENT_PORT` sets the port:
+`port` is then that value and a `PUT` of another port, here or in the download settings, is refused with
+`400` naming the variable; the same port is accepted), `interfaces` (the interfaces of the machine with their
 `name`, `up` and `addresses`) and `status`: `state` is `direct`, `up` or `down` (the
 kill switch is active), with `reason`, `route` and `running`. A change applies at once.
 `POST /api/v1/settings/torrent-network/check` answers what Gonzo can tell about the port

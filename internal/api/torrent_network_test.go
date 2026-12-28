@@ -168,3 +168,40 @@ func TestTorrentExternalPortCheckAPI(t *testing.T) {
 		t.Fatalf("empty restores the default (confirmed earlier): %+v", got)
 	}
 }
+
+// TestTorrentPortFromEnv: with GONZO_TORRENT_PORT set the listening port the client reads is that port
+// whatever is stored, both settings endpoints say so and refuse another port (naming the variable), and the
+// same port or none is accepted.
+func TestTorrentPortFromEnv(t *testing.T) {
+	e := torrentEnv(t, &fakeTorrentNet{fakeTorrent: fakeTorrent{seq: map[string]bool{}}})
+	ctx := context.Background()
+	if err := e.set.SetTorrentListenPort(ctx, 52000); err != nil { // an older setting the environment overrides
+		t.Fatal(err)
+	}
+	e.set.FixTorrentListenPort(50000)
+	if n, _ := e.set.TorrentListenPort(ctx); n != 50000 { // what the downloader's ListenPort reads
+		t.Fatalf("listening port %d, want the environment's 50000", n)
+	}
+	var got torrentNetworkDTO
+	e.json(t, "GET", "/api/v1/settings/torrent-network", "", 200, &got)
+	if got.Port != 50000 || !got.PortProvisioned {
+		t.Fatalf("GET says port %d provisioned %v", got.Port, got.PortProvisioned)
+	}
+	var eb errorBody
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"port":50001}`, 400, &eb)
+	if eb.Field != "port" || !strings.Contains(eb.Detail, "GONZO_TORRENT_PORT") {
+		t.Errorf("refusal %+v does not name the variable", eb)
+	}
+	e.json(t, "PUT", "/api/v1/settings/downloads", `{"torrent_listen_port":50001}`, 400, &eb)
+	if !strings.Contains(eb.Detail, "GONZO_TORRENT_PORT") {
+		t.Errorf("downloads refusal %+v does not name the variable", eb)
+	}
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"port":50000,"port_mapping":true}`, 200, &got)
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"port_mapping":false}`, 200, &got)
+	if got.Port != 50000 || !got.PortProvisioned {
+		t.Errorf("after the accepted saves: port %d provisioned %v", got.Port, got.PortProvisioned)
+	}
+	if n, _, _ := e.set.Get(ctx, "torrent_listen_port"); n != "52000" {
+		t.Errorf("the stored setting changed to %q", n)
+	}
+}

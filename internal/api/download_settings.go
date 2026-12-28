@@ -134,6 +134,9 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		writeFieldErr(w, "invalid port", "use "+strconv.Itoa(settings.MinTorrentListenPort)+" to "+strconv.Itoa(settings.MaxTorrentListenPort), "torrent_listen_port")
 		return
 	}
+	if refuseFixedTorrentPort(w, a.settings, body.TorrentListenPort, "torrent_listen_port") {
+		return
+	}
 	if n := body.SeedRatioLimit; n != nil && settings.ValidSeedLimits(*n, 0) != nil {
 		writeFieldErr(w, "invalid ratio limit", "use 0 (no limit) to "+strconv.FormatFloat(settings.MaxSeedRatioLimit, 'f', -1, 64), "seed_ratio_limit")
 		return

@@ -47,12 +47,15 @@ services:
     stop_grace_period: 45s
     ports:
       - "8080:8080"
+      - "51413:51413" # torrent listening port, TCP and UDP (only for torrents)
+      - "51413:51413/udp"
     volumes:
       - /srv/gonzo/config:/config
       - /srv/downloads:/downloads
     environment:
       GONZO_LOG_FORMAT: json
       GONZO_PUBLIC_URL: https://gonzo.example.com
+      GONZO_TORRENT_PORT: "51413" # must match both sides of the mapping above
     healthcheck:
       test: ["CMD", "/usr/local/bin/gonzod", "healthcheck"]
       interval: 30s
@@ -60,6 +63,15 @@ services:
       start_period: 60s
       retries: 3
 ```
+
+## The torrent port
+
+A container cannot see how its ports are mapped, so Gonzo cannot know which port the outside reaches it
+on. Set `GONZO_TORRENT_PORT` to the port you publish, and publish it on both sides of the mapping, TCP and
+UDP (`51413:51413` and `51413:51413/udp`, or `50000:50000` for 50000). Gonzo then listens and announces on
+that port, the Listening port field on the BitTorrent page is read-only with a note saying so, and the
+stored setting is ignored. Without the variable the port is the setting (51413 by default) and you map it
+yourself. Skip all of this if you do not use torrents.
 
 ## Volumes
 
