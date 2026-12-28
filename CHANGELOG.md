@@ -6,8 +6,6 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 ## [Unreleased]
 
-## [0.21.1] - 2026-12-28
-
 ### Added
 
 - The watched folder takes every kind Gonzo can add (GONZBD-291), not only NZBs: `.torrent` files, `.magnet`
@@ -17,6 +15,10 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
   its name says goes to `.failed/` with the reason, also in the activity log; files of other names are left
   alone. New how-to: the Sonarr and Radarr torrent blackhole. A `.txt` file in a watched folder is now taken as
   a link list (or refused), where it used to be left alone.
+
+## [0.21.1] - 2026-12-28
+
+### Added
 
 - Test from the internet whether the torrent port is open (GONZBD-287): an optional button on the BitTorrent
   page asks an outside service (default `https://ifconfig.co/port/{port}`, setting `torrent_port_check_url`)
