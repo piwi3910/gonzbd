@@ -9326,6 +9326,12 @@ paths:
                         title: { type: string }
                         hint: { type: string }
                         icon: { type: string }
+                        source_kind:
+                          {
+                            type: string,
+                            enum: [nzb, http, torrent, remote, debrid],
+                            description: "The protocol of a job or history result (GONZBD-274); absent for every other kind.",
+                          }
                         href:
                           {
                             type: string,
@@ -11644,8 +11650,9 @@ components:
             a file on an FTP, FTPS, SFTP, WebDAV or S3 server (remote) or a
             link resolved by a debrid service (debrid). Jobs added before kinds
             existed are nzb. Everything after the download is the same for
-            every kind. Only nzb jobs can be added today, and only nzb jobs are
-            listed by the SABnzbd-compatible API.
+            every kind. Jobs of every kind can be added (POST /api/v1/jobs), and
+            only nzb jobs are listed by the SABnzbd-compatible API. The web
+            interface shows the kind as a protocol badge on every job.
         owner_id:
           type: integer
           description: >
@@ -13997,6 +14004,12 @@ components:
         message: { type: string }
         target_type: { type: string }
         target_id: { type: string }
+        source_kind:
+          type: string
+          enum: [nzb, http, torrent, remote, debrid]
+          description: >
+            The protocol of the job the event is about (GONZBD-274); absent for an event about no job
+            and when the job no longer exists.
         deliveries:
           type: array
           items: { $ref: "#/components/schemas/NotificationDelivery" }

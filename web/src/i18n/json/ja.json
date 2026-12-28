@@ -2046,8 +2046,6 @@
   "search.priority.high": "高",
   "search.priority.low": "低",
   "search.priority.normal": "通常",
-  "search.protocol.torrent": "Torrent",
-  "search.protocol.usenet": "Usenet",
   "search.prowlarr.failed": "{name} が検索に応答しませんでした",
   "search.q.aria": "検索テキスト",
   "search.q.placeholder": "リリース名またはキーワード",

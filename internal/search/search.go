@@ -50,6 +50,9 @@ type Result struct {
 	// pane a setting lives in.
 	Hint string `json:"hint,omitempty"`
 	Icon string `json:"icon,omitempty"`
+	// SourceKind is the protocol of a job or history result (nzb, torrent, debrid, http,
+	// remote); empty for every other kind.
+	SourceKind string `json:"source_kind,omitempty"`
 	// Href is the hash route to open ("#/job/<id>"); empty for an action,
 	// which the client runs itself by ID.
 	Href string `json:"href,omitempty"`
@@ -260,6 +263,7 @@ func prefixRange(p string) (lo, hi string, ok bool) {
 type jobRow struct {
 	id, name, state string
 	bytes           int64
+	kind            string
 }
 
 func (s *Service) searchJobs(ctx context.Context, q string) ([]Result, error) {
@@ -269,7 +273,7 @@ func (s *Service) searchJobs(ctx context.Context, q string) ([]Result, error) {
 		defer func() { _ = rs.Close() }()
 		for rs.Next() {
 			var r jobRow
-			if err := rs.Scan(&r.id, &r.name, &r.state, &r.bytes); err != nil {
+			if err := rs.Scan(&r.id, &r.name, &r.state, &r.bytes, &r.kind); err != nil {
 				return err
 			}
 			if !seen[r.id] {
@@ -279,7 +283,7 @@ func (s *Service) searchJobs(ctx context.Context, q string) ([]Result, error) {
 		}
 		return rs.Err()
 	}
-	const cols = `id, name, state, bytes`
+	const cols = `id, name, state, bytes, kind`
 	// A scoped actor sees only the jobs it owns: every query gets the owner as its last argument.
 	me, scoped := owner.Scope(ctx)
 	only := func(n int, args ...any) (string, []any) {
@@ -341,7 +345,7 @@ func (s *Service) searchJobs(ctx context.Context, q string) ([]Result, error) {
 		}
 		out = append(out, Result{
 			Kind: kind, ID: "job:" + r.id, Title: r.name, Hint: stateLabel(r.state) + " · " + formatBytes(r.bytes),
-			Icon: map[string]string{KindJob: "download", KindHistory: "history"}[kind], Href: "#/job/" + r.id, Score: sc,
+			Icon: map[string]string{KindJob: "download", KindHistory: "history"}[kind], Href: "#/job/" + r.id, Score: sc, SourceKind: r.kind,
 		})
 	}
 	return out, nil

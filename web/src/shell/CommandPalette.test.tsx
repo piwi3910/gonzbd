@@ -33,7 +33,7 @@ const queue = {
   offset: 0,
   jobs: [
     job("1", "Podcast.Archive.2026.W49", { state: "paused" }),
-    job("2", "Ubuntu.24.04.Desktop"),
+    job("2", "Ubuntu.24.04.Desktop", { source_kind: "debrid" }),
   ],
 };
 const status = {
@@ -122,6 +122,14 @@ describe("command palette", () => {
     ).toEqual(["Actions", "Jobs", "Pages"]);
     expect(within(dlg).getByText("Pause all downloads")).toBeTruthy();
     expect(within(dlg).getByText("Paused · 2.0 KiB")).toBeTruthy();
+    // GONZBD-274: each job names its protocol; a job without a kind is an NZB.
+    const protocolOf = (name: string) =>
+      within(dlg)
+        .getByText(name)
+        .closest("button")
+        ?.querySelector("[data-protocol]")?.textContent;
+    expect(protocolOf("Ubuntu.24.04.Desktop")).toBe("Debrid");
+    expect(protocolOf("Podcast.Archive.2026.W49")).toBe("Usenet");
   });
 
   // Navigation: choosing a page changes the route and closes the palette.

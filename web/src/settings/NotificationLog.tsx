@@ -10,6 +10,7 @@ import {
 } from "../ds/index.ts";
 import { useLive } from "../events/useEventStream.ts";
 import { t } from "../i18n/index.ts";
+import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
 import { errorText } from "./helpers.ts";
 import {
   LOG_EVENT_LABELS,
@@ -259,6 +260,7 @@ export function NotificationLog() {
                   >
                     {LOG_EVENT_LABELS[e.type] ?? e.type}
                   </Badge>
+                  {e.source_kind && <ProtocolBadge kind={e.source_kind} />}
                   <strong className="gz-nlog__subject">{e.subject}</strong>
                   {e.message && e.message !== e.subject && (
                     <span className="hint gz-nlog__msg">{e.message}</span>

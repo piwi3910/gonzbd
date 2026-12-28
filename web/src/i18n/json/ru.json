@@ -2046,8 +2046,6 @@
   "search.priority.high": "Высокий",
   "search.priority.low": "Низкий",
   "search.priority.normal": "Обычный",
-  "search.protocol.torrent": "Торрент",
-  "search.protocol.usenet": "Usenet",
   "search.prowlarr.failed": "{name} не ответил на поисковый запрос",
   "search.q.aria": "Текст поиска",
   "search.q.placeholder": "Название релиза или ключевые слова",

@@ -2046,8 +2046,6 @@
   "search.priority.high": "高",
   "search.priority.low": "低",
   "search.priority.normal": "普通",
-  "search.protocol.torrent": "Torrent",
-  "search.protocol.usenet": "Usenet",
   "search.prowlarr.failed": "{name} 没有响应此搜索",
   "search.q.aria": "搜索文本",
   "search.q.placeholder": "发布名称或关键词",

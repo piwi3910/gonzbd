@@ -154,8 +154,6 @@ export const nlIndexers = {
   "search.col.peers": "Peers",
   "search.col.indexer": "Indexer",
   "search.col.actions": "Acties",
-  "search.protocol.usenet": "Usenet",
-  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} min",
   "search.age.hours": "{n} u",
   "search.age.days": "{n} d",

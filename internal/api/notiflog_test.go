@@ -17,6 +17,7 @@ import (
 
 	"github.com/piwi3910/gonzo/internal/activity"
 	"github.com/piwi3910/gonzo/internal/diagnose"
+	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/logring"
 	"github.com/piwi3910/gonzo/internal/notify"
 )
@@ -262,4 +263,42 @@ func TestQuotaAlertEndpoint(t *testing.T) {
 	}
 	e.json(t, "PUT", "/api/v1/notifications/quota-alerts", `{"enabled":true,"thresholds":[0]}`, 400, nil)
 	e.json(t, "PUT", "/api/v1/notifications/quota-alerts", `{"enabled":true,"thresholds":[]}`, 400, nil)
+}
+
+// TestNotificationLogNamesTheProtocol covers GONZBD-274: an event about a job carries the job's
+// source kind; one about no job, or about a job that is gone, carries none.
+func TestNotificationLogNamesTheProtocol(t *testing.T) {
+	e := newActEnv(t)
+	ctx := context.Background()
+	j, err := e.jobs.Create(ctx, job.NewJob{Name: "Proto.Torrent", Kind: job.KindTorrent, Bytes: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	nl := notify.NewLog(e.st)
+	for _, m := range []notify.Message{
+		{At: time.Now(), Type: "job.failed", Level: "error", Title: "failed", TargetType: "job", TargetID: j.ID},
+		{At: time.Now(), Type: "job.failed", Level: "error", Title: "gone", TargetType: "job", TargetID: "no-such-job"},
+		{At: time.Now(), Type: "disk.low", Level: "warn", Title: "low"},
+	} {
+		if _, err := nl.RecordEvent(ctx, m, m.Title); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var out struct {
+		Events []notify.LogEvent `json:"events"`
+	}
+	e.json(t, "GET", "/api/v1/notifications/log", "", 200, &out)
+	got := map[string]string{}
+	for _, ev := range out.Events {
+		got[ev.Subject] = ev.SourceKind
+	}
+	want := map[string]string{"failed": "torrent", "gone": "", "low": ""}
+	if len(got) != len(want) {
+		t.Fatalf("events = %+v", out.Events)
+	}
+	for k, w := range want {
+		if got[k] != w {
+			t.Errorf("source_kind of %q = %q, want %q", k, got[k], w)
+		}
+	}
 }

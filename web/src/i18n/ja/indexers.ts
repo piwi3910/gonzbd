@@ -146,8 +146,6 @@ export const jaIndexers = {
   "search.col.peers": "ピア",
   "search.col.indexer": "インデクサー",
   "search.col.actions": "操作",
-  "search.protocol.usenet": "Usenet",
-  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} 分",
   "search.age.hours": "{n} 時間",
   "search.age.days": "{n} 日",

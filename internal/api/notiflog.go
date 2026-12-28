@@ -104,6 +104,13 @@ func (a *API) getNotifLog(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
+	for i := range evs {
+		if evs[i].TargetType == "job" && evs[i].TargetID != "" {
+			if j, err := a.jobs.Get(r.Context(), evs[i].TargetID); err == nil {
+				evs[i].SourceKind = string(j.Kind)
+			}
+		}
+	}
 	writeJSON(w, http.StatusOK, struct {
 		Events    []notify.LogEvent `json:"events"`
 		Next      int64             `json:"next,omitempty"`

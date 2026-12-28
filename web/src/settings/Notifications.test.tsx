@@ -126,6 +126,7 @@ const logPage = {
       type: "job.failed",
       level: "error",
       subject: "Elephants.Dream",
+      source_kind: "debrid",
       message: "Verify: 1.7% short",
       deliveries: [
         delivery({ id: 1 }),
@@ -374,6 +375,9 @@ describe("Notification log", () => {
     ).toBeTruthy();
     const failed = events[1]!;
     expect(within(failed).getByText("Elephants.Dream")).toBeTruthy();
+    // GONZBD-274: an event about a job names the job's protocol; one about no job names none.
+    expect(within(failed).getByText("Debrid")).toBeTruthy();
+    expect(events[0]!.querySelector("[data-protocol]")).toBeNull();
     expect(within(failed).getByText("Sent")).toBeTruthy();
     expect(within(failed).getByText("Discord main")).toBeTruthy();
     expect(

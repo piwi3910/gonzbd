@@ -6,6 +6,13 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 ## [Unreleased]
 
+### Added
+
+- A protocol badge on every download (GONZBD-274): an icon and a short name (Usenet, BitTorrent, Debrid,
+  HTTP, Remote files) in the queue, the history, the job page, the search results, the command palette
+  and the notification log. `GET /api/v1/search` results of jobs and `GET /api/v1/notifications/log`
+  events about a job carry `source_kind`.
+
 ## [0.20.0] - 2026-12-28
 
 ### Changed

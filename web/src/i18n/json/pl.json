@@ -2046,8 +2046,6 @@
   "search.priority.high": "Wysoki",
   "search.priority.low": "Niski",
   "search.priority.normal": "Normalny",
-  "search.protocol.torrent": "Torrent",
-  "search.protocol.usenet": "Usenet",
   "search.prowlarr.failed": "{name} nie odpowiedział na wyszukiwanie",
   "search.q.aria": "Tekst wyszukiwania",
   "search.q.placeholder": "Nazwa wydania lub słowa kluczowe",

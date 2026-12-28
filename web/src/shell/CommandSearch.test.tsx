@@ -35,6 +35,7 @@ const hits = [
     title: "Pause.Menu.Sounds.Pack",
     hint: "Completed · 2.5 GB",
     icon: "history",
+    source_kind: "torrent",
     href: "#/job/h1",
     score: 1,
   },
@@ -129,7 +130,12 @@ describe("palette server results", () => {
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     const dlg = await screen.findByRole("dialog", { name: "Command palette" });
     await userEvent.type(within(dlg).getByRole("textbox"), "pause");
-    await within(dlg).findByText("Pause.Menu.Sounds.Pack");
+    const hit = await within(dlg).findByText("Pause.Menu.Sounds.Pack");
+    // GONZBD-274: a job found by the server names its protocol.
+    expect(
+      hit.closest("button")?.querySelector("[data-protocol=torrent]")
+        ?.textContent,
+    ).toBe("BitTorrent");
     expect(
       [...dlg.querySelectorAll(".az-cmdk__group")].map((g) => g.textContent),
     ).toEqual(["Actions", "History", "Servers"]);

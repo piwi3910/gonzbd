@@ -2046,8 +2046,6 @@
   "search.priority.high": "Vysoká",
   "search.priority.low": "Nízká",
   "search.priority.normal": "Normální",
-  "search.protocol.torrent": "Torrent",
-  "search.protocol.usenet": "Usenet",
   "search.prowlarr.failed": "{name} na hledání neodpověděl",
   "search.q.aria": "Hledaný text",
   "search.q.placeholder": "Název vydání nebo klíčová slova",

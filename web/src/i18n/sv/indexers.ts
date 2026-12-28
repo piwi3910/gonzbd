@@ -147,8 +147,6 @@ export const svIndexers = {
   "search.col.peers": "Peers",
   "search.col.indexer": "Indexerare",
   "search.col.actions": "Åtgärder",
-  "search.protocol.usenet": "Usenet",
-  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} min",
   "search.age.hours": "{n} h",
   "search.age.days": "{n} d",

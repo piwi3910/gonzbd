@@ -121,6 +121,11 @@ NZB. A torrent is told by the name or the content alone: a `magnet:` link, a URL
 whose path ends in `.torrent`, and an upload named `.torrent` or holding a
 bencoded torrent.
 
+The web interface shows the kind as a protocol badge. For that the job and
+history results of the command palette (`GET /api/v1/search`) and the events
+about a job in the notification log (`GET /api/v1/notifications/log`) carry
+`source_kind` too; an event whose job is gone has none.
+
 ### Torrents
 
 `POST /api/v1/jobs` makes a job of `source_kind` `torrent` of a magnet link (`url`),

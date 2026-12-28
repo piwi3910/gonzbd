@@ -2046,8 +2046,6 @@
   "search.priority.high": "Hög",
   "search.priority.low": "Låg",
   "search.priority.normal": "Normal",
-  "search.protocol.torrent": "Torrent",
-  "search.protocol.usenet": "Usenet",
   "search.prowlarr.failed": "{name} svarade inte på sökningen",
   "search.q.aria": "Söktext",
   "search.q.placeholder": "Releasenamn eller nyckelord",

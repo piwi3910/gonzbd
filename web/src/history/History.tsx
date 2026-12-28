@@ -1,5 +1,6 @@
 import { isUserRole, useSession } from "../auth/session.ts";
 import { OwnerChip, ownerChoices, ownerOptions } from "../ui/owner.tsx";
+import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
 import { useEffect, useMemo, useState } from "react";
 import type {
   Category,
@@ -957,6 +958,7 @@ export function History() {
                                 {j.name}
                               </button>
                               <small>
+                                <ProtocolBadge kind={j.source_kind} />{" "}
                                 {j.category && (
                                   <span className="gz-chip">{j.category}</span>
                                 )}

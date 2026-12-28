@@ -13,6 +13,7 @@ import type {
   ArticleCell,
   JobFile,
   JobState,
+  Protocol,
   QueueJob,
   QueueStage,
 } from "../api/types.ts";
@@ -121,8 +122,9 @@ function setup(
   state: JobState = "downloading",
   extra: Record<string, unknown> = {},
   over: Record<string, unknown> = {},
+  kind?: Protocol,
 ) {
-  const qj = running(state);
+  const qj = kind ? { ...running(state), source_kind: kind } : running(state);
   const { progress: _drop, ...job } = qj;
   void _drop;
   const api = mockApi({
@@ -288,6 +290,18 @@ afterEach(() => {
 });
 
 describe("Job detail screen", () => {
+  // GONZBD-274: the page names the protocol of the job.
+  it("shows the protocol badge of the job in the header", async () => {
+    setup("downloading", {}, {}, "torrent");
+    await screen.findByRole("heading", {
+      name: "Blender.Open.Movie",
+      level: 1,
+    });
+    expect(document.querySelector("[data-protocol=torrent]")?.textContent).toBe(
+      "BitTorrent",
+    );
+  });
+
   // GONZBD-141: a running verify, repair or extract shows how far it is.
   it("shows the progress of the running stage in the stepper", async () => {
     setup("repairing");
