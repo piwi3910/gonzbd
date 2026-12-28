@@ -23,8 +23,9 @@ Enable the plugin first (Settings > Plugins). Gonzo shows its **signing secret**
 needs it to check that an event comes from your Gonzo.
 
 ```sh
-go install github.com/piwi3910/gonzo/plugins/tagging@latest   # installs the binary `tagging`; or: make tagging, which writes bin/gonzo-tagging
-GONZO_PLUGIN_SECRET=<the signing secret> tagging
+git clone https://github.com/piwi3910/gonzo.git && cd gonzo
+make tagging   # writes bin/gonzo-tagging
+GONZO_PLUGIN_SECRET=<the signing secret> bin/gonzo-tagging
 ```
 
 | Variable              | Meaning                                                         |

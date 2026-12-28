@@ -25,6 +25,11 @@ make build    # writes bin/gonzod
 bin/gonzod version
 ```
 
+`go install github.com/piwi3910/gonzo/cmd/gonzod@latest` does not work, and neither does it for the
+plugins in this repository: `go.mod` has a `replace` line, which `go install` refuses. The line keeps
+a second copy of SQLite out of the binary (see `third_party/llsqlite-stub/VENDORED.md`), so build from
+a clone as above, or use the container image.
+
 ## Run it
 
 The bare binary defaults to `/config` for state, `/downloads/incomplete` and
