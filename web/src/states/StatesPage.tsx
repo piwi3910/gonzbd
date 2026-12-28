@@ -41,7 +41,7 @@ export function StatesPage() {
           <EmptyQueue onAdd={() => navigate("add")} />
         </Block>
         <Block title="No servers yet">
-          <NoServers onAdd={() => navigate("usenet")} />
+          <NoServers onAdd={() => navigate("setup")} />
         </Block>
       </div>
       <div className="gz-grid2">

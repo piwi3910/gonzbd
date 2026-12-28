@@ -446,6 +446,19 @@ their connection test (the test you ran, or the last check of a watched folder),
 restart they are `untested` until tested again. The test of an edit that is not saved says nothing about the
 stored account or source and is not kept.
 
+### First-run setup
+
+`GET /api/v1/setup/state` (read scope) is what the setup wizard resumes from. `protocols` lists the
+protocols chosen on its first step (`nzb`, `torrent`, `debrid`, `remote`, `http`; empty until chosen),
+and `steps` holds only the steps of those protocols, after `account` and `protocols` and before
+`storage`, `categories` and `apps`: `server` (Usenet), `torrent`, `debrid`, `remote` and `web`. A
+setup that chose no Usenet has no `server` step and completes without one. A step is done when its
+data exists (a tested server, a Torznab indexer or a torrent network that is not direct, a debrid
+account, a remote source, a web site with its own headers or cookie) or, for `torrent`, `debrid`,
+`remote` and `web`, when it was confirmed. `PUT /api/v1/setup/state` (admin scope) takes `dismissed`,
+`skipped` (replaces the list), `protocols` (replaces the choice; at least one, else 400) and
+`confirmed` (adds to the confirmed steps).
+
 ### Failure reasons
 
 A failed job carries one reason from a closed set of codes such as

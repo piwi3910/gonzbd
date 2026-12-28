@@ -164,10 +164,10 @@ export const itShell = {
   "states.states.emptyQueueBody":
     "Trascinare qui file .nzb, incollare un URL con ⌘V, oppure collegare un’app all’API perché invii i job da sola.",
   "states.states.addNzb": "Aggiungi download",
-  "states.states.noServersTitle": "Aggiungere un server Usenet per iniziare",
+  "states.states.noServersTitle": "Configurare un protocollo per iniziare",
   "states.states.noServersBody":
-    "I job restano in coda finché un server non è configurato e supera la prova.",
-  "states.states.addServer": "Aggiungi server",
+    "I download restano in coda finché non è configurato un protocollo, per esempio un server Usenet che supera la prova, un percorso torrent o un account debrid.",
+  "states.states.addServer": "Configura un protocollo",
   "states.states.reconnecting": "Riconnessione a Gonzo…",
   "states.states.retryNow": "Riprova ora",
   "states.states.offlineBodySeconds":

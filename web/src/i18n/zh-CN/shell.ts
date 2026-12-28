@@ -159,10 +159,10 @@ export const zhCNShell = {
   "states.states.emptyQueueBody":
     "将 .nzb 文件拖放到此处，用 ⌘V 粘贴 URL，或将应用连接到 API，让它自动发送任务。",
   "states.states.addNzb": "添加下载",
-  "states.states.noServersTitle": "添加 Usenet 服务器以开始",
+  "states.states.noServersTitle": "设置一种协议以开始",
   "states.states.noServersBody":
-    "在服务器设置完成并通过测试之前，任务会在队列中等待。",
-  "states.states.addServer": "添加服务器",
+    "在设置好协议之前，下载会在队列中等待，例如通过测试的 Usenet 服务器、种子线路或 Debrid 账户。",
+  "states.states.addServer": "设置协议",
   "states.states.reconnecting": "正在重新连接 Gonzo…",
   "states.states.retryNow": "立即重试",
   "states.states.offlineBodySeconds":

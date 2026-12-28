@@ -30,13 +30,15 @@ describe("states", () => {
     expect(onAdd).toHaveBeenCalledOnce();
   });
 
-  it("no servers offers Add server", async () => {
+  it("no protocol set up offers to set one up", async () => {
     const onAdd = vi.fn();
     render(<NoServers onAdd={onAdd} />);
     expect(
-      screen.getByRole("heading", { name: "Add a Usenet server to start" }),
+      screen.getByRole("heading", { name: "Set up a protocol to start" }),
     ).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Add server" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Set up a protocol" }),
+    );
     expect(onAdd).toHaveBeenCalledOnce();
   });
 

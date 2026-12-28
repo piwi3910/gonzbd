@@ -3,7 +3,6 @@ import type { setup } from "../en/setup.ts";
 // Chinese (Simplified). Typed against the English keys: a key missing here fails tsc.
 export const zhCNSetup = {
   "setup.pill.account": "账户",
-  "setup.pill.server": "服务器",
   "setup.pill.storage": "存储",
   "setup.pill.apps": "应用",
   "setup.pill.done": "完成",
@@ -41,7 +40,7 @@ export const zhCNSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "文件夹",
   "setup.apps.lead":
-    "其他工具通过 API 连接 Gonzo。请在该工具中使用此地址和您的完整 API 密钥（位于“设置”的 API 访问面板）添加下载客户端。在该工具中选择 SABnzbd 作为下载客户端类型。",
+    "其他工具通过 API 连接 Gonzo。请在该工具中使用下面的值添加下载客户端。本页会自动发现第一次调用。",
   "setup.apps.hostPort": "主机和端口",
   "setup.apps.apiKey": "API 密钥",
   "setup.apps.showKey": "显示 API 密钥",
@@ -68,9 +67,46 @@ export const zhCNSetup = {
   "setup.main.firstRun": "首次运行",
   "setup.main.heading": "大约两分钟设置好 Gonzo",
   "setup.main.intro":
-    "带上 SABnzbd 配置，大部分内容会自动填好：服务器、密钥、分类和路径。队列和历史记录不会导入。",
+    "选择您将使用的协议，Gonzo 会逐一引导您完成。带上 SABnzbd 配置，服务器、密钥、分类和路径会自动填好。队列和历史记录不会导入。",
   "setup.main.stateFolder": "状态文件夹",
   "setup.main.step": "第 {step} 步，共 {total} 步",
   "setup.main.skipSetup": "跳过设置",
   "setup.main.loading": "正在加载设置向导…",
+  "setup.pill.protocols": "协议",
+  "setup.apps.sab.title": "SABnzbd API",
+  "setup.apps.sab.lead":
+    "用于 Usenet 下载。请选择 SABnzbd 作为下载客户端类型，并使用您的完整 API 密钥（位于“设置”的 API 访问面板）。",
+  "setup.apps.copy": "复制{what}",
+  "setup.apps.copied": "已复制",
+  "setup.apps.copyFailed": "无法复制",
+  "setup.apps.qbit.title": "qBittorrent API",
+  "setup.apps.qbit.lead":
+    "用于 BT 种子。请在另一个工具中选择 qBittorrent 作为下载客户端类型，并填入这些值。",
+  "setup.apps.qbit.off": "兼容 qBittorrent 的 API 已关闭。",
+  "setup.apps.qbit.open": "在“集成”中开启",
+  "setup.apps.qbit.password":
+    "密码：API 密钥（主密钥或各应用的密钥），或在“集成”中设置的密码。使用密钥时会忽略用户名。",
+  "setup.title.protocols": "选择您要下载的内容",
+  "setup.title.torrent": "设置 BitTorrent",
+  "setup.title.debrid": "添加 Debrid 账户",
+  "setup.title.remote": "添加远程源",
+  "setup.title.web": "设置网站",
+  "setup.protocols.lead":
+    "请选择您将使用的每种协议。每种协议有各自的步骤，其余的不会打扰您。以后可在其页面中再设置其他协议。",
+  "setup.protocols.legend": "协议",
+  "setup.protocols.none": "请至少选择一种协议，或跳过此步骤。",
+  "setup.protocols.hint.nzb": "NZB 文件，从您的 Usenet 服务商下载。",
+  "setup.protocols.hint.torrent": "种子文件和磁力链接，可选配 VPN 或代理。",
+  "setup.protocols.hint.debrid": "Debrid 服务替您获取种子和网盘链接。",
+  "setup.protocols.hint.remote": "FTP、SFTP、WebDAV 或 S3 服务器上的文件。",
+  "setup.protocols.hint.http": "网络上的文件链接。",
+  "setup.protocol.ready": "此步骤已完成",
+  "setup.protocol.lead.torrent":
+    "选择种子流量从哪里发出。“直连”会向其他节点暴露您自己的地址；VPN 接口或 SOCKS5 代理则会隐藏它。索引器和做种设置在 BitTorrent 页面。“继续”会保留此处显示的设置。",
+  "setup.protocol.lead.debrid":
+    "添加 Debrid 服务的 API 令牌。它会作为机密保存，继续前可先测试。",
+  "setup.protocol.lead.remote":
+    "添加 FTP、SFTP、WebDAV 或 S3 位置。Gonzo 会列出其中的文件并下载。",
+  "setup.protocol.lead.web":
+    "网络文件无需任何设置即可下载。仅当某个网站需要登录 Cookie 或请求头时才添加，或直接继续。",
 } satisfies Record<keyof typeof setup, string>;

@@ -163,10 +163,10 @@ export const svShell = {
   "states.states.emptyQueueBody":
     "Släpp .nzb-filer här, klistra in en URL med ⌘V eller anslut en app till API:et så att den skickar jobb själv.",
   "states.states.addNzb": "Lägg till nedladdning",
-  "states.states.noServersTitle": "Lägg till en Usenet-server för att börja",
+  "states.states.noServersTitle": "Ställ in ett protokoll för att börja",
   "states.states.noServersBody":
-    "Jobb väntar i kön tills en server har ställts in och klarat sitt test.",
-  "states.states.addServer": "Lägg till server",
+    "Nedladdningar väntar i kön tills ett protokoll har ställts in, till exempel en Usenet-server som klarar sitt test, en torrentväg eller ett debrid-konto.",
+  "states.states.addServer": "Ställ in ett protokoll",
   "states.states.reconnecting": "Ansluter till Gonzo igen…",
   "states.states.retryNow": "Försök igen nu",
   "states.states.offlineBodySeconds":

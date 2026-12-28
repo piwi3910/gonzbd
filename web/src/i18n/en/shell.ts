@@ -160,10 +160,10 @@ export const shell = {
   "states.states.emptyQueueBody":
     "Drop .nzb files here, paste a URL with ⌘V, or connect an app to the API so it sends jobs on its own.",
   "states.states.addNzb": "Add download",
-  "states.states.noServersTitle": "Add a Usenet server to start",
+  "states.states.noServersTitle": "Set up a protocol to start",
   "states.states.noServersBody":
-    "Jobs wait in the queue until a server is set up and passes its test.",
-  "states.states.addServer": "Add server",
+    "Downloads wait in the queue until a protocol is set up, for example a Usenet server that passes its test, a torrent route or a debrid account.",
+  "states.states.addServer": "Set up a protocol",
   "states.states.reconnecting": "Reconnecting to Gonzo…",
   "states.states.retryNow": "Retry now",
   "states.states.offlineBodySeconds":

@@ -9410,9 +9410,15 @@ paths:
         first one not done. account is an admin user; server a server that was
         added and passed a connection test; storage both configured folders
         passed POST /api/v1/storage/check; categories at least one category;
-        apps a client seen on the SABnzbd API with the main key. show says the
-        wizard belongs on screen: not dismissed, not complete and no job exists
-        yet.
+        apps a client seen on the SABnzbd API with the main key. protocols is
+        the choice of the first step; only the steps of the protocols chosen
+        (server for nzb, torrent, debrid, remote, web for http) are listed, so
+        a setup without Usenet has no server step and can finish without one.
+        torrent is done by a Torznab indexer or a torrent network that is not
+        direct, debrid by an account, remote by a source, web by a site with
+        its own headers or cookie, or by the user confirming the step. show
+        says the wizard belongs on screen: not dismissed, not complete and no
+        job exists yet.
       responses:
         "200":
           description: The state.
@@ -9421,8 +9427,12 @@ paths:
               schema: { $ref: "#/components/schemas/SetupState" }
     put:
       x-required-scope: admin
-      summary: Dismiss the setup wizard or skip steps
-      description: A field left out is unchanged. skipped replaces the list of skipped steps.
+      summary: Dismiss the setup wizard, skip steps or choose protocols
+      description: >
+        A field left out is unchanged. skipped replaces the list of skipped
+        steps, protocols the protocols chosen (at least one) and confirmed adds to the
+        steps the user confirmed (torrent, debrid, remote, web; server cannot
+        be confirmed).
       requestBody:
         required: true
         content:
@@ -9436,8 +9446,28 @@ paths:
                   items:
                     {
                       type: string,
-                      enum: [account, server, storage, categories, apps],
+                      enum:
+                        [
+                          account,
+                          protocols,
+                          server,
+                          torrent,
+                          debrid,
+                          remote,
+                          web,
+                          storage,
+                          categories,
+                          apps,
+                        ],
                     }
+                protocols:
+                  type: array
+                  minItems: 1
+                  items:
+                    { type: string, enum: [nzb, torrent, debrid, remote, http] }
+                confirmed:
+                  type: array
+                  items: { type: string, enum: [torrent, debrid, remote, web] }
       responses:
         "200":
           description: The state now.
@@ -11664,12 +11694,28 @@ components:
               id:
                 {
                   type: string,
-                  enum: [account, server, storage, categories, apps],
+                  enum:
+                    [
+                      account,
+                      protocols,
+                      server,
+                      torrent,
+                      debrid,
+                      remote,
+                      web,
+                      storage,
+                      categories,
+                      apps,
+                    ],
                 }
               label: { type: string }
               done: { type: boolean }
               skipped: { type: boolean }
               detail: { type: string }
+        protocols:
+          type: array
+          description: The protocols chosen on the first step; empty until chosen.
+          items: { type: string, enum: [nzb, torrent, debrid, remote, http] }
         current:
           {
             type: string,

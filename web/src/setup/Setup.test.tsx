@@ -1,26 +1,58 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { Shell } from "../shell/Shell.tsx";
 import { FakeEventSource, mockApi, session } from "../test/helpers.ts";
 import { Setup } from "./Setup.tsx";
-import type { SetupState, SetupStepId } from "./useSetup.ts";
+import type { SetupProtocol, SetupState, SetupStepId } from "./useSetup.ts";
 
 const LABEL: Record<SetupStepId, string> = {
   account: "Admin account",
+  protocols: "Protocols chosen",
   server: "A server added and tested",
+  torrent: "BitTorrent set up",
+  debrid: "A debrid account added",
+  remote: "A remote source added",
+  web: "Web sites set up",
   storage: "Storage folders checked",
   categories: "Categories",
   apps: "An app connected",
 };
 
-/** The state as GET /api/v1/setup/state answers: the ids in done are done. */
+const ORDER = Object.keys(LABEL) as SetupStepId[];
+const STEP_OF: Record<SetupProtocol, SetupStepId> = {
+  nzb: "server",
+  torrent: "torrent",
+  debrid: "debrid",
+  remote: "remote",
+  http: "web",
+};
+
+/**
+ * The state as GET /api/v1/setup/state answers: the ids in done are done, and only the steps of
+ * the protocols chosen are listed (Usenet unless the test says otherwise).
+ */
 function state(
   done: SetupStepId[],
   over: Partial<SetupState> = {},
+  protocols: SetupProtocol[] = ["nzb"],
 ): SetupState {
-  const steps = (Object.keys(LABEL) as SetupStepId[]).map((id) => ({
+  const wanted = new Set<SetupStepId>([
+    "account",
+    "protocols",
+    "storage",
+    "categories",
+    "apps",
+    ...protocols.map((p) => STEP_OF[p]),
+  ]);
+  const steps = ORDER.filter((id) => wanted.has(id)).map((id) => ({
     id,
     label: LABEL[id],
     done: done.includes(id),
@@ -33,6 +65,7 @@ function state(
     complete: current === "",
     dismissed: false,
     show: current !== "",
+    protocols,
     ...over,
   };
 }
@@ -55,23 +88,49 @@ const check = (path: string) => ({
   same_filesystem_as_complete: null,
 });
 
-function routes(done: SetupStepId[], extra: Record<string, unknown> = {}) {
+/** The setup endpoints as a small server: choosing protocols and confirming steps change what GET answers. */
+function routes(
+  done: SetupStepId[],
+  extra: Record<string, unknown> = {},
+  protocols: SetupProtocol[] = ["nzb"],
+) {
+  const cur = { done: [...done], protocols: [...protocols] };
+  const now = (over: Partial<SetupState> = {}) =>
+    state(cur.done, over, cur.protocols);
   return {
-    "GET /api/v1/setup/state": () => state(done),
-    "PUT /api/v1/setup/state": ({ init }: { init?: RequestInit }) => ({
-      ...state(done),
-      ...JSON.parse(String(init?.body)),
-    }),
+    "GET /api/v1/setup/state": () => now(),
+    "PUT /api/v1/setup/state": ({ init }: { init?: RequestInit }) => {
+      const b = JSON.parse(String(init?.body));
+      if (b.protocols) {
+        cur.protocols = b.protocols;
+        cur.done.push("protocols");
+      }
+      if (b.confirmed) cur.done.push(...b.confirmed);
+      return now(b.dismissed ? { dismissed: true, show: false } : {});
+    },
     "GET /api/v1/storage": dirs,
     "POST /api/v1/storage/check": ({ init }: { init?: RequestInit }) =>
       check(JSON.parse(String(init?.body)).path),
     "GET /api/v1/categories": { categories: [] },
+    "GET /api/v1/settings/torrent-network": {
+      mode: "direct",
+      interface: "",
+      proxy: "",
+      port_mapping: false,
+      port: 6881,
+      interfaces: [],
+      status: { state: "direct", running: false },
+    },
     ...extra,
   };
 }
 
-function setup(done: SetupStepId[], extra: Record<string, unknown> = {}) {
-  const api = mockApi(routes(done, extra));
+function setup(
+  done: SetupStepId[],
+  extra: Record<string, unknown> = {},
+  protocols: SetupProtocol[] = ["nzb"],
+) {
+  const api = mockApi(routes(done, extra, protocols));
   vi.stubGlobal("fetch", api.fetch);
   render(<Setup username="admin" />);
   return api;
@@ -91,26 +150,27 @@ afterEach(() => {
 describe("Setup wizard", () => {
   // The wizard resumes at the first step the server reports as not done.
   it.each([
-    [[], "Step 1 of 5", "Your administrator account"],
-    [["account"], "Step 2 of 5", "Add your first Usenet server"],
+    [[], "Step 1 of 6", "Your administrator account"],
+    [["account"], "Step 2 of 6", "Choose what you will download"],
+    [["account", "protocols"], "Step 3 of 6", "Add your first Usenet server"],
     [
-      ["account", "server"],
-      "Step 3 of 5",
+      ["account", "protocols", "server"],
+      "Step 4 of 6",
       "Check the folders and add categories",
     ],
     [
-      ["account", "server", "storage"],
-      "Step 3 of 5",
+      ["account", "protocols", "server", "storage"],
+      "Step 4 of 6",
       "Check the folders and add categories",
     ],
     [
-      ["account", "server", "storage", "categories"],
-      "Step 4 of 5",
+      ["account", "protocols", "server", "storage", "categories"],
+      "Step 5 of 6",
       "Connect an app",
     ],
     [
-      ["account", "server", "storage", "categories", "apps"],
-      "Step 5 of 5",
+      ["account", "protocols", "server", "storage", "categories", "apps"],
+      "Step 6 of 6",
       "You are all set",
     ],
   ] as [SetupStepId[], string, string][])(
@@ -123,7 +183,7 @@ describe("Setup wizard", () => {
   );
 
   it("tests the server, saves it and shows the result", async () => {
-    const api = setup(["account"], {
+    const api = setup(["account", "protocols"], {
       "POST /api/v1/servers/test": {
         ok: true,
         stage: "done",
@@ -162,7 +222,7 @@ describe("Setup wizard", () => {
   });
 
   it("does not save a server whose test fails", async () => {
-    const api = setup(["account"], {
+    const api = setup(["account", "protocols"], {
       "POST /api/v1/servers/test": {
         ok: false,
         stage: "auth",
@@ -185,7 +245,7 @@ describe("Setup wizard", () => {
   });
 
   it("asks for a host before testing", async () => {
-    const api = setup(["account"]);
+    const api = setup(["account", "protocols"]);
     await screen.findByRole("heading", {
       name: "Add your first Usenet server",
     });
@@ -199,7 +259,7 @@ describe("Setup wizard", () => {
   });
 
   it("skips a step and moves on, and goes back", async () => {
-    const api = setup(["account"]);
+    const api = setup(["account", "protocols"]);
     await screen.findByRole("heading", {
       name: "Add your first Usenet server",
     });
@@ -218,7 +278,7 @@ describe("Setup wizard", () => {
   });
 
   it("checks both folders on the storage step and adds a category", async () => {
-    const api = setup(["account", "server"], {
+    const api = setup(["account", "protocols", "server"], {
       "PUT /api/v1/categories/tv": {},
     });
     await screen.findByRole("heading", {
@@ -246,10 +306,18 @@ describe("Setup wizard", () => {
   });
 
   it("shows when a client connected on the apps step", async () => {
-    setup(["account", "server", "storage", "categories", "apps"], {
+    const all: SetupStepId[] = [
+      "account",
+      "protocols",
+      "server",
+      "storage",
+      "categories",
+      "apps",
+    ];
+    setup(all, {
       "GET /api/v1/setup/state": () => {
-        const s = state(["account", "server", "storage", "categories", "apps"]);
-        s.steps[4]!.detail = "Sonarr";
+        const s = state(all);
+        s.steps.find((x) => x.id === "apps")!.detail = "Sonarr";
         s.current = "apps";
         s.complete = false;
         return s;
@@ -266,6 +334,192 @@ describe("Setup wizard", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/dashboard"));
     const put = api.calls.find((c) => c.method === "PUT")!;
     expect(JSON.parse(String(put.body))).toEqual({ dismissed: true });
+  });
+});
+
+describe("Setup per protocol", () => {
+  const puts = (api: ReturnType<typeof setup>) =>
+    api.calls
+      .filter((c) => c.method === "PUT" && c.path === "/api/v1/setup/state")
+      .map((c) => JSON.parse(String(c.body)));
+  const choose = async (name: string) =>
+    userEvent.click(
+      await screen.findByRole("checkbox", { name: new RegExp(`^${name}`) }),
+    );
+  const next = () =>
+    userEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+  // A BitTorrent-only user is never asked for a Usenet server and still reaches the end.
+  it("finishes with only BitTorrent chosen, without a Usenet server", async () => {
+    const api = setup(["account"], {}, []);
+    await screen.findByRole("heading", {
+      name: "Choose what you will download",
+    });
+    await choose("BitTorrent");
+    await next();
+    expect(
+      await screen.findByRole("heading", { name: "Set up BitTorrent" }),
+    ).toBeTruthy();
+    expect(puts(api)[0]).toEqual({ protocols: ["torrent"] });
+    expect(screen.getByText("Step 3 of 6")).toBeTruthy();
+    await next();
+    await screen.findByRole("heading", {
+      name: "Check the folders and add categories",
+    });
+    expect(puts(api)[1]).toEqual({ confirmed: ["torrent"] });
+    await next();
+    await screen.findByRole("heading", { name: "Connect an app" });
+    await next();
+    await screen.findByRole("heading", { name: "You are all set" });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Open the dashboard" }),
+    );
+    await waitFor(() => expect(window.location.hash).toBe("#/dashboard"));
+    expect(puts(api).at(-1)).toEqual({ dismissed: true });
+    expect(
+      screen.queryByRole("heading", { name: "Add your first Usenet server" }),
+    ).toBeNull();
+    expect(
+      api.calls.some(
+        (c) => c.method === "POST" && c.path.startsWith("/api/v1/servers"),
+      ),
+    ).toBe(false);
+  });
+
+  it("asks for a Usenet server when Usenet is chosen", async () => {
+    const api = setup(["account"], {}, []);
+    await choose("Usenet");
+    await next();
+    expect(
+      await screen.findByRole("heading", {
+        name: "Add your first Usenet server",
+      }),
+    ).toBeTruthy();
+    expect(puts(api)[0]).toEqual({ protocols: ["nzb"] });
+  });
+
+  it("gives each protocol chosen a step, in the order of the list", async () => {
+    setup(["account"], {}, []);
+    await choose("BitTorrent");
+    await choose("Usenet");
+    await next();
+    await screen.findByRole("heading", {
+      name: "Add your first Usenet server",
+    });
+    // Usenet and BitTorrent each have a pill next to the others.
+    expect(screen.getByText("Step 3 of 7")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Skip for now" }));
+    expect(
+      await screen.findByRole("heading", { name: "Set up BitTorrent" }),
+    ).toBeTruthy();
+  });
+
+  it("asks for a protocol before moving on", async () => {
+    const api = setup(["account"], {}, []);
+    await screen.findByRole("heading", {
+      name: "Choose what you will download",
+    });
+    await next();
+    expect(
+      await screen.findByText(
+        "Choose at least one protocol, or skip this step.",
+      ),
+    ).toBeTruthy();
+    expect(puts(api)).toEqual([]);
+  });
+
+  it("preselects Usenet when a server exists, as after a SABnzbd import", async () => {
+    setup(["account"], { "GET /api/v1/servers": [{ id: "s1" }] }, []);
+    const box = await screen.findByRole("checkbox", { name: /^Usenet/ });
+    await waitFor(() => expect((box as HTMLInputElement).checked).toBe(true));
+    expect(
+      (
+        screen.getByRole("checkbox", {
+          name: /^BitTorrent/,
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(false);
+  });
+
+  it("chooses Usenet before it opens the SABnzbd import", async () => {
+    const api = setup(["account"], {}, []);
+    await choose("BitTorrent");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Upload sabnzbd.ini" }),
+    );
+    await waitFor(() => expect(window.location.hash).toBe("#/import"));
+    expect(puts(api)[0]).toEqual({ protocols: ["nzb", "torrent"] });
+  });
+
+  const qbit = {
+    "GET /api/v1/settings/qbittorrent": {
+      enabled: true,
+      username: "gonzo",
+      password_set: true,
+      path: "/gonzo",
+      version: "v5.1.0",
+      webapi_version: "2.11.4",
+    },
+  };
+  const toApps: SetupStepId[] = [
+    "account",
+    "protocols",
+    "server",
+    "torrent",
+    "storage",
+    "categories",
+  ];
+
+  // The apps step offers the qBittorrent API values when BitTorrent was chosen.
+  it("shows the qBittorrent API values on the apps step when BitTorrent is chosen", async () => {
+    setup(toApps, qbit, ["nzb", "torrent"]);
+    expect(
+      await screen.findByRole("heading", { name: "qBittorrent API" }),
+    ).toBeTruthy();
+    expect((await screen.findByTestId("setup-qbit-host")).textContent).toBe(
+      window.location.hostname,
+    );
+    expect(screen.getByTestId("setup-qbit-port").textContent).not.toBe("");
+    expect(screen.getByText("/gonzo")).toBeTruthy();
+    expect(
+      within(screen.getByTestId("setup-qbit")).getByText("gonzo"),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy Host" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy Port" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "SABnzbd API" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Copy Host and port" }),
+    ).toBeTruthy();
+  });
+
+  it("leaves the qBittorrent API out of the apps step without BitTorrent", async () => {
+    setup(
+      toApps.filter((id) => id !== "torrent"),
+      qbit,
+    );
+    await screen.findByRole("heading", { name: "SABnzbd API" });
+    expect(
+      screen.queryByRole("heading", { name: "qBittorrent API" }),
+    ).toBeNull();
+    expect(screen.queryByTestId("setup-qbit")).toBeNull();
+  });
+
+  it("tells when the qBittorrent API is off", async () => {
+    setup(
+      toApps,
+      {
+        "GET /api/v1/settings/qbittorrent": {
+          enabled: false,
+          username: "",
+          password_set: false,
+          path: "",
+        },
+      },
+      ["nzb", "torrent"],
+    );
+    expect(
+      await screen.findByText("The qBittorrent-compatible API is off."),
+    ).toBeTruthy();
   });
 });
 

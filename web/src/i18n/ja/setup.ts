@@ -3,7 +3,6 @@ import type { setup } from "../en/setup.ts";
 // Japanese. Typed against the English keys: a key missing here fails tsc.
 export const jaSetup = {
   "setup.pill.account": "アカウント",
-  "setup.pill.server": "サーバー",
   "setup.pill.storage": "ストレージ",
   "setup.pill.apps": "アプリ",
   "setup.pill.done": "完了",
@@ -42,7 +41,7 @@ export const jaSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "フォルダ",
   "setup.apps.lead":
-    "ほかのツールは API 経由で Gonzo に接続します。ツール側でこのアドレスと Full API キー (設定の API アクセスにあります) を使ってダウンロードクライアントを追加してください。ダウンロードクライアントの種類には SABnzbd を選択します。",
+    "ほかのツールは API 経由で Gonzo に接続します。ツール側で下の値を使ってダウンロードクライアントを追加してください。最初の呼び出しはこのページが自動で検知します。",
   "setup.apps.hostPort": "ホストとポート",
   "setup.apps.apiKey": "APIキー",
   "setup.apps.showKey": "APIキーを表示",
@@ -71,9 +70,50 @@ export const jaSetup = {
   "setup.main.firstRun": "初回起動",
   "setup.main.heading": "約2分で Gonzo をセットアップ",
   "setup.main.intro":
-    "SABnzbd の設定を用意すると、サーバー、キー、カテゴリ、パスのほとんどが自動入力されます。キューと履歴はインポートされません。",
+    "使うプロトコルを選ぶと、Gonzo がひとつずつ案内します。SABnzbd の設定を用意すると、サーバー、キー、カテゴリ、パスが自動入力されます。キューと履歴はインポートされません。",
   "setup.main.stateFolder": "状態フォルダ",
   "setup.main.step": "ステップ {step} / {total}",
   "setup.main.skipSetup": "セットアップをスキップ",
   "setup.main.loading": "セットアップを読み込み中…",
+  "setup.pill.protocols": "プロトコル",
+  "setup.apps.sab.title": "SABnzbd API",
+  "setup.apps.sab.lead":
+    "Usenet のダウンロード用です。ダウンロードクライアントの種類に SABnzbd を選び、Full API キー (設定の API アクセスにあります) を使ってください。",
+  "setup.apps.copy": "{what}をコピー",
+  "setup.apps.copied": "コピーしました",
+  "setup.apps.copyFailed": "コピーできませんでした",
+  "setup.apps.qbit.title": "qBittorrent API",
+  "setup.apps.qbit.lead":
+    "トレント用です。もう一方のツールでダウンロードクライアントの種類に qBittorrent を選び、これらの値を入力してください。",
+  "setup.apps.qbit.off": "qBittorrent 互換 API はオフです。",
+  "setup.apps.qbit.open": "連携でオンにする",
+  "setup.apps.qbit.password":
+    "パスワード: API キー (メインまたはアプリごと)、または連携で設定したパスワード。キーを使う場合、ユーザー名は無視されます。",
+  "setup.title.protocols": "ダウンロードする内容を選択",
+  "setup.title.torrent": "BitTorrent を設定",
+  "setup.title.debrid": "Debrid アカウントを追加",
+  "setup.title.remote": "リモートソースを追加",
+  "setup.title.web": "Web サイトを設定",
+  "setup.protocols.lead":
+    "使うプロトコルをすべて選んでください。それぞれ専用のステップが用意され、ほかは表示されません。別のプロトコルは後からそのページで設定できます。",
+  "setup.protocols.legend": "プロトコル",
+  "setup.protocols.none":
+    "プロトコルを 1 つ以上選ぶか、このステップをスキップしてください。",
+  "setup.protocols.hint.nzb":
+    "Usenet プロバイダーからダウンロードする NZB ファイル。",
+  "setup.protocols.hint.torrent":
+    "トレントファイルとマグネットリンク。VPN やプロキシは任意です。",
+  "setup.protocols.hint.debrid":
+    "Debrid サービスがトレントやホスターのリンクを代わりに取得します。",
+  "setup.protocols.hint.remote": "FTP、SFTP、WebDAV、S3 サーバー上のファイル。",
+  "setup.protocols.hint.http": "Web 上のファイルへのリンク。",
+  "setup.protocol.ready": "このステップは完了しています",
+  "setup.protocol.lead.torrent":
+    "トレントの通信がどこから出るかを選びます。直接はピアに自分のアドレスが見えます。VPN インターフェースや SOCKS5 プロキシなら隠せます。インデクサーとシードは BitTorrent ページにあります。「続行」で、ここに表示された設定がそのまま使われます。",
+  "setup.protocol.lead.debrid":
+    "Debrid サービスの API トークンを追加します。シークレットとして保存され、続行する前にテストできます。",
+  "setup.protocol.lead.remote":
+    "FTP、SFTP、WebDAV、S3 の場所を追加します。Gonzo がファイルを一覧表示してダウンロードします。",
+  "setup.protocol.lead.web":
+    "Web ファイルは設定なしでダウンロードできます。ログイン用 Cookie やヘッダーが必要なサイトだけを追加するか、そのまま続行してください。",
 } satisfies Record<keyof typeof setup, string>;
