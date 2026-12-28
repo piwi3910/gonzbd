@@ -11,6 +11,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, normalize, relative, sep } from "node:path";
 
+/** Browser is the build a folder holds: Chrome and Edge share one, Firefox has its own. */
 export type Browser = "chrome" | "firefox";
 
 // The parts of a manifest the checks read; everything is optional because a broken build is
