@@ -27,6 +27,8 @@ type TorrentControl interface {
 	Reannounce(id string) bool
 	// Live says whether the torrent of the job is in the client (downloading or seeding).
 	Live(id string) bool
+	// LiveStats is the peers, rates, availability and piece map of the torrent while it is in the client.
+	LiveStats(id string) (torrentdl.LiveStats, bool)
 	SetFilePriorities(ctx context.Context, id string, changes map[int]torrentdl.FilePriority) error
 	SetJobLimits(ctx context.Context, id string, up int64, maxPeers int) error
 }
@@ -53,6 +55,29 @@ type torrentDTO struct {
 	MaxPeers    int   `json:"max_peers"`
 	// Seeding is the state of the upload of a finished torrent (GONZBD-229); absent for a job that never seeded.
 	Seeding *seedingDTO `json:"seeding,omitempty"`
+	// Live is what the torrent does now; absent while it is not in the client (queued, paused, finished).
+	Live *torrentLiveDTO `json:"live,omitempty"`
+}
+
+// torrentLiveDTO is the live part of a torrent's detail: the numbers move with the queue's refresh.
+type torrentLiveDTO struct {
+	Peers int `json:"peers"`
+	Seeds int `json:"seeds"`
+	// DownloadRate and UploadRate are bytes per second.
+	DownloadRate int64 `json:"download_rate"`
+	UploadRate   int64 `json:"upload_rate"`
+	// DownloadedBytes and UploadedBytes are what moved since the torrent entered the client; Ratio is the
+	// second over the first (0 before anything downloaded).
+	DownloadedBytes int64   `json:"downloaded_bytes"`
+	UploadedBytes   int64   `json:"uploaded_bytes"`
+	Ratio           float64 `json:"ratio"`
+	// Availability is the full copies the connected peers hold together.
+	Availability float64 `json:"availability"`
+	Pieces       int     `json:"pieces"`
+	PiecesDone   int     `json:"pieces_done"`
+	// PieceMap has a cell per bucket of the wanted pieces: the percentage verified, -1 for a bucket
+	// without wanted pieces. It is empty while the torrent only seeds.
+	PieceMap []int `json:"piece_map"`
 }
 
 func (a *API) torrentRoutes(h func(string, http.HandlerFunc)) {
@@ -85,6 +110,20 @@ func (a *API) torrentOf(ctx context.Context, j job.Job) *torrentDTO {
 		out.Files = append(out.Files, torrentFileDTO{Index: f.Index, Path: f.Path, Size: f.Size, Selected: sel, Priority: string(prio), Done: min(d, f.Size)})
 	}
 	out.Seeding = a.seedingOf(ctx, j)
+	if a.torrent != nil {
+		if ls, ok := a.torrent.LiveStats(j.ID); ok {
+			l := &torrentLiveDTO{Peers: ls.Peers, Seeds: ls.Seeds, DownloadRate: ls.DownRate, UploadRate: ls.UpRate,
+				DownloadedBytes: ls.Downloaded, UploadedBytes: ls.Uploaded, Availability: ls.Availability,
+				Pieces: ls.Pieces, PiecesDone: ls.PiecesDone, PieceMap: ls.Map}
+			if l.PieceMap == nil {
+				l.PieceMap = []int{}
+			}
+			if ls.Downloaded > 0 {
+				l.Ratio = float64(ls.Uploaded) / float64(ls.Downloaded)
+			}
+			out.Live = l
+		}
+	}
 	return out
 }
 

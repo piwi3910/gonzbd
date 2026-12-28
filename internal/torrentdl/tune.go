@@ -65,6 +65,7 @@ type liveTorrent struct {
 	jobUp    int64
 	jobPeers int
 	applied  Applied
+	rates    sampler // the rates of the live numbers (live.go)
 }
 
 // register makes t known as the torrent of job id, with the limits the job keeps.

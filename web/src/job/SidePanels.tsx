@@ -1,6 +1,11 @@
 import { t } from "../i18n/index.ts";
 import { useState } from "react";
-import type { JobLogs, JobSettings, Transition } from "../api/types.ts";
+import type {
+  JobLogs,
+  JobSettings,
+  Protocol,
+  Transition,
+} from "../api/types.ts";
 import {
   Button,
   DropdownMenu,
@@ -33,6 +38,7 @@ export function DetailsCard({
   settings,
   speedLimit = 0,
   limitItems,
+  kind = "nzb",
 }: {
   id: string;
   category: string;
@@ -42,15 +48,24 @@ export function DetailsCard({
   speedLimit?: number;
   /** The menu that changes it; absent once the job cannot be edited. */
   limitItems?: MenuItem[];
+  /** Where the job's data comes from; the facts shown are those of the kind. */
+  kind?: Protocol;
 }) {
   const s = settings;
+  const sourceKey = (url: boolean) =>
+    kind === "nzb"
+      ? url
+        ? "job.sidePanels.source.url"
+        : "job.sidePanels.source.upload"
+      : kind === "torrent"
+        ? url
+          ? "job.sidePanels.source.torrentUrl"
+          : "job.sidePanels.source.torrentUpload"
+        : "job.sidePanels.source.link";
   const source = s
-    ? t(
-        s.source.kind === "url"
-          ? "job.sidePanels.source.url"
-          : "job.sidePanels.source.upload",
-        { client: s.source.client || t("job.sidePanels.source.client") },
-      )
+    ? t(sourceKey(s.source.kind === "url"), {
+        client: s.source.client || t("job.sidePanels.source.client"),
+      })
     : "—";
   return (
     <section className="az-card gz-panel" aria-labelledby="job-details">
@@ -87,11 +102,15 @@ export function DetailsCard({
             ),
           },
           { label: t("job.sidePanels.source"), value: source, mono: true },
-          {
-            label: t("job.sidePanels.nzbHash"),
-            value: shortHash(s?.nzb_hash ?? ""),
-            mono: true,
-          },
+          ...(kind === "nzb"
+            ? [
+                {
+                  label: t("job.sidePanels.nzbHash"),
+                  value: shortHash(s?.nzb_hash ?? ""),
+                  mono: true,
+                },
+              ]
+            : []),
           {
             label: t("job.sidePanels.incomplete"),
             value: s?.incomplete_dir || "—",
@@ -238,6 +257,7 @@ export function PostProcessCard({
   onNotify,
   client,
   canNotify,
+  kind = "nzb",
 }: {
   level: number;
   editable: boolean;
@@ -252,6 +272,8 @@ export function PostProcessCard({
   onNotify?: (on: boolean) => void;
   /** The SABnzbd-API client that added the job, when known. */
   client?: string;
+  /** Where the job's data comes from: repair and direct unpack are Usenet's. */
+  kind?: Protocol;
 }) {
   const row = (sw: PostSwitch, label: string) => (
     <Switch
@@ -269,9 +291,9 @@ export function PostProcessCard({
           {t("queue.queue.tab.postprocessing")}
         </h2>
       </div>
-      {row("repair", t("job.sidePanels.verifyRepair"))}
+      {kind === "nzb" && row("repair", t("job.sidePanels.verifyRepair"))}
       {row("extract", t("job.sidePanels.extractArchives"))}
-      {directUnpack !== undefined && (
+      {kind === "nzb" && directUnpack !== undefined && (
         <Switch
           label={t("job.sidePanels.directUnpack")}
           hint={t("job.sidePanels.directUnpack.hint")}

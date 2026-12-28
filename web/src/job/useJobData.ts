@@ -20,6 +20,7 @@ import {
   fetchJobServers,
   fetchLogTail,
 } from "./api.ts";
+import { kindOf } from "./model.ts";
 
 /** Cells of the article map: 48 columns by 10 rows, as in the design. */
 export const MAP_BUCKETS = 480;
@@ -86,16 +87,23 @@ export function useJobData(id: string, fileLimit: number): JobData {
     const mine = ++seq.current;
     const soft = <T>(p: Promise<T>) => p.catch(() => null);
     try {
-      const [detail, files, articles, servers, explain, logs, forecast] =
-        await Promise.all([
-          getJobDetail(id),
-          soft(fetchFiles(id, limitRef.current)),
-          soft(fetchArticles(id, MAP_BUCKETS)),
-          soft(fetchJobServers(id)),
-          soft(fetchExplain(id)),
-          soft(fetchLogTail(id, LOG_LINES)),
-          soft(fetchJobForecast(id)),
-        ]);
+      // The job comes first: only a Usenet job has articles and news servers to ask for.
+      const detailP = getJobDetail(id);
+      const rest = Promise.all([
+        soft(fetchFiles(id, limitRef.current)),
+        soft(fetchExplain(id)),
+        soft(fetchLogTail(id, LOG_LINES)),
+        soft(fetchJobForecast(id)),
+      ]);
+      const detail = await detailP;
+      const usenet = kindOf(detail.job.source_kind) === "nzb";
+      const [articles, servers] = usenet
+        ? await Promise.all([
+            soft(fetchArticles(id, MAP_BUCKETS)),
+            soft(fetchJobServers(id)),
+          ])
+        : [null, null];
+      const [files, explain, logs, forecast] = await rest;
       if (mine !== seq.current) return;
       setData({
         detail,

@@ -328,6 +328,11 @@ func TestTorrentFilePriority(t *testing.T) {
 		req.Progress = func(p Progress) { <-mu; last = p; mu <- struct{}{} }
 		go func() { var err error; res, err = d.Run(ctx, req); done <- err }()
 		waitUntil(t, ctx, "the download to be under way", func() bool { return d.FileProgress(j.ID)[0] > 4*pl })
+		// The live numbers of the running torrent: its seeder is a peer and the map covers the wanted pieces.
+		waitUntil(t, ctx, "the live numbers", func() bool { ls, ok := d.LiveStats(j.ID); return ok && ls.Peers > 0 && ls.PiecesDone > 0 })
+		if ls, _ := d.LiveStats(j.ID); ls.Pieces != 144 || len(ls.Map) == 0 || ls.Map[0] < 0 || ls.Downloaded <= 0 {
+			t.Fatalf("live %+v", ls)
+		}
 		cut := len(reqs.snapshot())
 		known := map[int]bool{}
 		for _, p := range reqs.snapshot() {

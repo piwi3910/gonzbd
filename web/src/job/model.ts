@@ -4,49 +4,135 @@ import type {
   JobFile,
   JobServer,
   JobState,
+  Protocol,
   Transition,
 } from "../api/types.ts";
 import { formatClock, locale, speedChartUnit } from "../format.ts";
 import { STATE_LABEL } from "../queue/model.ts";
 
-/** The seven stages of the stepper, in order. */
-export const stages = (): string[] => [
-  t("job.model.stage.queued"),
-  t("job.model.stage.fetched"),
-  t("job.model.stage.downloading"),
-  t("job.model.stage.verify"),
-  t("job.model.stage.repair"),
-  t("job.model.stage.extract"),
-  t("job.model.stage.finalize"),
+/** The kind a job is when the server does not say (an older one only has Usenet jobs). */
+export const kindOf = (k: Protocol | undefined): Protocol => k ?? "nzb";
+
+/** One step of a stepper; each kind has its own steps. */
+export type StageKey =
+  | "queued"
+  | "fetched"
+  | "downloading"
+  | "verify"
+  | "repair"
+  | "check"
+  | "extract"
+  | "finalize"
+  | "seed";
+
+const NZB_STAGES: StageKey[] = [
+  "queued",
+  "fetched",
+  "downloading",
+  "verify",
+  "repair",
+  "extract",
+  "finalize",
+];
+const TORRENT_STAGES: StageKey[] = [
+  "queued",
+  "downloading",
+  "check",
+  "extract",
+  "seed",
+];
+const FILE_STAGES: StageKey[] = [
+  "queued",
+  "downloading",
+  "verify",
+  "extract",
+  "finalize",
 ];
 
-/** Index of the stepper's current stage for a state; 7 means every stage is done. */
+/** The steps of the stepper of a kind, in order: Usenet fetch, verify, repair, extract; torrent download, check, extract, seed. */
+export function stageKeys(kind: Protocol = "nzb"): StageKey[] {
+  switch (kind) {
+    case "nzb":
+      return NZB_STAGES;
+    case "torrent":
+      return TORRENT_STAGES;
+    default:
+      return FILE_STAGES;
+  }
+}
+
+/** The labels of the steps of a kind. */
+export const stages = (kind: Protocol = "nzb"): string[] =>
+  stageKeys(kind).map((k) => stageLabel(k));
+
+/** The name of one step. */
+export const stageLabel = (k: StageKey): string => {
+  switch (k) {
+    case "queued":
+      return t("job.model.stage.queued");
+    case "fetched":
+      return t("job.model.stage.fetched");
+    case "downloading":
+      return t("job.model.stage.downloading");
+    case "verify":
+      return t("job.model.stage.verify");
+    case "repair":
+      return t("job.model.stage.repair");
+    case "check":
+      return t("job.model.stage.check");
+    case "extract":
+      return t("job.model.stage.extract");
+    case "finalize":
+      return t("job.model.stage.finalize");
+    case "seed":
+      return t("job.model.stage.seed");
+  }
+};
+
+/**
+ * Index of the stepper's current step for a state; the number of steps means
+ * every step is done. A torrent that seeds is at its last step.
+ */
 export function stageIndex(
   state: JobState,
   transitions: Transition[] = [],
+  kind: Protocol = "nzb",
+  seeding = false,
 ): number {
+  const keys = stageKeys(kind);
+  const first = (...want: StageKey[]) => {
+    for (const k of want) {
+      const i = keys.indexOf(k);
+      if (i >= 0) return i;
+    }
+    return keys.indexOf("downloading");
+  };
   switch (state) {
     case "submitted":
       return 0;
     case "fetching_nzb":
-      return 1;
+      return first("fetched", "downloading");
     case "verifying":
-      return 3;
+      return first("verify", "check");
     case "repairing":
-      return 4;
+      return first("repair", "verify", "check");
     case "extracting":
-      return 5;
+      return first("extract");
     case "finalizing":
-      return 6;
-    case "completed":
-      return 7;
+      return first("finalize", "extract");
+    case "completed": {
+      const seed = keys.indexOf("seed");
+      return seeding && seed >= 0 ? seed : keys.length;
+    }
     case "failed": {
-      // The stage the job was in when it failed.
+      // The step the job was in when it failed.
       const from = [...transitions].reverse().find((x) => x.to === "failed");
-      return from ? stageIndex(from.from as JobState) : 2;
+      return from
+        ? stageIndex(from.from as JobState, [], kind)
+        : first("downloading");
     }
     default:
-      return 2;
+      return first("downloading");
   }
 }
 

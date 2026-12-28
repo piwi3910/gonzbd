@@ -389,3 +389,8 @@
 .gz-tt td {
   vertical-align: middle;
 }
+/* A cell of the piece map without selected pieces stays out of the way. */
+.gz-job-cell--skip {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--az-track);
+}

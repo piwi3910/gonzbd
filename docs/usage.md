@@ -66,6 +66,18 @@ When several users share one Gonzo, the queue shows each user's own jobs (an
 admin sees all, and can filter by owner), a job's place in the start order, and
 why a job is held back by a user's download allowance ([Users](users.md)).
 
+A job's page shows what its protocol has. A Usenet job has the article health,
+the article map, the bytes by server, PAR2 and a stepper of fetch, verify, repair
+and extract. A torrent has no articles and no news servers: it shows its peers, its
+seeds, the download and upload rate, the ratio, the availability (the full copies
+the connected peers hold together) and a piece map of the verified pieces while it
+runs, with a stepper of download, check, extract and seed. The numbers come from
+the torrent client and refresh with the page, like the queue. `GET
+/api/v1/jobs/{id}` carries them in `detail.torrent.live`
+([API](api.md#torrents)).
+
+![The page of a torrent job: the stepper of download, check, extract and seed, the peers, seeds, rates, ratio and availability, and the piece map](assets/job-torrent-detail.png)
+
 Open a job to see its files, per-server article counts, log, and an
 explanation of its state (for example why it waits: a paused queue, a schedule,
 or free space below the floor). Jobs with a password-protected archive take
