@@ -3,15 +3,10 @@ import type { indexers } from "../en/indexers.ts";
 // Chinese (Simplified). Typed against the English keys: a key missing here fails tsc.
 export const zhCNIndexers = {
   "app.route.search": "搜索",
-  "settings.panes.indexers": "索引器",
   "settings.indexers.what": "索引器",
   "settings.indexers.title": "索引器",
-  "settings.indexers.sub":
-    "Gonzo 会自行搜索的 Newznab 和 Torznab 索引器，从“搜索”页面发起。索引器的 API 密钥与新闻服务器密码一样处理：此处遮蔽，备份中加密封存，也不会写入日志。",
   "settings.indexers.add": "添加索引器",
   "settings.indexers.importProwlarr": "从 Prowlarr 导入",
-  "settings.indexers.empty":
-    "还没有索引器。请用其 API 地址和密钥添加，或从 Prowlarr 导入。",
   "settings.indexers.col.indexer": "索引器",
   "settings.indexers.col.categories": "分类",
   "settings.indexers.col.limits": "请求",
@@ -235,4 +230,12 @@ export const zhCNIndexers = {
   "settings.prowlarr.action.sync": "同步索引器",
   "search.sub.prowlarr": "通过 {name} 搜索，由其询问其索引器",
   "search.prowlarr.failed": "{name} 没有响应此搜索",
+  "settings.indexers.sub.newznab":
+    "Gonzo 在搜索页面中自行搜索的 Newznab 索引器。索引器的 API 密钥与新闻服务器密码一样处理：此处遮蔽显示，备份中加密封存，日志中不出现。",
+  "settings.indexers.sub.torznab":
+    "Gonzo 在搜索页面中自行搜索种子的 Torznab 索引器。索引器的 API 密钥与新闻服务器密码一样处理：此处遮蔽显示，备份中加密封存，日志中不出现。",
+  "settings.indexers.empty.newznab":
+    "还没有 Newznab 索引器。使用 API 地址和密钥添加一个，或从 Prowlarr 导入。",
+  "settings.indexers.empty.torznab":
+    "还没有 Torznab 索引器。使用 API 地址和密钥添加一个，或从 Prowlarr 导入。",
 } satisfies Record<keyof typeof indexers, string>;

@@ -1,16 +1,11 @@
 // Messages of the Indexers pane (GONZBD-201) and the Search page (GONZBD-202). Keys: settings.indexers.<name>, settings.indexerEditor.<name>, settings.prowlarr.<name>, search.<name>.
 export const indexers = {
   "app.route.search": "Search",
-  "settings.panes.indexers": "Indexers",
 
   "settings.indexers.what": "the indexers",
   "settings.indexers.title": "Indexers",
-  "settings.indexers.sub":
-    "Newznab and Torznab indexers Gonzo searches itself, from the Search page. The API key of an indexer is kept like a news server password: masked here, sealed in backups and left out of logs.",
   "settings.indexers.add": "Add indexer",
   "settings.indexers.importProwlarr": "Import from Prowlarr",
-  "settings.indexers.empty":
-    "No indexers yet. Add one with its API address and key, or import them from Prowlarr.",
   "settings.indexers.col.indexer": "Indexer",
   "settings.indexers.col.categories": "Categories",
   "settings.indexers.col.limits": "Requests",
@@ -246,4 +241,12 @@ export const indexers = {
   "settings.prowlarr.action.sync": "Sync indexers",
   "search.sub.prowlarr": "Searching through {name}, which asks its indexers",
   "search.prowlarr.failed": "{name} did not answer the search",
+  "settings.indexers.sub.newznab":
+    "The Newznab indexers Gonzo searches itself, from the Search page. The API key of an indexer is kept like a news server password: masked here, sealed in backups and left out of logs.",
+  "settings.indexers.sub.torznab":
+    "The Torznab indexers Gonzo searches for torrents, from the Search page. The API key of an indexer is kept like a news server password: masked here, sealed in backups and left out of logs.",
+  "settings.indexers.empty.newznab":
+    "No Newznab indexers yet. Add one with its API address and key, or import them from Prowlarr.",
+  "settings.indexers.empty.torznab":
+    "No Torznab indexers yet. Add one with its API address and key, or import them from Prowlarr.",
 } as const;

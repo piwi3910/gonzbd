@@ -220,6 +220,24 @@ export function settingsRoute(
     case "PUT /api/v1/settings/downloads":
       return ok({ cancel_policy: "retain", propagation_delay_minutes: 15 });
     // GONZBD-226: one saved remote source with a watched folder; a credential reads as the mask.
+    // GONZBD-279: debrid, the torrent network and the sites of web files, none of them set up.
+    case "GET /api/v1/settings/debrid-accounts":
+      return ok({
+        accounts: [],
+        services: [{ id: "realdebrid", label: "Real-Debrid" }],
+      });
+    case "GET /api/v1/settings/torrent-network":
+      return ok({
+        mode: "direct",
+        interface: "",
+        proxy: "",
+        port_mapping: false,
+        port: 0,
+        interfaces: [],
+        status: { state: "direct", running: false },
+      });
+    case "GET /api/v1/settings/http-sites":
+      return ok({ sites: [] });
     case "GET /api/v1/remote-sources":
       return ok({
         kinds: ["ftp", "sftp", "webdav", "s3"],

@@ -6,7 +6,6 @@ export const shell = {
   "app.route.job": "Job",
   "app.route.addNzb": "Add download",
   "app.route.history": "History",
-  "app.route.servers": "Servers",
   "app.route.statistics": "Statistics",
   "app.route.scheduler": "Scheduler",
   "app.route.diagnostics": "Diagnostics",
@@ -323,4 +322,28 @@ export const shell = {
   "prefs.cards.health.sub": "Share of articles found",
   "shell.app.roleUser": "User",
   "app.route.account": "Account",
+  "app.route.usenet": "Usenet",
+  "app.route.bittorrent": "BitTorrent",
+  "app.route.debrid": "Debrid",
+  "app.route.remoteSources": "Remote sources",
+  "app.route.webSites": "Web sites",
+  "protocols.notSetUp": "Not set up",
+  "protocols.setup.title": "Set up {protocol}",
+  "protocols.setup.bittorrent":
+    "Send torrent traffic through a VPN interface or a SOCKS5 proxy, choose when finished torrents stop seeding, and add a Torznab indexer to search for torrents. A magnet link or a .torrent file can be added without any of this.",
+  "protocols.setup.debrid":
+    "Add the API token of a debrid service below. The service fetches a torrent, magnet link or hoster link on its side and gives Gonzo HTTPS links to download.",
+  "protocols.setup.remoteSources":
+    "Add an FTP, SFTP, WebDAV or S3 location below. Gonzo lists its files, downloads them and can watch a folder for new ones.",
+  "protocols.setup.webSites":
+    "No site has headers or a cookie of its own yet. Web files download without any: add a site below only when it needs a login cookie or a header.",
+  "protocols.sub.bittorrent":
+    "Network route and VPN, seeding, and the Torznab indexers searched for torrents",
+  "protocols.sub.debrid":
+    "Accounts of debrid services that fetch torrents and hoster links for you",
+  "protocols.sub.remoteSources":
+    "FTP, SFTP, WebDAV and S3 locations to download from",
+  "protocols.sub.webSites":
+    "How web files are downloaded, and the headers and cookie each site gets",
+  "protocols.bittorrent.qbit": "qBittorrent API",
 } as const;

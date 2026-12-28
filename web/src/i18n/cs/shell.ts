@@ -7,7 +7,6 @@ export const csShell = {
   "app.route.job": "Úloha",
   "app.route.addNzb": "Přidat stahování",
   "app.route.history": "Historie",
-  "app.route.servers": "Servery",
   "app.route.statistics": "Statistiky",
   "app.route.scheduler": "Plánovač",
   "app.route.diagnostics": "Diagnostika",
@@ -328,4 +327,28 @@ export const csShell = {
   "prefs.cards.health.sub": "Podíl nalezených článků",
   "shell.app.roleUser": "Uživatel",
   "app.route.account": "Účet",
+  "app.route.usenet": "Usenet",
+  "app.route.bittorrent": "BitTorrent",
+  "app.route.debrid": "Debrid",
+  "app.route.remoteSources": "Vzdálené zdroje",
+  "app.route.webSites": "Webové stránky",
+  "protocols.notSetUp": "Nenastaveno",
+  "protocols.setup.title": "Nastavit: {protocol}",
+  "protocols.setup.bittorrent":
+    "Veďte provoz torrentů přes rozhraní VPN nebo proxy SOCKS5, zvolte, kdy dokončené torrenty přestanou sdílet, a přidejte indexer Torznab pro vyhledávání torrentů. Odkaz magnet nebo soubor .torrent lze přidat i bez toho všeho.",
+  "protocols.setup.debrid":
+    "Níže přidejte API token služby debrid. Služba si torrent, odkaz magnet nebo odkaz hosteru stáhne na své straně a Gonzo předá odkazy HTTPS ke stažení.",
+  "protocols.setup.remoteSources":
+    "Níže přidejte umístění FTP, SFTP, WebDAV nebo S3. Gonzo vypíše jeho soubory, stáhne je a může sledovat složku, zda v ní nejsou nové.",
+  "protocols.setup.webSites":
+    "Žádná stránka zatím nemá vlastní hlavičky ani cookie. Webové soubory se stahují i bez nich: stránku níže přidejte jen tehdy, když potřebuje přihlašovací cookie nebo hlavičku.",
+  "protocols.sub.bittorrent":
+    "Síťová trasa a VPN, sdílení a indexery Torznab, v nichž se hledají torrenty",
+  "protocols.sub.debrid":
+    "Účty služeb debrid, které za vás stahují torrenty a odkazy hosterů",
+  "protocols.sub.remoteSources":
+    "Umístění FTP, SFTP, WebDAV a S3, odkud lze stahovat",
+  "protocols.sub.webSites":
+    "Jak se stahují webové soubory a jaké hlavičky a cookie dostává každá stránka",
+  "protocols.bittorrent.qbit": "qBittorrent API",
 } satisfies Record<keyof typeof shell, string>;

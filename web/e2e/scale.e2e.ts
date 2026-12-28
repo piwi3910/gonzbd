@@ -394,7 +394,7 @@ test.describe("TestUILiveAndScale", () => {
     );
 
     // Servers: the per-server counters move while the lead job downloads.
-    await go("#/servers");
+    await go("#/usenet");
     const downloaded = page
       .locator(".gz-stat")
       .filter({ hasText: "Today" })
@@ -542,8 +542,8 @@ test.describe("TestUILiveAndScale", () => {
         page.getByRole("table", { name: "Finished jobs" }).locator("tbody tr"),
       ).toHaveCount(1);
 
-      // Servers: the Add server button focuses the form; Cancel clears it.
-      await open("Servers", "Servers");
+      // Usenet: the Add server button focuses the form; Cancel clears it.
+      await open("Usenet", "Usenet");
       await tabTo(page, page.getByRole("button", { name: "Add server" }));
       await expectFocusRing(page);
       await page.keyboard.press("Enter");

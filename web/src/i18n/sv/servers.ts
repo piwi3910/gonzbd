@@ -3,7 +3,6 @@ import type { servers } from "../en/servers.ts";
 // Swedish. Typed against the English keys: a key missing here fails tsc.
 export const svServers = {
   "servers.page.eyebrow": "Källor",
-  "servers.page.title": "Servrar",
   "servers.page.sub":
     "{servers, plural, one {# server} other {# servrar}} · {conns} anslutningar tillåtna · justerare {tuner, select, on {på} other {av}} · artiklar som saknas provas igen på reservservrar efter prioritet",
   "servers.page.import": "Importera från SABnzbd",

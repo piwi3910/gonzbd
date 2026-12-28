@@ -145,7 +145,7 @@ Docs: [Sonarr](https://sonarr.tv/docs/api/), [Radarr](https://radarr.video/docs/
 Gonzo answers the qBittorrent Web API (`/api/v2`), so Sonarr v4, Radarr v5 and
 Prowlarr take it for a **qBittorrent** download client and send it torrents;
 Gonzo downloads them itself ([torrents](usage.md#torrents)) and keeps them
-seeding until the limits of Settings, Downloads, "Keep finished torrents
+seeding until the limits of the BitTorrent page, "Keep finished torrents
 seeding". The endpoints and fields are in
 [Input compatibility, section 7](compatibility.md#7-qbittorrent-api-internalqbitapi).
 For Usenet the same applications use the [SABnzbd client](sonarr-radarr.md); the two

@@ -191,8 +191,8 @@ describe("BottomNav", () => {
       within(nav).getByRole("link", { name: "History" }).getAttribute("href"),
     ).toBe("#/history");
     expect(
-      within(nav).getByRole("link", { name: "Servers" }).getAttribute("href"),
-    ).toBe("#/servers");
+      within(nav).getByRole("link", { name: "Usenet" }).getAttribute("href"),
+    ).toBe("#/usenet");
     await userEvent.click(within(nav).getByRole("button", { name: "More" }));
     const dlg = screen.getByRole("dialog", { name: "More" });
     expect(

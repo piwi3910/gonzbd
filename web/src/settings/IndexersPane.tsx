@@ -33,15 +33,26 @@ function Status({ i }: { i: Indexer }) {
   return <span className="hint">{t("settings.indexers.notUsed")}</span>;
 }
 
-/** Indexers: the Newznab indexers Gonzo searches itself (GONZBD-201). */
-export function IndexersPane({ push }: { push: Push }) {
+/**
+ * The indexers Gonzo searches itself (GONZBD-201): the Newznab ones on the Usenet page, the Torznab
+ * ones on the BitTorrent page (GONZBD-279). Both kinds are one list of the API; each page shows its own.
+ */
+export function IndexersPane({
+  push,
+  type,
+}: {
+  push: Push;
+  type: Indexer["type"];
+}) {
   const list = useLoad<{ indexers: Indexer[] }>("/api/v1/indexers");
   const viewer = useReadOnly();
   const [sel, setSel] = useState("");
   const [mode, setMode] = useState<"new" | "edit" | "prowlarr" | null>(null);
   const [busy, setBusy] = useState("");
 
-  const items = list.data?.indexers;
+  const items = list.data?.indexers.filter(
+    (i) => (i.type || "newznab") === type,
+  );
   if (!items)
     return (
       <LoadState
@@ -111,7 +122,11 @@ export function IndexersPane({ push }: { push: Push }) {
     <>
       <Box
         title={t("settings.indexers.title")}
-        sub={t("settings.indexers.sub")}
+        sub={
+          type === "torznab"
+            ? t("settings.indexers.sub.torznab")
+            : t("settings.indexers.sub.newznab")
+        }
         actions={
           <>
             <Button
@@ -136,7 +151,9 @@ export function IndexersPane({ push }: { push: Push }) {
       >
         {items.length === 0 ? (
           <p className="hint gz-set-box__empty">
-            {t("settings.indexers.empty")}
+            {type === "torznab"
+              ? t("settings.indexers.empty.torznab")
+              : t("settings.indexers.empty.newznab")}
           </p>
         ) : (
           <div className="gz-set-box__scroll">
@@ -184,9 +201,6 @@ export function IndexersPane({ push }: { push: Push }) {
                   >
                     <td>
                       <span className="az-table__primary">{i.name}</span>
-                      {i.type === "torznab" && (
-                        <Badge tone="info">Torznab</Badge>
-                      )}
                       {i.managed ? (
                         <Badge tone="neutral" icon="refresh-cw">
                           {t("settings.indexers.fromProwlarr")}
@@ -302,6 +316,7 @@ export function IndexersPane({ push }: { push: Push }) {
         <IndexerEditor
           key={mode === "new" ? "new" : current?.id}
           indexer={mode === "new" ? null : (current ?? null)}
+          type={type}
           push={push}
           viewer={viewer}
           onClose={() => setMode(null)}

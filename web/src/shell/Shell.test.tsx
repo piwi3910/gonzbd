@@ -126,7 +126,11 @@ describe("routes", () => {
       "Queue",
       "Search",
       "History",
-      "Servers",
+      "Usenet",
+      "BitTorrent",
+      "Debrid",
+      "Remote sources",
+      "Web sites",
       "Statistics",
       "Scheduler",
       "Diagnostics",
@@ -137,6 +141,29 @@ describe("routes", () => {
 });
 
 describe("Shell", () => {
+  // GONZBD-279: a protocol that is not set up stays in the navigation, marked, so it can still be found.
+  it("keeps a protocol that is not set up in the navigation and marks it", async () => {
+    setup({
+      "GET /api/v1/indexers": { indexers: [] },
+      "GET /api/v1/settings/debrid-accounts": { accounts: [], services: [] },
+      "GET /api/v1/remote-sources": {
+        sources: [{ id: "r" }],
+        kinds: ["sftp"],
+      },
+      "GET /api/v1/settings/torrent-network": { mode: "direct" },
+      "GET /api/v1/settings/http-sites": { sites: [] },
+    });
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    const link = (name: string) =>
+      within(nav).getByRole("link", { name: new RegExp(`^${name}`) });
+    await within(link("Debrid")).findByText("Not set up");
+    expect(within(link("BitTorrent")).getByText("Not set up")).toBeTruthy();
+    expect(within(link("Web sites")).getByText("Not set up")).toBeTruthy();
+    // Usenet has servers and remote sources has a source: no mark.
+    expect(within(link("Usenet")).queryByText("Not set up")).toBeNull();
+    expect(within(link("Remote sources")).queryByText("Not set up")).toBeNull();
+  });
+
   // The sidebar of Main.dc.html: logo, nav, activity badge, server footer, user block.
   it("renders the sidebar with the logo, nav, badge, servers up and the user", async () => {
     const onLogout = vi.fn();
@@ -153,7 +180,11 @@ describe("Shell", () => {
       "Queue",
       "Search",
       "History",
-      "Servers",
+      "Usenet",
+      "BitTorrent",
+      "Debrid",
+      "Remote sources",
+      "Web sites",
       "Statistics",
       "Scheduler",
       "Diagnostics",

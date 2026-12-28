@@ -3,15 +3,10 @@ import type { indexers } from "../en/indexers.ts";
 // Japanese. Typed against the English keys: a key missing here fails tsc.
 export const jaIndexers = {
   "app.route.search": "検索",
-  "settings.panes.indexers": "インデクサー",
   "settings.indexers.what": "インデクサー",
   "settings.indexers.title": "インデクサー",
-  "settings.indexers.sub":
-    "Gonzo が自分で検索する Newznab と Torznab のインデクサーです。検索ページから使います。インデクサーの API キーはニュースサーバーのパスワードと同様に扱われ、ここでは伏せ字になり、バックアップでは封印され、ログには含まれません。",
   "settings.indexers.add": "インデクサーを追加",
   "settings.indexers.importProwlarr": "Prowlarr からインポート",
-  "settings.indexers.empty":
-    "インデクサーはまだありません。API アドレスとキーを指定して追加するか、Prowlarr からインポートしてください。",
   "settings.indexers.col.indexer": "インデクサー",
   "settings.indexers.col.categories": "カテゴリ",
   "settings.indexers.col.limits": "リクエスト",
@@ -244,4 +239,12 @@ export const jaIndexers = {
   "search.sub.prowlarr":
     "{name} 経由で検索中 ({name} が各インデクサーに問い合わせます)",
   "search.prowlarr.failed": "{name} が検索に応答しませんでした",
+  "settings.indexers.sub.newznab":
+    "Gonzo が検索ページから自分で検索する Newznab インデクサー。インデクサーの API キーはニュースサーバーのパスワードと同じ扱いで、ここではマスクされ、バックアップでは封印され、ログには出力されません。",
+  "settings.indexers.sub.torznab":
+    "Gonzo が検索ページからトレントを自分で検索する Torznab インデクサー。インデクサーの API キーはニュースサーバーのパスワードと同じ扱いで、ここではマスクされ、バックアップでは封印され、ログには出力されません。",
+  "settings.indexers.empty.newznab":
+    "Newznab インデクサーはまだありません。API アドレスとキーを指定して追加するか、Prowlarr からインポートしてください。",
+  "settings.indexers.empty.torznab":
+    "Torznab インデクサーはまだありません。API アドレスとキーを指定して追加するか、Prowlarr からインポートしてください。",
 } satisfies Record<keyof typeof indexers, string>;

@@ -7,7 +7,6 @@ export const nlShell = {
   "app.route.job": "Taak",
   "app.route.addNzb": "Download toevoegen",
   "app.route.history": "Geschiedenis",
-  "app.route.servers": "Servers",
   "app.route.statistics": "Statistieken",
   "app.route.scheduler": "Planner",
   "app.route.diagnostics": "Diagnose",
@@ -332,4 +331,28 @@ export const nlShell = {
   "prefs.cards.health.sub": "Aandeel gevonden artikelen",
   "shell.app.roleUser": "Gebruiker",
   "app.route.account": "Account",
+  "app.route.usenet": "Usenet",
+  "app.route.bittorrent": "BitTorrent",
+  "app.route.debrid": "Debrid",
+  "app.route.remoteSources": "Externe bronnen",
+  "app.route.webSites": "Websites",
+  "protocols.notSetUp": "Niet ingesteld",
+  "protocols.setup.title": "{protocol} instellen",
+  "protocols.setup.bittorrent":
+    "Stuur het torrentverkeer via een VPN-interface of een SOCKS5-proxy, kies wanneer voltooide torrents stoppen met seeden en voeg een Torznab-indexer toe om naar torrents te zoeken. Een magnetlink of een .torrent-bestand kan ook zonder dit worden toegevoegd.",
+  "protocols.setup.debrid":
+    "Voeg hieronder het API-token van een debrid-dienst toe. De dienst haalt aan zijn kant een torrent, magnetlink of hosterlink op en geeft Gonzo HTTPS-links om te downloaden.",
+  "protocols.setup.remoteSources":
+    "Voeg hieronder een FTP-, SFTP-, WebDAV- of S3-locatie toe. Gonzo toont de bestanden, downloadt ze en kan een map in de gaten houden op nieuwe bestanden.",
+  "protocols.setup.webSites":
+    "Nog geen enkele site heeft eigen headers of een eigen cookie. Webbestanden worden ook zonder gedownload: voeg hieronder alleen een site toe als die een inlogcookie of een header nodig heeft.",
+  "protocols.sub.bittorrent":
+    "Netwerkroute en VPN, seeden en de Torznab-indexers waarmee naar torrents wordt gezocht",
+  "protocols.sub.debrid":
+    "Accounts van debrid-diensten die torrents en hosterlinks voor u ophalen",
+  "protocols.sub.remoteSources":
+    "FTP-, SFTP-, WebDAV- en S3-locaties om van te downloaden",
+  "protocols.sub.webSites":
+    "Hoe webbestanden worden gedownload, en de headers en het cookie van elke site",
+  "protocols.bittorrent.qbit": "qBittorrent API",
 } satisfies Record<keyof typeof shell, string>;

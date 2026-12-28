@@ -7,7 +7,6 @@ export const ptBRShell = {
   "app.route.job": "Tarefa",
   "app.route.addNzb": "Adicionar download",
   "app.route.history": "Histórico",
-  "app.route.servers": "Servidores",
   "app.route.statistics": "Estatísticas",
   "app.route.scheduler": "Agendador",
   "app.route.diagnostics": "Diagnósticos",
@@ -332,4 +331,27 @@ export const ptBRShell = {
   "prefs.cards.health.sub": "Parcela de artigos encontrados",
   "shell.app.roleUser": "Usuário",
   "app.route.account": "Conta",
+  "app.route.usenet": "Usenet",
+  "app.route.bittorrent": "BitTorrent",
+  "app.route.debrid": "Debrid",
+  "app.route.remoteSources": "Fontes remotas",
+  "app.route.webSites": "Sites da web",
+  "protocols.notSetUp": "Não configurado",
+  "protocols.setup.title": "Configurar {protocol}",
+  "protocols.setup.bittorrent":
+    "Envie o tráfego de torrents por uma interface VPN ou um proxy SOCKS5, escolha quando os torrents concluídos param de ser compartilhados e adicione um indexador Torznab para buscar torrents. Um link magnet ou um arquivo .torrent pode ser adicionado sem nada disso.",
+  "protocols.setup.debrid":
+    "Adicione abaixo o token de API de um serviço debrid. O serviço busca por conta própria um torrent, um link magnet ou um link de hospedagem e entrega ao Gonzo links HTTPS para baixar.",
+  "protocols.setup.remoteSources":
+    "Adicione abaixo um local FTP, SFTP, WebDAV ou S3. O Gonzo lista os arquivos, baixa-os e pode vigiar uma pasta em busca de novos.",
+  "protocols.setup.webSites":
+    "Nenhum site tem ainda cabeçalhos ou cookie próprios. Os arquivos da web são baixados sem eles: adicione um site abaixo apenas se ele exigir um cookie de login ou um cabeçalho.",
+  "protocols.sub.bittorrent":
+    "Rota de rede e VPN, compartilhamento e os indexadores Torznab usados para buscar torrents",
+  "protocols.sub.debrid":
+    "Contas de serviços debrid que buscam torrents e links de hospedagem para você",
+  "protocols.sub.remoteSources": "Locais FTP, SFTP, WebDAV e S3 de onde baixar",
+  "protocols.sub.webSites":
+    "Como os arquivos da web são baixados, e os cabeçalhos e o cookie de cada site",
+  "protocols.bittorrent.qbit": "qBittorrent API",
 } satisfies Record<keyof typeof shell, string>;

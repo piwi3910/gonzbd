@@ -3,7 +3,7 @@
 A torrent is a peer-to-peer download, so the other side of every connection is a
 stranger. This page explains what they see, how to keep torrent traffic on a VPN
 or a proxy, what the kill switch does, and how the listening port works. The
-settings are in Settings, Downloads, "Torrent network".
+settings are on the BitTorrent page, "Torrent network".
 
 ## What peers and trackers see
 
@@ -32,7 +32,7 @@ own address off the swarm, not a permission to download or share anything.
 
 ## The three routes
 
-Settings, Downloads, "Torrent network" has a mode:
+The BitTorrent page, "Torrent network" has a mode:
 
 | Mode          | Where torrent traffic goes                                                                                                                    |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |

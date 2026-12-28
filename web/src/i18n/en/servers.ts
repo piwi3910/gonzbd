@@ -1,7 +1,6 @@
 // Messages of the servers screen. Keys: servers.<component>.<name>, camelCase (docs/translations.md).
 export const servers = {
   "servers.page.eyebrow": "Sources",
-  "servers.page.title": "Servers",
   "servers.page.sub":
     "{servers, plural, one {# server} other {# servers}} · {conns} connections allowed · tuner {tuner, select, on {on} other {off}} · missing articles retry on fallback servers by priority",
   "servers.page.import": "Import from SABnzbd",

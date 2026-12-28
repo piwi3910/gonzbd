@@ -23,7 +23,7 @@ its own dashboard and a bottom navigation bar ([Phone and desktop app](mobile.md
 The charts (Dashboard, Servers, Diagnostics) keep history across a restart or an
 upgrade: 24 hours in 10-second steps, 7 days in 1-minute steps and 31 days in
 10-minute steps (the Dashboard range picker offers 15m, 1h, 6h, 24h, 7d and
-30d; a longer range shows less detail). The Dashboard and the Servers page also
+30d; a longer range shows less detail). The Dashboard and the Usenet page also
 show how much each server downloaded in the chosen range, with bars over time
 (decoded bytes, what was actually downloaded, and the network bytes).
 The charts refresh when you return to a tab and move with the live samples
@@ -184,8 +184,8 @@ duplicates (the same link twice is a duplicate), extraction of an archive,
 sorting, plugins, integrations, notifications, history and statistics.
 
 A site that wants a login takes **headers** (for example an `Authorization`
-header or an API key) and a **cookie**, set under **Settings, Downloads, Logins
-for web file sites** per host. They are sent to that host only, also after a
+header or an API key) and a **cookie**, set on the **Web sites** page, Logins
+for web file sites, per host. They are sent to that host only, also after a
 redirect, and are shown masked; masking is not encryption (the database holds
 them as they are, the backup carries them in its sealed secrets entry).
 
@@ -313,7 +313,7 @@ ordinary completed job.
   output is yours: removing the seeding files never touches it.
 - **When it stops.** Seeding ends at the first limit that is reached: a **ratio**
   (uploaded / the size of the selected files) or a **seed time** (since the
-  publish). The limits are set globally under **Settings, Downloads, Seeding
+  publish). The limits are set globally on the **BitTorrent** page, **Seeding
   torrents** (default: a ratio of 1, no time limit) and per category in
   **Settings, Storage and categories** (empty follows the global limit; 0 is no
   limit of that kind, so a category can lift one). Both at 0 seeds until you stop
@@ -347,7 +347,7 @@ ordinary completed job.
   completed, with the output published and seeding recorded beside it.
 
 **Your address is visible** unless you bind torrents to a VPN or a proxy in
-Settings, Downloads, "Torrent network": peers and trackers of a torrent see the
+the BitTorrent page, "Torrent network": peers and trackers of a torrent see the
 address of this server, and what you download and share is your responsibility
 ([Security](security.md#torrents), [Torrent network, VPN and kill switch](torrents-network.md)). A [debrid service](#debrid-services) is the
 alternative when that is not acceptable.
@@ -364,7 +364,7 @@ the peers of a torrent see the service, not your address. What you download is
 your responsibility and is subject to each service's terms; Gonzo only passes
 your request on.
 
-**Accounts.** Under **Settings, Downloads, Debrid accounts**, add an account with
+**Accounts.** On the **Debrid** page, add an account with
 a name, the service and the API token you copy from the service's account page.
 The token is stored as a secret: it is shown masked, kept out of logs and
 diagnostics, sent to that service's own host only (a redirect to another host is
@@ -408,8 +408,8 @@ downloading for the limit of jobs at once, although it uses no connections.
 ### Adding a remote file or folder
 
 Files and folders on an FTP, FTPS, SFTP, WebDAV or S3 server (a seedbox, a NAS,
-a bucket) are downloaded from a **remote source**, a saved server. Add one under
-**Settings, Downloads, Remote sources**: its type, address, login, a **start
+a bucket) are downloaded from a **remote source**, a saved server. Add one on the
+**Remote sources** page: its type, address, login, a **start
 folder** that paths start from, and the number of **parallel transfers** (1 to 8,
 2 by default) its downloads may have open at once, across every job. The
 **Test connection** button connects, signs in and lists the start folder (and the
@@ -810,9 +810,36 @@ does not change anyone else's view. A new installation starts with bits
 (Mbit/s); an installation that already existed when version 0.9.0 was installed keeps
 bytes for every user who has not chosen.
 
+## Pages of the protocols
+
+The main navigation has a page for each protocol: **Usenet**, **BitTorrent**,
+**Debrid**, **Remote sources** and **Web sites**. A page holds the settings and
+state of its protocol, so they are one click away:
+
+- **Usenet**: the servers, shared accounts and tuning, the Newznab indexers, the
+  propagation delay (**Hold back very new posts**: a job whose newest article
+  is younger waits so every server has it; Force priority and Force start skip
+  the wait) and **Fail jobs that cannot complete** (on by default: a job whose
+  missing articles exceed what its recovery data can repair is stopped at once
+  with the reason `download.cannot_complete`; up to 5 missing articles never
+  stop a job).
+- **BitTorrent**: the torrent network (route, VPN or proxy, kill switch,
+  listening port), **Seeding torrents**, the Torznab indexers, and a button to the
+  qBittorrent API under Settings, 3rd-party integrations.
+- **Debrid**: the accounts.
+- **Remote sources**: the servers remote files are downloaded from, with their
+  parallel transfers and an optional watched folder ([Adding a remote file or folder](#adding-a-remote-file-or-folder)).
+- **Web sites**: the connections open to one host at once (1 to 16, 4 by
+  default) and the logins per site described under
+  [Adding a direct download](#adding-a-direct-download).
+
+A protocol that is not set up stays in the navigation, marked **Not set up**, and its
+page starts with a prompt that says what to add. The old addresses of the Servers
+page and of Settings, Indexers open the Usenet page.
+
 ## Download settings
 
-**Settings, Downloads** holds:
+**Settings, Downloads** holds what every protocol shares:
 
 - **Bandwidth limit**: the most all downloads together may use (0 is no limit);
   a schedule rule or the pause button changes it for a while.
@@ -823,21 +850,10 @@ bytes for every user who has not chosen.
 - **When a download is cancelled**: keep or delete the files already
   downloaded, when the cancel request does not choose. Finished downloads are
   never touched.
-- **Hold back very new posts** (propagation delay, minutes, 0 holds nothing): a
-  job whose newest article is younger waits so every server has it; Force
-  priority and Force start skip the wait.
 - **Jobs downloaded at once** (1 to 8, 1 by default): only jobs that use
   connections count, a job that has taken no article for a few seconds is
   stalled and stops counting, and the next job also starts by itself when a
   server's connections sit idle for a few seconds.
-- **Web file downloads**: the connections open to one host at once (1 to 16, 4
-  by default) and the logins per site described under
-  [Adding a direct download](#adding-a-direct-download).
-- **Remote sources**: the servers remote files are downloaded from, with their
-  parallel transfers and an optional watched folder ([Adding a remote file or folder](#adding-a-remote-file-or-folder)).
-- **Fail jobs that cannot complete** (on by default): a job whose missing
-  articles exceed what its recovery data can repair is stopped at once with the
-  reason `download.cannot_complete`; up to 5 missing articles never stop a job.
 - **History retention**: keep entries for a number of days and at most a number
   of entries (0 keeps everything), and move finished jobs older than a set age
   to the history **archive** (off by default).

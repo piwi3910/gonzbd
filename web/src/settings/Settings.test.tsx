@@ -11,6 +11,7 @@ import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
 import { DEFAULT_PREFS, PrefsContext } from "../prefs/prefs.tsx";
 import { Settings } from "./Settings.tsx";
+import { FailHopelessSection, PropagationSection } from "./UsenetSections.tsx";
 import { baseRoutes } from "./testFixtures.ts";
 
 beforeEach(() => setCsrfToken("tok"));
@@ -27,6 +28,19 @@ function setup(
   const api = mockApi({ ...baseRoutes(), ...extra });
   vi.stubGlobal("fetch", api.fetch);
   render(<Settings {...props} />);
+  return api;
+}
+
+/** The two settings of the Usenet page that were in the Downloads pane (GONZBD-279). */
+function setupUsenetSections(extra: Record<string, unknown> = {}) {
+  const api = mockApi({ ...baseRoutes(), ...extra });
+  vi.stubGlobal("fetch", api.fetch);
+  render(
+    <>
+      <PropagationSection push={vi.fn()} />
+      <FailHopelessSection push={vi.fn()} />
+    </>,
+  );
   return api;
 }
 
@@ -638,10 +652,9 @@ describe("Downloads pane", () => {
 
   // GONZBD-178: the delay is saved alone, so the cancel behaviour is not touched.
   it("saves the propagation delay and rejects a value that is not minutes", async () => {
-    const api = setup(
-      { route: "settings", param: "downloads" },
-      { "PUT /api/v1/settings/downloads": {} },
-    );
+    const api = setupUsenetSections({
+      "PUT /api/v1/settings/downloads": {},
+    });
     const field = await screen.findByLabelText("Propagation delay (minutes)");
     await waitFor(() =>
       expect((field as HTMLInputElement).disabled).toBe(false),
@@ -700,17 +713,14 @@ describe("Downloads pane", () => {
   });
 
   it("shows Fail jobs that cannot complete on and saves it off", async () => {
-    const api = setup(
-      { route: "settings", param: "downloads" },
-      {
-        "GET /api/v1/settings/downloads": {
-          cancel_policy: "retain",
-          propagation_delay_minutes: 0,
-          fail_hopeless_jobs: true,
-        },
-        "PUT /api/v1/settings/downloads": {},
+    const api = setupUsenetSections({
+      "GET /api/v1/settings/downloads": {
+        cancel_policy: "retain",
+        propagation_delay_minutes: 0,
+        fail_hopeless_jobs: true,
       },
-    );
+      "PUT /api/v1/settings/downloads": {},
+    });
     const sw = await screen.findByLabelText("Fail jobs that cannot complete");
     await waitFor(() => expect((sw as HTMLInputElement).disabled).toBe(false));
     expect((sw as HTMLInputElement).checked).toBe(true);

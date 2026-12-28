@@ -69,6 +69,9 @@ export function setCsrfToken(token: string): void {
   csrfToken = token;
 }
 
+/** Fired on window after every state-changing request that succeeded, so a view can refresh what it derived. */
+export const CHANGED_EVENT = "gz:api-changed";
+
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 export async function api<T = unknown>(
@@ -114,6 +117,7 @@ export async function api<T = unknown>(
     err.totpRequired = obj.totpRequired === true;
     throw err;
   }
+  if (!SAFE_METHODS.has(method)) window.dispatchEvent(new Event(CHANGED_EVENT));
   return data as T;
 }
 

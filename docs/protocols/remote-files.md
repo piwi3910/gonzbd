@@ -28,7 +28,7 @@ Credentials belong to a source and are never taken from a pasted link.
 | Topic                                | Page                                                                         |
 | ------------------------------------ | ---------------------------------------------------------------------------- |
 | Add a file or folder, watched folder | [Adding a remote file or folder](../usage.md#adding-a-remote-file-or-folder) |
-| Sources, parallel transfers, limit   | **Settings, Downloads** ([Configuration](../configuration.md))               |
+| Sources, parallel transfers, limit   | **Remote sources** page ([Configuration](../configuration.md))               |
 | Secrets, pinning, remote delete      | [Security](../security.md#remote-sources)                                    |
 | Backup of the secrets                | [Backup and restore](../backup.md)                                           |
 

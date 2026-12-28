@@ -276,7 +276,7 @@ export function QuotaCard() {
     <Panel
       id="dash-quota"
       title={t("dashboard.quota.title")}
-      link={{ href: hrefFor("servers"), label: t("dashboard.quota.link") }}
+      link={{ href: hrefFor("usenet"), label: t("dashboard.quota.link") }}
     >
       {servers && quota.length === 0 && (
         <p className="gz-panel__sub">{t("dashboard.quota.none")}</p>
