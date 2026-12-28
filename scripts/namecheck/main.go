@@ -32,14 +32,6 @@ var allowedPaths = []struct{ path, why string }{
 	{"cmd/gonzod/oldenv.go", "reports the environment variables of the old prefix that are set, and ignores them"},
 	{"cmd/gonzod/oldenv_test.go", "tests that report"},
 	{".procoder/", "the maintainers' tooling and backlog configuration, not part of the product"},
-	// Temporary: a change to an npm manifest runs the dependency scan of the commit gate over
-	// the whole repository, and it is blocked by an advisory in web-ext's dev tooling (domutils,
-	// CVSS 7.5) that has no compatible fix yet. Remove these four entries, and rename the
-	// packages, when it clears.
-	{"web/package.json", "package name, see above"},
-	{"web/package-lock.json", "package name, see above"},
-	{"extension/package.json", "package name and description, see above"},
-	{"extension/package-lock.json", "package name, see above"},
 }
 
 // backlogID matches the ids of the project tracker, whose project key is the old name.

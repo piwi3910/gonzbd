@@ -1,14 +1,14 @@
 {
-  "name": "gonzbd-extension",
+  "name": "gonzo-extension",
   "private": true,
   "version": "0.9.0",
   "type": "module",
-  "description": "Browser extension that sends links to gonzbd. Built in CI; not part of the gonzbd image.",
+  "description": "Browser extension that sends links to Gonzo. Built in CI; not part of the Gonzo image.",
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:e2e": "E2E=1 node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint src scripts e2e && tsc --noEmit && npm run build && web-ext lint --source-dir dist/firefox --warnings-as-errors",
+    "lint": "oxlint src scripts e2e && tsc --noEmit && npm run build && node scripts/checkdist.ts",
     "test": "vitest run",
     "test:e2e": "npm run build:e2e && playwright test",
     "package": "npm run build && node scripts/package.mjs"
@@ -20,8 +20,7 @@
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
-    "vitest": "^4.0.0",
-    "web-ext": "^10.10.0"
+    "vitest": "^4.0.0"
   },
   "overrides": {
     "parse5": "^8.1.1"

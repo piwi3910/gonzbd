@@ -114,14 +114,14 @@ change anything else.
 ## Build from source
 
 The extension has its own `extension/package.json` and is built with Vite (as
-`web/` is) and checked with oxlint, TypeScript and `web-ext lint`. It has no
+`web/` is) and checked with oxlint, TypeScript and `scripts/checkdist.ts`, which checks both built folders the way a store review does (Manifest V3, messages in every locale, every named file present, icon sizes, known permissions only, no inline or remote scripts, no `eval`, and the Firefox id and data-collection declaration). It has no
 runtime dependency.
 
 ```sh
 cd extension
 npm ci
 npm test            # unit tests
-npm run lint        # oxlint, tsc and web-ext lint on the Firefox build
+npm run lint        # oxlint, tsc, a build and the check of dist/chrome and dist/firefox
 npm run package     # dist/chrome.zip and dist/firefox.zip
 npm run test:e2e    # loads the build into Chromium (npx playwright install chromium first)
 ```
@@ -136,7 +136,7 @@ both browsers; the manifest differs only where Manifest V3 still does:
   Firefox version that has `data_collection_permissions`, and that declaration,
   here `none`: nothing goes to the developer). Chrome gets none of it.
 
-CI (`.github/workflows/extension.yml`) runs the tests, lint, `web-ext lint` and
+CI (`.github/workflows/extension.yml`) runs the tests, lint (with the check of the built folders) and
 the end-to-end test on every change under `extension/`, and uploads
 `chrome.zip` and `firefox.zip` as the `browser-extension` artifact. The release
 workflow builds them again from the tag and attaches both to the GitHub release.

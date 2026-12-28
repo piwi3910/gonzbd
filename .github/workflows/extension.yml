@@ -47,7 +47,7 @@ jobs:
           cache: npm
           cache-dependency-path: extension/package-lock.json
       - run: npm ci
-      - name: Lint (oxlint, tsc, web-ext lint of the Firefox build)
+      - name: Lint (oxlint, tsc, and the check of both built folders)
         run: npm run lint
       - name: Unit tests
         run: npm test
