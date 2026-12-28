@@ -6,6 +6,8 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-28
+
 ### Added
 
 - Test from the internet whether the torrent port is open (GONZBD-287): an optional button on the BitTorrent
@@ -1412,7 +1414,8 @@ First release.
   channels are secrets: masked in API answers and revealed only to admins where
   a reveal exists.
 
-[Unreleased]: https://github.com/piwi3910/gonzo/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/piwi3910/gonzo/compare/v0.21.1...HEAD
+[0.21.1]: https://github.com/piwi3910/gonzo/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/piwi3910/gonzo/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/piwi3910/gonzo/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/piwi3910/gonzbd/compare/v0.18.1...v0.19.0
