@@ -66,7 +66,9 @@ const screens: Screen[] = [
       await expect(
         p.getByRole("button", { name: "Import NZB folder" }),
       ).toBeVisible();
-      await expect(p.getByText("Drop NZB files anywhere")).toBeVisible();
+      await expect(
+        p.getByText("Drop files anywhere to open Add download"),
+      ).toBeVisible();
       // GONZBD-203: doubtful and unlikely jobs carry the forecast badge, the first reason is
       // its accessible text and tooltip; the downloading job (no forecast) shows none.
       await expect(
