@@ -361,11 +361,15 @@ func TestTorrentKillSwitch(t *testing.T) {
 	files := content{"one.bin": payload(600<<10, 21), "two.bin": payload(300<<10, 22)}
 	want := int64(900 << 10)
 
-	setup := func(t *testing.T, up int64) (*env, *fakePath, *seeder, []byte, string) {
+	setup := func(t *testing.T, up int64, opts ...func(*seedOpts)) (*env, *fakePath, *seeder, []byte, string) {
 		tr := newTracker(t)
 		seedDir := t.TempDir()
 		raw, ih := writeTree(t, seedDir, "pack", files, 64<<10, tr.announceURL())
-		sd := startSeeder(t, seedDir, raw, seedOpts{upLimit: up})
+		so := seedOpts{upLimit: up}
+		for _, f := range opts {
+			f(&so)
+		}
+		sd := startSeeder(t, seedDir, raw, so)
 		tr.setPeers(sd.addr())
 		path := newFakePath(torrentnet.Route{Mode: torrentnet.Interface, Iface: "vpn0", IPv4: net.ParseIP("127.0.0.1").To4()})
 		return newEnv(t), path, sd, raw, ih.HexString()
@@ -446,8 +450,17 @@ func TestTorrentKillSwitch(t *testing.T) {
 		}
 	})
 
-	t.Run("goes down while downloading", func(t *testing.T) {
-		e, path, sd, raw, ih := setup(t, 300<<10)
+	// goesDown trips the kill switch while the seeder is sending and checks that nothing more
+	// passes once the client is closed. The seeder is the observer: with the path down it must
+	// lose its peer, see no new one, and send nothing from the moment the peer is gone. Bytes it
+	// sends before it has noticed the closed connection answer requests made before the trip;
+	// they are not torrent traffic of the client, which is closed by then.
+	goesDown := func(t *testing.T, readDelay time.Duration) {
+		var added atomic.Int64
+		e, path, sd, raw, ih := setup(t, 300<<10, func(o *seedOpts) {
+			o.readDelay = readDelay
+			o.onPeer = func(string) { added.Add(1) }
+		})
 		d := e.downloader(func(o *Options) { o.Path = path; o.PollInterval = 20 * time.Millisecond })
 		var w watch
 		out, req := run(t, e, d, raw, ih, &w)
@@ -455,11 +468,17 @@ func TestTorrentKillSwitch(t *testing.T) {
 		path.setDown("interface vpn0 lost its address")
 		waitFor(t, "the client to close", func() bool { return !d.Running() })
 		waitFor(t, "the hold", func() bool { w.mu.Lock(); defer w.mu.Unlock(); return w.held != "" })
-		time.Sleep(200 * time.Millisecond) // anything in flight is over
-		before := sd.uploaded()
+		peers := func() int { return len(sd.cl.Torrents()[0].PeerConns()) }
+		// The client is closed once the hold shows. Its connection is gone from the seeder when the
+		// seeder has read to the end of what was sent before.
+		waitFor(t, "the seeder to lose its peer", func() bool { return peers() == 0 })
+		before, conns := sd.uploaded(), added.Load()
 		time.Sleep(700 * time.Millisecond)
 		if after := sd.uploaded(); after != before {
 			t.Errorf("the seeder sent %d more bytes with the path down", after-before)
+		}
+		if n := added.Load(); n != conns || peers() != 0 {
+			t.Errorf("a peer connected with the path down: %d new, %d open", n-conns, peers())
 		}
 		select {
 		case err := <-out:
@@ -476,7 +495,9 @@ func TestTorrentKillSwitch(t *testing.T) {
 		if w.done != want || !w.sawAfter {
 			t.Errorf("done %d of %d, resumed %v", w.done, want, w.sawAfter)
 		}
-	})
+	}
+	t.Run("goes down while downloading", func(t *testing.T) { goesDown(t, 0) })
+	t.Run("goes down with requests still queued at the seeder", func(t *testing.T) { goesDown(t, 25*time.Millisecond) })
 
 	t.Run("a change of the route restarts the client", func(t *testing.T) {
 		e, path, _, _, _ := setup(t, 0)
