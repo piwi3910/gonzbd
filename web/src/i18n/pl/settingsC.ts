@@ -264,7 +264,7 @@ export const plSettingsC = {
   "settings.watchSection.scan.error": "Skanowanie nie powiodło się",
   "settings.watchSection.title": "Obserwowany folder",
   "settings.watchSection.description":
-    "Z tego folderu brane są tylko pliki NZB, także spakowane lub skompresowane: są dodawane, a potem przenoszone do processed/. Torrenty i linki nie są z niego brane",
+    "Z tego folderu brane są pliki NZB (także spakowane lub skompresowane), pliki torrent, pliki .magnet, Metalinki i pliki z linkami (.url lub .txt, jeden adres w wierszu): są dodawane, a potem przenoszone do processed/. Plik, którego nie można dodać, trafia do failed/ razem z powodem. Pozostałe pliki zostają na miejscu",
   "settings.watchSection.save.aria": "Zapisz obserwowany folder",
   "settings.watchSection.fromConfig":
     "Folder pochodzi z konfiguracji kontenera, dopóki nie zapiszesz tu własnego",
@@ -277,7 +277,8 @@ export const plSettingsC = {
     "Sekundy między skanowaniami, od 1 do 3600",
   "settings.watchSection.interval.aria": "Interwał skanowania w sekundach",
   "settings.watchSection.sub": "Kategoria z podfolderu",
-  "settings.watchSection.sub.hint": "/watch/tv/x.nzb trafia do kategorii tv",
+  "settings.watchSection.sub.hint":
+    "/watch/tv/x.torrent trafia do kategorii tv",
   "settings.watchSection.lastScan": "Ostatnie skanowanie",
   "settings.watchSection.scanNow": "Skanuj teraz",
   "settings.timeZoneField.currentTime": "Aktualny czas",

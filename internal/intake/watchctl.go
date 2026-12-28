@@ -37,6 +37,8 @@ type WatchController struct {
 
 	// OnRefused, set before Apply, is passed to the watcher (WatchOptions.OnRefused).
 	OnRefused func(file string, taken int, refused []Refusal)
+	// OnRejected, set before Apply, is passed to the watcher (WatchOptions.OnRejected).
+	OnRejected func(file, reason string)
 
 	mu      sync.Mutex
 	cur     WatchSettings
@@ -72,11 +74,12 @@ func (c *WatchController) Apply(s WatchSettings) {
 		NoSubfolderCategory: !s.CategoryFromSubfolder,
 		OnScan:              c.record,
 		OnRefused:           c.OnRefused,
+		OnRejected:          c.OnRejected,
 	})
 	done := make(chan struct{})
 	c.cancel, c.done, c.w = cancel, done, w
 	c.mu.Unlock()
-	c.log.Info("watching folder for NZB files", "dir", s.Path)
+	c.log.Info("watching folder for downloads", "dir", s.Path)
 	go func() {
 		defer close(done)
 		_ = w.Run(ctx)

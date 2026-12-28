@@ -73,7 +73,7 @@ code 0 on SIGTERM) and removes everything. CI runs it for changes under
   filesystem needs no `tmpfs`. Pointing it at `/tmp` also works if you add a
   `tmpfs` there (the compose file already does).
 - **Watch folder** (`watch_dir`, `GONZO_WATCH_DIR`, off by default): polled
-  for `.nzb` files every 10 seconds (Settings, Watched folder: 1 to 3600
+  for NZB, torrent, magnet, Metalink and link files every 10 seconds (Settings, Watched folder: 1 to 3600
   seconds). The folder saved in Settings, Watched folder wins over the
   variable, which is only the starting value; an empty saved path turns the
   watcher off. A file directly in the folder becomes a

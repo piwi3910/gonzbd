@@ -265,7 +265,7 @@ export const itSettingsC = {
   "settings.watchSection.scan.error": "La scansione non è riuscita",
   "settings.watchSection.title": "Cartella monitorata",
   "settings.watchSection.description":
-    "Da questa cartella vengono presi solo i file NZB, anche compressi: vengono aggiunti e poi spostati in processed/. I torrent e i link non vengono presi da qui",
+    "Da questa cartella vengono presi i file NZB (anche compressi), i file torrent, i file .magnet, i Metalink e i file di link (.url o .txt, un indirizzo per riga): vengono aggiunti e poi spostati in processed/. Un file che non si può aggiungere viene spostato in failed/ con il motivo. Gli altri file restano dove sono",
   "settings.watchSection.save.aria": "Salva la cartella monitorata",
   "settings.watchSection.fromConfig":
     "La cartella proviene dalla configurazione del container finché non se ne salva una qui",
@@ -278,7 +278,7 @@ export const itSettingsC = {
     "Secondi tra le scansioni, da 1 a 3600",
   "settings.watchSection.interval.aria": "Intervallo di scansione in secondi",
   "settings.watchSection.sub": "Categoria dalla sottocartella",
-  "settings.watchSection.sub.hint": "/watch/tv/x.nzb va nella categoria tv",
+  "settings.watchSection.sub.hint": "/watch/tv/x.torrent va nella categoria tv",
   "settings.watchSection.lastScan": "Ultima scansione",
   "settings.watchSection.scanNow": "Analizza ora",
   "settings.timeZoneField.currentTime": "Ora attuale",

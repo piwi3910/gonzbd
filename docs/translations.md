@@ -285,7 +285,7 @@ TypeScript, so the check lives with them; it plays the role of
   article map and health of a job, the Usenet cards of the dashboard and the
   statistics, the failure reasons of an NZB job, the Usenet pipeline
   diagnostics and the Usenet download settings) nor listed with its reason in
-  `USENET_OK` (the NZB rows and the NZB-only folder import and watch folder, the
+  `USENET_OK` (the NZB rows and the NZB-only folder import and the NZB among the kinds the watch folder takes, the
   SABnzbd API, the Newznab indexers). Everywhere else the interface says
   "download", "source", "server" or "service", so a torrent never reads as an
   NZB.

@@ -264,7 +264,7 @@ export const deSettingsC = {
   "settings.watchSection.scan.error": "Der Scan ist fehlgeschlagen",
   "settings.watchSection.title": "Überwachter Ordner",
   "settings.watchSection.description":
-    "Aus diesem Ordner werden nur NZB-Dateien übernommen, auch gepackte oder komprimierte: Sie werden hinzugefügt und dann nach processed/ verschoben. Torrents und Links werden daraus nicht übernommen",
+    "Aus diesem Ordner werden NZB-Dateien (auch gepackte oder komprimierte), Torrent-Dateien, .magnet-Dateien, Metalinks und Linkdateien (.url oder .txt, eine Adresse pro Zeile) übernommen: Sie werden hinzugefügt und dann nach processed/ verschoben. Eine Datei, die sich nicht hinzufügen lässt, wird mit der Begründung nach failed/ verschoben. Andere Dateien bleiben unberührt",
   "settings.watchSection.save.aria": "Überwachten Ordner speichern",
   "settings.watchSection.fromConfig":
     "Der Ordner stammt aus der Container-Konfiguration, bis Sie hier einen speichern",
@@ -277,7 +277,7 @@ export const deSettingsC = {
   "settings.watchSection.interval.aria": "Scan-Intervall in Sekunden",
   "settings.watchSection.sub": "Kategorie aus Unterordner",
   "settings.watchSection.sub.hint":
-    "/watch/tv/x.nzb landet in der Kategorie tv",
+    "/watch/tv/x.torrent landet in der Kategorie tv",
   "settings.watchSection.lastScan": "Letzter Scan",
   "settings.watchSection.scanNow": "Jetzt scannen",
   "settings.timeZoneField.currentTime": "Aktuelle Uhrzeit",

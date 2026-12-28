@@ -148,6 +148,12 @@ job) lists the job at the next poll. An application that sees a download vanish
 from its queue without a history entry may report it as removed; that is why
 the default is on.
 
+### Torrents through the blackhole
+
+Torrents can also reach Gonzo through the watched folder, with the **Torrent
+Blackhole** download client. See
+[Sonarr and Radarr torrent blackhole](usage.md#sonarr-and-radarr-torrent-blackhole).
+
 ## 5. Troubleshooting
 
 | Symptom                                                           | Likely cause                                                                                                                                      |

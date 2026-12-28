@@ -114,7 +114,7 @@ GONZBD-224), `remote` (a file or folder of a saved remote source,
 GONZBD-226) and `torrent` (GONZBD-228, below) have a downloader, and a
 torrent, a magnet link or a hoster link can go to a debrid account (`debrid`,
 GONZBD-227, see [Debrid accounts](#debrid-accounts)). A torrent submitted to a
-route that takes NZBs only (the SABnzbd API, feeds and the watched folder) is
+route that takes NZBs only (the SABnzbd API and feeds) is
 refused with **422** and the error reason `kind_not_supported`. Nothing in that
 request is stored, and a magnet link or a `.torrent` file is never taken for an
 NZB. A torrent is told by the name or the content alone: a `magnet:` link, a URL
@@ -289,7 +289,8 @@ through the outbound proxy; **502** when it cannot be fetched), so a category's 
 route, the file checks and the duplicate check apply. An indexer has a `type`
 (`newznab`, the default, or `torznab`). An RSS feed has `torrent` (default `false`): only
 a feed with it set turns a magnet link or `.torrent` item into a torrent job; the
-SABnzbd-compatible API and the watched folder still take no torrent. `POST
+SABnzbd-compatible API still takes no torrent (the watched folder does, see
+[Watched folder](usage.md#watched-folder)). `POST
 /api/v1/rss/preview` takes `torrent` for a feed that is not saved.
 
 #### Seeding

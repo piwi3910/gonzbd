@@ -108,7 +108,7 @@ is downloaded and shared stays with the user.
 - The torrent client exists only while a torrent job runs, and a torrent is added
   from the web interface, the native API (search results included) and an RSS
   feed whose **Take torrents** switch you turned on (it is off for every feed
-  until you do), never from any other feed, the watched folder or the SABnzbd API. Port mapping (UPnP, NAT-PMP) is off unless
+  until you do), never from any other feed or the SABnzbd API. The watched folder takes torrents only from the folder you set up. Port mapping (UPnP, NAT-PMP) is off unless
   switched on, and then applies to the direct route only.
 - A `.torrent` file and the metadata that arrives for a magnet link are untrusted:
   their file paths are held to the rules of archive extraction (no `..`, no

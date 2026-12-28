@@ -269,7 +269,7 @@ export const frSettingsC = {
   "settings.watchSection.scan.error": "Le balayage a échoué",
   "settings.watchSection.title": "Dossier surveillé",
   "settings.watchSection.description":
-    "Seuls les fichiers NZB sont pris dans ce dossier, y compris compressés ou zippés : ils sont ajoutés puis déplacés vers processed/. Les torrents et les liens n’y sont pas pris",
+    "Ce dossier prend les fichiers NZB (y compris compressés ou zippés), les fichiers torrent, les fichiers .magnet, les Metalinks et les fichiers de liens (.url ou .txt, une adresse par ligne) : ils sont ajoutés puis déplacés vers processed/. Un fichier qui ne peut pas être ajouté est déplacé vers failed/ avec le motif. Les autres fichiers sont laissés en place",
   "settings.watchSection.save.aria": "Enregistrer le dossier surveillé",
   "settings.watchSection.fromConfig":
     "Le dossier vient de la configuration du conteneur jusqu'à ce que vous en enregistriez un ici",
@@ -282,7 +282,8 @@ export const frSettingsC = {
     "Secondes entre deux balayages, de 1 à 3600",
   "settings.watchSection.interval.aria": "Intervalle de balayage en secondes",
   "settings.watchSection.sub": "Catégorie d'après le sous-dossier",
-  "settings.watchSection.sub.hint": "/watch/tv/x.nzb va dans la catégorie tv",
+  "settings.watchSection.sub.hint":
+    "/watch/tv/x.torrent va dans la catégorie tv",
   "settings.watchSection.lastScan": "Dernier balayage",
   "settings.watchSection.scanNow": "Balayer maintenant",
   "settings.timeZoneField.currentTime": "Heure actuelle",

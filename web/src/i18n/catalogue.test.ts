@@ -425,10 +425,9 @@ const USENET_OK: Record<string, string> = {
   "queue.importFolder.result": "the import adds NZBs only",
   "queue.importFolder.resultFailed": "the import adds NZBs only",
   "queue.queue.importFolder": "the import takes NZB files only",
-  // The watched folder only takes NZB files (intake.isNZBName), and says so.
+  // The watched folder takes every kind (GONZBD-291), and names the NZB among them.
   "settings.watchSection.description":
-    "the folder takes NZB files only, and says so",
-  "settings.watchSection.sub.hint": "an example file of the folder",
+    "names the kinds the folder takes, the NZB among them",
   "settings.integrationsPane.extraFolders.hint":
     "tools that add NZB files by path",
   // Rows, states and rules that are about NZBs.
