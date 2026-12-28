@@ -82,7 +82,6 @@ export const ptBRAdd = {
   "add.dialog.couldNotAdd": "Não foi possível adicionar os downloads",
   "add.tabs.upload": "Enviar",
   "add.tabs.url": "Por URL",
-  "add.tabs.paste": "Colar NZB",
   "add.dropzone.title": "Solte arquivos NZB, torrent ou Metalink",
   "add.dropzone.or": "ou",
   "add.dropzone.browse": "procure",
@@ -93,10 +92,7 @@ export const ptBRAdd = {
   "add.url.hint":
     "Um link por linha: um link web, um link magnet, o endereço de um arquivo .torrent ou um caminho remoto. Um torrent é comparado com seus trabalhos pelo info hash e um link web ou remoto pelo endereço; um link NZB só pelo nome, porque é buscado quando o trabalho é adicionado.",
   "add.url.add": "Adicionar URLs",
-  "add.paste.name": "Nome",
   "add.paste.name.placeholder": "colado",
-  "add.paste.document": "Documento NZB",
-  "add.paste.add": "Adicionar NZB colado",
   "add.list.aria": "Arquivos a adicionar",
   "add.row.couldNotCheck": "Não foi possível verificar: {error}",
   "add.row.healthErrorAdd": "{error}. Você ainda pode adicioná-lo.",

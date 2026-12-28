@@ -113,7 +113,7 @@ feature.
   HTTP, Remote files) are `statistics.protocol.name.*`, and the protocol badge
   of the queue, the history, the job page, Search, the command palette and the
   notification log reads them through `protocolName`. The protocol filter of the
-  queue and the history adds only `common.protocol.all`.
+  queue and the history adds only `common.protocol.all`. It always lists all five protocols, so no text of it depends on which jobs exist. The Add download dialog has no paste tab, so it has no `add.paste.*` texts except the default name of a pasted NZB (`add.paste.name.placeholder`).
 - Keys live in `web/src/i18n/en/<file>.ts` and are `as const` objects of
   `"key": "text"`; `en/index.ts` merges the files. There are 27 files, mostly
   one per area. Some files hold more than one prefix: `health.ts` (system

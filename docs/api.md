@@ -130,11 +130,10 @@ about a job in the notification log (`GET /api/v1/notifications/log`) carry
 export) take `kind`, repeated or as a comma list, and return only the jobs of
 those source kinds (`?kind=torrent&kind=http`); a name that is not a kind is a
 **400** that lists the kinds. `DELETE /api/v1/history` takes the same as `kind`
-in its `filter`. Both lists also answer `kinds`: the protocols the web
-interface offers in its filter, that is those with a job the caller may see,
-`nzb`, which is always there, and those that are set up (a debrid account, a
-saved remote source). Torrents and web files need no setup, so they are listed
-once a job of the kind exists.
+in its `filter`. Both lists still answer `kinds`, the protocols with a
+job the caller may see, `nzb` and those that are set up; the web interface no
+longer reads it: its protocol filter always lists every protocol (Usenet,
+BitTorrent, Debrid, HTTP, Remote files), whether or not a job of it exists.
 
 ### Job source detail
 

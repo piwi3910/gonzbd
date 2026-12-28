@@ -758,11 +758,7 @@ export function History() {
                       />
                     </div>
                   )}
-                  <ProtocolFilter
-                    offered={list?.kinds}
-                    value={kind}
-                    onChange={setKind}
-                  />
+                  <ProtocolFilter value={kind} onChange={setKind} />
                   <div style={{ width: 190 }}>
                     <Select
                       size="sm"

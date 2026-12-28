@@ -74,7 +74,6 @@ export const zhCNAdd = {
   "add.dialog.couldNotAdd": "无法添加下载",
   "add.tabs.upload": "上传",
   "add.tabs.url": "从 URL",
-  "add.tabs.paste": "粘贴 NZB",
   "add.dropzone.title": "拖放 NZB、torrent 或 Metalink 文件",
   "add.dropzone.or": "或",
   "add.dropzone.browse": "浏览",
@@ -84,10 +83,7 @@ export const zhCNAdd = {
   "add.url.hint":
     "每行一个链接：网页链接、磁力链接、.torrent 文件的地址或远程路径。种子按 info hash 与任务比对，网页或远程链接按地址比对；NZB 链接只按名称比对，因为它在添加任务时才会获取。",
   "add.url.add": "添加 URL",
-  "add.paste.name": "名称",
   "add.paste.name.placeholder": "已粘贴",
-  "add.paste.document": "NZB 文档",
-  "add.paste.add": "添加粘贴的 NZB",
   "add.list.aria": "要添加的文件",
   "add.row.couldNotCheck": "无法检查：{error}",
   "add.row.healthErrorAdd": "{error}。您仍可添加。",

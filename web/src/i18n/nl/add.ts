@@ -85,7 +85,6 @@ export const nlAdd = {
   "add.dialog.couldNotAdd": "De downloads konden niet worden toegevoegd",
   "add.tabs.upload": "Uploaden",
   "add.tabs.url": "Via URL",
-  "add.tabs.paste": "NZB plakken",
   "add.dropzone.title": "Zet NZB-, torrent- of Metalink-bestanden hier neer",
   "add.dropzone.or": "of",
   "add.dropzone.browse": "blader",
@@ -96,10 +95,7 @@ export const nlAdd = {
   "add.url.hint":
     "Eén link per regel: een weblink, een magnetlink, het adres van een .torrent-bestand of een extern pad. Een torrent wordt met je taken vergeleken op info-hash en een web- of externe link op adres; een NZB-link alleen op naam, omdat die pas bij het toevoegen van de taak wordt opgehaald.",
   "add.url.add": "URL's toevoegen",
-  "add.paste.name": "Naam",
   "add.paste.name.placeholder": "geplakt",
-  "add.paste.document": "NZB-document",
-  "add.paste.add": "Geplakte NZB toevoegen",
   "add.list.aria": "Toe te voegen bestanden",
   "add.row.couldNotCheck": "Controle mislukt: {error}",
   "add.row.healthErrorAdd": "{error}. Je kunt hem nog steeds toevoegen.",

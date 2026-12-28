@@ -80,7 +80,6 @@ export const jaAdd = {
   "add.dialog.couldNotAdd": "ダウンロードを追加できませんでした",
   "add.tabs.upload": "アップロード",
   "add.tabs.url": "URL から",
-  "add.tabs.paste": "NZB を貼り付け",
   "add.dropzone.title": "NZB、torrent、Metalink ファイルをドロップ",
   "add.dropzone.or": "または",
   "add.dropzone.browse": "参照",
@@ -90,10 +89,7 @@ export const jaAdd = {
   "add.url.hint":
     "1 行に 1 つのリンク: Web リンク、マグネットリンク、.torrent ファイルのアドレス、またはリモートのパス。torrent は info hash、Web やリモートのリンクはアドレスでジョブと照合されます。NZB リンクはジョブの追加時に取得されるため、名前のみで照合されます。",
   "add.url.add": "URL を追加",
-  "add.paste.name": "名前",
   "add.paste.name.placeholder": "貼り付け",
-  "add.paste.document": "NZB ドキュメント",
-  "add.paste.add": "貼り付けた NZB を追加",
   "add.list.aria": "追加するファイル",
   "add.row.couldNotCheck": "確認できませんでした: {error}",
   "add.row.healthErrorAdd": "{error}。追加することは可能です。",

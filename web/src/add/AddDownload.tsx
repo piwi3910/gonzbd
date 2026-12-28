@@ -70,7 +70,7 @@ import { TorrentFiles } from "./TorrentFiles.tsx";
 import { rich } from "../dashboard/rich.tsx";
 import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
 
-type Tab = "upload" | "url" | "paste" | "links" | "remote";
+type Tab = "upload" | "url" | "links" | "remote";
 
 interface Entry {
   id: number;
@@ -216,8 +216,6 @@ export function AddDownload({
   const [dragging, setDragging] = useState(false);
   const [urlText, setUrlText] = useState("");
   const [urlError, setUrlError] = useState("");
-  const [pasteName, setPasteName] = useState("");
-  const [pasteText, setPasteText] = useState("");
   const [linkText, setLinkText] = useState("");
   /** The saved remote sources, loaded when the Remote tab is first opened (GONZBD-226). */
   const [remoteOptions, setRemoteOptions] = useState<
@@ -487,7 +485,7 @@ export function AddDownload({
   }
 
   function addUrls() {
-    // An NZB document pasted here is a file like the one of the Paste tab, so the box takes any text.
+    // An NZB document pasted here is taken as a file, so the box takes any text.
     if (/^\s*<(\?xml|nzb)\b/i.test(urlText)) {
       addFiles([
         new File([urlText.trim()], `${t("add.paste.name.placeholder")}.nzb`, {
@@ -532,18 +530,6 @@ export function AddDownload({
         }),
       },
     ]);
-  }
-
-  function addPasted() {
-    const text = pasteText.trim();
-    if (!text) return;
-    const name = (pasteName.trim() || t("add.paste.name.placeholder")).replace(
-      /[\\/]/g,
-      "_",
-    );
-    setPasteText("");
-    setPasteName("");
-    addFiles([new File([text], `${name}.nzb`, { type: "application/x-nzb" })]);
   }
 
   // A .txt file of links is read here, in the browser, into the list's text.
@@ -801,7 +787,6 @@ export function AddDownload({
         items={[
           { id: "upload", label: t("add.tabs.upload") },
           { id: "url", label: t("add.tabs.url") },
-          { id: "paste", label: t("add.tabs.paste") },
           { id: "remote", label: t("add.tabs.remote") },
           { id: "links", label: t("add.tabs.links") },
         ]}
@@ -861,33 +846,6 @@ export function AddDownload({
             onClick={addUrls}
           >
             {t("add.url.add")}
-          </Button>
-        </div>
-      )}
-      {tab === "paste" && (
-        <div className="gz-add-pane">
-          <Input
-            label={t("add.paste.name")}
-            placeholder={t("add.paste.name.placeholder")}
-            value={pasteName}
-            onChange={(e) => setPasteName(e.target.value)}
-          />
-          <Textarea
-            label={t("add.paste.document")}
-            mono
-            rows={5}
-            placeholder='<?xml version="1.0"?><nzb …'
-            value={pasteText}
-            onChange={(e) => setPasteText(e.target.value)}
-          />
-          <Button
-            variant="secondary"
-            size="sm"
-            icon="clipboard"
-            disabled={!pasteText.trim()}
-            onClick={addPasted}
-          >
-            {t("add.paste.add")}
           </Button>
         </div>
       )}

@@ -12006,9 +12006,10 @@ components:
         kinds:
           type: array
           description: >
-            The protocols the filter by protocol offers (GONZBD-275): those
-            with a job the request may see, nzb, which is always there, and
-            those that are set up (a debrid account, a saved remote source).
+            The protocols with a job the request may see, nzb, which is always
+            there, and those that are set up (a debrid account, a saved remote
+            source). The web interface's filter by protocol no longer reads it:
+            it always lists every protocol.
           items: { type: string, enum: [nzb, http, torrent, remote, debrid] }
     HistorySummary:
       type: object
@@ -13095,9 +13096,10 @@ components:
         kinds:
           type: array
           description: >
-            The protocols the filter by protocol offers (GONZBD-275): those
-            with a job the request may see, nzb, which is always there, and
-            those that are set up (a debrid account, a saved remote source).
+            The protocols with a job the request may see, nzb, which is always
+            there, and those that are set up (a debrid account, a saved remote
+            source). The web interface's filter by protocol no longer reads it:
+            it always lists every protocol.
           items: { type: string, enum: [nzb, http, torrent, remote, debrid] }
     QueueProtocol:
       type: object

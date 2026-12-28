@@ -82,7 +82,6 @@ export const esAdd = {
   "add.dialog.couldNotAdd": "No se pudieron añadir las descargas",
   "add.tabs.upload": "Subir",
   "add.tabs.url": "Desde URL",
-  "add.tabs.paste": "Pegar NZB",
   "add.dropzone.title": "Suelte archivos NZB, torrent o Metalink",
   "add.dropzone.or": "o",
   "add.dropzone.browse": "examinar",
@@ -93,10 +92,7 @@ export const esAdd = {
   "add.url.hint":
     "Un enlace por línea: un enlace web, un enlace magnet, la dirección de un archivo .torrent o una ruta remota. Un torrent se compara con sus trabajos por info hash y un enlace web o remoto por dirección; un enlace NZB solo por nombre, porque se obtiene al añadir el trabajo.",
   "add.url.add": "Añadir URL",
-  "add.paste.name": "Nombre",
   "add.paste.name.placeholder": "pegado",
-  "add.paste.document": "Documento NZB",
-  "add.paste.add": "Añadir NZB pegado",
   "add.list.aria": "Archivos por añadir",
   "add.row.couldNotCheck": "No se pudo comprobar: {error}",
   "add.row.healthErrorAdd": "{error}. Aun así puede añadirlo.",

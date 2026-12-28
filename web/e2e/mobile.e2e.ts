@@ -151,7 +151,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     expect(await smallTargets(page, '[role="dialog"]')).toEqual([]);
     await shot(page, "add", theme);
     // The other tabs are as large.
-    for (const tab of ["From URL", "Paste NZB", "Link list"]) {
+    for (const tab of ["From URL", "Link list"]) {
       await dialog.getByRole("tab", { name: tab }).click();
       expect(await smallTargets(page, '[role="dialog"]')).toEqual([]);
     }

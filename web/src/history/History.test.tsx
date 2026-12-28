@@ -230,7 +230,7 @@ describe("History summary and table", () => {
     ).toBe("Usenet");
   });
 
-  // GONZBD-275: the protocol filter lists what the server offers, narrows the list and lives in the address.
+  // The protocol filter lists every protocol (even those without a job), narrows the list and lives in the address.
   it("filters by protocol, keeps the choice in the address and keeps it over a reload", async () => {
     const mixed = [
       row("n1", { source_kind: "nzb" }),
@@ -258,6 +258,8 @@ describe("History summary and table", () => {
       "Usenet",
       "BitTorrent",
       "Debrid",
+      "HTTP",
+      "Remote files",
     ]);
     await userEvent.selectOptions(select, "torrent");
     await waitFor(() =>

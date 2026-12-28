@@ -182,7 +182,7 @@ icon come back at once. Viewers see it too.
 
 ## Adding NZBs
 
-- the **Add download** button (upload, URL or paste; also `.torrent` files and
+- the **Add download** button (upload, URL or a pasted NZB document; also `.torrent` files and
   magnet links, see [Torrents](#torrents)),
 - the **watched folder** (`GONZO_WATCH_DIR`): drop `.nzb` files into it; a
   sub-folder name selects the category; handled files move to `.processed/` or
@@ -226,11 +226,14 @@ file, a link to one or a magnet link is "Torrent" and an `ftp`, `ftps`, `sftp`,
 `webdav` or `s3` link is "Remote file". NZBs, web files and remote files can be
 added, and a torrent or magnet link can be sent to a [debrid service](#debrid-services); a torrent nothing routes to a debrid account is marked "Not supported yet", is left out of the checks and cannot be sent, and the API refuses it the same way ([API](api.md#source-kinds)). Everything
 after the download is the same for every kind, and only Usenet jobs appear in
-the SABnzbd-compatible API.
+the SABnzbd-compatible API. The queue and the history have a **Protocol** filter that
+always lists every protocol (Usenet, BitTorrent, Debrid, HTTP, Remote files), in that
+order, whether or not a job of it exists; the choice is kept in the address
+(`?kind=torrent`).
 
 Add download is one dialog for every kind: drop or browse for files (NZB,
-torrent, Metalink), paste links or text (an NZB document pasted into the link box
-is taken as a file), or choose a remote source and path. Each row carries a badge
+torrent, Metalink), paste links or text on the **From URL** tab (an NZB document pasted there is
+taken as a file named `pasted.nzb`; there is no separate paste tab), or choose a remote source and path. Each row carries a badge
 naming the protocol that fetches it (Usenet, BitTorrent, HTTP, Remote files or Debrid) and
 shows only the options that apply to it: **Download in order** on a torrent, the
 **checksum** on a web file, the **debrid** switch on a torrent, magnet or hoster
