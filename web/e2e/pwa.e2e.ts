@@ -119,7 +119,7 @@ test("the service worker caches the app shell under a build-versioned name and n
   await page.context().setOffline(true);
   await page.goto("/");
   await expect(page.locator("#root")).toBeAttached();
-  await expect(page).toHaveTitle(/gonzo/); // the app booted, not the browser offline page
+  await expect(page).toHaveTitle(/Gonzo/); // the app booted, not the browser offline page
   await page.context().setOffline(false);
 });
 

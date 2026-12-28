@@ -3094,7 +3094,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(page.getByText("4.1 of 4.2 GiB")).toBeVisible();
     await expect(
       page.getByRole("navigation", { name: "Breadcrumb" }),
-    ).toContainText("gonzo");
+    ).toContainText("Gonzo");
     await shot(page, "history-downloaded", theme);
     await audit(page);
   });
