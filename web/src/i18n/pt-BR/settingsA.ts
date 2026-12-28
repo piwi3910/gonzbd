@@ -893,9 +893,37 @@ export const ptBRSettingsA = {
   "settings.torrentNet.check.cannot_bind":
     "A porta {port} não pode ser vinculada aqui.",
   "settings.torrentNet.check.external":
-    "O Gonzo não chama nenhum serviço externo, então não sabe dizer se a porta está aberta pela internet.",
+    "Esta verificação não chama nenhum serviço externo, então não sabe dizer se a porta está aberta pela internet. Para isso use o teste pela internet.",
   "settings.torrentNet.check.inbound":
     "{count} conexões de entrada de pares foram vistas.",
+  "settings.torrentNet.external": "Testar pela internet",
+  "settings.torrentNet.external.hint":
+    "Pede a um serviço externo que se conecte à sua porta. Nada é enviado até você pressionar o botão.",
+  "settings.torrentNet.external.socks5":
+    "Indisponível no modo SOCKS5: nada escuta.",
+  "settings.torrentNet.external.service": "Serviço de teste da porta",
+  "settings.torrentNet.external.service.hint":
+    "Endereço de um serviço externo que se conecta à sua porta. {placeholder} marca onde vai a porta. Vazio usa o padrão.",
+  "settings.torrentNet.external.confirm.title": "Testar a porta pela internet?",
+  "settings.torrentNet.external.confirm.body":
+    "Para testar a porta, o Gonzo pede a {host}, um serviço externo, que se conecte ao seu endereço público na porta {port}. {host} fica sabendo seu endereço público e essa porta. A requisição sai pelo mesmo caminho do tráfego de torrent. Nada é enviado antes da sua confirmação, e você será perguntado de novo se o serviço mudar.",
+  "settings.torrentNet.external.confirm.ok": "Testar com {host}",
+  "settings.torrentNet.external.open":
+    "A porta {port} está aberta pela internet. Endereço testado: {address}.",
+  "settings.torrentNet.external.closed":
+    "A porta {port} está fechada pela internet. Endereço testado: {address}. Verifique o redirecionamento de portas no roteador ou na VPN.",
+  "settings.torrentNet.external.notTested": "Não foi possível testar: {reason}",
+  "settings.torrentNet.external.reason.socks5": "no modo SOCKS5 nada escuta.",
+  "settings.torrentNet.external.reason.path_down":
+    "o caminho de rede está fora ({detail}).",
+  "settings.torrentNet.external.reason.not_running":
+    "nenhum torrent está em execução, então nada ocupa a porta. Inicie um torrent e teste de novo.",
+  "settings.torrentNet.external.reason.bad_url":
+    "o endereço do serviço não é utilizável.",
+  "settings.torrentNet.external.reason.unreached":
+    "não foi possível alcançar {host}.",
+  "settings.torrentNet.external.reason.bad_answer":
+    "{host} deu uma resposta que o Gonzo não entende.",
   "settings.torrentNet.save": "Salvar a rede de torrents",
   "settings.torrentNet.saved": "Rede de torrents salva",
   "settings.categoriesCard.seedRatio": "Limite de razão de semeadura",

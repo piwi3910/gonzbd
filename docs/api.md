@@ -266,7 +266,15 @@ kill switch is active), with `reason`, `route` and `running`. A change applies a
 `POST /api/v1/settings/torrent-network/check` answers what Gonzo can tell about the port
 without calling any outside service: `result` is `listening`, `free`, `in_use`,
 `no_listener`, `path_down` or `cannot_bind`, `inbound_seen` counts the peers that connected
-since start, and `external` is always `not_checked`. While the path is down a torrent job
+since start, and `external` is always `not_checked`. `PUT` also takes `port_check_url`
+(the service of the test from the internet, with `{port}`; empty restores the default
+`https://ifconfig.co/port/{port}`), and `GET` shows `port_check_url`, `port_check_host` and
+`port_check_confirmed`. `POST /api/v1/settings/torrent-network/check-external` (GONZBD-287)
+asks that service whether the port is open from the internet, through the torrent route, and
+only when called: it answers 409 (`detail` is the service's host) until the host was confirmed,
+which a body `{"confirm": true}` does and stores; then `result` is `open`, `closed` or
+`not_tested`, with the tested `address`, the `host`, and for `not_tested` a `reason` (`socks5`,
+`path_down`, `not_running`, `bad_url`, `unreached` or `bad_answer`) and a `detail`. While the path is down a torrent job
 in the queue has `held_by.kind` `network` with the reason as `message`. See [Torrent
 network](torrents-network.md).
 

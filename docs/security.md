@@ -128,7 +128,10 @@ is downloaded and shared stays with the user.
   holds a login, so it is a secret: masked in the API and the page (masking is not
   encryption), blanked in the database snapshot of a backup and carried in its
   sealed secrets entry, and never logged. The reachability check of the port is
-  local: no outside service is called.
+  local: no outside service is called. The optional test from the internet (GONZBD-287) is the one
+  exception: only on a button, only after the user confirmed the service's host, through the
+  torrent route, and it reveals the public address and the port to that service ([what it
+  reveals](torrents-network.md#test-from-the-internet)).
 - A magnet link and a `.torrent` file can carry a tracker passkey: they are secrets
   (blanked in the database snapshot of a backup, sealed in its secrets entry) and
   the job shows only the info hash. The torrent library's own log is not kept. The tracker

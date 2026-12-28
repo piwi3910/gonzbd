@@ -924,9 +924,37 @@ export const frSettingsA = {
   "settings.torrentNet.check.cannot_bind":
     "Le port {port} ne peut pas être lié ici.",
   "settings.torrentNet.check.external":
-    "Gonzo n'appelle aucun service externe et ne peut donc pas dire si le port est ouvert depuis Internet.",
+    "Cette vérification n'appelle aucun service externe et ne peut donc pas dire si le port est ouvert depuis Internet. Utilisez pour cela le test depuis Internet.",
   "settings.torrentNet.check.inbound":
     "{count} connexions entrantes de pairs ont été vues.",
+  "settings.torrentNet.external": "Tester depuis Internet",
+  "settings.torrentNet.external.hint":
+    "Demande à un service externe de se connecter à votre port. Rien n'est envoyé tant que vous n'appuyez pas sur le bouton.",
+  "settings.torrentNet.external.socks5":
+    "Indisponible en mode SOCKS5 : rien n'écoute.",
+  "settings.torrentNet.external.service": "Service de test du port",
+  "settings.torrentNet.external.service.hint":
+    "Adresse d'un service externe qui se connecte à votre port. {placeholder} indique où va le port. Vide : valeur par défaut.",
+  "settings.torrentNet.external.confirm.title":
+    "Tester le port depuis Internet ?",
+  "settings.torrentNet.external.confirm.body":
+    "Pour tester le port, Gonzo demande à {host}, un service externe, de se connecter à votre adresse publique sur le port {port}. {host} apprend votre adresse publique et ce port. La requête part par le chemin du trafic torrent. Rien n'est envoyé avant votre confirmation, et la question revient si le service change.",
+  "settings.torrentNet.external.confirm.ok": "Tester avec {host}",
+  "settings.torrentNet.external.open":
+    "Le port {port} est ouvert depuis Internet. Adresse testée : {address}.",
+  "settings.torrentNet.external.closed":
+    "Le port {port} est fermé depuis Internet. Adresse testée : {address}. Vérifiez la redirection de port de votre routeur ou VPN.",
+  "settings.torrentNet.external.notTested": "Test impossible : {reason}",
+  "settings.torrentNet.external.reason.socks5": "rien n'écoute en mode SOCKS5.",
+  "settings.torrentNet.external.reason.path_down":
+    "le chemin réseau est tombé ({detail}).",
+  "settings.torrentNet.external.reason.not_running":
+    "aucun torrent n'est en cours, donc rien ne tient le port. Lancez un torrent et réessayez.",
+  "settings.torrentNet.external.reason.bad_url":
+    "l'adresse du service n'est pas utilisable.",
+  "settings.torrentNet.external.reason.unreached": "{host} est injoignable.",
+  "settings.torrentNet.external.reason.bad_answer":
+    "{host} a donné une réponse que Gonzo ne comprend pas.",
   "settings.torrentNet.save": "Enregistrer le réseau des torrents",
   "settings.torrentNet.saved": "Réseau des torrents enregistré",
   "settings.categoriesCard.seedRatio": "Limite de ratio de partage",

@@ -422,7 +422,9 @@ VPN device) or `socks5` (through `torrent_net_proxy`, `socks5://[user:password@]
 a secret: masked, sealed in backups). With an interface or a proxy chosen, a path
 that is down stops the torrent client and keeps it from starting, and the torrent
 jobs wait, to continue by themselves when the path is back. Port mapping applies
-to the direct mode only. See [Torrent network, VPN and kill switch](torrents-network.md). A torrent job's state
+to the direct mode only. The optional "Test from the internet" button asks the service of
+`torrent_port_check_url` (default `https://ifconfig.co/port/{port}`) whether the port is open,
+once the host is confirmed (`torrent_port_check_confirmed`); it is never called otherwise. See [Torrent network, VPN and kill switch](torrents-network.md). A torrent job's state
 is kept in `<state dir>/torrent/`, one file per job, which Gonzo removes when the
 job is cancelled, or published and not seeding, or once it stopped seeding. The files and size a torrent may hold are limited
 to 20000 files and 8 TiB.

@@ -172,3 +172,43 @@ func (st *Store) SetSeedMinutesLimit(ctx context.Context, minutes int) error {
 	}
 	return st.Set(ctx, KeySeedMinutesLimit, strconv.Itoa(minutes))
 }
+
+// The test from the internet (GONZBD-287): off until the button is pressed, and not before the user has
+// confirmed which service it asks.
+const (
+	// KeyTorrentPortCheckURL is the service address, with {port} where the port goes.
+	KeyTorrentPortCheckURL = "torrent_port_check_url"
+	// KeyTorrentPortCheckConfirmed is the host of the service the user confirmed. A changed service
+	// has another host, so it has to be confirmed again.
+	KeyTorrentPortCheckConfirmed = "torrent_port_check_confirmed"
+	// DefaultTorrentPortCheckURL answers {"ip","port","reachable"} for the requesting address.
+	DefaultTorrentPortCheckURL = "https://ifconfig.co/port/{port}"
+)
+
+// TorrentPortCheckURL returns the service address; empty or unset is the default.
+func (st *Store) TorrentPortCheckURL(ctx context.Context) (string, error) {
+	v, ok, err := st.Get(ctx, KeyTorrentPortCheckURL)
+	if err != nil || !ok || v == "" {
+		return DefaultTorrentPortCheckURL, err
+	}
+	return v, nil
+}
+
+// SetTorrentPortCheckURL stores the service address; "" restores the default.
+func (st *Store) SetTorrentPortCheckURL(ctx context.Context, u string) error {
+	if u == DefaultTorrentPortCheckURL {
+		u = ""
+	}
+	return st.Set(ctx, KeyTorrentPortCheckURL, u)
+}
+
+// TorrentPortCheckConfirmed returns the host the user confirmed ("" for none).
+func (st *Store) TorrentPortCheckConfirmed(ctx context.Context) (string, error) {
+	v, _, err := st.Get(ctx, KeyTorrentPortCheckConfirmed)
+	return v, err
+}
+
+// SetTorrentPortCheckConfirmed remembers the confirmed host.
+func (st *Store) SetTorrentPortCheckConfirmed(ctx context.Context, host string) error {
+	return st.Set(ctx, KeyTorrentPortCheckConfirmed, host)
+}

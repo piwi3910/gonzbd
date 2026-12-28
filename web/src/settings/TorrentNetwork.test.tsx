@@ -20,6 +20,9 @@ const net = (over: Record<string, unknown> = {}) => ({
   proxy: "",
   port_mapping: false,
   port: 51413,
+  port_check_url: "https://ifconfig.co/port/{port}",
+  port_check_host: "ifconfig.co",
+  port_check_confirmed: false,
   interfaces: [{ name: "wg0", up: true, addresses: ["10.2.0.2"] }],
   status: { state: "direct", running: false },
   ...over,
@@ -73,6 +76,7 @@ describe("Torrent network on its page", () => {
           proxy: "",
           port_mapping: false,
           port: 51413,
+          port_check_url: "https://ifconfig.co/port/{port}",
         }),
       ),
     );

@@ -1947,6 +1947,11 @@ paths:
                     description: "UPnP and NAT-PMP, direct mode only.",
                   }
                 port: { type: integer, minimum: 1024, maximum: 65535 }
+                port_check_url:
+                  {
+                    type: string,
+                    description: "The service of the test from the internet: an http or https address with {port}. Empty restores the default https://ifconfig.co/port/{port}. Another host has to be confirmed again.",
+                  }
       responses:
         "200":
           description: The settings now stored.
@@ -1954,6 +1959,60 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/TorrentNetwork" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/torrent-network/check-external:
+    post:
+      x-required-scope: admin
+      summary: Test from the internet whether the listening port is open
+      description: >
+        Optional and only on this call (GONZBD-287). Asks the service of port_check_url to
+        connect back to the port the torrent client holds, through the torrent route (the bound
+        interface, or the default route), so it tests the address peers see. The service learns
+        that address and the port. Answers 409 until the service's host was confirmed; a body
+        confirm true stores the confirmation and runs the test. Nothing is sent in SOCKS5
+        mode, while the path is down, or while no torrent client runs: the result is then
+        not_tested with a reason.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirm: { type: boolean }
+      responses:
+        "200":
+          description: The result of the test.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [port, result, host]
+                properties:
+                  port: { type: integer }
+                  result: { type: string, enum: [open, closed, not_tested] }
+                  reason:
+                    {
+                      type: string,
+                      enum:
+                        [
+                          socks5,
+                          path_down,
+                          not_running,
+                          bad_url,
+                          unreached,
+                          bad_answer,
+                        ],
+                    }
+                  detail: { type: string }
+                  address:
+                    {
+                      type: string,
+                      description: "The public address the service tested.",
+                    }
+                  host:
+                    { type: string, description: "The service that was asked." }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/settings/torrent-network/check:
     post:
       x-required-scope: admin
@@ -12665,6 +12724,21 @@ components:
           { type: string, description: The address with its password masked. }
         port_mapping: { type: boolean }
         port: { type: integer }
+        port_check_url:
+          {
+            type: string,
+            description: "The service of the test from the internet, with {port}.",
+          }
+        port_check_host:
+          {
+            type: string,
+            description: "The host of that service, which the user confirms.",
+          }
+        port_check_confirmed:
+          {
+            type: boolean,
+            description: "Whether that host was confirmed; nothing is sent before.",
+          }
         interfaces:
           type: array
           items:
