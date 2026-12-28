@@ -450,6 +450,11 @@ func TestTorrentKillSwitch(t *testing.T) {
 		}
 	})
 
+	// The seeder takes TCP only. A closed TCP connection reaches it at once (FIN), which is the
+	// "in flight is over" event waited for below. A uTP connection whose far end is gone may not:
+	// the client closes its UDP socket and the seeder keeps the connection until uTP times it
+	// out, tens of seconds later (one run in four on a loaded runner), though the client sent
+	// nothing after it closed.
 	// goesDown trips the kill switch while the seeder is sending and checks that nothing more
 	// passes once the client is closed. The seeder is the observer: with the path down it must
 	// lose its peer, see no new one, and send nothing from the moment the peer is gone. Bytes it
@@ -459,15 +464,51 @@ func TestTorrentKillSwitch(t *testing.T) {
 		var added atomic.Int64
 		e, path, sd, raw, ih := setup(t, 300<<10, func(o *seedOpts) {
 			o.readDelay = readDelay
+			o.transport = "tcp"
 			o.onPeer = func(string) { added.Add(1) }
 		})
 		d := e.downloader(func(o *Options) { o.Path = path; o.PollInterval = 20 * time.Millisecond })
 		var w watch
 		out, req := run(t, e, d, raw, ih, &w)
 		waitFor(t, "some progress", func() bool { w.mu.Lock(); defer w.mu.Unlock(); return w.done > 128<<10 })
+		port := d.LocalPort()
 		path.setDown("interface vpn0 lost its address")
 		waitFor(t, "the client to close", func() bool { return !d.Running() })
 		waitFor(t, "the hold", func() bool { w.mu.Lock(); defer w.mu.Unlock(); return w.held != "" })
+		// Nothing of the client is left: its TCP listener and its UDP (uTP) socket are closed, so
+		// both ports can be bound again. The library closes its sockets in a goroutine after
+		// Client.Close returns, so this takes a moment, but only a moment.
+		if port == 0 {
+			t.Fatal("the client had no listening port")
+		}
+		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+		unbound := func() error {
+			ln, err := net.Listen("tcp", addr)
+			if err != nil {
+				return err
+			}
+			_ = ln.Close()
+			ua, err := net.ResolveUDPAddr("udp", addr)
+			if err != nil {
+				return err
+			}
+			pc, err := net.ListenUDP("udp", ua)
+			if err != nil {
+				return err
+			}
+			return pc.Close()
+		}
+		tb := time.Now()
+		var berr error
+		for berr = unbound(); berr != nil && time.Since(tb) < 5*time.Second; berr = unbound() {
+			time.Sleep(5 * time.Millisecond)
+		}
+		if berr != nil {
+			t.Errorf("a port of the client is still bound 5 s after the trip: %v", berr)
+		}
+		if d := time.Since(tb); d > 20*time.Millisecond {
+			t.Logf("DBGLAG sockets of the closed client lingered %v", d)
+		}
 		peers := func() int { return len(sd.cl.Torrents()[0].PeerConns()) }
 		// The client is closed once the hold shows. Its connection is gone from the seeder when the
 		// seeder has read to the end of what was sent before.
