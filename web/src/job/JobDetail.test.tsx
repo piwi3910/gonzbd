@@ -24,6 +24,7 @@ import {
   queueList,
   queueSummary,
 } from "../test/fixtures.ts";
+import { formatSpeed } from "../format.ts";
 import { FakeEventSource, mockApi, session } from "../test/helpers.ts";
 import { ppAfter, ppOn, stageIndex } from "./model.ts";
 
@@ -1084,6 +1085,190 @@ describe("Job detail: play while downloading", () => {
     });
     await waitFor(() => expect(screen.getByText("Files")).toBeTruthy());
     expect(screen.queryByRole("region", { name: "Play" })).toBeNull();
+  });
+});
+
+// GONZBD-276: a job's detail shows what its kind has.
+describe("Job detail per kind", () => {
+  const GET_ARTICLES = "/api/v1/jobs/a/articles";
+  const GET_SERVERS = "/api/v1/jobs/a/servers";
+  const torrentLive = (over: Record<string, unknown> = {}) => ({
+    peers: 12,
+    seeds: 3,
+    download_rate: 2 * 1024 ** 2,
+    upload_rate: 512 * 1024,
+    downloaded_bytes: 4000,
+    uploaded_bytes: 2000,
+    ratio: 0.5,
+    availability: 2.5,
+    pieces: 8,
+    pieces_done: 2,
+    piece_map: [100, 100, 40, 0, -1],
+    ...over,
+  });
+  const torrent = (live: unknown = torrentLive()) => ({
+    torrent: {
+      info_hash: "0123456789abcdef0123456789abcdef01234567",
+      sequential: false,
+      upload_limit: 0,
+      max_peers: 0,
+      files: [
+        {
+          index: 0,
+          path: "Show/a.mkv",
+          size: 100,
+          selected: true,
+          done: 60,
+          priority: "normal",
+        },
+      ],
+      ...(live ? { live } : {}),
+    },
+  });
+  const paths = (api: { calls: { path: string }[] }) =>
+    api.calls.map((c) => c.path);
+  const heading = () =>
+    screen.findByRole("heading", { name: "Blender.Open.Movie", level: 1 });
+
+  it("keeps a Usenet job's detail: article health, article map, bytes by server and its stages", async () => {
+    const api = setup("downloading", {}, {}, "nzb");
+    await heading();
+    expect(await screen.findByText("Article health")).toBeTruthy();
+    expect(await screen.findByText("Article map")).toBeTruthy();
+    expect(await screen.findByText("Where the bytes came from")).toBeTruthy();
+    expect(screen.getByText("Verify and repair")).toBeTruthy();
+    expect(screen.queryByText("Peers and pieces")).toBeNull();
+    const labels = within(screen.getByRole("list"))
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    expect(labels).toHaveLength(7);
+    expect(paths(api)).toContain(GET_ARTICLES);
+    expect(paths(api)).toContain(GET_SERVERS);
+  });
+
+  it("asks a job from an older server, which names no kind, for its articles and servers", async () => {
+    const api = setup();
+    await heading();
+    expect(await screen.findByText("Article map")).toBeTruthy();
+    expect(paths(api)).toContain(GET_ARTICLES);
+    expect(paths(api)).toContain(GET_SERVERS);
+  });
+
+  it("shows a torrent's peers and pieces and nothing of the news servers", async () => {
+    const api = setup("downloading", {}, torrent(), "torrent");
+    await heading();
+    const card = (
+      await screen.findByRole("heading", {
+        name: "Peers and pieces",
+      })
+    ).closest("section") as HTMLElement;
+    const row = (label: string) =>
+      within(card).getByText(label).parentElement?.textContent;
+    expect(row("Peers")).toContain("12");
+    expect(row("Seeds")).toContain("3");
+    expect(row("Download rate")).toContain(formatSpeed(2 * 1024 ** 2));
+    expect(row("Upload rate")).toContain(formatSpeed(512 * 1024));
+    expect(row("Ratio")).toContain("0.50");
+    expect(row("Availability")).toContain("2.50");
+    const map = within(card).getByRole("img", { name: /2 of 8 pieces/ });
+    expect(map.children).toHaveLength(5);
+    // The cards and the requests of Usenet are not there.
+    for (const gone of [
+      "Article health",
+      "Article map",
+      "Where the bytes came from",
+      "Verify and repair",
+      "NZB hash",
+    ])
+      expect(screen.queryByText(gone)).toBeNull();
+    await waitFor(() => expect(paths(api)).toContain("/api/v1/jobs/a/files"));
+    expect(paths(api)).not.toContain(GET_ARTICLES);
+    expect(paths(api)).not.toContain(GET_SERVERS);
+    // Its stepper is the torrent's.
+    const stepper = screen.getByRole("list");
+    expect(within(stepper).getAllByRole("listitem")).toHaveLength(5);
+    for (const step of ["Queued", "Downloading", "Check", "Extract", "Seed"])
+      expect(within(stepper).getByText(step)).toBeTruthy();
+    for (const step of ["Fetched", "Verify", "Repair", "Finalize"])
+      expect(within(stepper).queryByText(step)).toBeNull();
+    // The files and their priorities are the torrent card's, whatever the settings say.
+    expect(screen.getByText("Show/a.mkv")).toBeTruthy();
+  });
+
+  it("shows the compact screen of a torrent with its peers, and of a Usenet job with its servers", async () => {
+    const narrow = (q: string) => ({
+      matches: q.includes("600px"),
+      media: q,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    });
+    vi.stubGlobal("matchMedia", narrow);
+    const compact = () =>
+      within(document.querySelector(".gz-job-m") as HTMLElement);
+    setup("downloading", {}, torrent(), "torrent");
+    await heading();
+    expect(await compact().findByText("Availability")).toBeTruthy();
+    expect(compact().getByText("Ratio")).toBeTruthy();
+    for (const gone of ["Servers", "Health", "Par2"])
+      expect(compact().queryByText(gone)).toBeNull();
+    cleanup();
+    setup("downloading", {}, {}, "nzb");
+    await heading();
+    expect(await compact().findByText("Servers")).toBeTruthy();
+    expect(compact().getByText("Par2")).toBeTruthy();
+    expect(compact().queryByText("Availability")).toBeNull();
+  });
+
+  it("says a torrent that is not in the client has no peers", async () => {
+    setup("paused", {}, torrent(null), "torrent");
+    await heading();
+    expect(await screen.findByText(/not connected to peers now/)).toBeTruthy();
+  });
+
+  it("updates the live numbers with the refresh of the job", async () => {
+    let n = 0;
+    setup(
+      "downloading",
+      {
+        "GET /api/v1/jobs/a": () => {
+          n++;
+          const qj = { ...running(), source_kind: "torrent" as const };
+          const { progress: _p, ...job } = qj;
+          void _p;
+          return {
+            job,
+            transitions: [],
+            detail: {
+              ...settings(torrent(torrentLive({ peers: n === 1 ? 12 : 31 }))),
+              progress: qj,
+            },
+          };
+        },
+      },
+      {},
+      "torrent",
+    );
+    await heading();
+    const card = (
+      await screen.findByRole("heading", {
+        name: "Peers and pieces",
+      })
+    ).closest("section") as HTMLElement;
+    expect(
+      within(card).getByText("Peers").parentElement?.textContent,
+    ).toContain("12");
+    act(() => {
+      FakeEventSource.last.emit("hello", { seq: 1, gap: false });
+      FakeEventSource.last.emit("batch", {
+        seq: 2,
+        items: [{ topic: "job", key: "a", data: { job_id: "a" } }],
+      });
+    });
+    await waitFor(() =>
+      expect(
+        within(card).getByText("Peers").parentElement?.textContent,
+      ).toContain("31"),
+    );
   });
 });
 

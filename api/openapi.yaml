@@ -9997,6 +9997,63 @@ components:
                     description: Bytes of the file in verified pieces.
             seeding:
               $ref: "#/components/schemas/Seeding"
+            live:
+              type: object
+              description: >
+                What the torrent does now, read from the client on every request, so the numbers move
+                with the queue's refresh. Absent while the torrent is not in the client (queued, paused,
+                finished).
+              properties:
+                peers: { type: integer, description: Connected peers. }
+                seeds:
+                  {
+                    type: integer,
+                    description: The connected peers that have every piece.,
+                  }
+                download_rate:
+                  {
+                    type: integer,
+                    format: int64,
+                    description: Bytes per second received.,
+                  }
+                upload_rate:
+                  {
+                    type: integer,
+                    format: int64,
+                    description: Bytes per second sent.,
+                  }
+                downloaded_bytes:
+                  {
+                    type: integer,
+                    format: int64,
+                    description: Payload bytes received since the torrent entered the client.,
+                  }
+                uploaded_bytes:
+                  {
+                    type: integer,
+                    format: int64,
+                    description: Payload bytes sent since the torrent entered the client.,
+                  }
+                ratio:
+                  type: number
+                  description: uploaded_bytes over downloaded_bytes; 0 before anything was downloaded.
+                availability:
+                  type: number
+                  description: Full copies of the torrent the connected peers hold together.
+                pieces:
+                  { type: integer, description: Pieces of the selected files. }
+                pieces_done:
+                  {
+                    type: integer,
+                    description: Verified pieces of the selected files.,
+                  }
+                piece_map:
+                  type: array
+                  description: >
+                    At most 480 cells over the selected pieces in order; each is the percentage of its
+                    pieces that is verified, -1 for a cell without selected pieces. Empty while the
+                    torrent only seeds.
+                  items: { type: integer, minimum: -1, maximum: 100 }
         direct_unpack:
           type: boolean
           description: >

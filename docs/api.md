@@ -169,6 +169,15 @@ preview below), and otherwise when the metadata arrives. A torrent whose files a
 unwanted is refused with 400. A `files` array is the caller's choice and is kept as it
 is.
 
+`detail.torrent.live` of `GET /api/v1/jobs/{id}` (GONZBD-276) is what the torrent does
+now, read from the client on every request and absent while the torrent is not in the
+client (queued, paused, finished): `peers`, `seeds`, `download_rate` and `upload_rate`
+(bytes per second), `downloaded_bytes`, `uploaded_bytes` and `ratio` since the torrent
+entered the client, `availability` (the full copies the connected peers hold together),
+`pieces`, `pieces_done` and `piece_map` (at most 480 cells, each the percentage of its
+selected pieces that is verified, -1 for a cell without any). While it seeds,
+`detail.torrent.seeding` has the ratio that survives a restart.
+
 `POST /api/v1/torrents/preview` (GONZBD-250) lists the files of a torrent before it is
 added, which is what the Add download dialog shows. Send one `.torrent` file in `nzb`,
 or one magnet link or the address of a `.torrent` file in `url` (multipart form data,

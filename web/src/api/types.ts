@@ -119,6 +119,27 @@ export interface TorrentInfo {
   files: TorrentFile[];
   /** The upload of a finished torrent (GONZBD-229); absent for a job that never seeded. */
   seeding?: Seeding;
+  /** What the torrent does now; absent while it is not in the client (queued, paused, finished). */
+  live?: TorrentLive;
+}
+
+/** The live numbers of a torrent in the client; they move with the queue's refresh. */
+export interface TorrentLive {
+  peers: number;
+  /** The connected peers that have every piece. */
+  seeds: number;
+  /** Bytes per second. */
+  download_rate: number;
+  upload_rate: number;
+  downloaded_bytes: number;
+  uploaded_bytes: number;
+  ratio: number;
+  /** Full copies the connected peers hold together. */
+  availability: number;
+  pieces: number;
+  pieces_done: number;
+  /** Per cell the percentage of its selected pieces that is verified; -1 for a cell without any. */
+  piece_map: number[];
 }
 
 export type TrackerStatus = "working" | "updating" | "not_contacted" | "error";

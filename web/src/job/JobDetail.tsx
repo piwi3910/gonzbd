@@ -44,12 +44,16 @@ import { EditDialog } from "./EditDialog.tsx";
 import { ForecastCard } from "../forecast/ForecastCard.tsx";
 import { FilesCard } from "./FilesCard.tsx";
 import { TorrentCard } from "./TorrentCard.tsx";
+import { TorrentLiveCard } from "./TorrentLiveCard.tsx";
+import { liveRows } from "./torrentLive.ts";
 import { StreamCard } from "./StreamCard.tsx";
 import {
   health,
+  kindOf,
   SERVER_TONES,
   stageIndex,
-  stages,
+  stageKeys,
+  stageLabel,
   totalTrend,
 } from "./model.ts";
 import {
@@ -210,7 +214,15 @@ export function JobDetail({ id }: { id: string }) {
   const editable = !LOCKED.includes(state);
   const finished = FINISHED.includes(state);
   const removable = editable && state !== "failed";
-  const stage = stageIndex(state, detail?.transitions);
+  const kind = kindOf(job.source_kind);
+  const usenet = kind === "nzb";
+  const torrent = kind === "torrent" ? settings?.torrent : undefined;
+  const stage = stageIndex(
+    state,
+    detail?.transitions,
+    kind,
+    torrent?.seeding?.state === "seeding",
+  );
   const pct = Math.round(qj.progress * 100);
   const filesTotal = files?.total ?? qj.files_total;
   const source = settings?.source;
@@ -226,26 +238,40 @@ export function JobDetail({ id }: { id: string }) {
     ? articles.totals.missing + articles.totals.missing_recoverable
     : 0;
 
-  const stageLabels = stages();
-  const steps = stageLabels.map((label, i) => {
+  const keys = stageKeys(kind);
+  const stageLabels = keys.map(stageLabel);
+  const steps = keys.map((key, i) => {
+    const label = stageLabels[i]!;
     let description: string | undefined;
-    if (i === 0) description = formatClock(job.created_at);
-    if (i === 1)
+    if (key === "queued") description = formatClock(job.created_at);
+    if (key === "fetched")
       description = filesTotal
         ? t("job.detail.files", { count: filesTotal })
         : undefined;
-    if (i === 2 && state !== "submitted" && state !== "fetching_nzb")
+    if (
+      key === "downloading" &&
+      state !== "submitted" &&
+      state !== "fetching_nzb"
+    )
       description =
         state === "paused"
           ? t("job.detail.pausedPct", { pct })
-          : stage > 2
+          : stage > i
             ? "100%"
             : `${pct}%`;
-    // The running verify, repair or extract shows how far it is.
-    if (i === stage && i >= 3 && i <= 5 && qj.stage_progress > 0)
+    // The running verify, repair, check or extract shows how far it is.
+    if (
+      i === stage &&
+      (key === "verify" ||
+        key === "repair" ||
+        key === "check" ||
+        key === "extract") &&
+      qj.stage_progress > 0
+    )
       description = `${Math.round(qj.stage_progress * 100)}%`;
     return { label, description };
   });
+  const downloadStage = keys.indexOf("downloading");
 
   const moveTop = () => actions.moveTo(qj, 0);
   const pauseOrResume =
@@ -478,24 +504,28 @@ export function JobDetail({ id }: { id: string }) {
                 {etaValue === "—" ? "—" : `${etaValue} ${etaUnit}`}
               </div>
             </div>
-            <div>
-              <span className="az-eyebrow">{t("job.detail.health")}</span>
-              <div className="gz-mono">
-                {h === null ? "—" : formatPercent(h / 100, 2)}
-              </div>
-            </div>
-            <div>
-              <span className="az-eyebrow">Par2</span>
-              <div className="gz-mono">
-                {formatNumber(articles?.recovery_blocks ?? 0)}
-              </div>
-            </div>
+            {usenet && (
+              <>
+                <div>
+                  <span className="az-eyebrow">{t("job.detail.health")}</span>
+                  <div className="gz-mono">
+                    {h === null ? "—" : formatPercent(h / 100, 2)}
+                  </div>
+                </div>
+                <div>
+                  <span className="az-eyebrow">{t("job.detail.par2")}</span>
+                  <div className="gz-mono">
+                    {formatNumber(articles?.recovery_blocks ?? 0)}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </section>
         <section className="az-card gz-job-m__stages">
           <span className="az-eyebrow">{t("job.detail.stages")}</span>
           <div className="gz-job-m__chips">
-            {stageLabels.slice(0, 6).map((label, i) => {
+            {stageLabels.slice(0, usenet ? 6 : undefined).map((label, i) => {
               const tone =
                 i < stage ? "good" : i === stage ? "info" : "outline";
               return (
@@ -505,9 +535,9 @@ export function JobDetail({ id }: { id: string }) {
                   icon={i < stage ? "check" : undefined}
                   dot={i === stage && state === "downloading"}
                 >
-                  {i === 2 && i === stage
+                  {i === downloadStage && i === stage
                     ? t("job.detail.downloadPct", { pct })
-                    : i === stage && i >= 3 && qj.stage_progress > 0
+                    : i === stage && i > downloadStage && qj.stage_progress > 0
                       ? `${label} ${Math.round(qj.stage_progress * 100)}%`
                       : label}
                 </Badge>
@@ -577,25 +607,41 @@ export function JobDetail({ id }: { id: string }) {
             </Button>
           )}
         </div>
-        <section className="az-card gz-job-m__stages">
-          <span className="az-eyebrow">{t("job.detail.servers")}</span>
-          {servers && servers.servers.length > 0 ? (
-            <Meter
-              label={t("job.detail.bytesByServer")}
-              valueLabel={
-                servers.servers
-                  .map((s) => Math.round(s.share * 100))
-                  .join(" · ") + "%"
-              }
-              segments={servers.servers.map((s, i) => ({
-                value: s.share * 100,
-                tone: SERVER_TONES[i % SERVER_TONES.length],
-              }))}
-            />
-          ) : (
-            <span className="gz-job-m__sub">{t("job.detail.noServer")}</span>
-          )}
-        </section>
+        {torrent && (
+          <section className="az-card gz-job-m__kv">
+            {torrent.live ? (
+              liveRows(torrent, torrent.live).map((r) => (
+                <div key={r.label} className="gz-kv">
+                  <span>{r.label}</span>
+                  <span className="gz-mono">{r.value}</span>
+                </div>
+              ))
+            ) : (
+              <span className="gz-job-m__sub">{t("job.torrentLive.idle")}</span>
+            )}
+          </section>
+        )}
+        {usenet && (
+          <section className="az-card gz-job-m__stages">
+            <span className="az-eyebrow">{t("job.detail.servers")}</span>
+            {servers && servers.servers.length > 0 ? (
+              <Meter
+                label={t("job.detail.bytesByServer")}
+                valueLabel={
+                  servers.servers
+                    .map((s) => Math.round(s.share * 100))
+                    .join(" · ") + "%"
+                }
+                segments={servers.servers.map((s, i) => ({
+                  value: s.share * 100,
+                  tone: SERVER_TONES[i % SERVER_TONES.length],
+                }))}
+              />
+            ) : (
+              <span className="gz-job-m__sub">{t("job.detail.noServer")}</span>
+            )}
+          </section>
+        )}
         <section className="az-card gz-job-m__kv">
           <div className="gz-kv">
             <span>{t("job.sidePanels.jobId")}</span>
@@ -689,7 +735,9 @@ export function JobDetail({ id }: { id: string }) {
                     })
                   : STATE_LABEL[state]
               }
-              trend={servers ? totalTrend(servers.servers) : undefined}
+              trend={
+                usenet && servers ? totalTrend(servers.servers) : undefined
+              }
             />
             <StatCard
               label={t("queue.queueTable.eta")}
@@ -708,33 +756,52 @@ export function JobDetail({ id }: { id: string }) {
                     : STATE_LABEL[state]
               }
             />
-            <StatCard
-              label={t("job.detail.articleHealth")}
-              value={h === null ? "—" : formatFixed(h, 2)}
-              unit={h === null ? "" : "%"}
-              icon="shield-check"
-              sub={
-                articles
-                  ? t("job.detail.missingAndBlocks", {
-                      lost,
-                      blocks: articles.recovery_blocks,
-                    })
-                  : t("job.detail.checking")
-              }
-            />
+            {usenet && (
+              <StatCard
+                label={t("job.detail.articleHealth")}
+                value={h === null ? "—" : formatFixed(h, 2)}
+                unit={h === null ? "" : "%"}
+                icon="shield-check"
+                sub={
+                  articles
+                    ? t("job.detail.missingAndBlocks", {
+                        lost,
+                        blocks: articles.recovery_blocks,
+                      })
+                    : t("job.detail.checking")
+                }
+              />
+            )}
+            {torrent && (
+              <StatCard
+                label={t("job.torrentLive.peers")}
+                value={torrent.live ? formatNumber(torrent.live.peers) : "—"}
+                icon="users"
+                sub={
+                  torrent.live
+                    ? t("job.torrentLive.seedsCount", {
+                        seeds: formatNumber(torrent.live.seeds),
+                      })
+                    : STATE_LABEL[state]
+                }
+              />
+            )}
           </div>
-          <ArticleMapCard
-            map={articles}
-            jobId={job.id}
-            canCheck={state !== "submitted" && state !== "fetching_nzb"}
-          />
-          <BytesCard data={servers} />
+          {usenet && (
+            <ArticleMapCard
+              map={articles}
+              jobId={job.id}
+              canCheck={state !== "submitted" && state !== "fetching_nzb"}
+            />
+          )}
+          {usenet && <BytesCard data={servers} />}
+          {torrent && <TorrentLiveCard torrent={torrent} />}
           <StreamCard jobId={job.id} state={state} notify={notify} />
-          {settings?.torrent ? (
+          {torrent ? (
             <TorrentCard
               jobId={job.id}
               state={state}
-              torrent={settings.torrent}
+              torrent={torrent}
               speedLimit={job.speed_limit ?? 0}
               notify={notify}
               onChanged={data.reload}
@@ -755,6 +822,7 @@ export function JobDetail({ id }: { id: string }) {
             category={job.category}
             priority={job.priority}
             settings={settings}
+            kind={kind}
             speedLimit={job.speed_limit ?? 0}
             limitItems={
               editable
@@ -800,6 +868,7 @@ export function JobDetail({ id }: { id: string }) {
               )
             }
             client={settings?.source.client}
+            kind={kind}
           />
           <ForecastCard record={forecast} name={job.name} />
           <TimelineCard transitions={detail?.transitions ?? []} />

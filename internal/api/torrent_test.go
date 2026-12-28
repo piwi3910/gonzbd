@@ -23,10 +23,17 @@ type fakeTorrent struct {
 	TorrentControl
 	seq  map[string]bool
 	done map[int]int64
+	live *torrentdl.LiveStats
 }
 
 func (f *fakeTorrent) SetSequential(id string, on bool)  { f.seq[id] = on }
 func (f *fakeTorrent) FileProgress(string) map[int]int64 { return f.done }
+func (f *fakeTorrent) LiveStats(string) (torrentdl.LiveStats, bool) {
+	if f.live == nil {
+		return torrentdl.LiveStats{}, false
+	}
+	return *f.live, true
+}
 
 func torrentEnv(t *testing.T, ctl TorrentControl) *env {
 	t.Helper()
@@ -124,4 +131,37 @@ func TestTorrentAPI(t *testing.T) {
 		t.Fatalf("settings %+v", ds)
 	}
 	e.json(t, http.MethodPut, "/api/v1/settings/downloads", `{"torrent_listen_port":80}`, http.StatusBadRequest, nil)
+}
+
+// TestTorrentLiveFields: the detail of a torrent that is in the client carries its live numbers (peers,
+// seeds, rates, ratio, availability, piece map), and none of them without the client.
+func TestTorrentLiveFields(t *testing.T) {
+	fake := &fakeTorrent{seq: map[string]bool{}, done: map[int]int64{}}
+	e := torrentEnv(t, fake)
+	body, ct := form(t, nil, nil, [2]string{"Show.torrent", torrentBytes(t)})
+	rec := e.do(http.MethodPost, "/api/v1/jobs", body, ct)
+	var resp addResp
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil || len(resp.Items) != 1 {
+		t.Fatalf("%d %v %s", rec.Code, err, rec.Body)
+	}
+	id := resp.Items[0].ID
+	type detail struct {
+		Detail struct {
+			Torrent *torrentDTO `json:"torrent"`
+		} `json:"detail"`
+	}
+	var d detail
+	e.json(t, http.MethodGet, "/api/v1/jobs/"+id, "", http.StatusOK, &d)
+	if d.Detail.Torrent == nil || d.Detail.Torrent.Live != nil {
+		t.Fatalf("a torrent outside the client has live numbers: %+v", d.Detail.Torrent)
+	}
+	fake.live = &torrentdl.LiveStats{Peers: 12, Seeds: 3, DownRate: 2048, UpRate: 512, Downloaded: 4000, Uploaded: 2000,
+		Availability: 2.5, Pieces: 8, PiecesDone: 2, Map: []int{100, 100, 0, -1}}
+	d = detail{}
+	e.json(t, http.MethodGet, "/api/v1/jobs/"+id, "", http.StatusOK, &d)
+	l := d.Detail.Torrent.Live
+	if l == nil || l.Peers != 12 || l.Seeds != 3 || l.DownloadRate != 2048 || l.UploadRate != 512 || l.Ratio != 0.5 ||
+		l.Availability != 2.5 || l.Pieces != 8 || l.PiecesDone != 2 || len(l.PieceMap) != 4 || l.PieceMap[3] != -1 {
+		t.Fatalf("live %+v", l)
+	}
 }
