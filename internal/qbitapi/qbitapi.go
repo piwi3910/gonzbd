@@ -347,8 +347,7 @@ func (a *API) audit(e AuditEvent) {
 
 // label words a credential for the audit log.
 func (a *API) label(ctx context.Context, c credential) string {
-	switch {
-	case c.keyID == "":
+	if c.keyID == "" {
 		return "main API key"
 	}
 	k, err := a.o.Keys.GetClient(ctx, c.keyID)
@@ -358,8 +357,8 @@ func (a *API) label(ctx context.Context, c credential) string {
 	return `API key "` + k.Name + `" (` + k.Prefix + `)`
 }
 
-// login serves POST /api/v2/auth/login: any user name, and a password that is an API key. The answer is "Ok." with the SID cookie, or "Fails." with status 200 as qBittorrent
-// does; an address with too many failures is refused with 403.
+// login serves POST /api/v2/auth/login: any user name, and a password that is an API key.
+// The answer is "Ok." with the SID cookie, or "Fails." with status 200 as qBittorrent does; an address with too many failures is refused with 403.
 func (a *API) login(w http.ResponseWriter, r *http.Request) {
 	if !a.o.Access.Enabled() {
 		http.NotFound(w, r)
