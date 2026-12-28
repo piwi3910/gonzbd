@@ -6,6 +6,8 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-28
+
 ### Changed
 
 - gonzbd is now Gonzo (GONZBD-271, GONZBD-272). It is a clean break: the old names are not accepted
@@ -1327,7 +1329,8 @@ First release.
   channels are secrets: masked in API answers and revealed only to admins where
   a reveal exists.
 
-[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/piwi3910/gonzo/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/piwi3910/gonzo/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/piwi3910/gonzbd/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/piwi3910/gonzbd/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/piwi3910/gonzbd/compare/v0.17.1...v0.18.0
