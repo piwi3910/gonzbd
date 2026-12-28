@@ -8,20 +8,12 @@ import {
 import { api, CHANGED_EVENT } from "../api/client.ts";
 import { Icon } from "../ds/index.ts";
 import { t } from "../i18n/index.ts";
-import type { Route } from "../router.ts";
+import type { SourcesTab } from "../router.ts";
 
-/** The routes of the protocol pages, in navigation order. */
-export const PROTOCOL_ROUTES = [
-  "usenet",
-  "bittorrent",
-  "debrid",
-  "remote-sources",
-  "web-sites",
-] as const satisfies readonly Route[];
+/** The tabs of the Sources page, one per protocol. */
+export type ProtocolRoute = SourcesTab;
 
-export type ProtocolRoute = (typeof PROTOCOL_ROUTES)[number];
-
-/** Per protocol page: true when set up, false when not, absent while unknown. */
+/** Per protocol tab: true when set up, false when not, absent while unknown. */
 export type SetupState = Partial<Record<ProtocolRoute, boolean>>;
 
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -111,7 +103,7 @@ export function SetupProvider({
   );
 }
 
-/** The mark of a protocol that is not set up, on its navigation item. */
+/** The mark of a protocol that is not set up, on its tab. */
 export function NotSetUp() {
   return (
     <span title={t("protocols.notSetUp")} data-testid="not-set-up">

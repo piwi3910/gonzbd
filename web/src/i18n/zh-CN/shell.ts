@@ -348,6 +348,9 @@ export const zhCNShell = {
   "app.route.debrid": "Debrid",
   "app.route.remoteSources": "远程源",
   "app.route.webSites": "网站",
+  "app.route.sources": "来源",
+  "protocols.sources.aria": "协议",
+  "protocols.sources.trouble": "有协议需要处理",
   "protocols.notSetUp": "未设置",
   "protocols.setup.title": "设置 {protocol}",
   "protocols.setup.bittorrent":

@@ -5,7 +5,14 @@ import { formatBytes } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { fetchQueue, pauseForMinutes } from "../queue/actions.ts";
 import { STATE_LABEL } from "../queue/model.ts";
-import { navigate, NAV, ROUTE_TABLE, type Route } from "../router.ts";
+import {
+  navigate,
+  NAV,
+  ROUTE_TABLE,
+  SOURCE_TAB_LABEL,
+  SOURCE_TABS,
+  type Route,
+} from "../router.ts";
 import { api } from "../api/client.ts";
 import { USER_ROUTES } from "../auth/session.ts";
 import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
@@ -45,7 +52,7 @@ const GO_HINTS: Partial<Record<Route, string>> = {
   dashboard: "G D",
   queue: "G Q",
   history: "G H",
-  usenet: "G S",
+  sources: "G S",
   settings: "G ,",
 };
 
@@ -117,6 +124,18 @@ export function buildItems(actions: CommandActions, jobs: Job[]): Cmd[] {
       keywords: t("shell.commandMenu.goTo", { path: r.path }),
       run: () => navigate(r.route),
     });
+    // Each protocol opens its own tab of the Sources page (GONZBD-288).
+    if (r.route === "sources")
+      for (const tab of SOURCE_TABS)
+        items.push({
+          id: `page:sources/${tab}`,
+          group: t("shell.commandMenu.groupPages"),
+          label: t(SOURCE_TAB_LABEL[tab]),
+          icon: PAGE_ICONS.sources ?? "file-text",
+          hint: r.label,
+          keywords: t("shell.commandMenu.goTo", { path: `${r.path}/${tab}` }),
+          run: () => navigate("sources", tab),
+        });
   }
   return items;
 }

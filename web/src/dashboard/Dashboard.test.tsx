@@ -1059,7 +1059,7 @@ describe("Dashboard sections per protocol", () => {
       within(document.querySelector("[data-section=usenet]")!)
         .getByRole("link", { name: "Usenet" })
         .getAttribute("href"),
-    ).toBe("#/usenet");
+    ).toBe("#/sources/usenet");
   });
 
   it("with torrents only shows the BitTorrent section and nothing of Usenet", async () => {
@@ -1132,12 +1132,12 @@ describe("Dashboard sections per protocol", () => {
       within(web)
         .getByRole("link", { name: "Web and remote" })
         .getAttribute("href"),
-    ).toBe("#/web-sites");
+    ).toBe("#/sources/web-sites");
     expect(
       within(web)
         .getByRole("link", { name: "Remote sources" })
         .getAttribute("href"),
-    ).toBe("#/remote-sources");
+    ).toBe("#/sources/remote-sources");
     expect(
       within(card("Sources and sites")).getByText(
         "1 unreachable · 4 sites with their own headers or cookie",

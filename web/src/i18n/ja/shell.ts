@@ -357,6 +357,9 @@ export const jaShell = {
   "app.route.debrid": "Debrid",
   "app.route.remoteSources": "リモートソース",
   "app.route.webSites": "Web サイト",
+  "app.route.sources": "ソース",
+  "protocols.sources.aria": "プロトコル",
+  "protocols.sources.trouble": "対応が必要なプロトコルがあります",
   "protocols.notSetUp": "未設定",
   "protocols.setup.title": "{protocol} を設定する",
   "protocols.setup.bittorrent":

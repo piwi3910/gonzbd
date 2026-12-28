@@ -19,7 +19,7 @@ import {
   useSpeedMode,
 } from "../format.ts";
 import { t } from "../i18n/index.ts";
-import { hrefFor } from "../router.ts";
+import { sourcesHref } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { ErrorAlert, LoadingBlock } from "../states/States.tsx";
 import { Benchmark } from "./Benchmark.tsx";
@@ -677,7 +677,7 @@ function ConnectionsCard({ s }: { s: MetricsSummary }) {
                     <td>
                       <a
                         className="az-table__primary gz-dg-link"
-                        href={hrefFor("usenet")}
+                        href={sourcesHref("usenet")}
                       >
                         {v.name}
                       </a>

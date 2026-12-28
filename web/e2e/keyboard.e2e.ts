@@ -61,12 +61,12 @@ test("the shell, a queue action and the server form work with the keyboard only"
   await expect(dialog).toBeHidden();
   expect(writes.some((w) => w.path === "/api/v1/jobs/bulk")).toBe(false);
 
-  // Navigate to Usenet with the keyboard; focus lands on the new view.
+  // Navigate to Sources (opens on Usenet) with the keyboard; focus lands on the new view.
   await tabTo(
     page,
     page
       .getByRole("navigation", { name: "Primary" })
-      .getByRole("link", { name: "Usenet" }),
+      .getByRole("link", { name: /^Sources/ }),
     "Shift+Tab",
   );
   await page.keyboard.press("Enter");

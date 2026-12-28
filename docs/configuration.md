@@ -243,12 +243,12 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 | `bench`                                     | Benchmark the download engine against synthetic servers (diagnostic; see [spikes/benchmarks.md](spikes/benchmarks.md)).                                               |
 | `repair`, `extract`                         | Worker modes that Gonzo starts itself. Not for manual use.                                                                                                            |
 
-## Pages of the protocols
+## Sources
 
-Each protocol has a page of its own in the main navigation, between History and
-Statistics. The settings of a protocol are on its page, not in Settings.
+One **Sources** item in the main navigation, between History and Statistics, has a tab for
+each protocol. The settings of a protocol are on its tab, not in Settings.
 
-| Page           | Holds                                                                                                                                                                                                   |
+| Tab            | Holds                                                                                                                                                                                                   |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Usenet         | The servers, accounts and tuning below, the Newznab indexers ([Indexers](indexers.md)), "Hold back very new posts" (the propagation delay) and "Fail jobs that cannot complete"                         |
 | BitTorrent     | "Torrent network" (route, VPN or proxy, kill switch, port), "Seeding torrents", the Torznab indexers, and a button to the qBittorrent API that Sonarr and Radarr use (Settings, API access) |
@@ -257,22 +257,23 @@ Statistics. The settings of a protocol are on its page, not in Settings.
 | Web sites      | The connections per host of web files, and the headers and cookie of each site                                                                                                                          |
 
 The foot of the sidebar and the phone's Dashboard list the protocols in use, one line each,
-from `GET /api/v1/protocols/health` ([API](api.md#protocol-health), [Using Gonzo](usage.md#pages-of-the-protocols)):
+from `GET /api/v1/protocols/health` ([API](api.md#protocol-health), [Using Gonzo](usage.md#sources)):
 Usenet servers up, the BitTorrent network, debrid accounts and remote sources by the last
-result of their test, and the number of web sites. A line in trouble links to its page.
+result of their test, and the number of web sites. A line in trouble links to its tab.
 
 The Dashboard uses the same answer to decide which protocol sections it draws below the cards that count
 every protocol: a protocol that is neither configured nor used by a job has no section
 ([Dashboard](usage.md#dashboard)). The dashboard cards (the preferences `dashboard.cards`) are the
 protocol-neutral ones and, for each protocol, its own; Customize shows, hides, orders and adds any of them.
 
-A protocol that is not set up stays in the navigation, marked "Not set up", and its
-page opens with a prompt that says what to add. It counts as set up when it has a
+A protocol that is not set up keeps its tab, marked "Not set up", and the tab opens
+with a prompt that says what to add. It counts as set up when it has a
 server (Usenet), a Torznab indexer or a torrent network bound to an interface or proxy
 (BitTorrent), an account (Debrid), a source (Remote sources) or a site with its own
 headers or cookie (Web sites). Web files download without one: the mark only says that no
-site has a login yet. The old addresses `#/servers` and `#/settings/indexers` open the
-Usenet page.
+site has a login yet. The old addresses `#/usenet`, `#/bittorrent`, `#/debrid`, `#/remote-sources`,
+`#/web-sites`, `#/servers` and `#/settings/indexers` open the tab of their protocol
+(`#/sources/<protocol>`).
 
 ## Runtime settings in the UI
 
@@ -297,7 +298,7 @@ Usenet page.
 | Appearance             | Theme and density, per user                                                                                                                                                                                                                                      |
 | About and updates      | Version, build, the opt-in update check and the licences of bundled components                                                                                                                                                                                   |
 
-Usenet providers have their own **Usenet** page: host, port, TLS,
+Usenet providers have their own **Usenet** tab of Sources: host, port, TLS,
 credentials, role, priority, connection ceiling, pipeline depth, retention,
 shared account limits, quota, alternative addresses and tuning overrides. The
 Scheduler has its own page, described below.
@@ -416,7 +417,7 @@ is switched on, so a router must forward the port for incoming peers (downloadin
 works without). A change of the port takes effect by restarting the client, within
 a few seconds. `GONZO_TORRENT_PORT` fixes the port instead (see the environment table above).
 
-Where torrent traffic goes is set on the BitTorrent page, "Torrent network"
+Where torrent traffic goes is set on the BitTorrent tab of Sources, "Torrent network"
 (GONZBD-230): `torrent_net_mode` is `direct` (the default: the default route, the
 address is exposed), `interface` (bound to `torrent_net_interface`, for example a
 VPN device) or `socks5` (through `torrent_net_proxy`, `socks5://[user:password@]host:port`,
@@ -433,7 +434,7 @@ to 20000 files and 8 TiB.
 Finished torrents keep seeding (GONZBD-229): `seeding_enabled` (default on),
 `seed_ratio_limit` (0 to 1000, default 1, 0 for none) and `seed_minutes_limit`
 (minutes after the publish, default 0 for none) in `/api/v1/settings/downloads`,
-also on the BitTorrent page, Seeding torrents. A category overrides the two
+also on the BitTorrent tab of Sources, Seeding torrents. A category overrides the two
 limits with `seed_ratio` and `seed_minutes` (null follows the global value, 0 is
 no limit of that kind; Settings, Storage and categories). Seeding ends at the first
 limit reached; the job's own folder in the incomplete folder is then removed, and
@@ -533,7 +534,7 @@ last 3 samples, which span at least 15 minutes:
 
 After a move the server's endpoints are left alone for 6 hours. Each move is
 a tuning decision with the numbers behind it (requests, error rates, speeds,
-downs), shown on the Usenet page and in the activity log (`tuning.endpoint_order`),
+downs), shown on the Usenet tab of Sources and in the activity log (`tuning.endpoint_order`),
 and published on the event stream topic `tuner`. **Undo** restores the order
 before the move and turns the server's switch "Let tuning reorder the
 addresses" off, so the same move is not made again; the switch (default on) can
@@ -577,7 +578,7 @@ a required server pauses all downloads: the queue shows the reason, the SABnzbd
 API reports the queue as Paused with a `pause_reason`, and downloads resume by
 themselves when a probe reaches the server. An optional server is skipped for a
 back-off that starts at one minute and doubles up to fifteen, and no article
-waits for it; the Usenet page shows when it is asked again. A sole optional
+waits for it; the Usenet tab of Sources shows when it is asked again. A sole optional
 server is never skipped. A SABnzbd import maps both switches (a server with both
 set becomes required).
 
@@ -587,7 +588,7 @@ others. Entries on one shared account are grouped already. The group is wider
 than an account: one provider may have several accounts, each with its own
 connection allowance, that all hold the same articles.
 
-The propagation delay (Usenet page, minutes, 0 = off) holds a queued
+The propagation delay (Sources, Usenet tab, minutes, 0 = off) holds a queued
 job whose newest NZB file was posted less than that many minutes ago, so every
 server has it before the download starts. The queue shows the job as waiting
 for propagation with the time it starts, the SABnzbd API lists it as
@@ -615,7 +616,7 @@ connection first (by priority, then start order), and a healthy job keeps all
 connections busy, so a queue behind it does not start early. A speed limit, a pause
 and a servers-down state never count as idle.
 
-Jobs that cannot complete (Usenet page, "Fail jobs that cannot
+Jobs that cannot complete (Sources, Usenet tab, "Fail jobs that cannot
 complete", on by default, the `fail_hopeless_jobs` field of
 `/api/v1/settings/downloads`) are stopped early. When the articles missing on
 every server (a 430, 423, 411 or 451 from each of them) lie in files that
@@ -655,7 +656,7 @@ connections are reset or closed with several requests outstanding, at three dist
 within 5 minutes, that address (hosts of one server can differ) runs at depth 1 and the
 configured depth stays its ceiling. Those resets are not failures: the requests go back to the
 queue without a try used, and nothing counts toward an address or server being down, error
-replies or the tuner. The Usenet page shows the depth in use per address with the reason, and
+replies or the tuner. The Usenet tab of Sources shows the depth in use per address with the reason, and
 the configured depth is tried again after 24 hours. "Test connection" sends three harmless
 commands at once and reports "Pipelining: supported (depth used: N)" or "not supported".
 
@@ -673,7 +674,7 @@ share (_failing_). The typical figures are the medians over the server's weekday
 at least 3 observations. With less than 21 days of history, or fewer than 6 such weekdays and hours,
 nothing is marked and the page says there is not enough data.
 
-The Usenet page shows the map per server with the reason and numbers of every marked hour. A
+The Usenet tab of Sources shows the map per server with the reason and numbers of every marked hour. A
 server's mode is **off**, **suggest only** (the default) or **apply**. In apply, a marked hour
 lowers the server's priority for new articles (it is asked after the other servers of its kind), or
 holds it when "Hold this server in bad hours" is on. The change starts with the hour and ends when

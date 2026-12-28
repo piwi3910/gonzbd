@@ -358,6 +358,9 @@ export const svShell = {
   "app.route.debrid": "Debrid",
   "app.route.remoteSources": "Fjärrkällor",
   "app.route.webSites": "Webbplatser",
+  "app.route.sources": "Källor",
+  "protocols.sources.aria": "Protokoll",
+  "protocols.sources.trouble": "Ett protokoll behöver uppmärksamhet",
   "protocols.notSetUp": "Inte konfigurerad",
   "protocols.setup.title": "Konfigurera {protocol}",
   "protocols.setup.bittorrent":

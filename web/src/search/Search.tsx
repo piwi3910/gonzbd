@@ -15,6 +15,7 @@ import {
 } from "../ds/index.ts";
 import { formatBytes, formatNumber, formatPercent } from "../format.ts";
 import { t } from "../i18n/index.ts";
+import { sourcesHref } from "../router.ts";
 import type { Indexer } from "../settings/indexers.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { LoadingBlock } from "../states/States.tsx";
@@ -304,7 +305,7 @@ export function Search() {
             action={
               <a
                 className="az-btn az-btn--secondary az-btn--sm"
-                href="#/usenet"
+                href={sourcesHref("usenet")}
               >
                 {t("search.noIndexers.action")}
               </a>

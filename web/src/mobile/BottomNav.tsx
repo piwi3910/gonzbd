@@ -4,10 +4,10 @@ import { t, useLanguage } from "../i18n/index.ts";
 import { menuItems, pick } from "../plugins/model.ts";
 import { usePlugins } from "../plugins/store.ts";
 import {
-  NotSetUp,
-  useProtocolSetup,
-  type ProtocolRoute,
-} from "../protocols/setup.tsx";
+  sourcesInTrouble,
+  SourcesTrouble,
+  useProtocolHealth,
+} from "../protocols/health.tsx";
 import { hrefFor, navFor, type Route, type RouteKey } from "../router.ts";
 import "./mobile.css";
 
@@ -21,18 +21,10 @@ const TABS: { route: Route; label: TabKey; icon: string }[] = [
   },
   { route: "queue", label: "app.route.queue", icon: "download" },
   { route: "history", label: "app.route.history", icon: "history" },
-  { route: "usenet", label: "app.route.usenet", icon: "server" },
 ];
 
 const MORE: { route: Route; label: TabKey; icon: string }[] = [
-  { route: "bittorrent", label: "app.route.bittorrent", icon: "magnet" },
-  { route: "debrid", label: "app.route.debrid", icon: "cloud-download" },
-  {
-    route: "remote-sources",
-    label: "app.route.remoteSources",
-    icon: "folder-sync",
-  },
-  { route: "web-sites", label: "app.route.webSites", icon: "globe" },
+  { route: "sources", label: "app.route.sources", icon: "server" },
   { route: "statistics", label: "app.route.statistics", icon: "chart-column" },
   { route: "scheduler", label: "app.route.scheduler", icon: "calendar-clock" },
   { route: "diagnostics", label: "app.route.diagnostics", icon: "activity" },
@@ -64,8 +56,7 @@ export function BottomNav({
   const lang = useLanguage();
   const plugin = menuItems(usePlugins().plugins);
   const active = navFor(route);
-  const setup = useProtocolSetup();
-  const unset = (r: Route) => setup[r as ProtocolRoute] === false;
+  const trouble = sourcesInTrouble(useProtocolHealth());
   const tabs = limited
     ? TABS.filter((x) => x.route === "queue" || x.route === "history")
     : TABS;
@@ -85,7 +76,6 @@ export function BottomNav({
           >
             <Icon name={tab.icon} size={20} />
             {t(tab.label)}
-            {unset(tab.route) && <NotSetUp />}
           </a>
         ))}
         <button
@@ -109,7 +99,7 @@ export function BottomNav({
               <a href={hrefFor(m.route)} onClick={() => setMore(false)}>
                 <Icon name={m.icon} size={18} />
                 {t(m.label)}
-                {unset(m.route) && <NotSetUp />}
+                {m.route === "sources" && trouble && <SourcesTrouble />}
               </a>
             </li>
           ))}

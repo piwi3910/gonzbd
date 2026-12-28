@@ -36,7 +36,7 @@ import { AccuracyPanel, ProviderPanel } from "../forecast/StatsPanels.tsx";
 import { useForecastStats } from "../forecast/statsApi.ts";
 import { useProtocolHealth } from "../protocols/health.tsx";
 import { protocolInUse } from "../protocols/inUse.ts";
-import { hrefFor } from "../router.ts";
+import { sourcesHref } from "../router.ts";
 import { Icon } from "../ds/index.ts";
 
 /** avg_mbps and mean_mbps are decimal megabytes per second. */
@@ -292,7 +292,7 @@ function UsenetSection({
     >
       <h2 id="stats-usenet" className="gz-st-sectiontitle">
         <Icon name="newspaper" size={16} />
-        <a href={hrefFor("usenet")}>{t("app.route.usenet")}</a>
+        <a href={sourcesHref("usenet")}>{t("app.route.usenet")}</a>
       </h2>
       <div className="gz-st-cards">
         <StatCard

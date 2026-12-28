@@ -12,6 +12,23 @@ import { pluginsSnapshot } from "./plugins/store.ts";
 // links. Every screen of the design has a route; the ones not rebuilt yet
 // render the existing pages (or a "planned" page) inside the shell.
 
+/** The tabs of the Sources page (GONZBD-288), one per protocol, in their fixed order. */
+export const SOURCE_TABS = [
+  "usenet",
+  "bittorrent",
+  "debrid",
+  "remote-sources",
+  "web-sites",
+] as const;
+
+export type SourcesTab = (typeof SOURCE_TABS)[number];
+
+export const isSourcesTab = (v: string): v is SourcesTab =>
+  (SOURCE_TABS as readonly string[]).includes(v);
+
+/** The address of one tab of the Sources page. */
+export const sourcesHref = (tab: SourcesTab) => `#/sources/${tab}`;
+
 export type Route =
   | "dashboard"
   | "queue"
@@ -19,11 +36,7 @@ export type Route =
   | "job"
   | "add"
   | "history"
-  | "usenet"
-  | "bittorrent"
-  | "debrid"
-  | "remote-sources"
-  | "web-sites"
+  | "sources"
   | "statistics"
   | "scheduler"
   | "diagnostics"
@@ -83,15 +96,7 @@ export const ROUTE_TABLE: RouteInfo[] = [
     "app.route.addNzb",
   ]),
   entry("history", "history", "app.route.history", ["app.route.history"]),
-  entry("usenet", "usenet", "app.route.usenet", ["app.route.usenet"]),
-  entry("bittorrent", "bittorrent", "app.route.bittorrent", [
-    "app.route.bittorrent",
-  ]),
-  entry("debrid", "debrid", "app.route.debrid", ["app.route.debrid"]),
-  entry("remote-sources", "remote-sources", "app.route.remoteSources", [
-    "app.route.remoteSources",
-  ]),
-  entry("web-sites", "web-sites", "app.route.webSites", ["app.route.webSites"]),
+  entry("sources", "sources", "app.route.sources", ["app.route.sources"]),
   entry("statistics", "statistics", "app.route.statistics", [
     "app.route.statistics",
   ]),
@@ -153,11 +158,7 @@ export const NAV: { route: Route; label: string; icon: string }[] = [
   navEntry("queue", "app.route.queue", "download"),
   navEntry("search", "app.route.search", "search"),
   navEntry("history", "app.route.history", "history"),
-  navEntry("usenet", "app.route.usenet", "server"),
-  navEntry("bittorrent", "app.route.bittorrent", "magnet"),
-  navEntry("debrid", "app.route.debrid", "cloud-download"),
-  navEntry("remote-sources", "app.route.remoteSources", "folder-sync"),
-  navEntry("web-sites", "app.route.webSites", "globe"),
+  navEntry("sources", "app.route.sources", "server"),
   navEntry("statistics", "app.route.statistics", "chart-column"),
   navEntry("scheduler", "app.route.scheduler", "calendar-clock"),
   navEntry("diagnostics", "app.route.diagnostics", "activity"),
@@ -194,12 +195,14 @@ export interface Location {
 }
 
 /**
- * Addresses of before the pages of the protocols (GONZBD-279), and the page each one moved to:
- * the servers page and the indexers pane became Usenet. A path with a trailing part keeps it.
+ * Addresses of before the Sources page (GONZBD-279, GONZBD-288), and the tab each one moved to:
+ * the servers page and the indexers pane became Usenet, and each protocol page became its tab. A path with a trailing part keeps it.
  */
 const MOVED: [from: string, to: string][] = [
-  ["servers", "usenet"],
-  ["settings/indexers", "usenet"],
+  ["servers", "sources/usenet"],
+  ["settings/indexers", "sources/usenet"],
+  // The five pages of the protocols became the tabs of one Sources page (GONZBD-288).
+  ...SOURCE_TABS.map((tab): [string, string] => [tab, `sources/${tab}`]),
 ];
 
 /** The address a moved page has now, or null when the hash is current. */
@@ -228,10 +231,21 @@ export function parseHash(hash: string): Location {
 export const infoFor = (r: Route): RouteInfo =>
   ROUTE_TABLE.find((x) => x.route === r) ?? ROUTE_TABLE[0]!;
 
+/** The name of each tab of the Sources page. */
+export const SOURCE_TAB_LABEL: Record<SourcesTab, RouteKey> = {
+  usenet: "app.route.usenet",
+  bittorrent: "app.route.bittorrent",
+  debrid: "app.route.debrid",
+  "remote-sources": "app.route.remoteSources",
+  "web-sites": "app.route.webSites",
+};
+
 /** The breadcrumb of a screen; the settings screens end in the name of their pane. */
 export function crumbsFor(r: Route, param: string): string[] {
   if (r === "settings" || r.startsWith("settings-"))
     return [t("app.route.settings"), paneLabel(paneFor(r, param))];
+  if (r === "sources" && isSourcesTab(param))
+    return [t("app.route.sources"), t(SOURCE_TAB_LABEL[param])];
   if (r === "plugin") {
     const [id = "", page = ""] = param.split("/");
     const p: PluginInfo | undefined = pluginsSnapshot().find(

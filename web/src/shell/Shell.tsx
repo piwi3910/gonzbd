@@ -60,14 +60,11 @@ import { BottomNav } from "../mobile/BottomNav.tsx";
 import {
   HealthLines,
   HealthProvider,
+  sourcesInTrouble,
+  SourcesTrouble,
   useLoadedHealth,
 } from "../protocols/health.tsx";
-import {
-  NotSetUp,
-  SetupProvider,
-  type ProtocolRoute,
-  useLoadedSetup,
-} from "../protocols/setup.tsx";
+import { SetupProvider, useLoadedSetup } from "../protocols/setup.tsx";
 import { useIsMobile } from "../mobile/useIsMobile.ts";
 import { CommandMenu } from "./CommandMenu.tsx";
 import { useIncoming, type Incoming } from "./incoming.ts";
@@ -114,6 +111,7 @@ export function Shell({ session, onLogout }: Props) {
   const mobile = useIsMobile();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
+  const lastRoute = useRef<Route | "">("");
   const [status, setStatus] = useState<Status | null>(null);
   const [statusError, setStatusError] = useState("");
   const [now, setNow] = useState(() => Date.now());
@@ -205,11 +203,14 @@ export function Shell({ session, onLogout }: Props) {
     // The dialog keeps focus while it is open and hands it back on close.
     const dialog = adding || wasAdding.current;
     wasAdding.current = adding;
+    // The tabs of Sources keep the focus: moving between them is not a new page (GONZBD-288).
+    const same = route === "sources" && lastRoute.current === route;
+    lastRoute.current = route;
     if (first.current) {
       first.current = false;
       return;
     }
-    if (!dialog) main.current?.focus();
+    if (!dialog && !same) main.current?.focus();
   }, [info.label, route, param, adding, instance]);
 
   // The confirmation after adding goes away by itself.
@@ -293,8 +294,8 @@ export function Shell({ session, onLogout }: Props) {
         (feed.unread ?? problems) > 0 ? (
           (feed.unread ?? problems)
         ) : undefined
-      ) : setup[n.route as ProtocolRoute] === false ? (
-        <NotSetUp />
+      ) : n.route === "sources" && sourcesInTrouble(health) ? (
+        <SourcesTrouble />
       ) : undefined,
   }));
   // The pages plugins put in the main navigation come before Settings, which stays last.

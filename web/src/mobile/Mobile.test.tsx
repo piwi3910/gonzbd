@@ -190,11 +190,18 @@ describe("BottomNav", () => {
     expect(
       within(nav).getByRole("link", { name: "History" }).getAttribute("href"),
     ).toBe("#/history");
-    expect(
-      within(nav).getByRole("link", { name: "Usenet" }).getAttribute("href"),
-    ).toBe("#/usenet");
+    // The protocols are one item, Sources, in the More sheet.
+    expect(within(nav).queryByRole("link", { name: /Usenet/ })).toBeNull();
     await userEvent.click(within(nav).getByRole("button", { name: "More" }));
     const dlg = screen.getByRole("dialog", { name: "More" });
+    expect(
+      within(dlg).getAllByRole("link", {
+        name: /Sources|Usenet|BitTorrent|Debrid|Web sites/,
+      }),
+    ).toHaveLength(1);
+    expect(
+      within(dlg).getByRole("link", { name: "Sources" }).getAttribute("href"),
+    ).toBe("#/sources");
     expect(
       within(dlg).getByRole("link", { name: "Settings" }).getAttribute("href"),
     ).toBe("#/settings");

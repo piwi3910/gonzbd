@@ -43,7 +43,7 @@ switch](../torrents-network.md).
 | qBittorrent API                    | [Compatibility](../compatibility.md#7-qbittorrent-api-internalqbitapi), [3rd-party integrations](../integrations.md#sonarr-radarr-and-prowlarr-as-torrent-clients) |
 | Exposure and untrusted input       | [Security](../security.md#torrents)                                                                                                                                |
 
-Settings are on the **BitTorrent** page ("Torrent network", "Seeding torrents", and the Torznab indexers).
+Settings are on the **BitTorrent** tab of Sources ("Torrent network", "Seeding torrents", and the Torznab indexers).
 
 ## Measurements
 

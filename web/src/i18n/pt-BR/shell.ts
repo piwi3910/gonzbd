@@ -359,6 +359,9 @@ export const ptBRShell = {
   "app.route.debrid": "Debrid",
   "app.route.remoteSources": "Fontes remotas",
   "app.route.webSites": "Sites da web",
+  "app.route.sources": "Fontes",
+  "protocols.sources.aria": "Protocolos",
+  "protocols.sources.trouble": "Um protocolo precisa de atenção",
   "protocols.notSetUp": "Não configurado",
   "protocols.setup.title": "Configurar {protocol}",
   "protocols.setup.bittorrent":

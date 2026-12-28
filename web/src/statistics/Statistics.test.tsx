@@ -312,7 +312,7 @@ describe("Statistics screen", () => {
     });
     expect(
       within(usenet).getByRole("link", { name: "Usenet" }).getAttribute("href"),
-    ).toBe("#/usenet");
+    ).toBe("#/sources/usenet");
     expect(
       within(
         within(usenet)

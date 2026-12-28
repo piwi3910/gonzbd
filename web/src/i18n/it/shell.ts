@@ -361,6 +361,9 @@ export const itShell = {
   "app.route.debrid": "Debrid",
   "app.route.remoteSources": "Fonti remote",
   "app.route.webSites": "Siti web",
+  "app.route.sources": "Fonti",
+  "protocols.sources.aria": "Protocolli",
+  "protocols.sources.trouble": "Un protocollo richiede attenzione",
   "protocols.notSetUp": "Non configurato",
   "protocols.setup.title": "Configura {protocol}",
   "protocols.setup.bittorrent":

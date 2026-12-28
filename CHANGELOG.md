@@ -35,6 +35,7 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
   the first start and the activity log says so once. Sonarr, Radarr or Prowlarr signed in with the old
   qBittorrent password must be changed to an API key as the password (or the key in their API key field);
   until then their login fails.
+- The main menu has one **Sources** item instead of five protocol items (Usenet, BitTorrent, Debrid, Remote sources, Web sites), and so has the phone's More sheet. Its page has a tab for each protocol in a fixed order, holding what the protocol's page held; the **Not set up** mark is on the tab, and the Sources item shows one warning mark only when a protocol that is set up is in trouble. The sidebar health lines and the command palette open the tab of their protocol, `G` then `S` opens Sources, and the old addresses (`#/usenet`, `#/bittorrent`, `#/debrid`, `#/remote-sources`, `#/web-sites`, `#/servers`, `#/settings/indexers`) redirect to `#/sources/<protocol>`. The tabs follow the arrow keys, Home and End, and scroll sideways on a phone. Translated into all twelve languages.
 
 ## [0.21.1] - 2026-12-28
 

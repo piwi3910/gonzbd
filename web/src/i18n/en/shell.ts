@@ -351,6 +351,9 @@ export const shell = {
   "app.route.debrid": "Debrid",
   "app.route.remoteSources": "Remote sources",
   "app.route.webSites": "Web sites",
+  "app.route.sources": "Sources",
+  "protocols.sources.aria": "Protocols",
+  "protocols.sources.trouble": "A protocol needs attention",
   "protocols.notSetUp": "Not set up",
   "protocols.setup.title": "Set up {protocol}",
   "protocols.setup.bittorrent":

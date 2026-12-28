@@ -359,6 +359,9 @@ export const nlShell = {
   "app.route.debrid": "Debrid",
   "app.route.remoteSources": "Externe bronnen",
   "app.route.webSites": "Websites",
+  "app.route.sources": "Bronnen",
+  "protocols.sources.aria": "Protocollen",
+  "protocols.sources.trouble": "Een protocol heeft aandacht nodig",
   "protocols.notSetUp": "Niet ingesteld",
   "protocols.setup.title": "{protocol} instellen",
   "protocols.setup.bittorrent":

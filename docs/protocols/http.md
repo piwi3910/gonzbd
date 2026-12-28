@@ -25,15 +25,15 @@ folder.
 
 ## Where it is described and configured
 
-| Topic                             | Page                                                             |
-| --------------------------------- | ---------------------------------------------------------------- |
-| Add a web file                    | [Adding a direct download](../usage.md#adding-a-direct-download) |
-| Add a Metalink                    | [Adding a Metalink](../usage.md#adding-a-metalink)               |
-| Links in a list                   | [A list of links](../usage.md#a-list-of-links)                   |
-| Connections per host, site logins | **Web sites** page ([Configuration](../configuration.md))        |
-| Outbound proxy and address policy | **Settings, Network** ([Configuration](../configuration.md))     |
-| API (`kind=http`, `checksum`)     | [API](../api.md#source-kinds)                                    |
-| Secrets of site logins            | [Security](../security.md)                                       |
+| Topic                             | Page                                                                |
+| --------------------------------- | ------------------------------------------------------------------- |
+| Add a web file                    | [Adding a direct download](../usage.md#adding-a-direct-download)    |
+| Add a Metalink                    | [Adding a Metalink](../usage.md#adding-a-metalink)                  |
+| Links in a list                   | [A list of links](../usage.md#a-list-of-links)                      |
+| Connections per host, site logins | **Web sites** tab of Sources ([Configuration](../configuration.md)) |
+| Outbound proxy and address policy | **Settings, Network** ([Configuration](../configuration.md))        |
+| API (`kind=http`, `checksum`)     | [API](../api.md#source-kinds)                                       |
+| Secrets of site logins            | [Security](../security.md)                                          |
 
 After the file is verified, the job goes through category, duplicate check,
 extraction of an archive, sorting, plugins, integrations, notifications, history

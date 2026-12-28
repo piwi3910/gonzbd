@@ -43,7 +43,7 @@ import {
 } from "../queue/model.ts";
 import { useQueueActions } from "../queue/useQueueActions.tsx";
 import { useQueueData } from "../queue/useQueueData.ts";
-import { hrefFor, navigate } from "../router.ts";
+import { hrefFor, sourcesHref, navigate } from "../router.ts";
 import { useServerStats } from "../servers/useServerStats.ts";
 import { EmptyQueue, LoadingBlock } from "../states/States.tsx";
 import "./mobile.css";
@@ -281,7 +281,7 @@ export function MobileDashboard() {
       {SECTIONS.map((def) => (
         <MobileSection key={def.id} def={def}>
           {def.id === "usenet" && (
-            <a className="gz-md__servers" href={hrefFor("usenet")}>
+            <a className="gz-md__servers" href={sourcesHref("usenet")}>
               <span className="az-eyebrow">
                 {t("mobile.mobileDashboard.servers")}
               </span>

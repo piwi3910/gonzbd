@@ -366,6 +366,9 @@ export const deShell = {
   "app.route.debrid": "Debrid",
   "app.route.remoteSources": "Remote-Quellen",
   "app.route.webSites": "Webseiten",
+  "app.route.sources": "Quellen",
+  "protocols.sources.aria": "Protokolle",
+  "protocols.sources.trouble": "Ein Protokoll braucht Aufmerksamkeit",
   "protocols.notSetUp": "Nicht eingerichtet",
   "protocols.setup.title": "{protocol} einrichten",
   "protocols.setup.bittorrent":
