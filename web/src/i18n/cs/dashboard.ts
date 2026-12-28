@@ -196,4 +196,43 @@ export const csDashboard = {
   "dashboard.dashboard.volume.table": "Objem podle serveru",
   "dashboard.dashboard.volume.error": "Objem se nepodařilo načíst",
   "dashboard.dashboard.volume.tip": "{time}: {name} {size}",
+  "dashboard.section.web": "Web a vzdálené",
+  "dashboard.downloads.title": "Aktivní stahování",
+  "dashboard.downloads.aria": "Stahování podle protokolu",
+  "dashboard.downloads.row": "{downloading} stahuje · {waiting} čeká",
+  "dashboard.protocols.volume.none":
+    "V tomto rozsahu nebyla přenesena žádná data.",
+  "dashboard.torrent.peers": "Peery",
+  "dashboard.torrent.peersSub":
+    "{count, plural, one {u # sdíleného torrentu} few {u # sdílených torrentů} many {u # sdíleného torrentu} other {u # sdílených torrentů}}",
+  "dashboard.torrent.upload": "Odesílání",
+  "dashboard.torrent.uploadSub": "celkem odesláno {size}",
+  "dashboard.torrent.ratio": "Poměr sdílení",
+  "dashboard.torrent.ratioSub": "odesláno {up} z {size}",
+  "dashboard.torrent.ratioNone": "nic se nesdílí",
+  "dashboard.torrent.seeding": "Sdílení",
+  "dashboard.torrent.seedingUnit":
+    "{count, plural, one {torrent} few {torrenty} many {torrentu} other {torrentů}}",
+  "dashboard.torrent.seedingSub":
+    "{count, plural, one {# torrent se stahuje} few {# torrenty se stahují} many {# torrentu se stahuje} other {# torrentů se stahuje}}",
+  "dashboard.debrid.conversions": "Převody",
+  "dashboard.debrid.conversionsUnit": "u služby",
+  "dashboard.debrid.conversionsSub":
+    "{ready} připraveno ke stažení · {count} ve frontě",
+  "dashboard.debrid.usage": "Využití účtů",
+  "dashboard.debrid.accounts": "{valid} z {total} účtů je platných",
+  "dashboard.debrid.untested": "{count} netestováno",
+  "dashboard.web.transfers": "Přenosy",
+  "dashboard.web.transfersUnit":
+    "{count, plural, one {přenos} few {přenosy} many {přenosu} other {přenosů}}",
+  "dashboard.web.transfersSub": "{speed} · {waiting} čeká",
+  "dashboard.web.transfersIdle": "{waiting} čeká",
+  "dashboard.web.sources": "Zdroje a weby",
+  "dashboard.web.sourcesOf": "/ {total}",
+  "dashboard.web.sitesUnit": "webů",
+  "dashboard.web.unreachable": "{count} nedostupných",
+  "dashboard.web.untested": "{count} netestováno",
+  "dashboard.web.sites":
+    "{count, plural, one {# web} few {# weby} many {# webu} other {# webů}} s vlastními hlavičkami nebo cookie",
+  "dashboard.web.sourcesNone": "žádný vzdálený zdroj",
 } satisfies Record<keyof typeof dashboard, string>;

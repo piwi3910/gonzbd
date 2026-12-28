@@ -196,4 +196,43 @@ export const svDashboard = {
   "dashboard.dashboard.volume.table": "Volym per server",
   "dashboard.dashboard.volume.error": "Volymen kunde inte läsas in",
   "dashboard.dashboard.volume.tip": "{time}: {name} {size}",
+  "dashboard.section.web": "Webb och fjärr",
+  "dashboard.downloads.title": "Aktiva nedladdningar",
+  "dashboard.downloads.aria": "Nedladdningar per protokoll",
+  "dashboard.downloads.row": "{downloading} laddar ned · {waiting} väntar",
+  "dashboard.protocols.volume.none":
+    "Inga data flyttades under detta intervall.",
+  "dashboard.torrent.peers": "Peers",
+  "dashboard.torrent.peersSub":
+    "{count, plural, one {över # seedande torrent} other {över # seedande torrents}}",
+  "dashboard.torrent.upload": "Uppladdning",
+  "dashboard.torrent.uploadSub": "{size} uppladdat totalt",
+  "dashboard.torrent.ratio": "Delningskvot",
+  "dashboard.torrent.ratioSub": "{up} uppladdat av {size}",
+  "dashboard.torrent.ratioNone": "inget seedas",
+  "dashboard.torrent.seeding": "Seedning",
+  "dashboard.torrent.seedingUnit":
+    "{count, plural, one {torrent} other {torrents}}",
+  "dashboard.torrent.seedingSub":
+    "{count, plural, one {# torrent laddas ned} other {# torrents laddas ned}}",
+  "dashboard.debrid.conversions": "Konverteringar",
+  "dashboard.debrid.conversionsUnit": "hos tjänsten",
+  "dashboard.debrid.conversionsSub":
+    "{ready} redo att ladda ned · {count} i kön",
+  "dashboard.debrid.usage": "Kontoanvändning",
+  "dashboard.debrid.accounts": "{valid} av {total} konton giltiga",
+  "dashboard.debrid.untested": "{count} ej testade",
+  "dashboard.web.transfers": "Överföringar",
+  "dashboard.web.transfersUnit":
+    "{count, plural, one {överföring} other {överföringar}}",
+  "dashboard.web.transfersSub": "{speed} · {waiting} väntar",
+  "dashboard.web.transfersIdle": "{waiting} väntar",
+  "dashboard.web.sources": "Källor och webbplatser",
+  "dashboard.web.sourcesOf": "/ {total}",
+  "dashboard.web.sitesUnit": "webbplatser",
+  "dashboard.web.unreachable": "{count} onåbara",
+  "dashboard.web.untested": "{count} ej testade",
+  "dashboard.web.sites":
+    "{count, plural, one {# webbplats} other {# webbplatser}} med egna rubriker eller cookie",
+  "dashboard.web.sourcesNone": "ingen fjärrkälla",
 } satisfies Record<keyof typeof dashboard, string>;

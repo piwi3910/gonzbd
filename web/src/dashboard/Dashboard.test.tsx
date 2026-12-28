@@ -966,6 +966,205 @@ describe("Dashboard storage", () => {
 
 // One stream state, one figure per quantity: the tab, the top bar, the Dashboard card, the
 // Diagnostics pipeline stages and the Servers card all print the same string.
+// GONZBD-281: the top cards count every protocol and the sections below them follow the protocols in use.
+describe("Dashboard sections per protocol", () => {
+  const usenet = { total: 2, enabled: 2, up: 2 };
+  const torrent = { mode: "direct", state: "direct", indexers: 0 };
+  const byProtocol = (
+    rows: { protocol: string; down: number; queued?: number }[],
+  ) => ({
+    protocols: rows.map((r) => ({
+      protocol: r.protocol,
+      counts: {
+        ...queueSummary().counts,
+        downloading: r.down,
+        queued: r.queued ?? 0,
+      },
+      total: r.down + (r.queued ?? 0),
+      bytes_total: 1000,
+      active_downloads: r.down,
+      active_postprocessing: 0,
+    })),
+  });
+  const seeding = {
+    total: 2,
+    jobs: [
+      {
+        id: "t1",
+        name: "Linux.iso",
+        category: "",
+        seeding: {
+          state: "seeding",
+          uploaded_bytes: 3 * GIB,
+          size_bytes: 2 * GIB,
+          ratio: 1.5,
+          seconds: 60,
+          started_at: "2026-01-01T00:00:00Z",
+          ended_at: null,
+          peers: 5,
+          ratio_limit: 0,
+          minutes_limit: 0,
+        },
+      },
+      {
+        id: "t2",
+        name: "Other.iso",
+        category: "",
+        seeding: {
+          state: "seeding",
+          uploaded_bytes: GIB,
+          size_bytes: 2 * GIB,
+          ratio: 0.5,
+          seconds: 60,
+          started_at: "2026-01-01T00:00:00Z",
+          ended_at: null,
+          peers: 2,
+          ratio_limit: 0,
+          minutes_limit: 0,
+        },
+      },
+    ],
+  };
+  const sections = () =>
+    [...document.querySelectorAll("[data-section]")].map((e) =>
+      e.getAttribute("data-section"),
+    );
+
+  function protocolSetup(
+    health: Record<string, unknown>,
+    queued: { protocol: string; down: number; queued?: number }[],
+  ) {
+    return setup({
+      "GET /api/v1/protocols/health": health,
+      "GET /api/v1/queue/protocols": byProtocol(queued),
+      "GET /api/v1/seeding": seeding,
+    });
+  }
+
+  it("with Usenet only shows the Usenet section and no other", async () => {
+    protocolSetup({ usenet }, [{ protocol: "nzb", down: 2, queued: 1 }]);
+    await ready();
+    await waitFor(() => expect(sections()).toEqual(["usenet"]));
+    expect(screen.getByRole("heading", { name: "Servers" })).toBeTruthy();
+    expect(card("Connections")).toBeTruthy();
+    const dl = section("Active downloads");
+    expect(within(dl).getByText("Usenet")).toBeTruthy();
+    expect(within(dl).queryByText("BitTorrent")).toBeNull();
+    await waitFor(() =>
+      expect(within(dl).getByText("2 downloading · 1 waiting")).toBeTruthy(),
+    );
+    expect(screen.queryByText("Peers")).toBeNull();
+    // The heading of the section is a link to the page of the protocol.
+    expect(
+      within(document.querySelector("[data-section=usenet]")!)
+        .getByRole("link", { name: "Usenet" })
+        .getAttribute("href"),
+    ).toBe("#/usenet");
+  });
+
+  it("with torrents only shows the BitTorrent section and nothing of Usenet", async () => {
+    protocolSetup({ bittorrent: torrent }, [{ protocol: "torrent", down: 1 }]);
+    await ready();
+    await waitFor(() => expect(sections()).toEqual(["torrent"]));
+    // The top cards stay: the speed, the count by protocol and the queue.
+    expect(card("Download speed")).toBeTruthy();
+    const dl = section("Active downloads");
+    expect(within(dl).getByText("BitTorrent")).toBeTruthy();
+    expect(within(dl).queryByText("Usenet")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Servers" })).toBeNull();
+    expect(screen.queryByText("Connections")).toBeNull();
+    // The section: peers, upload, ratio and seeding come from the seeding list.
+    await waitFor(() =>
+      expect(within(card("Peers")).getByText("7")).toBeTruthy(),
+    );
+    expect(within(card("Share ratio")).getByText("1.00")).toBeTruthy();
+    expect(within(card("Seeding")).getByText("2")).toBeTruthy();
+    expect(
+      within(card("Upload")).getByText(/4\.0 GiB uploaded in total/),
+    ).toBeTruthy();
+  });
+
+  it("with every protocol in use shows a section for each, below the top cards", async () => {
+    protocolSetup(
+      {
+        usenet,
+        bittorrent: torrent,
+        debrid: { total: 2, valid: 1, invalid: 0, untested: 1 },
+        remote_sources: { total: 3, reachable: 2, unreachable: 1, untested: 0 },
+        web_sites: { sites: 4 },
+      },
+      [
+        { protocol: "nzb", down: 1 },
+        { protocol: "torrent", down: 2 },
+        { protocol: "http", down: 3 },
+      ],
+    );
+    await ready();
+    await waitFor(() =>
+      expect(sections()).toEqual(["usenet", "torrent", "debrid", "web"]),
+    );
+    // The top cards come before the first section in the page.
+    const first = document.querySelector("[data-section]")!;
+    const top = document.querySelector("[data-card=downloads]")!;
+    expect(
+      top.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const dl = section("Active downloads");
+    for (const name of [
+      "Usenet",
+      "BitTorrent",
+      "Debrid",
+      "HTTP",
+      "Remote files",
+    ])
+      expect(within(dl).getByText(name)).toBeTruthy();
+    await waitFor(() =>
+      expect(within(dl).getByText("3 downloading · 0 waiting")).toBeTruthy(),
+    );
+    // Debrid: the accounts; web and remote: the sources and sites, and links to both pages.
+    expect(
+      within(card("Account usage")).getByText(
+        "1 of 2 accounts valid · 1 not tested",
+      ),
+    ).toBeTruthy();
+    const web = document.querySelector("[data-section=web]") as HTMLElement;
+    expect(
+      within(web)
+        .getByRole("link", { name: "Web and remote" })
+        .getAttribute("href"),
+    ).toBe("#/web-sites");
+    expect(
+      within(web)
+        .getByRole("link", { name: "Remote sources" })
+        .getAttribute("href"),
+    ).toBe("#/remote-sources");
+    expect(
+      within(card("Sources and sites")).getByText(
+        "1 unreachable · 4 sites with their own headers or cookie",
+      ),
+    ).toBeTruthy();
+    expect(within(card("Transfers")).getByText("3")).toBeTruthy();
+  });
+
+  it("hides the section of a card the user hid, and lists no section without cards", async () => {
+    setup({
+      "GET /api/v1/protocols/health": { usenet, bittorrent: torrent },
+      "GET /api/v1/queue/protocols": byProtocol([]),
+      "GET /api/v1/seeding": seeding,
+      "GET /api/v1/me/preferences": {
+        ...prefs,
+        dashboard: {
+          cards: prefs.dashboard.cards.map((c) =>
+            c.id.startsWith("torrent-") ? { ...c, hidden: true } : c,
+          ),
+        },
+      },
+    });
+    await ready();
+    await waitFor(() => expect(sections()).toEqual(["usenet"]));
+  });
+});
+
 describe("the same quantity prints the same everywhere", () => {
   it("decoded and wire speed agree on the dashboard, the tab and the top bar", async () => {
     setup();

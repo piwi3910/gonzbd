@@ -21,11 +21,8 @@ import {
   useStorage,
 } from "../dashboard/hooks.ts";
 import { useLive } from "../events/useEventStream.ts";
-import {
-  HealthLines,
-  healthLines,
-  useProtocolHealth,
-} from "../protocols/health.tsx";
+import { SECTIONS } from "../dashboard/sections.ts";
+import { MobileProtocols, MobileSection } from "./MobileSections.tsx";
 import { useRates } from "../metrics/rates.ts";
 import { t } from "../i18n/index.ts";
 import {
@@ -97,7 +94,6 @@ function jobLine(j: QueueJob): string {
 export function MobileDashboard() {
   useSpeedMode();
   const live = useLive();
-  const health = useProtocolHealth();
   const [tab, setTab] = useState("active");
   const groups = tab === "queued" ? QUEUED : ACTIVE;
   const query = useMemo(
@@ -261,55 +257,53 @@ export function MobileDashboard() {
         </Alert>
       )}
 
-      <div className="gz-md__pair">
-        <a className="az-card gz-md__stat" href={hrefFor("usenet")}>
-          <span className="az-eyebrow">
-            {t("mobile.mobileDashboard.servers")}
-          </span>
-          <span className="gz-md__big">
-            {enabled.length === 0
-              ? t("common.none")
-              : t("mobile.mobileDashboard.serversUp", {
-                  up: upCount,
-                  total: enabled.length,
-                })}
-          </span>
-          {downServers[0] && (
-            <span className="gz-md__bad">
-              {downServers[0].name}:{" "}
-              {stats[downServers[0].id as string]?.down?.last_error ||
-                t("mobile.mobileDashboard.unreachable")}
-            </span>
-          )}
-        </a>
-        <a className="az-card gz-md__stat" href={hrefFor("history")}>
-          <span className="az-eyebrow">
-            {t("mobile.mobileDashboard.today")}
-          </span>
-          <span className="gz-md__big">
-            {today
-              ? t("mobile.mobileDashboard.done", { count: today.count })
-              : "—"}
-          </span>
-          <span className="gz-md__muted">
-            {failedToday > 0
-              ? t("mobile.mobileDashboard.failedBefore", {
-                  count: failedToday,
-                  size: today ? formatBytes(today.bytes) : "",
-                })
-              : today
-                ? formatBytes(today.bytes)
-                : ""}
-          </span>
-        </a>
-      </div>
+      <MobileProtocols />
 
-      {healthLines(health).length > 0 && (
-        <div className="az-card gz-md__stat" data-testid="md-health">
-          <span className="az-eyebrow">{t("shell.health.aria")}</span>
-          <HealthLines />
-        </div>
-      )}
+      <a className="az-card gz-md__stat" href={hrefFor("history")}>
+        <span className="az-eyebrow">{t("mobile.mobileDashboard.today")}</span>
+        <span className="gz-md__big">
+          {today
+            ? t("mobile.mobileDashboard.done", { count: today.count })
+            : "—"}
+        </span>
+        <span className="gz-md__muted">
+          {failedToday > 0
+            ? t("mobile.mobileDashboard.failedBefore", {
+                count: failedToday,
+                size: today ? formatBytes(today.bytes) : "",
+              })
+            : today
+              ? formatBytes(today.bytes)
+              : ""}
+        </span>
+      </a>
+
+      {SECTIONS.map((def) => (
+        <MobileSection key={def.id} def={def}>
+          {def.id === "usenet" && (
+            <a className="gz-md__servers" href={hrefFor("usenet")}>
+              <span className="az-eyebrow">
+                {t("mobile.mobileDashboard.servers")}
+              </span>
+              <b className="gz-md__big">
+                {enabled.length === 0
+                  ? t("common.none")
+                  : t("mobile.mobileDashboard.serversUp", {
+                      up: upCount,
+                      total: enabled.length,
+                    })}
+              </b>
+              {downServers[0] && (
+                <span className="gz-md__bad">
+                  {downServers[0].name}:{" "}
+                  {stats[downServers[0].id as string]?.down?.last_error ||
+                    t("mobile.mobileDashboard.unreachable")}
+                </span>
+              )}
+            </a>
+          )}
+        </MobileSection>
+      ))}
 
       <div className="gz-row gz-md__qhead">
         <h2 className="gz-md__h2">{t("app.route.queue")}</h2>

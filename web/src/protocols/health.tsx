@@ -173,8 +173,17 @@ export const useProtocolHealth = (): ProtocolHealth | null =>
  * One line per protocol in use. A protocol in trouble is a link to its page, with a warning icon, so
  * a broken VPN or a refused debrid token is as visible as a server that is down.
  */
-export function HealthLines({ className = "" }: { className?: string }) {
-  const lines = healthLines(useProtocolHealth());
+export function HealthLines({
+  className = "",
+  ids,
+}: {
+  className?: string;
+  /** Only the lines of these protocols (a section of the dashboard); every protocol in use when absent. */
+  ids?: string[];
+}) {
+  const lines = healthLines(useProtocolHealth()).filter(
+    (l) => !ids || ids.includes(l.id),
+  );
   if (lines.length === 0) return null;
   return (
     <ul

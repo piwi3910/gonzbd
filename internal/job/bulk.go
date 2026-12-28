@@ -231,6 +231,32 @@ func (r *Repo) QueueTotals(ctx context.Context) (map[State]StateTotal, error) {
 	return out, rows.Err()
 }
 
+// QueueTotalsByKind counts the queue's jobs per source kind and state with one grouped query; a kind
+// with no job in the queue is absent (GONZBD-281).
+func (r *Repo) QueueTotalsByKind(ctx context.Context) (map[Kind]map[State]StateTotal, error) {
+	cond, cargs := ownerCond(ctx)
+	rows, err := r.s.Read().QueryContext(ctx,
+		`SELECT kind, state, COUNT(*), COALESCE(SUM(bytes), 0) FROM jobs WHERE state IN (?`+
+			strings.Repeat(",?", len(QueueStates)-1)+`)`+cond+` GROUP BY kind, state`, append(queueStateArgs(), cargs...)...)
+	if err != nil {
+		return nil, fmt.Errorf("job: queue totals by kind: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[Kind]map[State]StateTotal{}
+	for rows.Next() {
+		var k, st string
+		var t StateTotal
+		if err := rows.Scan(&k, &st, &t.Count, &t.Bytes); err != nil {
+			return nil, fmt.Errorf("job: queue totals by kind: %w", err)
+		}
+		if out[Kind(k)] == nil {
+			out[Kind(k)] = map[State]StateTotal{}
+		}
+		out[Kind(k)][State(st)] = t
+	}
+	return out, rows.Err()
+}
+
 // QueueOrder returns the ids of the queue in queue order.
 func (r *Repo) QueueOrder(ctx context.Context) ([]string, error) {
 	rows, err := r.s.Read().QueryContext(ctx, queueOrderSQL, queueStateArgs()...)

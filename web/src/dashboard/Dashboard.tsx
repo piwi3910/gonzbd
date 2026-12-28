@@ -59,8 +59,22 @@ import {
 } from "./ExtraCards.tsx";
 import { PostProcessingCard } from "./PostProcessingCard.tsx";
 import { ServersCard } from "./ServersCard.tsx";
+import {
+  DebridConversionsCard,
+  DebridUsageCard,
+  DownloadsCard,
+  TorrentPeersCard,
+  TorrentRatioCard,
+  TorrentSeedingCard,
+  TorrentUploadCard,
+  WebSourcesCard,
+  WebTransfersCard,
+} from "./ProtocolCards.tsx";
+import { ProtocolSection } from "./ProtocolSection.tsx";
 import { ProtocolVolume } from "./ProtocolVolume.tsx";
+import { sectionOfCard, sectionRoutes, SECTIONS } from "./sections.ts";
 import { ServerVolume } from "./ServerVolume.tsx";
+import { useProtocolHealth } from "../protocols/health.tsx";
 import { incompleteVolume, StorageCard } from "./StorageCard.tsx";
 import { PluginPanels } from "../plugins/PluginPanels.tsx";
 import "./dashboard.css";
@@ -153,6 +167,7 @@ export function Dashboard() {
   const chart = speedChartUnit(mode);
   const live = useLive();
   const { prefs, loaded: prefsLoaded, save } = usePrefs();
+  const health = useProtocolHealth();
   const [range, setRange] = useState(prefs.time_range);
   // The saved time range applies once, when the preferences arrive.
   const rangeSynced = useRef(false);
@@ -513,10 +528,23 @@ export function Dashboard() {
           </span>
           <Bottleneck />
         </div>
-        <ServerVolume range={range} />
-        <ProtocolVolume range={range} />
       </section>
     ),
+    downloads: () => <DownloadsCard />,
+    "protocol-volume": () => <ProtocolVolume range={range} card />,
+    "server-volume": () => (
+      <section className="az-card gz-panel" aria-labelledby="dash-volume">
+        <ServerVolume range={range} bare />
+      </section>
+    ),
+    "torrent-peers": () => <TorrentPeersCard />,
+    "torrent-upload": () => <TorrentUploadCard />,
+    "torrent-ratio": () => <TorrentRatioCard />,
+    "torrent-seeding": () => <TorrentSeedingCard />,
+    "debrid-conversions": () => <DebridConversionsCard />,
+    "debrid-usage": () => <DebridUsageCard range={range} />,
+    "web-transfers": () => <WebTransfersCard />,
+    "web-sources": () => <WebSourcesCard />,
     servers: () => <ServersCard />,
     queue: () => (
       <section className="az-card gz-tablecard" aria-labelledby="dash-queue">
@@ -679,6 +707,18 @@ export function Dashboard() {
     quota: () => <QuotaCard />,
   };
   const layout = knownCards(prefs.dashboard.cards).filter((c) => !c.hidden);
+  // The protocol-neutral cards come first, then a section for each protocol in use with its own cards.
+  const neutral = layout.filter((c) => !sectionOfCard(c.id));
+  const sections = SECTIONS.map((def) => ({
+    def,
+    routes: sectionRoutes(def.id, health),
+    cards: layout.filter((c) => sectionOfCard(c.id)?.id === def.id),
+  })).filter((s) => s.routes.length > 0 && s.cards.length > 0);
+  const place = (c: (typeof layout)[number]) => (
+    <div key={c.id} className={`gz-card gz-card--${c.width}`} data-card={c.id}>
+      {render[c.id]?.()}
+    </div>
+  );
 
   return (
     <>
@@ -728,19 +768,15 @@ export function Dashboard() {
           rows={0}
         />
       )}
-      {loaded && (
-        <div className="gz-cards">
-          {layout.map((c) => (
-            <div
-              key={c.id}
-              className={`gz-card gz-card--${c.width}`}
-              data-card={c.id}
-            >
-              {render[c.id]?.()}
-            </div>
-          ))}
-        </div>
+      {loaded && neutral.length > 0 && (
+        <div className="gz-cards">{neutral.map(place)}</div>
       )}
+      {loaded &&
+        sections.map((s) => (
+          <ProtocolSection key={s.def.id} def={s.def} routes={s.routes}>
+            <div className="gz-cards">{s.cards.map(place)}</div>
+          </ProtocolSection>
+        ))}
       {loaded && (
         <div className="gz-plugin-dash">
           <PluginPanels slot="dashboard" />

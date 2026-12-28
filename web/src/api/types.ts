@@ -666,6 +666,17 @@ export interface QueueList {
   kinds?: Protocol[];
 }
 
+/** One protocol of GET /api/v1/queue/protocols: its jobs in the queue (GONZBD-281). */
+export interface QueueProtocol {
+  protocol: Protocol;
+  /** Jobs per queue state; every state is present. */
+  counts: Record<string, number>;
+  total: number;
+  bytes_total: number;
+  active_downloads: number;
+  active_postprocessing: number;
+}
+
 export interface QueueSummary {
   counts: Record<string, number>;
   total: number;

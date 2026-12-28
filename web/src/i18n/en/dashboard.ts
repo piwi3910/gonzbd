@@ -192,4 +192,42 @@ export const dashboard = {
   "dashboard.dashboard.volume.table": "Volume per server",
   "dashboard.dashboard.volume.error": "The volume could not be loaded",
   "dashboard.dashboard.volume.tip": "{time}: {name} {size}",
+  "dashboard.section.web": "Web and remote",
+  "dashboard.downloads.title": "Active downloads",
+  "dashboard.downloads.aria": "Downloads by protocol",
+  "dashboard.downloads.row": "{downloading} downloading · {waiting} waiting",
+  "dashboard.protocols.volume.none": "No data moved in this range.",
+  "dashboard.torrent.peers": "Peers",
+  "dashboard.torrent.peersSub":
+    "{count, plural, one {across # seeding torrent} other {across # seeding torrents}}",
+  "dashboard.torrent.upload": "Upload",
+  "dashboard.torrent.uploadSub": "{size} uploaded in total",
+  "dashboard.torrent.ratio": "Share ratio",
+  "dashboard.torrent.ratioSub": "{up} uploaded of {size}",
+  "dashboard.torrent.ratioNone": "nothing is seeding",
+  "dashboard.torrent.seeding": "Seeding",
+  "dashboard.torrent.seedingUnit":
+    "{count, plural, one {torrent} other {torrents}}",
+  "dashboard.torrent.seedingSub":
+    "{count, plural, one {# torrent downloading} other {# torrents downloading}}",
+  "dashboard.debrid.conversions": "Conversions",
+  "dashboard.debrid.conversionsUnit": "at the service",
+  "dashboard.debrid.conversionsSub":
+    "{ready} ready to download · {count} in the queue",
+  "dashboard.debrid.usage": "Account usage",
+  "dashboard.debrid.accounts": "{valid} of {total} accounts valid",
+  "dashboard.debrid.untested": "{count} not tested",
+  "dashboard.web.transfers": "Transfers",
+  "dashboard.web.transfersUnit":
+    "{count, plural, one {transfer} other {transfers}}",
+  "dashboard.web.transfersSub": "{speed} · {waiting} waiting",
+  "dashboard.web.transfersIdle": "{waiting} waiting",
+  "dashboard.web.sources": "Sources and sites",
+  "dashboard.web.sourcesOf": "/ {total}",
+  "dashboard.web.sitesUnit": "sites",
+  "dashboard.web.unreachable": "{count} unreachable",
+  "dashboard.web.untested": "{count} not tested",
+  "dashboard.web.sites":
+    "{count, plural, one {# site} other {# sites}} with their own headers or cookie",
+  "dashboard.web.sourcesNone": "no remote source",
 } as const;

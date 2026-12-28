@@ -520,3 +520,53 @@ func benchQueueCall(b *testing.B, target string) {
 	b.ReportMetric(float64(lat[len(lat)/2].Microseconds()), "p50-us")
 	b.ReportMetric(float64(lat[len(lat)*95/100].Microseconds()), "p95-us")
 }
+
+// TestQueueProtocols: the queue counted per source kind and state (GONZBD-281); a kind with no job in the
+// queue is absent and a finished job is not counted.
+func TestQueueProtocols(t *testing.T) {
+	q := newQueueEnv(t)
+	ctx := context.Background()
+	mk := func(name string, k job.Kind, bytes int64) job.Job {
+		t.Helper()
+		nj := job.NewJob{Name: name, Kind: k, Bytes: bytes}
+		switch k {
+		case job.KindNZB:
+			nj.NZB = []byte("<nzb/>")
+		case job.KindHTTP:
+			nj.Source, nj.HTTP = "https://example.test/x", &job.HTTPSource{URL: "https://example.test/x"}
+		}
+		j, err := q.jobs.Create(ctx, nj)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return j
+	}
+	n1 := mk("nzb.one", job.KindNZB, 100)
+	n2 := mk("nzb.two", job.KindNZB, 200)
+	h1 := mk("http.one", job.KindHTTP, 50)
+	for _, j := range []job.Job{n1, n2, h1} {
+		if err := q.jobs.Transition(ctx, j.ID, job.Queued, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	q.setState(t, n1.ID, job.Downloading, "")
+	q.setState(t, h1.ID, job.Downloading, "")
+
+	var got struct {
+		Protocols []queueProtocol `json:"protocols"`
+	}
+	q.json(t, "GET", "/api/v1/queue/protocols", "", 200, &got)
+	if len(got.Protocols) != 2 || got.Protocols[0].Protocol != job.KindNZB || got.Protocols[1].Protocol != job.KindHTTP {
+		t.Fatalf("protocols = %+v, want nzb then http and no other kind", got.Protocols)
+	}
+	nzb, web := got.Protocols[0], got.Protocols[1]
+	if nzb.Total != 2 || nzb.BytesTotal != 300 || nzb.ActiveDownloads != 1 || nzb.Counts[job.Queued] != 1 || nzb.Counts[job.Downloading] != 1 {
+		t.Errorf("nzb = %+v, want 2 jobs of 300 bytes, one downloading and one queued", nzb)
+	}
+	if _, ok := nzb.Counts[job.Finalizing]; !ok {
+		t.Errorf("counts = %v, want every state present", nzb.Counts)
+	}
+	if web.Total != 1 || web.ActiveDownloads != 1 || web.BytesTotal != 50 {
+		t.Errorf("http = %+v, want one downloading job of 50 bytes", web)
+	}
+}

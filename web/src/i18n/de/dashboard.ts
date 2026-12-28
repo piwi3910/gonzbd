@@ -204,4 +204,43 @@ export const deDashboard = {
   "dashboard.dashboard.volume.table": "Volumen pro Server",
   "dashboard.dashboard.volume.error": "Das Volumen konnte nicht geladen werden",
   "dashboard.dashboard.volume.tip": "{time}: {name} {size}",
+  "dashboard.section.web": "Web und Remote",
+  "dashboard.downloads.title": "Aktive Downloads",
+  "dashboard.downloads.aria": "Downloads nach Protokoll",
+  "dashboard.downloads.row": "{downloading} lädt · {waiting} wartet",
+  "dashboard.protocols.volume.none":
+    "In diesem Zeitraum wurden keine Daten übertragen.",
+  "dashboard.torrent.peers": "Peers",
+  "dashboard.torrent.peersSub":
+    "{count, plural, one {bei # seedendem Torrent} other {bei # seedenden Torrents}}",
+  "dashboard.torrent.upload": "Upload",
+  "dashboard.torrent.uploadSub": "{size} insgesamt hochgeladen",
+  "dashboard.torrent.ratio": "Share-Ratio",
+  "dashboard.torrent.ratioSub": "{up} von {size} hochgeladen",
+  "dashboard.torrent.ratioNone": "Es wird nichts geseedet",
+  "dashboard.torrent.seeding": "Seeding",
+  "dashboard.torrent.seedingUnit":
+    "{count, plural, one {Torrent} other {Torrents}}",
+  "dashboard.torrent.seedingSub":
+    "{count, plural, one {# Torrent lädt herunter} other {# Torrents laden herunter}}",
+  "dashboard.debrid.conversions": "Umwandlungen",
+  "dashboard.debrid.conversionsUnit": "beim Dienst",
+  "dashboard.debrid.conversionsSub":
+    "{ready} bereit zum Download · {count} in der Warteschlange",
+  "dashboard.debrid.usage": "Kontonutzung",
+  "dashboard.debrid.accounts": "{valid} von {total} Konten gültig",
+  "dashboard.debrid.untested": "{count} nicht getestet",
+  "dashboard.web.transfers": "Übertragungen",
+  "dashboard.web.transfersUnit":
+    "{count, plural, one {Übertragung} other {Übertragungen}}",
+  "dashboard.web.transfersSub": "{speed} · {waiting} wartet",
+  "dashboard.web.transfersIdle": "{waiting} wartet",
+  "dashboard.web.sources": "Quellen und Webseiten",
+  "dashboard.web.sourcesOf": "/ {total}",
+  "dashboard.web.sitesUnit": "Webseiten",
+  "dashboard.web.unreachable": "{count} nicht erreichbar",
+  "dashboard.web.untested": "{count} nicht getestet",
+  "dashboard.web.sites":
+    "{count, plural, one {# Webseite} other {# Webseiten}} mit eigenen Headern oder Cookie",
+  "dashboard.web.sourcesNone": "keine Remote-Quelle",
 } satisfies Record<keyof typeof dashboard, string>;

@@ -19,7 +19,6 @@ import {
 } from "../test/fixtures.ts";
 import { mockApi } from "../test/helpers.ts";
 import { BottomNav } from "./BottomNav.tsx";
-import { HealthProvider } from "../protocols/health.tsx";
 import { MobileDashboard } from "./MobileDashboard.tsx";
 import { useIsMobile } from "./useIsMobile.ts";
 
@@ -68,37 +67,6 @@ afterEach(() => {
 });
 
 describe("MobileDashboard", () => {
-  // GONZBD-280: the phone shows the same line per protocol in use as the sidebar, from the same summary.
-  it("shows a line for every protocol in use and links the one in trouble", async () => {
-    setup();
-    render(
-      <HealthProvider
-        value={{
-          usenet: { total: 1, enabled: 1, up: 1 },
-          debrid: { total: 1, valid: 0, invalid: 1, untested: 0 },
-        }}
-      >
-        <MobileDashboard />
-      </HealthProvider>,
-    );
-    const lines = await screen.findByRole("list", { name: "Protocol health" });
-    expect(within(lines).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(lines).getByText("1 of 1 servers up")).toBeTruthy();
-    expect(
-      within(lines)
-        .getByText("Debrid: 0 of 1 valid")
-        .closest("a")
-        ?.getAttribute("href"),
-    ).toBe("#/debrid");
-  });
-
-  it("has no protocol card before the summary arrives", async () => {
-    setup();
-    render(<MobileDashboard />);
-    await screen.findByText("Blender.Open.Movie");
-    expect(screen.queryByTestId("md-health")).toBeNull();
-  });
-
   it("shows the hero, the two figures and the queue with its tabs", async () => {
     setup();
     render(<MobileDashboard />);

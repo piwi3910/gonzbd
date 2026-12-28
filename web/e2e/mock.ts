@@ -991,6 +991,44 @@ export async function mockApi(
       // GONZBD-229: finished torrents that still upload; none in the standard data.
       case "GET /api/v1/seeding":
         return json(route, { total: 0, jobs: [] });
+      // GONZBD-281: the queue by protocol, counted from the queue of the standard data.
+      case "GET /api/v1/queue/protocols": {
+        const kinds = ["nzb", "http", "remote", "debrid", "torrent"];
+        return json(route, {
+          protocols: kinds
+            .map((k) => ({
+              k,
+              js: queueJobs.filter((j) => j.source_kind === k),
+            }))
+            .filter((x) => x.js.length > 0)
+            .map(({ k, js }) => ({
+              protocol: k,
+              counts: Object.fromEntries(
+                [
+                  "submitted",
+                  "fetching_nzb",
+                  "queued",
+                  "downloading",
+                  "verifying",
+                  "repairing",
+                  "extracting",
+                  "finalizing",
+                  "paused",
+                  "waiting_for_space",
+                ].map((st) => [st, js.filter((j) => j.state === st).length]),
+              ),
+              total: js.length,
+              bytes_total: js.reduce((a, j) => a + j.bytes, 0),
+              active_downloads: js.filter((j) => j.state === "downloading")
+                .length,
+              active_postprocessing: js.filter((j) =>
+                ["verifying", "repairing", "extracting", "finalizing"].includes(
+                  j.state,
+                ),
+              ).length,
+            })),
+        });
+      }
       // GONZBD-157: the Queue order card, the measured line speed and the folder import.
       case "GET /api/v1/queue/order":
         return json(route, {
@@ -1118,6 +1156,26 @@ export async function mockApi(
       }
       case "GET /api/v1/metrics/series":
         return json(route, metricsSeries);
+      case "GET /api/v1/metrics/series/protocols":
+        return json(route, {
+          start: metricsSeries.start,
+          window_seconds: metricsSeries.window_seconds,
+          step_seconds: metricsSeries.step_seconds,
+          points: 2,
+          protocols: [
+            ["nzb", 38 * GIB],
+            ["torrent", 9 * GIB],
+            ["debrid", 3 * GIB],
+          ].map(([protocol, bytes]) => ({
+            protocol,
+            network_bytes_per_sec: [],
+            decoded_bytes_per_sec: [],
+            decoded_bytes: [],
+            network_bytes: [],
+            decoded_bytes_total: bytes,
+            network_bytes_total: bytes,
+          })),
+        });
       case "GET /api/v1/metrics/series/servers":
         return json(route, {
           start: metricsSeries.start,

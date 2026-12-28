@@ -102,6 +102,12 @@ export interface MetricsSummary {
   local: LocalSummary;
   process: ProcessSummary;
   servers: ServerSummary[] | null;
+  /** The traffic split by protocol, the source kind of the jobs (GONZBD-223); absent from an older server. */
+  protocols?: {
+    protocol: string;
+    network_bytes_per_sec: number;
+    decoded_bytes_per_sec: number;
+  }[];
   stages: StageSummary[] | null;
   api: APISummary[] | null;
   events: {

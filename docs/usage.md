@@ -14,11 +14,34 @@ a language under **Settings, General, Language**; see
 
 ## Dashboard
 
-The Dashboard shows the speed, the queue, the servers, storage, post-processing
-and the likely **bottleneck** (network, decode, disk or CPU) at a glance.
-**Customize** lets you drag the cards, choose their width and hide or add
-cards; **Reset to default** brings the standard layout back. The phone layout has
-its own dashboard and a bottom navigation bar ([Phone and desktop app](mobile.md)).
+The Dashboard shows the whole downloader first and each protocol below it. The
+top cards count every protocol: the download **speed**, what is **remaining**
+(the queue forecast), the **active downloads by protocol** (downloading and waiting
+jobs and the speed of each protocol), the **volume by protocol** over the chosen
+range, the throughput chart, **storage** (free space and its forecast),
+post-processing and the recent jobs. Below them comes one section for each protocol
+that is in use, that is configured or has jobs (the same rule as the
+[lines at the foot of the sidebar](#pages-of-the-protocols)); a protocol that is not in use has no section.
+The heading of a section links to the page of the protocol.
+
+- **Usenet**: connections, article health, the servers, the volume per server and the block
+  quota.
+- **BitTorrent**: the peers of the torrents that seed, the upload speed (measured between
+  two checks, every 10 seconds) and the total uploaded, the share ratio (uploaded over the
+  size of the torrents that seed) and the number of torrents seeding.
+- **Debrid**: the jobs at the service that it has not finished (queued or converting) and those
+  ready to download here, the bytes the debrid accounts delivered in the chosen range and how many
+  accounts were valid at their last test.
+- **Web and remote**: the web and remote transfers running and their speed, the remote
+  sources that were reachable at their last test and the sites with headers or a cookie of their own.
+  Its heading links to both pages when both protocols are in use.
+
+Until the state of the protocols has arrived, only the Usenet section is shown. **Customize**
+lets you drag the cards, choose their width and hide or add cards (every card above is one of them, and
+a section whose cards are all hidden disappears); **Reset to default** brings the standard layout back.
+The order of the cards decides the order inside the top cards and inside each section. A layout you saved before the
+protocol cards existed keeps its cards: add the new ones under **Add cards**. The phone layout has
+its own dashboard, with the same split, and a bottom navigation bar ([Phone and desktop app](mobile.md)).
 
 The charts (Dashboard, Servers, Diagnostics) keep history across a restart or an
 upgrade: 24 hours in 10-second steps, 7 days in 1-minute steps and 31 days in
@@ -762,7 +785,7 @@ protocol for the range you pick (7d, 30d, 90d, 1y or All; every protocol with a 
 data). What only Usenet has sits in a **Usenet** section at the end of the screen, which
 is shown while Usenet is in use: jobs saved by repair, the share of articles a fallback server
 delivered, the missing articles per server, the quota forecast and the provider detail. The
-Dashboard's **By protocol** speed and volume table splits the speed and the bytes by the source
+Dashboard's **Volume by protocol** card splits the speed and the bytes by the source
 kind of the jobs too, for the shorter ranges of the Dashboard.
 
 ![Statistics: the cards and the volume by protocol first, the Usenet section last](assets/statistics-protocols.png)
@@ -839,8 +862,8 @@ cannot stop it. Each limit has an **alternative** value for times when you want
 less (or more) speed: switch **Alternative speeds** on in the speed menu or in
 Settings, Downloads, or let a Scheduler rule do it, and every limit that has an
 alternative value uses it. Settings, Downloads shows the five limits and their
-alternative values in your speed unit. The statistics and the **By protocol**
-table of the Dashboard show the speed of each protocol next to these limits.
+alternative values in your speed unit. The statistics and the **Volume by protocol**
+card of the Dashboard show the speed of each protocol next to these limits.
 The SABnzbd API's speed limit is the Usenet limit; see
 [Compatibility](compatibility.md#64-deliberate-differences-from-sabnzbd).
 

@@ -35,14 +35,23 @@ const LanguageAuto = "auto"
 
 var languageTag = lazyre.New(`^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
 
-// CardIDs are the dashboard cards that exist, in the order of the default
-// layout; the ones after the first nine are the cards a user can add.
+// CardIDs are the dashboard cards that exist, in the order of the default layout; the ones after
+// DefaultCardCount are the cards a user can add. The first cards are the protocol-neutral ones, then
+// come the cards of each protocol (GONZBD-281): the dashboard shows those of a protocol under a
+// section of their own, and only for a protocol in use.
 var CardIDs = []string{
-	"speed", "remaining", "connections", "throughput", "servers", "queue",
-	"postprocessing", "recent", "storage",
+	"speed", "remaining", "downloads", "throughput", "storage", "protocol-volume",
+	"postprocessing", "queue", "recent",
+	"connections", "servers", "server-volume",
+	"torrent-peers", "torrent-upload", "torrent-ratio", "torrent-seeding",
+	"debrid-conversions", "debrid-usage",
+	"web-transfers", "web-sources",
 	"schedule", "categories", "activity", "bottleneck", "quota",
 	"running", "completed", "health",
 }
+
+// DefaultCardCount is how many of CardIDs the default layout holds.
+const DefaultCardCount = 20
 
 // MaxBody bounds the stored document.
 const MaxBody = 8 << 10
@@ -84,9 +93,9 @@ type Prefs struct {
 
 // DefaultCards is the layout of the Customize artboard.
 func DefaultCards() []Card {
-	w := map[string]string{"throughput": "m", "queue": "l"}
-	out := make([]Card, 0, 9)
-	for _, id := range CardIDs[:9] {
+	w := map[string]string{"throughput": "m", "protocol-volume": "m", "server-volume": "m", "queue": "l"}
+	out := make([]Card, 0, DefaultCardCount)
+	for _, id := range CardIDs[:DefaultCardCount] {
 		width := w[id]
 		if width == "" {
 			width = "s"

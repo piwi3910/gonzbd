@@ -1,14 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import { api } from "../api/client.ts";
+import { useMemo } from "react";
 import type { MetricsSeriesProtocols } from "../api/types.ts";
 import { Meter } from "../ds/index.ts";
-import { useLive } from "../events/useEventStream.ts";
 import { formatBytes, formatSpeed, useSpeedMode } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { protocolName } from "../statistics/model.ts";
-import { rangeSeconds } from "./hooks.ts";
-import { pollMsFor } from "./liveSeries.ts";
-import { volumeStep } from "./ServerVolume.tsx";
+import { useProtocolSeries } from "./protocolData.ts";
 
 // A series column of the chart data (keyof of the protocol entry), not a digest read.
 const DECODED_COL =
@@ -22,36 +18,19 @@ const mean = (xs: (number | null)[]) => {
 
 /**
  * The speed and the volume of the range split by protocol, the source kind of the jobs (GONZBD-223):
- * Usenet is all there is today, every other protocol adds a row. Nothing is shown while it loads or
- * when the server has no such series, so an older server shows what it did before.
+ * a row for every protocol that moved data. Nothing is shown while it loads or when the server has no
+ * such series, so an older server shows what it did before.
  */
-export function ProtocolVolume({ range }: { range: string }) {
+export function ProtocolVolume({
+  range,
+  card,
+}: {
+  range: string;
+  /** Drawn as a card of the dashboard: a heading of its own, and a line when nothing moved. */
+  card?: boolean;
+}) {
   useSpeedMode();
-  const live = useLive();
-  const win = rangeSeconds(range);
-  const step = volumeStep(win);
-  const [data, setData] = useState<MetricsSeriesProtocols | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      api<MetricsSeriesProtocols>(
-        `/api/v1/metrics/series/protocols?window=${win}s&step=${step}s`,
-      ).then(
-        (d) => alive && setData(d),
-        () => alive && setData(null),
-      );
-    const wake = () => {
-      if (document.visibilityState !== "hidden") void load();
-    };
-    void load();
-    const timer = setInterval(() => void load(), pollMsFor(win));
-    document.addEventListener("visibilitychange", wake);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", wake);
-    };
-  }, [win, step, live.refetchTick]);
+  const data = useProtocolSeries(range);
   const rows = useMemo(
     () =>
       (data?.protocols ?? []).map((p) => ({
@@ -62,12 +41,38 @@ export function ProtocolVolume({ range }: { range: string }) {
     [data],
   );
   const total = rows.reduce((a, r) => a + r.decoded_bytes_total, 0);
-  if (!data || total === 0) return null;
-  return (
-    <div className="gz-volume" aria-labelledby="dash-protocols">
-      <h3 id="dash-protocols" className="gz-panel__title">
-        {t("statistics.protocol.title")}
-      </h3>
+  const Heading = card ? "h2" : "h3";
+  const wrap = (children: React.ReactNode) =>
+    card ? (
+      <section className="az-card gz-panel" aria-labelledby="dash-protocols">
+        {children}
+      </section>
+    ) : (
+      <div className="gz-volume" aria-labelledby="dash-protocols">
+        {children}
+      </div>
+    );
+  const heading = (
+    <Heading id="dash-protocols" className="gz-panel__title">
+      {t("statistics.protocol.title")}
+    </Heading>
+  );
+  if (!data || total === 0)
+    return card
+      ? wrap(
+          <>
+            {heading}
+            <p className="gz-none">
+              {data
+                ? t("dashboard.protocols.volume.none")
+                : t("dashboard.dashboard.volume.loading")}
+            </p>
+          </>,
+        )
+      : null;
+  return wrap(
+    <>
+      {heading}
       <table
         className="gz-volume__table"
         aria-label={t("dashboard.dashboard.protocols.table")}
@@ -104,6 +109,6 @@ export function ProtocolVolume({ range }: { range: string }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </>,
   );
 }
