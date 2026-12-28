@@ -1,11 +1,11 @@
-# gonzbd — Product and Technical Specification
+# Gonzo — Product and Technical Specification
 
 Status: Initial specification  
 Date: 2026-12-10
 
 ## 1. Purpose
 
-gonzbd is a fast, lightweight, self-hosted Usenet downloader built with Go and React + TypeScript. It replaces SABnzbd's role as a download client and integrates with existing Sonarr and Radarr installations.
+Gonzo is a fast, lightweight, self-hosted Usenet downloader built with Go and React + TypeScript. It replaces SABnzbd's role as a download client and integrates with existing Sonarr and Radarr installations.
 
 The product prioritizes efficient downloading, a modern interface, reliable recovery, and straightforward deployment in a single Docker container.
 
@@ -13,7 +13,7 @@ The product prioritizes efficient downloading, a modern interface, reliable reco
 
 ### Agreed decisions
 
-- Name: **gonzbd**.
+- Name: **Gonzo**.
 - Backend: **Go**.
 - Frontend: **React + TypeScript**.
 - Deployment: **one Docker container**.
@@ -39,9 +39,9 @@ These choices may change during implementation without changing the product scop
 ## 2a. Scope since GONZBD-ADR-19 (2026-12-15)
 
 This section widens the scope above; the rest of the specification, including its
-history, is kept as written. The decision is GONZBD-ADR-19 in Kuvryn Orbit project GONZBD.
+history, is kept as written. The decision is GONZBD-ADR-19 in the Kuvryn Orbit project whose ids are GONZBD-*.
 
-gonzbd is a multi-protocol downloader. Usenet stays first and is the product this
+Gonzo is a multi-protocol downloader. Usenet stays first and is the product this
 specification describes: the NNTP engine, PAR2 repair, extraction, the
 SABnzbd-compatible API and the connection tuner are unchanged. Four more source
 kinds are downloaded by the same process, queue, post-processing, publishing and
@@ -238,7 +238,7 @@ The compatibility layer must cover:
 
 Define an explicit compatibility matrix from integration testing. Validate actual Sonarr and Radarr behavior, including failed downloads and completed-file imports.
 
-Preserving an API key does not automatically redirect clients. Users must update the host/port unless gonzbd takes over the previous endpoint. Container paths must remain accessible to the importing application.
+Preserving an API key does not automatically redirect clients. Users must update the host/port unless Gonzo takes over the previous endpoint. Container paths must remain accessible to the importing application.
 
 ## 12. SABnzbd configuration import
 

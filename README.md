@@ -1,27 +1,27 @@
-<p align="center"><img src="gonzbd-logo-square.png" alt="gonzbd logo" width="120"></p>
+<p align="center"><img src="gonzo-logo-square.png" alt="Gonzo logo" width="120"></p>
 
-# gonzbd
+# Gonzo
 
-[![ci](https://github.com/piwi3910/gonzbd/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/piwi3910/gonzbd/actions/workflows/ci.yml?query=branch%3Amain)
-[![Sonarr/Radarr](https://github.com/piwi3910/gonzbd/actions/workflows/arr.yml/badge.svg?branch=main)](https://github.com/piwi3910/gonzbd/actions/workflows/arr.yml?query=branch%3Amain)
-[![fault suite](https://github.com/piwi3910/gonzbd/actions/workflows/fault.yml/badge.svg?branch=main)](https://github.com/piwi3910/gonzbd/actions/workflows/fault.yml?query=branch%3Amain)
-[![docs](https://github.com/piwi3910/gonzbd/actions/workflows/docs.yml/badge.svg?branch=main)](https://piwi3910.github.io/gonzbd/)
-[![release](https://img.shields.io/github/v/release/piwi3910/gonzbd?sort=semver)](https://github.com/piwi3910/gonzbd/releases/latest)
-[![release date](https://img.shields.io/github/release-date/piwi3910/gonzbd)](https://github.com/piwi3910/gonzbd/releases/latest)
-[![container](https://img.shields.io/badge/container-ghcr.io%2Fpiwi3910%2Fgonzbd-2496ED?logo=docker&logoColor=white)](https://github.com/piwi3910/gonzbd/pkgs/container/gonzbd)
+[![ci](https://github.com/piwi3910/gonzo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/piwi3910/gonzo/actions/workflows/ci.yml?query=branch%3Amain)
+[![Sonarr/Radarr](https://github.com/piwi3910/gonzo/actions/workflows/arr.yml/badge.svg?branch=main)](https://github.com/piwi3910/gonzo/actions/workflows/arr.yml?query=branch%3Amain)
+[![fault suite](https://github.com/piwi3910/gonzo/actions/workflows/fault.yml/badge.svg?branch=main)](https://github.com/piwi3910/gonzo/actions/workflows/fault.yml?query=branch%3Amain)
+[![docs](https://github.com/piwi3910/gonzo/actions/workflows/docs.yml/badge.svg?branch=main)](https://piwi3910.github.io/gonzo/)
+[![release](https://img.shields.io/github/v/release/piwi3910/gonzo?sort=semver)](https://github.com/piwi3910/gonzo/releases/latest)
+[![release date](https://img.shields.io/github/release-date/piwi3910/gonzo)](https://github.com/piwi3910/gonzo/releases/latest)
+[![container](https://img.shields.io/badge/container-ghcr.io%2Fpiwi3910%2Fgonzo-2496ED?logo=docker&logoColor=white)](https://github.com/piwi3910/gonzo/pkgs/container/gonzo)
 [![platforms](https://img.shields.io/badge/platforms-linux%2Famd64%20%7C%20linux%2Farm64-informational)](docs/install-docker.md)
-[![Go version](https://img.shields.io/github/go-mod/go-version/piwi3910/gonzbd)](go.mod)
-[![last commit](https://img.shields.io/github/last-commit/piwi3910/gonzbd/main)](https://github.com/piwi3910/gonzbd/commits/main)
+[![Go version](https://img.shields.io/github/go-mod/go-version/piwi3910/gonzo)](go.mod)
+[![last commit](https://img.shields.io/github/last-commit/piwi3910/gonzo/main)](https://github.com/piwi3910/gonzo/commits/main)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
 
-**gonzbd is a self-hosted multi-protocol downloader, Usenet first**, with a web
+**Gonzo is a self-hosted multi-protocol downloader, Usenet first**, with a web
 interface and a SABnzbd-compatible API. It downloads NZBs from your Usenet
 providers, verifies and repairs them with PAR2, extracts the archives and hands
 the result to the tools that asked for it, such as Sonarr and Radarr. Besides
 Usenet it downloads over HTTP(S) and Metalink, from remote files (FTP, FTPS,
 SFTP, WebDAV, S3), through debrid services and with BitTorrent.
 
-Documentation: **<https://piwi3910.github.io/gonzbd/>**
+Documentation: **<https://piwi3910.github.io/gonzo/>**. Moving an existing install to this version: [Upgrading to Gonzo](docs/upgrading-to-gonzo.md).
 
 ## Quick start
 
@@ -30,7 +30,7 @@ docker compose -f deploy/docker-compose.yml up -d --wait
 ```
 
 Open `http://localhost:8080`, create the admin account, add a Usenet server,
-then add gonzbd to Sonarr or Radarr as a **SABnzbd** download client
+then add Gonzo to Sonarr or Radarr as a **SABnzbd** download client
 ([guide](docs/sonarr-radarr.md)). More ways to run it are under
 [Deployment options](#deployment-options).
 
@@ -44,14 +44,14 @@ history ([overview](docs/protocols/index.md)).
 - [HTTP(S) and Metalink](docs/protocols/http.md): direct HTTP(S) downloads with resume and checksums, and Metalink with mirrors.
 - [Remote files](docs/protocols/remote-files.md): FTP, FTPS, SFTP, WebDAV and S3 sources, with a watched folder.
 - [Debrid services](docs/protocols/debrid.md): Real-Debrid, AllDebrid, Premiumize and TorBox.
-- [BitTorrent](docs/protocols/bittorrent.md): torrent downloads and seeding in gonzbd, a qBittorrent-compatible API for Sonarr, Radarr and Prowlarr, and a [network kill switch](docs/torrents-network.md).
+- [BitTorrent](docs/protocols/bittorrent.md): torrent downloads and seeding in Gonzo, a qBittorrent-compatible API for Sonarr, Radarr and Prowlarr, and a [network kill switch](docs/torrents-network.md).
 
 What you download or share over BitTorrent or a debrid service is your
 responsibility. The benchmarks below cover Usenet only.
 
 ## Why it exists
 
-SABnzbd is the download client most Sonarr and Radarr setups use. gonzbd is a
+SABnzbd is the download client most Sonarr and Radarr setups use. Gonzo is a
 modern replacement for that role, built around a few constraints:
 
 - **One container, one process.** A single Go binary serves the React web
@@ -63,20 +63,20 @@ modern replacement for that role, built around a few constraints:
 - **Safe by construction.** It survives crashes and restarts, publishes output
   only after validation, runs as non-root with a read-only root filesystem and
   keeps credentials out of logs.
-- **Adaptive.** The connection counts you configure are ceilings; gonzbd tunes
+- **Adaptive.** The connection counts you configure are ceilings; Gonzo tunes
   actual usage per provider and shows what it changed.
 
 ## Drop-in replacement for SABnzbd
 
-gonzbd implements the SABnzbd API at `/api` and `/sabnzbd/api`, so anything
-that can use SABnzbd as a download client can use gonzbd: add a **SABnzbd**
-download client, enter gonzbd's host and port and its API key, and pick the
+Gonzo implements the SABnzbd API at `/api` and `/sabnzbd/api`, so anything
+that can use SABnzbd as a download client can use Gonzo: add a **SABnzbd**
+download client, enter Gonzo's host and port and its API key, and pick the
 category. No plugin is needed.
 
 ## Two public APIs
 
 Both APIs are public and supported. The SABnzbd-compatible API stays a
-compatibility layer, shaped by SABnzbd and the apps that use it. gonzbd's own
+compatibility layer, shaped by SABnzbd and the apps that use it. Gonzo's own
 native API (`/api/v1`, described in [api/openapi.yaml](api/openapi.yaml))
 covers everything the web interface does, including features SABnzbd does not
 have. Scripts and tools call it with a personal API token or a per-app key, with
@@ -111,7 +111,7 @@ See [the API docs](docs/api.md) and the [API reference](docs/api-reference.md).
   account. A server can have alternative addresses (other hosts or ports for
   the same account) used for failover or load balancing within one connection
   limit.
-- Provider hours: gonzbd learns at which hours a provider is slow or failing
+- Provider hours: Gonzo learns at which hours a provider is slow or failing
   and can lower its priority then (suggest-only by default).
 - Adaptive tuning of connections and pipelining per provider, with an undo.
 - Speed limit presets, a scheduler (pause, limit, per category) with
@@ -150,7 +150,7 @@ See [the API docs](docs/api.md) and the [API reference](docs/api-reference.md).
   command menu and keyboard shortcuts, light and dark themes.
 - Live updates over server-sent events, aggregated rather than per article.
 - Thirteen interface languages ([Translations](docs/translations.md)); an installable
-  phone app with a share target (share-to-gonzbd) ([Mobile](docs/mobile.md)) and a browser
+  phone app with a share target (share-to-gonzo) ([Mobile](docs/mobile.md)) and a browser
   extension ([Browser extension](docs/browser-extension.md)).
 - Play media while it downloads ([Streaming](docs/streaming.md)), a read-only
   MCP server for assistants ([MCP](docs/mcp.md)), MQTT and Home Assistant
@@ -188,41 +188,41 @@ See [the API docs](docs/api.md) and the [API reference](docs/api-reference.md).
 
 ## Performance
 
-These are measurements, not general claims. In a benchmark of gonzbd at commit
+These are measurements, not general claims. In a benchmark of Gonzo at commit
 478ea93 (code-identical to release 0.17.0: the release commit only changed the
 changelog and the version pins),
 SABnzbd 5.1.3 and NZBGet 26.3 on one TrueNAS SCALE server (amd64, Xeon
 W-1250, data directories on a ZFS RAIDZ2 pool of twelve hard disks), against a
 synthetic local NNTP provider and a generated corpus (not real Usenet
 providers), with the same settings, three runs each and equivalent
-post-processing, gonzbd had the lowest median time until the data was on disk
+post-processing, Gonzo had the lowest median time until the data was on disk
 in ten of 16 scenarios and SABnzbd in six, but in six of the ten the
 ranges of the runs overlap with SABnzbd's. Median durable seconds:
 
-| Scenario                          | gonzbd | SABnzbd | NZBGet |
-| --------------------------------- | -----: | ------: | -----: |
-| Healthy download (2 GiB)          |   14.8 |    13.1 |   17.3 |
-| One large file (4 GiB)            |    9.9 |    13.4 |   15.4 |
-| Many small files (2000 files)     |    1.3 |     5.5 |  139.2 |
-| Missing articles, fallback server |    8.4 |     3.9 |    7.7 |
-| PAR2 repair                       |    4.8 |     5.4 |   10.5 |
-| PAR2 repair, heavy damage         |    8.2 |     8.9 |   13.0 |
-| PAR2 verify                       |    6.6 |     4.4 |    8.8 |
-| RAR extraction                    |    3.5 |     4.9 |    9.0 |
-| ZIP extraction                    |    5.8 |     5.6 | failed |
-| High latency (80 ms per response) |    4.6 |     7.5 |   13.8 |
-| Large queue with restarts         |   16.8 |    31.0 |  135.7 |
+| Scenario                          | Gonzo | SABnzbd | NZBGet |
+| --------------------------------- | ----: | ------: | -----: |
+| Healthy download (2 GiB)          |  14.8 |    13.1 |   17.3 |
+| One large file (4 GiB)            |   9.9 |    13.4 |   15.4 |
+| Many small files (2000 files)     |   1.3 |     5.5 |  139.2 |
+| Missing articles, fallback server |   8.4 |     3.9 |    7.7 |
+| PAR2 repair                       |   4.8 |     5.4 |   10.5 |
+| PAR2 repair, heavy damage         |   8.2 |     8.9 |   13.0 |
+| PAR2 verify                       |   6.6 |     4.4 |    8.8 |
+| RAR extraction                    |   3.5 |     4.9 |    9.0 |
+| ZIP extraction                    |   5.8 |     5.6 | failed |
+| High latency (80 ms per response) |   4.6 |     7.5 |   13.8 |
+| Large queue with restarts         |  16.8 |    31.0 |  135.7 |
 
 The table shows eleven of the 16 scenarios; the rest, with the minimum and
 maximum of every run, are in the
 [benchmark report](docs/benchmarks/README.md). Run-to-run spread on this server
-is large (the healthy runs of gonzbd and SABnzbd together went from 6.6 to 17 s), so
+is large (the healthy runs of Gonzo and SABnzbd together went from 6.6 to 17 s), so
 a difference counts only where the three runs of two clients do not overlap.
-gonzbd is ahead of SABnzbd beyond the spread in four scenarios (high latency,
+Gonzo is ahead of SABnzbd beyond the spread in four scenarios (high latency,
 many small files, RAR extraction and the large queue with restarts) and behind
 it beyond the spread in one, 7z extraction (6.0 s against 3.6 s). Missing
 articles with a fallback server (8.4 s against 3.9 s) is also a loss: the ranges
-overlap by 0.13 s, but two of gonzbd's three runs are slower than all of
+overlap by 0.13 s, but two of Gonzo's three runs are slower than all of
 SABnzbd's. In the other eleven the ranges overlap, which makes them ties.
 Against its own results at unreleased main commit 2b7092e on the same server
 it was faster beyond the spread in four scenarios and slower in two. The large
@@ -231,13 +231,13 @@ batching writer and the batched activity rows, but the benchmark does not
 isolate them. The other three are narrow (under a second). The healthy download
 (7.7 to 14.8 s) was measured first, on the busiest stretch of the host, and
 SABnzbd and NZBGet were slower there too, so it is not read as a change in
-gonzbd and not ruled out; PAR2 repair is beyond the spread by 0.04 s only. Only
+Gonzo and not ruled out; PAR2 repair is beyond the spread by 0.04 s only. Only
 the beyond-the-spread rows count as a change; the
-[performance page](docs/performance.md) lists them. gonzbd writes the data
+[performance page](docs/performance.md) lists them. Gonzo writes the data
 while it receives it, so its receive phase is longer than SABnzbd's on these
 disks in the larger scenarios, while SABnzbd reports done before its data is on
 disk, which is why the durable time is the one compared. In the healthy
-download gonzbd's peak anonymous memory was 38 MiB against 98 (SABnzbd) and 5
+download Gonzo's peak anonymous memory was 38 MiB against 98 (SABnzbd) and 5
 (NZBGet), with 4.3, 4.5 and 10.4 CPU seconds
 ([report](docs/benchmarks/README.md)). The numbers cannot be turned into a
 statement about real-world download speed. Earlier sets from an arm64 board
@@ -246,15 +246,15 @@ with a tmpfs are kept as history and are not comparable
 
 ## Deployment options
 
-The release image is `ghcr.io/piwi3910/gonzbd` for linux/amd64 and
+The release image is `ghcr.io/piwi3910/gonzo` for linux/amd64 and
 linux/arm64. `latest` follows the newest release; pin a version tag such as
 `v0.19.0` to keep a setup from changing by itself.
 
 The quick start uses the Compose file in the repository. To build the image yourself instead:
 
 ```sh
-docker build -t gonzbd:local .
-GONZBD_IMAGE=gonzbd:local docker compose -f deploy/docker-compose.yml up -d --wait
+docker build -t gonzo:local .
+GONZO_IMAGE=gonzo:local docker compose -f deploy/docker-compose.yml up -d --wait
 ```
 
 Other ways to run it: [Docker](docs/install-docker.md),
@@ -264,7 +264,7 @@ Other ways to run it: [Docker](docs/install-docker.md),
 
 ## Documentation
 
-The site at <https://piwi3910.github.io/gonzbd/> covers getting started,
+The site at <https://piwi3910.github.io/gonzo/> covers getting started,
 installation (standalone, Docker, Kubernetes), configuration, usage, the
 SABnzbd and native APIs, SABnzbd migration, operations (backup, upgrades,
 metrics, troubleshooting), security, architecture and contributing. The
@@ -283,14 +283,14 @@ layout and constraints and [docs/contributing.md](docs/contributing.md).
 
 ```sh
 make web     # build the frontend into internal/web/dist
-make build   # bin/gonzbd
+make build   # bin/gonzod
 make test    # go test -race ./... and the frontend tests
 make lint
 ```
 
 ## Licence and third-party notices
 
-gonzbd is licensed under the [Apache License 2.0](LICENSE); see
+Gonzo is licensed under the [Apache License 2.0](LICENSE); see
 [NOTICE](NOTICE). The licences of every bundled third-party component are in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which the container image
-also carries at `/usr/share/doc/gonzbd/THIRD_PARTY_NOTICES.md`.
+also carries at `/usr/share/doc/gonzo/THIRD_PARTY_NOTICES.md`.

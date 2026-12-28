@@ -3,7 +3,7 @@
 Reference for downloads through a debrid service. Source kind `debrid`.
 
 **Your responsibility.** What you ask a service to fetch and what you download
-through it is your responsibility and is subject to each service's terms. gonzbd
+through it is your responsibility and is subject to each service's terms. Gonzo
 only passes your request on and downloads the result.
 
 ## What it does
@@ -18,7 +18,7 @@ only passes your request on and downloads the result.
 - Can **route torrents per category** to a debrid account instead of the
   BitTorrent client; a category that says nothing follows the default category.
 - Deletes the item at the service after the files are published, but only items
-  gonzbd added. A failed job keeps its item so a retry can use it.
+  Gonzo added. A failed job keeps its item so a retry can use it.
 
 An API token is a secret: shown masked (which is not encryption), kept out of
 logs and diagnostics, sent to that service's host only, and sealed in backups.
@@ -32,7 +32,7 @@ logs and diagnostics, sent to that service's host only, and sealed in backups.
 | API                                  | [API](../api.md#debrid-accounts)               |
 | Tokens and what a service sees       | [Security](../security.md)                     |
 
-Compare [BitTorrent](bittorrent.md), where gonzbd downloads and seeds the torrent
+Compare [BitTorrent](bittorrent.md), where Gonzo downloads and seeds the torrent
 itself.
 
 ## Measurements

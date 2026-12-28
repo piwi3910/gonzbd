@@ -36,17 +36,17 @@ Other result sets, measured on other machines and storage and reported on their 
 
 | Client  | Version         | Image                                     | Digest                                                                    |
 | ------- | --------------- | ----------------------------------------- | ------------------------------------------------------------------------- |
-| gonzbd  | compare-478ea93 | `gonzbd-compare:478ea93`                  | `sha256:60b860330c12bab3ed998dccda081ba325200779cf8a409d93ab0062d69e87ae` |
+| gonzo   | compare-478ea93 | `gonzbd-compare:478ea93`                  | `sha256:60b860330c12bab3ed998dccda081ba325200779cf8a409d93ab0062d69e87ae` |
 | sabnzbd | 5.1.3           | `lscr.io/linuxserver/sabnzbd:5.1.3-ls285` | `sha256:b41d0e9402e150fe9f913cb5a69888655df6722444a4dd9fbfe44f60c24db077` |
 | nzbget  | 26.3            | `lscr.io/linuxserver/nzbget:v26.3-ls275`  | `sha256:4257ff027ce8974cca69a5d8dc7fb562a54c041953b133537569b025b83fd250` |
 
-gonzbd is built from the repository `Dockerfile` at the harness commit; its digest is the local image id. SABnzbd and NZBGet are the linuxserver.io images pinned by version tag and the digest of their multi-architecture index.
+gonzo is built from the repository `Dockerfile` at the harness commit; its digest is the local image id. SABnzbd and NZBGet are the linuxserver.io images pinned by version tag and the digest of their multi-architecture index.
 
 ### Settings parity
 
 Every client gets the same provider entries (host, port, no TLS, no login, the same connection count per entry and the same priority levels), the same container limits and the same storage. Post-processing is equivalent: PAR2 verify and repair, unpack, direct unpack, deobfuscation and cleanup of archives and PAR2 files on. Everything else is the product default; there is no per-client tuning. What each client was given:
 
-| Setting         | gonzbd                                                               | sabnzbd                                                    | nzbget                                                 |
+| Setting         | gonzo                                                                | sabnzbd                                                    | nzbget                                                 |
 | --------------- | -------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------ |
 | adaptive tuning | default (on)                                                         | -                                                          | -                                                      |
 | article cache   | -                                                                    | default (cache_limit 1G)                                   | default (ArticleCache=0, DirectWrite=yes)              |
@@ -66,55 +66,55 @@ Every client gets the same provider entries (host, port, no TLS, no login, the s
 | unpack          | on                                                                   | on (unrar, 7zip)                                           | on (Unpack=yes)                                        |
 | user            | 1000:1000                                                            | 1000:1000                                                  | 1000:1000                                              |
 
-Defaults that differ between the products and were left alone: gonzbd tunes connections and pipeline depth itself (the configured count is a ceiling, as in the spec); SABnzbd's article cache is 1 GiB by default and NZBGet's is off; SABnzbd and NZBGet do not pipeline NNTP requests. The memory limit of the container applies to all of them.
+Defaults that differ between the products and were left alone: Gonzo tunes connections and pipeline depth itself (the configured count is a ceiling, as in the spec); SABnzbd's article cache is 1 GiB by default and NZBGet's is off; SABnzbd and NZBGet do not pipeline NNTP requests. The memory limit of the container applies to all of them.
 
 ## Summary
 
-Median wall time in seconds, from submitting the first NZB to the client reporting the last job completed (and its output published), over the successful runs. The last column compares gonzbd with the fastest of the other two clients on that scenario; a positive percentage means gonzbd took longer.
+Median wall time in seconds, from submitting the first NZB to the client reporting the last job completed (and its output published), over the successful runs. The last column compares Gonzo with the fastest of the other two clients on that scenario; a positive percentage means Gonzo took longer.
 
-| Scenario                                               | gonzbd | sabnzbd |     nzbget | gonzbd vs best other                              |
-| ------------------------------------------------------ | -----: | ------: | ---------: | ------------------------------------------------- |
-| [Healthy download, no repair](#healthy)                |   14.1 |     2.7 |       17.1 | +425% vs sabnzbd (gonzbd took longer)             |
-| [One large file](#large-file)                          |    9.7 |     5.4 |       15.3 | +80% vs sabnzbd (gonzbd took longer)              |
-| [Many small files](#many-small)                        |    1.2 |     4.8 |      139.1 | -75% vs sabnzbd (gonzbd took less time)           |
-| [Missing articles, fallback server](#missing-fallback) |    8.1 |     1.7 |        7.6 | +368% vs sabnzbd (gonzbd took longer)             |
-| [PAR2 repair](#par2-repair)                            |    4.7 |     3.0 |       10.4 | +55% vs sabnzbd (gonzbd took longer)              |
-| [RAR extraction](#rar-extract)                         |    3.3 |     3.7 |        8.6 | -11% vs sabnzbd (gonzbd took less time)           |
-| [Obfuscated RAR extraction](#obfuscated-rar)           |    3.5 |     3.4 |        7.6 | +3% vs sabnzbd (within 5%: no difference to call) |
-| [PAR2 verify, intact release](#par2-verify)            |    6.4 |     1.3 |        8.8 | +393% vs sabnzbd (gonzbd took longer)             |
-| [PAR2 repair, heavy damage](#par2-repair-heavy)        |    8.1 |     8.1 |       12.9 | +0% vs sabnzbd (within 5%: no difference to call) |
-| [ZIP extraction](#zip-extract)                         |    5.6 |     3.1 | failed 3/3 | +81% vs sabnzbd (gonzbd took longer)              |
-| [7z extraction](#7z-extract)                           |    5.8 |     2.1 |       10.3 | +169% vs sabnzbd (gonzbd took longer)             |
-| [Two providers](#multi-provider)                       |    5.7 |     3.0 |       12.5 | +89% vs sabnzbd (gonzbd took longer)              |
-| [High latency](#high-latency)                          |    4.4 |     6.1 |       13.6 | -28% vs sabnzbd (gonzbd took less time)           |
-| [Constrained container](#constrained)                  |    5.3 |     2.2 |       11.4 | +134% vs sabnzbd (gonzbd took longer)             |
-| [Download while post-processing](#concurrent)          |    5.0 |     5.4 |        9.9 | -6% vs sabnzbd (gonzbd took less time)            |
-| [Large queue with restarts](#queue-restarts)           |   16.6 |    30.9 |      135.6 | -46% vs sabnzbd (gonzbd took less time)           |
+| Scenario                                               | gonzo | sabnzbd |     nzbget | Gonzo vs best other                               |
+| ------------------------------------------------------ | ----: | ------: | ---------: | ------------------------------------------------- |
+| [Healthy download, no repair](#healthy)                |  14.1 |     2.7 |       17.1 | +425% vs sabnzbd (Gonzo took longer)              |
+| [One large file](#large-file)                          |   9.7 |     5.4 |       15.3 | +80% vs sabnzbd (Gonzo took longer)               |
+| [Many small files](#many-small)                        |   1.2 |     4.8 |      139.1 | -75% vs sabnzbd (Gonzo took less time)            |
+| [Missing articles, fallback server](#missing-fallback) |   8.1 |     1.7 |        7.6 | +368% vs sabnzbd (Gonzo took longer)              |
+| [PAR2 repair](#par2-repair)                            |   4.7 |     3.0 |       10.4 | +55% vs sabnzbd (Gonzo took longer)               |
+| [RAR extraction](#rar-extract)                         |   3.3 |     3.7 |        8.6 | -11% vs sabnzbd (Gonzo took less time)            |
+| [Obfuscated RAR extraction](#obfuscated-rar)           |   3.5 |     3.4 |        7.6 | +3% vs sabnzbd (within 5%: no difference to call) |
+| [PAR2 verify, intact release](#par2-verify)            |   6.4 |     1.3 |        8.8 | +393% vs sabnzbd (Gonzo took longer)              |
+| [PAR2 repair, heavy damage](#par2-repair-heavy)        |   8.1 |     8.1 |       12.9 | +0% vs sabnzbd (within 5%: no difference to call) |
+| [ZIP extraction](#zip-extract)                         |   5.6 |     3.1 | failed 3/3 | +81% vs sabnzbd (Gonzo took longer)               |
+| [7z extraction](#7z-extract)                           |   5.8 |     2.1 |       10.3 | +169% vs sabnzbd (Gonzo took longer)              |
+| [Two providers](#multi-provider)                       |   5.7 |     3.0 |       12.5 | +89% vs sabnzbd (Gonzo took longer)               |
+| [High latency](#high-latency)                          |   4.4 |     6.1 |       13.6 | -28% vs sabnzbd (Gonzo took less time)            |
+| [Constrained container](#constrained)                  |   5.3 |     2.2 |       11.4 | +134% vs sabnzbd (Gonzo took longer)              |
+| [Download while post-processing](#concurrent)          |   5.0 |     5.4 |        9.9 | -6% vs sabnzbd (Gonzo took less time)             |
+| [Large queue with restarts](#queue-restarts)           |  16.6 |    30.9 |      135.6 | -46% vs sabnzbd (Gonzo took less time)            |
 
-Median durable time in seconds: from the same start until the output was on disk, that is after the client reported the last job completed and a `sync -f` of the data volume returned (see Method, "Durable completion"). It is never smaller than the wall time above. — means the run predates this measurement or it was not recorded. The last column compares gonzbd with the fastest of the other two clients on the durable time.
+Median durable time in seconds: from the same start until the output was on disk, that is after the client reported the last job completed and a `sync -f` of the data volume returned (see Method, "Durable completion"). It is never smaller than the wall time above. — means the run predates this measurement or it was not recorded. The last column compares Gonzo with the fastest of the other two clients on the durable time.
 
-| Scenario                                               | gonzbd | sabnzbd | nzbget | gonzbd vs best other                              |
-| ------------------------------------------------------ | -----: | ------: | -----: | ------------------------------------------------- |
-| [Healthy download, no repair](#healthy)                |   14.8 |    13.1 |   17.3 | +13% vs sabnzbd (gonzbd took longer)              |
-| [One large file](#large-file)                          |    9.9 |    13.4 |   15.4 | -26% vs sabnzbd (gonzbd took less time)           |
-| [Many small files](#many-small)                        |    1.3 |     5.5 |  139.2 | -76% vs sabnzbd (gonzbd took less time)           |
-| [Missing articles, fallback server](#missing-fallback) |    8.4 |     3.9 |    7.7 | +114% vs sabnzbd (gonzbd took longer)             |
-| [PAR2 repair](#par2-repair)                            |    4.8 |     5.4 |   10.5 | -11% vs sabnzbd (gonzbd took less time)           |
-| [RAR extraction](#rar-extract)                         |    3.5 |     4.9 |    9.0 | -28% vs sabnzbd (gonzbd took less time)           |
-| [Obfuscated RAR extraction](#obfuscated-rar)           |    3.6 |     4.8 |    7.7 | -24% vs sabnzbd (gonzbd took less time)           |
-| [PAR2 verify, intact release](#par2-verify)            |    6.6 |     4.4 |    8.8 | +52% vs sabnzbd (gonzbd took longer)              |
-| [PAR2 repair, heavy damage](#par2-repair-heavy)        |    8.2 |     8.9 |   13.0 | -8% vs sabnzbd (gonzbd took less time)            |
-| [ZIP extraction](#zip-extract)                         |    5.8 |     5.6 |      — | +4% vs sabnzbd (within 5%: no difference to call) |
-| [7z extraction](#7z-extract)                           |    6.0 |     3.6 |   10.4 | +67% vs sabnzbd (gonzbd took longer)              |
-| [Two providers](#multi-provider)                       |    6.2 |     6.7 |   13.1 | -8% vs sabnzbd (gonzbd took less time)            |
-| [High latency](#high-latency)                          |    4.6 |     7.5 |   13.8 | -38% vs sabnzbd (gonzbd took less time)           |
-| [Constrained container](#constrained)                  |    5.4 |     4.7 |   11.5 | +14% vs sabnzbd (gonzbd took longer)              |
-| [Download while post-processing](#concurrent)          |    5.4 |     6.2 |   10.0 | -12% vs sabnzbd (gonzbd took less time)           |
-| [Large queue with restarts](#queue-restarts)           |   16.8 |    31.0 |  135.7 | -46% vs sabnzbd (gonzbd took less time)           |
+| Scenario                                               | gonzo | sabnzbd | nzbget | Gonzo vs best other                               |
+| ------------------------------------------------------ | ----: | ------: | -----: | ------------------------------------------------- |
+| [Healthy download, no repair](#healthy)                |  14.8 |    13.1 |   17.3 | +13% vs sabnzbd (Gonzo took longer)               |
+| [One large file](#large-file)                          |   9.9 |    13.4 |   15.4 | -26% vs sabnzbd (Gonzo took less time)            |
+| [Many small files](#many-small)                        |   1.3 |     5.5 |  139.2 | -76% vs sabnzbd (Gonzo took less time)            |
+| [Missing articles, fallback server](#missing-fallback) |   8.4 |     3.9 |    7.7 | +114% vs sabnzbd (Gonzo took longer)              |
+| [PAR2 repair](#par2-repair)                            |   4.8 |     5.4 |   10.5 | -11% vs sabnzbd (Gonzo took less time)            |
+| [RAR extraction](#rar-extract)                         |   3.5 |     4.9 |    9.0 | -28% vs sabnzbd (Gonzo took less time)            |
+| [Obfuscated RAR extraction](#obfuscated-rar)           |   3.6 |     4.8 |    7.7 | -24% vs sabnzbd (Gonzo took less time)            |
+| [PAR2 verify, intact release](#par2-verify)            |   6.6 |     4.4 |    8.8 | +52% vs sabnzbd (Gonzo took longer)               |
+| [PAR2 repair, heavy damage](#par2-repair-heavy)        |   8.2 |     8.9 |   13.0 | -8% vs sabnzbd (Gonzo took less time)             |
+| [ZIP extraction](#zip-extract)                         |   5.8 |     5.6 |      — | +4% vs sabnzbd (within 5%: no difference to call) |
+| [7z extraction](#7z-extract)                           |   6.0 |     3.6 |   10.4 | +67% vs sabnzbd (Gonzo took longer)               |
+| [Two providers](#multi-provider)                       |   6.2 |     6.7 |   13.1 | -8% vs sabnzbd (Gonzo took less time)             |
+| [High latency](#high-latency)                          |   4.6 |     7.5 |   13.8 | -38% vs sabnzbd (Gonzo took less time)            |
+| [Constrained container](#constrained)                  |   5.4 |     4.7 |   11.5 | +14% vs sabnzbd (Gonzo took longer)               |
+| [Download while post-processing](#concurrent)          |   5.4 |     6.2 |   10.0 | -12% vs sabnzbd (Gonzo took less time)            |
+| [Large queue with restarts](#queue-restarts)           |  16.8 |    31.0 |  135.7 | -46% vs sabnzbd (Gonzo took less time)            |
 
 The durable times are in the tables of each scenario next to the wall time. They are not drawn in the relative wall-time chart: that chart already has one row per scenario with three dots and a range bar each, and a second set of dots and bars per row would make it hard to read, and tmpfs scenarios would show durable and wall on top of each other.
 
-![Dot plot of median wall time per scenario for gonzbd, SABnzbd and NZBGet, relative to the fastest of the three in each scenario, on a log scale](charts/wall-time-relative.svg)
+![Dot plot of median wall time per scenario for Gonzo, SABnzbd and NZBGet, relative to the fastest of the three in each scenario, on a log scale](charts/wall-time-relative.svg)
 
 _Read it as how far each client's median is from the fastest median of that scenario (1×, the heavier line), with the minimum to maximum of its three runs as a bar; drawn from the median and range of all successful runs of every scenario in the table above._
 
@@ -149,55 +149,55 @@ Where a client fetches recovery blocks only after it has found damage (the repai
 
 ### Post-processing time
 
-Median post-processing seconds. The last column compares gonzbd with the fastest of the other two clients.
+Median post-processing seconds. The last column compares Gonzo with the fastest of the other two clients.
 
-| Scenario                                        | gonzbd | sabnzbd |       nzbget | gonzbd vs best other                              |
-| ----------------------------------------------- | -----: | ------: | -----------: | ------------------------------------------------- |
-| [PAR2 repair](#par2-repair)                     |   4.26 |    2.07 |         4.89 | +106% vs sabnzbd (gonzbd took longer)             |
-| [RAR extraction](#rar-extract)                  |   2.78 |    2.74 |         3.40 | +2% vs sabnzbd (within 5%: no difference to call) |
-| [Obfuscated RAR extraction](#obfuscated-rar)    |   2.98 |    2.64 |         4.70 | +13% vs sabnzbd (gonzbd took longer)              |
-| [PAR2 verify, intact release](#par2-verify)     |   4.88 |    0.09 |         4.21 | +5129% vs sabnzbd (gonzbd took longer)            |
-| [PAR2 repair, heavy damage](#par2-repair-heavy) |   6.71 |    6.79 |         6.97 | -1% vs sabnzbd (within 5%: no difference to call) |
-| [ZIP extraction](#zip-extract)                  |   3.46 |    1.90 | no valid run | +83% vs sabnzbd (gonzbd took longer)              |
-| [7z extraction](#7z-extract)                    |   4.82 |    0.72 |         8.52 | +568% vs sabnzbd (gonzbd took longer)             |
+| Scenario                                        | gonzo | sabnzbd |       nzbget | Gonzo vs best other                               |
+| ----------------------------------------------- | ----: | ------: | -----------: | ------------------------------------------------- |
+| [PAR2 repair](#par2-repair)                     |  4.26 |    2.07 |         4.89 | +106% vs sabnzbd (Gonzo took longer)              |
+| [RAR extraction](#rar-extract)                  |  2.78 |    2.74 |         3.40 | +2% vs sabnzbd (within 5%: no difference to call) |
+| [Obfuscated RAR extraction](#obfuscated-rar)    |  2.98 |    2.64 |         4.70 | +13% vs sabnzbd (Gonzo took longer)               |
+| [PAR2 verify, intact release](#par2-verify)     |  4.88 |    0.09 |         4.21 | +5129% vs sabnzbd (Gonzo took longer)             |
+| [PAR2 repair, heavy damage](#par2-repair-heavy) |  6.71 |    6.79 |         6.97 | -1% vs sabnzbd (within 5%: no difference to call) |
+| [ZIP extraction](#zip-extract)                  |  3.46 |    1.90 | no valid run | +83% vs sabnzbd (Gonzo took longer)               |
+| [7z extraction](#7z-extract)                    |  4.82 |    0.72 |         8.52 | +568% vs sabnzbd (Gonzo took longer)              |
 
 ### CPU after download
 
-Median cpu seconds used after the last received byte. The last column compares gonzbd with the fastest of the other two clients.
+Median cpu seconds used after the last received byte. The last column compares Gonzo with the fastest of the other two clients.
 
-| Scenario                                        | gonzbd | sabnzbd |       nzbget | gonzbd vs best other                              |
-| ----------------------------------------------- | -----: | ------: | -----------: | ------------------------------------------------- |
-| [PAR2 repair](#par2-repair)                     |   2.42 |    5.08 |         2.83 | -15% vs nzbget (gonzbd took less time)            |
-| [RAR extraction](#rar-extract)                  |   0.54 |    1.25 |         0.14 | +277% vs nzbget (gonzbd took longer)              |
-| [Obfuscated RAR extraction](#obfuscated-rar)    |   0.51 |    1.04 |         0.73 | -29% vs nzbget (gonzbd took less time)            |
-| [PAR2 verify, intact release](#par2-verify)     |   0.16 |    0.10 |         0.24 | +64% vs sabnzbd (gonzbd took longer)              |
-| [PAR2 repair, heavy damage](#par2-repair-heavy) |  13.71 |   19.04 |        14.59 | -6% vs nzbget (gonzbd took less time)             |
-| [ZIP extraction](#zip-extract)                  |   1.68 |    1.63 | no valid run | +3% vs sabnzbd (within 5%: no difference to call) |
-| [7z extraction](#7z-extract)                    |   0.63 |    0.73 |         1.92 | -14% vs sabnzbd (gonzbd took less time)           |
+| Scenario                                        | gonzo | sabnzbd |       nzbget | Gonzo vs best other                               |
+| ----------------------------------------------- | ----: | ------: | -----------: | ------------------------------------------------- |
+| [PAR2 repair](#par2-repair)                     |  2.42 |    5.08 |         2.83 | -15% vs nzbget (Gonzo took less time)             |
+| [RAR extraction](#rar-extract)                  |  0.54 |    1.25 |         0.14 | +277% vs nzbget (Gonzo took longer)               |
+| [Obfuscated RAR extraction](#obfuscated-rar)    |  0.51 |    1.04 |         0.73 | -29% vs nzbget (Gonzo took less time)             |
+| [PAR2 verify, intact release](#par2-verify)     |  0.16 |    0.10 |         0.24 | +64% vs sabnzbd (Gonzo took longer)               |
+| [PAR2 repair, heavy damage](#par2-repair-heavy) | 13.71 |   19.04 |        14.59 | -6% vs nzbget (Gonzo took less time)              |
+| [ZIP extraction](#zip-extract)                  |  1.68 |    1.63 | no valid run | +3% vs sabnzbd (within 5%: no difference to call) |
+| [7z extraction](#7z-extract)                    |  0.63 |    0.73 |         1.92 | -14% vs sabnzbd (Gonzo took less time)            |
 
 ### Download time
 
-Median seconds from the first submit to the last received byte. The last column compares gonzbd with the fastest of the other two clients.
+Median seconds from the first submit to the last received byte. The last column compares Gonzo with the fastest of the other two clients.
 
-| Scenario                                        | gonzbd | sabnzbd |       nzbget | gonzbd vs best other                    |
-| ----------------------------------------------- | -----: | ------: | -----------: | --------------------------------------- |
-| [PAR2 repair](#par2-repair)                     |   0.41 |    0.73 |         4.08 | -43% vs sabnzbd (gonzbd took less time) |
-| [RAR extraction](#rar-extract)                  |   0.46 |    0.56 |         5.20 | -18% vs sabnzbd (gonzbd took less time) |
-| [Obfuscated RAR extraction](#obfuscated-rar)    |   0.50 |    0.70 |         2.80 | -28% vs sabnzbd (gonzbd took less time) |
-| [PAR2 verify, intact release](#par2-verify)     |   0.92 |    1.20 |         4.55 | -24% vs sabnzbd (gonzbd took less time) |
-| [PAR2 repair, heavy damage](#par2-repair-heavy) |   2.05 |    1.36 |         5.98 | +51% vs sabnzbd (gonzbd took longer)    |
-| [ZIP extraction](#zip-extract)                  |   0.89 |    1.15 | no valid run | -23% vs sabnzbd (gonzbd took less time) |
-| [7z extraction](#7z-extract)                    |   1.02 |    1.39 |         1.59 | -27% vs sabnzbd (gonzbd took less time) |
+| Scenario                                        | gonzo | sabnzbd |       nzbget | Gonzo vs best other                    |
+| ----------------------------------------------- | ----: | ------: | -----------: | -------------------------------------- |
+| [PAR2 repair](#par2-repair)                     |  0.41 |    0.73 |         4.08 | -43% vs sabnzbd (Gonzo took less time) |
+| [RAR extraction](#rar-extract)                  |  0.46 |    0.56 |         5.20 | -18% vs sabnzbd (Gonzo took less time) |
+| [Obfuscated RAR extraction](#obfuscated-rar)    |  0.50 |    0.70 |         2.80 | -28% vs sabnzbd (Gonzo took less time) |
+| [PAR2 verify, intact release](#par2-verify)     |  0.92 |    1.20 |         4.55 | -24% vs sabnzbd (Gonzo took less time) |
+| [PAR2 repair, heavy damage](#par2-repair-heavy) |  2.05 |    1.36 |         5.98 | +51% vs sabnzbd (Gonzo took longer)    |
+| [ZIP extraction](#zip-extract)                  |  0.89 |    1.15 | no valid run | -23% vs sabnzbd (Gonzo took less time) |
+| [7z extraction](#7z-extract)                    |  1.02 |    1.39 |         1.59 | -27% vs sabnzbd (Gonzo took less time) |
 
 ### By scenario
 
-Harness-measured figures first; the last four columns are what the client reports in its own history (secondary: SABnzbd and NZBGet count whole seconds, each client starts and stops its stage clocks at its own points, SABnzbd's quick check against the CRCs gathered while downloading reports no verify time, NZBGet's verify is its par time minus its repair time, gonzbd's come from the start and end of its stage log). — is a stage the client does not report.
+Harness-measured figures first; the last four columns are what the client reports in its own history (secondary: SABnzbd and NZBGet count whole seconds, each client starts and stops its stage clocks at its own points, SABnzbd's quick check against the CRCs gathered while downloading reports no verify time, NZBGet's verify is its par time minus its repair time, Gonzo's come from the start and end of its stage log). — is a stage the client does not report.
 
 **PAR2 repair** (`par2-repair`)
 
 | Client  | Runs ok |             Wall s |       Download s | Post-processing s | CPU after download s | Client: download s | Client: verify s | Client: repair s | Client: unpack s |
 | ------- | ------- | -----------------: | ---------------: | ----------------: | -------------------: | -----------------: | ---------------: | ---------------: | ---------------: |
-| gonzbd  | 3/3     |   4.68 (4.22-4.93) | 0.41 (0.40-0.66) |  4.26 (3.55-4.53) |     2.42 (2.34-2.73) |      4.0 (3.0-4.0) |              0.0 |    4.0 (3.3-4.1) |                — |
+| gonzo   | 3/3     |   4.68 (4.22-4.93) | 0.41 (0.40-0.66) |  4.26 (3.55-4.53) |     2.42 (2.34-2.73) |      4.0 (3.0-4.0) |              0.0 |    4.0 (3.3-4.1) |                — |
 | sabnzbd | 3/3     |   3.02 (2.80-3.06) | 0.73 (0.69-1.22) |  2.07 (1.80-2.37) |     5.08 (4.70-5.41) |                0.0 |    0.0 (0.0-1.0) |              1.0 |                — |
 | nzbget  | 3/3     | 10.35 (8.36-13.39) | 4.08 (3.92-8.50) |  4.89 (4.44-6.27) |     2.83 (2.69-2.85) |      3.0 (2.0-4.0) |    0.0 (0.0-2.0) |    1.0 (0.0-1.0) |              0.0 |
 
@@ -205,7 +205,7 @@ Harness-measured figures first; the last four columns are what the client report
 
 | Client  | Runs ok |           Wall s |       Download s | Post-processing s | CPU after download s | Client: download s | Client: verify s | Client: repair s | Client: unpack s |
 | ------- | ------- | ---------------: | ---------------: | ----------------: | -------------------: | -----------------: | ---------------: | ---------------: | ---------------: |
-| gonzbd  | 3/3     | 3.26 (3.18-3.37) | 0.46 (0.39-0.48) |  2.78 (2.78-2.91) |     0.54 (0.42-0.60) |      2.0 (1.0-2.0) |              0.0 |                — |              0.0 |
+| gonzo   | 3/3     | 3.26 (3.18-3.37) | 0.46 (0.39-0.48) |  2.78 (2.78-2.91) |     0.54 (0.42-0.60) |      2.0 (1.0-2.0) |              0.0 |                — |              0.0 |
 | sabnzbd | 3/3     | 3.66 (3.29-3.67) | 0.56 (0.55-1.19) |  2.74 (2.48-3.11) |     1.25 (0.82-1.36) |                0.0 |                — |                — |              0.0 |
 | nzbget  | 3/3     | 8.60 (7.79-8.99) | 5.20 (4.67-5.92) |  3.40 (1.87-4.32) |     0.14 (0.12-0.15) |      4.0 (4.0-5.0) |              0.0 |              0.0 |    0.0 (0.0-2.0) |
 
@@ -213,7 +213,7 @@ Harness-measured figures first; the last four columns are what the client report
 
 | Client  | Runs ok |           Wall s |       Download s | Post-processing s | CPU after download s | Client: download s | Client: verify s | Client: repair s | Client: unpack s |
 | ------- | ------- | ---------------: | ---------------: | ----------------: | -------------------: | -----------------: | ---------------: | ---------------: | ---------------: |
-| gonzbd  | 3/3     | 3.47 (3.38-4.16) | 0.50 (0.40-0.62) |  2.98 (2.97-3.55) |     0.51 (0.51-0.61) |                2.0 |              0.0 |                — |              0.0 |
+| gonzo   | 3/3     | 3.47 (3.38-4.16) | 0.50 (0.40-0.62) |  2.98 (2.97-3.55) |     0.51 (0.51-0.61) |                2.0 |              0.0 |                — |              0.0 |
 | sabnzbd | 3/3     | 3.39 (3.04-3.62) | 0.70 (0.60-0.74) |  2.64 (2.44-2.92) |     1.04 (0.92-1.19) |                0.0 |                — |                — |              0.0 |
 | nzbget  | 3/3     | 7.61 (6.70-7.74) | 2.80 (2.70-3.04) |  4.70 (4.00-4.82) |     0.73 (0.72-0.76) |      3.0 (2.0-3.0) |              0.0 |              0.0 |    0.0 (0.0-1.0) |
 
@@ -221,7 +221,7 @@ Harness-measured figures first; the last four columns are what the client report
 
 | Client  | Runs ok |            Wall s |       Download s | Post-processing s | CPU after download s | Client: download s | Client: verify s | Client: repair s | Client: unpack s |
 | ------- | ------- | ----------------: | ---------------: | ----------------: | -------------------: | -----------------: | ---------------: | ---------------: | ---------------: |
-| gonzbd  | 3/3     |  6.39 (4.63-8.24) | 0.92 (0.90-1.51) |  4.88 (3.73-7.32) |     0.16 (0.11-0.25) |      4.0 (3.0-7.0) |              0.0 |                — |                — |
+| gonzo   | 3/3     |  6.39 (4.63-8.24) | 0.92 (0.90-1.51) |  4.88 (3.73-7.32) |     0.16 (0.11-0.25) |      4.0 (3.0-7.0) |              0.0 |                — |                — |
 | sabnzbd | 3/3     |  1.30 (1.29-1.41) | 1.20 (1.19-1.41) |  0.09 (0.00-0.10) |     0.10 (0.00-0.10) |      1.0 (0.0-1.0) |                — |                — |                — |
 | nzbget  | 3/3     | 8.75 (7.71-12.11) | 4.55 (4.19-5.49) |  4.21 (3.52-6.62) |     0.24 (0.22-0.25) |                4.0 |              0.0 |              0.0 |    0.0 (0.0-2.0) |
 
@@ -229,7 +229,7 @@ Harness-measured figures first; the last four columns are what the client report
 
 | Client  | Runs ok |              Wall s |       Download s | Post-processing s | CPU after download s | Client: download s | Client: verify s | Client: repair s | Client: unpack s |
 | ------- | ------- | ------------------: | ---------------: | ----------------: | -------------------: | -----------------: | ---------------: | ---------------: | ---------------: |
-| gonzbd  | 3/3     |   8.14 (7.56-10.61) | 2.05 (0.85-3.47) |  6.71 (6.09-7.14) |  13.71 (13.37-13.75) |     7.0 (7.0-10.0) |              0.0 |    4.9 (4.7-5.4) |                — |
+| gonzo   | 3/3     |   8.14 (7.56-10.61) | 2.05 (0.85-3.47) |  6.71 (6.09-7.14) |  13.71 (13.37-13.75) |     7.0 (7.0-10.0) |              0.0 |    4.9 (4.7-5.4) |                — |
 | sabnzbd | 3/3     |    8.12 (7.52-9.03) | 1.36 (1.33-1.45) |  6.79 (6.16-7.58) |  19.04 (18.87-19.32) |                1.0 |    1.0 (1.0-2.0) |    4.0 (4.0-5.0) |                — |
 | nzbget  | 3/3     | 12.95 (12.36-13.86) | 5.98 (5.83-6.35) |  6.97 (6.53-7.50) |  14.59 (14.42-15.13) |      4.0 (4.0-5.0) |    1.0 (1.0-2.0) |              4.0 |    0.0 (0.0-1.0) |
 
@@ -237,7 +237,7 @@ Harness-measured figures first; the last four columns are what the client report
 
 | Client  | Runs ok |           Wall s |       Download s | Post-processing s | CPU after download s | Client: download s | Client: verify s | Client: repair s | Client: unpack s |
 | ------- | ------- | ---------------: | ---------------: | ----------------: | -------------------: | -----------------: | ---------------: | ---------------: | ---------------: |
-| gonzbd  | 3/3     | 5.64 (4.35-6.37) | 0.89 (0.85-2.47) |  3.46 (3.17-5.52) |     1.68 (1.67-1.87) |      3.0 (3.0-5.0) |              0.0 |                — |              0.0 |
+| gonzo   | 3/3     | 5.64 (4.35-6.37) | 0.89 (0.85-2.47) |  3.46 (3.17-5.52) |     1.68 (1.67-1.87) |      3.0 (3.0-5.0) |              0.0 |                — |              0.0 |
 | sabnzbd | 3/3     | 3.12 (2.65-3.38) | 1.15 (1.11-1.22) |  1.90 (1.54-2.23) |     1.63 (1.55-1.92) |      1.0 (0.0-1.0) |                — |                — |    1.0 (1.0-2.0) |
 | nzbget  | 0/3     |                — |                — |                 — |                    — |                  — |                — |                — |                — |
 
@@ -245,7 +245,7 @@ Harness-measured figures first; the last four columns are what the client report
 
 | Client  | Runs ok |             Wall s |       Download s | Post-processing s | CPU after download s | Client: download s | Client: verify s | Client: repair s | Client: unpack s |
 | ------- | ------- | -----------------: | ---------------: | ----------------: | -------------------: | -----------------: | ---------------: | ---------------: | ---------------: |
-| gonzbd  | 3/3     |   5.76 (4.57-8.83) | 1.02 (0.94-1.36) |  4.82 (3.56-7.47) |     0.63 (0.61-0.68) |      3.0 (3.0-6.0) |              0.0 |                — |              0.0 |
+| gonzo   | 3/3     |   5.76 (4.57-8.83) | 1.02 (0.94-1.36) |  4.82 (3.56-7.47) |     0.63 (0.61-0.68) |      3.0 (3.0-6.0) |              0.0 |                — |              0.0 |
 | sabnzbd | 3/3     |   2.14 (2.11-2.17) | 1.39 (1.38-1.44) |  0.72 (0.70-0.79) |     0.73 (0.71-0.78) |                1.0 |                — |                — |              0.0 |
 | nzbget  | 3/3     | 10.27 (9.86-11.65) | 1.59 (1.34-2.12) | 8.52 (8.15-10.06) |     1.92 (1.86-1.94) |                2.0 |              0.0 |              0.0 |              1.0 |
 
@@ -259,7 +259,7 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 | Client  | Runs ok |           Wall s |        Durable s |   Output MB/s |  Avg net MB/s |    Peak net MB/s |            CPU s | Peak mem MiB |    API p95 ms |
 | ------- | ------- | ---------------: | ---------------: | ------------: | ------------: | ---------------: | ---------------: | -----------: | ------------: |
-| gonzbd  | 3/3     |  14.1 (8.1-16.5) |  14.8 (8.5-17.0) | 152 (130-264) | 158 (135-274) | 1390 (1202-1393) |    4.3 (4.2-4.4) |   38 (37-38) |       3 (2-3) |
+| gonzo   | 3/3     |  14.1 (8.1-16.5) |  14.8 (8.5-17.0) | 152 (130-264) | 158 (135-274) | 1390 (1202-1393) |    4.3 (4.2-4.4) |   38 (37-38) |       3 (2-3) |
 | sabnzbd | 3/3     |    2.7 (2.6-3.0) |  13.1 (6.6-14.9) | 800 (720-814) | 833 (750-847) |    938 (831-993) |    4.5 (4.4-5.1) |   98 (97-99) |     16 (9-21) |
 | nzbget  | 3/3     | 17.1 (17.1-21.3) | 17.3 (17.2-21.4) | 125 (101-126) | 130 (105-131) |    452 (425-468) | 10.4 (10.3-10.6) |            5 | 805 (781-986) |
 
@@ -269,7 +269,7 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 | Client  | Runs ok |           Wall s |        Durable s |   Output MB/s |  Avg net MB/s |    Peak net MB/s |            CPU s |  Peak mem MiB |  API p95 ms |
 | ------- | ------- | ---------------: | ---------------: | ------------: | ------------: | ---------------: | ---------------: | ------------: | ----------: |
-| gonzbd  | 3/3     |   9.7 (8.3-21.5) |   9.9 (8.5-22.5) | 445 (200-515) | 462 (207-534) | 1499 (1251-1543) |    8.2 (8.1-8.7) |    42 (40-44) |     4 (4-9) |
+| gonzo   | 3/3     |   9.7 (8.3-21.5) |   9.9 (8.5-22.5) | 445 (200-515) | 462 (207-534) | 1499 (1251-1543) |    8.2 (8.1-8.7) |    42 (40-44) |     4 (4-9) |
 | sabnzbd | 3/3     |    5.4 (5.1-5.8) |  13.4 (8.2-16.6) | 801 (746-835) | 834 (776-869) | 1032 (1023-1066) |    9.0 (9.0-9.2) | 170 (106-174) |   10 (8-28) |
 | nzbget  | 3/3     | 15.3 (14.4-18.1) | 15.4 (14.5-18.2) | 281 (237-297) | 293 (246-309) |    891 (890-909) | 18.6 (18.1-20.7) |             6 | 93 (51-207) |
 
@@ -279,7 +279,7 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 | Client  | Runs ok |              Wall s |           Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB |       API p95 ms |
 | ------- | ------- | ------------------: | ------------------: | ------------: | ------------: | ------------: | ------------: | ------------: | ---------------: |
-| gonzbd  | 3/3     |       1.2 (1.2-2.4) |       1.3 (1.3-2.5) | 218 (111-223) | 226 (116-232) | 268 (268-270) |           1.0 |            34 |        33 (1-87) |
+| gonzo   | 3/3     |       1.2 (1.2-2.4) |       1.3 (1.3-2.5) | 218 (111-223) | 226 (116-232) | 268 (268-270) |           1.0 |            34 |        33 (1-87) |
 | sabnzbd | 3/3     |       4.8 (3.3-4.8) |       5.5 (3.9-5.5) |    55 (54-79) |    57 (56-82) | 199 (187-256) | 5.0 (3.7-5.0) | 275 (269-276) |        17 (9-27) |
 | nzbget  | 3/3     | 139.1 (104.9-180.6) | 139.2 (105.4-180.7) |       2 (1-2) |       2 (2-3) |       7 (6-7) | 6.3 (6.2-6.3) |       7 (6-7) | 2018 (1632-2335) |
 
@@ -289,7 +289,7 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 | Client  | Runs ok |        Wall s |     Durable s |   Output MB/s |  Avg net MB/s |    Peak net MB/s |         CPU s |  Peak mem MiB |    API p95 ms |
 | ------- | ------- | ------------: | ------------: | ------------: | ------------: | ---------------: | ------------: | ------------: | ------------: |
-| gonzbd  | 3/3     | 8.1 (4.7-8.1) | 8.4 (4.9-8.7) | 133 (132-229) | 138 (137-238) | 1068 (1053-1092) | 2.2 (2.1-2.4) |    41 (37-41) |       2 (2-3) |
+| gonzo   | 3/3     | 8.1 (4.7-8.1) | 8.4 (4.9-8.7) | 133 (132-229) | 138 (137-238) | 1068 (1053-1092) | 2.2 (2.1-2.4) |    41 (37-41) |       2 (2-3) |
 | sabnzbd | 3/3     | 1.7 (1.7-1.8) | 3.9 (3.7-5.0) | 621 (589-634) | 647 (613-660) |    919 (908-945) | 2.3 (2.2-2.3) | 518 (466-521) |    28 (12-30) |
 | nzbget  | 3/3     | 7.6 (6.7-8.4) | 7.7 (6.8-8.5) | 140 (127-160) | 146 (132-166) |    439 (411-444) | 5.0 (5.0-5.1) |             5 | 595 (215-690) |
 
@@ -299,7 +299,7 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 | Client  | Runs ok |          Wall s |       Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s | Peak mem MiB |    API p95 ms |
 | ------- | ------- | --------------: | --------------: | ------------: | ------------: | ------------: | ------------: | -----------: | ------------: |
-| gonzbd  | 3/3     |   4.7 (4.2-4.9) |   4.8 (4.4-5.1) | 115 (109-127) | 120 (114-134) | 551 (547-553) | 3.4 (3.3-3.8) |   46 (46-47) |       2 (2-7) |
+| gonzo   | 3/3     |   4.7 (4.2-4.9) |   4.8 (4.4-5.1) | 115 (109-127) | 120 (114-134) | 551 (547-553) | 3.4 (3.3-3.8) |   46 (46-47) |       2 (2-7) |
 | sabnzbd | 3/3     |   3.0 (2.8-3.1) |   5.4 (4.0-6.0) | 178 (175-192) | 196 (193-212) | 581 (570-581) | 6.3 (5.9-6.5) |          103 |     29 (4-34) |
 | nzbget  | 3/3     | 10.4 (8.4-13.4) | 10.5 (8.5-13.6) |    52 (40-64) |    54 (42-67) | 265 (197-276) | 5.4 (5.4-5.5) |           21 | 624 (397-852) |
 
@@ -309,7 +309,7 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 | Client  | Runs ok |        Wall s |     Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB |    API p95 ms |
 | ------- | ------- | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: |
-| gonzbd  | 3/3     | 3.3 (3.2-3.4) | 3.5 (3.4-3.6) | 165 (160-169) | 170 (165-175) | 539 (530-540) |           1.9 |    40 (40-41) |      2 (2-30) |
+| gonzo   | 3/3     | 3.3 (3.2-3.4) | 3.5 (3.4-3.6) | 165 (160-169) | 170 (165-175) | 539 (530-540) |           1.9 |    40 (40-41) |      2 (2-30) |
 | sabnzbd | 3/3     | 3.7 (3.3-3.7) | 4.9 (4.7-5.3) | 147 (146-163) | 153 (152-170) |           549 | 2.1 (1.9-2.2) | 789 (677-789) |    14 (12-23) |
 | nzbget  | 3/3     | 8.6 (7.8-9.0) | 9.0 (7.9-9.1) |    62 (60-69) |    65 (62-72) | 269 (227-297) | 3.3 (3.2-3.5) |             9 | 612 (489-682) |
 
@@ -319,7 +319,7 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 | Client  | Runs ok |        Wall s |     Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB |    API p95 ms |
 | ------- | ------- | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: |
-| gonzbd  | 3/3     | 3.5 (3.4-4.2) | 3.6 (3.6-4.3) | 155 (129-159) | 160 (134-165) | 535 (526-541) | 1.9 (1.8-1.9) |    39 (38-40) |      4 (2-16) |
+| gonzo   | 3/3     | 3.5 (3.4-4.2) | 3.6 (3.6-4.3) | 155 (129-159) | 160 (134-165) | 535 (526-541) | 1.9 (1.8-1.9) |    39 (38-40) |      4 (2-16) |
 | sabnzbd | 3/3     | 3.4 (3.0-3.6) | 4.8 (4.3-5.5) | 159 (149-177) | 165 (155-184) | 554 (543-554) | 1.9 (1.9-2.2) | 677 (677-789) |    34 (22-46) |
 | nzbget  | 3/3     | 7.6 (6.7-7.7) | 7.7 (6.8-7.8) |    71 (69-80) |    73 (72-83) | 281 (257-295) | 3.2 (3.2-3.3) |             9 | 703 (530-986) |
 
@@ -329,7 +329,7 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 | Client  | Runs ok |         Wall s |      Durable s |   Output MB/s |  Avg net MB/s |    Peak net MB/s |         CPU s | Peak mem MiB |     API p95 ms |
 | ------- | ------- | -------------: | -------------: | ------------: | ------------: | ---------------: | ------------: | -----------: | -------------: |
-| gonzbd  | 3/3     |  6.4 (4.6-8.2) |  6.6 (4.8-8.7) | 168 (130-232) | 174 (135-240) | 1059 (1039-1079) | 2.3 (2.0-2.3) |   36 (35-38) |       1 (1-14) |
+| gonzo   | 3/3     |  6.4 (4.6-8.2) |  6.6 (4.8-8.7) | 168 (130-232) | 174 (135-240) | 1059 (1039-1079) | 2.3 (2.0-2.3) |   36 (35-38) |       1 (1-14) |
 | sabnzbd | 3/3     |  1.3 (1.3-1.4) |  4.4 (3.6-6.6) | 829 (763-834) | 864 (796-870) |   971 (966-1079) | 2.3 (2.2-2.3) |   94 (89-94) |     39 (33-43) |
 | nzbget  | 3/3     | 8.8 (7.7-12.1) | 8.8 (7.9-12.2) |  123 (89-139) |  128 (92-145) |    413 (396-437) | 5.0 (4.9-5.1) |            5 | 681 (522-1134) |
 
@@ -339,7 +339,7 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 | Client  | Runs ok |           Wall s |        Durable s |   Output MB/s |  Avg net MB/s |    Peak net MB/s |            CPU s | Peak mem MiB |    API p95 ms |
 | ------- | ------- | ---------------: | ---------------: | ------------: | ------------: | ---------------: | ---------------: | -----------: | ------------: |
-| gonzbd  | 3/3     |   8.1 (7.6-10.6) |   8.2 (7.7-10.7) | 132 (101-142) | 139 (106-150) | 1006 (1005-1098) | 15.8 (15.6-16.0) |   58 (56-60) |       2 (2-5) |
+| gonzo   | 3/3     |   8.1 (7.6-10.6) |   8.2 (7.7-10.7) | 132 (101-142) | 139 (106-150) | 1006 (1005-1098) | 15.8 (15.6-16.0) |   58 (56-60) |       2 (2-5) |
 | sabnzbd | 3/3     |    8.1 (7.5-9.0) |   8.9 (8.6-10.4) | 132 (119-143) | 143 (129-155) |    935 (881-941) | 21.2 (21.1-21.6) |          147 |    21 (16-24) |
 | nzbget  | 3/3     | 12.9 (12.4-13.9) | 13.0 (12.4-14.0) |    83 (77-87) |    88 (82-92) |    408 (405-548) | 19.8 (19.7-20.5) |           22 | 269 (174-288) |
 
@@ -349,7 +349,7 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 | Client  | Runs ok |        Wall s |     Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s | Peak mem MiB | API p95 ms |
 | ------- | ------- | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: | -----------: | ---------: |
-| gonzbd  | 3/3     | 5.6 (4.3-6.4) | 5.8 (4.8-6.5) | 190 (168-247) | 176 (155-228) | 943 (876-953) | 3.7 (3.7-3.9) |   51 (49-51) |   8 (7-13) |
+| gonzo   | 3/3     | 5.6 (4.3-6.4) | 5.8 (4.8-6.5) | 190 (168-247) | 176 (155-228) | 943 (876-953) | 3.7 (3.7-3.9) |   51 (49-51) |   8 (7-13) |
 | sabnzbd | 3/3     | 3.1 (2.6-3.4) | 5.6 (4.3-9.9) | 345 (317-406) | 320 (295-376) | 966 (901-977) | 3.5 (3.4-3.8) |   91 (88-95) | 30 (27-35) |
 | nzbget  | 0/3     |             - |             — |             - |             - |             - |             - |            - |          - |
 
@@ -359,7 +359,7 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 | Client  | Runs ok |          Wall s |        Durable s |   Output MB/s |  Avg net MB/s |   Peak net MB/s |         CPU s | Peak mem MiB |    API p95 ms |
 | ------- | ------- | --------------: | ---------------: | ------------: | ------------: | --------------: | ------------: | -----------: | ------------: |
-| gonzbd  | 3/3     |   5.8 (4.6-8.8) |    6.0 (5.0-9.5) | 186 (122-235) | 193 (126-243) | 1018 (922-1059) | 2.8 (2.7-2.9) |   42 (40-43) |      9 (5-14) |
+| gonzo   | 3/3     |   5.8 (4.6-8.8) |    6.0 (5.0-9.5) | 186 (122-235) | 193 (126-243) | 1018 (922-1059) | 2.8 (2.7-2.9) |   42 (40-43) |      9 (5-14) |
 | sabnzbd | 3/3     |   2.1 (2.1-2.2) |    3.6 (3.5-4.1) | 502 (495-508) | 521 (514-528) |   952 (887-978) | 2.9 (2.8-3.0) |  95 (95-100) |    30 (15-36) |
 | nzbget  | 3/3     | 10.3 (9.9-11.6) | 10.4 (10.0-12.2) |  105 (92-109) |  109 (96-113) |   868 (815-918) | 6.0 (5.9-6.1) |            5 | 745 (468-897) |
 
@@ -369,7 +369,7 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 | Client  | Runs ok |           Wall s |        Durable s |   Output MB/s |  Avg net MB/s |    Peak net MB/s |         CPU s |  Peak mem MiB |    API p95 ms |
 | ------- | ------- | ---------------: | ---------------: | ------------: | ------------: | ---------------: | ------------: | ------------: | ------------: |
-| gonzbd  | 3/3     |    5.7 (5.6-5.9) |    6.2 (6.1-6.2) | 379 (366-383) | 394 (381-397) | 1342 (1297-1357) | 4.2 (4.2-4.3) |    41 (40-43) |       5 (3-5) |
+| gonzo   | 3/3     |    5.7 (5.6-5.9) |    6.2 (6.1-6.2) | 379 (366-383) | 394 (381-397) | 1342 (1297-1357) | 4.2 (4.2-4.3) |    41 (40-43) |       5 (3-5) |
 | sabnzbd | 3/3     |    3.0 (2.8-3.9) |    6.7 (5.2-7.8) | 716 (552-756) | 745 (574-783) |    922 (885-958) | 4.5 (4.5-4.6) | 142 (131-142) |    28 (22-41) |
 | nzbget  | 3/3     | 12.5 (10.5-14.2) | 13.1 (10.6-14.3) | 172 (152-204) | 178 (158-212) |    458 (440-471) | 9.6 (9.5-9.8) |       5 (5-6) | 618 (362-755) |
 
@@ -379,7 +379,7 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 | Client  | Runs ok |           Wall s |        Durable s |  Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s | Peak mem MiB |    API p95 ms |
 | ------- | ------- | ---------------: | ---------------: | -----------: | ------------: | ------------: | ------------: | -----------: | ------------: |
-| gonzbd  | 3/3     |    4.4 (2.4-5.4) |    4.6 (2.6-5.8) | 123 (99-221) | 128 (103-230) | 532 (492-537) |           0.9 |   30 (29-30) |      9 (2-40) |
+| gonzo   | 3/3     |    4.4 (2.4-5.4) |    4.6 (2.6-5.8) | 123 (99-221) | 128 (103-230) | 532 (492-537) |           0.9 |   30 (29-30) |      9 (2-40) |
 | sabnzbd | 3/3     |    6.1 (6.1-6.2) |    7.5 (7.0-8.2) |   88 (86-89) |    92 (90-92) |           100 | 1.2 (1.2-1.4) |   95 (94-97) |       2 (2-7) |
 | nzbget  | 3/3     | 13.6 (12.4-18.4) | 13.8 (12.5-18.6) |   39 (29-43) |    41 (30-45) |    79 (71-79) | 2.5 (2.5-2.6) |            5 | 318 (313-344) |
 
@@ -389,7 +389,7 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 | Client  | Runs ok |          Wall s |       Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s | Peak mem MiB |    API p95 ms |
 | ------- | ------- | --------------: | --------------: | ------------: | ------------: | ------------: | ------------: | -----------: | ------------: |
-| gonzbd  | 3/3     |   5.3 (4.6-7.6) |   5.4 (4.7-7.9) | 204 (142-233) | 212 (148-243) | 782 (710-854) | 1.7 (1.6-1.7) |   32 (30-32) |     16 (5-50) |
+| gonzo   | 3/3     |   5.3 (4.6-7.6) |   5.4 (4.7-7.9) | 204 (142-233) | 212 (148-243) | 782 (710-854) | 1.7 (1.6-1.7) |   32 (30-32) |     16 (5-50) |
 | sabnzbd | 3/3     |   2.2 (2.2-2.6) |   4.7 (4.6-5.3) | 477 (412-498) | 497 (429-518) | 580 (506-633) | 2.2 (2.2-2.3) |   74 (74-75) |    28 (22-32) |
 | nzbget  | 3/3     | 11.4 (9.7-11.5) | 11.5 (9.8-11.6) |   94 (93-111) |   98 (97-116) | 231 (224-238) |           4.9 |            5 | 387 (361-540) |
 
@@ -399,13 +399,13 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 | Client  | Runs ok |         Wall s |       Durable s |   Output MB/s |  Avg net MB/s |    Peak net MB/s |         CPU s |  Peak mem MiB |    API p95 ms |
 | ------- | ------- | -------------: | --------------: | ------------: | ------------: | ---------------: | ------------: | ------------: | ------------: |
-| gonzbd  | 3/3     |  5.0 (4.0-6.3) |   5.4 (4.3-6.8) | 267 (215-339) | 278 (223-352) | 1080 (1071-1083) | 2.9 (2.9-3.1) |    39 (38-43) |     13 (7-16) |
+| gonzo   | 3/3     |  5.0 (4.0-6.3) |   5.4 (4.3-6.8) | 267 (215-339) | 278 (223-352) | 1080 (1071-1083) | 2.9 (2.9-3.1) |    39 (38-43) |     13 (7-16) |
 | sabnzbd | 3/3     | 5.4 (4.3-10.9) |  6.2 (4.6-11.7) | 250 (123-310) | 260 (128-323) |    668 (655-678) | 3.5 (3.5-3.9) | 745 (647-746) |  631 (31-739) |
 | nzbget  | 3/3     | 9.9 (9.6-11.1) | 10.0 (9.7-11.2) | 136 (121-140) | 141 (126-146) |    366 (362-414) | 6.5 (6.5-6.6) |            10 | 497 (469-542) |
 
 Completion time of each job from the first submit, in submit order (median over the successful runs, minimum and maximum in brackets; `-` where no successful run recorded the job):
 
-| Job                |      gonzbd s |      sabnzbd s |       nzbget s |
+| Job                |       gonzo s |      sabnzbd s |       nzbget s |
 | ------------------ | ------------: | -------------: | -------------: |
 | bench.concurrent.a | 4.5 (3.7-5.2) |  2.8 (2.5-3.6) |  6.4 (5.4-7.6) |
 | bench.concurrent.b | 5.0 (4.0-6.3) | 5.4 (4.3-10.9) | 9.9 (9.6-11.1) |
@@ -416,17 +416,17 @@ Completion time of each job from the first submit, in submit order (median over 
 
 | Client  | Runs ok |              Wall s |           Durable s | Output MB/s | Avg net MB/s | Peak net MB/s |         CPU s | Peak mem MiB |    API p95 ms |
 | ------- | ------- | ------------------: | ------------------: | ----------: | -----------: | ------------: | ------------: | -----------: | ------------: |
-| gonzbd  | 3/3     |    16.6 (15.4-22.5) |    16.8 (15.4-22.6) |  15 (11-16) |   16 (12-17) |    39 (39-43) | 1.8 (1.7-1.8) |           37 | 293 (166-369) |
+| gonzo   | 3/3     |    16.6 (15.4-22.5) |    16.8 (15.4-22.6) |  15 (11-16) |   16 (12-17) |    39 (39-43) | 1.8 (1.7-1.8) |           37 | 293 (166-369) |
 | sabnzbd | 3/3     |    30.9 (29.7-32.7) |    31.0 (29.8-32.8) |           8 |      8 (8-9) | 257 (252-257) | 5.8 (5.8-6.1) |   82 (81-82) |   92 (84-118) |
 | nzbget  | 3/3     | 135.6 (133.7-138.6) | 135.7 (133.8-138.7) |           2 |            2 |    43 (43-47) | 3.5 (3.5-3.6) |            5 | 101 (101-102) |
 
-![Step chart of completed jobs over time in the queue-restarts scenario for gonzbd, SABnzbd and NZBGet, on the full time axis and zoomed on the first seconds](charts/queue-restarts.svg)
+![Step chart of completed jobs over time in the queue-restarts scenario for Gonzo, SABnzbd and NZBGet, on the full time axis and zoomed on the first seconds](charts/queue-restarts.svg)
 
-_Read the flat stretches as time in which no job was reported completed (the restarts are among them) and the slope between them as the pace of the queue; drawn from one representative run per client (the run with the median wall time: gonzbd run 1 (16.6 s), sabnzbd run 1 (30.9 s), nzbget run 1 (135.6 s))._
+_Read the flat stretches as time in which no job was reported completed (the restarts are among them) and the slope between them as the pace of the queue; drawn from one representative run per client (the run with the median wall time: gonzo run 1 (16.6 s), sabnzbd run 1 (30.9 s), nzbget run 1 (135.6 s))._
 
 Completion time of each job from the first submit, in submit order (median over the successful runs, minimum and maximum in brackets; `-` where no successful run recorded the job):
 
-| Job        |         gonzbd s |        sabnzbd s |            nzbget s |
+| Job        |          gonzo s |        sabnzbd s |            nzbget s |
 | ---------- | ---------------: | ---------------: | ------------------: |
 | bench.q001 |    8.4 (6.5-8.5) |    2.8 (0.5-3.3) |       9.9 (9.6-9.9) |
 | bench.q002 |    8.4 (6.5-8.5) |    2.8 (0.6-3.3) |       9.9 (9.6-9.9) |
@@ -493,7 +493,7 @@ Restarts performed and the time they took (from `docker restart` until the API a
 
 | Client  | Restarts |   Restart time s |
 | ------- | -------: | ---------------: |
-| gonzbd  |  4 (3-4) |   9.7 (6.6-12.0) |
+| gonzo   |  4 (3-4) |   9.7 (6.6-12.0) |
 | sabnzbd |        4 | 25.3 (24.8-28.0) |
 | nzbget  |        4 | 23.2 (22.0-24.4) |
 
@@ -507,7 +507,7 @@ Every run's published files are compared with the corpus by name, size and SHA-2
 | zip-extract | nzbget |   2 | incorrect | output differs from the corpus: 0 matched, 3 missing, 0 different (missing: Show.S01E01.1080p.mkv; missing: Show.S01E02.1080p.nfo; missing: Show.S01E03.1080p.mkv) |
 | zip-extract | nzbget |   3 | incorrect | output differs from the corpus: 0 matched, 3 missing, 0 different (missing: Show.S01E01.1080p.mkv; missing: Show.S01E02.1080p.nfo; missing: Show.S01E03.1080p.mkv) |
 
-Files left in the output next to the expected ones (archives, PAR2 files, NZBs; a measure of how thoroughly cleanup ran) summed over all runs: gonzbd 0, sabnzbd 0, nzbget 3.
+Files left in the output next to the expected ones (archives, PAR2 files, NZBs; a measure of how thoroughly cleanup ran) summed over all runs: gonzo 0, sabnzbd 0, nzbget 3.
 
 ## Host load
 
@@ -536,21 +536,21 @@ The machine has 12 logical cores; the highest 1-minute load seen during any run 
 
 ## Method
 
-**Topology.** One Docker network. A _fixtures_ container (`test/compare/cmd/fixtures`) serves the corpus of the scenario over NNTP from one or two synthetic providers (`internal/nntptest`), each with a fixed connection allowance (connections beyond it get a 502), an optional per-response latency and an optional set of missing articles. One _client_ container (gonzbd, SABnzbd or NZBGet) runs at a time, with the same `--cpus`, `--memory` (swap disabled), the same kind of storage (a fresh Docker volume for the configuration and one for the downloads, both on the Docker VM's disk; the slow-storage scenario limits writes to the download volume to 50 MB/s with `--device-write-bps`) and the same provider entries. A _meter_ container reads the client's cgroup. Everything is recreated for every run: new volumes, new containers, so no run sees another's page cache, queue or history (the fixtures container and its corpus are shared by the runs of a scenario).
+**Topology.** One Docker network. A _fixtures_ container (`test/compare/cmd/fixtures`) serves the corpus of the scenario over NNTP from one or two synthetic providers (`internal/nntptest`), each with a fixed connection allowance (connections beyond it get a 502), an optional per-response latency and an optional set of missing articles. One _client_ container (Gonzo, SABnzbd or NZBGet) runs at a time, with the same `--cpus`, `--memory` (swap disabled), the same kind of storage (a fresh Docker volume for the configuration and one for the downloads, both on the Docker VM's disk; the slow-storage scenario limits writes to the download volume to 50 MB/s with `--device-write-bps`) and the same provider entries. A _meter_ container reads the client's cgroup. Everything is recreated for every run: new volumes, new containers, so no run sees another's page cache, queue or history (the fixtures container and its corpus are shared by the runs of a scenario).
 
 **Corpus.** Generated deterministically from a seed by the fixtures server (`test/compare/corpus`): plain releases use the streamed article generator of `internal/nntptest` (payloads are 16 seeded random blocks; fast to serve, byte-checked on the way out), PAR2, RAR, zip and 7z releases are real files: PAR2 sets are made with the repository's PAR2 encoder, RAR5 volumes (stored, because random data does not compress) and 7z archives (copy method) by small writers in the corpus package, zip archives by Go's archive/zip (two random files stored, one text file deflated). Missing articles are chosen by a hash of the message id, so the same articles are missing in every run. The SHA-256 of every NZB is the fingerprint stored with each run. Sizes were chosen so the whole benchmark runs in about an hour on a laptop (the post-processing scenarios, schema 5, use 1 GiB so the steps last long enough to compare); they are listed per scenario above.
 
-**Configuration.** Each client is configured before it starts, from the same description: gonzbd through its environment and its settings API (server entries), SABnzbd through `sabnzbd.ini`, NZBGet through `nzbget.conf`. The values are recorded per run (see Settings parity). Credentials are random per execution.
+**Configuration.** Each client is configured before it starts, from the same description: Gonzo through its environment and its settings API (server entries), SABnzbd through `sabnzbd.ini`, NZBGet through `nzbget.conf`. The values are recorded per run (see Settings parity). Credentials are random per execution.
 
-**Submitting and observing.** The harness submits each NZB through the client's own API (SABnzbd and gonzbd: `mode=addfile`; NZBGet: JSON-RPC `append`) and polls the history every 100 ms and the queue every tenth time (SABnzbd and gonzbd: `mode=history` and `mode=queue`; NZBGet: `history` and `listgroups`). **Wall time** is from just before the first submit to the poll that sees the last job completed in the history (SABnzbd and gonzbd: status `Completed`, which is reported after verification, repair, unpacking and publishing; NZBGet: status `SUCCESS/...`). It therefore includes up to one polling interval plus the client's API latency. The response time of every request in the window is recorded.
+**Submitting and observing.** The harness submits each NZB through the client's own API (SABnzbd and Gonzo: `mode=addfile`; NZBGet: JSON-RPC `append`) and polls the history every 100 ms and the queue every tenth time (SABnzbd and Gonzo: `mode=history` and `mode=queue`; NZBGet: `history` and `listgroups`). **Wall time** is from just before the first submit to the poll that sees the last job completed in the history (SABnzbd and Gonzo: status `Completed`, which is reported after verification, repair, unpacking and publishing; NZBGet: status `SUCCESS/...`). It therefore includes up to one polling interval plus the client's API latency. The response time of every request in the window is recorded.
 
-**Durable completion.** Clients report a job completed at different distances from the data being on disk: one flushes before it reports, another reports first and leaves the page cache to write back later. Wall time alone therefore favours the client that reports earlier. To measure the same thing for every client, right after the poll that sees the last job completed the harness runs `sync -f /data/complete` (syncfs: every dirty page of the file system that holds the data volume, whoever wrote it) with `docker exec` in a small helper container that mounts the same data volume as the client. The helper is the same pinned Alpine image for every client (the gonzbd image has no shell, so the client's own container cannot be used), started before the measured window so its start-up is not charged. **Durable time** (`durable_seconds` in the raw files) is the time from just before the first submit until that sync returns; `sync_seconds` is how long the sync itself took. Wall time is unchanged and stays the time the client reported completion, so earlier results remain comparable. On a tmpfs the sync has nothing to write and returns at once, so durable and wall time are about equal (the difference is the sync command itself, a few tens of milliseconds); that is expected and shown as it is. The sync runs after the sampled window, so the resource figures are not affected by it. Limits of the measure: it covers the data volume only, not the client's configuration volume, and it says the bytes reached the device queue as far as the file system and the device report, not that the device wrote them to stable media.
+**Durable completion.** Clients report a job completed at different distances from the data being on disk: one flushes before it reports, another reports first and leaves the page cache to write back later. Wall time alone therefore favours the client that reports earlier. To measure the same thing for every client, right after the poll that sees the last job completed the harness runs `sync -f /data/complete` (syncfs: every dirty page of the file system that holds the data volume, whoever wrote it) with `docker exec` in a small helper container that mounts the same data volume as the client. The helper is the same pinned Alpine image for every client (the Gonzo image has no shell, so the client's own container cannot be used), started before the measured window so its start-up is not charged. **Durable time** (`durable_seconds` in the raw files) is the time from just before the first submit until that sync returns; `sync_seconds` is how long the sync itself took. Wall time is unchanged and stays the time the client reported completion, so earlier results remain comparable. On a tmpfs the sync has nothing to write and returns at once, so durable and wall time are about equal (the difference is the sync command itself, a few tens of milliseconds); that is expected and shown as it is. The sync runs after the sampled window, so the resource figures are not affected by it. Limits of the measure: it covers the data volume only, not the client's configuration volume, and it says the bytes reached the device queue as far as the file system and the device report, not that the device wrote them to stable media.
 
 **Resources.** The meter container (privileged, host PID namespace, the cgroup tree mounted read-only) samples the client's cgroup v2 counters and its network namespace at a requested interval of 250 ms (the interval actually obtained is measured from the samples and given in the Run table): CPU usage (user plus system, including child processes), anonymous memory, memory minus inactive file cache, and received bytes. CPU seconds and bytes are the counter difference over the window (counters are summed across a container restart); memory is the maximum of the samples, so a peak shorter than the sampling interval can be missed. The meter's clock and the host's are aligned through the Docker daemon's clock before each run.
 
-**Phases (schema 5).** The 250 ms meter is too coarse to find where downloading ends in a run of a few seconds, so a second, lighter tail meter (shell builtins only, no process per sample) reads the client's network counter and cpu usage every 50 ms. The end of the download is the end of the last tail-meter interval that received 16 KiB or more: the harness's own API polling and TCP acknowledgements are a few kilobytes per interval, an article is hundreds. `download_seconds` is that time from the first submit, `postprocess_seconds` is wall time minus it and `cpu_after_download_seconds` is the cgroup cpu time between it and the end of the window. The clients' own figures (history times of SABnzbd and NZBGet, gonzbd's history and stage log) are read after the window and stored as `client_reported`; they are a secondary column, because SABnzbd and NZBGet count whole seconds and every client starts and stops its stage clocks at its own points. Resolution of the split is about 60 ms (the tail interval plus the 10 ms clock of `/proc/uptime`). The split is by the network, not by stage: a client that downloads recovery blocks after finding damage, or unpacks while downloading, shows that work as download time.
+**Phases (schema 5).** The 250 ms meter is too coarse to find where downloading ends in a run of a few seconds, so a second, lighter tail meter (shell builtins only, no process per sample) reads the client's network counter and cpu usage every 50 ms. The end of the download is the end of the last tail-meter interval that received 16 KiB or more: the harness's own API polling and TCP acknowledgements are a few kilobytes per interval, an article is hundreds. `download_seconds` is that time from the first submit, `postprocess_seconds` is wall time minus it and `cpu_after_download_seconds` is the cgroup cpu time between it and the end of the window. The clients' own figures (history times of SABnzbd and NZBGet, Gonzo's history and stage log) are read after the window and stored as `client_reported`; they are a secondary column, because SABnzbd and NZBGet count whole seconds and every client starts and stops its stage clocks at its own points. Resolution of the split is about 60 ms (the tail interval plus the 10 ms clock of `/proc/uptime`). The split is by the network, not by stage: a client that downloads recovery blocks after finding damage, or unpacks while downloading, shows that work as download time.
 
-**Repetitions.** Every client runs every scenario three times. The order within a round rotates (gonzbd, sabnzbd, nzbget; then sabnzbd, nzbget, gonzbd; then nzbget, gonzbd, sabnzbd), so no client always runs first or last. Tables show the median with the minimum and maximum; with three runs the median is the middle run, and the spread is wide enough that small differences are noise.
+**Repetitions.** Every client runs every scenario three times. The order within a round rotates (Gonzo, sabnzbd, nzbget; then sabnzbd, nzbget, Gonzo; then nzbget, Gonzo, sabnzbd), so no client always runs first or last. Tables show the median with the minimum and maximum; with three runs the median is the middle run, and the spread is wide enough that small differences are noise.
 
 **Correctness.** After the window the client is stopped and a verifier container mounts its volume and compares every expected file (name, size, SHA-256) with what the client published, wherever it sits below the complete directory. A run that fails, times out (20 minutes), stalls (3 minutes without a completed job) or publishes different bytes is recorded with its error and left out of the medians.
 
@@ -561,7 +561,7 @@ The machine has 12 logical cores; the highest 1-minute load seen during any run 
 - Synthetic loopback-class provider, not real Usenet; no TLS, no real latency except in the high-latency and multi-provider scenarios, no bandwidth cap. These numbers cannot be turned into a statement about real-world speed.
 - One host. The clients and the provider compete for the same CPUs and memory bandwidth; on a laptop the Docker VM competes with the host. `--cpus` limits a container's CPU time, not which cores it runs on.
 - The corpora are random data: RAR and 7z archives are stored (not compressed) and so are two of the three members of the zip, so extraction measures I/O and CRC more than decompression (the deflated member of the zip is the one place inflating is measured); plain files are random blocks repeated, which costs the decoder what any random yEnc payload costs.
-- One configuration per client (the defaults plus the parity settings). A tuned SABnzbd or NZBGet, or a different gonzbd setting, can behave differently; the container limits, the connection count and the article size are all fixed here.
+- One configuration per client (the defaults plus the parity settings). A tuned SABnzbd or NZBGet, or a different Gonzo setting, can behave differently; the container limits, the connection count and the article size are all fixed here.
 - Only three repetitions per scenario. The minimum and maximum are shown so the spread is visible; do not read a difference smaller than the spread as a result.
 - Peak memory is sampled; CPU includes helper processes started by the client, so a client that does more work in the main process and one that spawns workers are counted alike.
 - The harness measures what each client reports through its own API; a client that reports completion earlier than another (for instance before it flushes) would look faster. Output is verified afterwards, and since schema 4 the durable time (see Durable completion) shows how far from the data being on disk each client reported; results from before that have no such figure.

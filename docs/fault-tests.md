@@ -1,21 +1,21 @@
 # Fault-injection tests
 
 `test/fault` is the black-box fault suite (GONZBD-95). It builds the real
-`gonzbd` binary once and runs `gonzbd serve` as a subprocess against
+`gonzod` binary once and runs `gonzod serve` as a subprocess against
 in-process NNTP servers (`internal/nntptest`), so every kill is a real
 `kill -9` of a real process and every worker is a real child. Output is
 always compared byte for byte with what was posted.
 
 ```sh
 go test ./test/fault -count=1 -v                         # the suite, about 30 s
-GONZBD_FAULT_CYCLES=100 go test ./test/fault -run TestRestartCycles -v -timeout 40m
-GONZBD_FAULT_SEED=<seed> ...                             # replay a run
+GONZO_FAULT_CYCLES=100 go test ./test/fault -run TestRestartCycles -v -timeout 40m
+GONZO_FAULT_SEED=<seed> ...                             # replay a run
 ```
 
 CI: `.github/workflows/fault.yml` runs the suite and 5 cycles on pull
 requests that touch the recovery-critical packages (`internal/engine`,
 `postproc`, `worker`, `stages`, `store`, `events`, `test/fault` and
-`cmd/gonzbd`), and the suite plus 100 cycles every night and on demand. Both
+`cmd/gonzod`), and the suite plus 100 cycles every night and on demand. Both
 run on an amd64 and an arm64 runner.
 
 ## Failure modes
@@ -32,15 +32,15 @@ The modes come from the spec: §14 (persistence and recovery), §16
 | (c) Crash during publication                             | §14, §18.6             | `c_crash_before_publish`                                            | Killed just before the atomic rename: the complete dir is empty, the restart completes the job, output published exactly once, byte-identical, no leftover in incomplete.                                                                                                                                                                                                                                                                                                                                                                                     |
 | (c) Crash during publication                             | §14, §18.6             | `c_crash_after_publish`                                             | Killed after the rename but before the job is recorded completed: the output is whole at the kill; the restart completes the job without publishing it a second time (no `(2)` directory), byte-identical.                                                                                                                                                                                                                                                                                                                                                    |
 | (c) Lazy tail commits lost                               | §14, §18.6             | `c_lost_tail_states_keep_bitmaps`, `c_lost_tail_states_and_bitmaps` | Killed with the finalize stage entered, then the database is put back as a power failure leaves it when the lazy commits of the tail never reached the disk: the job is downloading again, the finalize attempt and the finalizing history rows are gone (and, in the second case, the checkpoints). The restart requeues the job and completes it from its files: nothing is fetched again when the checkpoints survived, at most every article when they did not; the output is byte-identical, published once, and the job was never recorded as `failed`. |
-| (c) Lazy stage rows lost                      | §14, §18.6             | `c_lost_stage_rows_rerun_extract`, `c_lost_stage_rows_rerun_verify` | Killed with the finalize stage entered, then the database is put back as a power failure leaves it when the lazy stage entries and attempt records never reached the disk: the job is extracting (or verifying, with the extract rows gone too) without its finalize rows. The restart runs the stage again from the files, publishes the output once, byte-identical, and the job was never recorded as `failed`.                                                                                                                                            |
+| (c) Lazy stage rows lost                                 | §14, §18.6             | `c_lost_stage_rows_rerun_extract`, `c_lost_stage_rows_rerun_verify` | Killed with the finalize stage entered, then the database is put back as a power failure leaves it when the lazy stage entries and attempt records never reached the disk: the job is extracting (or verifying, with the extract rows gone too) without its finalize rows. The restart runs the stage again from the files, publishes the output once, byte-identical, and the job was never recorded as `failed`.                                                                                                                                            |
 | (d) Disk full on the incomplete dir                      | §18.8                  | `d_disk_full`                                                       | Free space drops below the floor mid-download: the job goes to `waiting_for_space` with an explanation, no further articles are fetched, job data is not deleted, the wait survives a SIGKILL and restart, and when space returns the job resumes and completes byte-identical.                                                                                                                                                                                                                                                                               |
 | (e) Provider outage, returns                             | §18.5                  | `e_provider_outage_recovers`                                        | The only provider refuses connections for 1.5 s mid-download: the job never fails, the engine retries with backoff and the output is byte-identical.                                                                                                                                                                                                                                                                                                                                                                                                          |
 | (e) Primary down, fallback configured                    | §18.5                  | `e_primary_down_fallback_serves`                                    | The primary never answers: the fallback serves every article, the primary sees none, output byte-identical. Three consecutive connection failures mark the primary down, so the articles go to the fallback without each spending its retries on the dead server: 10 articles finish in about 0.4 s (about 16 s before GONZBD-107). The test logs the time to fall back and fails above 5 s.                                                                                                                                                                  |
-| (e) Permanent outage                                     | §18.5                  | `e_permanent_outage_fails_clearly`                                  | After the retry policy the job is `failed` with an explanation naming the articles that could not be fetched (it is not stuck); gonzbd stays up and serving; nothing is published.                                                                                                                                                                                                                                                                                                                                                                            |
+| (e) Permanent outage                                     | §18.5                  | `e_permanent_outage_fails_clearly`                                  | After the retry policy the job is `failed` with an explanation naming the articles that could not be fetched (it is not stuck); Gonzo stays up and serving; nothing is published.                                                                                                                                                                                                                                                                                                                                                                             |
 | (f) Worker killed (SIGKILL)                              | §14, §18.7             | `f_worker_sigkill_is_retried`                                       | The extract worker is killed from outside: the stage is retried (attempt 1 failed with an error and its log kept, attempt 2 ok), the job completes, the main process stays ready and serving.                                                                                                                                                                                                                                                                                                                                                                 |
 | (f) Worker native crash (SIGSEGV)                        | §14, §18.7             | `f_worker_segfault_is_retried`                                      | Same for a segfaulting worker: one failed attempt with a recorded error, one ok, main process unaffected.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | (f) Worker keeps crashing                                | §14                    | `f_worker_always_crashes`                                           | After 3 attempts the job fails with `extract failed after 3 attempts`; three failed attempts are logged; the downloaded files are kept for a retry; nothing is published; main process unaffected.                                                                                                                                                                                                                                                                                                                                                            |
-| (f) Graceful stop with a running worker                  | §16, §18.7             | `f_sigterm_reaps_worker`                                            | SIGTERM while a worker runs: gonzbd exits within the shutdown period, the worker is gone (no orphan), and the next start finishes the job.                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| (f) Graceful stop with a running worker                  | §16, §18.7             | `f_sigterm_reaps_worker`                                            | SIGTERM while a worker runs: Gonzo exits within the shutdown period, the worker is gone (no orphan), and the next start finishes the job.                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | (c) Never failed on the way back                         | §14, §16               | `c_crash_before_publish`                                            | Every crash-and-restart case that completes also checks the job history: a job that resumed after a restart was never recorded as `failed` (a polling client would report it as failed). The restart cycles run a slow worker so kills land inside repair and extraction.                                                                                                                                                                                                                                                                                     |
 | (g) SSE connection drops                                 | §15 live updates       | `g_sse_client_drop`                                                 | The stream is cut mid-job and the job finishes unseen: the reconnect (with `Last-Event-ID`) gets `hello` with `gap=true` and a later sequence, the state it then loads shows the terminal state, and a client that is current is not told there is a gap.                                                                                                                                                                                                                                                                                                     |
 | (g) Server restart under an open stream                  | §14, §16               | `g_sse_server_restart`                                              | The stream ends when the server is killed; after the restart the reconnect gets `hello` first and then the job's `completed` state as an event; the API agrees.                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -76,35 +76,35 @@ asserts:
   exist or is a complete, correct job;
 - the incomplete dir is empty and the history lists exactly the completed jobs.
 
-`GONZBD_FAULT_CYCLES` sets the number of cycles (default 5, nightly 100).
+`GONZO_FAULT_CYCLES` sets the number of cycles (default 5, nightly 100).
 To keep a stage from failing merely because many kills hit it, the cycle test
 raises the post-processing attempt limit (restarts count as attempts).
 
 ## Test hooks in the product
 
 The suite needs a few failure injection points inside the process. They
-live in `cmd/gonzbd/faulttest.go`, which carries `//go:build faulttest`:
+live in `cmd/gonzod/faulttest.go`, which carries `//go:build faulttest`:
 release binaries do not contain them. The suite builds its binary with
 `-tags faulttest`. All are inert unless their environment variable is set.
 
-| Variable                                                   | Effect                                                                                                                            |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `GONZBD_TEST_ENGINE`                                       | `checkpoint`, `backoff`, `space` (durations) and `attempts` for the engine: fast checkpoints, retries and space polls.            |
-| `GONZBD_TEST_FREE_SPACE_FILE`                              | The engine reads the free bytes from this file (a simulated full disk; no root, tmpfs or loop device needed).                     |
-| `GONZBD_TEST_STAGE_BACKOFF`, `GONZBD_TEST_STAGE_ATTEMPTS`  | Post-processing retry backoff and attempt limit.                                                                                  |
-| `GONZBD_TEST_HOLD`, `_HOLD_MARKER`, `_HOLD_FOR`            | `before-publish` / `after-publish`: pause around the atomic publication (touching the marker file) so a kill lands exactly there. |
-| `GONZBD_TEST_WORKER_DIR`, `_WORKER_DELAY`, `_WORKER_CRASH` | Workers record their pid, idle for a delay (a window to kill them) and can die of SIGSEGV (`segv:N`: the first N).                |
+| Variable                                                  | Effect                                                                                                                            |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `GONZO_TEST_ENGINE`                                       | `checkpoint`, `backoff`, `space` (durations) and `attempts` for the engine: fast checkpoints, retries and space polls.            |
+| `GONZO_TEST_FREE_SPACE_FILE`                              | The engine reads the free bytes from this file (a simulated full disk; no root, tmpfs or loop device needed).                     |
+| `GONZO_TEST_STAGE_BACKOFF`, `GONZO_TEST_STAGE_ATTEMPTS`   | Post-processing retry backoff and attempt limit.                                                                                  |
+| `GONZO_TEST_HOLD`, `_HOLD_MARKER`, `_HOLD_FOR`            | `before-publish` / `after-publish`: pause around the atomic publication (touching the marker file) so a kill lands exactly there. |
+| `GONZO_TEST_WORKER_DIR`, `_WORKER_DELAY`, `_WORKER_CRASH` | Workers record their pid, idle for a delay (a window to kill them) and can die of SIGSEGV (`segv:N`: the first N).                |
 
-Other tests in `cmd/gonzbd` use two more variables that are not part of this
-suite: `GONZBD_TEST_AS_GONZBD=1` makes the test binary act as `gonzbd` for the
-worker supervisor, and `GONZBD_TEST_SLOW_WORKER` names a file in which `serve`
+Other tests in `cmd/gonzod` use two more variables that are not part of this
+suite: `GONZO_TEST_AS_GONZO=1` makes the test binary act as `gonzod` for the
+worker supervisor, and `GONZO_TEST_SLOW_WORKER` names a file in which `serve`
 starts one slow worker for the shutdown tests.
 
 Product code carries two neutral seams for them: `engineOptionsHook` in
-`cmd/gonzbd/app.go` and `workerStartHook` in `cmd/gonzbd/worker.go`.
+`cmd/gonzod/app.go` and `workerStartHook` in `cmd/gonzod/worker.go`.
 
-The binary under test is deliberately not named `gonzbd` (`faultd`), so a
-stray `pkill gonzbd` on a shared machine cannot hit the suite.
+The binary under test is deliberately not named `gonzod` (`faultd`), so a
+stray `pkill gonzod` on a shared machine cannot hit the suite.
 
 ## Bugs the suite found
 

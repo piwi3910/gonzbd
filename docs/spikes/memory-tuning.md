@@ -12,7 +12,7 @@ depths and connection counts, proposes a strategy for the M4 adaptive tuner
 connection management), section 7 (pipeline), section 20 (open decisions:
 default memory budget, connection tuning strategy, worker concurrency).
 
-> **What these numbers are.** They come from `gonzbd bench` against a
+> **What these numbers are.** They come from `gonzod bench` against a
 > synthetic loopback NNTP server on the machine described in
 > `docs/spikes/benchmarks.md` section 3 (Apple M5 Max, 18 cores, 48 GiB,
 > macOS 26.7.2, Go 1.27.2), which was shared with other work while the sweep
@@ -21,7 +21,7 @@ default memory budget, connection tuning strategy, worker concurrency).
 
 ## 1. Method
 
-`internal/bench/sweep.sh` runs one fresh `gonzbd bench` process per
+`internal/bench/sweep.sh` runs one fresh `gonzod bench` process per
 configuration, so peak RSS (a process-lifetime maximum) is exact for that
 run: 512 MiB healthy release (10 files, 1400 articles of about 384 KB),
 server in a child process, 120 runs:
@@ -35,7 +35,7 @@ server in a child process, 120 runs:
 outstanding (`dl.Server.Slots`); one worker goroutine exists per slot. The
 raw rows, including Go heap in use, Go sys, mallocs and allocated MiB, are in
 `docs/spikes/data/memory-sweep.tsv`. Reproduce with
-`go build -o bin/gonzbd ./cmd/gonzbd && internal/bench/sweep.sh bin/gonzbd`.
+`go build -o bin/gonzod ./cmd/gonzod && internal/bench/sweep.sh bin/gonzod`.
 
 Reference points on the same machine: an idle process that downloads a 1 MiB
 release peaks at 32 MiB RSS (15 MiB Go heap in use).
@@ -115,7 +115,7 @@ neighbouring cells are noise.
    larger heap). Latency 20 ms adds 0.1-0.2 s at few connections (more
    syscalls per byte: smaller reads while waiting).
 6. **Throughput at 0 ms is flat at about 2.0-2.4 GB/s from 4 connections up**,
-   limited by the loopback and the synthetic server rather than by gonzbd (the
+   limited by the loopback and the synthetic server rather than by Gonzo (the
    server child process used 0.18-0.26 s CPU, comparable to the client). More
    connections than that are pure cost on this setup.
 

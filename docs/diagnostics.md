@@ -1,12 +1,12 @@
 # Profiling
 
-gonzbd can serve Go runtime profiles (pprof) of the running process, to find where CPU, memory
+Gonzo can serve Go runtime profiles (pprof) of the running process, to find where CPU, memory
 and lock time go. It exists for the benchmark harness and for investigating a slow instance. It
 is **off by default**.
 
 ## Turning it on
 
-Set `GONZBD_PROFILING=true` (config file key `profiling_enabled`) and restart. While it is off the
+Set `GONZO_PROFILING=true` (config file key `profiling_enabled`) and restart. While it is off the
 endpoint answers `404` to everyone. Turning it on also starts sampling the mutex and block
 profiles, which costs a little CPU; leave it off in normal use.
 
@@ -38,7 +38,7 @@ diagnostics is unaffected.
 ## Taking a profile
 
 ```
-curl -H "X-Api-Key: $GONZBD_API_KEY" -o cpu.pb.gz \
+curl -H "X-Api-Key: $GONZO_API_KEY" -o cpu.pb.gz \
   "http://localhost:8080/api/v1/debug/pprof/profile?seconds=20"
 go tool pprof -top -cum cpu.pb.gz
 ```

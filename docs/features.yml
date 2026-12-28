@@ -1,6 +1,6 @@
 # The shipped feature families (the docs currency guard).
 #
-# Every family gonzbd ships is listed here with the page that documents it.
+# Every family Gonzo ships is listed here with the page that documents it.
 # TestFeatureFamilies (test/compare/features_test.go) fails when
 #   - the page does not exist or lacks one of the keywords,
 #   - docs/index.md does not carry the `mention` phrase, or

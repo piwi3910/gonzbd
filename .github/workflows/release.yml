@@ -56,7 +56,7 @@ jobs:
         run: |
           for arch in amd64 arm64; do docker load -i "image-$arch.tar"; done
           for arch in amd64 arm64; do
-            echo "gonzbd:crossarch-$arch -> $(docker image inspect --format '{{.Os}}/{{.Architecture}}' "gonzbd:crossarch-$arch")"
+            echo "gonzo:crossarch-$arch -> $(docker image inspect --format '{{.Os}}/{{.Architecture}}' "gonzo:crossarch-$arch")"
           done
       - name: Compute tags
         run: |
@@ -83,7 +83,7 @@ jobs:
         if: env.PUSH == 'true'
         run: |
           for arch in amd64 arm64; do
-            docker tag "gonzbd:crossarch-$arch" "$REPO:$TAG-$arch"
+            docker tag "gonzo:crossarch-$arch" "$REPO:$TAG-$arch"
             docker push "$REPO:$TAG-$arch"
           done
       - name: Assemble and push the multi-arch manifest

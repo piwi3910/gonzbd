@@ -10,9 +10,9 @@ Spike for GONZBD-39 (benchmark command and baseline) and GONZBD-38
 (hardware, corpus and numerical targets). Spec reference: section 17
 (diagnostics and performance validation) and section 18 criterion 12.
 
-> **What these numbers are.** Every figure here comes from `gonzbd bench`
+> **What these numbers are.** Every figure here comes from `gonzod bench`
 > against a synthetic NNTP server (`internal/nntptest`) on loopback, on one
-> developer laptop that other work was running on. They measure gonzbd's own
+> developer laptop that other work was running on. They measure Gonzo's own
 > decode, write and scheduling cost. They say nothing about a real provider,
 > a real network, SABnzbd or NZBGet, and must not be quoted as speed claims
 > (AGENTS.md, "Performance claims"). Comparative benchmarks are GONZBD-97;
@@ -22,7 +22,7 @@ Spike for GONZBD-39 (benchmark command and baseline) and GONZBD-38
 ## 1. The benchmark command
 
 ```
-gonzbd bench [-scenario healthy] [-size 1GiB] [-files 10] [-servers 1] [-conns 20]
+gonzod bench [-scenario healthy] [-size 1GiB] [-files 10] [-servers 1] [-conns 20]
              [-depth 1] [-latency 0] [-membudget 256MiB] [-dir <tmp>] [-json]
              [-missing 0.05] [-servercap N] [-connbps N] [-articlesize N] [-seed N]
              [-jobs N] [-ckpt-interval D] [-ckpt-batch N] [-verify=true] [-inproc]
@@ -38,12 +38,12 @@ fresh and removed afterwards.
 What it does: starts one `nntptest` server per `-servers` entry on loopback,
 builds a seeded release, creates a job in a temporary store and lets the real
 `engine.Engine` download it through real `nntp.Pool`s (the same pool
-construction as `gonzbd serve`), then checks the published files against the
+construction as `gonzod serve`), then checks the published files against the
 release (SHA-256, outside the measurement).
 
 By default the servers run in a **child process** (the same binary,
-`gonzbd bench -child-server`), so the server's CPU and its corpus never
-appear in gonzbd's CPU or RSS. `-inproc` serves from the same process with
+`gonzod bench -child-server`), so the server's CPU and its corpus never
+appear in Gonzo's CPU or RSS. `-inproc` serves from the same process with
 the release pre-generated in memory; then peak RSS includes that corpus and
 CPU includes the server's send cost. Use it only for convenience (the
 `go test -bench` wrapper does).
@@ -55,11 +55,11 @@ Measured, over the download phase (job enters `downloading` until it is
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Decoded MB/s | published payload bytes / wall time (10^6 bytes)                                                                                    |
 | Network MB/s | bytes the server wrote to its sockets (`nntptest.Stats.BytesSent`), i.e. what the clients read, protocol and yEnc overhead included |
-| CPU time     | `getrusage(RUSAGE_SELF)` user + sys delta of the gonzbd process                                                                     |
-| Peak RSS     | `ru_maxrss` of the gonzbd process (process lifetime; macOS reports bytes, Linux KiB, the code converts)                             |
+| CPU time     | `getrusage(RUSAGE_SELF)` user + sys delta of the Gonzo process                                                                      |
+| Peak RSS     | `ru_maxrss` of the Gonzo process (process lifetime; macOS reports bytes, Linux KiB, the code converts)                              |
 | Go heap      | `runtime.ReadMemStats` sampled every 50 ms: peak `HeapInuse`, peak `Sys`                                                            |
 | Allocations  | `Mallocs` and `TotalAlloc` delta over the download phase                                                                            |
-| Server side  | child process CPU and peak RSS (reported, not part of gonzbd's figures), peak simultaneous connections                              |
+| Server side  | child process CPU and peak RSS (reported, not part of Gonzo's figures), peak simultaneous connections                               |
 
 It prints a readable report and one Go benchmark line
 (`BenchmarkHealthyDownload/size=1GiB/files=10/servers=1/conns=20/depth=1/lat=0ms/mem=256MiB-18  1  <ns/op> ns/op  <MB/s> MB/s  <net-MB/s> net-MB/s  <cpu-s/op> cpu-s/op  <peak-RSS-B> peak-RSS-B  <heap-peak-B> heap-peak-B  <mallocs/op> mallocs/op`)
@@ -80,7 +80,7 @@ allocations     114194 mallocs, 54.1 MiB allocated
 server process  0.61s cpu, peak RSS 81.2 MiB (not part of the figures above)
 connections     20 simultaneous at the servers
 host            darwin/arm64, 18 cpus, GOMAXPROCS 18
-note            synthetic loopback server (internal/nntptest): measures gonzbd itself, not a provider or a network; no comparison with other downloaders
+note            synthetic loopback server (internal/nntptest): measures gonzo itself, not a provider or a network; no comparison with other downloaders
 ```
 
 The corpus fingerprint is the SHA-256 of the generated NZB: equal seed and
@@ -99,7 +99,7 @@ healthy-download scenario into that run. Its `ns/op` is the download phase
 of the **fastest iteration**: contention only ever slows a run, so the
 minimum is the stable signal. It also reports `MB/s`, `net-MB/s`,
 `cpu-s/op` and `peak-RSS-B`; the CPU and RSS figures include the in-process
-server (use `gonzbd bench` for gonzbd-only figures).
+server (use `gonzod bench` for Gonzo-only figures).
 
 Record and compare baselines with `GOFLAGS=-p=1`. Go runs packages in
 parallel, and the first baseline saved without it recorded 404 ms/op for a
@@ -147,7 +147,7 @@ spans roughly -10% to +10%; see the variance note above.)
 
 CI (`.github/workflows/ci.yml`): the existing `Benchmarks` step runs all Go
 benchmarks, now including `BenchmarkHealthyDownload`; a second step builds
-the binary and writes a `gonzbd bench -size 512MiB` summary per runner to the
+the binary and writes a `gonzod bench -size 512MiB` summary per runner to the
 job summary. Both are informational. Hosted runners are shared machines, so
 CI numbers are for trend-watching only and must not gate merges until a
 dedicated, repeated measurement exists (GONZBD-97).
@@ -162,7 +162,7 @@ dedicated, repeated measurement exists (GONZBD-97).
 | CPU     | Apple M5 Max, 18 cores (6 performance + 12 efficiency), `sysctl machdep.cpu.brand_string`, `hw.ncpu` = 18                          |
 | RAM     | 48 GiB (`hw.memsize` = 51539607552)                                                                                                |
 | Storage | internal Apple SSD (APPLE SSD AP2048Z, 2 TB, APFS, Apple Fabric protocol); the download directory is a temp dir on the data volume |
-| Network | none involved: loopback TCP between gonzbd and the synthetic server (two processes)                                                |
+| Network | none involved: loopback TCP between Gonzo and the synthetic server (two processes)                                                 |
 | OS / Go | macOS 26.7.2 (build 25G332), darwin/arm64, Go 1.27.2, cgo (rapidyenc decoder)                                                      |
 | Load    | shared: other sessions were running builds and tests on the machine (load average 4-5 during the baseline runs)                    |
 
@@ -192,7 +192,7 @@ not the benchmark hardware of record.
 
 There are no real provider credentials in the project yet, so the M1
 benchmarks use **synthetic provider profiles**, all implemented by
-`nntptest` options and `gonzbd bench` flags:
+`nntptest` options and `gonzod bench` flags:
 
 | Profile                           | Flags                        | Models                                                                                           |
 | --------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -209,7 +209,7 @@ accounts with a known connection allowance and the account's actual limits
 documented (connections, speed, quota); a fixed, retained corpus of releases
 on that provider (articles age out, so corpus must be re-posted or refreshed
 and its retention noted); the same account, connection allowance, storage and
-network path for gonzbd, SABnzbd and NZBGet; repeated runs at different times
+network path for Gonzo, SABnzbd and NZBGet; repeated runs at different times
 of day, because provider and network variance exceeds the 10% regression
 threshold; and credentials supplied through the environment, never committed
 or logged.
@@ -218,7 +218,7 @@ or logged.
 
 A corpus is a seeded `nntptest` release spec. The same seed and spec
 reproduce byte-identical payloads, NZB and article ids on any machine, and
-`gonzbd bench` prints the NZB fingerprint so a run can prove which corpus it
+`gonzod bench` prints the NZB fingerprint so a run can prove which corpus it
 used. Payloads are random data built from 16 seeded blocks (a
 `StreamedRelease`), which keeps the serving side cheap and lets multi-GB
 releases be served without holding them; this is deliberate and is not
@@ -226,21 +226,21 @@ suitable for correctness tests (those use `GenerateRelease`).
 
 | Section 17 scenario                                                     | M1 harness          | Command                                                                   | Corpus (seed 1)                                                                                                                                                                                 |
 | ----------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Healthy download, no repair                                             | runs now            | `gonzbd bench`                                                            | 10 files, 1 GiB, 2800 articles of 384000 B, fingerprint `95a1af4c625cd996`                                                                                                                      |
-| Many small files                                                        | runs now            | `gonzbd bench -scenario many-small`                                       | 2000 files, 256 MiB (128 KiB each, one article each), fingerprint `5df4fc80dc40d831`                                                                                                            |
-| Few huge files                                                          | runs now            | `gonzbd bench -scenario few-huge`                                         | 2 files, 2 GiB, 5594 articles, fingerprint `e49f340a81ef3df9`                                                                                                                                   |
-| Missing articles, alternate-server fallback                             | runs now            | `gonzbd bench -scenario missing-fallback`                                 | the healthy corpus; primary answers 430 for 5% of articles (chosen by a hash of the message-id, so the same articles every run), second server is complete and marked fallback                  |
-| High latency                                                            | runs now            | `gonzbd bench -scenario high-latency`                                     | the healthy corpus, 80 ms server latency, pipeline depth 4                                                                                                                                      |
-| Multiple providers                                                      | runs now (partly)   | `gonzbd bench -servers 2`                                                 | N servers each with the full corpus; no per-provider differences yet (needs real providers)                                                                                                     |
-| Slow storage / fast storage                                             | runs now            | `gonzbd bench -dir /mnt/slow`                                             | healthy corpus, store and download on the given volume; constrained containers: run under `docker run --cpus --memory`                                                                          |
+| Healthy download, no repair                                             | runs now            | `gonzod bench`                                                            | 10 files, 1 GiB, 2800 articles of 384000 B, fingerprint `95a1af4c625cd996`                                                                                                                      |
+| Many small files                                                        | runs now            | `gonzod bench -scenario many-small`                                       | 2000 files, 256 MiB (128 KiB each, one article each), fingerprint `5df4fc80dc40d831`                                                                                                            |
+| Few huge files                                                          | runs now            | `gonzod bench -scenario few-huge`                                         | 2 files, 2 GiB, 5594 articles, fingerprint `e49f340a81ef3df9`                                                                                                                                   |
+| Missing articles, alternate-server fallback                             | runs now            | `gonzod bench -scenario missing-fallback`                                 | the healthy corpus; primary answers 430 for 5% of articles (chosen by a hash of the message-id, so the same articles every run), second server is complete and marked fallback                  |
+| High latency                                                            | runs now            | `gonzod bench -scenario high-latency`                                     | the healthy corpus, 80 ms server latency, pipeline depth 4                                                                                                                                      |
+| Multiple providers                                                      | runs now (partly)   | `gonzod bench -servers 2`                                                 | N servers each with the full corpus; no per-provider differences yet (needs real providers)                                                                                                     |
+| Slow storage / fast storage                                             | runs now            | `gonzod bench -dir /mnt/slow`                                             | healthy corpus, store and download on the given volume; constrained containers: run under `docker run --cpus --memory`                                                                          |
 | Large queues and repeated restarts                                      | partly              | `-jobs N` exists, but the harness submits one job and has no restart loop | needs a multi-job driver (GONZBD-97)                                                                                                                                                            |
-| Missing articles needing PAR2 repair                                    | runs now (direct)   | `gonzbd bench -scenario par2-repair`                                      | 8 files, 256 MiB, 256 KiB slices, 4 recovery volumes of `3 x missing + 2` percent recovery; `-missing` (default 5%) of the data articles answer 430, no fallback (`docs/spikes/par2-repair.md`) |
-| RAR sets                                                                | runs now (direct)   | `gonzbd bench -scenario rar`                                              | `-files` (20) copies of the rar5 multi-volume fixture (3 volumes each, `testdata/archives`), tiny: extraction timing only, no throughput claim                                                  |
+| Missing articles needing PAR2 repair                                    | runs now (direct)   | `gonzod bench -scenario par2-repair`                                      | 8 files, 256 MiB, 256 KiB slices, 4 recovery volumes of `3 x missing + 2` percent recovery; `-missing` (default 5%) of the data articles answer 430, no fallback (`docs/spikes/par2-repair.md`) |
+| RAR sets                                                                | runs now (direct)   | `gonzod bench -scenario rar`                                              | `-files` (20) copies of the rar5 multi-volume fixture (3 volumes each, `testdata/archives`), tiny: extraction timing only, no throughput claim                                                  |
 | Obfuscated names, large RAR sets, passworded archives                   | M2                  | rejected: needs the extraction worker                                     | a RAR set (store-only and compressed, split volumes) whose files are posted with obfuscated subjects and randomised names                                                                       |
 | Repair-heavy, extraction-heavy, concurrent download and post-processing | M2                  | rejected                                                                  | combinations of the two M2 corpora, run while a second healthy job downloads                                                                                                                    |
 | API response times and event freshness under load                       | not in this harness |                                                                           | measured with the API integration tests in M3/M4                                                                                                                                                |
 
-Running `gonzbd bench -scenario obfuscated-rar` fails with a message saying
+Running `gonzod bench -scenario obfuscated-rar` fails with a message saying
 the M2 pipeline does not exist yet, rather than running a healthy download
 under the wrong name.
 
@@ -251,7 +251,7 @@ these two do not use it: the harness fetches the release over the real
 the post-processing step itself. The report says so. Their download figures
 are those of that loop, not of the engine, and are not comparable with the
 other scenarios. The PAR2 step (parse, verify, repair with `gf16.Best`,
-re-verify) runs in a fresh process (`gonzbd bench -child-repair`) so its CPU
+re-verify) runs in a fresh process (`gonzod bench -child-repair`) so its CPU
 and peak RSS are its own and are reported apart from the download; the RAR
 step runs `archive.Extract` in the harness process. Extra flags:
 `-recovery`, `-slicesize`, `-kernel best|reference|par2ref`, `-fixtures`,
@@ -277,7 +277,7 @@ throughput and much less for CPU time and RSS.
 | many-small 256 MiB, 2000 files                | 4    | 78, 30, 32, 31         | 31-81        | 4.4-5.6                         | 55           | 3.4-12 s wall; fsync-bound, see findings        |
 | idle (1 MiB release)                          | 1    | n/a                    | n/a          | n/a                             | 32           | process baseline: runtime, SQLite, engine, pool |
 
-### CPU scaling (healthy 1 GiB, `GOMAXPROCS` limits the gonzbd process only)
+### CPU scaling (healthy 1 GiB, `GOMAXPROCS` limits the Gonzo process only)
 
 | GOMAXPROCS | Decoded MB/s (2 runs) | CPU s per GiB |
 | ---------- | --------------------- | ------------- |
@@ -349,7 +349,7 @@ Spec section 17 leaves numerical throughput and memory targets open until a
 representative hardware baseline exists, and section 18 criterion 12 requires
 benchmarks that document observed performance without unsupported speed
 claims. Milestone 1 has no real provider credentials and no PAR2 or
-extraction pipeline. `gonzbd bench` and `BenchmarkHealthyDownload` now run
+extraction pipeline. `gonzod bench` and `BenchmarkHealthyDownload` now run
 the real engine and NNTP pool against a seeded synthetic loopback server and
 report decoded and network throughput, CPU time, peak RSS and allocations;
 `procoder bench` stores a baseline and flags a regression above 10%. On the
@@ -365,7 +365,7 @@ The benchmark hardware of record for M1 is the machine above, with the
 synthetic profiles of `docs/spikes/benchmarks.md` section 3 as the provider
 setup; hosted `ubuntu-24.04` and `ubuntu-24.04-arm` runners are informational
 only. The corpus is the seeded release specs of section 4 (seed 1), identified
-by the NZB fingerprint that `gonzbd bench` prints; PAR2-repair, obfuscated and
+by the NZB fingerprint that `gonzod bench` prints; PAR2-repair, obfuscated and
 RAR scenarios are defined now and become runnable in M2; real-provider and
 comparative runs are GONZBD-97. Baselines are recorded and compared with
 `GOFLAGS=-p=1 procoder bench` on a quiet machine, with a 10% `ns/op` regression

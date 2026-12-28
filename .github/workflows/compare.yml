@@ -1,6 +1,6 @@
 name: compare
 
-# Comparative benchmark of gonzbd, SABnzbd and NZBGet (GONZBD-97, spec
+# Comparative benchmark of Gonzo, SABnzbd and NZBGet (GONZBD-97, spec
 # section 17). It is heavy (about an hour, Docker, several GiB of corpus
 # traffic) and a hosted runner is a shared machine, so it only runs when
 # started by hand and its output is an artifact, not a gate. The published
@@ -40,11 +40,11 @@ jobs:
         runner: [ubuntu-24.04]
     env:
       CGO_ENABLED: "1"
-      GONZBD_COMPARE: "1"
-      GONZBD_COMPARE_SCENARIOS: ${{ inputs.scenarios }}
-      GONZBD_COMPARE_RUNS: ${{ inputs.runs }}
-      GONZBD_COMPARE_SCALE: ${{ inputs.scale }}
-      GONZBD_COMPARE_OUT: ${{ github.workspace }}/compare-out/results
+      GONZO_COMPARE: "1"
+      GONZO_COMPARE_SCENARIOS: ${{ inputs.scenarios }}
+      GONZO_COMPARE_RUNS: ${{ inputs.runs }}
+      GONZO_COMPARE_SCALE: ${{ inputs.scale }}
+      GONZO_COMPARE_OUT: ${{ github.workspace }}/compare-out/results
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -58,7 +58,7 @@ jobs:
         run: |
           src=$(df --output=source /var/lib/docker | tail -n1)
           disk=$(lsblk -no pkname "$src" | head -n1)
-          echo "GONZBD_COMPARE_SLOW_DEVICE=/dev/${disk:-$(basename "$src")}:50mb" >> "$GITHUB_ENV"
+          echo "GONZO_COMPARE_SLOW_DEVICE=/dev/${disk:-$(basename "$src")}:50mb" >> "$GITHUB_ENV"
       - name: Benchmark
         run: go test ./test/compare -run '^TestCompare$' -count=1 -v -timeout 230m
       - name: Report

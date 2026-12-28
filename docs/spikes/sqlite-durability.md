@@ -36,7 +36,7 @@ go run ./test/crash -iterations 1000 -mode NORMAL   # or FULL
 
 Flags: `-iterations`, `-mode`, `-min-ms` (5), `-max-ms` (300), `-dir`. Exit code
 1 if anything is lost, torn, or fails to open. The binary re-execs itself as the
-child (env `GONZBD_CRASH_CHILD`); the test binary does the same through
+child (env `GONZO_CRASH_CHILD`); the test binary does the same through
 `TestMain`.
 
 Child loop, against a real `store` and `job.Repo`:
@@ -177,7 +177,7 @@ performs. **Not measured: Linux ext4/xfs on NVMe or the target NAS disks.** The
 macOS numbers show the structure of the cost (one extra sync per commit) but
 not Linux magnitudes. Re-run the two commands above on the benchmark hardware
 (the `internal/bench` target) before treating the Linux cost as known;
-`GONZBD_BENCH_DIR=/path` selects the volume.
+`GONZO_BENCH_DIR=/path` selects the volume.
 
 ## Limits of this spike
 
@@ -248,7 +248,7 @@ there. Production images are Linux, where the option does nothing.
   occasional checkpoint flushes; to be confirmed on the Linux benchmark
   hardware with `go test ./test/crash -bench`. If it is not small, the
   per-connection pragma toggle above is the escape hatch.
-- `store.Open` (and therefore `cmd/gonzbd`) defaults to FULL; this was
+- `store.Open` (and therefore `cmd/gonzod`) defaults to FULL; this was
   applied in the same PR as the spike.
 - The crash harness stays in the repo as a regression check for ordering and
   recovery (`TestCrashHarnessSmoke` in CI). It does not test power loss; that

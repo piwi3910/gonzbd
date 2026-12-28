@@ -55,7 +55,7 @@ jobs:
           - runner: ubuntu-24.04-arm
             arch: arm64
     env:
-      IMAGE: gonzbd:crossarch-${{ matrix.arch }}
+      IMAGE: gonzo:crossarch-${{ matrix.arch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Log in to Docker Hub (base image pulls only, never pushed)
@@ -74,8 +74,8 @@ jobs:
         run: docker build --build-arg "VERSION=$VERSION" -t "$IMAGE" .
       - name: Cross-arch core suite
         env:
-          GONZBD_CROSSARCH_IMAGE: ${{ env.IMAGE }}
-          GONZBD_CROSSARCH_ARCH: ${{ matrix.arch }}
+          GONZO_CROSSARCH_IMAGE: ${{ env.IMAGE }}
+          GONZO_CROSSARCH_ARCH: ${{ matrix.arch }}
         run: |
           set -o pipefail
           go test ./test/crossarch -run '^TestCrossArchCore$' -v -count=1 -timeout 20m | tee crossarch.txt
@@ -90,8 +90,8 @@ jobs:
       - name: Remove leftover containers and volumes
         if: always()
         run: |
-          docker ps -aq --filter label=gonzbd-crossarch=1 | xargs -r docker rm -f -v
-          docker volume ls -q --filter label=gonzbd-crossarch=1 | xargs -r docker volume rm -f
+          docker ps -aq --filter label=gonzo-crossarch=1 | xargs -r docker rm -f -v
+          docker volume ls -q --filter label=gonzo-crossarch=1 | xargs -r docker volume rm -f
       - name: Save tested image
         if: inputs.save-image
         run: docker save -o "image-${{ matrix.arch }}.tar" "$IMAGE"

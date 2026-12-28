@@ -1,6 +1,6 @@
 # MCP server (read-only)
 
-gonzbd can answer the [Model Context Protocol](https://modelcontextprotocol.io/) so that an AI
+Gonzo can answer the [Model Context Protocol](https://modelcontextprotocol.io/) so that an AI
 assistant can read the queue, the history, one job and why a job waits, runs at its speed or
 failed. It is **read-only**: no tool changes anything, and every answer is scrubbed of secrets.
 
@@ -27,14 +27,14 @@ the native API and the SABnzbd API. Each credential is rate limited like the res
 most 8 requests run at once.
 
 A request with an `Origin` header is refused (`403`) unless the origin is this host or one of the
-trusted origins (`trusted_origins` in the configuration, or `GONZBD_TRUSTED_ORIGINS`): that is the DNS-rebinding check the
+trusted origins (`trusted_origins` in the configuration, or `GONZO_TRUSTED_ORIGINS`): that is the DNS-rebinding check the
 transport requires. Clients that are not browsers send no `Origin` and pass.
 
 Generic client entry:
 
 ```json
 {
-  "url": "https://gonzbd.example.com/mcp",
+  "url": "https://gonzo.example.com/mcp",
   "headers": { "Authorization": "Bearer YOUR_KEY_OR_TOKEN" }
 }
 ```
@@ -44,16 +44,16 @@ Claude Code (`.mcp.json`; a `url` entry needs `"type": "http"`):
 ```json
 {
   "mcpServers": {
-    "gonzbd": {
+    "gonzo": {
       "type": "http",
-      "url": "https://gonzbd.example.com/mcp",
+      "url": "https://gonzo.example.com/mcp",
       "headers": { "Authorization": "Bearer YOUR_KEY_OR_TOKEN" }
     }
   }
 }
 ```
 
-or `claude mcp add --transport http gonzbd https://gonzbd.example.com/mcp --header "Authorization: Bearer YOUR_KEY_OR_TOKEN"`.
+or `claude mcp add --transport http gonzo https://gonzo.example.com/mcp --header "Authorization: Bearer YOUR_KEY_OR_TOKEN"`.
 
 Claude Desktop's `claude_desktop_config.json` describes local programs (`command` and `args`) in
 the MCP documentation and has no field for a header; connect it through a program that bridges

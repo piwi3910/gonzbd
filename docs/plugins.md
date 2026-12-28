@@ -1,6 +1,6 @@
 # Plugins
 
-A plugin is a small program that gonzbd calls at fixed points in a job's life.
+A plugin is a small program that Gonzo calls at fixed points in a job's life.
 It can look at a job and, at two of those points, change it: rename it, move it
 to another category, change its priority, hold it back or fail it. Plugins are
 for the things that are too particular for a setting, such as "audiobooks go to
@@ -8,25 +8,25 @@ their own category" or "tell my chat when a job is done".
 
 You choose the form of a plugin:
 
-| Kind     | Written in                                                                             | Runs                                                                        | Good for                                                  |
-| -------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `js`     | JavaScript, no build step, no Node.js                                                  | Inside gonzbd, in a pure-Go engine ([goja](https://github.com/dop251/goja)) | Small rules and glue                                      |
-| `wasm`   | Anything that builds to WebAssembly (WASI), for example Go with the standard toolchain | Inside gonzbd, in a pure-Go runtime ([wazero](https://wazero.io/))          | Plugins you want to ship as one file, in a typed language |
-| `remote` | Anything that serves HTTP                                                              | In its own process, anywhere gonzbd can reach                               | Heavy work, other libraries, existing services            |
+| Kind     | Written in                                                                             | Runs                                                                       | Good for                                                  |
+| -------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `js`     | JavaScript, no build step, no Node.js                                                  | Inside Gonzo, in a pure-Go engine ([goja](https://github.com/dop251/goja)) | Small rules and glue                                      |
+| `wasm`   | Anything that builds to WebAssembly (WASI), for example Go with the standard toolchain | Inside Gonzo, in a pure-Go runtime ([wazero](https://wazero.io/))          | Plugins you want to ship as one file, in a typed language |
+| `remote` | Anything that serves HTTP                                                              | In its own process, anywhere Gonzo can reach                               | Heavy work, other libraries, existing services            |
 
 All three kinds share one manifest, one set of capabilities and one host API,
 so a plugin can change kind without changing what it is allowed to do. Nothing
 runs until an admin enables it. A plugin can also add to the interface: menu entries,
-pages, panels and a settings form, see [the interface of a plugin](#the-interface-of-a-plugin). The [SDK](https://github.com/piwi3910/gonzbd/tree/main/sdk)
+pages, panels and a settings form, see [the interface of a plugin](#the-interface-of-a-plugin). The [SDK](https://github.com/piwi3910/gonzo/tree/main/sdk)
 has one example of each kind with a README.
 
 ## First-party plugins
 
-gonzbd ships three plugins of its own. Each is useful on its own and shows something a built-in setting
+Gonzo ships three plugins of its own. Each is useful on its own and shows something a built-in setting
 cannot do. They are in the first-party [catalogue](#catalogues) (`plugins/catalogue.json` in the
 repository, packages in `plugins/dist/`), signed with the first-party key, so the manager shows them as
 verified. The catalogue's address, for Settings > Plugins > Install plugin > From a catalogue, is
-`https://raw.githubusercontent.com/piwi3910/gonzbd/main/plugins/catalogue.json`.
+`https://raw.githubusercontent.com/piwi3910/gonzo/main/plugins/catalogue.json`.
 
 | Plugin                                                  | Kind     | What it does                                                                                      |
 | ------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------- |
@@ -45,11 +45,11 @@ container, so a read-only root filesystem is fine):
 ```text
 /config/plugins/
   proper-first/
-    gonzbd-plugin.json     the manifest
+    gonzo-plugin.json     the manifest
     index.js               the entry (js) or plugin.wasm (wasm)
 ```
 
-The folder's name is the plugin's id. gonzbd reads the folders at start and on
+The folder's name is the plugin's id. Gonzo reads the folders at start and on
 `POST /api/v1/plugins/rescan`. A folder with an invalid manifest is listed with
 the reason and is never run.
 
@@ -78,7 +78,7 @@ more than you approved is refused until you approve the difference.
 | Storage         | The key-value store (keys and bytes) plus the plugin's files.                                                                                                                                                                                   |
 
 The log is the one in [The host API](#the-host-api): the last 200 lines, what the
-plugin wrote and what gonzbd recorded about it.
+plugin wrote and what Gonzo recorded about it.
 
 ## Installing a plugin
 
@@ -93,10 +93,10 @@ place. There are three ways in:
   signature file. The package holds the files of the plugin folder, either at its
   top or in one folder.
 - **From a catalogue.** The address of a [catalogue](#catalogues): you see its
-  plugins, pick one and gonzbd downloads it, checks the SHA-256 the catalogue lists
+  plugins, pick one and Gonzo downloads it, checks the SHA-256 the catalogue lists
   and its signature.
 - **A remote plugin, from its manifest address.** A remote plugin runs on another
-  machine, so there is nothing to download but its `gonzbd-plugin.json`. It cannot be
+  machine, so there is nothing to download but its `gonzo-plugin.json`. It cannot be
   signed; you always confirm that.
 
 Downloads go through the outbound proxy setting. They follow at most 5 redirects and
@@ -104,7 +104,7 @@ never from https to http. The address of a catalogue or manifest is an admin's
 choice, so it may be on your own network; it is kept for updates, without a query or
 credentials in what the API shows, and sealed in backups.
 
-**Archives are read as carefully as the archives gonzbd unpacks for jobs.** A package
+**Archives are read as carefully as the archives Gonzo unpacks for jobs.** A package
 with an absolute path, a path that leaves its folder (`..`), a backslash or control
 character in a name, a link of any kind or a device file is refused whole; so is one
 with more than 256 files, more than 8 levels of folders, more than 64 MiB once
@@ -123,7 +123,7 @@ The approval lists, in words:
 | Hooks           | The events it is told about.                                                        |
 | Interface slots | The menu entries, pages and panels it adds, from the manifest's `ui` section.       |
 
-gonzbd stores what you approved with the plugin. **An update that asks for more**
+Gonzo stores what you approved with the plugin. **An update that asks for more**
 (a new capability, host, hook or slot) shows the difference marked New and needs you
 to approve it again; confirming without it is refused. An update that asks for the
 same or less needs no new approval. The same applies when you enable a plugin whose
@@ -154,7 +154,7 @@ inside it.
 
 - The **digest** is the SHA-256 of the package file (the `.zip` or `.tar.gz`), in
   lower-case hexadecimal.
-- The **message** that is signed is the ASCII text `gonzbd-plugin-sha256:` followed
+- The **message** that is signed is the ASCII text `gonzo-plugin-sha256:` followed
   by the digest. The prefix keeps a signature made for another purpose from passing
   as a package signature.
 - The **key id** is the first 16 hexadecimal characters of the SHA-256 of the raw
@@ -164,7 +164,7 @@ inside it.
 
 ```json
 {
-  "format": "gonzbd-plugin-signature",
+  "format": "gonzo-plugin-signature",
   "version": 1,
   "algorithm": "ed25519",
   "key_id": "15cc10cfaf0fcba5",
@@ -173,15 +173,15 @@ inside it.
 }
 ```
 
-gonzbd checks a signature against its **trusted keys**: the first-party key, which is
-built into gonzbd and cannot be removed, and the keys you add (at most 32) under Settings >
+Gonzo checks a signature against its **trusted keys**: the first-party key, which is
+built into Gonzo and cannot be removed, and the keys you add (at most 32) under Settings >
 Plugins > Trusted keys (or `POST /api/v1/plugin-trust-keys`). The outcome is one of:
 
 | Outcome     | What it means                                                                                       | What you are asked                            |
 | ----------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | Valid       | The package is what the key's owner signed.                                                         | Only the capability approval                  |
-| Unsigned    | There is no signature. gonzbd cannot tell who made it or whether it was changed.                    | A warning, and an explicit confirmation       |
-| Unknown key | It is signed with a key you do not trust, so gonzbd cannot check it.                                | The same as unsigned, and it names the key id |
+| Unsigned    | There is no signature. Gonzo cannot tell who made it or whether it was changed.                     | A warning, and an explicit confirmation       |
+| Unknown key | It is signed with a key you do not trust, so Gonzo cannot check it.                                 | The same as unsigned, and it names the key id |
 | Invalid     | The signature does not match the package: it was changed after signing, or the signature is forged. | Nothing: it is refused, there is no override  |
 
 A catalogue's checksum is checked first: a download that is not the file the
@@ -189,16 +189,16 @@ catalogue lists is refused as a checksum mismatch.
 
 ### Signing your own plugins
 
-The `gonzbd plugin` tool is for authors; it does not touch a running gonzbd:
+The `gonzod plugin` tool is for authors; it does not touch a running Gonzo:
 
 ```sh
-gonzbd plugin keygen -out my.key             # private key (mode 0600) and the public key to share
-gonzbd plugin pack   -o proper-first.zip proper-first/
-gonzbd plugin sign   -key my.key proper-first.zip      # writes proper-first.zip.sig
-gonzbd plugin verify -pub <public key> proper-first.zip
+gonzod plugin keygen -out my.key             # private key (mode 0600) and the public key to share
+gonzod plugin pack   -o proper-first.zip proper-first/
+gonzod plugin sign   -key my.key proper-first.zip      # writes proper-first.zip.sig
+gonzod plugin verify -pub <public key> proper-first.zip
 ```
 
-`sign` reads the key from `-key` or, for a CI job, from `GONZBD_PLUGIN_SIGNING_KEY`
+`sign` reads the key from `-key` or, for a CI job, from `GONZO_PLUGIN_SIGNING_KEY`
 (the content of the key file). Users add your public key under Trusted keys, then
 install `proper-first.zip` with its `.sig` file, or list both in a catalogue.
 
@@ -210,7 +210,7 @@ beyond static files:
 
 ```json
 {
-  "format": "gonzbd-plugin-catalogue",
+  "format": "gonzo-plugin-catalogue",
   "version": 1,
   "name": "My plugins",
   "plugins": [
@@ -226,7 +226,7 @@ beyond static files:
           "sha256": "<digest of the package>",
           "signature": "<base64, as in the signature document>",
           "key_id": "<key id>",
-          "min_gonzbd": "0.1.0",
+          "min_gonzo": "0.1.0",
           "capabilities": ["events", "job.write", "log"]
         }
       ]
@@ -279,7 +279,7 @@ carries no plugin files, and restoring it leaves the plugin folder alone.
 | `PUT /api/v1/plugins/{id}/settings`            | admin | Saves them                                                                               |
 | `POST /api/v1/plugins/{id}/bridge`             | read  | What the bridge of a plugin page sends; the methods that change something need write     |
 
-The shapes are in [`api/openapi.yaml`](https://github.com/piwi3910/gonzbd/blob/main/api/openapi.yaml).
+The shapes are in [`api/openapi.yaml`](https://github.com/piwi3910/gonzo/blob/main/api/openapi.yaml).
 Errors carry a stable `reason`: `approval_required`, `unsigned_confirm_required`,
 `bad_signature`, `checksum_mismatch`, `invalid_package`, `update_failed`,
 `confirm_required` (a removal without `?confirm=true`) and `no_source` (an
@@ -289,7 +289,7 @@ changes are written to the audit log.
 
 ## The manifest
 
-`gonzbd-plugin.json`:
+`gonzo-plugin.json`:
 
 ```json
 {
@@ -302,7 +302,7 @@ changes are written to the audit log.
   "capabilities": ["events", "job.write", "kv", "log"],
   "hooks": ["job.added"],
   "hosts": [],
-  "min_gonzbd": "0.1.0",
+  "min_gonzo": "0.1.0",
   "limits": { "timeout_ms": 2000, "memory_mb": 32 },
   "settings": {}
 }
@@ -317,7 +317,7 @@ changes are written to the audit log.
 | `capabilities`                   | What the plugin may do, see below. Anything not listed is refused.                                                                                                         |
 | `hooks`                          | The events it subscribes to. Needs the `events` capability.                                                                                                                |
 | `hosts`                          | The allow-list of its HTTP calls, at most 32 entries. A `remote` plugin's entry host must be listed too.                                                                   |
-| `min_gonzbd`                     | The oldest gonzbd that works with it. A plugin that needs a newer gonzbd is listed as unusable.                                                                            |
+| `min_gonzo`                      | The oldest Gonzo that works with it. A plugin that needs a newer Gonzo is listed as unusable.                                                                              |
 | `limits`                         | `timeout_ms` (1 to 10000, default 2000) and `memory_mb` (4 to 256, default 32). They can lower the defaults for a plugin that needs less, or raise them up to the maximum. |
 | `settings`                       | The plugin's settings form, see [the settings form](#the-settings-form). `{}` is a form without fields.                                                                    |
 | `ui`                             | Menu entries, pages and panels, see [the interface of a plugin](#the-interface-of-a-plugin). Needs the `ui` capability.                                                    |
@@ -357,7 +357,7 @@ plugin's log.
 | `queue.finished`, `queue.paused`, `queue.resumed`, `disk.low`, `server.down`, `quota.low`, `update.available`, `backup.upload_failed` | As in [notifications](notifications.md)                                  | No                 |
 
 `job.added` runs once for each job, when the job starts, on that job's own task:
-a plugin that takes its whole time limit delays only that job's start. gonzbd
+a plugin that takes its whole time limit delays only that job's start. Gonzo
 records that the hook ran, so it never runs again for the same job, not even
 after a restart (the record is committed before the plugin is called, so a crash
 after the call does not repeat it; with no plugin subscribed it is written lazily).
@@ -366,7 +366,7 @@ inside the finalize step, once the output is staged: the plugins see the job and
 capability, the staged files; the output is published from the job and the staged tree as the plugins
 left them.
 
-The two hooks that can change the job are **synchronous**: gonzbd waits for the
+The two hooks that can change the job are **synchronous**: Gonzo waits for the
 reply, at most the plugin's time limit, and at most 10 seconds for all plugins of
 one hook together. A plugin that is late, fails or crashes is skipped and the job
 goes on **unchanged by it**. Plugins run in order of their id, and each sees the
@@ -434,7 +434,7 @@ The same operations exist for every kind. Arguments and results are JSON.
 | `files.list`   | `files`     |                                                   | `{files: [{path, size, kind}], truncated}`     |
 | `files.remove` | `files`     | `paths`                                           | `{removed, missing, kept}`                     |
 
-`job.get` also takes `detail: true` (JavaScript: `gonzbd.job.get(id, true)`), which adds where the
+`job.get` also takes `detail: true` (JavaScript: `gonzo.job.get(id, true)`), which adds where the
 job came from: `source_host`, the host the NZB was fetched from (never the address, which can hold
 an indexer's key), and `meta`, the meta tags of the NZB's head by lower-case name (at most 20 names
 with a few short values each; a name that says it holds a password, key or token is left out).
@@ -448,15 +448,15 @@ A refused or failed call carries a stable `code`: `capability_denied`,
 `bad_request`, `not_found`, `limit`, `host_denied` or `failed`.
 
 **JavaScript.** `onEvent(event)` is called for each event. The host API is the
-global `gonzbd` object, `console.log`, `info`, `warn` and `error` write to the
+global `gonzo` object, `console.log`, `info`, `warn` and `error` write to the
 log:
 
 ```js
 function onEvent(event) {
   if (event.type !== "job.added") return;
-  const n = Number(gonzbd.kv.get("seen") || 0) + 1;
-  gonzbd.kv.set("seen", String(n));
-  const r = gonzbd.http.fetch({
+  const n = Number(gonzo.kv.get("seen") || 0) + 1;
+  gonzo.kv.set("seen", String(n));
+  const r = gonzo.http.fetch({
     url: "https://api.example.com/x",
     method: "GET",
   });
@@ -464,33 +464,33 @@ function onEvent(event) {
 }
 ```
 
-`gonzbd.log(level, msg)`, `gonzbd.job.get(id)`, `gonzbd.job.change(id, change)`,
-`gonzbd.http.fetch(request)`, `gonzbd.kv.get/set/delete/list`. A refused call
+`gonzo.log(level, msg)`, `gonzo.job.get(id)`, `gonzo.job.change(id, change)`,
+`gonzo.http.fetch(request)`, `gonzo.kv.get/set/delete/list`. A refused call
 throws an `Error` with a `code` property. The engine supports ES2015 and most
 later features. There is no `require`, no module loader, no timers and no
 `fetch`; `async` functions are not supported (return the reply directly). Every
 call starts in a fresh engine, so a plugin keeps state in `kv`, not in variables.
 
-**WebAssembly.** A plugin is a WASI command. gonzbd starts the module for each
+**WebAssembly.** A plugin is a WASI command. Gonzo starts the module for each
 event, writes the event as JSON to its standard input and reads the reply from
 its standard output; what it writes to standard error goes to its log. The
-module imports two functions from the module `gonzbd`: `call(op_ptr, op_len,
+module imports two functions from the module `gonzo`: `call(op_ptr, op_len,
 arg_ptr, arg_len) -> len` and `result(ptr, cap) -> len`, which run an operation
 and copy its answer (`{"ok": ...}` or `{"error": {"code", "message"}}`). Go
 plugins do not need to know this: the package
-`github.com/piwi3910/gonzbd/sdk/go/gonzbdplugin` wraps it, and the standard
+`github.com/piwi3910/gonzo/sdk/go/gonzoplugin` wraps it, and the standard
 toolchain builds the module:
 
 ```sh
 GOOS=wasip1 GOARCH=wasm go build -o plugin.wasm .
 ```
 
-**Remote.** gonzbd POSTs each event as JSON to `entry`, signed like a custom
-webhook: `X-Gonzbd-Signature: sha256=<hex HMAC-SHA256 of the body>` with the
-plugin's signing secret, plus `X-Gonzbd-Event`, `X-Gonzbd-Delivery` and
-`X-Gonzbd-Plugin`. A synchronous hook reads the 2xx answer as the reply (empty or
+**Remote.** Gonzo POSTs each event as JSON to `entry`, signed like a custom
+webhook: `X-Gonzo-Signature: sha256=<hex HMAC-SHA256 of the body>` with the
+plugin's signing secret, plus `X-Gonzo-Event`, `X-Gonzo-Delivery` and
+`X-Gonzo-Plugin`. A synchronous hook reads the 2xx answer as the reply (empty or
 `204` means no change); redirects are not followed. A remote plugin has no
-`gonzbd.*` functions: it is its own process. It calls gonzbd's native API with
+`gonzo.*` functions: it is its own process. It calls Gonzo's native API with
 its own key instead.
 
 ### The event
@@ -524,13 +524,13 @@ remote plugin has no `settings.get`.
 
 The `files` capability (`js` and `wasm` plugins, hook `postprocess.before_publish`, which a manifest
 that asks for it has to subscribe to) lists and removes files of the job's **staged output**: the tree
-gonzbd has built and is about to publish. It is made of hard links to the job's downloaded files, so
+Gonzo has built and is about to publish. It is made of hard links to the job's downloaded files, so
 removing a file from it never removes a downloaded file and a retry keeps everything.
 
 `files.list` returns the files and links of the tree (not folders, at most 5000, `truncated` says the
 list was cut). `files.remove` takes 1 to 1000 `paths` as `files.list` gave them and removes files,
 links and empty folders; it answers how many were `removed`, `missing` and `kept` (a folder that still
-holds files). The folder is enforced by gonzbd, with the guards of archive extraction: a path that is
+holds files). The folder is enforced by Gonzo, with the guards of archive extraction: a path that is
 absolute, has `..`, a backslash or a control character, is not in its plain form (`./a`, `a//b`, `a/`)
 or goes through a link is refused with `bad_request`, and one such path refuses the whole call before
 anything is removed. A link as the last element is removed itself and never followed, and the removal
@@ -555,7 +555,7 @@ request and 1 MiB response, 10 seconds each.
 
 ### Storage
 
-`kv` is per plugin and kept in gonzbd's database by the main process: at most 256
+`kv` is per plugin and kept in Gonzo's database by the main process: at most 256
 keys, keys up to 128 characters, values up to 64 KiB of text, 1 MiB in all. A
 write past that is refused with `limit`.
 
@@ -563,13 +563,13 @@ write past that is refused with `limit`.
 
 A plugin's log keeps the last 200 lines. Lines a plugin writes are limited to 10 a
 second (a burst of 30) and 500 characters, credentials in them are masked, and
-what is dropped is counted. gonzbd adds its own lines: failures, refused calls,
+what is dropped is counted. Gonzo adds its own lines: failures, refused calls,
 switching a plugin off. Warnings and errors also reach the
 [activity log](usage.md), at most one entry in 30 seconds for each plugin.
 
 ## The interface of a plugin
 
-A plugin that declares the `ui` capability can add four things to gonzbd's interface. It
+A plugin that declares the `ui` capability can add four things to Gonzo's interface. It
 adds them only while it is enabled, and only what its manifest names; it cannot draw
 anywhere else.
 
@@ -627,12 +627,12 @@ does not exist, a slot that is not listed, a folder that leaves the plugin's own
 
 ### How a page is shown
 
-gonzbd serves the files of `ui.dir` under `/plugin-ui/<id>/` and the interface shows a page or
+Gonzo serves the files of `ui.dir` under `/plugin-ui/<id>/` and the interface shows a page or
 panel in an `iframe` with `sandbox="allow-scripts"` and nothing else:
 
 - **No origin.** There is no `allow-same-origin`, so the page has an opaque origin. It cannot read
-  gonzbd's session cookie (`document.cookie` throws), cannot use `localStorage`, cannot reach
-  `parent.document`, and cannot make a request to gonzbd's API that carries the session.
+  Gonzo's session cookie (`document.cookie` throws), cannot use `localStorage`, cannot reach
+  `parent.document`, and cannot make a request to Gonzo's API that carries the session.
 - **No way out.** There is no `allow-top-navigation`, `allow-popups` or `allow-forms`: the page
   cannot navigate the interface away, open windows or submit forms.
 - **A strict policy.** Every response under `/plugin-ui/` carries
@@ -640,16 +640,16 @@ panel in an `iframe` with `sandbox="allow-scripts"` and nothing else:
 img-src 'self' data:; connect-src 'none'; frame-ancestors 'self'; sandbox allow-scripts`, plus
   `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. Scripts are files of the
   plugin (no inline script, no `eval`); styles may be inline; there is no `fetch`, XHR, WebSocket
-  or form target; only gonzbd's own page may frame it. The `sandbox` directive means a page that
+  or form target; only Gonzo's own page may frame it. The `sandbox` directive means a page that
   is opened on its own has no origin either.
-- **Stays in its frame.** gonzbd's own pages carry `Content-Security-Policy: frame-src 'self';
-child-src 'self'`, so a frame can load only gonzbd's own addresses: a page that sends its frame
+- **Stays in its frame.** Gonzo's own pages carry `Content-Security-Policy: frame-src 'self';
+child-src 'self'`, so a frame can load only Gonzo's own addresses: a page that sends its frame
   to another site gets an error page and no request goes out. A page can still send it to a page of
   another plugin or to one of its own, so the bridge does not trust the frame but the document: it
-  talks over a channel (a `MessageChannel`) that gonzbd opens after the load it asked for, and a
+  talks over a channel (a `MessageChannel`) that Gonzo opens after the load it asked for, and a
   document the frame reached on its own, by any later load, never gets the port and has the old one
   closed. Requests posted to the window are not read at all.
-- **No cookies.** The path is outside `/api`: gonzbd does not read the `Cookie` header there and
+- **No cookies.** The path is outside `/api`: Gonzo does not read the `Cookie` header there and
   sets no cookie, so what a page gets does not depend on who asks. The files of a plugin are not
   secret, and `/plugin-ui/<id>/` answers only while the plugin is enabled and has the `ui`
   capability.
@@ -660,12 +660,12 @@ child-src 'self'`, so a frame can load only gonzbd's own addresses: a page that 
 
 ### The bridge
 
-A page reaches gonzbd only over a **port** that gonzbd gives it. When the page that gonzbd asked the
-frame to load has loaded, gonzbd creates a `MessageChannel` and posts one message to the page's
+A page reaches Gonzo only over a **port** that Gonzo gives it. When the page that Gonzo asked the
+frame to load has loaded, Gonzo creates a `MessageChannel` and posts one message to the page's
 window, with the channel's second port transferred:
 
 ```text
-gonzbd -> window   { "gonzbd": "gonzbd:init", "version": 1 }   + the port in event.ports[0]
+gonzo -> window   { "gonzo": "gonzo:init", "version": 1 }   + the port in event.ports[0]
 ```
 
 Everything else is one JSON object on that port. A page waits for the init message (a call made
@@ -673,21 +673,21 @@ before it arrives waits too, in the SDK) and takes the port only from the window
 (`event.source === parent`):
 
 ```text
-page -> gonzbd   { "gonzbd": 1, "id": "7", "method": "storage.get", "params": { "key": "seen" } }
-gonzbd -> page   { "gonzbd": 1, "id": "7", "result": { "found": true, "value": "12" } }
-                 { "gonzbd": 1, "id": "7", "error": { "code": "capability_denied", "message": "..." } }
-gonzbd -> page   { "gonzbd": 1, "event": "theme" | "locale", "data": { ... } }   after the page said hello
+page -> gonzo   { "gonzo": 1, "id": "7", "method": "storage.get", "params": { "key": "seen" } }
+gonzo -> page   { "gonzo": 1, "id": "7", "result": { "found": true, "value": "12" } }
+                 { "gonzo": 1, "id": "7", "error": { "code": "capability_denied", "message": "..." } }
+gonzo -> page   { "gonzo": 1, "event": "theme" | "locale", "data": { ... } }   after the page said hello
 ```
 
-gonzbd answers a request only on the port, with `"gonzbd": 1`, an `id` that is a text or a number, a
+Gonzo answers a request only on the port, with `"gonzo": 1`, an `id` that is a text or a number, a
 `method` of the list below and `params` that are an object. Anything else is ignored without a reply,
 and so is everything posted to the window by anyone, a page of the frame or not: the port is the
-proof that the document is the one gonzbd loaded. A load the interface did not start (the page set
-`location`, followed a link, or was redirected) closes the port and no new one is made until gonzbd
+proof that the document is the one Gonzo loaded. A load the interface did not start (the page set
+`location`, followed a link, or was redirected) closes the port and no new one is made until Gonzo
 sets the frame's address again for another page. At most 8 calls of a frame wait for an answer at once
 (`limit`). The SDK file
-[`gonzbd-ui.js`](https://github.com/piwi3910/gonzbd/tree/main/sdk/examples/js-hello/ui/gonzbd-ui.js)
-is the page's side: `gonzbdUI.ready()`, `gonzbdUI.call(method, params)` and `gonzbdUI.on(event, fn)`.
+[`gonzo-ui.js`](https://github.com/piwi3910/gonzo/tree/main/sdk/examples/js-hello/ui/gonzo-ui.js)
+is the page's side: `gonzoUI.ready()`, `gonzoUI.call(method, params)` and `gonzoUI.on(event, fn)`.
 
 | Method                                        | Needs       | Does                                                                                                                                                                                                |
 | --------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -699,7 +699,7 @@ is the page's side: `gonzbdUI.ready()`, `gonzbdUI.call(method, params)` and `gon
 | `jobs.get` `{ id }`                           | `job.read`  | `{ id, name, category, state, priority, bytes }`.                                                                                                                                                   |
 | `jobs.change` `{ id, change }`                | `job.write` | The `change` of a hook's reply: name, category, priority, pause, fail.                                                                                                                              |
 | `storage.get`, `.set`, `.delete`, `.list`     | `kv`        | The plugin's own storage, as `kv.*` of the host API.                                                                                                                                                |
-| `http.fetch` `{ url, method, headers, body }` | `http`      | A request made by gonzbd to a host in `hosts`, with the limits of [HTTP](#http); the page has no network.                                                                                           |
+| `http.fetch` `{ url, method, headers, body }` | `http`      | A request made by Gonzo to a host in `hosts`, with the limits of [HTTP](#http); the page has no network.                                                                                            |
 | `log` `{ level, msg }`                        | `log`       | A line in the plugin's log.                                                                                                                                                                         |
 
 A method that is not in the table answers `unknown_method`; a method whose capability the plugin did
@@ -716,13 +716,13 @@ account's page runs them as a `403` with the code `read_only`. The settings of t
 
 `hello` returns `theme` (`light` or `dark`) and `tokens`: the colours of the interface resolved to
 values (`bg`, `surface`, `raised`, `hover`, `border`, `text`, `text-2`, `muted`, `accent`, `good`,
-`warn`, `bad`, `info`, `primary`, `primary-text`, `focus`). `gonzbdUI.ready()` sets them on the page as
+`warn`, `bad`, `info`, `primary`, `primary-text`, `focus`). `gonzoUI.ready()` sets them on the page as
 CSS variables `--gz-<name>` and `data-theme`, and again when the person switches theme (the `theme`
-event) or language (the `locale` event). A page that paints with them matches gonzbd in both themes.
+event) or language (the `locale` event). A page that paints with them matches Gonzo in both themes.
 
 ### The settings form
 
-`settings` is a form that gonzbd draws with its own components, so a plugin has no code in the
+`settings` is a form that Gonzo draws with its own components, so a plugin has no code in the
 Settings page. It needs the `kv` capability, because the values are kept in the plugin's storage.
 
 ```json
@@ -760,14 +760,14 @@ a missing field stays, `null` returns it to its default, and a secret is sent as
 The update is saved whole or not at all. The values are kept as `settings.<key>` in the
 plugin's storage. A **secret** is kept apart, in its own table: the API returns only which secrets are
 set (`secrets_set`), the pane shows that one is saved and never its value, and backups seal it with the
-other secrets. The plugin reads its settings, secrets included, with `settings.get` (`gonzbd.settings.get("key")`
+other secrets. The plugin reads its settings, secrets included, with `settings.get` (`gonzo.settings.get("key")`
 in JavaScript, no argument for all of them).
 Plain `text` settings and everything a plugin writes to its storage (`kv`) are stored unsealed, in the
 clear in the database and in backups, so anything secret, such as a token or a URL that carries one, belongs in a `secret` field.
 
 ## Remote plugins and the native API
 
-When a remote plugin is first enabled, gonzbd makes its **credentials** and shows
+When a remote plugin is first enabled, Gonzo makes its **credentials** and shows
 them once: an **API key** (`gzp_...`) and a **signing secret**. Only the key's
 SHA-256 is stored; the signing secret has to be kept to sign events, like a webhook's.
 `POST /api/v1/plugins/{id}/key` replaces both.
@@ -788,7 +788,7 @@ plugin's name.
 ## Failures and limits
 
 A plugin that returns an error, throws, panics, crashes, answers late or invalidly
-is **skipped and logged**; the job continues. After **5 failures in a row** gonzbd
+is **skipped and logged**; the job continues. After **5 failures in a row** Gonzo
 switches the plugin off and records why: `disabled_reason` in the API, a line in
 its log and an entry in the activity log. The reason survives a restart. Enabling
 the plugin again clears it. One success ends a streak.
@@ -796,7 +796,7 @@ the plugin again clears it. One success ends a streak.
 | Limit                     | JavaScript                         | WebAssembly                                        | Remote                   |
 | ------------------------- | ---------------------------------- | -------------------------------------------------- | ------------------------ |
 | Time per call             | Hard for code that runs; see below | Hard: the module is closed at the deadline         | The request is cancelled |
-| Memory per call           | Estimated, see below               | Hard: the runtime refuses to grow past `memory_mb` | Not gonzbd's             |
+| Memory per call           | Estimated, see below               | Hard: the runtime refuses to grow past `memory_mb` | Not Gonzo's              |
 | Files, sockets, processes | None are offered                   | None are offered                                   | Its own process          |
 
 **Time.** Every call has a deadline (`timeout_ms`). JavaScript is interrupted
@@ -811,12 +811,12 @@ counts as a failure.
 
 **Memory.** WebAssembly memory is capped by the runtime: `memory_mb` is the
 maximum, a module that needs more does not start or fails when it grows. The
-JavaScript engine has no heap cap, so gonzbd estimates. A sampler looks at the
+JavaScript engine has no heap cap, so Gonzo estimates. A sampler looks at the
 process heap every 2 ms; once the heap has grown by half the limit it forces a
 collection and stops the call if the live heap is more than `memory_mb` above where
 it was when the call began, or where it was lowest during the call if the heap
 shrank meanwhile. Garbage that is collected does not count. The
-estimate is process-wide: memory that other parts of gonzbd retain during the call
+estimate is process-wide: memory that other parts of Gonzo retain during the call
 is charged to the plugin, and a call can hold up to about half again the limit
 (plus what it allocates in one sampling step) before it stops. Strings built in one
 step by `repeat`, `padStart` and `padEnd` are refused beyond a quarter of the limit,
@@ -839,7 +839,7 @@ give it nothing by default and to make everything it gets visible.
 - See jobs as `{id, name, category, state, priority, bytes}`, and, when it asks for detail, the host
   its NZB was fetched from and the NZB's meta tags without any that hold a password, key or token.
 - With `files`: list and remove files of the job's staged output at `postprocess.before_publish`, and
-  nothing else on disk; the folder is enforced by gonzbd, see [Files](#files).
+  nothing else on disk; the folder is enforced by Gonzo, see [Files](#files).
 - With `ui`: show a page, a panel and a settings form in the interface, in a frame with no origin
   that can do only what the bridge offers for its other capabilities.
 
@@ -855,23 +855,23 @@ give it nothing by default and to make everything it gets visible.
   hooks that can change a job have a deadline and default to no change, other events
   go through bounded queues.
 - Run before an admin enabled it, or stay running after it failed repeatedly.
-- From a page or panel: read gonzbd's session cookie, use gonzbd's `localStorage`, reach the page
+- From a page or panel: read Gonzo's session cookie, use Gonzo's `localStorage`, reach the page
   around it (`parent.document`), navigate the interface away, open windows, send a form, or make a
-  request of its own (the policy has `connect-src 'none'`); call the API of gonzbd; read its
+  request of its own (the policy has `connect-src 'none'`); call the API of Gonzo; read its
   settings or secrets; call a bridge method for a capability it did not declare. The
-  [end-to-end test](https://github.com/piwi3910/gonzbd/blob/main/web/e2e/plugins.e2e.ts) loads a
+  [end-to-end test](https://github.com/piwi3910/gonzo/blob/main/web/e2e/plugins.e2e.ts) loads a
   plugin page that tries each of these in both themes, and `TestPluginPageSandbox` checks the
   headers, the path confinement and that the cookie is ignored.
 
 **What you are trusting**
 
-- A **remote** plugin is its own process: it can do what that process can do. gonzbd
+- A **remote** plugin is its own process: it can do what that process can do. Gonzo
   only gives it the events you subscribed it to and the API key scoped to its
   capabilities. Declare the hosts it needs and nothing more, serve it over a network
   you trust, and check the signature of each event.
-- A JavaScript or WebAssembly plugin runs in gonzbd's process. The engines are
+- A JavaScript or WebAssembly plugin runs in Gonzo's process. The engines are
   written in Go (no cgo) and isolate it from the process's memory, but a bug in an
-  engine is a bug in gonzbd, and the JavaScript memory limit is an estimate. Install
+  engine is a bug in Gonzo, and the JavaScript memory limit is an estimate. Install
   plugins from authors you trust, read what they ask for under `capabilities` and
   `hosts`, and keep the engines up to date.
 - A plugin that is allowed `job.write` can fail or hold back your jobs. A plugin that
@@ -880,23 +880,23 @@ give it nothing by default and to make everything it gets visible.
   holds as long as the browser's does; it is not a reason to enable a plugin you do not trust.
   What the page can do is what the plugin can do: a plugin with `job.write` and `ui` can
   change your jobs from its page, as an admin's session does the calls. A page can draw
-  anything inside its frame, including text that looks like gonzbd's own: gonzbd puts the
+  anything inside its frame, including text that looks like Gonzo's own: Gonzo puts the
   plugin's name beside every panel, and the frame is outlined.
 - A page that navigates its own frame to another address keeps the sandbox but also keeps the bridge,
   because the bridge trusts the window it made. Declare as little as the plugin needs.
-- The manifest is the declaration, not a review: gonzbd does not verify who wrote a
+- The manifest is the declaration, not a review: Gonzo does not verify who wrote a
   plugin.
 
 ## Writing a plugin
 
-The [SDK](https://github.com/piwi3910/gonzbd/tree/main/sdk) has an example of each kind:
+The [SDK](https://github.com/piwi3910/gonzo/tree/main/sdk) has an example of each kind:
 
 - `sdk/examples/js-hello`: JavaScript, one file for the hooks, plus a page, a panel and a
-  settings form (`ui/` and `gonzbd-ui.js`, the page's side of the bridge).
+  settings form (`ui/` and `gonzo-ui.js`, the page's side of the bridge).
 - `sdk/examples/wasm-hello`: Go built with `GOOS=wasip1 GOARCH=wasm`, using
-  `sdk/go/gonzbdplugin`. gonzbd's tests build it and run it in the plugin host.
+  `sdk/go/gonzoplugin`. Gonzo's tests build it and run it in the plugin host.
 - `sdk/examples/remote-hello`: a small Go HTTP service that verifies the signature
   and replies.
 
-The Go package also builds on other platforms; set `gonzbdplugin.Transport` to
+The Go package also builds on other platforms; set `gonzoplugin.Transport` to
 stand in for the host and test the plugin's logic with `go test`.

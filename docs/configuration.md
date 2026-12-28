@@ -1,8 +1,8 @@
 # Configuration reference
 
-gonzbd has two kinds of configuration:
+Gonzo has two kinds of configuration:
 
-- **Startup configuration**: environment variables (`GONZBD_*`) and an
+- **Startup configuration**: environment variables (`GONZO_*`) and an
   optional JSON file. Needs a restart to change. Listed below.
 - **Runtime settings**: stored in the database and changed in the web UI
   (Settings view) or the native API: Usenet servers and their connection
@@ -13,28 +13,28 @@ gonzbd has two kinds of configuration:
 ## Precedence
 
 Defaults, then the JSON file, then environment variables (later wins).
-`gonzbd serve` validates everything before it opens anything and exits with
+`gonzod serve` validates everything before it opens anything and exits with
 an error naming the key when a value is wrong. Unknown keys in the JSON file
 are rejected. A configured directory that does not exist is created; one
 that exists must be a writable directory.
 
 ## The JSON config file
 
-Optional. Pass it with `gonzbd serve -config /path/config.json` or the
-`GONZBD_CONFIG` environment variable (it is also read by the offline
+Optional. Pass it with `gonzod serve -config /path/config.json` or the
+`GONZO_CONFIG` environment variable (it is also read by the offline
 `backup` and `restore` commands). In the container, mount it read-only and
 set the variable:
 
 ```yaml
 environment:
-  GONZBD_CONFIG: /etc/gonzbd/config.json
+  GONZO_CONFIG: /etc/gonzo/config.json
 volumes:
-  - ./config.json:/etc/gonzbd/config.json:ro
+  - ./config.json:/etc/gonzo/config.json:ro
 ```
 
 ```json
 {
-  "base_url": "/gonzbd",
+  "base_url": "/gonzo",
   "trusted_proxies": ["172.16.0.0/12"],
   "shutdown_timeout": "45s",
   "repair_workers": 1,
@@ -54,27 +54,27 @@ variables. Where the bare binary differs it is stated.
 
 ### Network and logging
 
-| Key (JSON)          | Environment variable      | Default         | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------------------- | ------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `listen`            | `GONZBD_LISTEN`           | `:8080`         | Address and port to serve on (`host:port`, port 1-65535).                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `base_url`          | `GONZBD_BASE_URL`         | empty           | URL path prefix when served under a sub-path, for example `/gonzbd`. Must start with `/`, no trailing `/`. See [reverse-proxy.md](reverse-proxy.md).                                                                                                                                                                                                                                                                                                                       |
-| `trusted_proxies`   | `GONZBD_TRUSTED_PROXIES`  | none            | CIDRs or bare IPs of reverse proxies whose `X-Forwarded-For` / `X-Forwarded-Proto` are believed. Env: comma-separated. For any other peer the headers are ignored.                                                                                                                                                                                                                                                                                                         |
-| `log_level`         | `GONZBD_LOG_LEVEL`        | `info`          | `debug`, `info`, `warn` or `error`.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `log_format`        | `GONZBD_LOG_FORMAT`       | `json`          | `json` (one object per line) or `text` (`key=value`, for a terminal). Both redact secrets.                                                                                                                                                                                                                                                                                                                                                                                 |
-| `metrics_enabled`   | `GONZBD_METRICS`          | `false`         | Starting value of the `/metrics` switch; Settings changes it at run time and the stored value wins. See [metrics.md](metrics.md).                                                                                                                                                                                                                                                                                                                                          |
-| `profiling_enabled` | `GONZBD_PROFILING`        | `false`         | Serves admin-only pprof profiles at `/api/v1/debug/pprof/{name}`. See [diagnostics.md](diagnostics.md).                                                                                                                                                                                                                                                                                                                                                                    |
-| `shutdown_timeout`  | `GONZBD_SHUTDOWN_TIMEOUT` | `30s`           | Bound on a graceful shutdown (final checkpoints, stopping workers). `30s` style or seconds; 1s to 30m. Set the container stop grace period above it.                                                                                                                                                                                                                                                                                                                       |
-| `fsync_lag`         | `GONZBD_FSYNC_LAG`        | `5s`            | A finished download segment is recorded by a checkpoint only after this long, so the file system has written its bytes by itself before the fsync that makes the record safe. `0` turns it off; 0 to 5m. A crash re-downloads the segments of the last lag and checkpoint interval, and up to the dirty bound described in the architecture (two fifths of `zfs_dirty_data_max` on ZFS, at most 4 GiB) when the disk fell behind the download; a graceful stop loses none. |
-| `trusted_origins`   | `GONZBD_TRUSTED_ORIGINS`  | none            | Extra `Origin` values (`scheme://host[:port]`) accepted on state-changing browser requests, for a proxy that rewrites `Host`. Env: comma-separated. Same-origin is always accepted.                                                                                                                                                                                                                                                                                        |
-| `public_url`        | `GONZBD_PUBLIC_URL`       | none            | The address users reach gonzbd at (`scheme://host[:port]`). Passkeys use its host as the relying party id; behind a reverse proxy they need it. See [users.md](users.md).                                                                                                                                                                                                                                                                                                  |
-| `secure_cookie`     | `GONZBD_SECURE_COOKIE`    | `false`         | Always set `Secure` on the session cookie. When false it still follows TLS or a trusted proxy's `X-Forwarded-Proto: https`.                                                                                                                                                                                                                                                                                                                                                |
-| `memory_budget`     | `GONZBD_MEMORY_BUDGET`    | `0` (automatic) | Bytes of decoded article data in flight or buffered; 16 MiB to 64 GiB. `0` sizes it automatically (see below); a value above 0 is a fixed budget that never changes by itself. Also sizes the tuner's slot budget.                                                                                                                                                                                                                                                         |
-| `api_rate`          | `GONZBD_API_RATE`         | `0` (20)        | Requests a second each API token or per-app key may make on `/api/v1`; over it the answer is `429` with `Retry-After`. Browser sessions are not limited. See [API](api.md).                                                                                                                                                                                                                                                                                                |
-| `api_burst`         | `GONZBD_API_BURST`        | `0` (60)        | How many requests one token or key may make at once before `api_rate` applies.                                                                                                                                                                                                                                                                                                                                                                                             |
+| Key (JSON)          | Environment variable     | Default         | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------- | ------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `listen`            | `GONZO_LISTEN`           | `:8080`         | Address and port to serve on (`host:port`, port 1-65535).                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `base_url`          | `GONZO_BASE_URL`         | empty           | URL path prefix when served under a sub-path, for example `/gonzo`. Must start with `/`, no trailing `/`. See [reverse-proxy.md](reverse-proxy.md).                                                                                                                                                                                                                                                                                                                        |
+| `trusted_proxies`   | `GONZO_TRUSTED_PROXIES`  | none            | CIDRs or bare IPs of reverse proxies whose `X-Forwarded-For` / `X-Forwarded-Proto` are believed. Env: comma-separated. For any other peer the headers are ignored.                                                                                                                                                                                                                                                                                                         |
+| `log_level`         | `GONZO_LOG_LEVEL`        | `info`          | `debug`, `info`, `warn` or `error`.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `log_format`        | `GONZO_LOG_FORMAT`       | `json`          | `json` (one object per line) or `text` (`key=value`, for a terminal). Both redact secrets.                                                                                                                                                                                                                                                                                                                                                                                 |
+| `metrics_enabled`   | `GONZO_METRICS`          | `false`         | Starting value of the `/metrics` switch; Settings changes it at run time and the stored value wins. See [metrics.md](metrics.md).                                                                                                                                                                                                                                                                                                                                          |
+| `profiling_enabled` | `GONZO_PROFILING`        | `false`         | Serves admin-only pprof profiles at `/api/v1/debug/pprof/{name}`. See [diagnostics.md](diagnostics.md).                                                                                                                                                                                                                                                                                                                                                                    |
+| `shutdown_timeout`  | `GONZO_SHUTDOWN_TIMEOUT` | `30s`           | Bound on a graceful shutdown (final checkpoints, stopping workers). `30s` style or seconds; 1s to 30m. Set the container stop grace period above it.                                                                                                                                                                                                                                                                                                                       |
+| `fsync_lag`         | `GONZO_FSYNC_LAG`        | `5s`            | A finished download segment is recorded by a checkpoint only after this long, so the file system has written its bytes by itself before the fsync that makes the record safe. `0` turns it off; 0 to 5m. A crash re-downloads the segments of the last lag and checkpoint interval, and up to the dirty bound described in the architecture (two fifths of `zfs_dirty_data_max` on ZFS, at most 4 GiB) when the disk fell behind the download; a graceful stop loses none. |
+| `trusted_origins`   | `GONZO_TRUSTED_ORIGINS`  | none            | Extra `Origin` values (`scheme://host[:port]`) accepted on state-changing browser requests, for a proxy that rewrites `Host`. Env: comma-separated. Same-origin is always accepted.                                                                                                                                                                                                                                                                                        |
+| `public_url`        | `GONZO_PUBLIC_URL`       | none            | The address users reach Gonzo at (`scheme://host[:port]`). Passkeys use its host as the relying party id; behind a reverse proxy they need it. See [users.md](users.md).                                                                                                                                                                                                                                                                                                   |
+| `secure_cookie`     | `GONZO_SECURE_COOKIE`    | `false`         | Always set `Secure` on the session cookie. When false it still follows TLS or a trusted proxy's `X-Forwarded-Proto: https`.                                                                                                                                                                                                                                                                                                                                                |
+| `memory_budget`     | `GONZO_MEMORY_BUDGET`    | `0` (automatic) | Bytes of decoded article data in flight or buffered; 16 MiB to 64 GiB. `0` sizes it automatically (see below); a value above 0 is a fixed budget that never changes by itself. Also sizes the tuner's slot budget.                                                                                                                                                                                                                                                         |
+| `api_rate`          | `GONZO_API_RATE`         | `0` (20)        | Requests a second each API token or per-app key may make on `/api/v1`; over it the answer is `429` with `Retry-After`. Browser sessions are not limited. See [API](api.md).                                                                                                                                                                                                                                                                                                |
+| `api_burst`         | `GONZO_API_BURST`        | `0` (60)        | How many requests one token or key may make at once before `api_rate` applies.                                                                                                                                                                                                                                                                                                                                                                                             |
 
 ### Memory budget
 
-With `memory_budget` at `0` (the default) gonzbd sizes the download buffer
+With `memory_budget` at `0` (the default) Gonzo sizes the download buffer
 budget itself, so more connections or a deeper pipeline never leave the
 buffers full while memory sits unused:
 
@@ -88,34 +88,34 @@ buffers full while memory sits unused:
 - **Its limits.** At least 256 MiB, and at most a quarter of the memory limit:
   the cgroup `memory.max` (cgroup v2) or `memory.limit_in_bytes` (cgroup v1)
   of the container, or the physical memory when there is no limit. The rest is
-  left to gonzbd itself and the PAR2 and extract workers. When no limit can
+  left to Gonzo itself and the PAR2 and extract workers. When no limit can
   be read the ceiling is 1 GiB.
 - **How it follows.** It is recomputed when the server settings change and
   every 15 seconds. It moves in steps of a quarter of the budget, at least
   32 MiB, and never goes below what the buffers hold at that moment.
 - **Where to see it.** The pipeline card in Diagnostics says whether the
   budget is automatic or fixed and why it has its size;
-  `gonzbd_memory_budget_automatic`, `gonzbd_memory_budget_max_bytes`,
-  `gonzbd_memory_budget_wanted_bytes` and `gonzbd_memory_limit_bytes` carry the
+  `gonzo_memory_budget_automatic`, `gonzo_memory_budget_max_bytes`,
+  `gonzo_memory_budget_wanted_bytes` and `gonzo_memory_limit_bytes` carry the
   same figures ([Metrics](metrics.md)). When the budget is full at its ceiling
   while the connections are not, Diagnostics says so and names the two ways
   out.
 
 Set a fixed value (a size in bytes in `memory_budget`, or
-`GONZBD_MEMORY_BUDGET`) when you want a budget that does not depend on the
+`GONZO_MEMORY_BUDGET`) when you want a budget that does not depend on the
 servers and the container, or when the container can spare more than a quarter
 of its limit. A fixed value is used as it is; the connection tuner's
 slot budget follows it as before (1 MiB a slot).
 
 ### Directories
 
-| Key (JSON)       | Environment variable    | Default (image)         | Meaning                                                                                                                                                                                                                               |
-| ---------------- | ----------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `state_dir`      | `GONZBD_STATE_DIR`      | `/config`               | SQLite database (`gonzbd.db`) and lock file. The only place state is stored. Local disk.                                                                                                                                              |
-| `incomplete_dir` | `GONZBD_INCOMPLETE_DIR` | `/downloads/incomplete` | Per-job working directories: partial downloads, PAR2 and extraction work.                                                                                                                                                             |
-| `complete_dir`   | `GONZBD_COMPLETE_DIR`   | `/downloads/complete`   | Published output. Category folders live inside it. Keep on the same filesystem as `incomplete_dir`.                                                                                                                                   |
-| `temp_dir`       | `GONZBD_TEMP_DIR`       | `/downloads/tmp`        | Scratch space. The bare binary's default is `/tmp/gonzbd`.                                                                                                                                                                            |
-| `watch_dir`      | `GONZBD_WATCH_DIR`      | empty (off)             | Folder polled for `.nzb` files; sub-folder name is the category. Handled files go to `.processed/` or `.failed/`. The starting value: a folder saved in Settings, Watched folder wins, and an empty saved path turns the watcher off. |
+| Key (JSON)       | Environment variable   | Default (image)         | Meaning                                                                                                                                                                                                                               |
+| ---------------- | ---------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `state_dir`      | `GONZO_STATE_DIR`      | `/config`               | SQLite database (`gonzo.db`) and lock file. The only place state is stored. Local disk.                                                                                                                                               |
+| `incomplete_dir` | `GONZO_INCOMPLETE_DIR` | `/downloads/incomplete` | Per-job working directories: partial downloads, PAR2 and extraction work.                                                                                                                                                             |
+| `complete_dir`   | `GONZO_COMPLETE_DIR`   | `/downloads/complete`   | Published output. Category folders live inside it. Keep on the same filesystem as `incomplete_dir`.                                                                                                                                   |
+| `temp_dir`       | `GONZO_TEMP_DIR`       | `/downloads/tmp`        | Scratch space. The bare binary's default is `/tmp/gonzo`.                                                                                                                                                                             |
+| `watch_dir`      | `GONZO_WATCH_DIR`      | empty (off)             | Folder polled for `.nzb` files; sub-folder name is the category. Handled files go to `.processed/` or `.failed/`. The starting value: a folder saved in Settings, Watched folder wins, and an empty saved path turns the watcher off. |
 
 `incomplete_dir`, `complete_dir` and the two free-space floors below are the
 initial values of the storage settings: once they are saved in Settings,
@@ -123,48 +123,48 @@ Storage (or set through a SABnzbd import's Map paths) the stored values win and
 these variables are no longer read for them. See
 [Storage settings](#storage-settings).
 
-The state directory also holds `gonzbd.lock`: one instance per state
+The state directory also holds `gonzo.lock`: one instance per state
 directory.
 
 ### Storage safety
 
-| Key (JSON)            | Environment variable         | Default              | Meaning                                                                                                                |
-| --------------------- | ---------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `min_free_incomplete` | `GONZBD_MIN_FREE_INCOMPLETE` | `1073741824` (1 GiB) | Free-space floor in bytes on `incomplete_dir`. Below it, running jobs wait instead of failing. `0` disables the check. |
-| `min_free_complete`   | `GONZBD_MIN_FREE_COMPLETE`   | `1073741824` (1 GiB) | Free space kept on `complete_dir` when output must be copied there (across filesystems). `0` disables the check.       |
+| Key (JSON)            | Environment variable        | Default              | Meaning                                                                                                                |
+| --------------------- | --------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `min_free_incomplete` | `GONZO_MIN_FREE_INCOMPLETE` | `1073741824` (1 GiB) | Free-space floor in bytes on `incomplete_dir`. Below it, running jobs wait instead of failing. `0` disables the check. |
+| `min_free_complete`   | `GONZO_MIN_FREE_COMPLETE`   | `1073741824` (1 GiB) | Free space kept on `complete_dir` when output must be copied there (across filesystems). `0` disables the check.       |
 
 ### Post-processing
 
-| Key (JSON)          | Environment variable       | Default | Meaning                                                                                                                                                                             |
-| ------------------- | -------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cleanup_archives`  | `GONZBD_CLEANUP_ARCHIVES`  | `true`  | Remove archives and PAR2 files from a job's output after successful extraction and publication. `false` publishes them next to the extracted files.                                 |
-| `direct_unpack`     | `GONZBD_DIRECT_UNPACK`     | `true`  | Extract multi-volume RAR sets, and 7z and ZIP sets (see `direct_unpack_archives` in the settings table below), while the download runs, starting when the first volume is complete. |
-| `max_extract_depth` | `GONZBD_MAX_EXTRACT_DEPTH` | `1`     | How many levels of archives inside an extracted archive are extracted as well, 0-5 (`1` is one nested level).                                                                       |
-| `repair_workers`    | `GONZBD_REPAIR_WORKERS`    | `1`     | Concurrent PAR2 repair worker processes (at least 1).                                                                                                                               |
-| `extract_workers`   | `GONZBD_EXTRACT_WORKERS`   | `2`     | Concurrent extraction worker processes (at least 1).                                                                                                                                |
-| `worker_nice`       | `GONZBD_WORKER_NICE`       | `10`    | Nice value (0-19) workers run at; higher yields CPU to downloading and the UI.                                                                                                      |
+| Key (JSON)          | Environment variable      | Default | Meaning                                                                                                                                                                             |
+| ------------------- | ------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cleanup_archives`  | `GONZO_CLEANUP_ARCHIVES`  | `true`  | Remove archives and PAR2 files from a job's output after successful extraction and publication. `false` publishes them next to the extracted files.                                 |
+| `direct_unpack`     | `GONZO_DIRECT_UNPACK`     | `true`  | Extract multi-volume RAR sets, and 7z and ZIP sets (see `direct_unpack_archives` in the settings table below), while the download runs, starting when the first volume is complete. |
+| `max_extract_depth` | `GONZO_MAX_EXTRACT_DEPTH` | `1`     | How many levels of archives inside an extracted archive are extracted as well, 0-5 (`1` is one nested level).                                                                       |
+| `repair_workers`    | `GONZO_REPAIR_WORKERS`    | `1`     | Concurrent PAR2 repair worker processes (at least 1).                                                                                                                               |
+| `extract_workers`   | `GONZO_EXTRACT_WORKERS`   | `2`     | Concurrent extraction worker processes (at least 1).                                                                                                                                |
+| `worker_nice`       | `GONZO_WORKER_NICE`       | `10`    | Nice value (0-19) workers run at; higher yields CPU to downloading and the UI.                                                                                                      |
 
 Supported archive formats and what is refused are in
 [archive-formats.md](archive-formats.md).
 
 ### Access and provisioning
 
-| Key (JSON)                | Environment variable             | Default | Meaning                                                                                                                                                                                                                               |
-| ------------------------- | -------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api_key`                 | `GONZBD_API_KEY`                 | empty   | When set, replaces the stored main API key (SABnzbd-compatible API; `/metrics` accepts it too) at startup. Empty keeps the stored key, generated on first use. A secret: prefer Docker secrets or an env file with tight permissions. |
-| `nzb_key`                 | `GONZBD_NZB_KEY`                 | empty   | Same for the NZB-only key, which may only add jobs.                                                                                                                                                                                   |
-| `url_fetch_allow_private` | `GONZBD_URL_FETCH_ALLOW_PRIVATE` | `false` | Let NZB URLs resolve to loopback, private and link-local addresses (an indexer on your LAN). The runtime setting of the same name, once set, takes precedence.                                                                        |
+| Key (JSON)                | Environment variable            | Default | Meaning                                                                                                                                                                                                                               |
+| ------------------------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api_key`                 | `GONZO_API_KEY`                 | empty   | When set, replaces the stored main API key (SABnzbd-compatible API; `/metrics` accepts it too) at startup. Empty keeps the stored key, generated on first use. A secret: prefer Docker secrets or an env file with tight permissions. |
+| `nzb_key`                 | `GONZO_NZB_KEY`                 | empty   | Same for the NZB-only key, which may only add jobs.                                                                                                                                                                                   |
+| `url_fetch_allow_private` | `GONZO_URL_FETCH_ALLOW_PRIVATE` | `false` | Let NZB URLs resolve to loopback, private and link-local addresses (an indexer on your LAN). The runtime setting of the same name, once set, takes precedence.                                                                        |
 
 ### Variables that are not config keys
 
 | Variable                                | Used by                      | Meaning                                                                                                                         |
 | --------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `GONZBD_CONFIG`                         | `serve`, `backup`, `restore` | Path of the JSON config file (same as `-config`).                                                                               |
-| `GONZBD_BACKUP_PASSWORD`                | `backup -url ...`            | Admin password for an online backup. Environment only, never a flag.                                                            |
-| `GONZBD_BACKUP_PASSPHRASE`              | `backup`, `restore`          | Passphrase that seals the secrets of a backup instead of the backup key, or opens them on restore. Environment only.            |
-| `GONZBD_BACKUP_KEY`                     | `restore`                    | The backup key (64 hexadecimal characters) of the instance that made the backup, to restore its secrets here. Environment only. |
+| `GONZO_CONFIG`                          | `serve`, `backup`, `restore` | Path of the JSON config file (same as `-config`).                                                                               |
+| `GONZO_BACKUP_PASSWORD`                 | `backup -url ...`            | Admin password for an online backup. Environment only, never a flag.                                                            |
+| `GONZO_BACKUP_PASSPHRASE`               | `backup`, `restore`          | Passphrase that seals the secrets of a backup instead of the backup key, or opens them on restore. Environment only.            |
+| `GONZO_BACKUP_KEY`                      | `restore`                    | The backup key (64 hexadecimal characters) of the instance that made the backup, to restore its secrets here. Environment only. |
 | `PUID`, `PGID`                          | `serve`                      | Start as root and drop to these numeric, non-zero ids. Both required. See [container.md](container.md).                         |
-| `GONZBD_PLUGIN_SIGNING_KEY`             | `plugin sign`                | The private key that signs a plugin package, instead of a key file. Environment only.                                           |
+| `GONZO_PLUGIN_SIGNING_KEY`              | `plugin sign`                | The private key that signs a plugin package, instead of a key file. Environment only.                                           |
 | `TZ`                                    | `serve`                      | The host time zone, which the Scheduler and the automatic backup follow while Settings, General uses the host's.                |
 | `GOMEMLIMIT`                            | `serve`                      | Go soft memory limit; overrides the one derived from the cgroup memory limit (below).                                           |
 | `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` | `serve`                      | Proxy for webhook calls and S3 and WebDAV backup destinations when no outbound proxy is saved in Settings.                      |
@@ -184,7 +184,7 @@ and is shown read-only in the pane.
 | General           | Time zone (the Scheduler's, not a second one) or the host's (`TZ`, `/etc/localtime`)                                                                                                          | At once                                                                                                                                                                              |
 | General           | Base URL (`base_url`)                                                                                                                                                                         | After a restart; the pane says so until the running and the saved value agree                                                                                                        |
 | Network and proxy | Trusted proxies (`trusted_proxies`) and public URL (`public_url`)                                                                                                                             | After a restart, with the same notice. A value set by the environment is read-only in the pane                                                                                       |
-| Network and proxy | Listen address (`listen`)                                                                                                                                                                     | Shown, not editable: set `GONZBD_LISTEN`; needs a restart                                                                                                                            |
+| Network and proxy | Listen address (`listen`)                                                                                                                                                                     | Shown, not editable: set `GONZO_LISTEN`; needs a restart                                                                                                                             |
 | Network and proxy | Web requests proxy (`http://`, `https://` or `socks5://`, optionally `user:password@host`)                                                                                                    | At once, for NZB URL fetches, webhooks and the update check. Usenet connections do not use it                                                                                        |
 | Network and proxy | News server proxy (`socks5://[user:password@]host:port`)                                                                                                                                      | At once, for news server connections unless a server has its own SOCKS5 proxy. TLS stays end to end. The server form also sets the address family: automatic, IPv4 only or IPv6 only |
 | Network and proxy | Traffic marking (DSCP): a switch, off by default, and a value per class (`usenet`, `download`, `api`, `web`): a name (CS0 to CS7, AF11 to AF43, EF, LE) or a number 0 to 63; stored as `dscp` | At once, for new connections; open ones keep their value. Downloads suggest CS1. See [network-qos.md](network-qos.md)                                                                |
@@ -210,11 +210,11 @@ shown as `********` and is kept when the pane saves the masked form back.
 
 ### Update check
 
-Off until an admin turns it on under About and updates. When on, gonzbd asks
-`https://api.github.com/repos/piwi3910/gonzbd/releases/latest` at most once a
+Off until an admin turns it on under About and updates. When on, Gonzo asks
+`https://api.github.com/repos/piwi3910/gonzo/releases/latest` at most once a
 day (the attempt counts even when it fails, so a failure is retried a day
 later), through the outbound proxy. The request carries the user agent
-`gonzbd/<version>` and nothing else that identifies the installation or the
+`gonzo/<version>` and nothing else that identifies the installation or the
 user. A failed check is quiet: no error is shown, only "could not be reached"
 next to the time of the last check. A release newer than the running version
 is shown in the pane and recorded once as an activity entry of type
@@ -228,19 +228,19 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 
 ## Commands
 
-`gonzbd <command>`; the image's default is `serve`.
+`gonzo <command>`; the image's default is `serve`.
 
-| Command                                     | Purpose                                                                                                                                                                |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `serve [-config file]`                      | Run the downloader, web UI and APIs.                                                                                                                                   |
-| `backup -o file.tar.gz ...`                 | Write a backup archive: online with `-url http://host:port -user admin` and `GONZBD_BACKUP_PASSWORD`, or offline with the state directory. See [backup.md](backup.md). |
-| `restore [-config file] file.tar.gz`        | Restore an archive into the state directory (offline only).                                                                                                            |
-| `healthcheck [-probe ready]`                | Probe the local instance (`-probe ready`, `live` or `startup`; exit 0 when the probe answers 200). The image's `HEALTHCHECK` runs it.                                  |
-| `reset-password [-user name] [-reset-totp]` | Set a new password for a user: the way back in when locked out. See [users.md](users.md#locked-out-gonzbd-reset-password).                                             |
-| `plugin keygen`, `pack`, `sign`, `verify`   | Make keys, pack and sign plugin packages. Does not touch a running gonzbd. See [plugins.md](plugins.md).                                                               |
-| `version`                                   | Print the version.                                                                                                                                                     |
-| `bench`                                     | Benchmark the download engine against synthetic servers (diagnostic; see [spikes/benchmarks.md](spikes/benchmarks.md)).                                                |
-| `repair`, `extract`                         | Worker modes that gonzbd starts itself. Not for manual use.                                                                                                            |
+| Command                                     | Purpose                                                                                                                                                               |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `serve [-config file]`                      | Run the downloader, web UI and APIs.                                                                                                                                  |
+| `backup -o file.tar.gz ...`                 | Write a backup archive: online with `-url http://host:port -user admin` and `GONZO_BACKUP_PASSWORD`, or offline with the state directory. See [backup.md](backup.md). |
+| `restore [-config file] file.tar.gz`        | Restore an archive into the state directory (offline only).                                                                                                           |
+| `healthcheck [-probe ready]`                | Probe the local instance (`-probe ready`, `live` or `startup`; exit 0 when the probe answers 200). The image's `HEALTHCHECK` runs it.                                 |
+| `reset-password [-user name] [-reset-totp]` | Set a new password for a user: the way back in when locked out. See [users.md](users.md#locked-out-gonzod-reset-password).                                            |
+| `plugin keygen`, `pack`, `sign`, `verify`   | Make keys, pack and sign plugin packages. Does not touch a running Gonzo. See [plugins.md](plugins.md).                                                               |
+| `version`                                   | Print the version.                                                                                                                                                    |
+| `bench`                                     | Benchmark the download engine against synthetic servers (diagnostic; see [spikes/benchmarks.md](spikes/benchmarks.md)).                                               |
+| `repair`, `extract`                         | Worker modes that Gonzo starts itself. Not for manual use.                                                                                                            |
 
 ## Runtime settings in the UI
 
@@ -249,14 +249,14 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 | General                | Instance name, time zone (also the Scheduler's), base URL, your speed units (bytes or bits, saved as soon as you pick one) and the reset of the server statistics                                                                                                |
 | Downloads              | History retention, what happens to files when a job is cancelled, the speed limit and the propagation delay that holds back very new posts                                                                                                                       |
 | Storage and categories | The incomplete and complete folders, the pause-intake threshold, the extraction reserve, the weekly orphan scan, the warning for output nobody imported, the owner and mode of published files ([below](#storage-settings)), the health check and the categories |
-| Post-processing        | Direct unpack, renaming of obfuscated files, sample removal, hard links, the password list and its sources, unwanted extensions, the duplicate action and the encrypted archive action ([Using gonzbd](usage.md#post-processing))                                |
+| Post-processing        | Direct unpack, renaming of obfuscated files, sample removal, hard links, the password list and its sources, unwanted extensions, the duplicate action and the encrypted archive action ([Using Gonzo](usage.md#post-processing))                                 |
 | Sorting                | The sorters that place finished output into folders by name patterns                                                                                                                                                                                             |
 | API access             | The main and NZB-only keys, per-app keys with scopes and the path mapping for the apps that use the SABnzbd API                                                                                                                                                  |
 | Notifications          | The 26 kinds of channel and the notification log ([Notifications](notifications.md))                                                                                                                                                                             |
-| 3rd-party integrations | Apps gonzbd calls on triggers (Sonarr, Radarr, Prowlarr, Plex, Home Assistant, MQTT, custom webhooks) and their delivery history ([Integrations](integrations.md), [MQTT and widgets](mqtt-widgets.md))                                                          |
+| 3rd-party integrations | Apps Gonzo calls on triggers (Sonarr, Radarr, Prowlarr, Plex, Home Assistant, MQTT, custom webhooks) and their delivery history ([Integrations](integrations.md), [MQTT and widgets](mqtt-widgets.md))                                                           |
 | Phone and desktop app  | Web push devices, the install code and quiet hours                                                                                                                                                                                                               |
 | Metrics                | The Prometheus `/metrics` endpoint, its trusted-network switch, the Grafana address and the read-only MCP server ([Metrics and logs](metrics.md), [MCP](mcp.md))                                                                                                 |
-| Watched folder         | The folder whose NZB files are added as jobs, how often it is scanned (1 to 3600 seconds, default 10) and whether a sub-folder names the category. A path saved here wins over `GONZBD_WATCH_DIR`                                                                |
+| Watched folder         | The folder whose NZB files are added as jobs, how often it is scanned (1 to 3600 seconds, default 10) and whether a sub-folder names the category. A path saved here wins over `GONZO_WATCH_DIR`                                                                 |
 | Indexers               | Newznab and Torznab indexers, their limits and the Prowlarr import ([Indexers](indexers.md))                                                                                                                                                                     |
 | RSS feeds              | Feeds (with the per-feed switch to take torrents), their ordered rules and the preview ([RSS feeds](rss.md))                                                                                                                                                     |
 | Plugins                | Installed plugins, their approval and settings ([Plugins](plugins.md))                                                                                                                                                                                           |
@@ -296,12 +296,12 @@ environment sets wins where the section above says so.
 | History retention (days, count, keep failed, archive days, keep deleted)                                       | Downloads                 | keep everything; archive off; keep deleted on        | `/api/v1/history/retention`                                                 |
 | Incomplete and complete folder, pause intake, extraction reserve, orphan scan, file ownership                  | Storage and categories    | from the environment; reserve 1.1                    | `/api/v1/storage/settings`                                                  |
 | Health check on intake, sample rate, fail early threshold, incomplete action                                   | Post-processing           | off, 0.02 (at least 50 articles), 0.9, `fail`        | `/api/v1/settings/postprocess`                                              |
-| Direct unpack, rename obfuscated files, remove samples, hard links                                             | Post-processing           | on (`GONZBD_DIRECT_UNPACK`), on, off, off            | `/api/v1/settings/postprocess`                                              |
+| Direct unpack, rename obfuscated files, remove samples, hard links                                             | Post-processing           | on (`GONZO_DIRECT_UNPACK`), on, off, off             | `/api/v1/settings/postprocess`                                              |
 | Direct unpack of 7z and ZIP sets (`direct_unpack_archives`)                                                    | Post-processing           | on                                                   | `/api/v1/settings/postprocess`                                              |
 | Password list, passwords tried per archive                                                                     | Post-processing           | empty, 10                                            | `/api/v1/settings/postprocess`                                              |
 | Unwanted extensions (`unwanted_mode`, `unwanted_action`)                                                       | Post-processing           | `off`, `pause`                                       | `/api/v1/settings/postprocess`                                              |
 | Encrypted archive action, duplicate action                                                                     | Post-processing           | `fail`, `refuse`                                     | `/api/v1/settings/postprocess`                                              |
-| Watched folder, scan interval, category from sub-folder                                                        | Watched folder            | `GONZBD_WATCH_DIR`, 10 seconds, on                   | `/api/v1/settings/watch`                                                    |
+| Watched folder, scan interval, category from sub-folder                                                        | Watched folder            | `GONZO_WATCH_DIR`, 10 seconds, on                    | `/api/v1/settings/watch`                                                    |
 | Automatic backup time, days kept, backup folder                                                                | Backup and import         | off, 14 days, `<state_dir>/backups`                  | `/api/v1/settings/backup`                                                   |
 | `/metrics` switch, trusted network, Grafana address                                                            | Metrics                   | off, off, empty                                      | `/api/v1/settings/metrics`                                                  |
 | MCP server                                                                                                     | Metrics                   | off                                                  | `/api/v1/settings/mcp`                                                      |
@@ -393,7 +393,7 @@ a secret: masked, sealed in backups). With an interface or a proxy chosen, a pat
 that is down stops the torrent client and keeps it from starting, and the torrent
 jobs wait, to continue by themselves when the path is back. Port mapping applies
 to the direct mode only. See [Torrent network, VPN and kill switch](torrents-network.md). A torrent job's state
-is kept in `<state dir>/torrent/`, one file per job, which gonzbd removes when the
+is kept in `<state dir>/torrent/`, one file per job, which Gonzo removes when the
 job is cancelled, or published and not seeding, or once it stopped seeding. The files and size a torrent may hold are limited
 to 20000 files and 8 TiB.
 
@@ -412,8 +412,8 @@ Integrations, "qBittorrent-compatible API", or with `GET` and `PUT /api/v1/setti
 `enabled`, `username` and `password` (8 to 128 characters, stored as an argon2id hash and never
 returned; an empty one removes it). Without a user name and password only a main or per-app API key
 signs in, as the password. The address to enter in Sonarr, Radarr or Prowlarr is the host and port of
-gonzbd and `GONZBD_BASE_URL` as the URL base ([integrations](integrations.md#sonarr-radarr-and-prowlarr-as-torrent-clients)).
-Its requests are limited per credential by `GONZBD_API_RATE` and `GONZBD_API_BURST`, like the native API. What the
+Gonzo and `GONZO_BASE_URL` as the URL base ([integrations](integrations.md#sonarr-radarr-and-prowlarr-as-torrent-clients)).
+Its requests are limited per credential by `GONZO_API_RATE` and `GONZO_API_BURST`, like the native API. What the
 applications read as limits comes from the seeding settings above and the categories'; the paths it
 reports follow the path mappings of Settings, Integrations.
 
@@ -510,21 +510,21 @@ probes, not by speed.
 
 The server statistics are saved every few seconds without waiting for the
 disk to confirm the log, so a power failure can lose the last few seconds of
-counts; they are not lost in a restart or a crash of gonzbd.
+counts; they are not lost in a restart or a crash of Gonzo.
 
 Server statistics, the replies a server gave, the job detail's per-server
 view, the diagnostics bundle and the Prometheus metrics say which endpoint
 served what: `GET /api/v1/servers/{id}/stats` has `endpoints` (state, data,
 article answers, latency and replies per endpoint) and every reply carries its
 `endpoint`. The metrics keep their per-server series and add the
-`gonzbd_server_endpoint_*` series with an `endpoint` label
+`gonzo_server_endpoint_*` series with an `endpoint` label
 ([Metrics and logs](metrics.md)). Down and back transitions of an endpoint are
 activity entries (`server.endpoint_down`, `server.endpoint_up`), one per
 transition.
 
 A server's retention (days, 0 = unknown or unlimited) decides order, it never
 forbids a server: for an article whose NZB file is dated before a server's
-retention, gonzbd asks the servers that reach it first and this one after
+retention, Gonzo asks the servers that reach it first and this one after
 them. If no server's retention reaches the article, the servers are asked in
 their normal order, because providers often keep articles longer than they
 advertise. An NZB file without a date is never reordered.
@@ -585,7 +585,7 @@ Jobs that cannot complete (Settings, Downloads, "Fail jobs that cannot
 complete", on by default, the `fail_hopeless_jobs` field of
 `/api/v1/settings/downloads`) are stopped early. When the articles missing on
 every server (a 430, 423, 411 or 451 from each of them) lie in files that
-PAR2 does not cover and number more than five, gonzbd stops downloading and
+PAR2 does not cover and number more than five, Gonzo stops downloading and
 fails the job with `download.cannot_complete`, instead of fetching the rest.
 Articles in files PAR2 covers are not counted here: they follow the recovery
 block rule, which stops a job once more blocks are damaged than the NZB
@@ -594,7 +594,7 @@ the servers' own "not there" answers. The files downloaded so far stay for a
 retry. This is SABnzbd's `fail_hopeless_jobs` (`nzb/object.py`,
 `remove_article`, with `MAX_BAD_ARTICLES = 5`); the SABnzbd import carries the
 switch over. Where SABnzbd compares a byte ratio against its
-`req_completion_rate` (100.2 %), gonzbd uses its exact PAR2 coverage.
+`req_completion_rate` (100.2 %), Gonzo uses its exact PAR2 coverage.
 
 Each job records the bytes every server delivered for it, saved at the
 download checkpoints. A job's cost is those bytes over the server's quota
@@ -616,7 +616,7 @@ articles. Servers that were tuned before keep their saved value.
 The pipeline depth of a new server is 8 requests per connection (set it per server; 1 turns
 pipelining off). Bytes in flight are connections x depth x article size, so on a provider that is
 not next door the depth, not the connection count, decides the speed. A server that does not take
-pipelining is detected and gonzbd falls back to depth 1 for it by itself: when pipelined
+pipelining is detected and Gonzo falls back to depth 1 for it by itself: when pipelined
 connections are reset or closed with several requests outstanding, at three distinct moments
 within 5 minutes, that address (hosts of one server can differ) runs at depth 1 and the
 configured depth stays its ceiling. Those resets are not failures: the requests go back to the
@@ -627,7 +627,7 @@ commands at once and reports "Pipelining: supported (depth used: N)" or "not sup
 
 ### Provider hours
 
-gonzbd keeps, per server and UTC hour, the bytes delivered, the time the server was moving
+Gonzo keeps, per server and UTC hour, the bytes delivered, the time the server was moving
 them and the answers (delivered, not found, failed), for 8 weeks. From the last 4 weeks it learns
 which weekday and hour a server is clearly worse at, in the schedule's time zone (a daylight-saving
 change moves the hours with the clock). One occurrence of a weekday and hour with at least 50
@@ -668,7 +668,7 @@ rule off without deleting them.
 One action is an event, not a setting: **Refresh password lists** fetches every
 enabled password list source ([Password list sources](usage.md#password-list-sources))
 at the rule's `from` time on its days, once. It takes no `until`, value or
-categories, never changes pausing or speed, and a time that passed while gonzbd
+categories, never changes pausing or speed, and a time that passed while Gonzo
 was not running is not made up for (the sources also refresh on their own
 interval). In the API it is the action `refresh_passwords`.
 
@@ -765,12 +765,12 @@ the field, for example `vacation.until`.
 ### Password list sources
 
 Settings, Post-processing holds the sources of archive passwords
-([Using gonzbd](usage.md#password-list-sources)). Their bounds and where they
+([Using Gonzo](usage.md#password-list-sources)). Their bounds and where they
 are kept:
 
 | What                        | Value                                                                                                                                  |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Sources                     | At most 20, each an https address or a file in the config folder (`GONZBD_STATE_DIR`, `/config` in the container)                      |
+| Sources                     | At most 20, each an https address or a file in the config folder (`GONZO_STATE_DIR`, `/config` in the container)                       |
 | Size of one list            | At most 1 MiB and 10,000 passwords of up to 256 characters; plain UTF-8 text, one per line, `#` comments and blank lines ignored       |
 | Refresh interval            | Hourly, every 6 hours, daily or weekly, checked every minute; "Refresh now", the Scheduler action and the API refresh at any time      |
 | Passwords tried per archive | One limit for all lists (Post-processing, default 10, at most 100); the hand-kept list is tried first, then the subscribed lists       |
@@ -783,8 +783,8 @@ The API is under `/api/v1/settings/postprocess/password-sources` (admin only).
 
 Settings, Storage holds the settings below, read and written with `GET` and
 `PUT /api/v1/storage/settings` (writes need an administrator). The environment
-(`GONZBD_INCOMPLETE_DIR`, `GONZBD_COMPLETE_DIR`, `GONZBD_MIN_FREE_INCOMPLETE`,
-`GONZBD_MIN_FREE_COMPLETE`) gives the initial values; the first save stores them
+(`GONZO_INCOMPLETE_DIR`, `GONZO_COMPLETE_DIR`, `GONZO_MIN_FREE_INCOMPLETE`,
+`GONZO_MIN_FREE_COMPLETE`) gives the initial values; the first save stores them
 all and from then on the stored values win. Each folder is checked when saved.
 
 - **Incomplete folder and complete folder.** A folder that changes must be an
@@ -793,7 +793,7 @@ all and from then on the stored values win. Each folder is checked when saved.
   folders, neither inside the other. With a read-only root filesystem both
   folders must be on mounted volumes. The change applies at once: **new jobs
   use the new folders, jobs that are running keep the folder their files are
-  in.** gonzbd never moves or deletes a running job's files because the setting
+  in.** Gonzo never moves or deletes a running job's files because the setting
   changed: the earlier incomplete folder is remembered (up to eight), a job
   whose directory is in it keeps using it until it is published, and the
   orphan scan looks in it too without counting a job's directory as an orphan.
@@ -832,8 +832,8 @@ all and from then on the stored values win. Each folder is checked when saved.
   applied to the output before it is published, so it never appears with the
   wrong ones. Directories get the mode plus execute wherever read is set;
   symbolic links are never followed. The mode always applies. The owner
-  applies only when gonzbd may change owners: running as root or holding
-  `CAP_CHOWN` (`docker run --cap-add CHOWN`). gonzbd drops root at start, so
+  applies only when Gonzo may change owners: running as root or holding
+  `CAP_CHOWN` (`docker run --cap-add CHOWN`). Gonzo drops root at start, so
   without the capability the owner is stored, not applied, and says so: the
   pane and the `PUT` reply (`warnings`) name it and the log notes it. Use
   `--user` with the owner you want, or the capability.

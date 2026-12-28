@@ -1,10 +1,56 @@
 # Changelog
 
-All notable changes to gonzbd are recorded here. The format follows
+All notable changes to Gonzo are recorded here. Until 0.19.0 the product was called gonzbd; the entries of those releases keep the old name. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Changed
+
+- gonzbd is now Gonzo (GONZBD-271, GONZBD-272). It is a clean break: the old names are not accepted
+  next to the new ones, so an existing install changes the items below once. The step-by-step guide
+  is "Upgrading to Gonzo" (`docs/upgrading-to-gonzo.md`). The SABnzbd and qBittorrent API addresses, the API
+  keys, the users, the queue, the history and the settings are unchanged.
+  - **Binary:** `gonzod` (it was `gonzbd`). The worker modes are `gonzod repair` and `gonzod extract`;
+    the commands are `gonzod serve`, `backup`, `restore`, `reset-password`, `healthcheck`, `plugin` and
+    `bench`. The Go module is `github.com/piwi3910/gonzo`, the plugin SDK package `gonzoplugin`.
+  - **Image:** `ghcr.io/piwi3910/gonzo` (it was `ghcr.io/piwi3910/gonzbd`). The entry point is
+    `/usr/local/bin/gonzod`; the volumes (`/config`, `/downloads`) and the user are unchanged. The
+    repository is `github.com/piwi3910/gonzo` and the documentation `piwi3910.github.io/gonzo`.
+  - **Environment variables:** every `GONZBD_*` variable is now `GONZO_*` (for example `GONZO_STATE_DIR`,
+    `GONZO_API_KEY`). An old variable that is set is not read: Gonzo logs one error at startup that names
+    the variable to use instead, and starts with the default. A variable without the prefix (`PUID`,
+    `PGID`) is unchanged.
+  - **Files:** the database is `gonzo.db` in the state directory (it was `gonzbd.db`; the lock file is
+    `gonzo.lock`). Nothing is renamed for you: the guide says how to keep the data. The default temp
+    directory is `/tmp/gonzo`. The files Gonzo makes for itself are named `gonzo-*` and `.gonzo-*`
+    (for example `.gonzo-staging-*` and `.gonzo-dulinks`); old `gonzbd-*` and `.gonzbd-*` leftovers
+    are no longer recognised as Gonzo's own and are not cleaned up. A backup is a `gonzo-backup` archive
+    that holds `gonzo.db`: Gonzo restores and adopts only backups made by Gonzo, not those of 0.19.0
+    and earlier (restore those with the old version), so make a new backup after the upgrade. The
+    downloaded file is named `gonzo-backup-<time>.tar.gz`.
+  - **Metrics:** the Prometheus prefix is `gonzo_` (it was `gonzbd_`), in `/metrics`, the JSON metrics and
+    the Grafana dashboard (`deploy/grafana/gonzo.json`, uid `gonzo`). Dashboards and alert rules that use
+    the old prefix show no data until they are changed.
+  - **Wire names:** the webhook and plugin headers are `X-Gonzo-Signature`, `X-Gonzo-Event`,
+    `X-Gonzo-Delivery` and `X-Gonzo-Plugin`, and the backup download headers `X-Gonzo-Backup-Secrets` and
+    `X-Gonzo-Backup-Contains-Secrets`. The event bus events are `gonzo_<trigger>` (for example
+    `gonzo_job_completed`). The session cookie is `gonzo_session`, so every browser signs in once more.
+    The user agent is `gonzo`. The MQTT client id, base topic and Home Assistant device default to `gonzo`
+    for a new setup (a saved one keeps its values). The MCP server is named `gonzo`.
+  - **Plugins:** the manifest file is `gonzo-plugin.json` and its field `min_gonzo`; a WebAssembly plugin
+    imports the module `gonzo`; the interface script is `gonzo-ui.js` with `window.gonzoUI`, and its
+    messages carry the key `gonzo`. Plugins built for 0.19.0 and earlier must be rebuilt with the new
+    SDK and signed again. The browser keeps its interface settings under `gonzo.*` keys, so each browser
+    starts with the default theme and language once.
+  - **Browser extension:** the Firefox add-on id is `gonzo-extension@piwi3910.github.io`, so Firefox
+    treats it as a new add-on: remove the old one, install the new build and enter the address and key
+    again.
+  - **Name in the interface:** the product is called Gonzo in the web UI (in all twelve languages),
+    its manifest and install prompt, the notifications, the API reference, the documentation and the
+    default instance name. A new check, `go run ./scripts/namecheck`, fails the build when the old name
+    appears outside a short allowlist.
 
 ### Fixed
 

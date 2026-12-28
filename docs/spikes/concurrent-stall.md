@@ -9,7 +9,7 @@
 ## Symptom
 
 Benchmark scenario `concurrent` (job A: RAR with PAR2, submitted before job B: 10 plain files)
-on the 8-core ARM64 (RK3588) host: gonzbd took 7.0 s, 26.0 s and 32.9 s with nearly the same CPU
+on the 8-core ARM64 (RK3588) host: Gonzo took 7.0 s, 26.0 s and 32.9 s with nearly the same CPU
 time (6.7-8.2 s). The 1 Hz series of the slow runs show the network at 0-100 MB/s with CPU
 under 0.3 cores: the process was waiting, not working. Job A finished after 2.2-3.4 s in every
 run; the extra time was spent on job B.
@@ -67,7 +67,7 @@ unchanged. The next queued job starts within one 250 ms scheduling tick.
 
 ## Test
 
-`TestDownloadDuringPostProcessing` (cmd/gonzbd, real serve and real worker processes): A is a
+`TestDownloadDuringPostProcessing` (cmd/gonzod, real serve and real worker processes): A is a
 RAR5 set with PAR2, B is plain; A's first fsync takes 1.5 s. Asserts, over 5 repetitions, that B
 starts downloading while A's fsync is still running, that B's download time stays within 20%
 (plus 300 ms of poll and tick slack) of B alone, and that the total time varies by less than
@@ -78,7 +78,7 @@ was 5.1 s; after it B starts at 1.47 s and the wall time is 3.6 s.
 
 The cluster host could not be inspected. The 100 MB/s throttle reproduces the shape (idle gaps,
 low CPU, wall time set by the disk) and the slot hold, and the fix removes the part of the wait
-that gonzbd added on top of the disk. Writing 1.5 GB to a slow disk still takes as long as the
+that Gonzo added on top of the disk. Writing 1.5 GB to a slow disk still takes as long as the
 disk needs; the re-run on the ARM64 node (GONZBD-106.2) shows how much of the 26-33 s that was.
 
 ## Sprint 10: job A variance (GONZBD-112)
@@ -88,7 +88,7 @@ disk needs; the re-run on the ARM64 node (GONZBD-106.2) shows how much of the 26
 After the slot fix, job B is fast but job A (RAR5 set, 256 MiB, with PAR2, submitted first)
 completes after 24.3 s, 8.3 s and 28.5 s on the ARM64 node (RK3588, 8 cores, eMMC; container limited to
 4 CPUs and 2 GiB; 1 provider, 20 connections). Per-run files:
-`docs/benchmarks/results/2026-12-11-arm64-emmc-s9/concurrent__gonzbd__run{1,2,3}.json`. SABnzbd's
+`docs/benchmarks/results/2026-12-11-arm64-emmc-s9/concurrent__gonzo__run{1,2,3}.json`. SABnzbd's
 A took 13.0, 7.7 and 9.2 s, NZBGet's 11.6, 14.0 and 16.7 s in the same series.
 
 ### What the series show
@@ -138,7 +138,7 @@ for volumes.
 
 ### Test
 
-`TestPostProcessingDuringDownload` (cmd/gonzbd, real serve and workers): the engine's write path
+`TestPostProcessingDuringDownload` (cmd/gonzod, real serve and workers): the engine's write path
 and fsync run on a modelled disk (`simDisk`: 8 MiB/s shared fairly between fsyncs and background
 writeback, dirty throttle at 64 MiB). A is 32 MiB, B is 48 MiB. The time from A's last write to its
 completion must stay within 50% (plus 300 ms) of A alone. Local result on a laptop: A alone 2.74 s;
@@ -159,12 +159,12 @@ RAR+PAR2 job) completed at, per run:
 
 | Client  | Run 1 |  Run 2 |  Run 3 |
 | ------- | ----: | -----: | -----: |
-| gonzbd  | 2.2 s | 13.6 s | 11.4 s |
+| Gonzo   | 2.2 s | 13.6 s | 11.4 s |
 | SABnzbd | 4.3 s |  4.3 s | 11.9 s |
 | NZBGet  | 6.7 s | 13.1 s |  7.3 s |
 
-The eMMC slowed during the round (job B took 7-8 s for gonzbd and SABnzbd in
+The eMMC slowed during the round (job B took 7-8 s for Gonzo and SABnzbd in
 the first run and 16-31 s later, for every client), so the spread is not only
-gonzbd's. On the fast disk of run 1 gonzbd finished job A first. Three runs on
+Gonzo's. On the fast disk of run 1 Gonzo finished job A first. Three runs on
 a disk whose speed changes mid-round cannot show whether job A's spread is
 smaller than before; a node with steady storage is needed for that.

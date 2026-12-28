@@ -11,7 +11,7 @@ switch](../torrents-network.md).
 
 ## What it does
 
-- Downloads a magnet link or a `.torrent` file in the gonzbd process, with DHT,
+- Downloads a magnet link or a `.torrent` file in the Gonzo process, with DHT,
   peer exchange and the encrypted peer protocol. Every piece is checked against
   the torrent's hashes before it counts as written, and progress resumes after a
   restart.

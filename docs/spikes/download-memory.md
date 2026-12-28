@@ -51,7 +51,7 @@ the decode pool, and the memory budget had no effect on the heap.
   normal run, a corrupt article and a cancel in flight.
 - A bad article (CRC, size or format error) returns an empty slice from the
   in-place decode and is never written; the buffer goes back to the pool.
-- `gonzbd bench` runs a GC before the download phase and reports the heap the
+- `gonzod bench` runs a GC before the download phase and reports the heap the
   corpus and harness held at that point. The parent process of the CLI keeps
   the release templates and, until now, the encoded copies of the articles it
   made while building the NZB (about 10 MiB that only the child server uses);
@@ -93,7 +93,7 @@ Docker under emulation, where rapidyenc picked the AVX2 kernel (0x403); the SSE2
 SSSE3, AVX, VBMI2 and RVV kernels were audited by reading only, see "Not
 measured".
 
-### Results (`gonzbd bench -scenario healthy -size 1GiB`, 20 conns, 10 files)
+### Results (`gonzod bench -scenario healthy -size 1GiB`, 20 conns, 10 files)
 
 Three runs each, values as printed; "before" is origin/main
 (706c319) with the same harness fix so the heap columns compare like for like.
@@ -112,8 +112,8 @@ from about 30 to about 11 MiB. Mallocs hardly move because they are not the
 buffers: they are per-article bookkeeping (about 40 per article).
 
 `go test ./internal/bench -bench 'HealthyDownload' -benchtime 3x -count 3
--benchmem` with `GONZBD_BENCH_SIZE_MIB=1024` for the `Client` variant (servers
-in a child process, so the numbers are gonzbd's alone):
+-benchmem` with `GONZO_BENCH_SIZE_MIB=1024` for the `Client` variant (servers
+in a child process, so the numbers are Gonzo's alone):
 
 | benchmark                                            | before       | after        |
 | ---------------------------------------------------- | ------------ | ------------ |
@@ -144,12 +144,12 @@ no `SetGCPercent` was added.
 ## GONZBD-120: syscalls
 
 System time was about half of the CPU of a healthy download. This counts the
-syscalls of the gonzbd process on linux/arm64 and removes the largest one.
+syscalls of the Gonzo process on linux/arm64 and removes the largest one.
 
 ### Method
 
 `golang:1.27-bookworm` in Docker on the same Mac (linux/arm64, 18 cpus, the
-Docker VM), `strace -f -o trace.txt` around `gonzbd bench -scenario healthy
+Docker VM), `strace -f -o trace.txt` around `gonzod bench -scenario healthy
 -size 256MiB -verify=false` (700 articles, 20 connections, depth 1). The
 synthetic server runs in a child process, so the trace has both; a script maps
 each thread id to its process through the `clone` calls (threads carry
@@ -224,7 +224,7 @@ Two more traces of the final binary gave 2299 and 2282 reads and 11390 and
 
 ### CPU
 
-`gonzbd bench -scenario healthy -size 1GiB`, same host. Medians of 10-12
+`gonzod bench -scenario healthy -size 1GiB`, same host. Medians of 10-12
 alternating runs:
 
 |                                     | user    | sys     | wall   |
@@ -243,7 +243,7 @@ of the socket buffer. So the syscall count falls by a fifth in total and by
 60 percent for reads, but total CPU stays within run-to-run noise (0.82 to
 0.82 s per GiB on macOS, 0.71 to 0.73 s in Docker). The gain should be larger on a
 real network, where reads return smaller pieces; that was not measured here.
-`gonzbd bench -depth 4` is unchanged (0.77 s/GB before and after).
+`gonzod bench -depth 4` is unchanged (0.77 s/GB before and after).
 
 ## GONZBD-121: stream articles instead of holding them
 
@@ -301,7 +301,7 @@ buffer per connection and a small bounded set of chunk copies instead.
 ### Read buffer size (measured)
 
 The per-connection read buffer is also the read size, and on a fast loopback
-smaller reads cost system time and wall time. `gonzbd bench -scenario healthy
+smaller reads cost system time and wall time. `gonzod bench -scenario healthy
 -size 1GiB`, 20 connections, linux/arm64 in the Docker VM, three alternating
 runs each, with the direct-write variant (no writer queue):
 

@@ -1,8 +1,8 @@
 # Job tags
 
-`tagging` is a first-party **remote** plugin: a small Go service that you run yourself. gonzbd
-posts each new job to it; the service decides, from rules you write in gonzbd's settings, which
-tags the job gets; gonzbd stores them and shows them in a panel in the job's details.
+`tagging` is a first-party **remote** plugin: a small Go service that you run yourself. Gonzo
+posts each new job to it; the service decides, from rules you write in Gonzo's settings, which
+tags the job gets; Gonzo stores them and shows them in a panel in the job's details.
 
 | Plugin       | Value                                           |
 | ------------ | ----------------------------------------------- |
@@ -14,36 +14,36 @@ tags the job gets; gonzbd stores them and shows them in a panel in the job's det
 | Service      | `plugins/tagging` (Go, standard library only)   |
 | Limits       | 2000 ms per call; at most 100 rules             |
 
-It shows what a remote plugin can do: it runs in its own process, anywhere gonzbd can reach, and
-still has a settings form in gonzbd and a panel in its screens.
+It shows what a remote plugin can do: it runs in its own process, anywhere Gonzo can reach, and
+still has a settings form in Gonzo and a panel in its screens.
 
 ## Running the service
 
-Enable the plugin first (Settings > Plugins). gonzbd shows its **signing secret** once; the service
-needs it to check that an event comes from your gonzbd.
+Enable the plugin first (Settings > Plugins). Gonzo shows its **signing secret** once; the service
+needs it to check that an event comes from your Gonzo.
 
 ```sh
-go install github.com/piwi3910/gonzbd/plugins/tagging@latest   # installs the binary `tagging`; or: make tagging, which writes bin/gonzbd-tagging
-GONZBD_PLUGIN_SECRET=<the signing secret> tagging
+go install github.com/piwi3910/gonzo/plugins/tagging@latest   # installs the binary `tagging`; or: make tagging, which writes bin/gonzo-tagging
+GONZO_PLUGIN_SECRET=<the signing secret> tagging
 ```
 
-| Variable               | Meaning                                                         |
-| ---------------------- | --------------------------------------------------------------- |
-| `GONZBD_PLUGIN_SECRET` | The signing secret shown when the plugin was enabled. Required. |
-| `LISTEN`               | The address to listen on. Default `127.0.0.1:8098`.             |
+| Variable              | Meaning                                                         |
+| --------------------- | --------------------------------------------------------------- |
+| `GONZO_PLUGIN_SECRET` | The signing secret shown when the plugin was enabled. Required. |
+| `LISTEN`              | The address to listen on. Default `127.0.0.1:8098`.             |
 
-The package's manifest points gonzbd at `http://127.0.0.1:8098/events`, which is right when the
-service runs on the same machine as gonzbd. For another machine or a container, edit `entry` and
-`hosts` in the plugin's `gonzbd-plugin.json` in gonzbd's plugins folder and rescan; gonzbd shows the
+The package's manifest points Gonzo at `http://127.0.0.1:8098/events`, which is right when the
+service runs on the same machine as Gonzo. For another machine or a container, edit `entry` and
+`hosts` in the plugin's `gonzo-plugin.json` in Gonzo's plugins folder and rescan; Gonzo shows the
 changed manifest for approval again.
 
-The service checks the HMAC-SHA256 signature of every event (`X-Gonzbd-Signature`) and answers
-`401` to anything else. If it is not running, the job is added all the same: gonzbd skips a plugin
+The service checks the HMAC-SHA256 signature of every event (`X-Gonzo-Signature`) and answers
+`401` to anything else. If it is not running, the job is added all the same: Gonzo skips a plugin
 that does not answer (see [Failures and limits](../plugins.md#failures-and-limits)).
 
 ## Rules
 
-The rules are in gonzbd's settings, not in the service: gonzbd sends the saved values of the plugin's
+The rules are in Gonzo's settings, not in the service: Gonzo sends the saved values of the plugin's
 form (secrets left out) with each event, so you change the rules in the interface and the running
 service uses them from the next job on.
 
@@ -72,7 +72,7 @@ Small: size<10MB
 
 ## Where the tags are kept
 
-The service answers with the tags of the job; gonzbd stores the answer in the plugin's own key-value
+The service answers with the tags of the job; Gonzo stores the answer in the plugin's own key-value
 storage as `tags.<job id>` (a `store` entry in the reply, see
 [The reply](../plugins.md#the-reply)). A job with no tags leaves nothing. The storage keeps the tags of
 the **200 most recent** jobs and drops the oldest, so it does not grow with the number of jobs. The
@@ -84,6 +84,6 @@ text saying that the job has no tags.
 
 ## Source
 
-The service is in [`plugins/tagging`](https://github.com/piwi3910/gonzbd/tree/main/plugins/tagging),
+The service is in [`plugins/tagging`](https://github.com/piwi3910/gonzo/tree/main/plugins/tagging),
 its logic in `plugins/tagging/tagger`. `TestPluginTagging` runs it in-process with `httptest` and has
-gonzbd's plugin host deliver events to it.
+Gonzo's plugin host deliver events to it.

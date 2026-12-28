@@ -4,14 +4,14 @@ Shared guidance for AI coding agents working in this repository.
 
 ## Project status
 
-gonzbd is a self-hosted multi-protocol downloader (Go backend, React + TypeScript frontend). Usenet comes first and replaces SABnzbd as the download client for Sonarr/Radarr; HTTP(S) and Metalink, remote files (FTP, FTPS, SFTP, WebDAV, S3), debrid services and BitTorrent are in scope per GONZBD-ADR-19 (2026-12-15). Every job has a source kind (`nzb`, `http`, `remote`, `debrid`, `torrent`) and shares the queue, post-processing and publishing. `gonzbd-spec.md` is the original product spec (its Usenet-only scope is widened by the section on GONZBD-ADR-19); the living spec, ADRs and backlog are in Kuvryn Orbit project GONZBD (procoder's backlog backend, see `.procoder/config.toml`). Read the relevant ADR before changing an area it governs.
+Gonzo is a self-hosted multi-protocol downloader (Go backend, React + TypeScript frontend). Usenet comes first and replaces SABnzbd as the download client for Sonarr/Radarr; HTTP(S) and Metalink, remote files (FTP, FTPS, SFTP, WebDAV, S3), debrid services and BitTorrent are in scope per GONZBD-ADR-19 (2026-12-15). Every job has a source kind (`nzb`, `http`, `remote`, `debrid`, `torrent`) and shares the queue, post-processing and publishing. `gonzo-spec.md` is the original product spec (its Usenet-only scope is widened by the section on GONZBD-ADR-19); the living spec, ADRs and backlog are in the Kuvryn Orbit project whose ids are GONZBD-* (procoder's backlog backend, see `.procoder/config.toml`). Read the relevant ADR before changing an area it governs.
 
 ## Commands
 
 cgo is required everywhere (GONZBD-ADR-8): builds need a C and C++ toolchain.
 
 - `make web` — install and build the frontend into `internal/web/dist` (embedded by the Go binary).
-- `make build` — build `bin/gonzbd`.
+- `make build` — build `bin/gonzod`.
 - `make test` — `go test -race ./...` plus the frontend tests (vitest).
 - `go test ./internal/<pkg> -run TestName` — one Go test; `cd web && npx vitest run src/<file>` — one frontend test.
 - `make lint` — `go vet`, golangci-lint (`.golangci.yml`) and oxlint.
@@ -19,7 +19,7 @@ cgo is required everywhere (GONZBD-ADR-8): builds need a C and C++ toolchain.
 
 ## Layout
 
-- `cmd/gonzbd` — single binary: `serve`, plus worker modes `repair` and `extract` that gonzbd starts itself (GONZBD-ADR-3).
+- `cmd/gonzod` — single binary: `serve`, plus worker modes `repair` and `extract` that Gonzo starts itself (GONZBD-ADR-3).
 - `internal/` — one package per component; `internal/web` embeds the Vite build.
 - `web/` — Vite + React + TypeScript frontend.
 - `extension/` — the browser extension (Manifest V3, Chrome/Edge/Firefox). A separate artefact built in CI (`make extension`, `.github/workflows/extension.yml`) and attached to releases; it is not in the binary or the image, so the no-Node-in-production rule is untouched. It sends links through the native API only.

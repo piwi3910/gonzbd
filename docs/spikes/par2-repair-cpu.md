@@ -6,7 +6,7 @@
 > [Architecture](../architecture.md) and [Configuration](../configuration.md); for
 > current benchmark results see [Benchmark results](../performance.md).
 
-In the comparison's par2-repair scenario on the 8-core RK3588 host gonzbd used
+In the comparison's par2-repair scenario on the 8-core RK3588 host Gonzo used
 20.1 CPU seconds (cgroup user+sys over download, verify and repair) against
 17.9 (SABnzbd) and 14.2 (NZBGet), at a competitive wall time
 (`docs/benchmarks/notes.md`). This records where the post-download CPU goes,
@@ -27,7 +27,7 @@ article size (so one lost article is one bad slice), 10 % recovery in 4 volumes,
 4 % of the data articles withheld from every provider. Mirrored by:
 
 ```
-gonzbd bench -scenario par2-repair -size 512MiB -files 8 -missing 0.04 \
+gonzod bench -scenario par2-repair -size 512MiB -files 8 -missing 0.04 \
   -recovery 10 -slicesize 384000 -articlesize 384000
 ```
 
@@ -42,8 +42,8 @@ is false and the pipeline runs the workers):
 | Step                                       | Work per byte                                                                                                                                                     |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | download (engine)                          | yEnc decode, one CRC32 for the inline verifier, one write                                                                                                         |
-| verify stage (`gonzbd repair`, VerifyOnly) | one read, **two MD5** (per-slice and whole-file) and one CRC32                                                                                                    |
-| repair stage (`gonzbd repair`)             | parse the set again; read every input slice of a rebuilt file, write it to the temp file, multiply it into every recovery buffer (GF mul-add); read recovery data |
+| verify stage (`gonzod repair`, VerifyOnly) | one read, **two MD5** (per-slice and whole-file) and one CRC32                                                                                                    |
+| repair stage (`gonzod repair`)             | parse the set again; read every input slice of a rebuilt file, write it to the temp file, multiply it into every recovery buffer (GF mul-add); read recovery data |
 | final check                                | re-read every rebuilt file, **one MD5** over the whole file, then rename                                                                                          |
 
 So an MD5 pass over the data ran three times, a read happened four to five
@@ -119,7 +119,7 @@ GOMAXPROCS=8`. CPU is process user+system.
 | 256 MiB, 5 % damage  | 1.98 to 2.05 s / 452-482 ms | 1.54 to 1.56 s / 401-420 ms | 19.3 / 20.2 MB           |
 | 256 MiB, 10 % damage | 2.90 to 2.93 s / 577-647 ms | 2.22 to 2.26 s / 466-485 ms | 32.8 / 33.7 MB           |
 
-`gonzbd bench -scenario par2-repair` with the scenario's parameters above (the
+`gonzod bench -scenario par2-repair` with the scenario's parameters above (the
 repair process alone; three runs each; "verify + repair" is what the pipeline
 runs, "total" adds the diagnostic re-verify of the bench). Final setting
 (batch 4):

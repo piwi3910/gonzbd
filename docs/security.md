@@ -1,6 +1,6 @@
 # Security
 
-This page collects what gonzbd does and what you have to do. It links to the
+This page collects what Gonzo does and what you have to do. It links to the
 detailed pages rather than repeating them.
 
 ## Authentication
@@ -13,7 +13,7 @@ detailed pages rather than repeating them.
 - Passwords are stored hashed. Failed sign-ins are rate limited per address.
 - **TOTP** two-factor codes (RFC 6238) with one-time recovery codes, and
   **passkeys** (WebAuthn) are supported. Passkeys need a stable address: set
-  `GONZBD_PUBLIC_URL`.
+  `GONZO_PUBLIC_URL`.
 - Sessions are listed and revocable; the idle timeout is a setting.
 - **Kiosk users** sign in with a token only, for wall displays.
 
@@ -41,7 +41,7 @@ Details: [Users and API keys](users.md).
   credential's name and prefix, never the secret ([Input compatibility, section
   7](compatibility.md#7-qbittorrent-api-internalqbitapi)). It can be switched off.
 - Each token and per-app key on `/api/v1` is rate limited (20 requests a
-  second, bursts of 60, by default; `GONZBD_API_RATE`, `GONZBD_API_BURST`).
+  second, bursts of 60, by default; `GONZO_API_RATE`, `GONZO_API_BURST`).
 - The **MCP server** is read-only and off by default; it takes a Bearer key
   only and validates the `Origin` header ([MCP server](mcp.md)). Links to
   stream a job's media are signed and expire ([Streaming](streaming.md)).
@@ -67,15 +67,15 @@ Details: [Users and API keys](users.md).
 
 ## Network exposure and reverse proxy
 
-gonzbd speaks plain HTTP. Put it behind a TLS-terminating reverse proxy if it
+Gonzo speaks plain HTTP. Put it behind a TLS-terminating reverse proxy if it
 is reachable beyond a trusted network, and:
 
-- list the proxy in `GONZBD_TRUSTED_PROXIES`, so forwarded client addresses
+- list the proxy in `GONZO_TRUSTED_PROXIES`, so forwarded client addresses
   and schemes are believed only from it,
-- set `GONZBD_PUBLIC_URL` and, if the proxy rewrites `Host`,
-  `GONZBD_TRUSTED_ORIGINS` (state-changing browser requests check `Origin`),
+- set `GONZO_PUBLIC_URL` and, if the proxy rewrites `Host`,
+  `GONZO_TRUSTED_ORIGINS` (state-changing browser requests check `Origin`),
 - keep `/metrics` behind its key, and turn the trusted-network switch on only
-  when the proxy is listed in `GONZBD_TRUSTED_PROXIES`.
+  when the proxy is listed in `GONZO_TRUSTED_PROXIES`.
 
 See [Reverse proxy](reverse-proxy.md).
 
@@ -96,7 +96,7 @@ See [Reverse proxy](reverse-proxy.md).
 ## Torrents
 
 A torrent is a peer-to-peer download: the peers and the trackers of a torrent
-see the address of the server gonzbd runs on (and the listening port), and what
+see the address of the server Gonzo runs on (and the listening port), and what
 you download and share is your responsibility. Use a [debrid
 service](usage.md#debrid-services) when that address must not be shown, or bind the
 torrent traffic to a VPN interface or a SOCKS5 proxy, which stops it when that path
@@ -159,7 +159,7 @@ reuse the clients of the remote backup destinations.
   levels, 10,000 files); a symbolic link is never followed; a name that is not a
   plain name fails the job instead of being written anywhere else. Files are
   written under the job's own folder only.
-- **Deleting the remote copy is the one place gonzbd deletes anything on your
+- **Deleting the remote copy is the one place Gonzo deletes anything on your
   server.** It is off unless you switch it on for a watched folder; it happens
   only after the job's output was published (the job is completed), only for the
   files of that job by the paths they were fetched from, never for a folder,
@@ -172,7 +172,7 @@ reuse the clients of the remote backup destinations.
 ## Plugins
 
 A plugin is code someone else wrote, so it gets nothing by default. It never runs until
-an admin enables it, it reaches gonzbd only through a host API in which every call needs a
+an admin enables it, it reaches Gonzo only through a host API in which every call needs a
 capability its manifest declared, its HTTP goes only to the hosts it listed (a private,
 loopback or link-local address only when named, never through a wildcard), and its time
 and memory per call are limited. A remote plugin's API key reaches the jobs, queue and
@@ -183,5 +183,5 @@ trust when you install one, is in [Plugins](plugins.md#security-model).
 ## Reporting a vulnerability
 
 Please do not open a public issue with exploit details. Use the repository's
-[Security tab](https://github.com/piwi3910/gonzbd/security) to report it
+[Security tab](https://github.com/piwi3910/gonzo/security) to report it
 privately, or contact the maintainer through their GitHub profile.

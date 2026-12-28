@@ -1,20 +1,20 @@
 # Browser extension
 
-The gonzbd browser extension adds **Download with gonzbd** to the right-click
+The Gonzo browser extension adds **Download with Gonzo** to the right-click
 menu of links. It works in Chrome 120 or newer, Edge and other Chromium browsers
 (Manifest V3) and in Firefox 142 or newer. Its texts are in English and Dutch and
-follow the browser's language. It sends the link to your own gonzbd server through the
-[native API](api.md); gonzbd fetches the NZB itself.
+follow the browser's language. It sends the link to your own Gonzo server through the
+[native API](api.md); Gonzo fetches the NZB itself.
 
 The extension is a separate download. It is built in CI from the `extension/`
-folder of this repository and is **not** part of the gonzbd container image or
+folder of this repository and is **not** part of the Gonzo container image or
 binary: the image still has no Node.js, and the extension adds no dependency to
-gonzbd. A gonzbd server needs no change to work with it.
+Gonzo. A Gonzo server needs no change to work with it.
 
 ## Install
 
 Until the store listings exist (see [Publishing to the stores](#publishing-to-the-stores)),
-install a build from the [releases page](https://github.com/piwi3910/gonzbd/releases)
+install a build from the [releases page](https://github.com/piwi3910/gonzo/releases)
 or from the `browser-extension` artifact of a CI run:
 
 - **Chrome, Edge, Brave:** unzip `chrome.zip`, open `chrome://extensions`,
@@ -26,13 +26,13 @@ or from the `browser-extension` artifact of a CI run:
 
 ## Set up
 
-1. In gonzbd, get a key. Use the NZB key (it adds jobs and nothing else; it is
+1. In Gonzo, get a key. Use the NZB key (it adds jobs and nothing else; it is
    shown on the Sonarr and Radarr page, see [Sonarr and Radarr](sonarr-radarr.md))
    or make a per-app key with the `add_only` scope under **Settings, API access,
    API keys per app** (it adds jobs and reads, which also lets the menu offer your
    categories). See [API keys per client](users.md#api-keys-per-client).
 2. Open the extension's options (in Chrome, right-click the extension, **Options**).
-   Enter the address of gonzbd, for example `https://gonzbd.example.org`, and the key.
+   Enter the address of Gonzo, for example `https://gonzo.example.org`, and the key.
 3. Choose **Save and test connection**. The browser asks for access to that one
    address; allow it. The extension then checks the connection and shows the
    result on the page and as a notification: connected, an unknown key, a key
@@ -44,18 +44,18 @@ category from the menu.
 
 ## Use
 
-- Right-click a link, choose **Download with gonzbd**, then a category (or
+- Right-click a link, choose **Download with Gonzo**, then a category (or
   **Default category**). The result is a browser notification.
 - Select text that holds several links, right-click, choose **Download links in
-  selection with gonzbd**. Only the selected text is read, and only the
+  selection with Gonzo**. Only the selected text is read, and only the
   `http`, `https` and `magnet:` links in it are sent.
-- **Magnet** and **.torrent** links are sent too. gonzbd answers them with "not
+- **Magnet** and **.torrent** links are sent too. Gonzo answers them with "not
   supported yet" until it takes more than Usenet; the notification says so.
 
 One link goes through the normal URL add endpoint (`POST /api/v1/jobs`); several
 links (at most 100 at a time), magnet links and `.torrent` links go through
-[`POST /api/v1/jobs/links`](usage.md). A link is fetched by gonzbd, so it needs to
-be reachable from gonzbd; a link that only works with your browser's login to an
+[`POST /api/v1/jobs/links`](usage.md). A link is fetched by Gonzo, so it needs to
+be reachable from Gonzo; a link that only works with your browser's login to an
 indexer does not (use the indexer's own API-key link).
 
 ### Catching downloads and magnet clicks (off by default)
@@ -63,13 +63,13 @@ indexer does not (use the indexer's own API-key link).
 In the options, three switches hand over what the browser would otherwise save
 or open:
 
-| Switch               | What it does                                                                   | Extra permission asked when switched on         |
-| -------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
-| `.nzb` downloads     | An `.nzb` download is cancelled and its address sent to gonzbd.                | `downloads`                                     |
-| `.torrent` downloads | The same for `.torrent` files. gonzbd downloads them as torrents.              | `downloads`                                     |
-| Magnet link clicks   | A click on a `magnet:` link is sent to gonzbd instead of asking for a handler. | `scripting` and access to web pages (see below) |
+| Switch               | What it does                                                                  | Extra permission asked when switched on         |
+| -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------- |
+| `.nzb` downloads     | An `.nzb` download is cancelled and its address sent to Gonzo.                | `downloads`                                     |
+| `.torrent` downloads | The same for `.torrent` files. Gonzo downloads them as torrents.              | `downloads`                                     |
+| Magnet link clicks   | A click on a `magnet:` link is sent to Gonzo instead of asking for a handler. | `scripting` and access to web pages (see below) |
 
-If gonzbd does not take a downloaded file (wrong key, server down, a refusal),
+If Gonzo does not take a downloaded file (wrong key, server down, a refusal),
 the extension starts the download again for the browser, so the file is not lost.
 A switch that is turned off gives its permission back.
 
@@ -82,11 +82,11 @@ There is no `<all_urls>` host permission and no `tabs`, `history`, `cookies`,
 
 | Permission                                                                     | When                                        | Why                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------------------------ | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contextMenus`                                                                 | install                                     | The **Download with gonzbd** entries in the right-click menu.                                                                                                                                                                                                                                                                          |
+| `contextMenus`                                                                 | install                                     | The **Download with Gonzo** entries in the right-click menu.                                                                                                                                                                                                                                                                           |
 | `storage`                                                                      | install                                     | Keeps the address, the key and the three switches in `storage.local`. Never `storage.sync`: the key stays on this device and is not copied to the browser vendor's cloud.                                                                                                                                                              |
 | `notifications`                                                                | install                                     | Shows the result of a send and of the connection test.                                                                                                                                                                                                                                                                                 |
-| Access to the address of gonzbd only (`https://host:port/*`)                   | when you save the address                   | Lets the extension call your gonzbd. Declared as `optional_host_permissions`, which the manifest lists as `http://*/*` and `https://*/*` only so that any address can be asked for; nothing is granted at install and the request names the one origin you typed. Changing the address gives the old origin back.                      |
-| `downloads` (optional)                                                         | switching on `.nzb` or `.torrent` downloads | Sees that a download started, cancels it and starts it again if gonzbd refuses it.                                                                                                                                                                                                                                                     |
+| Access to the address of Gonzo only (`https://host:port/*`)                    | when you save the address                   | Lets the extension call your Gonzo. Declared as `optional_host_permissions`, which the manifest lists as `http://*/*` and `https://*/*` only so that any address can be asked for; nothing is granted at install and the request names the one origin you typed. Changing the address gives the old origin back.                       |
+| `downloads` (optional)                                                         | switching on `.nzb` or `.torrent` downloads | Sees that a download started, cancels it and starts it again if Gonzo refuses it.                                                                                                                                                                                                                                                      |
 | `scripting` (optional) and access to `http://*/*` and `https://*/*` (optional) | switching on magnet link clicks             | A click on a page can only be seen from inside that page. A small script, registered only while the switch is on, looks at the target of a click and acts only if it is a `magnet:` link. It reads nothing else on the page and ignores clicks a page makes by script. Switching the option off removes the script and the permission. |
 
 Nothing is read from a page unless you act: the link you right-click, the text
@@ -95,17 +95,17 @@ you click.
 
 ## What is sent where
 
-The extension sends data **only to the gonzbd address you enter**, and to nobody
+The extension sends data **only to the Gonzo address you enter**, and to nobody
 else: there is no developer server, no analytics, no crash reporting, no update
 ping of its own and no remote code.
 
-- To gonzbd: the link you chose (or the links in the text you selected), the
+- To Gonzo: the link you chose (or the links in the text you selected), the
   category you chose, and your key in the `X-Api-Key` header. The connection test
   sends a harmless example address to the duplicate check, which stores nothing.
 - Kept on your device in `storage.local`: the address, the key and the switches.
   The key is stored as text; it is protected by your browser profile, not
   encrypted by the extension.
-- Use `https://` for gonzbd when it is not on your own network, because a key sent
+- Use `https://` for Gonzo when it is not on your own network, because a key sent
   over `http://` can be read on the way (see [reverse proxy](reverse-proxy.md)).
 
 A key with the NZB-only scope can only add jobs, so a stolen key cannot read or
@@ -165,7 +165,7 @@ by CI.
 
 1. Create an account at addons.mozilla.org and open the Developer Hub.
 2. Submit a new add-on, choose **On this site** (listed), and upload
-   `firefox.zip`. The add-on id `gonzbd-extension@piwi3910.github.io` is in the
+   `firefox.zip`. The add-on id `gonzo-extension@piwi3910.github.io` is in the
    manifest; keep it for every version.
 3. The build is not minified, but AMO asks for the source of bundled code: upload
    a source zip of the repository (`git archive`) and note that the build is
@@ -177,22 +177,22 @@ by CI.
 
 **English**
 
-- Name: Download with gonzbd
-- Summary: Send NZB links to your own gonzbd server from the right-click menu.
-- Description: Right-click a link and choose Download with gonzbd, with a choice of
+- Name: Download with Gonzo
+- Summary: Send NZB links to your own Gonzo server from the right-click menu.
+- Description: Right-click a link and choose Download with Gonzo, with a choice of
   category. Select text with several links to send them all. Optionally catch
-  .nzb downloads and magnet clicks. Needs a gonzbd server of your own (a
+  .nzb downloads and magnet clicks. Needs a Gonzo server of your own (a
   self-hosted Usenet downloader) and the NZB key or an add-only API key. The
   extension talks only to the address you enter. No tracking, no analytics.
 
 **Nederlands**
 
-- Naam: Downloaden met gonzbd
-- Samenvatting: Stuur NZB-links vanuit het rechtsklikmenu naar je eigen gonzbd-server.
-- Beschrijving: Klik met rechts op een link en kies Downloaden met gonzbd, met een
+- Naam: Downloaden met Gonzo
+- Samenvatting: Stuur NZB-links vanuit het rechtsklikmenu naar je eigen Gonzo-server.
+- Beschrijving: Klik met rechts op een link en kies Downloaden met Gonzo, met een
   keuze uit categorieën. Selecteer tekst met meerdere links om ze allemaal te
   versturen. Optioneel worden .nzb-downloads en klikken op magnetlinks onderschept.
-  Je hebt een eigen gonzbd-server nodig (een zelf gehoste Usenet-downloader) en een
+  Je hebt een eigen Gonzo-server nodig (een zelf gehoste Usenet-downloader) en een
   alleen-NZB-sleutel of toevoeg-sleutel. De extensie praat alleen met het adres dat
   je invult. Geen tracking, geen analyse.
 
@@ -200,7 +200,7 @@ by CI.
 
 **English:** The extension does not collect, store or transmit data to the
 developer or to any third party. It sends links you choose, the category you
-choose and your gonzbd API key to the gonzbd server address that you enter, and
+choose and your Gonzo API key to the Gonzo server address that you enter, and
 to no other address. The address, the key and your settings are stored on your
 device (`storage.local`) and are never synced. The extension reads no page content
 except the link you right-click, the text you select, the download you start (when
@@ -209,7 +209,7 @@ on). It uses no analytics, no advertising and no remote code.
 
 **Nederlands:** De extensie verzamelt, bewaart of verstuurt geen gegevens naar de
 ontwikkelaar of een derde partij. Ze stuurt links die jij kiest, de gekozen
-categorie en je gonzbd-API-sleutel naar het gonzbd-serveradres dat je invult, en
+categorie en je Gonzo-API-sleutel naar het Gonzo-serveradres dat je invult, en
 naar geen enkel ander adres. Het adres, de sleutel en je instellingen staan op je
 eigen apparaat (`storage.local`) en worden nooit gesynchroniseerd. De extensie leest
 geen pagina-inhoud behalve de link waarop je rechtsklikt, de tekst die je selecteert,

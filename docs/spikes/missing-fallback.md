@@ -8,7 +8,7 @@
 
 In two A/B rounds of the comparison's `missing-fallback` scenario on an
 8-core ARM lab node (10 files, 1 GiB, primary with 20 connections lacking 5%
-of the articles, complete fallback with 20 connections) gonzbd took 15-20 s
+of the articles, complete fallback with 20 connections) Gonzo took 15-20 s
 and SABnzbd 8-14 s. The healthy scenario on the same node was within 10%.
 This note records what was measured on a development machine, the cause that
 reproduced and the change. The lab gap itself was not reproduced here; see
@@ -37,7 +37,7 @@ All with the real pipeline: `nntp.Pool` per server, `servers.Manager`,
    that article at the fallback was 4 ms on average, 60 ms at most, with the
    fallback not capacity-bound (700 MiB, loopback).
 3. **Engine and pool alone are not the cause.** With the fallback given 2, 5,
-   or 20 request slots in the engine alone, and with `gonzbd bench -scenario
+   or 20 request slots in the engine alone, and with `gonzod bench -scenario
 missing-fallback` against `healthy` (1 GiB, depth 2, loopback), 5% missing
    cost 0-4% (0.37 s against 0.36 s).
 4. **The tuner keeps the fallback at its start.** A fallback starts at
@@ -123,16 +123,16 @@ with eMMC storage, RK3588, eMMC; harness with per-job times and cgroup disk coun
 GONZBD-114). The same pod ran missing-fallback, concurrent and healthy, three
 runs per client, first at ecb1972 (before this change) and then at 31ded95.
 
-- **missing-fallback, median wall time:** gonzbd 4.9 s before and 4.9 s after;
-  SABnzbd 4.5 s and 4.6 s; NZBGet 6.1 s and 6.4 s. On this run gonzbd took
+- **missing-fallback, median wall time:** Gonzo 4.9 s before and 4.9 s after;
+  SABnzbd 4.5 s and 4.6 s; NZBGet 6.1 s and 6.4 s. On this run Gonzo took
   about 9% longer than SABnzbd, against 41% in the Sprint 10 report, where the
   same job took 12-17 s for every client. The fallback in this scenario is not
   capacity-bound, so the change made no difference here, as expected above.
-- **Disk:** by the time each client reported the job complete, gonzbd had
+- **Disk:** by the time each client reported the job complete, Gonzo had
   written 1074 MB to the block device in every run (the whole job, because it
   fsyncs before publishing), SABnzbd 735-904 MB and NZBGet 901-920 MB. When
   the eMMC slows down for sustained writes, the data a client has not yet
-  written when it reports completion is time gonzbd pays and the others do
+  written when it reports completion is time Gonzo pays and the others do
   not. That accounts for the larger gap in the slower Sprint 10 run.
 - The node's disk slowed during this run as well: healthy took 8.5-10.8 s for
   all clients in the first round and 25-39 s later.

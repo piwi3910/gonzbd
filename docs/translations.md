@@ -122,7 +122,7 @@ feature.
 - A key built at run time (a failure code, a state name) is declared where it
   is built with a comment `// i18n: history.failure.*`, so the unused-key check
   knows the family is used.
-- Not translated: product and protocol names (gonzbd, SABnzbd API, NZB, PAR2,
+- Not translated: product and protocol names (Gonzo, SABnzbd API, NZB, PAR2,
   NNTP), file and path text, units with fixed symbols (KiB, MiB/s, Mbit/s), and
   anything the server wrote (see below).
 

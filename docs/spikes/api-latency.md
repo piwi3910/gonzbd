@@ -8,7 +8,7 @@
 
 ## Question
 
-In the comparison harness (`test/compare`) gonzbd's median API latency is
+In the comparison harness (`test/compare`) Gonzo's median API latency is
 1.9-2.6 ms (p95 3-6 ms) against 1.1-1.3 ms for NZBGet. The harness polls
 `mode=history&limit=100000` every 100 ms and `mode=queue` every tenth time.
 Idle, a queue call costs about 0.1 ms server-side. Where does the time go
@@ -82,7 +82,7 @@ and requests slower than one second stay at info
 measurement with the change, at the default level, alternating two runs per
 image: `mode=queue` p50 256-257 us before and 184-185 us after, `mode=history`
 245-249 us before and 169 us after. The arr
-integration suite runs gonzbd at debug, since its mode counts come from the
+integration suite runs Gonzo at debug, since its mode counts come from the
 request log.
 
 ## Changes

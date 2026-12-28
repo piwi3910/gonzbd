@@ -1,15 +1,15 @@
-site_name: gonzbd
+site_name: Gonzo
 site_description: Self-hosted multi-protocol downloader, Usenet first, with a SABnzbd-compatible API
-site_url: https://piwi3910.github.io/gonzbd/
-repo_url: https://github.com/piwi3910/gonzbd
-repo_name: piwi3910/gonzbd
-copyright: Copyright 2026 The gonzbd authors. Licensed under the Apache License 2.0.
+site_url: https://piwi3910.github.io/gonzo/
+repo_url: https://github.com/piwi3910/gonzo
+repo_name: piwi3910/gonzo
+copyright: Copyright 2026 The Gonzo authors. Licensed under the Apache License 2.0.
 edit_uri: edit/main/docs/
 
 theme:
   name: material
-  logo: assets/gonzbd-logo.png
-  favicon: assets/gonzbd-logo.png
+  logo: assets/gonzo-logo.png
+  favicon: assets/gonzo-logo.png
   features:
     - navigation.sections
     - navigation.top
@@ -67,7 +67,7 @@ nav:
       - Debrid services: protocols/debrid.md
       - BitTorrent: protocols/bittorrent.md
   - Use:
-      - Using gonzbd: usage.md
+      - Using Gonzo: usage.md
       - Sonarr and Radarr: sonarr-radarr.md
       - Moving from SABnzbd: sabnzbd-migration.md
       - Indexers and search: indexers.md
@@ -94,8 +94,9 @@ nav:
       - Compatibility matrix: compatibility-matrix.md
       - Archive formats: archive-formats.md
   - Operations:
-      - Operating gonzbd: operations.md
+      - Operating Gonzo: operations.md
       - Backup and restore: backup.md
+      - Upgrading to Gonzo: upgrading-to-gonzo.md
       - Metrics and logs: metrics.md
       - Profiling: diagnostics.md
       - MCP server: mcp.md
