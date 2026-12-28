@@ -101,6 +101,9 @@ type queueResponse struct {
 	// Owners are the owners of the jobs in the whole queue and history, for the owner filter
 	// (GONZBD-241). Empty for an account of the user role, which sees its own jobs only.
 	Owners []ownerDTO `json:"owners"`
+	// Kinds are the protocols the filter by protocol offers (GONZBD-275): those with a job, Usenet and
+	// those that are set up.
+	Kinds []job.Kind `json:"kinds"`
 }
 
 // queueStateFilter parses ?state=a,b (repeatable) into queue states.
@@ -150,6 +153,9 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 	if f.Owner, ok2 = parseOwner(w, q); !ok2 {
 		return
 	}
+	if f.Kinds, ok2 = parseKinds(w, q); !ok2 {
+		return
+	}
 	if len(states) > 0 {
 		f.States = states
 	}
@@ -170,7 +176,7 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 	}
 	// Positions are in the whole queue, so a filter needs the full order.
 	var order map[string]int
-	if len(states) > 0 || q.Get("q") != "" || q.Get("category") != "" || !plain {
+	if len(states) > 0 || q.Get("q") != "" || q.Get("category") != "" || len(f.Kinds) > 0 || !plain {
 		ids, err := a.jobs.QueueOrder(ctx)
 		if err != nil {
 			a.fail(w, err)
@@ -209,7 +215,7 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 			out = out[:limit]
 		}
 	}
-	writeJSON(w, http.StatusOK, queueResponse{Total: total, Limit: limit, Offset: offset, Jobs: out, Owners: a.ownerChoices(ctx)})
+	writeJSON(w, http.StatusOK, queueResponse{Total: total, Limit: limit, Offset: offset, Jobs: out, Owners: a.ownerChoices(ctx), Kinds: a.protocolChoices(ctx)})
 }
 
 func joinStates(ss []job.State) string {

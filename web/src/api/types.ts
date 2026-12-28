@@ -417,6 +417,8 @@ export interface HistoryList {
   jobs: HistoryJob[];
   /** The owners of the jobs, for the owner filter; empty for an account of the user role. */
   owners?: JobOwner[];
+  /** The protocols the filter offers: those with jobs, Usenet and those set up (GONZBD-275). */
+  kinds?: Protocol[];
 }
 
 /** GET /api/v1/history/summary. */
@@ -574,6 +576,8 @@ export interface QueueList {
   jobs: QueueJob[];
   /** The owners of the jobs, for the owner filter; empty for an account of the user role. */
   owners?: JobOwner[];
+  /** The protocols the filter offers: those with jobs, Usenet and those set up (GONZBD-275). */
+  kinds?: Protocol[];
 }
 
 export interface QueueSummary {

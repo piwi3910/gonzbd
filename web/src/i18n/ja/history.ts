@@ -169,6 +169,8 @@ export const jaHistory = {
     "{range}の失敗したジョブはすべて履歴から削除されます。",
   "history.page.clearFailedTextFiltered":
     "{range}の失敗したジョブのうち、検索とカテゴリに一致するものはすべて履歴から削除されます。",
+  "history.page.clearFailedTextProtocol":
+    "{range}の失敗したジョブのうち、選択したプロトコルで、検索やカテゴリを指定している場合はそれにも一致するものはすべて履歴から削除されます。",
   "history.page.pathCopied": "出力パスをコピーしました",
   "history.page.pathCopyFailed": "パスをコピーできませんでした",
   "history.page.menu.openDetails": "詳細を開く",

@@ -972,15 +972,18 @@ export async function mockApi(
       case "GET /api/v1/queue": {
         const wanted = url.searchParams.get("state")?.split(",");
         const text = (url.searchParams.get("q") ?? "").toLowerCase();
+        const kind = url.searchParams.get("kind");
         const jobs = queueJobs
           .filter((j) => !wanted || wanted.includes(j.state))
-          .filter((j) => !text || j.name.toLowerCase().includes(text));
+          .filter((j) => !text || j.name.toLowerCase().includes(text))
+          .filter((j) => !kind || j.source_kind === kind);
         return json(route, {
           total: jobs.length,
           limit: 50,
           offset: 0,
           jobs,
           owners: [],
+          kinds: ["nzb", "http", "remote", "debrid", "torrent"],
         });
       }
       case "GET /api/v1/queue/summary":
@@ -1134,14 +1137,22 @@ export async function mockApi(
         const archived = url.searchParams.get("archived") === "true";
         const notImported = url.searchParams.get("not_imported") === "true";
         const q = (url.searchParams.get("q") ?? "").toLowerCase();
+        const kind = url.searchParams.get("kind");
         const jobs = (archived ? archivedRows : historyRows).filter(
           (j) =>
             (!only || j.state === only) &&
             (!code || j.failure?.code === code) &&
             (!notImported || "not_imported" in j) &&
-            (!q || j.name.toLowerCase().includes(q)),
+            (!q || j.name.toLowerCase().includes(q)) &&
+            (!kind || j.source_kind === kind),
         );
-        return json(route, { total: jobs.length, limit: 50, offset: 0, jobs });
+        return json(route, {
+          total: jobs.length,
+          limit: 50,
+          offset: 0,
+          jobs,
+          kinds: ["nzb", "http", "torrent"],
+        });
       }
       case "GET /api/v1/history/summary":
         return json(

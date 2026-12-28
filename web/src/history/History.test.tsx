@@ -158,7 +158,10 @@ const body = (calls: Call[], method: string, path: string) =>
     calls.find((c) => c.method === method && c.path === path)!.body as string,
   );
 
-beforeEach(() => setCsrfToken("tok"));
+beforeEach(() => {
+  setCsrfToken("tok");
+  window.location.hash = "#/history";
+});
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -225,6 +228,93 @@ describe("History summary and table", () => {
     expect(
       tr("Release k-old").querySelector("[data-protocol=nzb]")?.textContent,
     ).toBe("Usenet");
+  });
+
+  // GONZBD-275: the protocol filter lists what the server offers, narrows the list and lives in the address.
+  it("filters by protocol, keeps the choice in the address and keeps it over a reload", async () => {
+    const mixed = [
+      row("n1", { source_kind: "nzb" }),
+      row("t1", { source_kind: "torrent" }),
+      row("d1", { source_kind: "debrid" }),
+    ];
+    const answer = ({ url }: { url: URL }) => {
+      const k = url.searchParams.get("kind");
+      const jobs = mixed.filter((j) => !k || j.source_kind === k);
+      return {
+        total: jobs.length,
+        limit: 10,
+        offset: 0,
+        jobs,
+        kinds: ["nzb", "torrent", "debrid"],
+      };
+    };
+    const first = setup({ "GET /api/v1/history": answer });
+    await screen.findByText("Release n1");
+    const select = screen.getByRole("combobox", {
+      name: "Protocol",
+    }) as HTMLSelectElement;
+    expect([...select.options].map((o) => o.textContent)).toEqual([
+      "All protocols",
+      "Usenet",
+      "BitTorrent",
+      "Debrid",
+    ]);
+    await userEvent.selectOptions(select, "torrent");
+    await waitFor(() =>
+      expect(listCalls(first.calls).at(-1)!.get("kind")).toBe("torrent"),
+    );
+    // The summary and the export follow the same filter.
+    await waitFor(() =>
+      expect(
+        listCalls(first.calls, "/api/v1/history/summary").at(-1)!.get("kind"),
+      ).toBe("torrent"),
+    );
+    await waitFor(() => expect(screen.queryByText("Release n1")).toBeNull());
+    expect(screen.getByText("Release t1")).toBeTruthy();
+    expect(window.location.hash).toBe("#/history?kind=torrent");
+
+    cleanup();
+    const again = setup({ "GET /api/v1/history": answer });
+    await screen.findByText("Release t1");
+    expect(listCalls(again.calls)[0]!.get("kind")).toBe("torrent");
+    expect(
+      (screen.getByRole("combobox", { name: "Protocol" }) as HTMLSelectElement)
+        .value,
+    ).toBe("torrent");
+    expect(screen.queryByText("Release n1")).toBeNull();
+  });
+
+  it("sends the protocol with a removal by filter, as a list", async () => {
+    window.location.hash = "#/history?kind=torrent";
+    const failedT = row("ft", {
+      state: "failed",
+      outcome: "failed",
+      source_kind: "torrent",
+      output_path: "",
+    });
+    const { calls } = setup({
+      "GET /api/v1/history": {
+        total: 1,
+        limit: 10,
+        offset: 0,
+        jobs: [failedT],
+        kinds: ["nzb", "torrent"],
+      },
+    });
+    await screen.findByText("Release ft");
+    await userEvent.click(screen.getByRole("button", { name: "Clear failed" }));
+    const dlg = await screen.findByRole("dialog", {
+      name: /^Remove .* from history\?$/,
+    });
+    expect(within(dlg).getByText(/of the chosen protocol/)).toBeTruthy();
+    await userEvent.click(
+      within(dlg).getByRole("button", { name: "Remove from history" }),
+    );
+    await waitFor(() =>
+      expect(body(calls, "DELETE", "/api/v1/history").filter.kind).toEqual([
+        "torrent",
+      ]),
+    );
   });
 
   // The tab, the debounced search, the category, a date preset and the sort must reach both the list and the summary.

@@ -31,6 +31,7 @@ export const deCommon = {
   "common.owner.system": "System",
   "common.owner.unknown": "Gelöschter Benutzer",
   "common.owner.all": "Alle Besitzer",
+  "common.protocol.all": "Alle Protokolle",
   "common.owner.filter": "Besitzer",
   "common.owner.addedBy": "Hinzugefügt von {name}",
 } satisfies Record<keyof typeof common, string>;

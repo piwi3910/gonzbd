@@ -589,6 +589,7 @@ paths:
           in: query
           schema: { type: string }
         - { $ref: "#/components/parameters/Owner" }
+        - { $ref: "#/components/parameters/Kind" }
         - name: state
           in: query
           description: >
@@ -652,6 +653,7 @@ paths:
         - { $ref: "#/components/parameters/HistoryArchived" }
         - { $ref: "#/components/parameters/HistoryNotImported" }
         - { $ref: "#/components/parameters/Owner" }
+        - { $ref: "#/components/parameters/Kind" }
         - name: state
           in: query
           description: The older name of outcome, accepting one state.
@@ -689,6 +691,14 @@ paths:
                     category: { type: string }
                     from: { type: string }
                     to: { type: string }
+                    kind:
+                      type: array
+                      items:
+                        {
+                          type: string,
+                          enum: [nzb, http, torrent, remote, debrid],
+                        }
+                      description: Only the jobs of these protocols, as the kind parameter of the list.
                     archived:
                       type: string
                       enum: ["false", "true", "all"]
@@ -730,6 +740,7 @@ paths:
         - { $ref: "#/components/parameters/HistoryArchived" }
         - { $ref: "#/components/parameters/HistoryNotImported" }
         - { $ref: "#/components/parameters/Owner" }
+        - { $ref: "#/components/parameters/Kind" }
       responses:
         "200":
           description: The summary.
@@ -756,6 +767,7 @@ paths:
         - { $ref: "#/components/parameters/HistoryArchived" }
         - { $ref: "#/components/parameters/HistoryNotImported" }
         - { $ref: "#/components/parameters/Owner" }
+        - { $ref: "#/components/parameters/Kind" }
       responses:
         "200":
           description: >
@@ -9447,6 +9459,20 @@ components:
         global key). An admin's or viewer's filter; an account of the user
         role always gets its own jobs, whatever it asks for.
       schema: { type: string, example: system }
+    Kind:
+      name: kind
+      in: query
+      description: >
+        Only the jobs of these protocols (GONZBD-275), by source kind: nzb,
+        http, torrent, remote or debrid. Repeat it or separate the names with
+        commas; none is every protocol. A name that is not a kind is a 400.
+      schema:
+        {
+          type: array,
+          items: { type: string, enum: [nzb, http, torrent, remote, debrid] },
+        }
+      style: form
+      explode: true
     HistoryArchived:
       name: archived
       in: query
@@ -11573,6 +11599,13 @@ components:
             properties:
               id: { type: integer }
               name: { type: string }
+        kinds:
+          type: array
+          description: >
+            The protocols the filter by protocol offers (GONZBD-275): those
+            with a job the request may see, nzb, which is always there, and
+            those that are set up (a debrid account, a saved remote source).
+          items: { type: string, enum: [nzb, http, torrent, remote, debrid] }
     HistorySummary:
       type: object
       properties:
@@ -12655,6 +12688,13 @@ components:
             properties:
               id: { type: integer }
               name: { type: string }
+        kinds:
+          type: array
+          description: >
+            The protocols the filter by protocol offers (GONZBD-275): those
+            with a job the request may see, nzb, which is always there, and
+            those that are set up (a debrid account, a saved remote source).
+          items: { type: string, enum: [nzb, http, torrent, remote, debrid] }
     QueueSummary:
       type: object
       properties:

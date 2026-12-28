@@ -171,6 +171,8 @@ export const nlHistory = {
     "Elke mislukte taak in {range} wordt uit de geschiedenis verwijderd.",
   "history.page.clearFailedTextFiltered":
     "Elke mislukte taak in {range} die bij de zoekopdracht en categorie past, wordt uit de geschiedenis verwijderd.",
+  "history.page.clearFailedTextProtocol":
+    "Elke mislukte taak in {range} met het gekozen protocol, die bij een eventuele zoekopdracht en categorie past, wordt uit de geschiedenis verwijderd.",
   "history.page.pathCopied": "Uitvoerpad gekopieerd",
   "history.page.pathCopyFailed": "Het pad kon niet worden gekopieerd",
   "history.page.menu.openDetails": "Details openen",

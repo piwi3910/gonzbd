@@ -31,6 +31,7 @@ export const csCommon = {
   "common.owner.system": "Systém",
   "common.owner.unknown": "Smazaný uživatel",
   "common.owner.all": "Všichni vlastníci",
+  "common.protocol.all": "Všechny protokoly",
   "common.owner.filter": "Vlastník",
   "common.owner.addedBy": "Přidal(a) {name}",
 } satisfies Record<keyof typeof common, string>;

@@ -116,6 +116,8 @@ type historyListResponse struct {
 	// Owners are the owners of the jobs in the whole queue and history, for the owner filter
 	// (GONZBD-241). Empty for an account of the user role.
 	Owners []ownerDTO `json:"owners"`
+	// Kinds are the protocols the filter by protocol offers (GONZBD-275).
+	Kinds []job.Kind `json:"kinds"`
 }
 
 // parseHistoryFilter reads the filter shared by the list, summary and export:
@@ -132,6 +134,9 @@ func parseHistoryFilter(w http.ResponseWriter, q url.Values) (job.HistoryFilter,
 		v = q.Get("state")
 	}
 	if !applyOutcomes(w, &f, strings.Split(v, ",")) {
+		return f, false
+	}
+	if f.Kinds, okOwner = parseKinds(w, q); !okOwner {
 		return f, false
 	}
 	var ok bool
@@ -234,7 +239,7 @@ func (a *API) history(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, historyListResponse{Total: total, Limit: f.Limit, Offset: f.Offset, Jobs: rows, Owners: a.ownerChoices(r.Context())})
+	writeJSON(w, http.StatusOK, historyListResponse{Total: total, Limit: f.Limit, Offset: f.Offset, Jobs: rows, Owners: a.ownerChoices(r.Context()), Kinds: a.protocolChoices(r.Context())})
 }
 
 // historyRows adds the detail fields to a page of jobs in a fixed number of
@@ -428,6 +433,12 @@ type historyDeleteFilter struct {
 	To       string `json:"to"`
 	// Archived is false (default), true or all, as in the list (GONZBD-189).
 	Archived string `json:"archived"`
+	// Kind keeps the jobs of these source kinds, as in the list (GONZBD-275).
+	Kind []string `json:"kind"`
+}
+
+func (f *historyDeleteFilter) empty() bool {
+	return f.Q == "" && f.Outcome == "" && f.Category == "" && f.From == "" && f.To == "" && f.Archived == "" && len(f.Kind) == 0
 }
 
 type historyDeleteFailure struct {
@@ -465,12 +476,12 @@ func (a *API) historyDelete(w http.ResponseWriter, r *http.Request) {
 	case len(ids) > 0:
 	default:
 		fl := body.Filter
-		if *fl == (historyDeleteFilter{}) {
+		if fl.empty() {
 			writeErr(w, http.StatusBadRequest, "invalid filter", "a filter needs at least one field; to remove everything list the outcomes")
 			return
 		}
 		var ok bool
-		f, ok = parseHistoryFilter(w, url.Values{"q": {fl.Q}, "outcome": {fl.Outcome}, "category": {fl.Category}, "from": {fl.From}, "to": {fl.To}, "archived": {fl.Archived}})
+		f, ok = parseHistoryFilter(w, url.Values{"q": {fl.Q}, "outcome": {fl.Outcome}, "category": {fl.Category}, "from": {fl.From}, "to": {fl.To}, "archived": {fl.Archived}, "kind": fl.Kind})
 		if !ok {
 			return
 		}

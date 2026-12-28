@@ -31,6 +31,7 @@ export const ruCommon = {
   "common.owner.system": "Система",
   "common.owner.unknown": "Удалённый пользователь",
   "common.owner.all": "Все владельцы",
+  "common.protocol.all": "Все протоколы",
   "common.owner.filter": "Владелец",
   "common.owner.addedBy": "Добавил: {name}",
 } satisfies Record<keyof typeof common, string>;

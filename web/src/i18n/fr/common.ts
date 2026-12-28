@@ -31,6 +31,7 @@ export const frCommon = {
   "common.owner.system": "Système",
   "common.owner.unknown": "Utilisateur supprimé",
   "common.owner.all": "Tous les propriétaires",
+  "common.protocol.all": "Tous les protocoles",
   "common.owner.filter": "Propriétaire",
   "common.owner.addedBy": "Ajouté par {name}",
 } satisfies Record<keyof typeof common, string>;

@@ -174,6 +174,8 @@ export const ptBRHistory = {
     "Todas as tarefas com falha em {range} são removidas do histórico.",
   "history.page.clearFailedTextFiltered":
     "Todas as tarefas com falha em {range} que correspondem à pesquisa e à categoria são removidas do histórico.",
+  "history.page.clearFailedTextProtocol":
+    "Todas as tarefas com falha em {range} do protocolo escolhido, e que correspondem à pesquisa e à categoria, se houver, são removidas do histórico.",
   "history.page.pathCopied": "Caminho de saída copiado",
   "history.page.pathCopyFailed": "Não foi possível copiar o caminho",
   "history.page.menu.openDetails": "Abrir detalhes",

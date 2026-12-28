@@ -171,6 +171,8 @@ export const ruHistory = {
     "Все неудавшиеся задания за период «{range}» будут убраны из истории.",
   "history.page.clearFailedTextFiltered":
     "Все неудавшиеся задания за период «{range}», подходящие под поиск и категорию, будут убраны из истории.",
+  "history.page.clearFailedTextProtocol":
+    "Все неудавшиеся задания за период «{range}» выбранного протокола, подходящие под поиск и категорию, если они заданы, будут убраны из истории.",
   "history.page.pathCopied": "Путь к результату скопирован",
   "history.page.pathCopyFailed": "Не удалось скопировать путь",
   "history.page.menu.openDetails": "Открыть подробности",

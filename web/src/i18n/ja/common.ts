@@ -31,6 +31,7 @@ export const jaCommon = {
   "common.owner.system": "システム",
   "common.owner.unknown": "削除されたユーザー",
   "common.owner.all": "すべての所有者",
+  "common.protocol.all": "すべてのプロトコル",
   "common.owner.filter": "所有者",
   "common.owner.addedBy": "追加者: {name}",
 } satisfies Record<keyof typeof common, string>;

@@ -239,3 +239,40 @@ export const useRoute = (): Route => useLocation().route;
 export function navigate(r: Route, param = "") {
   window.location.hash = hrefFor(r, param);
 }
+
+const hashQuery = (hash: string): URLSearchParams => {
+  const i = hash.indexOf("?");
+  return new URLSearchParams(i < 0 ? "" : hash.slice(i + 1));
+};
+
+/**
+ * One parameter of the hash query ("#/queue?kind=torrent"): its value, "" when it is absent, and a
+ * setter that rewrites the address in place, without a history entry, so a reload or a shared link
+ * keeps it. A route change drops it.
+ */
+export function useHashParam(name: string): [string, (value: string) => void] {
+  const [value, setValue] = useState(
+    () => hashQuery(window.location.hash).get(name) ?? "",
+  );
+  useEffect(() => {
+    const on = () => setValue(hashQuery(window.location.hash).get(name) ?? "");
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, [name]);
+  const set = (next: string) => {
+    const { hash, pathname, search } = window.location;
+    const i = hash.indexOf("?");
+    const path = (i < 0 ? hash : hash.slice(0, i)) || "#";
+    const q = hashQuery(hash);
+    if (next) q.set(name, next);
+    else q.delete(name);
+    const qs = q.toString();
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${pathname}${search}${path}${qs ? "?" + qs : ""}`,
+    );
+    setValue(next);
+  };
+  return [value, set];
+}

@@ -57,6 +57,8 @@ export interface QueueQuery {
   sort?: string;
   /** Only the jobs of one owner: a user's id, or "system" (an admin's filter). */
   owner?: string;
+  /** Only the jobs of one protocol (a source kind). */
+  kind?: string;
 }
 
 export function fetchQueueList(query: QueueQuery) {
@@ -67,6 +69,7 @@ export function fetchQueueList(query: QueueQuery) {
   if (query.q) p.set("q", query.q);
   if (query.category) p.set("category", query.category);
   if (query.owner) p.set("owner", query.owner);
+  if (query.kind) p.set("kind", query.kind);
   if (query.states?.length) p.set("state", query.states.join(","));
   if (query.sort && query.sort !== "position") p.set("sort", query.sort);
   return api<QueueList>(`/api/v1/queue?${p}`);
