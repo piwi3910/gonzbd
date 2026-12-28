@@ -54,6 +54,12 @@ Brazilian Portuguese "serviço externo", Polish "zewnętrzna usługa", Swedish "
 služba", Chinese "外部服务", Japanese "外部サービス", Russian "внешний сервис"). The result is "open",
 "closed" or "could not be tested", the last never shown as open or closed.
 
+The note under the Listening port when `GONZO_TORRENT_PORT` sets it (GONZBD-289) names the variable
+unchanged, says the container environment sets the port, and keeps the two example mappings
+(`51413:51413` and `51413:51413/udp`) as they are; "publish" is the word for a container port mapping
+(German "veröffentlichen", French "publier", Spanish "publicar", Italian "pubblicare", Dutch "publiceren"),
+not "forward", which is what a router does.
+
 ## German (`de`)
 
 German glossary (formal "Sie"; buttons use the infinitive)
