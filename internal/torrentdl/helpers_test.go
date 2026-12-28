@@ -143,6 +143,9 @@ type seedOpts struct {
 	requests *requestLog
 	// onPeer, when set, receives the remote address of every peer connection the seeder takes.
 	onPeer func(addr string)
+	// readDelay holds back the seeder's handling of every message a peer sends it, so that
+	// requests sent before a peer went away are still being served after it has.
+	readDelay time.Duration
 	// quiet keeps the seeder from announcing itself to the torrent's trackers.
 	quiet bool
 }
@@ -185,9 +188,10 @@ func startSeeder(t *testing.T, parent string, raw []byte, o seedOpts) *seeder {
 	if o.upLimit > 0 {
 		cfg.UploadRateLimiter = rate.NewLimiter(rate.Limit(o.upLimit), int(max(o.upLimit, 64<<10)))
 	}
-	if o.requests != nil {
+	if o.requests != nil || o.readDelay > 0 {
 		cfg.Callbacks.ReadMessage = func(_ *torrent.PeerConn, m *pp.Message) {
-			if m.Type == pp.Request {
+			time.Sleep(o.readDelay)
+			if m.Type == pp.Request && o.requests != nil {
 				o.requests.add(int(m.Index))
 			}
 		}
