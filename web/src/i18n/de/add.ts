@@ -84,7 +84,6 @@ export const deAdd = {
   "add.dialog.couldNotAdd": "Die Downloads konnten nicht hinzugefügt werden",
   "add.tabs.upload": "Hochladen",
   "add.tabs.url": "Von URL",
-  "add.tabs.paste": "NZB einfügen",
   "add.dropzone.title": "NZB-, Torrent- oder Metalink-Dateien ablegen",
   "add.dropzone.or": "oder",
   "add.dropzone.browse": "durchsuchen",
@@ -95,10 +94,7 @@ export const deAdd = {
   "add.url.hint":
     "Ein Link pro Zeile: ein Web-Link, ein Magnet-Link, die Adresse einer .torrent-Datei oder ein Remote-Pfad. Ein Torrent wird mit den Aufträgen per Info-Hash abgeglichen, ein Web- oder Remote-Link nach Adresse; ein NZB-Link nur nach Namen, weil er erst beim Hinzufügen des Auftrags abgerufen wird.",
   "add.url.add": "URLs hinzufügen",
-  "add.paste.name": "Name",
   "add.paste.name.placeholder": "eingefügt",
-  "add.paste.document": "NZB-Dokument",
-  "add.paste.add": "Eingefügte NZB hinzufügen",
   "add.list.aria": "Hinzuzufügende Dateien",
   "add.row.couldNotCheck": "Prüfung nicht möglich: {error}",
   "add.row.healthErrorAdd": "{error}. Sie können sie trotzdem hinzufügen.",

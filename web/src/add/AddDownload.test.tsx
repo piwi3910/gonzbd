@@ -122,7 +122,7 @@ describe("Add download dialog", () => {
     expect(
       screen.getByText("Drop NZB, torrent or Metalink files"),
     ).toBeTruthy();
-    for (const t of ["Upload", "From URL", "Paste NZB"])
+    for (const t of ["Upload", "From URL"])
       expect(screen.getByRole("tab", { name: t })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Normal" })).toBeTruthy();
     await screen.findByRole("option", { name: "movies" });
@@ -388,7 +388,7 @@ describe("Add download dialog", () => {
     ]);
   });
 
-  it("adds URLs and pasted NZBs to the same list", async () => {
+  it("adds URLs and a pasted NZB document to the same list", async () => {
     const { calls } = setup({});
     await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await pasteInto("URLs and magnet links", "nope.example/x.nzb");
@@ -403,14 +403,10 @@ describe("Add download dialog", () => {
     await screen.findByText(/fetched when added/);
     // The key in the query string is not shown.
     expect(document.body.textContent).not.toContain("SECRET");
-    await userEvent.click(screen.getByRole("tab", { name: "Paste NZB" }));
-    fireEvent.change(screen.getByLabelText("NZB document"), {
-      target: { value: "<nzb></nzb>" },
-    });
-    await pasteInto("Name", "my paste");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Add pasted NZB" }),
-    );
+    // An NZB document pasted into the same box is a file of the list.
+    await userEvent.clear(screen.getByLabelText("URLs and magnet links"));
+    await pasteInto("URLs and magnet links", "<nzb></nzb>");
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "Add 2 downloads" }),
@@ -422,7 +418,7 @@ describe("Add download dialog", () => {
     await waitFor(() => expect(submits(calls)).toHaveLength(1));
     const form = submits(calls)[0]!;
     expect(form.getAll("nzb").map((f) => (f as File).name)).toEqual([
-      "my paste.nzb",
+      "pasted.nzb",
     ]);
     expect(form.getAll("url")).toEqual([
       "https://idx.example/getnzb/Show.nzb?apikey=SECRET",

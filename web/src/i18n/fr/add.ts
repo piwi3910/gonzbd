@@ -83,7 +83,6 @@ export const frAdd = {
   "add.dialog.couldNotAdd": "Impossible d’ajouter les téléchargements",
   "add.tabs.upload": "Téléverser",
   "add.tabs.url": "Depuis une URL",
-  "add.tabs.paste": "Coller un NZB",
   "add.dropzone.title": "Déposez des fichiers NZB, torrent ou Metalink",
   "add.dropzone.or": "ou",
   "add.dropzone.browse": "parcourir",
@@ -94,10 +93,7 @@ export const frAdd = {
   "add.url.hint":
     "Un lien par ligne : un lien web, un lien magnet, l’adresse d’un fichier .torrent ou un chemin distant. Un torrent est comparé à vos tâches d’après son hash d’info, un lien web ou distant d’après son adresse ; un lien NZB seulement d’après le nom, car il n’est récupéré qu’à l’ajout de la tâche.",
   "add.url.add": "Ajouter les URL",
-  "add.paste.name": "Nom",
   "add.paste.name.placeholder": "collé",
-  "add.paste.document": "Document NZB",
-  "add.paste.add": "Ajouter le NZB collé",
   "add.list.aria": "Fichiers à ajouter",
   "add.row.couldNotCheck": "Vérification impossible : {error}",
   "add.row.healthErrorAdd": "{error}. Vous pouvez quand même l’ajouter.",

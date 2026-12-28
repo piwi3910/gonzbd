@@ -83,7 +83,6 @@ export const plAdd = {
   "add.dialog.couldNotAdd": "Nie udało się dodać pobrań",
   "add.tabs.upload": "Wgraj",
   "add.tabs.url": "Z adresu URL",
-  "add.tabs.paste": "Wklej NZB",
   "add.dropzone.title": "Upuść pliki NZB, torrent lub Metalink",
   "add.dropzone.or": "lub",
   "add.dropzone.browse": "przeglądaj",
@@ -94,10 +93,7 @@ export const plAdd = {
   "add.url.hint":
     "Jeden link w wierszu: link internetowy, link magnet, adres pliku .torrent lub ścieżka zdalna. Torrent jest porównywany z zadaniami według info hash, link internetowy lub zdalny według adresu; link NZB tylko według nazwy, bo jest pobierany dopiero przy dodawaniu zadania.",
   "add.url.add": "Dodaj adresy URL",
-  "add.paste.name": "Nazwa",
   "add.paste.name.placeholder": "wklejony",
-  "add.paste.document": "Dokument NZB",
-  "add.paste.add": "Dodaj wklejony NZB",
   "add.list.aria": "Pliki do dodania",
   "add.row.couldNotCheck": "Nie udało się sprawdzić: {error}",
   "add.row.healthErrorAdd": "{error}. Nadal możesz go dodać.",

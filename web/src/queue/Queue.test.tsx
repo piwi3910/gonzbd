@@ -175,7 +175,7 @@ describe("Queue screen", () => {
     ).toBe("Usenet");
   });
 
-  // GONZBD-275: the protocol filter lists what the server offers, narrows the list and lives in the address.
+  // The protocol filter lists every protocol (even those without a job), narrows the list and lives in the address.
   it("filters by protocol, keeps the choice in the address and keeps it over a reload", async () => {
     const mixed = [
       queueJob("n", { source_kind: "nzb" }),
@@ -190,11 +190,14 @@ describe("Queue screen", () => {
     const select = (await screen.findByRole("combobox", {
       name: "Protocol",
     })) as HTMLSelectElement;
-    // Only what the server offers, after "All protocols".
+    // Every protocol in a fixed order, although the server lists jobs of two only.
     expect([...select.options].map((o) => o.textContent)).toEqual([
       "All protocols",
       "Usenet",
       "BitTorrent",
+      "Debrid",
+      "HTTP",
+      "Remote files",
     ]);
     expect(gets(first.calls)[0]!.search).not.toContain("kind=");
     await userEvent.selectOptions(select, "torrent");
@@ -225,11 +228,15 @@ describe("Queue screen", () => {
     expect(await screen.findByText("Show n")).toBeTruthy();
   });
 
-  it("has no protocol filter while there is only one protocol, and ignores a kind that does not exist", async () => {
+  it("lists every protocol even when the server has jobs of one only, and ignores a kind that does not exist", async () => {
     window.location.hash = "#/queue?kind=bogus";
     const { calls } = setup();
     await screen.findByRole("link", { name: "Show b" });
-    expect(screen.queryByRole("combobox", { name: "Protocol" })).toBeNull();
+    const select = screen.getByRole("combobox", {
+      name: "Protocol",
+    }) as HTMLSelectElement;
+    expect(select.options).toHaveLength(6);
+    expect(select.value).toBe("");
     expect(gets(calls)[0]!.search).not.toContain("kind=");
   });
 

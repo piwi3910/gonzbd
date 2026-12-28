@@ -79,7 +79,6 @@ export const add = {
   "add.dialog.couldNotAdd": "Could not add the downloads",
   "add.tabs.upload": "Upload",
   "add.tabs.url": "From URL",
-  "add.tabs.paste": "Paste NZB",
   "add.dropzone.title": "Drop NZB, torrent or Metalink files",
   "add.dropzone.or": "or",
   "add.dropzone.browse": "browse",
@@ -90,10 +89,7 @@ export const add = {
   "add.url.hint":
     "One link per line: a web link, a magnet link, the address of a .torrent file or a remote path. A torrent is matched against your jobs by info hash and a web or remote link by address; an NZB link is matched by name only, because it is fetched when the job is added.",
   "add.url.add": "Add URLs",
-  "add.paste.name": "Name",
   "add.paste.name.placeholder": "pasted",
-  "add.paste.document": "NZB document",
-  "add.paste.add": "Add pasted NZB",
   "add.list.aria": "Files to add",
   "add.row.couldNotCheck": "Could not check: {error}",
   "add.row.healthErrorAdd": "{error}. You can still add it.",

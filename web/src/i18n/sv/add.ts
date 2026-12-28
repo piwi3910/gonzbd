@@ -83,7 +83,6 @@ export const svAdd = {
   "add.dialog.couldNotAdd": "Det gick inte att lägga till nedladdningarna",
   "add.tabs.upload": "Ladda upp",
   "add.tabs.url": "Från URL",
-  "add.tabs.paste": "Klistra in NZB",
   "add.dropzone.title": "Släpp NZB-, torrent- eller Metalink-filer",
   "add.dropzone.or": "eller",
   "add.dropzone.browse": "bläddra",
@@ -94,10 +93,7 @@ export const svAdd = {
   "add.url.hint":
     "En länk per rad: en webblänk, en magnetlänk, adressen till en .torrent-fil eller en fjärrsökväg. En torrent jämförs med dina jobb via info-hash och en webb- eller fjärrlänk via adress; en NZB-länk bara via namn, eftersom den hämtas när jobbet läggs till.",
   "add.url.add": "Lägg till URL:er",
-  "add.paste.name": "Namn",
   "add.paste.name.placeholder": "inklistrad",
-  "add.paste.document": "NZB-dokument",
-  "add.paste.add": "Lägg till inklistrad NZB",
   "add.list.aria": "Filer att lägga till",
   "add.row.couldNotCheck": "Det gick inte att kontrollera: {error}",
   "add.row.healthErrorAdd": "{error}. Du kan ändå lägga till den.",

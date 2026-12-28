@@ -82,7 +82,6 @@ export const ruAdd = {
   "add.dialog.couldNotAdd": "Не удалось добавить загрузки",
   "add.tabs.upload": "Загрузка",
   "add.tabs.url": "По URL",
-  "add.tabs.paste": "Вставить NZB",
   "add.dropzone.title": "Перетащите файлы NZB, торрент или Metalink",
   "add.dropzone.or": "или",
   "add.dropzone.browse": "выберите",
@@ -93,10 +92,7 @@ export const ruAdd = {
   "add.url.hint":
     "Одна ссылка на строку: веб-ссылка, magnet-ссылка, адрес файла .torrent или удалённый путь. Торрент сравнивается с заданиями по info hash, веб- или удалённая ссылка по адресу; ссылка на NZB только по имени, потому что она загружается при добавлении задания.",
   "add.url.add": "Добавить URL",
-  "add.paste.name": "Имя",
   "add.paste.name.placeholder": "вставлено",
-  "add.paste.document": "Документ NZB",
-  "add.paste.add": "Добавить вставленный NZB",
   "add.list.aria": "Файлы для добавления",
   "add.row.couldNotCheck": "Не удалось проверить: {error}",
   "add.row.healthErrorAdd": "{error}. Его всё равно можно добавить.",

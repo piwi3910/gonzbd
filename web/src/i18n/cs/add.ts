@@ -81,7 +81,6 @@ export const csAdd = {
   "add.dialog.couldNotAdd": "Stahování se nepodařilo přidat",
   "add.tabs.upload": "Nahrát",
   "add.tabs.url": "Z adresy URL",
-  "add.tabs.paste": "Vložit NZB",
   "add.dropzone.title": "Přetáhněte soubory NZB, torrent nebo Metalink",
   "add.dropzone.or": "nebo",
   "add.dropzone.browse": "procházet",
@@ -92,10 +91,7 @@ export const csAdd = {
   "add.url.hint":
     "Jeden odkaz na řádek: webový odkaz, odkaz magnet, adresa souboru .torrent nebo vzdálená cesta. Torrent se s úlohami porovnává podle info hashe, webový nebo vzdálený odkaz podle adresy; odkaz na NZB jen podle názvu, protože se stáhne až při přidání úlohy.",
   "add.url.add": "Přidat adresy URL",
-  "add.paste.name": "Název",
   "add.paste.name.placeholder": "vloženo",
-  "add.paste.document": "Dokument NZB",
-  "add.paste.add": "Přidat vložený NZB",
   "add.list.aria": "Soubory k přidání",
   "add.row.couldNotCheck": "Kontrola se nezdařila: {error}",
   "add.row.healthErrorAdd": "{error}. Přesto ho můžete přidat.",
