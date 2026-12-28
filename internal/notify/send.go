@@ -295,7 +295,7 @@ func buildMail(from string, to []string, m Message) []byte {
 	var b strings.Builder
 	b.WriteString("From: " + oneLine(from) + "\r\n")
 	b.WriteString("To: " + oneLine(strings.Join(to, ", ")) + "\r\n")
-	b.WriteString("Subject: " + mime.QEncoding.Encode("utf-8", "[gonzo] "+oneLine(m.Title)) + "\r\n")
+	b.WriteString("Subject: " + mime.QEncoding.Encode("utf-8", "[Gonzo] "+oneLine(m.Title)) + "\r\n")
 	b.WriteString("Date: " + m.At.Format(time.RFC1123Z) + "\r\n")
 	b.WriteString("MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n")
 	body := firstNonEmpty(m.Detail, m.Title)

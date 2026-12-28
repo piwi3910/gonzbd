@@ -426,7 +426,7 @@ function Editor({
             </div>
             <Input
               label={t("settings.notificationsSection.from")}
-              placeholder="gonzo <gonzo@example.com>"
+              placeholder="Gonzo <gonzo@example.com>"
               value={cfg.from ?? ""}
               error={err("config.from")}
               onChange={(e) => set({ from: e.target.value })}

@@ -466,7 +466,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Client: &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{Proxy: outProxy.Func(http.ProxyFromEnvironment)}},
 		Notify: func(ctx context.Context, r update.Release) {
 			actv.svc.Note(ctx, activity.Event{Type: "update.available", Source: activity.SourceSettings, Level: activity.LevelInfo,
-				Title: "gonzo " + r.Version + " is available", Detail: r.URL})
+				Title: "Gonzo " + r.Version + " is available", Detail: r.URL})
 		},
 	})
 	// END activity log

@@ -9,7 +9,7 @@ func init() {
 		Docs:    "https://discord.com/developers/docs/resources/webhook#execute-webhook",
 		Fields: []Field{
 			webhookURL("Webhook URL", "Channel settings, Integrations, Webhooks. The URL carries the token, so it is stored as a secret.", "https://discord.com/api/webhooks/123/abc"),
-			text("username", "Display name", "Defaults to gonzo.", false),
+			text("username", "Display name", "Defaults to Gonzo.", false),
 		},
 		Build: func(in Input) ([]Request, error) {
 			e := map[string]any{

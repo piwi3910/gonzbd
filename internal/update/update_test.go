@@ -199,7 +199,7 @@ func TestUpdateAvailableEvent(t *testing.T) {
 	}
 
 	c := f.checker("1.2.0", func(ctx context.Context, r Release) {
-		act.Note(ctx, activity.Event{Type: "update.available", Source: activity.SourceSettings, Level: activity.LevelInfo, Title: "gonzo " + r.Version + " is available", Detail: r.URL})
+		act.Note(ctx, activity.Event{Type: "update.available", Source: activity.SourceSettings, Level: activity.LevelInfo, Title: "Gonzo " + r.Version + " is available", Detail: r.URL})
 	})
 	if _, err := c.CheckIfDue(ctx); err != nil {
 		t.Fatal(err)

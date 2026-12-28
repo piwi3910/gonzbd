@@ -131,7 +131,7 @@ func (h *Host) opFetch(ctx context.Context, args []byte) (any, error) {
 	for k, v := range a.Headers {
 		switch strings.ToLower(k) {
 		case "host", "content-length", "transfer-encoding", "connection", "upgrade", "te", "trailer":
-			return nil, herr(CodeBadRequest, "the %s header is set by gonzo", k)
+			return nil, herr(CodeBadRequest, "the %s header is set by Gonzo", k)
 		}
 		if strings.ContainsAny(k, " \r\n:") || strings.ContainsAny(v, "\r\n\x00") || len(v) > 2048 {
 			return nil, herr(CodeBadRequest, "invalid header %q", k)

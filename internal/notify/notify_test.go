@@ -264,7 +264,7 @@ func TestNotificationChannels(t *testing.T) {
 			f := newFakeSMTP(t, cert, tc.implicit, tc.starttls)
 			f.user, f.pass = "mailer", "smtp-pass"
 			c := Channel{Kind: KindEmail, Config: Config{Host: "127.0.0.1", Port: f.port(), Security: tc.security,
-				Username: "mailer", Password: "smtp-pass", From: "gonzo <gonzo@example.com>", To: "a@example.com, b@example.com"}}
+				Username: "mailer", Password: "smtp-pass", From: "Gonzo <gonzo@example.com>", To: "a@example.com, b@example.com"}}
 			if err := s.Send(ctx, c, msg); err != nil {
 				t.Fatal(err)
 			}
@@ -272,7 +272,7 @@ func TestNotificationChannels(t *testing.T) {
 			if !authed || len(msgs) != 1 || len(rcpts) != 2 {
 				t.Fatalf("authed=%v msgs=%d rcpts=%v", authed, len(msgs), rcpts)
 			}
-			if !strings.Contains(msgs[0], "Subject: [gonzo] Elephants.Dream failed") || !strings.Contains(msgs[0], "Verify: 1.7% short") ||
+			if !strings.Contains(msgs[0], "Subject: [Gonzo] Elephants.Dream failed") || !strings.Contains(msgs[0], "Verify: 1.7% short") ||
 				!strings.Contains(msgs[0], "To: a@example.com, b@example.com") {
 				t.Fatalf("message = %q", msgs[0])
 			}

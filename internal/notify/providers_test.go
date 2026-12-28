@@ -171,7 +171,7 @@ func TestSlackChannel(t *testing.T) {
 		fields:  map[string]string{"webhook_url": "{srv}/services/T000/B000/SlackTokenSecret999"},
 		secrets: []string{"SlackTokenSecret999"},
 		want: wantReq{method: "POST", path: "/services/T000/B000/SlackTokenSecret999", header: jsonCT,
-			body: map[string]any{"username": "gonzo", "text": "*Elephants.Dream failed*\nVerify: 1.7% short\n<" + link + "|Open in gonzo>"}}})
+			body: map[string]any{"username": "gonzo", "text": "*Elephants.Dream failed*\nVerify: 1.7% short\n<" + link + "|Open in Gonzo>"}}})
 }
 
 func TestTelegramChannel(t *testing.T) {
@@ -181,7 +181,7 @@ func TestTelegramChannel(t *testing.T) {
 		want: wantReq{method: "POST", path: "/bot123456:TelegramBotSecret/sendMessage", header: jsonCT,
 			body: map[string]any{"chat_id": "-1001234", "parse_mode": "HTML", "disable_web_page_preview": true, "disable_notification": false,
 				"message_thread_id": "7",
-				"text":              "<b>Elephants.Dream failed</b>\nVerify: 1.7% short\n<a href=\"" + link + "\">Open in gonzo</a>"}}})
+				"text":              "<b>Elephants.Dream failed</b>\nVerify: 1.7% short\n<a href=\"" + link + "\">Open in Gonzo</a>"}}})
 }
 
 func TestPushoverChannel(t *testing.T) {
@@ -191,7 +191,7 @@ func TestPushoverChannel(t *testing.T) {
 		want: wantReq{method: "POST", path: "/1/messages.json", form: url.Values{
 			"token": {"PushoverAppSecret"}, "user": {"PushoverUserSecret"}, "title": {"Elephants.Dream failed"},
 			"message": {"Verify: 1.7% short"}, "priority": {"1"}, "timestamp": {"1797086643"},
-			"url": {link}, "url_title": {"Open in gonzo"}, "device": {"phone"}}}})
+			"url": {link}, "url_title": {"Open in Gonzo"}, "device": {"phone"}}}})
 }
 
 func TestPushbulletChannel(t *testing.T) {
@@ -235,7 +235,7 @@ func TestSimplepushChannel(t *testing.T) {
 		secrets: []string{"SimplepushKeySecret"},
 		want: wantReq{method: "POST", path: "/send", header: jsonCT,
 			body: map[string]any{"key": "SimplepushKeySecret", "title": "Elephants.Dream failed", "msg": "Verify: 1.7% short", "event": "downloads",
-				"actions": []any{map[string]any{"name": "Open in gonzo", "url": link}}}}})
+				"actions": []any{map[string]any{"name": "Open in Gonzo", "url": link}}}}})
 }
 
 func TestPushsaferChannel(t *testing.T) {
@@ -244,7 +244,7 @@ func TestPushsaferChannel(t *testing.T) {
 		secrets: []string{"PushsaferKeySecret"},
 		want: wantReq{method: "POST", path: "/api", form: url.Values{
 			"k": {"PushsaferKeySecret"}, "t": {"Elephants.Dream failed"}, "m": {"Verify: 1.7% short"}, "pr": {"1"},
-			"d": {"12"}, "u": {link}, "ut": {"Open in gonzo"}}}})
+			"d": {"12"}, "u": {link}, "ut": {"Open in Gonzo"}}}})
 }
 
 func TestPushcutChannel(t *testing.T) {
@@ -264,7 +264,7 @@ func TestNotifiarrChannel(t *testing.T) {
 			body: map[string]any{
 				"notification": map[string]any{"update": false, "name": "gonzo", "event": "job.failed"},
 				"discord": map[string]any{"color": "E5484D", "ids": map[string]any{"channel": int64(100000000000000078)},
-					"text": map[string]any{"title": "Elephants.Dream failed", "icon": "", "description": "Verify: 1.7% short", "footer": "gonzo", "content": link}}}}})
+					"text": map[string]any{"title": "Elephants.Dream failed", "icon": "", "description": "Verify: 1.7% short", "footer": "Gonzo", "content": link}}}}})
 }
 
 func TestSignalChannel(t *testing.T) {
@@ -291,7 +291,7 @@ func TestMatrixChannel(t *testing.T) {
 			header: hdr("Authorization", "Bearer MatrixTokenSecret", "Content-Type", "application/json"),
 			body: map[string]any{"msgtype": "m.text", "body": "Elephants.Dream failed\nVerify: 1.7% short\n" + link,
 				"format":         "org.matrix.custom.html",
-				"formatted_body": "<b>Elephants.Dream failed</b><br/>Verify: 1.7% short<br/><a href=\"" + link + "\">Open in gonzo</a>"}}})
+				"formatted_body": "<b>Elephants.Dream failed</b><br/>Verify: 1.7% short<br/><a href=\"" + link + "\">Open in Gonzo</a>"}}})
 	ch := Channel{Name: "m", Kind: "matrix", Config: Config{Fields: map[string]string{"homeserver": "https://m.org", "room_id": "room", "access_token": "x"}}}
 	if ve := ch.Validate(); ve == nil || ve.Field != "config.fields.room_id" {
 		t.Errorf("a room alias passed validation: %v", ve)
@@ -300,23 +300,23 @@ func TestMatrixChannel(t *testing.T) {
 
 func TestMailgunChannel(t *testing.T) {
 	runProvider(t, provCase{kind: "mailgun",
-		fields: map[string]string{"api_key": "MailgunKeySecret", "domain": "mg.example.com", "from": "gonzo <gonzo@mg.example.com>",
+		fields: map[string]string{"api_key": "MailgunKeySecret", "domain": "mg.example.com", "from": "Gonzo <gonzo@mg.example.com>",
 			"to": "a@example.com, b@example.com"},
 		secrets: []string{"MailgunKeySecret"},
 		want: wantReq{method: "POST", path: "/v3/mg.example.com/messages", header: hdr("Authorization", basicAuth("api", "MailgunKeySecret")),
-			form: url.Values{"from": {"gonzo <gonzo@mg.example.com>"}, "to": {"a@example.com,b@example.com"},
-				"subject": {"[gonzo] Elephants.Dream failed"}, "text": {"Verify: 1.7% short\n\n" + link}}}})
+			form: url.Values{"from": {"Gonzo <gonzo@mg.example.com>"}, "to": {"a@example.com,b@example.com"},
+				"subject": {"[Gonzo] Elephants.Dream failed"}, "text": {"Verify: 1.7% short\n\n" + link}}}})
 }
 
 func TestSendGridChannel(t *testing.T) {
 	runProvider(t, provCase{kind: "sendgrid",
-		fields:  map[string]string{"api_key": "SendGridKeySecret", "from": "gonzo <gonzo@example.com>", "to": "a@example.com"},
+		fields:  map[string]string{"api_key": "SendGridKeySecret", "from": "Gonzo <gonzo@example.com>", "to": "a@example.com"},
 		secrets: []string{"SendGridKeySecret"},
 		want: wantReq{method: "POST", path: "/v3/mail/send", header: hdr("Authorization", "Bearer SendGridKeySecret", "Content-Type", "application/json"),
 			body: map[string]any{
 				"personalizations": []any{map[string]any{"to": []any{map[string]any{"email": "a@example.com"}}}},
 				"from":             map[string]any{"email": "gonzo@example.com"},
-				"subject":          "[gonzo] Elephants.Dream failed",
+				"subject":          "[Gonzo] Elephants.Dream failed",
 				"content":          []any{map[string]any{"type": "text/plain", "value": "Verify: 1.7% short\n\n" + link}}}}})
 }
 
@@ -344,7 +344,7 @@ func TestTeamsChannel(t *testing.T) {
 					"body": []any{
 						map[string]any{"type": "TextBlock", "text": "Elephants.Dream failed", "weight": "Bolder", "size": "Medium", "wrap": true},
 						map[string]any{"type": "TextBlock", "text": "Verify: 1.7% short", "wrap": true}},
-					"actions": []any{map[string]any{"type": "Action.OpenUrl", "title": "Open in gonzo", "url": link}}}}}}}})
+					"actions": []any{map[string]any{"type": "Action.OpenUrl", "title": "Open in Gonzo", "url": link}}}}}}}})
 }
 
 func TestGoogleChatChannel(t *testing.T) {
@@ -353,7 +353,7 @@ func TestGoogleChatChannel(t *testing.T) {
 		secrets: []string{"GChatKeySecret", "GChatTokenSecret"},
 		want: wantReq{method: "POST", path: "/v1/spaces/AAAA/messages", query: url.Values{"key": {"GChatKeySecret"}, "token": {"GChatTokenSecret"}},
 			header: jsonCT,
-			body:   map[string]any{"text": "*Elephants.Dream failed*\nVerify: 1.7% short\n<" + link + "|Open in gonzo>"}}})
+			body:   map[string]any{"text": "*Elephants.Dream failed*\nVerify: 1.7% short\n<" + link + "|Open in Gonzo>"}}})
 }
 
 func TestMattermostChannel(t *testing.T) {
@@ -361,7 +361,7 @@ func TestMattermostChannel(t *testing.T) {
 		fields:  map[string]string{"webhook_url": "{srv}/hooks/MattermostHookSecret1", "channel": "downloads"},
 		secrets: []string{"MattermostHookSecret1"},
 		want: wantReq{method: "POST", path: "/hooks/MattermostHookSecret1", header: jsonCT,
-			body: map[string]any{"text": "#### Elephants.Dream failed\nVerify: 1.7% short\n[Open in gonzo](" + link + ")", "username": "gonzo", "channel": "downloads"}}})
+			body: map[string]any{"text": "#### Elephants.Dream failed\nVerify: 1.7% short\n[Open in Gonzo](" + link + ")", "username": "gonzo", "channel": "downloads"}}})
 }
 
 func TestRocketChatChannel(t *testing.T) {
@@ -369,7 +369,7 @@ func TestRocketChatChannel(t *testing.T) {
 		fields:  map[string]string{"webhook_url": "{srv}/hooks/RocketId/RocketTokenSecret"},
 		secrets: []string{"RocketTokenSecret"},
 		want: wantReq{method: "POST", path: "/hooks/RocketId/RocketTokenSecret", header: jsonCT,
-			body: map[string]any{"text": "#### Elephants.Dream failed\nVerify: 1.7% short\n[Open in gonzo](" + link + ")", "alias": "gonzo"}}})
+			body: map[string]any{"text": "#### Elephants.Dream failed\nVerify: 1.7% short\n[Open in Gonzo](" + link + ")", "alias": "gonzo"}}})
 }
 
 func TestKodiChannel(t *testing.T) {

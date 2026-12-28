@@ -61,7 +61,7 @@ const ALLOWED = new Set([
   "8 GB",
   "- CD%1",
   "-----BEGIN OPENSSH PRIVATE KEY-----",
-  "gonzo <gonzo@example.com>",
+  "Gonzo <gonzo@example.com>",
   '<?xml version="1.0"?><nzb …',
   "hunter2\nsecond-password",
   '{"text": "{{title}}", "job": "{{job.name}}"}',

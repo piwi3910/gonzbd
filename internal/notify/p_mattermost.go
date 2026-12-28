@@ -7,7 +7,7 @@ func markdownMessage(r Rendered) string {
 		t += "\n" + r.Body
 	}
 	if r.Link != "" {
-		t += "\n[Open in gonzo](" + r.Link + ")"
+		t += "\n[Open in Gonzo](" + r.Link + ")"
 	}
 	return t
 }

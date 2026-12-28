@@ -17,7 +17,7 @@ func init() {
 		},
 		Build: func(in Input) ([]Request, error) {
 			ch, _ := strconv.ParseInt(in.Cfg["channel"], 10, 64)
-			text := map[string]any{"title": in.Msg.Title, "icon": "", "description": in.Msg.BodyOrTitle(), "footer": "gonzo"}
+			text := map[string]any{"title": in.Msg.Title, "icon": "", "description": in.Msg.BodyOrTitle(), "footer": "Gonzo"}
 			if in.Msg.Link != "" {
 				text["content"] = in.Msg.Link
 			}

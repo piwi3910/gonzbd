@@ -155,7 +155,7 @@ func (m *Manager) Scan(ctx context.Context) error {
 		} else {
 			p.manifest = man
 			if man.MinGonzo != "" && !VersionAtLeast(m.o.Version, man.MinGonzo) {
-				p.loadErr = fmt.Sprintf("needs gonzo %s or newer, this is %s", man.MinGonzo, m.o.Version)
+				p.loadErr = fmt.Sprintf("needs Gonzo %s or newer, this is %s", man.MinGonzo, m.o.Version)
 			}
 		}
 		found[name] = p

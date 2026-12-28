@@ -393,7 +393,7 @@ func (m *Manager) finishStage(ctx context.Context, token, root, top string, rawM
 		return Staged{}, &ErrPackage{Msg: err.Error()}
 	}
 	if man.MinGonzo != "" && !VersionAtLeast(m.o.Version, man.MinGonzo) {
-		return Staged{}, pkgErr("the plugin needs gonzo %s or newer, this is %s", man.MinGonzo, m.o.Version)
+		return Staged{}, pkgErr("the plugin needs Gonzo %s or newer, this is %s", man.MinGonzo, m.o.Version)
 	}
 	dir := filepath.Join(root, man.ID)
 	if top != dir {

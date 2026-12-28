@@ -12,7 +12,7 @@ func init() {
 				t += "\n" + in.Msg.Body
 			}
 			if in.Msg.Link != "" {
-				t += "\n<" + in.Msg.Link + "|Open in gonzo>"
+				t += "\n<" + in.Msg.Link + "|Open in Gonzo>"
 			}
 			return []Request{jsonReq("POST", in.Cfg["webhook_url"], map[string]any{"text": t}, nil)}, nil
 		},
