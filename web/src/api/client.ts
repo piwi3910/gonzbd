@@ -83,8 +83,9 @@ export async function api<T = unknown>(
   const isForm = init.body instanceof FormData;
   if (init.body !== undefined && !isForm)
     headers["Content-Type"] = "application/json";
-  if (!SAFE_METHODS.has(method) && csrfToken)
-    headers["X-CSRF-Token"] = csrfToken;
+  // Every request carries the token, GET included: the reveal endpoints answer a secret over GET only
+  // to a recent session that proves its token (auth.RequireFresh). A header is not sent cross-site.
+  if (csrfToken) headers["X-CSRF-Token"] = csrfToken;
 
   let body: BodyInit | undefined;
   if (init.body !== undefined)
@@ -127,8 +128,9 @@ export async function apiDownload(
   method = "POST",
 ): Promise<{ blob: Blob; filename: string }> {
   const headers: Record<string, string> = {};
-  if (!SAFE_METHODS.has(method) && csrfToken)
-    headers["X-CSRF-Token"] = csrfToken;
+  // Every request carries the token, GET included: the reveal endpoints answer a secret over GET only
+  // to a recent session that proves its token (auth.RequireFresh). A header is not sent cross-site.
+  if (csrfToken) headers["X-CSRF-Token"] = csrfToken;
   const res = await fetch(apiUrl(path), {
     method,
     headers,

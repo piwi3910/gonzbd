@@ -14,6 +14,12 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
   tested. Off until pressed, confirmed once per service host, off in SOCKS5 mode and refused while the path is
   down. New `POST /api/v1/settings/torrent-network/check-external`; `port_check_url` on the torrent network.
 
+### Fixed
+
+- Showing or copying a secret (the main and per-app API keys, the backup key, a job's password, a feed
+  address) failed with "invalid CSRF token": the web app sent its CSRF token only on requests that change
+  something, while these reveals are GET requests that require it. Every request now carries it.
+
 ## [0.21.0] - 2026-12-28
 
 ### Added
