@@ -2282,7 +2282,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
         w.path === "/api/v1/me/preferences" &&
         w.body?.includes("dashboard"),
     );
-    expect(JSON.parse(put!.body!).dashboard.cards).toHaveLength(10);
+    expect(JSON.parse(put!.body!).dashboard.cards).toHaveLength(21);
   });
 
   test(`command palette / ${theme} lists server results by group and is axe clean`, async ({
