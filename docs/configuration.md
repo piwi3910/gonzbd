@@ -260,6 +260,11 @@ from `GET /api/v1/protocols/health` ([API](api.md#protocol-health), [Using Gonzo
 Usenet servers up, the BitTorrent network, debrid accounts and remote sources by the last
 result of their test, and the number of web sites. A line in trouble links to its page.
 
+The Dashboard uses the same answer to decide which protocol sections it draws below the cards that count
+every protocol: a protocol that is neither configured nor used by a job has no section
+([Dashboard](usage.md#dashboard)). The dashboard cards (the preferences `dashboard.cards`) are the
+protocol-neutral ones and, for each protocol, its own; Customize shows, hides, orders and adds any of them.
+
 A protocol that is not set up stays in the navigation, marked "Not set up", and its
 page opens with a prompt that says what to add. It counts as set up when it has a
 server (Usenet), a Torznab indexer or a torrent network bound to an interface or proxy

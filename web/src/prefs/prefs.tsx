@@ -37,7 +37,8 @@ export interface Preferences {
   show_resources: boolean;
   /** The file tree of a torrent in the Add download dialog (GONZBD-250); off takes every file. */
   show_torrent_files: boolean;
-  dashboard: { cards: CardPlacement[] };
+  /** version is the layout version the server keeps (read only); a save sends cards. */
+  dashboard: { cards: CardPlacement[]; version?: number };
 }
 
 export type PreferencesPatch = Partial<
@@ -48,13 +49,24 @@ export type PreferencesPatch = Partial<
 export const DEFAULT_CARDS: CardPlacement[] = [
   { id: "speed", width: "s", hidden: false },
   { id: "remaining", width: "s", hidden: false },
-  { id: "connections", width: "s", hidden: false },
+  { id: "downloads", width: "s", hidden: false },
   { id: "throughput", width: "m", hidden: false },
-  { id: "servers", width: "s", hidden: false },
-  { id: "queue", width: "l", hidden: false },
-  { id: "postprocessing", width: "s", hidden: false },
-  { id: "recent", width: "s", hidden: false },
   { id: "storage", width: "s", hidden: false },
+  { id: "protocol-volume", width: "m", hidden: false },
+  { id: "postprocessing", width: "s", hidden: false },
+  { id: "queue", width: "l", hidden: false },
+  { id: "recent", width: "s", hidden: false },
+  { id: "connections", width: "s", hidden: false },
+  { id: "servers", width: "s", hidden: false },
+  { id: "server-volume", width: "m", hidden: false },
+  { id: "torrent-peers", width: "s", hidden: false },
+  { id: "torrent-upload", width: "s", hidden: false },
+  { id: "torrent-ratio", width: "s", hidden: false },
+  { id: "torrent-seeding", width: "s", hidden: false },
+  { id: "debrid-conversions", width: "s", hidden: false },
+  { id: "debrid-usage", width: "s", hidden: false },
+  { id: "web-transfers", width: "s", hidden: false },
+  { id: "web-sources", width: "s", hidden: false },
 ];
 
 export const DEFAULT_PREFS: Preferences = {

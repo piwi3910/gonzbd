@@ -196,4 +196,43 @@ export const ptBRDashboard = {
   "dashboard.dashboard.volume.table": "Volume por servidor",
   "dashboard.dashboard.volume.error": "Não foi possível carregar o volume",
   "dashboard.dashboard.volume.tip": "{time}: {name} {size}",
+  "dashboard.section.web": "Web e remoto",
+  "dashboard.downloads.title": "Downloads ativos",
+  "dashboard.downloads.aria": "Downloads por protocolo",
+  "dashboard.downloads.row": "{downloading} baixando · {waiting} em espera",
+  "dashboard.protocols.volume.none":
+    "Nenhum dado foi transferido neste intervalo.",
+  "dashboard.torrent.peers": "Peers",
+  "dashboard.torrent.peersSub":
+    "{count, plural, one {em # torrent em semeadura} other {em # torrents em semeadura}}",
+  "dashboard.torrent.upload": "Upload",
+  "dashboard.torrent.uploadSub": "{size} enviados no total",
+  "dashboard.torrent.ratio": "Taxa de compartilhamento",
+  "dashboard.torrent.ratioSub": "{up} enviados de {size}",
+  "dashboard.torrent.ratioNone": "nada está sendo semeado",
+  "dashboard.torrent.seeding": "Semeadura",
+  "dashboard.torrent.seedingUnit":
+    "{count, plural, one {torrent} other {torrents}}",
+  "dashboard.torrent.seedingSub":
+    "{count, plural, one {# torrent baixando} other {# torrents baixando}}",
+  "dashboard.debrid.conversions": "Conversões",
+  "dashboard.debrid.conversionsUnit": "no serviço",
+  "dashboard.debrid.conversionsSub":
+    "{ready} prontos para baixar · {count} na fila",
+  "dashboard.debrid.usage": "Uso das contas",
+  "dashboard.debrid.accounts": "{valid} de {total} contas válidas",
+  "dashboard.debrid.untested": "{count} não testadas",
+  "dashboard.web.transfers": "Transferências",
+  "dashboard.web.transfersUnit":
+    "{count, plural, one {transferência} other {transferências}}",
+  "dashboard.web.transfersSub": "{speed} · {waiting} em espera",
+  "dashboard.web.transfersIdle": "{waiting} em espera",
+  "dashboard.web.sources": "Fontes e sites",
+  "dashboard.web.sourcesOf": "/ {total}",
+  "dashboard.web.sitesUnit": "sites",
+  "dashboard.web.unreachable": "{count} inacessíveis",
+  "dashboard.web.untested": "{count} não testadas",
+  "dashboard.web.sites":
+    "{count, plural, one {# site} other {# sites}} com cabeçalhos ou cookie próprios",
+  "dashboard.web.sourcesNone": "nenhuma fonte remota",
 } satisfies Record<keyof typeof dashboard, string>;

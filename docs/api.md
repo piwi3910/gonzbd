@@ -422,6 +422,18 @@ sets with `target` and switches the alternative speeds with the action `alt_spee
 `torrent_bandwidth_limit` of `/api/v1/settings/downloads` were replaced by this endpoint. See
 [Configuration](configuration.md#speed-limits) for how the limits combine.
 
+### Queue by protocol
+
+`GET /api/v1/queue/protocols` (GONZBD-281, read scope) counts the jobs of the queue per source kind: for each of `nzb`,
+`http`, `remote`, `debrid` and `torrent` that has a job in the queue, the number of jobs in every queue state
+(`counts`), `total`, `bytes_total`, `active_downloads` and `active_postprocessing`. The Dashboard uses it for the
+active downloads by protocol. An account of the user role sees the counts of its own jobs. `GET /api/v1/queue` takes
+a `kind` filter for the jobs themselves. The dashboard cards the preferences name (`dashboard.cards[].id`) now also
+include `downloads`, `protocol-volume`, `server-volume`, `torrent-peers`, `torrent-upload`, `torrent-ratio`,
+`torrent-seeding`, `debrid-conversions`, `debrid-usage`, `web-transfers` and `web-sources`; the default layout
+lists all of them. The stored layout has a `dashboard.version` (read only): a layout saved at version 0 gets the new cards
+once, where the default layout has them, when it is read, and a card removed afterwards stays removed.
+
 ### Protocol health
 
 `GET /api/v1/protocols/health` (GONZBD-280, read scope) is the state of every protocol in use in one answer, the

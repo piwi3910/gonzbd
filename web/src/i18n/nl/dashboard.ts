@@ -199,4 +199,42 @@ export const nlDashboard = {
   "dashboard.dashboard.volume.table": "Volume per server",
   "dashboard.dashboard.volume.error": "Het volume kon niet worden geladen",
   "dashboard.dashboard.volume.tip": "{time}: {name} {size}",
+  "dashboard.section.web": "Web en extern",
+  "dashboard.downloads.title": "Actieve downloads",
+  "dashboard.downloads.aria": "Downloads per protocol",
+  "dashboard.downloads.row": "{downloading} bezig · {waiting} wachtend",
+  "dashboard.protocols.volume.none": "In dit bereik is geen data verplaatst.",
+  "dashboard.torrent.peers": "Peers",
+  "dashboard.torrent.peersSub":
+    "{count, plural, one {bij # seedende torrent} other {bij # seedende torrents}}",
+  "dashboard.torrent.upload": "Upload",
+  "dashboard.torrent.uploadSub": "{size} in totaal geüpload",
+  "dashboard.torrent.ratio": "Deelverhouding",
+  "dashboard.torrent.ratioSub": "{up} geüpload van {size}",
+  "dashboard.torrent.ratioNone": "er wordt niets geseed",
+  "dashboard.torrent.seeding": "Seeden",
+  "dashboard.torrent.seedingUnit":
+    "{count, plural, one {torrent} other {torrents}}",
+  "dashboard.torrent.seedingSub":
+    "{count, plural, one {# torrent wordt gedownload} other {# torrents worden gedownload}}",
+  "dashboard.debrid.conversions": "Conversies",
+  "dashboard.debrid.conversionsUnit": "bij de dienst",
+  "dashboard.debrid.conversionsSub":
+    "{ready} klaar om te downloaden · {count} in de wachtrij",
+  "dashboard.debrid.usage": "Accountgebruik",
+  "dashboard.debrid.accounts": "{valid} van {total} accounts geldig",
+  "dashboard.debrid.untested": "{count} niet getest",
+  "dashboard.web.transfers": "Overdrachten",
+  "dashboard.web.transfersUnit":
+    "{count, plural, one {overdracht} other {overdrachten}}",
+  "dashboard.web.transfersSub": "{speed} · {waiting} wachtend",
+  "dashboard.web.transfersIdle": "{waiting} wachtend",
+  "dashboard.web.sources": "Bronnen en sites",
+  "dashboard.web.sourcesOf": "/ {total}",
+  "dashboard.web.sitesUnit": "sites",
+  "dashboard.web.unreachable": "{count} onbereikbaar",
+  "dashboard.web.untested": "{count} niet getest",
+  "dashboard.web.sites":
+    "{count, plural, one {# site} other {# sites}} met eigen headers of cookie",
+  "dashboard.web.sourcesNone": "geen externe bron",
 } satisfies Record<keyof typeof dashboard, string>;

@@ -75,11 +75,24 @@ export const jobSpeed = (
   job: { speed: number },
 ): number => (live ? live.speed : job.speed);
 
+/** One protocol's decoded speed (GONZBD-281): the fresh digest's figure for it, else 0; 0 while paused. */
+export function protocolSpeed(
+  s: StreamState,
+  protocol: string,
+  now: number,
+): number {
+  const p = freshDigest(s, now)?.protocols?.find(
+    (x) => x.protocol === protocol,
+  );
+  return p && !idle(s) ? Math.max(0, p.decoded_bytes_per_sec) : 0;
+}
+
 export interface Rates {
   decoded: number;
   network: number;
   write: number;
   server: (id: string, fallback?: number) => number;
+  protocol: (protocol: string) => number;
 }
 
 /** The rates of the live stream, re-read every second so a stale digest ages out. */
@@ -95,5 +108,6 @@ export function useRates(): Rates {
     network: networkSpeed(stream, now),
     write: writeSpeed(stream, now),
     server: (id, fallback) => serverSpeed(stream, id, now, fallback),
+    protocol: (protocol) => protocolSpeed(stream, protocol, now),
   };
 }

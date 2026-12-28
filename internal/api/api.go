@@ -496,6 +496,7 @@ func (a *API) Routes(mux interface {
 	a.profilingRoutes(h)
 	h("GET /api/v1/queue", a.queueList)
 	h("GET /api/v1/queue/summary", a.queueSummary)
+	h("GET /api/v1/queue/protocols", a.queueProtocols)
 	h("POST /api/v1/jobs/bulk", a.bulkJobs)
 	h("POST /api/v1/jobs/{id}/force", a.forceJob)
 	h("GET /api/v1/history", a.history)

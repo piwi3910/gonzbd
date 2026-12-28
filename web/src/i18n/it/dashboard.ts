@@ -199,4 +199,43 @@ export const itDashboard = {
   "dashboard.dashboard.volume.table": "Volume per server",
   "dashboard.dashboard.volume.error": "Impossibile caricare il volume",
   "dashboard.dashboard.volume.tip": "{time}: {name} {size}",
+  "dashboard.section.web": "Web e remoto",
+  "dashboard.downloads.title": "Download attivi",
+  "dashboard.downloads.aria": "Download per protocollo",
+  "dashboard.downloads.row": "{downloading} in download · {waiting} in attesa",
+  "dashboard.protocols.volume.none":
+    "Nessun dato trasferito in questo intervallo.",
+  "dashboard.torrent.peers": "Peer",
+  "dashboard.torrent.peersSub":
+    "{count, plural, one {su # torrent in condivisione} other {su # torrent in condivisione}}",
+  "dashboard.torrent.upload": "Upload",
+  "dashboard.torrent.uploadSub": "{size} caricati in totale",
+  "dashboard.torrent.ratio": "Rapporto di condivisione",
+  "dashboard.torrent.ratioSub": "{up} caricati su {size}",
+  "dashboard.torrent.ratioNone": "nulla è in condivisione",
+  "dashboard.torrent.seeding": "Condivisione",
+  "dashboard.torrent.seedingUnit":
+    "{count, plural, one {torrent} other {torrent}}",
+  "dashboard.torrent.seedingSub":
+    "{count, plural, one {# torrent in download} other {# torrent in download}}",
+  "dashboard.debrid.conversions": "Conversioni",
+  "dashboard.debrid.conversionsUnit": "presso il servizio",
+  "dashboard.debrid.conversionsSub":
+    "{ready} pronti per il download · {count} in coda",
+  "dashboard.debrid.usage": "Uso degli account",
+  "dashboard.debrid.accounts": "{valid} account validi su {total}",
+  "dashboard.debrid.untested": "{count} non verificati",
+  "dashboard.web.transfers": "Trasferimenti",
+  "dashboard.web.transfersUnit":
+    "{count, plural, one {trasferimento} other {trasferimenti}}",
+  "dashboard.web.transfersSub": "{speed} · {waiting} in attesa",
+  "dashboard.web.transfersIdle": "{waiting} in attesa",
+  "dashboard.web.sources": "Fonti e siti",
+  "dashboard.web.sourcesOf": "/ {total}",
+  "dashboard.web.sitesUnit": "siti",
+  "dashboard.web.unreachable": "{count} non raggiungibili",
+  "dashboard.web.untested": "{count} non verificate",
+  "dashboard.web.sites":
+    "{count, plural, one {# sito} other {# siti}} con intestazioni o cookie propri",
+  "dashboard.web.sourcesNone": "nessuna fonte remota",
 } satisfies Record<keyof typeof dashboard, string>;

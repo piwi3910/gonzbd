@@ -199,4 +199,42 @@ export const ruDashboard = {
   "dashboard.dashboard.volume.table": "Объём по серверам",
   "dashboard.dashboard.volume.error": "Не удалось загрузить объём",
   "dashboard.dashboard.volume.tip": "{time}: {name} {size}",
+  "dashboard.section.web": "Веб и удалённые",
+  "dashboard.downloads.title": "Активные загрузки",
+  "dashboard.downloads.aria": "Загрузки по протоколам",
+  "dashboard.downloads.row": "{downloading} загружается · {waiting} ожидает",
+  "dashboard.protocols.volume.none": "За этот период данные не передавались.",
+  "dashboard.torrent.peers": "Пиры",
+  "dashboard.torrent.peersSub":
+    "{count, plural, one {у # раздаваемого торрента} few {у # раздаваемых торрентов} many {у # раздаваемых торрентов} other {у # раздаваемого торрента}}",
+  "dashboard.torrent.upload": "Отдача",
+  "dashboard.torrent.uploadSub": "всего отдано {size}",
+  "dashboard.torrent.ratio": "Коэффициент раздачи",
+  "dashboard.torrent.ratioSub": "отдано {up} из {size}",
+  "dashboard.torrent.ratioNone": "ничего не раздаётся",
+  "dashboard.torrent.seeding": "Раздача",
+  "dashboard.torrent.seedingUnit":
+    "{count, plural, one {торрент} few {торрента} many {торрентов} other {торрента}}",
+  "dashboard.torrent.seedingSub":
+    "{count, plural, one {# торрент загружается} few {# торрента загружаются} many {# торрентов загружаются} other {# торрента загружается}}",
+  "dashboard.debrid.conversions": "Конвертации",
+  "dashboard.debrid.conversionsUnit": "у сервиса",
+  "dashboard.debrid.conversionsSub":
+    "{ready} готово к загрузке · в очереди {count}",
+  "dashboard.debrid.usage": "Использование аккаунтов",
+  "dashboard.debrid.accounts": "действительны {valid} из {total} аккаунтов",
+  "dashboard.debrid.untested": "{count} не проверено",
+  "dashboard.web.transfers": "Передачи",
+  "dashboard.web.transfersUnit":
+    "{count, plural, one {передача} few {передачи} many {передач} other {передачи}}",
+  "dashboard.web.transfersSub": "{speed} · {waiting} ожидает",
+  "dashboard.web.transfersIdle": "{waiting} ожидает",
+  "dashboard.web.sources": "Источники и сайты",
+  "dashboard.web.sourcesOf": "/ {total}",
+  "dashboard.web.sitesUnit": "сайтов",
+  "dashboard.web.unreachable": "недоступно: {count}",
+  "dashboard.web.untested": "{count} не проверено",
+  "dashboard.web.sites":
+    "{count, plural, one {# сайт} few {# сайта} many {# сайтов} other {# сайта}} со своими заголовками или cookie",
+  "dashboard.web.sourcesNone": "нет удалённых источников",
 } satisfies Record<keyof typeof dashboard, string>;

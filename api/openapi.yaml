@@ -632,6 +632,28 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/QueueSummary" }
+  /api/v1/queue/protocols:
+    get:
+      x-required-scope: read
+      summary: The queue split by protocol (GONZBD-281)
+      description: >
+        The jobs of the queue counted per source kind (`nzb`, `http`, `remote`,
+        `debrid`, `torrent`) and per queue state, for the dashboard's active
+        downloads by protocol. Only a protocol that has a job in the queue is
+        listed, in the usual order of the protocols. An account of the user
+        role sees the counts of its own jobs.
+      responses:
+        "200":
+          description: The queue by protocol.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [protocols]
+                properties:
+                  protocols:
+                    type: array
+                    items: { $ref: "#/components/schemas/QueueProtocol" }
   /api/v1/history:
     get:
       x-required-scope: read
@@ -11538,6 +11560,15 @@ components:
         dashboard:
           type: object
           properties:
+            version:
+              type: integer
+              readOnly: true
+              description: >-
+                The layout version of the stored cards. A layout saved before
+                protocol cards existed (version 0) gets the cards added since
+                once, where the default layout has them, when it is read
+                (GONZBD-281); a card removed afterwards stays removed. Set by
+                the server; a write sets cards.
             cards:
               type: array
               items:
@@ -11549,13 +11580,24 @@ components:
                       [
                         speed,
                         remaining,
-                        connections,
+                        downloads,
                         throughput,
-                        servers,
-                        queue,
-                        postprocessing,
-                        recent,
                         storage,
+                        protocol-volume,
+                        postprocessing,
+                        queue,
+                        recent,
+                        connections,
+                        servers,
+                        server-volume,
+                        torrent-peers,
+                        torrent-upload,
+                        torrent-ratio,
+                        torrent-seeding,
+                        debrid-conversions,
+                        debrid-usage,
+                        web-transfers,
+                        web-sources,
                         schedule,
                         categories,
                         activity,
@@ -13002,6 +13044,25 @@ components:
             with a job the request may see, nzb, which is always there, and
             those that are set up (a debrid account, a saved remote source).
           items: { type: string, enum: [nzb, http, torrent, remote, debrid] }
+    QueueProtocol:
+      type: object
+      properties:
+        protocol: { type: string, enum: [nzb, http, torrent, remote, debrid] }
+        counts:
+          type: object
+          description: Jobs of the protocol per queue state; every state is present.
+          additionalProperties: { type: integer }
+        total: { type: integer }
+        bytes_total:
+          type: integer
+          format: int64
+          description: Declared size of the jobs of the protocol.
+        active_downloads:
+          type: integer
+          description: Jobs downloading.
+        active_postprocessing:
+          type: integer
+          description: Jobs verifying, repairing, extracting or finalizing.
     QueueSummary:
       type: object
       properties:

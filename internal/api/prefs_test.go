@@ -31,7 +31,7 @@ func TestPreferencesRoundTrip(t *testing.T) {
 
 	var p prefs.Prefs
 	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &p)
-	if p.Theme != "system" || p.TimeRange != "1h" || len(p.Dashboard.Cards) != 9 || p.Dashboard.Cards[3].ID != "throughput" || p.Dashboard.Cards[3].Width != "m" {
+	if p.Theme != "system" || p.TimeRange != "1h" || len(p.Dashboard.Cards) != prefs.DefaultCardCount || p.Dashboard.Cards[3].ID != "throughput" || p.Dashboard.Cards[3].Width != "m" {
 		t.Fatalf("defaults = %+v", p)
 	}
 
@@ -46,6 +46,12 @@ func TestPreferencesRoundTrip(t *testing.T) {
 		t.Fatalf("a partial PUT must keep the other fields: %+v", got)
 	}
 	want := []prefs.Card{{ID: "queue", Width: "l"}, {ID: "speed", Width: "m", Hidden: true}, {ID: "bottleneck", Width: "s"}}
+	// The cards of each protocol (GONZBD-281) are placed like any other.
+	for _, id := range []string{"downloads", "protocol-volume", "server-volume", "torrent-peers", "torrent-upload", "torrent-ratio", "torrent-seeding", "debrid-conversions", "debrid-usage", "web-transfers", "web-sources"} {
+		e.json(t, "PUT", "/api/v1/me/preferences", `{"dashboard":{"cards":[{"id":"`+id+`","width":"s","hidden":false}]}}`, 200, nil)
+	}
+	e.json(t, "PUT", "/api/v1/me/preferences",
+		`{"dashboard":{"cards":[{"id":"queue","width":"l","hidden":false},{"id":"speed","width":"m","hidden":true},{"id":"bottleneck","width":"s","hidden":false}]}}`, 200, nil)
 	if fmt.Sprint(got.Dashboard.Cards) != fmt.Sprint(want) {
 		t.Fatalf("cards = %+v, want %+v (order, width, hidden)", got.Dashboard.Cards, want)
 	}

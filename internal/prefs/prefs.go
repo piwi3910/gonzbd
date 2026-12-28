@@ -35,14 +35,23 @@ const LanguageAuto = "auto"
 
 var languageTag = lazyre.New(`^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
 
-// CardIDs are the dashboard cards that exist, in the order of the default
-// layout; the ones after the first nine are the cards a user can add.
+// CardIDs are the dashboard cards that exist, in the order of the default layout; the ones after
+// DefaultCardCount are the cards a user can add. The first cards are the protocol-neutral ones, then
+// come the cards of each protocol (GONZBD-281): the dashboard shows those of a protocol under a
+// section of their own, and only for a protocol in use.
 var CardIDs = []string{
-	"speed", "remaining", "connections", "throughput", "servers", "queue",
-	"postprocessing", "recent", "storage",
+	"speed", "remaining", "downloads", "throughput", "storage", "protocol-volume",
+	"postprocessing", "queue", "recent",
+	"connections", "servers", "server-volume",
+	"torrent-peers", "torrent-upload", "torrent-ratio", "torrent-seeding",
+	"debrid-conversions", "debrid-usage",
+	"web-transfers", "web-sources",
 	"schedule", "categories", "activity", "bottleneck", "quota",
 	"running", "completed", "health",
 }
+
+// DefaultCardCount is how many of CardIDs the default layout holds.
+const DefaultCardCount = 20
 
 // MaxBody bounds the stored document.
 const MaxBody = 8 << 10
@@ -59,6 +68,54 @@ type Card struct {
 // Dashboard holds the card layout.
 type Dashboard struct {
 	Cards []Card `json:"cards"`
+	// Version is the layout version the cards are at. A stored layout of an older version gets the cards
+	// that version added once, when it is read (GONZBD-281); a card the user removes afterwards stays
+	// removed, because the next save records the current version. It is read-only: a patch sets cards.
+	Version int `json:"version"`
+}
+
+// LayoutVersion is the current version of the dashboard layout. 1 added the cards of the protocol
+// sections (GONZBD-281).
+const LayoutVersion = 1
+
+// cardsOfVersion1 are the cards version 1 added to the default layout.
+var cardsOfVersion1 = []string{
+	"downloads", "protocol-volume", "server-volume",
+	"torrent-peers", "torrent-upload", "torrent-ratio", "torrent-seeding",
+	"debrid-conversions", "debrid-usage", "web-transfers", "web-sources",
+}
+
+// migrateLayout brings the dashboard of a stored document to LayoutVersion: the cards added since
+// are inserted where the default layout has them (after the nearest card before them that the layout
+// holds), once. An empty layout, where the user removed every card, stays empty.
+func migrateLayout(d *Dashboard) {
+	if d.Version >= LayoutVersion {
+		return
+	}
+	d.Version = LayoutVersion
+	if len(d.Cards) == 0 {
+		return
+	}
+	def := CardIDs[:DefaultCardCount]
+	for _, id := range cardsOfVersion1 {
+		if slices.ContainsFunc(d.Cards, func(c Card) bool { return c.ID == id }) {
+			continue
+		}
+		at := 0
+		for i := slices.Index(def, id) - 1; i >= 0; i-- {
+			if j := slices.IndexFunc(d.Cards, func(c Card) bool { return c.ID == def[i] }); j >= 0 {
+				at = j + 1
+				break
+			}
+		}
+		width := "s"
+		for _, c := range DefaultCards() {
+			if c.ID == id {
+				width = c.Width
+			}
+		}
+		d.Cards = slices.Insert(d.Cards, at, Card{ID: id, Width: width})
+	}
 }
 
 // Prefs is one user's preferences.
@@ -84,9 +141,9 @@ type Prefs struct {
 
 // DefaultCards is the layout of the Customize artboard.
 func DefaultCards() []Card {
-	w := map[string]string{"throughput": "m", "queue": "l"}
-	out := make([]Card, 0, 9)
-	for _, id := range CardIDs[:9] {
+	w := map[string]string{"throughput": "m", "protocol-volume": "m", "server-volume": "m", "queue": "l"}
+	out := make([]Card, 0, DefaultCardCount)
+	for _, id := range CardIDs[:DefaultCardCount] {
 		width := w[id]
 		if width == "" {
 			width = "s"
@@ -100,7 +157,7 @@ func DefaultCards() []Card {
 func Defaults() Prefs {
 	return Prefs{
 		Theme: "system", Density: "comfortable", SpeedUnits: "bits", Language: LanguageAuto, TimeRange: "1h", ShowResources: true, ShowTorrentFiles: true,
-		Dashboard: Dashboard{Cards: DefaultCards()},
+		Dashboard: Dashboard{Cards: DefaultCards(), Version: LayoutVersion},
 	}
 }
 
@@ -216,9 +273,12 @@ func (r *Repo) Get(ctx context.Context, user string) (Prefs, error) {
 		if !ok {
 			continue
 		}
+		// A stored document without a layout version is at version 0, not at the default's.
+		p.Dashboard.Version = 0
 		if err := json.Unmarshal([]byte(body), &p); err != nil {
 			return Defaults(), fmt.Errorf("prefs: stored document of %q: %w", key, err)
 		}
+		migrateLayout(&p.Dashboard)
 		return p, nil
 	}
 	return p, nil

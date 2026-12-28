@@ -84,21 +84,11 @@ const order = () =>
   );
 
 describe("Customize", () => {
-  // Customize.dc.html: nine cards with their widths, and the cards that can be added.
+  // Customize.dc.html: the default cards with their widths, and the cards that can be added.
   it("lists the cards of the layout and the ones to add", async () => {
     setup();
     await screen.findByText(/Customizing the dashboard/);
-    expect(order()).toEqual([
-      "speed",
-      "remaining",
-      "connections",
-      "throughput",
-      "servers",
-      "queue",
-      "postprocessing",
-      "recent",
-      "storage",
-    ]);
+    expect(order()).toEqual(DEFAULT_CARDS.map((c) => c.id));
     const queue = screen.getByRole("radiogroup", { name: "Width of Queue" });
     expect(
       within(queue)
@@ -143,7 +133,7 @@ describe("Customize", () => {
     const grip = screen.getByRole("button", { name: "Move Download speed" });
     grip.focus();
     await userEvent.keyboard("{ArrowDown}");
-    expect(order().slice(0, 3)).toEqual(["remaining", "speed", "connections"]);
+    expect(order().slice(0, 3)).toEqual(["remaining", "speed", "downloads"]);
     // Add: Bottleneck joins the end.
     await userEvent.click(
       screen.getByRole("button", { name: "Add Bottleneck" }),
@@ -157,13 +147,7 @@ describe("Customize", () => {
     expect(cards.map((c) => c.id)).toEqual([
       "remaining",
       "speed",
-      "connections",
-      "throughput",
-      "servers",
-      "queue",
-      "postprocessing",
-      "recent",
-      "storage",
+      ...DEFAULT_CARDS.map((c) => c.id).slice(2),
       "bottleneck",
     ]);
     expect(cards.find((c) => c.id === "speed")).toEqual({
@@ -190,7 +174,7 @@ describe("Customize", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Reset to default" }),
     );
-    expect(order()).toHaveLength(9);
+    expect(order()).toHaveLength(DEFAULT_CARDS.length);
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(saved(api)).toHaveLength(0);
     await waitFor(() => expect(window.location.hash).toBe("#/dashboard"));

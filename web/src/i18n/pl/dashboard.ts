@@ -200,4 +200,43 @@ export const plDashboard = {
   "dashboard.dashboard.volume.table": "Wolumen według serwera",
   "dashboard.dashboard.volume.error": "Nie udało się załadować wolumenu",
   "dashboard.dashboard.volume.tip": "{time}: {name} {size}",
+  "dashboard.section.web": "Web i zdalne",
+  "dashboard.downloads.title": "Aktywne pobierania",
+  "dashboard.downloads.aria": "Pobierania według protokołu",
+  "dashboard.downloads.row": "{downloading} pobiera · {waiting} czeka",
+  "dashboard.protocols.volume.none":
+    "W tym zakresie nie przesłano żadnych danych.",
+  "dashboard.torrent.peers": "Peery",
+  "dashboard.torrent.peersSub":
+    "{count, plural, one {przy # torrencie w seedowaniu} few {przy # torrentach w seedowaniu} many {przy # torrentach w seedowaniu} other {przy # torrentach w seedowaniu}}",
+  "dashboard.torrent.upload": "Wysyłanie",
+  "dashboard.torrent.uploadSub": "łącznie wysłano {size}",
+  "dashboard.torrent.ratio": "Współczynnik udostępniania",
+  "dashboard.torrent.ratioSub": "wysłano {up} z {size}",
+  "dashboard.torrent.ratioNone": "nic nie jest seedowane",
+  "dashboard.torrent.seeding": "Seedowanie",
+  "dashboard.torrent.seedingUnit":
+    "{count, plural, one {torrent} few {torrenty} many {torrentów} other {torrenta}}",
+  "dashboard.torrent.seedingSub":
+    "{count, plural, one {# torrent się pobiera} few {# torrenty się pobierają} many {# torrentów się pobiera} other {# torrenta się pobiera}}",
+  "dashboard.debrid.conversions": "Konwersje",
+  "dashboard.debrid.conversionsUnit": "w usłudze",
+  "dashboard.debrid.conversionsSub":
+    "{ready} gotowych do pobrania · {count} w kolejce",
+  "dashboard.debrid.usage": "Użycie kont",
+  "dashboard.debrid.accounts": "{valid} z {total} kont jest ważnych",
+  "dashboard.debrid.untested": "{count} nie przetestowano",
+  "dashboard.web.transfers": "Transfery",
+  "dashboard.web.transfersUnit":
+    "{count, plural, one {transfer} few {transfery} many {transferów} other {transferu}}",
+  "dashboard.web.transfersSub": "{speed} · {waiting} czeka",
+  "dashboard.web.transfersIdle": "{waiting} czeka",
+  "dashboard.web.sources": "Źródła i strony",
+  "dashboard.web.sourcesOf": "/ {total}",
+  "dashboard.web.sitesUnit": "stron",
+  "dashboard.web.unreachable": "{count} niedostępnych",
+  "dashboard.web.untested": "{count} nie przetestowano",
+  "dashboard.web.sites":
+    "{count, plural, one {# strona} few {# strony} many {# stron} other {# strony}} z własnymi nagłówkami lub ciasteczkiem",
+  "dashboard.web.sourcesNone": "brak źródła zdalnego",
 } satisfies Record<keyof typeof dashboard, string>;

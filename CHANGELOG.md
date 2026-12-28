@@ -8,6 +8,13 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 ### Added
 
+- A protocol-neutral Dashboard with a section per protocol in use (GONZBD-281): the top cards count every
+  protocol (speed, remaining, active downloads by protocol, volume by protocol, storage), and below them
+  Usenet, BitTorrent, Debrid and web and remote files each get a section with their own cards; the phone
+  follows the same split. New `GET /api/v1/queue/protocols`. The dashboard layout has a version
+  (`dashboard.version` of the preferences): a layout saved before the protocol cards gains them once, where
+  the default layout has them, and a card removed afterwards stays removed.
+
 - A protocol badge on every download (GONZBD-274): an icon and a short name (Usenet, BitTorrent, Debrid,
   HTTP, Remote files) in the queue, the history, the job page, the search results, the command palette
   and the notification log. `GET /api/v1/search` results of jobs and `GET /api/v1/notifications/log`

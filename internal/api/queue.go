@@ -270,3 +270,49 @@ func (a *API) queueSummary(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, s)
 }
+
+// queueProtocol is the queue of one protocol (GONZBD-281): what the dashboard shows by protocol.
+type queueProtocol struct {
+	Protocol job.Kind `json:"protocol"`
+	// Counts is the number of jobs per queue state; every state is present.
+	Counts map[job.State]int `json:"counts"`
+	Total  int               `json:"total"`
+	// BytesTotal is the declared size of the jobs of the protocol in the queue.
+	BytesTotal int64 `json:"bytes_total"`
+	// ActiveDownloads counts downloading jobs, ActivePostProcessing the jobs verifying, repairing,
+	// extracting or finalizing.
+	ActiveDownloads      int `json:"active_downloads"`
+	ActivePostProcessing int `json:"active_postprocessing"`
+}
+
+// queueProtocols serves GET /api/v1/queue/protocols: the queue split by the source kind of its jobs.
+func (a *API) queueProtocols(w http.ResponseWriter, r *http.Request) {
+	totals, err := a.jobs.QueueTotalsByKind(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	out := []queueProtocol{}
+	for _, k := range job.AllKinds {
+		byState, ok := totals[k]
+		if !ok {
+			continue
+		}
+		p := queueProtocol{Protocol: k, Counts: make(map[job.State]int, len(job.QueueStates))}
+		for _, st := range job.QueueStates {
+			t := byState[st]
+			p.Counts[st] = t.Count
+			p.Total += t.Count
+			p.BytesTotal += t.Bytes
+			switch st {
+			case job.Downloading:
+				p.ActiveDownloads += t.Count
+			case job.Verifying, job.Repairing, job.Extracting, job.Finalizing:
+				p.ActivePostProcessing += t.Count
+			}
+		}
+		out = append(out, p)
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"protocols": out})
+}
