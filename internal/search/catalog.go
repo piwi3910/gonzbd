@@ -12,7 +12,7 @@ var actions = []action{
 	{"resume_all", "Resume all downloads", "P", "play", "resume start downloads"},
 	{"pause_postprocessing", "Pause post-processing", "", "wrench", "pause post processing unpack repair"},
 	{"pause_1h", "Pause for 1 hour", "", "timer", "pause hour timed"},
-	{"add_nzb", "Add NZB", "N", "plus", "upload nzb file url new"},
+	{"add_nzb", "Add download", "N", "plus", "add download upload file url link magnet torrent nzb metalink new"},
 	{"toggle_theme", "Switch light or dark theme", "T", "sun", "theme dark light appearance"},
 	{"shortcuts", "Keyboard shortcuts", "?", "keyboard", "help keys"},
 	{"customize", "Customize dashboard", "", "layers", "cards widgets layout"},

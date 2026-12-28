@@ -7,7 +7,7 @@ export function resetForecastMock() {
   rankingOn = false;
 }
 
-/** The forecast the Add NZB check gives the n-th file: the first is fine, the third is doubtful. */
+/** The forecast the Add download check gives the n-th file: the first is fine, the third is doubtful. */
 export function addForecast(i: number) {
   const base = {
     sampled: 12,

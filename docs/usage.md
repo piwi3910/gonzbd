@@ -62,10 +62,10 @@ The queue lists jobs that are downloading or waiting, with progress, speed and
 time left. You can pause and resume jobs or the whole queue, change priority
 (Low, Normal, High, Force), reorder, cancel, and act on several jobs at once.
 A job added while the same release is already queued or in history can be
-flagged as a duplicate; the Add NZB dialog also shows a similar release (the
+flagged as a duplicate; the Add download dialog also shows a similar release (the
 same episode or movie in another quality) with the original, a link to it and
 the duplicate action that will apply to the new job. A pre-download **health
-check** estimates from a few articles whether a job can be completed. Add NZB and
+check** estimates from a few articles whether a job can be completed. Add download and
 the details of a queued job also give a **completion forecast** (likely,
 doubtful or unlikely, with reasons); a queued job whose forecast is doubtful or
 unlikely carries a small badge in the queue ([Forecast and ranking](forecast-and-ranking.md)).

@@ -12,7 +12,7 @@ import (
 )
 
 // TestPreviewSmartDuplicate covers GONZBD-212.
-// Fails if the Add NZB preview does not name the original of a similar
+// Fails if the Add download preview does not name the original of a similar
 // release (the same episode or movie in another quality) with the reason, what
 // matched and where the original is (queue or history); if an exact match is
 // reported as smart as well; if a different episode, or the first PROPER of an

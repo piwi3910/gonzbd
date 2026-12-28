@@ -16,7 +16,7 @@ afterEach(cleanup);
 
 // The wording and structure are those of States.dc.html.
 describe("states", () => {
-  it("empty queue offers Add NZB", async () => {
+  it("empty queue offers Add download", async () => {
     const onAdd = vi.fn();
     const { container } = render(<EmptyQueue onAdd={onAdd} />);
     expect(

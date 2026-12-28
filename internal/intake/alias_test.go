@@ -12,7 +12,7 @@ import (
 // TestCategoryAliases: GONZBD-187. A submission's category resolves by exact
 // name, then by aliases in category order; failing that the NZB's category
 // meta does; a name that matches nothing keeps today's behaviour (the label
-// stays, with the default's options), and the Add NZB guess reads the
+// stays, with the default's options), and the Add download guess reads the
 // indexer category through aliases.
 // Fails if aliases are ignored for the submitted name, the NZB meta is not
 // read, an exact name loses to an alias, an unknown name is rewritten, or a
@@ -73,7 +73,7 @@ func TestCategoryAliases(t *testing.T) {
 		}
 	}
 
-	// The Add NZB guess resolves the indexer category through aliases.
+	// The Add download guess resolves the indexer category through aliases.
 	if g := e.svc.GuessFor(ctx, "Some.Release", []string{"5030"}); g != "tv" {
 		t.Errorf("GuessFor with indexer category 5030 = %q, want tv", g)
 	}

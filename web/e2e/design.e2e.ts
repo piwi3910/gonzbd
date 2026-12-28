@@ -3023,7 +3023,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   test(`${theme} an NZB dropped on the dashboard and a URL pasted on the history page open Add download`, async ({
     page,
   }) => {
-    // Files dropped or URLs pasted on a page other than the queue must reach Add NZB.
+    // Files dropped or URLs pasted on a page other than the queue must reach Add download.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
       (t) => window.localStorage.setItem("gonzo.theme", t),

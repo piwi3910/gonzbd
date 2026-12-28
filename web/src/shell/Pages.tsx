@@ -67,7 +67,7 @@ export function Page({ route, param }: { route: Route; param: string }) {
     case "job":
       return <JobDetail id={param} />;
     case "add":
-      // The Add NZB dialog is opened by the shell over the page behind it.
+      // The Add download dialog is opened by the shell over the page behind it.
       return <Queue />;
     case "history":
       return <History />;

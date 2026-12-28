@@ -66,7 +66,7 @@ func TestUploadArchiveDuplicateEntryDialog(t *testing.T) {
 	}
 }
 
-// TestUploadArchiveOfNZBsDialog covers GONZBD-186.2 for the Add NZB dialog:
+// TestUploadArchiveOfNZBsDialog covers GONZBD-186.2 for the Add download dialog:
 // the preview lists one row per NZB of an archive and the upload makes one
 // job per NZB, in the request's category, answered with one item per job.
 // Fails if the preview has no entries, the submit makes one job for the
