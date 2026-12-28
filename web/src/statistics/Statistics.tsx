@@ -34,6 +34,9 @@ import { t } from "../i18n/index.ts";
 import { rich } from "../dashboard/rich.tsx";
 import { AccuracyPanel, ProviderPanel } from "../forecast/StatsPanels.tsx";
 import { useForecastStats } from "../forecast/statsApi.ts";
+import { useProtocolHealth } from "../protocols/health.tsx";
+import { hrefFor } from "../router.ts";
+import { Icon } from "../ds/index.ts";
 
 /** avg_mbps and mean_mbps are decimal megabytes per second. */
 const MBPS = 1e6;
@@ -85,7 +88,11 @@ type VolumeBy = "server" | "category" | "protocol";
 /** Long-term statistics from the daily rollups. */
 export function Statistics() {
   const [range, setRange] = useState<RangeValue>("30d");
-  const [by, setBy] = useState<VolumeBy>("server");
+  // The volume is split by protocol first: Usenet servers are one protocol's detail (GONZBD-282).
+  const [by, setBy] = useState<VolumeBy>("protocol");
+  // Usenet is in use unless the state of the protocols says otherwise; until it arrives it is the default.
+  const health = useProtocolHealth();
+  const usenet = !health || !!health.usenet;
   const { data, error, reload } = useStatistics(range);
   const splitVolume = useSplitVolume(range, by === "server" ? null : by);
   const protocols = useProtocolStats(range);
@@ -163,15 +170,15 @@ export function Statistics() {
               by={by}
               onBy={setBy}
               loading={by !== "server" && !splitVolume}
+              server={usenet}
             />
-            <MissingCard volume={data.volume} />
+            {protocols && <ProtocolCard rows={protocols.protocols} />}
           </div>
           <div className="gz-st-grid gz-st-grid--wide">
             <CategoryCard rows={data.categories.categories} />
             <HeatCard heat={data.heatmap} />
           </div>
-          {protocols && <ProtocolCard rows={protocols.protocols} />}
-          <div className="gz-st-grid">
+          <div className="gz-st-grid gz-st-grid--wide">
             <DurationCard
               buckets={data.durations.buckets}
               total={data.durations.total}
@@ -180,11 +187,17 @@ export function Statistics() {
               reasons={data.failures.reasons}
               total={data.failures.total}
             />
-            <QuotaCard cost={data.cost} />
           </div>
           <UserUseCard range={range} />
-          {providers && <ProviderPanel data={providers} />}
           {accuracy && <AccuracyPanel data={accuracy} />}
+          {usenet && (
+            <UsenetSection
+              summary={data.summary}
+              volume={data.volume}
+              cost={data.cost}
+              providers={providers}
+            />
+          )}
         </>
       )}
     </>
@@ -209,7 +222,6 @@ function Cards({
     s.previous_bytes > 0
       ? (s.bytes - s.previous_bytes) / s.previous_bytes
       : null;
-  const share = s.fallback_share;
   return (
     <div className="gz-st-cards">
       <StatCard
@@ -252,27 +264,65 @@ function Cards({
             : t("statistics.cards.whileDownloading")
         }
       />
-      <StatCard
-        label={t("statistics.cards.savedByRepair")}
-        value={count(s.repaired)}
-        unit={t("statistics.cards.jobsUnit")}
-        icon="wrench"
-        sub={t("statistics.cards.wouldHaveFailed")}
-      />
-      <StatCard
-        label={t("statistics.cards.fallbackUsed")}
-        value={share == null ? "—" : formatFixed(share * 100, 2)}
-        unit={share == null ? undefined : "%"}
-        icon="layers"
-        sub={
-          share == null
-            ? t("statistics.cards.noArticles")
-            : t("statistics.cards.fallbackShare", {
-                size: formatBytes(s.fallback_bytes),
-              })
-        }
-      />
     </div>
+  );
+}
+
+/**
+ * What only Usenet has (GONZBD-282): the jobs repair saves, the articles a fallback server delivers, the
+ * missing articles per server, the block quota and the provider detail. Nothing of it is about the
+ * other protocols, so it is a section of its own, shown when Usenet is in use.
+ */
+function UsenetSection({
+  summary: s,
+  volume,
+  cost,
+  providers,
+}: {
+  summary: StatsSummary;
+  volume: StatsVolume;
+  cost: StatsCost;
+  providers: ReturnType<typeof useForecastStats>["providers"];
+}) {
+  const share = s.fallback_share;
+  return (
+    <section
+      className="gz-st-section"
+      aria-labelledby="stats-usenet"
+      data-section="usenet"
+    >
+      <h2 id="stats-usenet" className="gz-st-sectiontitle">
+        <Icon name="newspaper" size={16} />
+        <a href={hrefFor("usenet")}>{t("app.route.usenet")}</a>
+      </h2>
+      <div className="gz-st-cards">
+        <StatCard
+          label={t("statistics.cards.savedByRepair")}
+          value={count(s.repaired)}
+          unit={t("statistics.cards.jobsUnit")}
+          icon="wrench"
+          sub={t("statistics.cards.wouldHaveFailed")}
+        />
+        <StatCard
+          label={t("statistics.cards.fallbackUsed")}
+          value={share == null ? "—" : formatFixed(share * 100, 2)}
+          unit={share == null ? undefined : "%"}
+          icon="layers"
+          sub={
+            share == null
+              ? t("statistics.cards.noArticles")
+              : t("statistics.cards.fallbackShare", {
+                  size: formatBytes(s.fallback_bytes),
+                })
+          }
+        />
+      </div>
+      <div className="gz-st-grid">
+        <MissingCard volume={volume} />
+        <QuotaCard cost={cost} />
+      </div>
+      {providers && <ProviderPanel data={providers} />}
+    </section>
   );
 }
 
@@ -314,11 +364,14 @@ function VolumeCard({
   by,
   onBy,
   loading,
+  server,
 }: {
   volume: StatsVolume;
   by: VolumeBy;
   onBy: (v: VolumeBy) => void;
   loading: boolean;
+  /** Offer the split by Usenet server: only while Usenet is in use. */
+  server: boolean;
 }) {
   const series = useMemo(
     () =>
@@ -351,9 +404,11 @@ function VolumeCard({
         <>
           <SegmentedControl
             options={[
-              { value: "server", label: t("statistics.volume.server") },
-              { value: "category", label: t("statistics.volume.category") },
               { value: "protocol", label: t("statistics.volume.protocol") },
+              { value: "category", label: t("statistics.volume.category") },
+              ...(server
+                ? [{ value: "server", label: t("statistics.volume.server") }]
+                : []),
             ]}
             value={by}
             onChange={(v) => onBy(v as VolumeBy)}
