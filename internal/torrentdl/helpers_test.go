@@ -146,6 +146,8 @@ type seedOpts struct {
 	// readDelay holds back the seeder's handling of every message a peer sends it, so that
 	// requests sent before a peer went away are still being served after it has.
 	readDelay time.Duration
+	// transport limits the seeder to one transport: "tcp" or "utp"; empty takes both.
+	transport string
 	// quiet keeps the seeder from announcing itself to the torrent's trackers.
 	quiet bool
 }
@@ -178,6 +180,8 @@ func startSeeder(t *testing.T, parent string, raw []byte, o seedOpts) *seeder {
 	cfg.ListenHost = func(string) string { return "127.0.0.1" }
 	cfg.DisableIPv6 = true
 	cfg.Seed = true
+	cfg.DisableUTP = o.transport == "tcp"
+	cfg.DisableTCP = o.transport == "utp"
 	cfg.DisableWebseeds = true
 	cfg.DataDir = filepath.Join(t.TempDir(), "unused")
 	pc := o.completion
