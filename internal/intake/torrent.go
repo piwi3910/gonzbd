@@ -14,9 +14,10 @@ import (
 // Torrents (GONZBD-228, GONZBD-ADR-19). A torrent, a magnet link or an address of a .torrent file
 // becomes a job of kind torrent when this installation has a torrent downloader (Options.Torrents),
 // the submission is not routed to a debrid account, and it comes from a route where the user chose to
-// add it: the web interface and the native API (Kind auto or torrent). The SABnzbd API, the feeds and
-// the watched folder stay NZB-only, so a torrent that turns up in a feed never makes Gonzo join a swarm
-// and show the server's address to peers without being asked.
+// add it: the web interface, the native API (Kind auto or torrent) and the watched folder, which the user
+// points at a folder to take torrents from (GONZBD-291). The SABnzbd API and the feeds stay NZB-only, so a
+// torrent that turns up in a feed never makes Gonzo join a swarm and show the server's address to peers
+// without being asked.
 //
 // A .torrent file is read when it is submitted, so a file with an unsafe path, too many files or a size
 // beyond the limits is refused at once and the job knows its name, size and file list. A magnet link

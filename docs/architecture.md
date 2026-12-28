@@ -120,7 +120,7 @@ flowchart LR
   duplicates, sorting, extraction, plugins, integrations, notifications,
   history, statistics and the publish step are shared. Every kind has a
   downloader, and a torrent submitted on a route that takes NZBs only (the
-  SABnzbd API, a feed, the watched folder) is refused with "not supported yet"
+  SABnzbd API, a feed) is refused with "not supported yet"
   instead of becoming a job nobody asked for.
 - **Torrent downloads.** A job of kind `torrent` (GONZBD-228) is downloaded in
   this process by `internal/torrentdl`, a thin layer over the pure-Go engine

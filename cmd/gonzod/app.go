@@ -1053,6 +1053,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			Title:  fmt.Sprintf("%s: %d of its NZBs were refused as duplicates", file, len(refused)),
 			Detail: fmt.Sprintf("%d added; refused: %s", taken, strings.Join(names, ", "))})
 	}
+	watchCtl.OnRejected = func(file, reason string) { // GONZBD-291
+		actv.svc.Emit(activity.Event{Type: "watch.file_rejected", Source: activity.SourceJob, Level: activity.LevelWarn,
+			Title: file + ": not taken from the watched folder", Detail: reason})
+	}
 	a.watchStop = watchCtl.Stop
 	defaultBackupDir := filepath.Join(cfg.StateDir, "backups")
 	backupKey, err := backup.LoadOrCreateKey(cfg.StateDir) // GONZBD-161

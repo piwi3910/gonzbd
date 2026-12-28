@@ -49,6 +49,13 @@ type WatchOptions struct {
 	// was refused. The archive is then moved to .processed with a
 	// <name>.refused.txt beside it, or to .failed when nothing was taken.
 	OnRefused func(file string, taken int, refused []Refusal)
+	// NZBOnly takes only NZB files (also zipped or compressed), as the
+	// watched folder did before GONZBD-291. "Import NZB folder" sets it.
+	NZBOnly bool
+	// OnRejected, when set, is called when a file was moved to .failed (or,
+	// with KeepFiles, rejected) and when a link file was taken only in part:
+	// the file and why. It is what puts the reason in the activity log.
+	OnRejected func(file, reason string)
 	// OnScan, when set, is called after every scan of Run with how many
 	// files it submitted and how many it rejected.
 	OnScan func(added, failed int)
@@ -118,17 +125,33 @@ func (w *Watcher) Run(ctx context.Context) error {
 	}
 }
 
-// isNZBName reports whether name looks like an NZB file: .nzb, optionally
-// compressed, or a bare .gz, .bz2, .zip, .7z or .rar.
-func isNZBName(name string) bool {
+// watchKindOf says which kind of file the watched folder takes name for, wkNone
+// for a file it leaves alone.
+func watchKindOf(name string) watchKind {
 	if strings.HasPrefix(name, ".") || strings.HasSuffix(name, "~") {
-		return false
+		return wkNone
 	}
 	switch strings.ToLower(filepath.Ext(name)) {
 	case ".nzb", ".gz", ".bz2", ".zip", ".7z", ".rar":
-		return true
+		return wkNZB
+	case ".torrent":
+		return wkTorrent
+	case ".magnet":
+		return wkMagnet
+	case ".metalink", ".meta4":
+		return wkMetalink
+	case ".url":
+		return wkShortcut
+	case ".txt":
+		return wkLinkList
 	}
-	return false
+	return wkNone
+}
+
+// takes reports whether this watcher takes the file called name.
+func (w *Watcher) takes(name string) bool {
+	k := watchKindOf(name)
+	return k == wkNZB || (k != wkNone && !w.o.NZBOnly)
 }
 
 type candidate struct{ path, category string }
@@ -175,7 +198,7 @@ func (w *Watcher) list() ([]candidate, error) {
 	}
 	for _, e := range entries {
 		switch {
-		case e.Type().IsRegular() && isNZBName(e.Name()):
+		case e.Type().IsRegular() && w.takes(e.Name()):
 			out = append(out, candidate{filepath.Join(w.o.Dir, e.Name()), ""})
 		case e.IsDir() && !strings.HasPrefix(e.Name(), ".") && len(e.Name()) <= 100:
 			sub, err := os.ReadDir(filepath.Join(w.o.Dir, e.Name()))
@@ -184,7 +207,7 @@ func (w *Watcher) list() ([]candidate, error) {
 				continue
 			}
 			for _, f := range sub {
-				if f.Type().IsRegular() && isNZBName(f.Name()) {
+				if f.Type().IsRegular() && w.takes(f.Name()) {
 					cat := e.Name()
 					if w.o.NoSubfolderCategory {
 						cat = ""
@@ -246,6 +269,10 @@ func (w *Watcher) Scan(ctx context.Context) error {
 func (w *Watcher) handle(ctx context.Context, c candidate, sig fileSig) {
 	name := filepath.Base(c.path)
 	raw, err := readCapped(c.path, w.o.MaxBytes)
+	if err == nil && watchKindOf(name) != wkNZB {
+		w.handleOther(ctx, c, sig, raw)
+		return
+	}
 	if err == nil {
 		var ids []string
 		var refused []Refusal
@@ -299,8 +326,18 @@ func (w *Watcher) handle(ctx context.Context, c candidate, sig fileSig) {
 	if errors.As(err, &dup) {
 		reason = "duplicate of job " + dup.ExistingID + " (" + dup.ExistingName + ")"
 	}
+	w.reject(c, sig, reason)
+}
+
+// reject records a file that could not be taken: it is moved to .failed with
+// the reason beside it (or, with KeepFiles, listed in the failures).
+func (w *Watcher) reject(c candidate, sig fileSig, reason string) {
+	name := filepath.Base(c.path)
 	w.failed++
 	w.log.Warn("watched file rejected", "file", name, "reason", reason)
+	if w.o.OnRejected != nil {
+		w.o.OnRejected(name, reason)
+	}
 	if w.o.KeepFiles {
 		w.done[c.path] = sig
 		if len(w.failures) < maxImportFailures {

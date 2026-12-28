@@ -261,7 +261,7 @@ export const jaSettingsC = {
   "settings.watchSection.scan.error": "スキャンに失敗しました",
   "settings.watchSection.title": "監視フォルダ",
   "settings.watchSection.description":
-    "このフォルダーからは NZB ファイル（圧縮されたものも含む）のみが取り込まれ、追加後に processed/ へ移動されます。torrent とリンクは取り込まれません",
+    "このフォルダーからは、NZB ファイル（圧縮されたものも含む）、torrent ファイル、.magnet ファイル、Metalink、リンクファイル（.url または .txt、1 行に 1 アドレス）が取り込まれ、追加後に processed/ へ移動されます。追加できなかったファイルは理由とともに failed/ へ移動されます。それ以外のファイルはそのままです",
   "settings.watchSection.save.aria": "監視フォルダを保存",
   "settings.watchSection.fromConfig":
     "ここで保存するまで、フォルダはコンテナの設定から取得されます",
@@ -273,7 +273,8 @@ export const jaSettingsC = {
   "settings.watchSection.interval.hint": "スキャン間の秒数（1 から 3600）",
   "settings.watchSection.interval.aria": "スキャン間隔（秒）",
   "settings.watchSection.sub": "サブフォルダからカテゴリを決定",
-  "settings.watchSection.sub.hint": "/watch/tv/x.nzb は tv カテゴリになります",
+  "settings.watchSection.sub.hint":
+    "/watch/tv/x.torrent は tv カテゴリになります",
   "settings.watchSection.lastScan": "前回のスキャン",
   "settings.watchSection.scanNow": "今すぐスキャン",
   "settings.timeZoneField.currentTime": "現在時刻",

@@ -263,7 +263,7 @@ export const nlSettingsC = {
   "settings.watchSection.scan.error": "Het scannen is mislukt",
   "settings.watchSection.title": "Bewaakte map",
   "settings.watchSection.description":
-    "Uit deze map worden alleen NZB-bestanden gehaald, ook gezipte of gecomprimeerde: ze worden toegevoegd en daarna naar processed/ verplaatst. Torrents en links worden er niet uit gehaald",
+    "Uit deze map worden NZB-bestanden (ook gezipte of gecomprimeerde), torrentbestanden, .magnet-bestanden, Metalinks en linkbestanden (.url of .txt, één adres per regel) gehaald: ze worden toegevoegd en daarna naar processed/ verplaatst. Een bestand dat niet kan worden toegevoegd, gaat met de reden naar failed/. Andere bestanden blijven staan",
   "settings.watchSection.save.aria": "Bewaakte map opslaan",
   "settings.watchSection.fromConfig":
     "De map komt uit de containerconfiguratie totdat je hier een map opslaat",
@@ -275,7 +275,8 @@ export const nlSettingsC = {
   "settings.watchSection.interval.hint": "Seconden tussen scans, 1 tot 3600",
   "settings.watchSection.interval.aria": "Scaninterval in seconden",
   "settings.watchSection.sub": "Categorie uit submap",
-  "settings.watchSection.sub.hint": "/watch/tv/x.nzb komt in de categorie tv",
+  "settings.watchSection.sub.hint":
+    "/watch/tv/x.torrent komt in de categorie tv",
   "settings.watchSection.lastScan": "Laatste scan",
   "settings.watchSection.scanNow": "Nu scannen",
   "settings.timeZoneField.currentTime": "Actuele tijd",

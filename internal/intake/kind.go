@@ -156,7 +156,7 @@ func checkKinds(subs []Submission, torrents bool) error {
 		}
 		if isMetalink(sub) {
 			// A Metalink is added through the native API and the web interface, which say so with the
-			// kind; the SABnzbd API, feeds and the watched folder stay NZB-only.
+			// kind; the SABnzbd API and feeds stay NZB-only (the watched folder sends Kind auto).
 			if sub.Kind != KindAuto && sub.Kind != SubmitHTTP {
 				return &InputError{Title: "Metalink not accepted here", Detail: "a Metalink file is added through the web interface or the native API (POST /api/v1/jobs); this route takes NZB files only"}
 			}

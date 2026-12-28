@@ -263,7 +263,7 @@ export const esSettingsC = {
   "settings.watchSection.scan.error": "Falló la exploración",
   "settings.watchSection.title": "Carpeta vigilada",
   "settings.watchSection.description":
-    "De esta carpeta solo se toman archivos NZB, también los comprimidos: se añaden y luego se mueven a processed/. Los torrents y los enlaces no se toman de ella",
+    "De esta carpeta se toman archivos NZB (también los comprimidos), archivos torrent, archivos .magnet, Metalinks y archivos de enlaces (.url o .txt, una dirección por línea): se añaden y luego se mueven a processed/. Un archivo que no se puede añadir se mueve a failed/ con el motivo. Los demás archivos no se tocan",
   "settings.watchSection.save.aria": "Guardar carpeta vigilada",
   "settings.watchSection.fromConfig":
     "La carpeta procede de la configuración del contenedor hasta que guarde una aquí",
@@ -276,7 +276,7 @@ export const esSettingsC = {
     "Segundos entre exploraciones, de 1 a 3600",
   "settings.watchSection.interval.aria": "Intervalo de exploración en segundos",
   "settings.watchSection.sub": "Categoría según la subcarpeta",
-  "settings.watchSection.sub.hint": "/watch/tv/x.nzb va a la categoría tv",
+  "settings.watchSection.sub.hint": "/watch/tv/x.torrent va a la categoría tv",
   "settings.watchSection.lastScan": "Última exploración",
   "settings.watchSection.scanNow": "Explorar ahora",
   "settings.timeZoneField.currentTime": "Hora actual",

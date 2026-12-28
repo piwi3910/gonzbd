@@ -104,7 +104,7 @@ func ImportFolder(ctx context.Context, sub Submitter, dir string, o ImportOption
 	}
 	w := NewWatcher(WatchOptions{
 		Dir: dir, Submit: sub, MaxBytes: o.MaxBytes, Logger: o.Logger,
-		NoSubfolderCategory: !o.CategoryFromSubfolder, KeepFiles: true,
+		NoSubfolderCategory: !o.CategoryFromSubfolder, KeepFiles: true, NZBOnly: true,
 	})
 	if cands, err := w.list(); err != nil {
 		return ImportResult{}, fmt.Errorf("%w: %w", ErrImportPath, err)

@@ -50,7 +50,7 @@ func TestWatchedFolder(t *testing.T) {
 	writeFile(t, filepath.Join(watch, "Movie.A.nzb"), a)
 	writeFile(t, filepath.Join(watch, "tv", "Show.B.nzb"), nzbXML("b.bin", 100, "b1@x"))
 	writeFile(t, filepath.Join(watch, "junk.nzb"), []byte("this is not an nzb"))
-	writeFile(t, filepath.Join(watch, "notes.txt"), []byte("ignored, not an NZB name"))
+	writeFile(t, filepath.Join(watch, "notes.md"), []byte("ignored, not a kind of download"))
 	scanTwice(t, w)
 
 	jobs, err := e.jobs.List(ctx, job.ListFilter{})
@@ -70,7 +70,7 @@ func TestWatchedFolder(t *testing.T) {
 			t.Errorf("%s was left in the watched folder", p)
 		}
 	}
-	for _, p := range []string{".processed/Movie.A.nzb", ".processed/Show.B.nzb", ".failed/junk.nzb", "notes.txt"} {
+	for _, p := range []string{".processed/Movie.A.nzb", ".processed/Show.B.nzb", ".failed/junk.nzb", "notes.md"} {
 		if !exists(filepath.Join(watch, p)) {
 			t.Errorf("%s is missing", p)
 		}

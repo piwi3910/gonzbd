@@ -255,7 +255,7 @@ export const svSettingsC = {
   "settings.watchSection.scan.error": "Sökningen misslyckades",
   "settings.watchSection.title": "Bevakad mapp",
   "settings.watchSection.description":
-    "Från den här mappen tas bara NZB-filer, även zippade eller komprimerade: de läggs till och flyttas sedan till processed/. Torrenter och länkar tas inte härifrån",
+    "Från den här mappen tas NZB-filer (även zippade eller komprimerade), torrentfiler, .magnet-filer, Metalink och länkfiler (.url eller .txt, en adress per rad): de läggs till och flyttas sedan till processed/. En fil som inte kan läggas till flyttas till failed/ med orsaken. Andra filer lämnas orörda",
   "settings.watchSection.save.aria": "Spara bevakad mapp",
   "settings.watchSection.fromConfig":
     "Mappen kommer från containerns konfiguration tills du sparar en här",
@@ -268,7 +268,7 @@ export const svSettingsC = {
     "Sekunder mellan sökningar, 1 till 3600",
   "settings.watchSection.interval.aria": "Sökintervall i sekunder",
   "settings.watchSection.sub": "Kategori från undermapp",
-  "settings.watchSection.sub.hint": "/watch/tv/x.nzb hamnar i kategorin tv",
+  "settings.watchSection.sub.hint": "/watch/tv/x.torrent hamnar i kategorin tv",
   "settings.watchSection.lastScan": "Senaste sökning",
   "settings.watchSection.scanNow": "Sök nu",
   "settings.timeZoneField.currentTime": "Aktuell tid",

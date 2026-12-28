@@ -264,7 +264,7 @@ export const ptBRSettingsC = {
   "settings.watchSection.scan.error": "A varredura falhou",
   "settings.watchSection.title": "Pasta monitorada",
   "settings.watchSection.description":
-    "Desta pasta são aceitos apenas arquivos NZB, inclusive compactados: eles são adicionados e depois movidos para processed/. Torrents e links não são aceitos por ela",
+    "Desta pasta são aceitos arquivos NZB (inclusive compactados), arquivos torrent, arquivos .magnet, Metalinks e arquivos de links (.url ou .txt, um endereço por linha): eles são adicionados e depois movidos para processed/. Um arquivo que não pode ser adicionado é movido para failed/ com o motivo. Os outros arquivos ficam onde estão",
   "settings.watchSection.save.aria": "Salvar pasta monitorada",
   "settings.watchSection.fromConfig":
     "A pasta vem da configuração do contêiner até você salvar uma aqui",
@@ -277,7 +277,8 @@ export const ptBRSettingsC = {
     "Segundos entre varreduras, de 1 a 3600",
   "settings.watchSection.interval.aria": "Intervalo de varredura em segundos",
   "settings.watchSection.sub": "Categoria pela subpasta",
-  "settings.watchSection.sub.hint": "/watch/tv/x.nzb vai para a categoria tv",
+  "settings.watchSection.sub.hint":
+    "/watch/tv/x.torrent vai para a categoria tv",
   "settings.watchSection.lastScan": "Última varredura",
   "settings.watchSection.scanNow": "Varrer agora",
   "settings.timeZoneField.currentTime": "Hora atual",

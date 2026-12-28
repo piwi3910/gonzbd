@@ -184,9 +184,9 @@ icon come back at once. Viewers see it too.
 
 - the **Add download** button (upload, URL or a pasted NZB document; also `.torrent` files and
   magnet links, see [Torrents](#torrents)),
-- the **watched folder** (`GONZO_WATCH_DIR`): drop `.nzb` files into it; a
-  sub-folder name selects the category; handled files move to `.processed/` or
-  `.failed/` ([Configuration](configuration.md)),
+- the **watched folder** (`GONZO_WATCH_DIR`): drop NZB, torrent, magnet,
+  Metalink or link files into it; a sub-folder name selects the category;
+  handled files move to `.processed/` or `.failed/` ([Watched folder](#watched-folder)),
 - **RSS feeds** ([RSS feeds](rss.md)) and the **Search** page, which searches
   your Newznab and Torznab indexers, usenet and torrent results in one list,
   and sends a result to the queue ([Indexers and search](indexers.md)),
@@ -576,8 +576,8 @@ A **Metalink** file (`.meta4`, RFC 5854, or the older `.metalink`, Metalink 3.0)
 names a file, several **mirrors** that serve it, and **hashes** of it. Drop it
 into Add download or paste a link to it (a link whose path ends in `.meta4` or
 `.metalink`); through the API it is an upload or a URL with `kind=auto` or
-`kind=http` ([API](api.md#source-kinds)). The SABnzbd-compatible API, feeds and
-the watched folder stay NZB-only and refuse it.
+`kind=http` ([API](api.md#source-kinds)). The watched folder takes it too. The
+SABnzbd-compatible API and feeds stay NZB-only and refuse it.
 
 - **One job per file.** Every `<file>` of a Metalink becomes its own web file
   job, with its own folder, so publishing and post-processing see one file per
@@ -666,6 +666,63 @@ the options `category`, `priority`, `post_process`, `password`, `output_dir`,
 [API](api.md) and `api/openapi.yaml`).
 
 A submission is acknowledged only after it is stored durably.
+
+### Watched folder
+
+The watched folder takes every kind of download Gonzo can add, so any tool that
+drops files into a folder works with it. It is scanned every few seconds
+(Settings, Watched folder), and a file is taken only after its size and
+modification time stayed the same across two scans, so a file that is still
+being written is left alone.
+
+| File                  | What it is                                                                                    | Becomes                                   |
+| --------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `.nzb`                | An NZB, also zipped or compressed (`.gz`, `.bz2`, `.zip`, `.7z`, `.rar`)                      | One job per NZB                           |
+| `.torrent`            | A torrent file                                                                                | A torrent job                             |
+| `.magnet`             | A text file with one magnet link (what a torrent blackhole writes with **Save Magnet Files**) | A torrent job                             |
+| `.metalink`, `.meta4` | A Metalink                                                                                    | One web file job per file of the Metalink |
+| `.url`                | A Windows internet shortcut: `[InternetShortcut]` with a `URL=` line                          | A job for the address                     |
+| `.txt`                | A list of links, one address per line; blank lines and lines that start with `#` are ignored  | One job per address                       |
+
+Every file goes through the same intake as Add download, so the same checks and
+the same duplicate check apply, per kind: an NZB by its content, a torrent by
+its info hash (a `.torrent` file and a magnet link of the same torrent match each
+other), a link by its normalised address. A file directly in the folder has no
+category; a file in `<folder>/<category>/` gets that category. A link may be a
+web address, a magnet link or the address of a server that has a saved remote
+source (it is matched to the source as a pasted link is, and refused when none
+matches).
+
+A handled file is moved to `.processed/`. A file that cannot be added (a duplicate,
+a file that is not what its name says, a link that is not an address, a file over
+the size limit, a kind this installation cannot download, such as a torrent when
+there is no torrent downloader) is moved to `.failed/` with a `<name>.reason.txt`
+beside it, and the reason is put in the activity log. A link file that holds
+several links is taken when at least one of them was added; the links that were
+not added are listed in a `<name>.refused.txt` beside the file in `.processed/`
+and in the activity log. Files of any other name are left where they are.
+
+Adding a torrent from a folder means Gonzo joins its swarm, as Add download
+does: only put torrents in a folder you want Gonzo to download.
+
+#### Sonarr and Radarr torrent blackhole
+
+Sonarr and Radarr can hand torrents to Gonzo through a folder, with the
+**Torrent Blackhole** download client (Settings, Download Clients):
+
+1. Set **Torrent Folder** to Gonzo's watched folder, or to a sub-folder named
+   after the category (for example `/watch/tv`).
+2. Turn on **Save Magnet Files**; keep the default **Magnet File Extension**
+   `.magnet`.
+3. Set **Watch Folder** to the folder Gonzo publishes finished downloads in (the
+   complete folder or the category's folder), so Sonarr and Radarr find them.
+   Both apps must see that folder under the same path as Gonzo or have a Remote
+   Path Mapping ([Sonarr and Radarr](sonarr-radarr.md#3-paths-sonarr-and-radarr-must-see-the-output)).
+
+A torrent job is named after the name inside the torrent. The blackhole matches
+a finished download to the torrent file it wrote by that name, so it finds the
+download when the torrent's own name is the file name it wrote, as it is for most
+indexers.
 
 ## Post-processing
 

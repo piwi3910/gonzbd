@@ -6,6 +6,16 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 ## [Unreleased]
 
+### Added
+
+- The watched folder takes every kind Gonzo can add (GONZBD-291), not only NZBs: `.torrent` files, `.magnet`
+  files (one magnet link, as the Sonarr and Radarr torrent blackhole writes them), Metalinks (`.metalink`,
+  `.meta4`), `.url` internet shortcuts and `.txt` link lists, besides NZBs. Each goes through the same intake as
+  Add download, with the duplicate check of its kind and the category of its sub-folder. A file that is not what
+  its name says goes to `.failed/` with the reason, also in the activity log; files of other names are left
+  alone. New how-to: the Sonarr and Radarr torrent blackhole. A `.txt` file in a watched folder is now taken as
+  a link list (or refused), where it used to be left alone.
+
 ## [0.21.1] - 2026-12-28
 
 ### Added

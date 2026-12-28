@@ -259,7 +259,7 @@ export const csSettingsC = {
   "settings.watchSection.scan.error": "Prohledání selhalo",
   "settings.watchSection.title": "Sledovaná složka",
   "settings.watchSection.description":
-    "Z této složky se berou jen soubory NZB, i zabalené nebo komprimované: přidají se a pak se přesunou do processed/. Torrenty a odkazy se z ní neberou",
+    "Z této složky se berou soubory NZB (i zabalené nebo komprimované), soubory torrent, soubory .magnet, Metalinky a soubory s odkazy (.url nebo .txt, jedna adresa na řádek): přidají se a pak se přesunou do processed/. Soubor, který nejde přidat, se přesune do failed/ i s důvodem. Ostatní soubory zůstanou, kde jsou",
   "settings.watchSection.save.aria": "Uložit sledovanou složku",
   "settings.watchSection.fromConfig":
     "Složka pochází z konfigurace kontejneru, dokud zde neuložíte vlastní",
@@ -271,7 +271,7 @@ export const csSettingsC = {
   "settings.watchSection.interval.hint": "Sekundy mezi prohledáními, 1 až 3600",
   "settings.watchSection.interval.aria": "Interval prohledávání v sekundách",
   "settings.watchSection.sub": "Kategorie podle podsložky",
-  "settings.watchSection.sub.hint": "/watch/tv/x.nzb patří do kategorie tv",
+  "settings.watchSection.sub.hint": "/watch/tv/x.torrent patří do kategorie tv",
   "settings.watchSection.lastScan": "Poslední prohledání",
   "settings.watchSection.scanNow": "Prohledat nyní",
   "settings.timeZoneField.currentTime": "Aktuální čas",

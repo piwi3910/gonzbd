@@ -66,7 +66,7 @@ configuration first: [Moving from SABnzbd](sabnzbd-migration.md).
 
 ## Your first download
 
-Add an NZB with the **Add** button in the UI, drop it into the watched folder,
+Add an NZB with the **Add** button in the UI, drop it (or a torrent, magnet or link file) into the watched folder,
 or let the app send it. The job appears in the queue, downloads, is verified
 and repaired with PAR2, extracted and published into the complete folder (or
 the category's folder). Open the job to see its files, servers, log and the

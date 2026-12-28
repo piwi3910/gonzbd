@@ -86,7 +86,7 @@ paths:
         file path, more than 20000 files or more than 8 TiB is refused with 400. files (a JSON array of
         file indexes, for example [0,2], from GET /jobs/{id}'s detail.torrent.files or the torrent's own
         list) selects the files to download, sequential downloads in order. Only the web interface and this
-        API add a torrent: the SABnzbd API, feeds and the watched folder stay NZB-only and refuse it with
+        API (and the watched folder, which you point at a folder yourself) add a torrent: the SABnzbd API and feeds stay NZB-only and refuse it with
         422 and reason kind_not_supported, and so does this API when it has no torrent downloader; nothing in
         the request is stored; a torrent is never taken for an NZB. A torrent, a magnet link, a .torrent file or an http or https link to a hoster can go to a debrid account instead (GONZBD-227): with debrid naming the account, or, for a torrent or magnet link, because its category sends torrents to one; the job has source_kind debrid. A file or folder of a saved
         remote source (GONZBD-226) is added with the remote field, one JSON

@@ -264,7 +264,7 @@ export const ruSettingsC = {
   "settings.watchSection.scan.error": "Сканирование не удалось",
   "settings.watchSection.title": "Отслеживаемая папка",
   "settings.watchSection.description":
-    "Из этой папки берутся только файлы NZB, в том числе сжатые: они добавляются и затем переносятся в processed/. Торренты и ссылки из неё не берутся",
+    "Из этой папки берутся файлы NZB (в том числе сжатые), файлы torrent, файлы .magnet, Metalink и файлы со ссылками (.url или .txt, по одному адресу в строке): они добавляются и затем переносятся в processed/. Файл, который не удалось добавить, переносится в failed/ с указанием причины. Остальные файлы остаются на месте",
   "settings.watchSection.save.aria": "Сохранить отслеживаемую папку",
   "settings.watchSection.fromConfig":
     "Папка берётся из конфигурации контейнера, пока вы не сохраните здесь другую",
@@ -277,7 +277,8 @@ export const ruSettingsC = {
     "Секунд между сканированиями, от 1 до 3600",
   "settings.watchSection.interval.aria": "Интервал сканирования в секундах",
   "settings.watchSection.sub": "Категория из подпапки",
-  "settings.watchSection.sub.hint": "/watch/tv/x.nzb попадает в категорию tv",
+  "settings.watchSection.sub.hint":
+    "/watch/tv/x.torrent попадает в категорию tv",
   "settings.watchSection.lastScan": "Последнее сканирование",
   "settings.watchSection.scanNow": "Сканировать сейчас",
   "settings.timeZoneField.currentTime": "Текущее время",

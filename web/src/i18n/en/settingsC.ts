@@ -251,7 +251,7 @@ export const settingsC = {
   "settings.watchSection.scan.error": "The scan failed",
   "settings.watchSection.title": "Watched folder",
   "settings.watchSection.description":
-    "Only NZB files are taken from this folder, also zipped or compressed ones: they are added and then moved to processed/. Torrents and links are not taken from it",
+    "NZB files (also zipped or compressed), torrent files, .magnet files, Metalinks and link files (.url or .txt, one address per line) are taken from this folder: they are added and then moved to processed/. A file that cannot be added is moved to failed/ with the reason. Other files are left alone",
   "settings.watchSection.save.aria": "Save watched folder",
   "settings.watchSection.fromConfig":
     "The folder comes from the container configuration until you save one here",
@@ -263,7 +263,8 @@ export const settingsC = {
   "settings.watchSection.interval.hint": "Seconds between scans, 1 to 3600",
   "settings.watchSection.interval.aria": "Scan interval in seconds",
   "settings.watchSection.sub": "Category from subfolder",
-  "settings.watchSection.sub.hint": "/watch/tv/x.nzb goes to the tv category",
+  "settings.watchSection.sub.hint":
+    "/watch/tv/x.torrent goes to the tv category",
   "settings.watchSection.lastScan": "Last scan",
   "settings.watchSection.scanNow": "Scan now",
   "settings.timeZoneField.currentTime": "Current time",

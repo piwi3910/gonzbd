@@ -241,7 +241,7 @@ export const zhCNSettingsC = {
   "settings.watchSection.scan.error": "扫描失败",
   "settings.watchSection.title": "监视文件夹",
   "settings.watchSection.description":
-    "此文件夹只会读取 NZB 文件（包括压缩的）：添加后移到 processed/。种子和链接不会从这里读取",
+    "此文件夹会读取 NZB 文件（包括压缩的）、种子文件、.magnet 文件、Metalink 和链接文件（.url 或 .txt，每行一个地址）：添加后移到 processed/。无法添加的文件会连同原因移到 failed/。其他文件保持不动",
   "settings.watchSection.save.aria": "保存监视文件夹",
   "settings.watchSection.fromConfig": "在您于此保存之前，文件夹来自容器配置",
   "settings.watchSection.folder": "文件夹",
@@ -252,7 +252,7 @@ export const zhCNSettingsC = {
   "settings.watchSection.interval.hint": "两次扫描之间的秒数，1 到 3600",
   "settings.watchSection.interval.aria": "扫描间隔（秒）",
   "settings.watchSection.sub": "按子文件夹确定分类",
-  "settings.watchSection.sub.hint": "/watch/tv/x.nzb 会归入 tv 分类",
+  "settings.watchSection.sub.hint": "/watch/tv/x.torrent 会归入 tv 分类",
   "settings.watchSection.lastScan": "上次扫描",
   "settings.watchSection.scanNow": "立即扫描",
   "settings.timeZoneField.currentTime": "当前时间",
