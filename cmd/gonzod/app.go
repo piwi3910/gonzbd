@@ -76,6 +76,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/storage"
 	"github.com/piwi3910/gonzo/internal/store"
 	"github.com/piwi3910/gonzo/internal/stream"
+	"github.com/piwi3910/gonzo/internal/syshealth"
 	"github.com/piwi3910/gonzo/internal/timedstatus"
 	"github.com/piwi3910/gonzo/internal/torrentdl"
 	"github.com/piwi3910/gonzo/internal/torrentnet"
@@ -112,6 +113,7 @@ var engineOptionsHook func(*engine.Options)
 
 // app is the assembled set of components behind `gonzod serve`.
 type app struct {
+	health    *syshealth.Service
 	engine    *engine.Engine
 	servers   *servers.Manager
 	bus       *events.Bus
@@ -1126,6 +1128,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	// END provider hours
 	health, speedTests := newSysHealth(ctx, cfg, folders, mgr, sets, catRepo, destRepo, lineSpeed, jobs, eng, outProxy) // GONZBD-195
+	a.health = health
 	streamSvc := stream.New(stream.Options{
 		Live: eng, Jobs: jobs, Store: st, Logger: logger, // GONZBD-205
 		JobDir:   folders.JobDir,
@@ -1471,6 +1474,9 @@ func (a *app) goRun(logger *slog.Logger, name string, f func() error) {
 func (a *app) wait() {
 	a.wg.Wait()
 	a.diag.Wait() // GONZBD-83
+	if a.health != nil {
+		a.health.Wait() // a disk probe in progress removes its file before the process exits
+	}
 	a.intake.Wait()
 	a.pipe.Wait()
 	if a.plugins != nil {
