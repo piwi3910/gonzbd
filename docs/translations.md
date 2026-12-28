@@ -108,6 +108,11 @@ feature.
   `servers.form.host.hint`, `settings.general.language.saved`. Suffixes in use:
   `.hint` (a description under a label), `.title`, `.placeholder`, `.aria`
   (a label only a screen reader gets).
+- A text that two screens show keeps the key of the screen that has it first
+  instead of a copy: the names of the protocols (Usenet, BitTorrent, Debrid,
+  HTTP, Remote files) are `statistics.protocol.name.*`, and the protocol badge
+  of the queue, the history, the job page, Search, the command palette and the
+  notification log reads them through `protocolName`.
 - Keys live in `web/src/i18n/en/<file>.ts` and are `as const` objects of
   `"key": "text"`; `en/index.ts` merges the files. There are 27 files, mostly
   one per area. Some files hold more than one prefix: `health.ts` (system
