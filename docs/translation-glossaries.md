@@ -8,6 +8,13 @@ the catalogue in the same pull request. How translation works is in
 In every language "Metalink" is the name of a file format and stays "Metalink" (the kind label
 of a `.meta4` or `.metalink` file in Add download).
 
+In every language "download" in the add dialog is the word of its title "Add download" (German
+"Download", French "téléchargement", Spanish "descarga", Italian "download", Dutch "download", Brazilian
+Portuguese "download", Polish "pobranie", Swedish "nedladdning", Czech "stahování", Chinese "下载",
+Japanese "ダウンロード", Russian "загрузка"), and never "NZB", which is only said where the row is an NZB
+(GONZBD-284). "Info hash" is the identifier of a torrent and is written "info hash" (German "Info-Hash",
+Dutch "info-hash", Swedish "info-hash") in every language.
+
 In every language "debrid" is the name of a kind of service and stays "debrid"; the service names
 (Real-Debrid, AllDebrid, Premiumize, TorBox) come from the services themselves and are never translated.
 
