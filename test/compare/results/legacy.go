@@ -2,8 +2,8 @@ package results
 
 import "bytes"
 
-// The raw results of the sets measured before the product was renamed record the client as
-// "gonzbd" and the commit under the key "gonzbd_commit". Those files are history and are not
+// The raw results of the sets measured before the product was renamed record the client under
+// its old name and the commit under the key "<old name>_commit". Those files are history and are not
 // rewritten; LoadDir reads them under the current names, so that the reports of the older
 // sets can still be checked and generated. New runs never use the old names.
 const (
