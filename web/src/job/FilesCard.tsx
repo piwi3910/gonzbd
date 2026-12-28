@@ -36,12 +36,15 @@ export function FilesCard({
   onExpand,
   filter,
   onFilter,
+  usenet = true,
 }: {
   files: JobFiles | null;
   expanded: boolean;
   onExpand: () => void;
   filter: string;
   onFilter: (v: string) => void;
+  /** The par2 files of a Usenet job are held back; no other kind has any. */
+  usenet?: boolean;
 }) {
   const rows = useMemo(() => {
     const all = files?.files ?? [];
@@ -59,7 +62,9 @@ export function FilesCard({
             {t("job.files.title")}
           </h2>
           <p className="gz-panel__sub">
-            {t("job.files.sub", { count: total })}
+            {usenet
+              ? t("job.files.sub", { count: total })
+              : t("job.files.count", { count: total })}
           </p>
         </div>
         <Input

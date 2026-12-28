@@ -16,6 +16,7 @@ export const kindOf = (k: Protocol | undefined): Protocol => k ?? "nzb";
 /** One step of a stepper; each kind has its own steps. */
 export type StageKey =
   | "queued"
+  | "service"
   | "fetched"
   | "downloading"
   | "verify"
@@ -44,7 +45,13 @@ const TORRENT_STAGES: StageKey[] = [
 const FILE_STAGES: StageKey[] = [
   "queued",
   "downloading",
-  "verify",
+  "extract",
+  "finalize",
+];
+const DEBRID_STAGES: StageKey[] = [
+  "queued",
+  "service",
+  "downloading",
   "extract",
   "finalize",
 ];
@@ -56,6 +63,8 @@ export function stageKeys(kind: Protocol = "nzb"): StageKey[] {
       return NZB_STAGES;
     case "torrent":
       return TORRENT_STAGES;
+    case "debrid":
+      return DEBRID_STAGES;
     default:
       return FILE_STAGES;
   }
@@ -70,6 +79,8 @@ export const stageLabel = (k: StageKey): string => {
   switch (k) {
     case "queued":
       return t("job.model.stage.queued");
+    case "service":
+      return t("job.model.stage.service");
     case "fetched":
       return t("job.model.stage.fetched");
     case "downloading":
@@ -89,15 +100,20 @@ export const stageLabel = (k: StageKey): string => {
   }
 };
 
-/**
- * Index of the stepper's current step for a state; the number of steps means
- * every step is done. A torrent that seeds is at its last step.
- */
+/** What a kind's step depends on besides the job's state. */
+export interface StageFacts {
+  /** A finished torrent that still uploads is at its Seed step. */
+  seeding?: boolean;
+  /** A debrid job whose service has not finished with the item is at its Service step. */
+  atService?: boolean;
+}
+
+/** Index of the stepper's current step for a state; the number of steps means every step is done. */
 export function stageIndex(
   state: JobState,
   transitions: Transition[] = [],
   kind: Protocol = "nzb",
-  seeding = false,
+  facts: StageFacts = {},
 ): number {
   const keys = stageKeys(kind);
   const first = (...want: StageKey[]) => {
@@ -122,17 +138,17 @@ export function stageIndex(
       return first("finalize", "extract");
     case "completed": {
       const seed = keys.indexOf("seed");
-      return seeding && seed >= 0 ? seed : keys.length;
+      return facts.seeding && seed >= 0 ? seed : keys.length;
     }
     case "failed": {
       // The step the job was in when it failed.
       const from = [...transitions].reverse().find((x) => x.to === "failed");
       return from
-        ? stageIndex(from.from as JobState, [], kind)
+        ? stageIndex(from.from as JobState, [], kind, facts)
         : first("downloading");
     }
     default:
-      return first("downloading");
+      return facts.atService ? first("service") : first("downloading");
   }
 }
 

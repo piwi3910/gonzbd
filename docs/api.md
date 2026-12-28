@@ -136,6 +136,30 @@ interface offers in its filter, that is those with a job the caller may see,
 saved remote source). Torrents and web files need no setup, so they are listed
 once a job of the kind exists.
 
+### Job source detail
+
+The `detail` block of `GET /api/v1/jobs/{id}` has the part of the job's kind (GONZBD-277),
+read only: `detail.http` for `source_kind` `http`, `detail.remote` for `remote` and
+`detail.debrid` for `debrid` (`detail.torrent` is the torrent's, below). None of them has a
+credential.
+
+- `detail.http`: `url` and `host` (the address with user info and the values of secret
+  query parameters such as `token`, `signature`, `key` or `password` replaced by
+  `REDACTED`), `filename` and `size` (what the server said, once the first request was
+  answered), `resume` (`true` when the server serves byte ranges, `null` before the first
+  answer), `mirrors` (a Metalink file only: `host`, `url` masked like the address,
+  `priority`, `state` `active`, `standby` or `dropped` and the `reason` of a dropped one),
+  `checksum` (`algorithm`, `value`, `state` `pending`, `verifying`, `verified` or
+  `mismatch`; absent when none was given) and `live` (`connections` and `retries`, the
+  requests of this run that were tried again; absent while the job does not run).
+- `detail.remote`: `source` (the saved source's name, empty when it was deleted), `kind`,
+  `host`, `path`, `delete_remote`, and `files`, `files_done`, `bytes`, `bytes_done`.
+- `detail.debrid`: `service` and `service_label`, `account` (its name, never its token),
+  `input` (`magnet`, `torrent` or `link`), `status` (`queued`, `downloading` or `ready`),
+  `percent` (the service's progress), `remote_deleted` and `files`, the links the service
+  produced as `name`, `size` and `done`. What was sent to the service and the addresses it
+  answered with are not in the response.
+
 ### Torrents
 
 `POST /api/v1/jobs` makes a job of `source_kind` `torrent` of a magnet link (`url`),

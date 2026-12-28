@@ -1167,7 +1167,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	})
 	nativeAPI := api.New(api.Options{
-		HTTPSites: httpDL.Sites(), Debrid: debridMgr, RemoteSources: remoteSources, RemoteEnv: remoteEnv, Torrent: torrentDL, Seeding: seedMgr,
+		HTTPSites: httpDL.Sites(), HTTP: httpDL, Debrid: debridMgr, RemoteSources: remoteSources, RemoteEnv: remoteEnv, Torrent: torrentDL, Seeding: seedMgr,
 		Profiling: cfg.ProfilingEnabled,
 		Stream:    streamSvc, StreamSigner: authSvc.StreamSigner(), PushActions: authSvc,
 		Health: health, SpeedTests: speedTests, Plugins: pluginMgr,

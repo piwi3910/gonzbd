@@ -76,6 +76,26 @@ the torrent client and refresh with the page, like the queue. `GET
 /api/v1/jobs/{id}` carries them in `detail.torrent.live`
 ([API](api.md#torrents)).
 
+A web file, a remote file and a debrid download have no articles and no news
+servers either; their page has a card about where the data comes from. A **web
+file** shows its address (with the user name, password and secret parameters
+masked), the file name and size the server gave, whether the server allows
+**resuming** an interrupted download, the connections open and the requests that
+had to be tried again, the **checksum** and its state (not checked yet, checking,
+matches, does not match), and, for a Metalink, every **mirror** with its priority
+and whether it is in use, on standby or dropped, and why. A **remote file** shows
+the saved source's name and type, its server, the path, how many files and bytes
+are in, and whether the remote copy is deleted after publishing. A **debrid**
+download shows the service and the account's name, how the item was sent (magnet
+link, torrent file or hoster link), where the service is with it, its progress, and
+the links the service produced as the files it serves, with the ones already
+fetched. Its stepper has a **Service** step before the download. What was sent
+to the service, an account's token and the addresses the service answered with
+are never shown. `GET /api/v1/jobs/{id}` carries these in `detail.http`,
+`detail.remote` and `detail.debrid` ([API](api.md#job-source-detail)).
+
+![The page of a web file job: the address, resume support, the checksum and its state, and the mirrors with their state](assets/job-web-file-detail.png)
+
 ![The page of a torrent job: the stepper of download, check, extract and seed, the peers, seeds, rates, ratio and availability, and the piece map](assets/job-torrent-detail.png)
 
 Open a job to see its files, per-server article counts, log, and an

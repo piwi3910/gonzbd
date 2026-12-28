@@ -62,9 +62,10 @@ type Downloader struct {
 
 	bytes atomic.Int64 // cumulative bytes received, for the statistics of the protocol
 
-	mu    sync.Mutex
-	hosts map[string]*hostSem
-	bufs  sync.Pool
+	mu      sync.Mutex
+	hosts   map[string]*hostSem
+	bufs    sync.Pool
+	running map[string]*run // the runs in progress, for Detail
 }
 
 // New returns a Downloader. It does no I/O.
@@ -217,6 +218,19 @@ func (d *Downloader) Run(ctx context.Context, req Request) (Result, error) {
 	if err := r.setupMirrors(ctx, u); err != nil {
 		return Result{}, err
 	}
+	d.mu.Lock()
+	if d.running == nil {
+		d.running = map[string]*run{}
+	}
+	d.running[req.JobID] = r
+	d.mu.Unlock()
+	defer func() {
+		d.mu.Lock()
+		if d.running[req.JobID] == r {
+			delete(d.running, req.JobID)
+		}
+		d.mu.Unlock()
+	}()
 	if r.req.ProgressInterval <= 0 {
 		r.req.ProgressInterval = 500 * time.Millisecond
 	}
@@ -262,6 +276,9 @@ type run struct {
 	streams atomic.Int32
 	usage   atomic.Int64 // bytes of run not yet reported to Usage
 	ranged  bool
+
+	retries   atomic.Int32 // requests tried again after a transient error (Detail)
+	verifying atomic.Bool  // the finished file is being checked against its checksum (Detail)
 }
 
 // validator is what says the remote file is still the same one: its ETag, or its Last-Modified.
@@ -400,6 +417,7 @@ func (r *run) retry(ctx context.Context, fn func() error) error {
 		if attempt >= r.d.o.MaxAttempts {
 			return fail("%s", t.err)
 		}
+		r.retries.Add(1)
 		wait := r.d.o.Backoff << (attempt - 1)
 		if t.after > wait {
 			wait = t.after
@@ -1168,6 +1186,8 @@ func (r *run) verify(ctx context.Context, name string, p *probeResult) (Result, 
 	if want.Algo == "" {
 		return res, nil
 	}
+	r.verifying.Store(true)
+	defer r.verifying.Store(false)
 	got, err := fileSum(ctx, r.path, want)
 	if err != nil {
 		if ctx.Err() != nil {

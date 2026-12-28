@@ -44,6 +44,7 @@ import { EditDialog } from "./EditDialog.tsx";
 import { ForecastCard } from "../forecast/ForecastCard.tsx";
 import { FilesCard } from "./FilesCard.tsx";
 import { TorrentCard } from "./TorrentCard.tsx";
+import { JobSourceCard } from "./JobSourceCard.tsx";
 import { TorrentLiveCard } from "./TorrentLiveCard.tsx";
 import { liveRows } from "./torrentLive.ts";
 import { StreamCard } from "./StreamCard.tsx";
@@ -217,12 +218,10 @@ export function JobDetail({ id }: { id: string }) {
   const kind = kindOf(job.source_kind);
   const usenet = kind === "nzb";
   const torrent = kind === "torrent" ? settings?.torrent : undefined;
-  const stage = stageIndex(
-    state,
-    detail?.transitions,
-    kind,
-    torrent?.seeding?.state === "seeding",
-  );
+  const stage = stageIndex(state, detail?.transitions, kind, {
+    seeding: torrent?.seeding?.state === "seeding",
+    atService: !!settings?.debrid && settings.debrid.status !== "ready",
+  });
   const pct = Math.round(qj.progress * 100);
   const filesTotal = files?.total ?? qj.files_total;
   const source = settings?.source;
@@ -244,6 +243,9 @@ export function JobDetail({ id }: { id: string }) {
     const label = stageLabels[i]!;
     let description: string | undefined;
     if (key === "queued") description = formatClock(job.created_at);
+    if (key === "service" && settings?.debrid)
+      description =
+        stage > i ? "100%" : `${Math.round(settings.debrid.percent)}%`;
     if (key === "fetched")
       description = filesTotal
         ? t("job.detail.files", { count: filesTotal })
@@ -621,6 +623,7 @@ export function JobDetail({ id }: { id: string }) {
             )}
           </section>
         )}
+        <JobSourceCard kind={kind} settings={settings} />
         {usenet && (
           <section className="az-card gz-job-m__stages">
             <span className="az-eyebrow">{t("job.detail.servers")}</span>
@@ -796,6 +799,7 @@ export function JobDetail({ id }: { id: string }) {
           )}
           {usenet && <BytesCard data={servers} />}
           {torrent && <TorrentLiveCard torrent={torrent} />}
+          <JobSourceCard kind={kind} settings={settings} />
           <StreamCard jobId={job.id} state={state} notify={notify} />
           {torrent ? (
             <TorrentCard
@@ -813,6 +817,7 @@ export function JobDetail({ id }: { id: string }) {
               onExpand={() => setExpanded(true)}
               filter={filter}
               onFilter={setFilter}
+              usenet={usenet}
             />
           )}
         </div>
