@@ -205,7 +205,7 @@ selected pieces that is verified, -1 for a cell without any). While it seeds,
 `detail.torrent.seeding` has the ratio that survives a restart.
 
 `POST /api/v1/torrents/preview` (GONZBD-250) lists the files of a torrent before it is
-added, which is what the Add download dialog shows. Send one `.torrent` file in `nzb`,
+added, which is what the Add download dialog shows. The dialog, the duplicate check and the preview in `api/openapi.yaml` are all called Add download, since one dialog takes NZBs, torrents, Metalinks, web links and remote paths. Send one `.torrent` file in `nzb`,
 or one magnet link or the address of a `.torrent` file in `url` (multipart form data,
 the scope of adding jobs). The answer has `source` (`file` or `magnet`), `info_hash`,
 `name`, `total`, `files` (`index`, `path`, `size` and `unwanted`, whether the unwanted
