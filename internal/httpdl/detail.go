@@ -18,6 +18,10 @@ type Detail struct {
 	// Resume says whether the server serves byte ranges, so an interrupted download continues instead of
 	// starting over; nil until the first request was answered.
 	Resume *bool
+	// ServedBy are the hosts that delivered a part of the file, and Retries how many requests had to be tried
+	// again over every run of the job; both are recorded as the download goes, so a finished job has them.
+	ServedBy []string
+	Retries  int
 	// Mirrors are the mirrors of a Metalink file, best priority first; empty for a plain address. The
 	// addresses are redacted (no credentials, no secret query parameter).
 	Mirrors []MirrorInfo
@@ -60,6 +64,7 @@ func (d *Downloader) Detail(ctx context.Context, id string, src job.HTTPSource) 
 	d.mu.Unlock()
 	out.Filename = st.Filename
 	out.Size = st.Size
+	out.ServedBy, out.Retries = st.Used, st.Retries
 	if st.Filename != "" || st.Size > 0 {
 		v := st.Ranges
 		out.Resume = &v
@@ -73,6 +78,7 @@ func (d *Downloader) Detail(ctx context.Context, id string, src job.HTTPSource) 
 			}
 		}
 		r.mmu.Unlock()
+		out.ServedBy, out.Retries = r.usedHosts(), r.prior.Retries+int(r.retries.Load())
 		out.Live = &LiveInfo{Connections: int(r.streams.Load()), Retries: int(r.retries.Load()), Verifying: r.verifying.Load()}
 		return out
 	}

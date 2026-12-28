@@ -1,6 +1,30 @@
 // Messages of the history area. Keys: history.<component>.<name>, camelCase (docs/translations.md).
 export const history = {
+  "history.details.cannotRerunBody.link":
+    "{text} Retry the download instead, or add the link again.",
+  "history.details.cannotRerunBody.remote":
+    "{text} Retry the download instead, or add the file again.",
+  "history.details.cannotRerunBody.torrent":
+    "{text} Retry the download instead, or add the torrent again.",
+  "history.details.droppedMirrors": "Dropped mirrors",
+  "history.details.retryHint.debrid":
+    "Retrying asks the service for the files again and continues from what is on disk. ",
+  "history.details.retryHint.http":
+    "Retrying downloads the file again from its address and continues from what is on disk when the server allows resuming. ",
+  "history.details.retryHint.remote":
+    "Retrying copies the files again from the source and continues from what is on disk. ",
+  "history.details.retryHint.torrent":
+    "Retrying joins the swarm again and continues from the pieces that are still verified on disk. ",
+  "history.details.seeding": "Seeding",
+  "history.details.servedBy": "Downloaded from",
+  "history.details.uploaded": "Uploaded",
   "history.failure.articles_missing": "Articles missing on every server",
+  "history.failure.failed.debrid": "The debrid download failed",
+  "history.failure.failed.http": "The web download failed",
+  "history.failure.failed.remote": "The remote transfer failed",
+  "history.failure.failed.torrent": "The torrent download failed",
+  "history.failure.fetch_failed.source": "The source could not be reached",
+  "history.failure.fetch_failed.torrent": "The torrent could not be fetched",
   "history.failure.repair_insufficient": "Not enough repair data",
   "history.failure.password_required": "Password needed",
   "history.failure.encrypted_no_password": "No password opens the archive",
@@ -14,9 +38,15 @@ export const history = {
   "history.failure.past_retention": "Older than every server keeps",
   "history.failure.failed": "Failed",
   "history.data.loadError": "Could not load the history",
+  "history.failure.verify_failed.http": "The checksum does not match",
+  "history.failure.verify_failed.torrent": "The pieces failed their check",
   "history.model.finished.today": "Today {time}",
   "history.model.finished.yesterday": "Yesterday {time}",
   "history.model.finished.day": "{day} {time}",
+  "history.model.stage.fetchSource": "Reach the source",
+  "history.model.stage.fetchTorrent": "Fetch torrent",
+  "history.model.stage.verifyChecksum": "Checksum",
+  "history.model.stage.verifyTorrent": "Check pieces",
   "history.model.took.hm": "{h} h {m} m",
   "history.model.took.ms": "{m} m {s} s",
   "history.model.took.s": "{s} s",

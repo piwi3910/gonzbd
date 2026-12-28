@@ -10084,6 +10084,15 @@ components:
               description: >
                 Whether the server serves byte ranges, so an interrupted download continues instead of starting
                 over; null until the first request was answered.
+            served_by:
+              type: array
+              items: { type: string }
+              description: >
+                The hosts that delivered a part of the file, in the order of the mirrors; recorded as the download
+                goes, so a finished job has them. Absent until a part arrived.
+            retries:
+              type: integer
+              description: Requests that had to be tried again after a transient error, over every run of the job.
             mirrors:
               type: array
               description: The mirrors of a Metalink file, best priority first; absent for a plain address.

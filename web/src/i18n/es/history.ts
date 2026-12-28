@@ -2,8 +2,32 @@ import type { history } from "../en/history.ts";
 
 // Spanish. Typed against the English keys: a key missing here fails tsc.
 export const esHistory = {
+  "history.details.cannotRerunBody.link":
+    "{text} Reintente la descarga o añada el enlace de nuevo.",
+  "history.details.cannotRerunBody.remote":
+    "{text} Reintente la descarga o añada el archivo de nuevo.",
+  "history.details.cannotRerunBody.torrent":
+    "{text} Reintente la descarga o añada el torrent de nuevo.",
+  "history.details.droppedMirrors": "Réplicas descartadas",
+  "history.details.retryHint.debrid":
+    "Al reintentar se vuelven a pedir los archivos al servicio y se continúa con lo que hay en el disco. ",
+  "history.details.retryHint.http":
+    "Al reintentar se vuelve a descargar el archivo desde su dirección y se continúa con lo que hay en el disco si el servidor permite reanudar. ",
+  "history.details.retryHint.remote":
+    "Al reintentar se vuelven a copiar los archivos desde el origen y se continúa con lo que hay en el disco. ",
+  "history.details.retryHint.torrent":
+    "Al reintentar se vuelve a unir al enjambre y continúa con las piezas que siguen verificadas en el disco. ",
+  "history.details.seeding": "Siembra",
+  "history.details.servedBy": "Descargado de",
+  "history.details.uploaded": "Subido",
   "history.failure.articles_missing":
     "Faltan artículos en todos los servidores",
+  "history.failure.failed.debrid": "Falló la descarga por debrid",
+  "history.failure.failed.http": "Falló la descarga web",
+  "history.failure.failed.remote": "Falló la transferencia remota",
+  "history.failure.failed.torrent": "Falló la descarga del torrent",
+  "history.failure.fetch_failed.source": "No se pudo conectar con el origen",
+  "history.failure.fetch_failed.torrent": "No se pudo obtener el torrent",
   "history.failure.repair_insufficient": "Datos de reparación insuficientes",
   "history.failure.password_required": "Se necesita contraseña",
   "history.failure.encrypted_no_password": "Ninguna contraseña abre el archivo",
@@ -18,9 +42,16 @@ export const esHistory = {
     "Más antigua de lo que conserva cualquier servidor",
   "history.failure.failed": "Fallida",
   "history.data.loadError": "No se pudo cargar el historial",
+  "history.failure.verify_failed.http": "La suma de verificación no coincide",
+  "history.failure.verify_failed.torrent":
+    "Las piezas no pasaron la comprobación",
   "history.model.finished.today": "Hoy {time}",
   "history.model.finished.yesterday": "Ayer {time}",
   "history.model.finished.day": "{day} {time}",
+  "history.model.stage.fetchSource": "Conectar con el origen",
+  "history.model.stage.fetchTorrent": "Obtener torrent",
+  "history.model.stage.verifyChecksum": "Suma de verificación",
+  "history.model.stage.verifyTorrent": "Comprobar piezas",
   "history.model.took.hm": "{h} h {m} min",
   "history.model.took.ms": "{m} min {s} s",
   "history.model.took.s": "{s} s",

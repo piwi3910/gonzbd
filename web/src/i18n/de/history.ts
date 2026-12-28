@@ -2,7 +2,32 @@ import type { history } from "../en/history.ts";
 
 // German. Typed against the English keys: a key missing here fails tsc.
 export const deHistory = {
+  "history.details.cannotRerunBody.link":
+    "{text} Wiederholen Sie stattdessen den Download oder fügen Sie den Link erneut hinzu.",
+  "history.details.cannotRerunBody.remote":
+    "{text} Wiederholen Sie stattdessen den Download oder fügen Sie die Datei erneut hinzu.",
+  "history.details.cannotRerunBody.torrent":
+    "{text} Wiederholen Sie stattdessen den Download oder fügen Sie den Torrent erneut hinzu.",
+  "history.details.droppedMirrors": "Ausgeschiedene Spiegelserver",
+  "history.details.retryHint.debrid":
+    "Beim Wiederholen werden die Dateien erneut beim Dienst angefragt und dort fortgesetzt, wo die Platte steht. ",
+  "history.details.retryHint.http":
+    "Beim Wiederholen wird die Datei erneut von ihrer Adresse geladen und, wenn der Server das Fortsetzen erlaubt, dort weitergemacht, wo die Platte steht. ",
+  "history.details.retryHint.remote":
+    "Beim Wiederholen werden die Dateien erneut von der Quelle kopiert und dort fortgesetzt, wo die Platte steht. ",
+  "history.details.retryHint.torrent":
+    "Beim Wiederholen schließt sich der Download dem Schwarm erneut an und macht mit den Teilen weiter, die auf der Platte noch geprüft sind. ",
+  "history.details.seeding": "Seeding",
+  "history.details.servedBy": "Heruntergeladen von",
+  "history.details.uploaded": "Hochgeladen",
   "history.failure.articles_missing": "Artikel fehlen auf jedem Server",
+  "history.failure.failed.debrid": "Der Debrid-Download ist fehlgeschlagen",
+  "history.failure.failed.http": "Der Web-Download ist fehlgeschlagen",
+  "history.failure.failed.remote": "Die Remote-Übertragung ist fehlgeschlagen",
+  "history.failure.failed.torrent": "Der Torrent-Download ist fehlgeschlagen",
+  "history.failure.fetch_failed.source": "Die Quelle war nicht erreichbar",
+  "history.failure.fetch_failed.torrent":
+    "Der Torrent konnte nicht abgerufen werden",
   "history.failure.repair_insufficient": "Nicht genug Reparaturdaten",
   "history.failure.password_required": "Passwort erforderlich",
   "history.failure.encrypted_no_password": "Kein Passwort öffnet das Archiv",
@@ -17,9 +42,16 @@ export const deHistory = {
   "history.failure.past_retention": "Älter, als jeder Server speichert",
   "history.failure.failed": "Fehlgeschlagen",
   "history.data.loadError": "Der Verlauf konnte nicht geladen werden",
+  "history.failure.verify_failed.http": "Die Prüfsumme stimmt nicht überein",
+  "history.failure.verify_failed.torrent":
+    "Die Teile haben die Prüfung nicht bestanden",
   "history.model.finished.today": "Heute {time}",
   "history.model.finished.yesterday": "Gestern {time}",
   "history.model.finished.day": "{day} {time}",
+  "history.model.stage.fetchSource": "Quelle erreichen",
+  "history.model.stage.fetchTorrent": "Torrent abrufen",
+  "history.model.stage.verifyChecksum": "Prüfsumme",
+  "history.model.stage.verifyTorrent": "Teile prüfen",
   "history.model.took.hm": "{h} Std. {m} Min.",
   "history.model.took.ms": "{m} Min. {s} Sek.",
   "history.model.took.s": "{s} Sek.",

@@ -2,7 +2,31 @@ import type { history } from "../en/history.ts";
 
 // Russian. Typed against the English keys: a key missing here fails tsc.
 export const ruHistory = {
+  "history.details.cannotRerunBody.link":
+    "{text} Повторите загрузку или добавьте ссылку заново.",
+  "history.details.cannotRerunBody.remote":
+    "{text} Повторите загрузку или добавьте файл заново.",
+  "history.details.cannotRerunBody.torrent":
+    "{text} Повторите загрузку или добавьте торрент заново.",
+  "history.details.droppedMirrors": "Исключённые зеркала",
+  "history.details.retryHint.debrid":
+    "Повтор снова запрашивает файлы у сервиса и продолжает с того, что есть на диске. ",
+  "history.details.retryHint.http":
+    "Повтор снова скачивает файл по его адресу и продолжает с того, что есть на диске, если сервер поддерживает докачку. ",
+  "history.details.retryHint.remote":
+    "Повтор снова копирует файлы из источника и продолжает с того, что есть на диске. ",
+  "history.details.retryHint.torrent":
+    "Повтор снова подключается к раздаче и продолжает с частей, которые на диске всё ещё проверены. ",
+  "history.details.seeding": "Раздача",
+  "history.details.servedBy": "Загружено с",
+  "history.details.uploaded": "Отдано",
   "history.failure.articles_missing": "Статьи отсутствуют на всех серверах",
+  "history.failure.failed.debrid": "Не удалось загрузить через debrid",
+  "history.failure.failed.http": "Не удалось загрузить веб-файл",
+  "history.failure.failed.remote": "Не удалось выполнить удалённую передачу",
+  "history.failure.failed.torrent": "Не удалось загрузить торрент",
+  "history.failure.fetch_failed.source": "Не удалось подключиться к источнику",
+  "history.failure.fetch_failed.torrent": "Не удалось получить торрент",
   "history.failure.repair_insufficient":
     "Недостаточно данных для восстановления",
   "history.failure.password_required": "Нужен пароль",
@@ -17,9 +41,15 @@ export const ruHistory = {
   "history.failure.past_retention": "Старше, чем хранит любой сервер",
   "history.failure.failed": "Ошибка",
   "history.data.loadError": "Не удалось загрузить историю",
+  "history.failure.verify_failed.http": "Контрольная сумма не совпадает",
+  "history.failure.verify_failed.torrent": "Части не прошли проверку",
   "history.model.finished.today": "Сегодня {time}",
   "history.model.finished.yesterday": "Вчера {time}",
   "history.model.finished.day": "{day} {time}",
+  "history.model.stage.fetchSource": "Подключение к источнику",
+  "history.model.stage.fetchTorrent": "Получение торрента",
+  "history.model.stage.verifyChecksum": "Контрольная сумма",
+  "history.model.stage.verifyTorrent": "Проверка частей",
   "history.model.took.hm": "{h} ч {m} мин",
   "history.model.took.ms": "{m} мин {s} с",
   "history.model.took.s": "{s} с",

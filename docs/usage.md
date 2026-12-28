@@ -759,6 +759,26 @@ there, and the **By protocol** speed and volume table under the Dashboard
 chart, split the bytes, the speed and the job outcomes by the source kind of the jobs
 (every protocol with a downloader has data).
 
+The details of a history entry explain what happened in the job's own terms.
+A **Usenet** job shows the articles missing per server and how short the PAR2
+data is. A **torrent** shows what it uploaded, its ratio and how its seeding
+ended (a ratio or time limit, you, or its removal). A **web file** shows the host
+or mirror it came from, the mirrors that were dropped and why, the requests that
+had to be tried again, and the checksum with whether it matched. A **remote
+file** shows the source, the path, the files fetched and whether the remote copy
+is deleted. A **debrid** job shows the service, the account's name, how the item
+was sent and its files. A failure names its protocol's own cause and what to do:
+a torrent that could not be fetched, a checksum that does not match, a remote
+transfer that failed, a service that did not deliver, and the way back is to
+retry or to add the torrent, link or file again, never "the NZB" unless it was
+one. A web file's record of the hosts that served it and of its retries is kept
+with the job (`detail.http.served_by` and `detail.http.retries`, see the
+[API](api.md#job-source-detail)).
+
+![The history details of a web file that failed its checksum: the checksum does not match, the host it came from, the requests tried again and what a retry does](assets/history-web-file-failure.png)
+
+![The history details of a web file that failed its checksum: the checksum does not match, the host it came from, the requests tried again and what a retry does](assets/history-web-file-failure.png)
+
 ### Output nobody imported
 
 A download that finished and was added through the SABnzbd API (by Sonarr, Radarr

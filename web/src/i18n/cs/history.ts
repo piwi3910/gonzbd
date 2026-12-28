@@ -2,7 +2,31 @@ import type { history } from "../en/history.ts";
 
 // Czech. Typed against the English keys: a key missing here fails tsc.
 export const csHistory = {
+  "history.details.cannotRerunBody.link":
+    "{text} Zopakujte raději stahování nebo přidejte odkaz znovu.",
+  "history.details.cannotRerunBody.remote":
+    "{text} Zopakujte raději stahování nebo přidejte soubor znovu.",
+  "history.details.cannotRerunBody.torrent":
+    "{text} Zopakujte raději stahování nebo přidejte torrent znovu.",
+  "history.details.droppedMirrors": "Vyřazená zrcadla",
+  "history.details.retryHint.debrid":
+    "Opakování znovu požádá službu o soubory a naváže na to, co je na disku. ",
+  "history.details.retryHint.http":
+    "Opakování stáhne soubor znovu z jeho adresy a naváže na to, co je na disku, pokud server povoluje obnovení. ",
+  "history.details.retryHint.remote":
+    "Opakování zkopíruje soubory znovu ze zdroje a naváže na to, co je na disku. ",
+  "history.details.retryHint.torrent":
+    "Opakování se znovu připojí k roji a naváže na části, které jsou na disku stále ověřené. ",
+  "history.details.seeding": "Seedování",
+  "history.details.servedBy": "Staženo z",
+  "history.details.uploaded": "Odesláno",
   "history.failure.articles_missing": "Chybějící články na všech serverech",
+  "history.failure.failed.debrid": "Stahování přes debrid selhalo",
+  "history.failure.failed.http": "Stahování z webu selhalo",
+  "history.failure.failed.remote": "Vzdálený přenos selhal",
+  "history.failure.failed.torrent": "Stahování torrentu selhalo",
+  "history.failure.fetch_failed.source": "Ke zdroji se nepodařilo připojit",
+  "history.failure.fetch_failed.torrent": "Torrent se nepodařilo stáhnout",
   "history.failure.repair_insufficient": "Nedostatek dat pro opravu",
   "history.failure.password_required": "Vyžadováno heslo",
   "history.failure.encrypted_no_password": "Žádné heslo archiv neotevře",
@@ -16,9 +40,15 @@ export const csHistory = {
   "history.failure.past_retention": "Starší, než servery uchovávají",
   "history.failure.failed": "Selhalo",
   "history.data.loadError": "Historii se nepodařilo načíst",
+  "history.failure.verify_failed.http": "Kontrolní součet neodpovídá",
+  "history.failure.verify_failed.torrent": "Části neprošly kontrolou",
   "history.model.finished.today": "Dnes {time}",
   "history.model.finished.yesterday": "Včera {time}",
   "history.model.finished.day": "{day} {time}",
+  "history.model.stage.fetchSource": "Spojení se zdrojem",
+  "history.model.stage.fetchTorrent": "Stažení torrentu",
+  "history.model.stage.verifyChecksum": "Kontrolní součet",
+  "history.model.stage.verifyTorrent": "Kontrola částí",
   "history.model.took.hm": "{h} h {m} min",
   "history.model.took.ms": "{m} min {s} s",
   "history.model.took.s": "{s} s",
