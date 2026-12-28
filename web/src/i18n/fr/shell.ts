@@ -164,7 +164,7 @@ export const frShell = {
     "L'optimiseur l'a réduit à {count, plural, one {# connexion} other {# connexions}} après des erreurs",
   "states.states.emptyQueueTitle": "Rien dans la file d'attente",
   "states.states.emptyQueueBody":
-    "Déposez des fichiers .nzb ici, collez une URL avec ⌘V, ou connectez une application à l'API pour qu'elle envoie des tâches d'elle-même.",
+    "Déposez ici des fichiers NZB, torrent ou Metalink, collez un lien avec ⌘V, ou connectez une application à l’API pour qu’elle envoie des tâches d’elle-même.",
   "states.states.addNzb": "Ajouter un téléchargement",
   "states.states.noServersTitle": "Configurez un protocole pour commencer",
   "states.states.noServersBody":

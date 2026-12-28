@@ -259,7 +259,7 @@ export const csSettingsC = {
   "settings.watchSection.scan.error": "Prohledání selhalo",
   "settings.watchSection.title": "Sledovaná složka",
   "settings.watchSection.description":
-    "Soubory NZB vložené sem se přidají a poté přesunou do processed/",
+    "Z této složky se berou jen soubory NZB, i zabalené nebo komprimované: přidají se a pak se přesunou do processed/. Torrenty a odkazy se z ní neberou",
   "settings.watchSection.save.aria": "Uložit sledovanou složku",
   "settings.watchSection.fromConfig":
     "Složka pochází z konfigurace kontejneru, dokud zde neuložíte vlastní",
@@ -421,7 +421,7 @@ export const csSettingsC = {
   "settings.unpackingPolicy.unw.action.aria": "Akce u nežádoucího souboru",
   "settings.unpackingPolicy.dup.title": "Duplikáty",
   "settings.unpackingPolicy.dup.description":
-    "Úloha je duplikátem úlohy, která neselhala ani nebyla zrušena, pokud jde o stejný NZB nebo stejný název a velikost, a pokud to není odmítnuto, také pokud jde o stejný film (název a rok) nebo epizodu (seriál, série a epizoda, nebo datum vysílání). PROPER nebo REPACK projde jednou",
+    "Úloha je duplicitou úlohy, která není selhaná ani zrušená, pokud jde o totéž stahování (stejný NZB, stejný torrent podle info hashe nebo stejná webová či vzdálená adresa) nebo stejný název a velikost, a pokud není odmítnuta, také když jde o stejný film (název a rok) nebo epizodu (seriál, řada a epizoda, nebo datum vysílání). PROPER nebo REPACK projde jednou",
   "settings.unpackingPolicy.dup.when": "Když je úloha duplikát",
   "settings.unpackingPolicy.dup.when.hint":
     "Kategorie si mohou zvolit vlastní postup v podokně Úložiště a kategorie. Důvod a originál se zobrazí u úlohy. Záloha se spustí, když originál selže. Aplikace, které přidávají úlohy přes API SABnzbd, dostanou stejné zacházení",

@@ -3,7 +3,7 @@ import type { add } from "../en/add.ts";
 // German. Typed against the English keys: a key missing here fails tsc.
 export const deAdd = {
   "add.toast.added":
-    "{count, plural, one {# NZB} other {# NZBs}} zur Warteschlange hinzugefügt{paused, select, yes {, pausiert} other {}}{refused, plural, =0 {} one {; # NZB in Archiven als Duplikat abgelehnt} other {; # NZBs in Archiven als Duplikate abgelehnt}}.",
+    "{count, plural, one {# Download} other {# Downloads}} zur Warteschlange hinzugefügt{paused, select, yes {, pausiert} other {}}{refused, plural, =0 {} one {; # NZB in Archiven als Duplikat abgelehnt} other {; # NZBs in Archiven als Duplikate abgelehnt}}.",
   "add.priority.force": "Erzwingen",
   "add.priority.high": "Hoch",
   "add.priority.normal": "Normal",
@@ -44,7 +44,7 @@ export const deAdd = {
     "Geben Sie einen Link pro Zeile ein: eine http- oder https-URL oder einen Magnet-Link",
   "add.dialog.urlBad": "Keine URL und kein Magnet-Link: {url}",
   "add.dialog.descriptionEmpty":
-    "NZB-Dateien, Torrents, Magnet-Links oder URLs hinzufügen",
+    "Dateien und Links für jedes Protokoll hinzufügen: Usenet, BitTorrent, Web, Remote-Dateien oder Debrid",
   "add.dialog.checking": "Es wird auf Duplikate geprüft…",
   "add.dialog.ready":
     "{count, plural, one {# Datei} other {# Dateien}} bereit · {size}",
@@ -80,21 +80,20 @@ export const deAdd = {
   "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Pausiert hinzufügen",
   "add.dialog.addCount":
-    "{count, plural, one {# NZB hinzufügen} other {# NZBs hinzufügen}}",
-  "add.dialog.couldNotAdd": "Die NZBs konnten nicht hinzugefügt werden",
+    "{count, plural, one {# Download hinzufügen} other {# Downloads hinzufügen}}",
+  "add.dialog.couldNotAdd": "Die Downloads konnten nicht hinzugefügt werden",
   "add.tabs.upload": "Hochladen",
   "add.tabs.url": "Von URL",
   "add.tabs.paste": "NZB einfügen",
-  "add.dropzone.title":
-    ".nzb-, .nzb.gz-, .zip-, .7z-, .rar- oder .torrent-Dateien ablegen",
+  "add.dropzone.title": "NZB-, Torrent- oder Metalink-Dateien ablegen",
   "add.dropzone.or": "oder",
   "add.dropzone.browse": "durchsuchen",
   "add.dropzone.limit":
     "bis zu {count, plural, one {# Datei} other {# Dateien}} auf einmal",
-  "add.dropzone.files.aria": "NZB-Dateien",
+  "add.dropzone.files.aria": "Download-Dateien",
   "add.url.label": "URLs und Magnet-Links",
   "add.url.hint":
-    "Ein Link pro Zeile. Eine http- oder https-URL wird beim Hinzufügen des Auftrags als NZB abgerufen, daher werden Duplikate nur nach Namen erkannt. Ein Magnet-Link oder die Adresse einer .torrent-Datei wird als Torrent heruntergeladen.",
+    "Ein Link pro Zeile: ein Web-Link, ein Magnet-Link, die Adresse einer .torrent-Datei oder ein Remote-Pfad. Ein Torrent wird mit den Aufträgen per Info-Hash abgeglichen, ein Web- oder Remote-Link nach Adresse; ein NZB-Link nur nach Namen, weil er erst beim Hinzufügen des Auftrags abgerufen wird.",
   "add.url.add": "URLs hinzufügen",
   "add.paste.name": "Name",
   "add.paste.name.placeholder": "eingefügt",
@@ -142,14 +141,14 @@ export const deAdd = {
   "add.form.postProcessing": "Nachbearbeitung",
   "add.form.priority": "Priorität",
   "add.form.password": "Archivpasswort",
-  "add.form.password.placeholder": "Aus der NZB, falls vorhanden",
+  "add.form.password.placeholder": "Leer: das Passwort, das eine NZB mitbringt",
   "add.form.password.hint":
     "Wird auch aus einem {tag}-Tag im Dateinamen gelesen",
   "add.advanced.title": "Erweitert",
   "add.advanced.meta": "{count, plural, one {# Option} other {# Optionen}}",
   "add.advanced.rename": "Auftrag umbenennen",
   "add.advanced.renameMany":
-    "Das Umbenennen gilt, wenn eine NZB hinzugefügt wird",
+    "Das Umbenennen gilt, wenn ein Download hinzugefügt wird",
   "add.advanced.renameOne": "Leer lassen, um den Dateinamen zu verwenden",
   "add.advanced.outputDir": "Eigener Ausgabeordner",
   "add.advanced.outputDir.placeholder": "Der Ordner der Kategorie",
@@ -191,7 +190,7 @@ export const deAdd = {
   "add.links.status.invalid": "Ungültig",
   "add.links.status.unsupported": "Noch nicht unterstützt",
   "add.links.unsupportedHint":
-    "Magnet-Links und Torrent-Dateien werden noch nicht unterstützt; nur NZB-Links.",
+    "Magnet-Links und Torrent-Dateien brauchen den Torrent-Downloader oder ein Debrid-Konto, das sie annimmt.",
   "add.links.dup.repeat": "Derselbe Link wie in einer früheren Zeile",
   "add.links.dup.refuse": "Übersprungen: eine Kopie von {name}",
   "add.links.dup.allow": "Trotzdem hinzugefügt: eine Kopie von {name}",
@@ -202,9 +201,9 @@ export const deAdd = {
   "add.share.body":
     "Es wird nichts hinzugefügt, bevor Sie es hier bestätigen. Prüfen Sie zuerst, was geteilt wurde.",
   "add.share.unsupported":
-    "{count, plural, one {# geteilter Magnet-Link oder eine geteilte Torrent-Datei wurde} other {# geteilte Magnet-Links oder Torrent-Dateien wurden}} ausgelassen: Magnet-Links und Torrent-Dateien werden noch nicht unterstützt, nur NZB-Dateien und -Links.",
+    "{count, plural, one {# geteiltes Element wurde} other {# geteilte Elemente wurden}} ausgelassen: Gonzo nimmt NZB- und Torrent-Dateien sowie http-, https- oder Magnet-Links an.",
   "add.share.empty":
-    "Aus dem Geteilten konnte nichts hinzugefügt werden: Gonzo nimmt NZB-Dateien und http- oder https-Links an.",
+    "Aus dem Geteilten konnte nichts hinzugefügt werden: Gonzo nimmt NZB- und Torrent-Dateien sowie http-, https- oder Magnet-Links an.",
   "add.files.loadingFile": "Die Dateiliste wird gelesen…",
   "add.files.loadingMagnet":
     "Warten auf die Dateiliste aus dem Schwarm. Das kann bis zu 3 Minuten dauern.",
@@ -233,4 +232,7 @@ export const deAdd = {
   "add.files.hide": "{name} ausblenden",
   "add.files.select.aria": "{name} auswählen",
   "add.files.tree.aria": "Dateien von {name}",
+  "add.dup.byInfoHash": "per Info-Hash",
+  "add.dup.byUrl": "nach Adresse",
+  "add.badge.ready": "Bereit",
 } satisfies Record<keyof typeof add, string>;

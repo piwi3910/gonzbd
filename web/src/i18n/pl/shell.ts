@@ -162,7 +162,7 @@ export const plShell = {
     "Tuner zmniejszył liczbę do {count, plural, one {# połączenia} few {# połączeń} many {# połączeń} other {# połączenia}} po błędach",
   "states.states.emptyQueueTitle": "Kolejka jest pusta",
   "states.states.emptyQueueBody":
-    "Upuść tutaj pliki .nzb, wklej adres URL przez ⌘V lub połącz aplikację z API, aby sama wysyłała zadania.",
+    "Upuść tutaj pliki NZB, torrent lub Metalink, wklej link przez ⌘V albo połącz aplikację z API, aby sama wysyłała zadania.",
   "states.states.addNzb": "Dodaj pobieranie",
   "states.states.noServersTitle": "Skonfiguruj protokół, aby zacząć",
   "states.states.noServersBody":

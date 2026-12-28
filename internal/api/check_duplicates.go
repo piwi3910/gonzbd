@@ -24,7 +24,9 @@ type dupMatchJob struct {
 }
 
 type dupMatch struct {
-	// By is "hash" (the same NZB content) or "name" (the same normalised name).
+	// By is how the job was matched: "hash" (the same NZB content), "info_hash" (the same
+	// torrent), "url" (the same web or remote address, once normalised) or "name" (the same
+	// normalised name).
 	By  string      `json:"by"`
 	Job dupMatchJob `json:"job"`
 }
@@ -45,7 +47,8 @@ type dupItem struct {
 	// Name is the job name the item would get.
 	Name  string `json:"name"`
 	Bytes int64  `json:"bytes"`
-	// Hash is the NZB content hash; empty for a URL, whose NZB is not fetched.
+	// Hash is the NZB content hash; empty for a URL, whose NZB is not fetched, and for a torrent
+	// or a web or remote link, which are matched by info hash or address instead (see matches).
 	Hash          string     `json:"hash"`
 	CategoryGuess string     `json:"category_guess"`
 	Matches       []dupMatch `json:"matches"`
@@ -157,11 +160,11 @@ func (a *API) checkDuplicates(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		fill(p, &it)
-		if it.Hash != "" {
-			if first, ok := firstByHash[it.Hash]; ok {
+		if p.Key != "" {
+			if first, ok := firstByHash[p.Key]; ok {
 				it.DuplicateOf = &first
 			} else {
-				firstByHash[it.Hash] = it.Index
+				firstByHash[p.Key] = it.Index
 			}
 		}
 		resp.Items = append(resp.Items, it)

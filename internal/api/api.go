@@ -531,6 +531,9 @@ type errorBody struct {
 	Detail string `json:"detail,omitempty"`
 	// ExistingID names the job a duplicate submission collided with.
 	ExistingID string `json:"existing_id,omitempty"`
+	// By says how a duplicate was recognised: "hash" (the same NZB), "info_hash" (the same
+	// torrent), "url" (the same address) or "name" (the same name and size).
+	By string `json:"by,omitempty"`
 	// Field names the request field a validation error is about, so a form
 	// can show it next to that field.
 	Field string `json:"field,omitempty"`

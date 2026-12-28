@@ -129,9 +129,13 @@ export function duplicateNote(d: JobDuplicate): {
   const how =
     d.reason === "hash"
       ? t("queue.queueTable.dup.sameNzb")
-      : d.reason === "name"
-        ? t("queue.queueTable.dup.sameName")
-        : (d.detail ?? t("queue.queueTable.dup.sameRelease"));
+      : d.reason === "info_hash"
+        ? t("queue.queueTable.dup.sameTorrent")
+        : d.reason === "url"
+          ? t("queue.queueTable.dup.sameAddress")
+          : d.reason === "name"
+            ? t("queue.queueTable.dup.sameName")
+            : (d.detail ?? t("queue.queueTable.dup.sameRelease"));
   const name = d.original_name;
   const text = d.backup
     ? t("queue.queueTable.dup.backupOf", { name })

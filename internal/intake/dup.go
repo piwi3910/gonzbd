@@ -56,7 +56,7 @@ func (s *Service) findDuplicate(ctx context.Context, hash, name string, bytes in
 	if ok {
 		by := job.DupByName
 		if hash != "" && ex.NZBHash == hash {
-			by = job.DupByHash
+			by = job.DupReasonFor(hash)
 		}
 		return &job.Dup{OriginalID: ex.ID, OriginalName: ex.Name, Reason: by}, nil
 	}
@@ -132,7 +132,7 @@ func (s *Service) decideDuplicate(ctx context.Context, category, hash, name stri
 		return nil, err
 	}
 	if act == "refuse" {
-		return nil, &ErrDuplicate{ExistingID: dup.OriginalID, ExistingName: dup.OriginalName}
+		return nil, &ErrDuplicate{ExistingID: dup.OriginalID, ExistingName: dup.OriginalName, By: dup.Reason}
 	}
 	dup.Action = act
 	return dup, nil

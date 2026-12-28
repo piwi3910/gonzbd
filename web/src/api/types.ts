@@ -624,8 +624,11 @@ export interface JobOrder {
 
 /** A job that duplicates another one, and what was done about it. */
 export interface JobDuplicate {
-  /** hash: the same NZB; name: the same name and size; smart: the same movie or episode. */
-  reason: "hash" | "name" | "smart";
+  /**
+   * hash: the same NZB; info_hash: the same torrent; url: the same web or remote address; name: the
+   * same name and size; smart: the same movie or episode.
+   */
+  reason: "hash" | "info_hash" | "url" | "name" | "smart";
   /** What matched ("Some Show S02E05"). */
   detail?: string;
   action: "allow" | "pause" | "fail" | "backup";

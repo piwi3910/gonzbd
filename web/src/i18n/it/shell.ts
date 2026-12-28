@@ -163,7 +163,7 @@ export const itShell = {
     "L’ottimizzatore lo ha ridotto a {count, plural, one {# connessione} other {# connessioni}} dopo degli errori",
   "states.states.emptyQueueTitle": "Nulla in coda",
   "states.states.emptyQueueBody":
-    "Trascinare qui file .nzb, incollare un URL con ⌘V, oppure collegare un’app all’API perché invii i job da sola.",
+    "Trascina qui file NZB, torrent o Metalink, incolla un link con ⌘V oppure collega un’app all’API perché invii i lavori da sola.",
   "states.states.addNzb": "Aggiungi download",
   "states.states.noServersTitle": "Configurare un protocollo per iniziare",
   "states.states.noServersBody":

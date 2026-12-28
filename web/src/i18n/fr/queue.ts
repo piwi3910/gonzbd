@@ -58,7 +58,7 @@ export const frQueue = {
   "queue.explanation.start": "début",
   "queue.explanation.technical": "Détails techniques",
   "queue.importFolder.description":
-    "Ajoute tous les NZB d'un dossier du serveur. Les fichiers restent où ils sont, sauf s'il s'agit du dossier surveillé.",
+    "Ajoute tous les fichiers NZB d’un dossier du serveur, y compris compressés ou zippés. Les torrents et les autres fichiers sont laissés de côté. Les fichiers restent où ils sont, sauf s’il s’agit du dossier surveillé.",
   "queue.importFolder.folder": "Dossier sur le serveur",
   "queue.importFolder.folder.hint":
     "Un chemin absolu que le processus Gonzo peut lire",
@@ -280,4 +280,6 @@ export const frQueue = {
   "queue.seeding.peers": "Pairs",
   "queue.seeding.ratioOf": "{ratio} sur {limit}",
   "queue.seeding.timeOf": "{time} sur {limit}",
+  "queue.queueTable.dup.sameTorrent": "même torrent",
+  "queue.queueTable.dup.sameAddress": "même adresse",
 } satisfies Record<keyof typeof queue, string>;

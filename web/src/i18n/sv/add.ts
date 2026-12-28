@@ -3,7 +3,7 @@ import type { add } from "../en/add.ts";
 // Swedish. Typed against the English keys: a key missing here fails tsc.
 export const svAdd = {
   "add.toast.added":
-    "{count, plural, one {# NZB} other {# NZB:er}} lades till i kön{paused, select, yes {, pausad} other {}}{refused, plural, =0 {} one {; # NZB i arkiv avvisades som dubblett} other {; # NZB:er i arkiv avvisades som dubbletter}}.",
+    "{count, plural, one {# nedladdning} other {# nedladdningar}} lades till i kön{paused, select, yes {, pausade} other {}}{refused, plural, =0 {} one {; # NZB i arkiv avvisades som dubblett} other {; # NZB:er i arkiv avvisades som dubbletter}}.",
   "add.priority.force": "Tvinga",
   "add.priority.high": "Hög",
   "add.priority.normal": "Normal",
@@ -43,7 +43,7 @@ export const svAdd = {
     "Ange en länk per rad: en http- eller https-URL eller en magnetlänk",
   "add.dialog.urlBad": "Varken en URL eller en magnetlänk: {url}",
   "add.dialog.descriptionEmpty":
-    "Lägg till NZB-filer, torrents, magnetlänkar eller URL:er",
+    "Lägg till filer och länkar för valfritt protokoll: Usenet, BitTorrent, webb, fjärrfiler eller debrid",
   "add.dialog.checking": "Söker efter dubbletter…",
   "add.dialog.ready":
     "{count, plural, one {# fil} other {# filer}} redo · {size}",
@@ -79,21 +79,20 @@ export const svAdd = {
   "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Lägg till pausad",
   "add.dialog.addCount":
-    "{count, plural, one {Lägg till # NZB} other {Lägg till # NZB:er}}",
-  "add.dialog.couldNotAdd": "Det gick inte att lägga till NZB:erna",
+    "{count, plural, one {Lägg till # nedladdning} other {Lägg till # nedladdningar}}",
+  "add.dialog.couldNotAdd": "Det gick inte att lägga till nedladdningarna",
   "add.tabs.upload": "Ladda upp",
   "add.tabs.url": "Från URL",
   "add.tabs.paste": "Klistra in NZB",
-  "add.dropzone.title":
-    "Släpp .nzb-, .nzb.gz-, .zip-, .7z-, .rar- eller .torrent-filer",
+  "add.dropzone.title": "Släpp NZB-, torrent- eller Metalink-filer",
   "add.dropzone.or": "eller",
   "add.dropzone.browse": "bläddra",
   "add.dropzone.limit":
     "upp till {count, plural, one {# fil} other {# filer}} åt gången",
-  "add.dropzone.files.aria": "NZB-filer",
+  "add.dropzone.files.aria": "Filer att ladda ner",
   "add.url.label": "URL:er och magnetlänkar",
   "add.url.hint":
-    "En länk per rad. En http- eller https-URL hämtas som NZB när jobbet läggs till, så dubbletter matchas bara på namn. En magnetlänk eller adressen till en .torrent-fil laddas ned som torrent.",
+    "En länk per rad: en webblänk, en magnetlänk, adressen till en .torrent-fil eller en fjärrsökväg. En torrent jämförs med dina jobb via info-hash och en webb- eller fjärrlänk via adress; en NZB-länk bara via namn, eftersom den hämtas när jobbet läggs till.",
   "add.url.add": "Lägg till URL:er",
   "add.paste.name": "Namn",
   "add.paste.name.placeholder": "inklistrad",
@@ -137,13 +136,14 @@ export const svAdd = {
   "add.form.postProcessing": "Efterbearbetning",
   "add.form.priority": "Prioritet",
   "add.form.password": "Arkivlösenord",
-  "add.form.password.placeholder": "Från NZB:n om det finns",
+  "add.form.password.placeholder":
+    "Tomt använder lösenordet som en NZB bär med sig",
   "add.form.password.hint": "Läses också från en {tag}-tagg i filnamnet",
   "add.advanced.title": "Avancerat",
   "add.advanced.meta":
     "{count, plural, one {# alternativ} other {# alternativ}}",
   "add.advanced.rename": "Byt namn på jobbet",
-  "add.advanced.renameMany": "Namnbytet gäller när en NZB läggs till",
+  "add.advanced.renameMany": "Namnbytet gäller när en nedladdning läggs till",
   "add.advanced.renameOne": "Lämna tomt för att använda filnamnet",
   "add.advanced.outputDir": "Egen utdatamapp",
   "add.advanced.outputDir.placeholder": "Kategorins mapp",
@@ -184,7 +184,7 @@ export const svAdd = {
   "add.links.status.invalid": "Ogiltig",
   "add.links.status.unsupported": "Stöds inte ännu",
   "add.links.unsupportedHint":
-    "Magnetlänkar och torrentfiler stöds inte ännu; bara NZB-länkar gör det.",
+    "Magnetlänkar och torrentfiler kräver torrenthämtaren eller ett debrid-konto som tar emot dem.",
   "add.links.dup.repeat": "Samma länk som en tidigare rad",
   "add.links.dup.refuse": "Överhoppad: en kopia av {name}",
   "add.links.dup.allow": "Tillagd ändå: en kopia av {name}",
@@ -195,9 +195,9 @@ export const svAdd = {
   "add.share.body":
     "Inget läggs till förrän du bekräftar det här. Kontrollera först vad som delades.",
   "add.share.unsupported":
-    "{count, plural, one {# delad magnetlänk eller torrentfil utelämnades} other {# delade magnetlänkar eller torrentfiler utelämnades}}: magnetlänkar och torrentfiler stöds inte ännu, bara NZB-filer och länkar.",
+    "{count, plural, one {# delat objekt utelämnades} other {# delade objekt utelämnades}}: Gonzo tar emot NZB- och torrentfiler samt http-, https- eller magnetlänkar.",
   "add.share.empty":
-    "Inget i delningen kunde läggas till: Gonzo tar emot NZB-filer samt http- eller https-länkar.",
+    "Inget i delningen kunde läggas till: Gonzo tar emot NZB- och torrentfiler samt http-, https- eller magnetlänkar.",
   "add.files.loadingFile": "Läser filförteckningen…",
   "add.files.loadingMagnet":
     "Väntar på filförteckningen från svärmen. Det kan ta upp till 3 minuter.",
@@ -226,4 +226,7 @@ export const svAdd = {
   "add.files.hide": "Dölj {name}",
   "add.files.select.aria": "Markera {name}",
   "add.files.tree.aria": "Filer i {name}",
+  "add.dup.byInfoHash": "enligt info-hash",
+  "add.dup.byUrl": "enligt adress",
+  "add.badge.ready": "Klar",
 } satisfies Record<keyof typeof add, string>;

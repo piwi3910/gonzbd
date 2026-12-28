@@ -55,7 +55,7 @@ export const itQueue = {
   "queue.explanation.start": "inizio",
   "queue.explanation.technical": "Dettagli tecnici",
   "queue.importFolder.description":
-    "Aggiunge ogni NZB di una cartella del server. I file restano dove sono, a meno che non sia la cartella monitorata.",
+    "Aggiunge ogni file NZB di una cartella del server, anche compresso. I torrent e gli altri file vengono lasciati stare. I file restano dove sono, a meno che non sia la cartella osservata.",
   "queue.importFolder.folder": "Cartella sul server",
   "queue.importFolder.folder.hint":
     "Un percorso assoluto che il processo Gonzo può leggere",
@@ -275,4 +275,6 @@ export const itQueue = {
   "queue.seeding.peers": "Peer",
   "queue.seeding.ratioOf": "{ratio} di {limit}",
   "queue.seeding.timeOf": "{time} di {limit}",
+  "queue.queueTable.dup.sameTorrent": "stesso torrent",
+  "queue.queueTable.dup.sameAddress": "stesso indirizzo",
 } satisfies Record<keyof typeof queue, string>;

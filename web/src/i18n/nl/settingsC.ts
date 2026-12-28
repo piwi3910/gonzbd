@@ -263,7 +263,7 @@ export const nlSettingsC = {
   "settings.watchSection.scan.error": "Het scannen is mislukt",
   "settings.watchSection.title": "Bewaakte map",
   "settings.watchSection.description":
-    "NZB-bestanden die hier worden neergezet, worden toegevoegd en daarna naar processed/ verplaatst",
+    "Uit deze map worden alleen NZB-bestanden gehaald, ook gezipte of gecomprimeerde: ze worden toegevoegd en daarna naar processed/ verplaatst. Torrents en links worden er niet uit gehaald",
   "settings.watchSection.save.aria": "Bewaakte map opslaan",
   "settings.watchSection.fromConfig":
     "De map komt uit de containerconfiguratie totdat je hier een map opslaat",
@@ -433,7 +433,7 @@ export const nlSettingsC = {
   "settings.unpackingPolicy.unw.action.aria": "Actie bij ongewenst bestand",
   "settings.unpackingPolicy.dup.title": "Duplicaten",
   "settings.unpackingPolicy.dup.description":
-    "Een taak is een duplicaat van een taak die niet mislukt of geannuleerd is wanneer het dezelfde NZB is of dezelfde naam en grootte heeft, en, tenzij geweigerd, wanneer het dezelfde film (titel en jaar) of aflevering (serie, seizoen en aflevering, of uitzenddatum) is. Een PROPER of REPACK komt één keer door",
+    "Een taak is een duplicaat van een niet-mislukte of niet-geannuleerde taak als het dezelfde download is (dezelfde NZB, dezelfde torrent op info-hash of hetzelfde web- of extern adres) of dezelfde naam en grootte heeft en, tenzij geweigerd, als het dezelfde film (titel en jaar) of aflevering (serie, seizoen en aflevering, of uitzenddatum) is. Een PROPER of REPACK komt één keer door",
   "settings.unpackingPolicy.dup.when": "Als een taak een duplicaat is",
   "settings.unpackingPolicy.dup.when.hint":
     "Categorieën kunnen een eigen keuze maken in het deel Opslag en categorieën. De reden en het origineel staan bij de taak. Een reserve start wanneer het origineel mislukt. Apps die taken toevoegen via de SABnzbd API krijgen dezelfde behandeling",

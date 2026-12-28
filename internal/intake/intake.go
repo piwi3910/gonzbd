@@ -165,13 +165,45 @@ func (e *InputError) Is(target error) bool { return target == ErrInvalid }
 type ErrDuplicate struct {
 	ExistingID   string
 	ExistingName string
+	// By says how the copy was recognised (job.DupBy*): "hash" (the same NZB), "info_hash" (the same
+	// torrent), "url" (the same address) or "name" (the same name and size); "" when it is not known.
+	By string
+}
+
+// Title names what was duplicated, in the words of the kind: "duplicate NZB", "duplicate torrent",
+// "duplicate address" or, when the kind is not known or the match is by name, "duplicate download".
+func (e *ErrDuplicate) Title() string {
+	switch e.By {
+	case job.DupByHash:
+		return "duplicate NZB"
+	case job.DupByInfoHash:
+		return "duplicate torrent"
+	case job.DupByURL:
+		return "duplicate address"
+	}
+	return "duplicate download"
+}
+
+// how says the way the copy was recognised, for the message.
+func (e *ErrDuplicate) how() string {
+	switch e.By {
+	case job.DupByHash:
+		return " by NZB hash"
+	case job.DupByInfoHash:
+		return " by info hash"
+	case job.DupByURL:
+		return " by address"
+	case job.DupByName:
+		return " by name and size"
+	}
+	return ""
 }
 
 func (e *ErrDuplicate) Error() string {
 	if e.ExistingID == "" {
-		return "duplicate of another NZB in the same request (" + e.ExistingName + "); submit with allow_duplicate to add it anyway"
+		return "duplicate of another download in the same request (" + e.ExistingName + ")" + e.how() + "; submit with allow_duplicate to add it anyway"
 	}
-	return "duplicate of job " + e.ExistingID + " (" + e.ExistingName + "); submit with allow_duplicate to add it anyway"
+	return "duplicate of job " + e.ExistingID + " (" + e.ExistingName + ")" + e.how() + "; submit with allow_duplicate to add it anyway"
 }
 
 // Options configure a Service.
@@ -531,7 +563,7 @@ func (s *Service) storeChecked(ctx context.Context, news []job.NewJob, skip []bo
 		var dup *job.Dup
 		var err error
 		if seen[n.NZBHash] {
-			err = &ErrDuplicate{ExistingName: n.Name}
+			err = &ErrDuplicate{ExistingName: n.Name, By: job.DupReasonFor(n.NZBHash)}
 		} else {
 			seen[n.NZBHash] = true
 			dup, err = s.decideDuplicate(ctx, n.Category, n.NZBHash, n.Name, n.Bytes, "")

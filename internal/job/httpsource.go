@@ -42,8 +42,37 @@ func HostOf(raw string) string {
 // submitted twice is the same download. It is stored as the job's content hash, which an http job
 // has no other use for.
 func HTTPHash(rawURL string) string {
-	sum := sha256.Sum256([]byte(strings.TrimSpace(rawURL)))
+	sum := sha256.Sum256([]byte(NormalizeURL(rawURL)))
 	return "http:" + hex.EncodeToString(sum[:])
+}
+
+// NormalizeURL reduces an address to what identifies the download (GONZBD-284): the scheme and the host
+// in lower case, the default port of the scheme left out, no fragment and "/" for an empty path. The
+// path and the query are kept as they are, since they name the file. An address that does not parse is
+// returned trimmed.
+func NormalizeURL(raw string) string {
+	raw = strings.TrimSpace(raw)
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return raw
+	}
+	u.Scheme = strings.ToLower(u.Scheme)
+	host, port := strings.ToLower(u.Hostname()), u.Port()
+	if (u.Scheme == "http" && port == "80") || (u.Scheme == "https" && port == "443") {
+		port = ""
+	}
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]"
+	}
+	if port != "" {
+		host += ":" + port
+	}
+	u.Host = host
+	u.Fragment, u.RawFragment = "", ""
+	if u.Path == "" && u.Opaque == "" {
+		u.Path = "/"
+	}
+	return u.String()
 }
 
 func insertHTTPTx(ctx context.Context, tx *sql.Tx, id string, src HTTPSource) error {

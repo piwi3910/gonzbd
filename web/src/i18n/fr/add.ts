@@ -3,7 +3,7 @@ import type { add } from "../en/add.ts";
 // French. Typed against the English keys: a key missing here fails tsc.
 export const frAdd = {
   "add.toast.added":
-    "{count, plural, one {# NZB ajouté} other {# NZB ajoutés}} à la file d’attente{paused, select, yes {, en pause} other {}}{refused, plural, =0 {} one {; # NZB contenu dans des archives refusé comme doublon} other {; # NZB contenus dans des archives refusés comme doublons}}.",
+    "{count, plural, one {# téléchargement ajouté} other {# téléchargements ajoutés}} à la file d’attente{paused, select, yes {, en pause} other {}}{refused, plural, =0 {} one {; # NZB contenu dans des archives refusé comme doublon} other {; # NZB contenus dans des archives refusés comme doublons}}.",
   "add.priority.force": "Forcée",
   "add.priority.high": "Haute",
   "add.priority.normal": "Normale",
@@ -43,7 +43,7 @@ export const frAdd = {
     "Saisissez un lien par ligne : une URL http ou https ou un lien magnet",
   "add.dialog.urlBad": "Ni une URL ni un lien magnet : {url}",
   "add.dialog.descriptionEmpty":
-    "Ajoutez des fichiers NZB, des torrents, des liens magnet ou des URL",
+    "Ajoutez des fichiers et des liens de tout protocole : Usenet, BitTorrent, web, fichiers distants ou debrid",
   "add.dialog.checking": "Recherche de doublons…",
   "add.dialog.ready":
     "{count, plural, one {# fichier prêt} other {# fichiers prêts}} · {size}",
@@ -79,21 +79,20 @@ export const frAdd = {
   "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Ajouter en pause",
   "add.dialog.addCount":
-    "{count, plural, one {Ajouter # NZB} other {Ajouter # NZB}}",
-  "add.dialog.couldNotAdd": "Impossible d’ajouter les NZB",
+    "{count, plural, one {Ajouter # téléchargement} other {Ajouter # téléchargements}}",
+  "add.dialog.couldNotAdd": "Impossible d’ajouter les téléchargements",
   "add.tabs.upload": "Téléverser",
   "add.tabs.url": "Depuis une URL",
   "add.tabs.paste": "Coller un NZB",
-  "add.dropzone.title":
-    "Déposez des fichiers .nzb, .nzb.gz, .zip, .7z, .rar ou .torrent",
+  "add.dropzone.title": "Déposez des fichiers NZB, torrent ou Metalink",
   "add.dropzone.or": "ou",
   "add.dropzone.browse": "parcourir",
   "add.dropzone.limit":
     "jusqu’à {count, plural, one {# fichier} other {# fichiers}} à la fois",
-  "add.dropzone.files.aria": "Fichiers NZB",
+  "add.dropzone.files.aria": "Fichiers à télécharger",
   "add.url.label": "URL et liens magnet",
   "add.url.hint":
-    "Un lien par ligne. Une URL http ou https est récupérée comme un NZB à l’ajout de la tâche ; les doublons ne sont donc repérés que par le nom. Un lien magnet ou l’adresse d’un fichier .torrent est téléchargé comme torrent.",
+    "Un lien par ligne : un lien web, un lien magnet, l’adresse d’un fichier .torrent ou un chemin distant. Un torrent est comparé à vos tâches d’après son hash d’info, un lien web ou distant d’après son adresse ; un lien NZB seulement d’après le nom, car il n’est récupéré qu’à l’ajout de la tâche.",
   "add.url.add": "Ajouter les URL",
   "add.paste.name": "Nom",
   "add.paste.name.placeholder": "collé",
@@ -139,14 +138,14 @@ export const frAdd = {
   "add.form.postProcessing": "Post-traitement",
   "add.form.priority": "Priorité",
   "add.form.password": "Mot de passe de l’archive",
-  "add.form.password.placeholder": "Celui du NZB, s’il y en a un",
+  "add.form.password.placeholder": "Vide : le mot de passe que porte le NZB",
   "add.form.password.hint":
     "Lu aussi depuis une balise {tag} dans le nom du fichier",
   "add.advanced.title": "Avancé",
   "add.advanced.meta": "{count, plural, one {# option} other {# options}}",
   "add.advanced.rename": "Renommer la tâche",
   "add.advanced.renameMany":
-    "Le renommage s’applique quand un seul NZB est ajouté",
+    "Le renommage s’applique quand un seul téléchargement est ajouté",
   "add.advanced.renameOne": "Laissez vide pour utiliser le nom du fichier",
   "add.advanced.outputDir": "Dossier de sortie personnalisé",
   "add.advanced.outputDir.placeholder": "Le dossier de la catégorie",
@@ -189,7 +188,7 @@ export const frAdd = {
   "add.links.status.invalid": "Non valide",
   "add.links.status.unsupported": "Pas encore pris en charge",
   "add.links.unsupportedHint":
-    "Les liens magnet et les fichiers torrent ne sont pas encore pris en charge ; seuls les liens NZB le sont.",
+    "Les liens magnet et les fichiers torrent demandent le téléchargeur de torrents ou un compte debrid qui les accepte.",
   "add.links.dup.repeat": "Le même lien qu’une ligne précédente",
   "add.links.dup.refuse": "Ignoré : copie de {name}",
   "add.links.dup.allow": "Ajouté quand même : copie de {name}",
@@ -200,9 +199,9 @@ export const frAdd = {
   "add.share.body":
     "Rien n’est ajouté tant que vous ne l’avez pas confirmé ici. Vérifiez d’abord ce qui a été partagé.",
   "add.share.unsupported":
-    "{count, plural, one {# lien magnet ou fichier torrent partagé a été écarté} other {# liens magnet ou fichiers torrent partagés ont été écartés}} : les liens magnet et les fichiers torrent ne sont pas encore pris en charge, seuls les fichiers et liens NZB le sont.",
+    "{count, plural, one {# élément partagé a été écarté} other {# éléments partagés ont été écartés}} : Gonzo accepte les fichiers NZB et torrent et les liens http, https ou magnet.",
   "add.share.empty":
-    "Rien dans le partage n’a pu être ajouté : Gonzo accepte les fichiers NZB et les liens http ou https.",
+    "Rien dans le partage n’a pu être ajouté : Gonzo accepte les fichiers NZB et torrent et les liens http, https ou magnet.",
   "add.files.loadingFile": "Lecture de la liste des fichiers…",
   "add.files.loadingMagnet":
     "En attente de la liste des fichiers de l'essaim. Cela peut prendre jusqu'à 3 minutes.",
@@ -232,4 +231,7 @@ export const frAdd = {
   "add.files.hide": "Masquer {name}",
   "add.files.select.aria": "Sélectionner {name}",
   "add.files.tree.aria": "Fichiers de {name}",
+  "add.dup.byInfoHash": "d’après le hash d’info",
+  "add.dup.byUrl": "d’après l’adresse",
+  "add.badge.ready": "Prêt",
 } satisfies Record<keyof typeof add, string>;

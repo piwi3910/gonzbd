@@ -143,7 +143,7 @@ describe("Add download: the files of a torrent", () => {
     expect(
       (
         screen.getByRole("button", {
-          name: /^Add 0 NZBs$/,
+          name: /^Add 0 downloads$/,
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
@@ -163,7 +163,7 @@ describe("Add download: the files of a torrent", () => {
       screen.getByRole("checkbox", { name: "Select Extras" }),
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: "Add 1 NZB" }),
+      await screen.findByRole("button", { name: "Add 1 download" }),
     );
     await waitFor(() => expect(onAdded).toHaveBeenCalled());
     expect(sentItems(calls)[0]!.files).toEqual([0, 2, 3]);
@@ -205,7 +205,7 @@ describe("Add download: the files of a torrent", () => {
     ).toBeTruthy();
     expect(
       screen
-        .getByRole("button", { name: "Add 1 NZB" })
+        .getByRole("button", { name: "Add 1 download" })
         .hasAttribute("disabled"),
     ).toBe(true);
     resolve(undefined);
@@ -233,7 +233,7 @@ describe("Add download: the files of a torrent", () => {
     );
     expect(signals.map((x) => x.aborted)).toEqual([true]);
     await userEvent.click(
-      await screen.findByRole("button", { name: "Add 1 NZB" }),
+      await screen.findByRole("button", { name: "Add 1 download" }),
     );
     await waitFor(() => expect(onAdded).toHaveBeenCalled());
     expect(sentItems(calls)[0]!.files).toBeUndefined();
@@ -258,7 +258,7 @@ describe("Add download: the files of a torrent", () => {
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Add 1 NZB" }),
+      await screen.findByRole("button", { name: "Add 1 download" }),
     );
     await waitFor(() => expect(onAdded).toHaveBeenCalled());
     expect(sentItems(calls)[0]!.files).toBeUndefined();
@@ -284,7 +284,7 @@ describe("Add download: the files of a torrent", () => {
     const { calls, onAdded } = setup(() => preview, false);
     dropTorrent();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Add 1 NZB" }),
+      await screen.findByRole("button", { name: "Add 1 download" }),
     );
     await waitFor(() => expect(onAdded).toHaveBeenCalled());
     expect(

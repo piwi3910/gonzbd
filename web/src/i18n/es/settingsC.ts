@@ -263,7 +263,7 @@ export const esSettingsC = {
   "settings.watchSection.scan.error": "Falló la exploración",
   "settings.watchSection.title": "Carpeta vigilada",
   "settings.watchSection.description":
-    "Los archivos NZB que se dejen aquí se añaden y luego se mueven a processed/",
+    "De esta carpeta solo se toman archivos NZB, también los comprimidos: se añaden y luego se mueven a processed/. Los torrents y los enlaces no se toman de ella",
   "settings.watchSection.save.aria": "Guardar carpeta vigilada",
   "settings.watchSection.fromConfig":
     "La carpeta procede de la configuración del contenedor hasta que guarde una aquí",
@@ -434,7 +434,7 @@ export const esSettingsC = {
     "Acción para archivos no deseados",
   "settings.unpackingPolicy.dup.title": "Duplicados",
   "settings.unpackingPolicy.dup.description":
-    "Una tarea es un duplicado de otra que no ha fallado ni se ha cancelado cuando es el mismo NZB o el mismo nombre y tamaño y, salvo que se rechace, cuando es la misma película (título y año) o episodio (serie, temporada y episodio, o fecha de emisión). Un PROPER o REPACK pasa una vez",
+    "Un trabajo es un duplicado de otro que no ha fallado ni se ha cancelado cuando es la misma descarga (el mismo NZB, el mismo torrent por info hash o la misma dirección web o remota) o el mismo nombre y tamaño y, salvo que se rechace, cuando es la misma película (título y año) o episodio (serie, temporada y episodio, o fecha de emisión). Un PROPER o REPACK pasa una vez",
   "settings.unpackingPolicy.dup.when": "Cuando una tarea es un duplicado",
   "settings.unpackingPolicy.dup.when.hint":
     "Las categorías pueden elegir la suya en el panel Almacenamiento y categorías. El motivo y el original se muestran en la tarea. Un respaldo se inicia cuando falla el original. Las aplicaciones que añaden tareas mediante la API de SABnzbd reciben el mismo trato",

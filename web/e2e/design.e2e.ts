@@ -129,7 +129,7 @@ const screens: Screen[] = [
       ).toBeVisible();
       await p
         .getByTestId("dropzone")
-        .getByLabel("NZB files")
+        .getByLabel("Download files")
         .setInputFiles(addFiles);
       await expect(p.getByText("1 duplicate", { exact: true })).toBeVisible();
       await expect(p.getByText("Not an NZB", { exact: true })).toBeVisible();
@@ -2109,7 +2109,7 @@ test("add NZB / the top bar, the queue page and the palette open the dialog, and
 
   await page
     .getByTestId("dropzone")
-    .getByLabel("NZB files")
+    .getByLabel("Download files")
     .setInputFiles(addFiles);
   await expect(page.getByText("1 duplicate", { exact: true })).toBeVisible();
   await page
@@ -2117,7 +2117,7 @@ test("add NZB / the top bar, the queue page and the palette open the dialog, and
     .selectOption("High");
   await page.getByRole("button", { name: "Add paused" }).click();
   await expect(
-    page.getByText("Added 2 NZBs to the queue, paused."),
+    page.getByText("Added 2 downloads to the queue, paused."),
   ).toBeVisible();
   await expect(dialog).toBeHidden();
   const post = writes.find(

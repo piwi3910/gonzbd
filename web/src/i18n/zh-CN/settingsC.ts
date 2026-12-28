@@ -241,7 +241,7 @@ export const zhCNSettingsC = {
   "settings.watchSection.scan.error": "扫描失败",
   "settings.watchSection.title": "监视文件夹",
   "settings.watchSection.description":
-    "放入此处的 NZB 文件会被添加，然后移到 processed/",
+    "此文件夹只会读取 NZB 文件（包括压缩的）：添加后移到 processed/。种子和链接不会从这里读取",
   "settings.watchSection.save.aria": "保存监视文件夹",
   "settings.watchSection.fromConfig": "在您于此保存之前，文件夹来自容器配置",
   "settings.watchSection.folder": "文件夹",
@@ -392,7 +392,7 @@ export const zhCNSettingsC = {
   "settings.unpackingPolicy.unw.action.aria": "不需要的文件的处理方式",
   "settings.unpackingPolicy.dup.title": "重复项",
   "settings.unpackingPolicy.dup.description":
-    "当任务与某个未失败或未取消的任务是相同的 NZB，或名称和大小相同时，它就是重复项；若未被拒绝，同一部电影（标题和年份）或同一集（剧集、季和集，或播出日期）也算。PROPER 或 REPACK 可通过一次",
+    "当任务与某个未失败、未取消的任务是同一下载（同一 NZB、info hash 相同的种子，或同一网页或远程地址），或名称和大小相同时，即为重复；除“拒绝”外，同一部电影（片名和年份）或同一集（剧集、季和集，或播出日期）也算重复。PROPER 或 REPACK 可通过一次",
   "settings.unpackingPolicy.dup.when": "任务是重复项时",
   "settings.unpackingPolicy.dup.when.hint":
     "分类可在“存储和分类”面板中选择自己的设置。原因和原任务会显示在任务上。原任务失败时备份会开始。通过 SABnzbd API 添加任务的应用享有相同处理",

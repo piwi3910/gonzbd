@@ -55,7 +55,7 @@ export const ruQueue = {
   "queue.explanation.start": "начало",
   "queue.explanation.technical": "Технические подробности",
   "queue.importFolder.description":
-    "Добавляет все NZB из папки на сервере. Файлы остаются на месте, если это не отслеживаемая папка.",
+    "Добавляет все файлы NZB из папки на сервере, в том числе сжатые. Торренты и другие файлы не затрагиваются. Файлы остаются на месте, если это не отслеживаемая папка.",
   "queue.importFolder.folder": "Папка на сервере",
   "queue.importFolder.folder.hint":
     "Абсолютный путь, доступный для чтения процессу Gonzo",
@@ -274,4 +274,6 @@ export const ruQueue = {
   "queue.seeding.peers": "Пиры",
   "queue.seeding.ratioOf": "{ratio} из {limit}",
   "queue.seeding.timeOf": "{time} из {limit}",
+  "queue.queueTable.dup.sameTorrent": "тот же торрент",
+  "queue.queueTable.dup.sameAddress": "тот же адрес",
 } satisfies Record<keyof typeof queue, string>;

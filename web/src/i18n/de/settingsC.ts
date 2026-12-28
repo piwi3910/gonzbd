@@ -263,7 +263,7 @@ export const deSettingsC = {
   "settings.watchSection.scan.error": "Der Scan ist fehlgeschlagen",
   "settings.watchSection.title": "Überwachter Ordner",
   "settings.watchSection.description":
-    "Hier abgelegte NZB-Dateien werden hinzugefügt und dann nach processed/ verschoben",
+    "Aus diesem Ordner werden nur NZB-Dateien übernommen, auch gepackte oder komprimierte: Sie werden hinzugefügt und dann nach processed/ verschoben. Torrents und Links werden daraus nicht übernommen",
   "settings.watchSection.save.aria": "Überwachten Ordner speichern",
   "settings.watchSection.fromConfig":
     "Der Ordner stammt aus der Container-Konfiguration, bis Sie hier einen speichern",
@@ -438,7 +438,7 @@ export const deSettingsC = {
   "settings.unpackingPolicy.unw.action.aria": "Aktion bei unerwünschter Datei",
   "settings.unpackingPolicy.dup.title": "Duplikate",
   "settings.unpackingPolicy.dup.description":
-    "Ein Auftrag ist ein Duplikat eines nicht fehlgeschlagenen oder abgebrochenen, wenn es dieselbe NZB oder derselbe Name und dieselbe Größe ist und, sofern nicht abgelehnt, wenn es derselbe Film (Titel und Jahr) oder dieselbe Folge (Serie, Staffel und Folge oder Ausstrahlungsdatum) ist. Ein PROPER oder REPACK kommt einmal durch",
+    "Ein Auftrag ist ein Duplikat eines nicht fehlgeschlagenen oder abgebrochenen, wenn es derselbe Download ist (dieselbe NZB, derselbe Torrent per Info-Hash oder dieselbe Web- oder Remote-Adresse) oder derselbe Name und dieselbe Größe und, sofern nicht abgelehnt, wenn es derselbe Film (Titel und Jahr) oder dieselbe Folge (Serie, Staffel und Folge oder Ausstrahlungsdatum) ist. Ein PROPER oder REPACK kommt einmal durch",
   "settings.unpackingPolicy.dup.when": "Wenn ein Auftrag ein Duplikat ist",
   "settings.unpackingPolicy.dup.when.hint":
     "Kategorien können im Bereich „Speicher und Kategorien“ eine eigene wählen. Der Grund und das Original werden am Auftrag angezeigt. Ein Backup startet, wenn das Original fehlschlägt. Apps, die Aufträge über die SABnzbd-API hinzufügen, werden genauso behandelt",

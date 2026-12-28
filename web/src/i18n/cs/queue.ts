@@ -55,7 +55,7 @@ export const csQueue = {
   "queue.explanation.start": "start",
   "queue.explanation.technical": "Technické podrobnosti",
   "queue.importFolder.description":
-    "Přidá všechny NZB ve složce na serveru. Soubory zůstanou na místě, pokud nejde o sledovanou složku.",
+    "Přidá každý soubor NZB ve složce na serveru, i zabalený nebo komprimovaný. Torrenty a ostatní soubory se nechají být. Soubory zůstanou, kde jsou, pokud nejde o sledovanou složku.",
   "queue.importFolder.folder": "Složka na serveru",
   "queue.importFolder.folder.hint":
     "Absolutní cesta, kterou proces Gonzo přečte",
@@ -275,4 +275,6 @@ export const csQueue = {
   "queue.seeding.peers": "Peerů",
   "queue.seeding.ratioOf": "{ratio} z {limit}",
   "queue.seeding.timeOf": "{time} z {limit}",
+  "queue.queueTable.dup.sameTorrent": "stejný torrent",
+  "queue.queueTable.dup.sameAddress": "stejná adresa",
 } satisfies Record<keyof typeof queue, string>;

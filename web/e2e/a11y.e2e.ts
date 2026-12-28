@@ -80,7 +80,7 @@ const views: View[] = [
     ready: async (p) => {
       await p
         .getByTestId("dropzone")
-        .getByLabel("NZB files")
+        .getByLabel("Download files")
         .setInputFiles(
           ["good.nzb", "dup.nzb", "bad.nzb"].map((name) => ({
             name,

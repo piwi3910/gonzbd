@@ -3,7 +3,7 @@ import type { add } from "../en/add.ts";
 // Dutch. Typed against the English keys: a key missing here fails tsc.
 export const nlAdd = {
   "add.toast.added":
-    "{count, plural, one {# NZB} other {# NZB's}} aan de wachtrij toegevoegd{paused, select, yes {, gepauzeerd} other {}}{refused, plural, =0 {} one {; # NZB in archieven geweigerd als duplicaat} other {; # NZB's in archieven geweigerd als duplicaten}}.",
+    "{count, plural, one {# download} other {# downloads}} aan de wachtrij toegevoegd{paused, select, yes {, gepauzeerd} other {}}{refused, plural, =0 {} one {; # NZB in archieven geweigerd als duplicaat} other {; # NZB's in archieven geweigerd als duplicaten}}.",
   "add.priority.force": "Geforceerd",
   "add.priority.high": "Hoog",
   "add.priority.normal": "Normaal",
@@ -45,7 +45,7 @@ export const nlAdd = {
     "Voer één link per regel in: een http- of https-URL of een magnetlink",
   "add.dialog.urlBad": "Geen URL of magnetlink: {url}",
   "add.dialog.descriptionEmpty":
-    "Voeg NZB-bestanden, torrents, magnetlinks of URL's toe",
+    "Voeg bestanden en links voor elk protocol toe: Usenet, BitTorrent, web, externe bestanden of debrid",
   "add.dialog.checking": "Controleren op duplicaten…",
   "add.dialog.ready":
     "{count, plural, one {# bestand} other {# bestanden}} klaar · {size}",
@@ -81,21 +81,20 @@ export const nlAdd = {
   "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Gepauzeerd toevoegen",
   "add.dialog.addCount":
-    "{count, plural, one {# NZB toevoegen} other {# NZB's toevoegen}}",
-  "add.dialog.couldNotAdd": "De NZB's konden niet worden toegevoegd",
+    "{count, plural, one {# download toevoegen} other {# downloads toevoegen}}",
+  "add.dialog.couldNotAdd": "De downloads konden niet worden toegevoegd",
   "add.tabs.upload": "Uploaden",
   "add.tabs.url": "Via URL",
   "add.tabs.paste": "NZB plakken",
-  "add.dropzone.title":
-    "Zet .nzb-, .nzb.gz-, .zip-, .7z-, .rar- of .torrent-bestanden hier neer",
+  "add.dropzone.title": "Zet NZB-, torrent- of Metalink-bestanden hier neer",
   "add.dropzone.or": "of",
   "add.dropzone.browse": "blader",
   "add.dropzone.limit":
     "maximaal {count, plural, one {# bestand} other {# bestanden}} tegelijk",
-  "add.dropzone.files.aria": "NZB-bestanden",
+  "add.dropzone.files.aria": "Downloadbestanden",
   "add.url.label": "URL's en magnetlinks",
   "add.url.hint":
-    "Eén link per regel. Een http- of https-URL wordt als NZB opgehaald zodra de taak is toegevoegd, dus duplicaten worden alleen op naam herkend. Een magnetlink of het adres van een .torrent-bestand wordt als torrent gedownload.",
+    "Eén link per regel: een weblink, een magnetlink, het adres van een .torrent-bestand of een extern pad. Een torrent wordt met je taken vergeleken op info-hash en een web- of externe link op adres; een NZB-link alleen op naam, omdat die pas bij het toevoegen van de taak wordt opgehaald.",
   "add.url.add": "URL's toevoegen",
   "add.paste.name": "Naam",
   "add.paste.name.placeholder": "geplakt",
@@ -141,13 +140,15 @@ export const nlAdd = {
   "add.form.postProcessing": "Nabewerking",
   "add.form.priority": "Prioriteit",
   "add.form.password": "Archiefwachtwoord",
-  "add.form.password.placeholder": "Uit de NZB, als die er een bevat",
+  "add.form.password.placeholder":
+    "Leeg gebruikt het wachtwoord dat een NZB meebrengt",
   "add.form.password.hint":
     "Wordt ook gelezen uit een {tag}-tag in de bestandsnaam",
   "add.advanced.title": "Geavanceerd",
   "add.advanced.meta": "{count, plural, one {# optie} other {# opties}}",
   "add.advanced.rename": "Taak hernoemen",
-  "add.advanced.renameMany": "Hernoemen werkt alleen als je één NZB toevoegt",
+  "add.advanced.renameMany":
+    "Hernoemen werkt alleen als je één download toevoegt",
   "add.advanced.renameOne": "Laat leeg om de bestandsnaam te gebruiken",
   "add.advanced.outputDir": "Eigen uitvoermap",
   "add.advanced.outputDir.placeholder": "De map van de categorie",
@@ -188,7 +189,7 @@ export const nlAdd = {
   "add.links.status.invalid": "Ongeldig",
   "add.links.status.unsupported": "Nog niet ondersteund",
   "add.links.unsupportedHint":
-    "Magnetlinks en torrentbestanden worden nog niet ondersteund; alleen NZB-links.",
+    "Magnetlinks en torrentbestanden hebben de torrentdownloader of een debrid-account nodig dat ze accepteert.",
   "add.links.dup.repeat": "Dezelfde link als een eerdere regel",
   "add.links.dup.refuse": "Overgeslagen: een kopie van {name}",
   "add.links.dup.allow": "Toch toegevoegd: een kopie van {name}",
@@ -199,9 +200,9 @@ export const nlAdd = {
   "add.share.body":
     "Er wordt niets toegevoegd voordat je het hier bevestigt. Controleer eerst wat er gedeeld is.",
   "add.share.unsupported":
-    "{count, plural, one {# gedeelde magnetlink of torrentbestand is weggelaten} other {# gedeelde magnetlinks of torrentbestanden zijn weggelaten}}: magnetlinks en torrentbestanden worden nog niet ondersteund, alleen NZB-bestanden en links.",
+    "{count, plural, one {# gedeeld item is weggelaten} other {# gedeelde items zijn weggelaten}}: Gonzo accepteert NZB- en torrentbestanden en http-, https- of magnetlinks.",
   "add.share.empty":
-    "Er viel niets uit het gedeelde toe te voegen: Gonzo neemt NZB-bestanden en http- of https-links.",
+    "Er kon niets uit het gedeelde worden toegevoegd: Gonzo accepteert NZB- en torrentbestanden en http-, https- of magnetlinks.",
   "add.files.loadingFile": "De bestandslijst wordt gelezen…",
   "add.files.loadingMagnet":
     "Wachten op de bestandslijst van de swarm. Dit kan tot 3 minuten duren.",
@@ -231,4 +232,7 @@ export const nlAdd = {
   "add.files.hide": "{name} verbergen",
   "add.files.select.aria": "{name} selecteren",
   "add.files.tree.aria": "Bestanden van {name}",
+  "add.dup.byInfoHash": "op basis van de info-hash",
+  "add.dup.byUrl": "op basis van het adres",
+  "add.badge.ready": "Klaar",
 } satisfies Record<keyof typeof add, string>;

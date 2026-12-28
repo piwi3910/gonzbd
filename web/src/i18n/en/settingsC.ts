@@ -250,7 +250,7 @@ export const settingsC = {
   "settings.watchSection.scan.error": "The scan failed",
   "settings.watchSection.title": "Watched folder",
   "settings.watchSection.description":
-    "NZB files dropped here are added and then moved to processed/",
+    "Only NZB files are taken from this folder, also zipped or compressed ones: they are added and then moved to processed/. Torrents and links are not taken from it",
   "settings.watchSection.save.aria": "Save watched folder",
   "settings.watchSection.fromConfig":
     "The folder comes from the container configuration until you save one here",
@@ -411,7 +411,7 @@ export const settingsC = {
   "settings.unpackingPolicy.unw.action.aria": "Unwanted file action",
   "settings.unpackingPolicy.dup.title": "Duplicates",
   "settings.unpackingPolicy.dup.description":
-    "A job is a duplicate of one that is not failed or cancelled when it is the same NZB or the same name and size, and, unless refused, when it is the same movie (title and year) or episode (series, season and episode, or air date). A PROPER or REPACK passes once",
+    "A job is a duplicate of one that is not failed or cancelled when it is the same download (the same NZB, the same torrent by info hash, or the same web or remote address) or the same name and size, and, unless refused, when it is the same movie (title and year) or episode (series, season and episode, or air date). A PROPER or REPACK passes once",
   "settings.unpackingPolicy.dup.when": "When a job is a duplicate",
   "settings.unpackingPolicy.dup.when.hint":
     "Categories can choose their own on the Storage and categories pane. The reason and the original show on the job. A backup starts when the original fails. Apps that add jobs through the SABnzbd API get the same treatment",

@@ -269,7 +269,7 @@ export const frSettingsC = {
   "settings.watchSection.scan.error": "Le balayage a échoué",
   "settings.watchSection.title": "Dossier surveillé",
   "settings.watchSection.description":
-    "Les fichiers NZB déposés ici sont ajoutés puis déplacés vers processed/",
+    "Seuls les fichiers NZB sont pris dans ce dossier, y compris compressés ou zippés : ils sont ajoutés puis déplacés vers processed/. Les torrents et les liens n’y sont pas pris",
   "settings.watchSection.save.aria": "Enregistrer le dossier surveillé",
   "settings.watchSection.fromConfig":
     "Le dossier vient de la configuration du conteneur jusqu'à ce que vous en enregistriez un ici",
@@ -442,7 +442,7 @@ export const frSettingsC = {
     "Action pour les fichiers indésirables",
   "settings.unpackingPolicy.dup.title": "Doublons",
   "settings.unpackingPolicy.dup.description":
-    "Une tâche est un doublon d'une tâche non échouée ni annulée quand il s'agit du même NZB ou du même nom et de la même taille et, sauf refus, du même film (titre et année) ou du même épisode (série, saison et épisode, ou date de diffusion). Un PROPER ou REPACK passe une fois",
+    "Une tâche est un doublon d’une tâche non échouée ni annulée quand il s’agit du même téléchargement (le même NZB, le même torrent d’après son hash d’info, ou la même adresse web ou distante) ou du même nom et de la même taille et, sauf refus, du même film (titre et année) ou du même épisode (série, saison et épisode, ou date de diffusion). Un PROPER ou REPACK passe une fois",
   "settings.unpackingPolicy.dup.when": "Quand une tâche est un doublon",
   "settings.unpackingPolicy.dup.when.hint":
     "Les catégories peuvent choisir leur propre réglage dans le volet Stockage et catégories. La raison et l'original s'affichent sur la tâche. Une copie de secours démarre quand l'original échoue. Les applications qui ajoutent des tâches via l'API SABnzbd reçoivent le même traitement",

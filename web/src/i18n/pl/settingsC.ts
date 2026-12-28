@@ -263,7 +263,7 @@ export const plSettingsC = {
   "settings.watchSection.scan.error": "Skanowanie nie powiodło się",
   "settings.watchSection.title": "Obserwowany folder",
   "settings.watchSection.description":
-    "Pliki NZB upuszczone tutaj są dodawane, a potem przenoszone do processed/",
+    "Z tego folderu brane są tylko pliki NZB, także spakowane lub skompresowane: są dodawane, a potem przenoszone do processed/. Torrenty i linki nie są z niego brane",
   "settings.watchSection.save.aria": "Zapisz obserwowany folder",
   "settings.watchSection.fromConfig":
     "Folder pochodzi z konfiguracji kontenera, dopóki nie zapiszesz tu własnego",
@@ -428,7 +428,7 @@ export const plSettingsC = {
   "settings.unpackingPolicy.unw.action.aria": "Akcja dla niechcianych plików",
   "settings.unpackingPolicy.dup.title": "Duplikaty",
   "settings.unpackingPolicy.dup.description":
-    "Zadanie jest duplikatem zadania, które nie jest nieudane ani anulowane, gdy to ten sam NZB lub ta sama nazwa i rozmiar, a jeśli nie jest odrzucane, także gdy to ten sam film (tytuł i rok) lub odcinek (serial, sezon i odcinek lub data emisji). PROPER lub REPACK przechodzi raz",
+    "Zadanie jest duplikatem zadania niezakończonego błędem ani nieanulowanego, gdy jest tym samym pobraniem (ten sam NZB, ten sam torrent według info hash lub ten sam adres webowy lub zdalny) albo ma tę samą nazwę i rozmiar, a jeśli nie jest odrzucane, także gdy jest tym samym filmem (tytuł i rok) lub odcinkiem (serial, sezon i odcinek lub data emisji). PROPER lub REPACK przechodzi raz",
   "settings.unpackingPolicy.dup.when": "Gdy zadanie jest duplikatem",
   "settings.unpackingPolicy.dup.when.hint":
     "Kategorie mogą wybrać własne w panelu Pamięć i kategorie. Powód i oryginał są pokazane przy zadaniu. Kopia zapasowa startuje, gdy oryginał się nie powiedzie. Aplikacje dodające zadania przez API SABnzbd dostają takie samo traktowanie",

@@ -341,8 +341,9 @@ export function AddDownload({
                 : source.label,
           size: source.kind === "file" ? source.file.size : 0,
           check: null,
-          // Only an NZB is checked: a kind without a downloader is never sent, and a web or remote file is not an NZB.
-          checking: kind.supported && kind.kind === "nzb",
+          // Every kind with a downloader is checked for duplicates (an NZB by content, a torrent by info
+          // hash, a link by address); the picked remote file has no address to check.
+          checking: kind.supported && source.kind !== "remote",
           checksum: "",
           debrid: null,
           sequential: false,
@@ -357,20 +358,22 @@ export function AddDownload({
       setEntries((es) => [...es, ...fresh]);
       // The server answers in its own order: files, then URLs.
       const ordered = serverOrder(
-        fresh.filter((e) => e.kind.supported && e.kind.kind === "nzb"),
+        fresh.filter((e) => e.kind.supported && e.source.kind !== "remote"),
       );
       // The availability check runs next to the duplicate check; it never
       // holds back the buttons, and a failed one just leaves no health figure.
-      if (ordered.length > 0) {
+      // Only an NZB has articles to sample.
+      const nzbs = ordered.filter((e) => e.kind.kind === "nzb");
+      if (nzbs.length > 0) {
         const ctl = (healthAbort.current ??= new AbortController());
         checkHealth(
-          ordered.map((e) => e.source),
+          nzbs.map((e) => e.source),
           ctl.signal,
         ).then(
           (items) =>
             setEntries((es) =>
               es.map((e) => {
-                const at = ordered.findIndex((o) => o.id === e.id);
+                const at = nzbs.findIndex((o) => o.id === e.id);
                 return at < 0 ? e : { ...e, health: items[at] ?? null };
               }),
             ),
@@ -626,8 +629,9 @@ export function AddDownload({
   const sendable = (e: Entry) =>
     usable(e) &&
     !noFiles(e) &&
-    (debridOn(e) ||
-      (!e.checking && !e.check?.error && (!duplicates(e) || e.force)));
+    (debridOn(e)
+      ? !duplicates(e) || e.force
+      : !e.checking && !e.check?.error && (!duplicates(e) || e.force));
 
   // The file tree of a torrent (GONZBD-250): asked for once the row is in the list, unless the user turned
   // the choice off, and not for a torrent that goes to debrid (that would show the server's address to the swarm).
@@ -1323,7 +1327,9 @@ export function AddDownload({
                 </Badge>
               ) : (
                 <Badge tone="good" icon="shield-check">
-                  {t("add.badge.valid")}
+                  {e.kind.kind === "nzb"
+                    ? t("add.badge.valid")
+                    : t("add.badge.ready")}
                 </Badge>
               )}
               <IconButton

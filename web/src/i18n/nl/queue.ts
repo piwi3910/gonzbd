@@ -55,7 +55,7 @@ export const nlQueue = {
   "queue.explanation.start": "start",
   "queue.explanation.technical": "Technische details",
   "queue.importFolder.description":
-    "Voegt elke NZB in een map op de server toe. De bestanden blijven staan waar ze staan, tenzij het de bewaakte map is.",
+    "Voegt elk NZB-bestand in een map op de server toe, ook gezipte of gecomprimeerde. Torrents en andere bestanden blijven met rust. De bestanden blijven waar ze zijn, tenzij het de bewaakte map is.",
   "queue.importFolder.folder": "Map op de server",
   "queue.importFolder.folder.hint":
     "Een absoluut pad dat het Gonzo-proces kan lezen",
@@ -275,4 +275,6 @@ export const nlQueue = {
   "queue.seeding.peers": "Peers",
   "queue.seeding.ratioOf": "{ratio} van {limit}",
   "queue.seeding.timeOf": "{time} van {limit}",
+  "queue.queueTable.dup.sameTorrent": "dezelfde torrent",
+  "queue.queueTable.dup.sameAddress": "hetzelfde adres",
 } satisfies Record<keyof typeof queue, string>;
