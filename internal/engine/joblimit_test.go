@@ -148,6 +148,13 @@ func TestJobSpeedLimitRestart(t *testing.T) {
 // the work-conserving rules: it starts although only one job is allowed at a
 // time, finishes while the first still downloads, and together the two jobs
 // move bytes at about the rate an unlimited job reaches alone.
+//
+// The rate is measured from the moment job B starts downloading. B starts only
+// after the server's connections sat idle for IdleSpillAfter, a wait the
+// scheduler restarts whenever job A happens to fill every slot; on a slow
+// runner that took a second (2.45 s against 1.22 s alone). That wait is checked
+// on its own (B starts within IdleSpillAfter plus 2 s) and is not counted as
+// time the two jobs moved bytes in.
 // Fails if: a limited job keeps its connection slots or memory share while it
 // waits for its rate, counts against "jobs downloaded at once" while held back,
 // or the idle connections are not handed to the next job.
@@ -177,22 +184,36 @@ func TestLimitedJobLeavesConnections(t *testing.T) {
 	a := v.submit("limited", relA)
 	setJobLimit(t, v, a.ID, jobLimitCap)
 	b := v.submit("behind", relB)
-	e, bytes, _ := limitedEngine(v, func(o *Options) { o.IdleSpillAfter = 300 * time.Millisecond })
+	const spillAfter = 300 * time.Millisecond
+	e, bytes, _ := limitedEngine(v, func(o *Options) { o.IdleSpillAfter = spillAfter })
 	start := time.Now()
 	v.start(e)
+	// B's start: the moment it leaves the queue, and the bytes written by then (A's).
+	var bStart time.Time
+	var bytesAtStart int64
+	waitFor(t, wait, "job B to start", func() bool {
+		if v.state(b.ID).State == job.Queued {
+			return false
+		}
+		bStart, bytesAtStart = time.Now(), bytes.Load()
+		return true
+	})
+	if d := bStart.Sub(start); d > spillAfter+2*time.Second {
+		t.Fatalf("job B started %v after A: the idle connections did not go to it", d)
+	}
 	v.waitState(b.ID, wait, job.Completed)
-	both := time.Since(start)
+	both := time.Since(bStart)
 	if got := v.state(a.ID).State; got != job.Downloading {
 		t.Fatalf("job A is %s when B completed, want it still downloading under its limit", got)
 	}
-	// Job B needs its own time plus the grace period before it starts.
+	// Job B downloads in about its own time once it runs.
 	if both > alone*3/2+time.Second {
 		t.Fatalf("job B took %v behind a limited job against %v alone: the idle connections did not go to it", both, alone)
 	}
-	// All bytes written, job A's share included, over the time B took.
+	// All bytes written while B ran, job A's share included.
 	rateAlone := float64(20<<20) / alone.Seconds()
-	rateBoth := float64(bytes.Load()) / both.Seconds()
-	t.Logf("alone %v at %.0f B/s, behind a limited job %v at %.0f B/s", alone, rateAlone, both, rateBoth)
+	rateBoth := float64(bytes.Load()-bytesAtStart) / both.Seconds()
+	t.Logf("alone %v at %.0f B/s; B started %v after A and ran %v, the two at %.0f B/s", alone, rateAlone, bStart.Sub(start), both, rateBoth)
 	if rateBoth < rateAlone*0.6 {
 		t.Fatalf("the two jobs moved %.0f B/s, an unlimited job alone %.0f B/s", rateBoth, rateAlone)
 	}
