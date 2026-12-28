@@ -21,7 +21,7 @@ var scopedMethods = []string{
 	"ByArchiveKey", "Bulk", "DebridSource", "Cancel", "Count", "CountFinished", "Create", "CreateFetching", "DeleteHistory",
 	"DuplicateCandidates", "DuplicateOf", "Duplicates", "Fail", "FailReason", "FailWith", "FindDuplicate", "Get", "HTTPSource", "RemoteSource",
 	"History", "HistoryBatch", "HistoryDetails", "HistoryTargets", "HistoryVersion", "Hold", "HoldOf", "HoldReleased", "List",
-	"ListHistory", "Move", "NZB", "NZBReader", "Note", "OutputFiles", "OutputPath", "Owners", "Pause", "PausedUntil", "QueueOrder",
+	"ListHistory", "Move", "NZB", "NZBReader", "Note", "OutputFiles", "OutputPath", "Owners", "Kinds", "Pause", "PausedUntil", "QueueOrder",
 	"QueueTotals", "Resume", "Seed", "Seeds", "SetPausedUntil", "SetPriority", "SetTorrentSequential", "SetTorrentFiles", "SetTorrentLimits", "SetTorrentTrackers", "TorrentSource", "Summary", "SubmitBatch", "Transition", "TransitionLazy", "Update", "WasRetried",
 }
 
@@ -219,5 +219,25 @@ func TestScopedReorderLeavesOthersInPlace(t *testing.T) {
 	}
 	if got, want := strings.Join(names(), " "), "b1 a1 b2 a3 a2 b3"; got != want {
 		t.Fatalf("after bulk move to top: %s, want %s", got, want)
+	}
+}
+
+func TestKindsHonourTheScope(t *testing.T) {
+	// Fails when the protocols a user is offered include a kind only another owner's jobs have
+	// (GONZBD-275), or when the kinds of every owner are not listed in the order of AllKinds.
+	r := scopeRepo(t)
+	if _, err := r.Create(ownedBy(7, false), NewJob{Name: "mine", Bytes: 1, Kind: KindHTTP}); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []Kind{KindTorrent, KindNZB} {
+		if _, err := r.Create(ownedBy(8, false), NewJob{Name: "theirs " + string(k), Bytes: 1, Kind: k}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, err := r.Kinds(ownedBy(7, true)); err != nil || len(got) != 1 || got[0] != KindHTTP {
+		t.Errorf("a scoped actor's kinds = %v, %v; want [http]", got, err)
+	}
+	if got, _ := r.Kinds(context.Background()); len(got) != 3 || got[0] != KindNZB || got[1] != KindHTTP || got[2] != KindTorrent {
+		t.Errorf("every kind = %v, want [nzb http torrent]", got)
 	}
 }
