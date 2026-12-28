@@ -264,7 +264,7 @@ export const ptBRSettingsC = {
   "settings.watchSection.scan.error": "A varredura falhou",
   "settings.watchSection.title": "Pasta monitorada",
   "settings.watchSection.description":
-    "Os arquivos NZB soltos aqui são adicionados e depois movidos para processed/",
+    "Desta pasta são aceitos apenas arquivos NZB, inclusive compactados: eles são adicionados e depois movidos para processed/. Torrents e links não são aceitos por ela",
   "settings.watchSection.save.aria": "Salvar pasta monitorada",
   "settings.watchSection.fromConfig":
     "A pasta vem da configuração do contêiner até você salvar uma aqui",
@@ -432,7 +432,7 @@ export const ptBRSettingsC = {
   "settings.unpackingPolicy.unw.action.aria": "Ação para arquivo indesejado",
   "settings.unpackingPolicy.dup.title": "Duplicados",
   "settings.unpackingPolicy.dup.description":
-    "Uma tarefa é duplicada de uma que não falhou nem foi cancelada quando é o mesmo NZB ou o mesmo nome e tamanho, e, a menos que recusada, quando é o mesmo filme (título e ano) ou episódio (série, temporada e episódio, ou data de exibição). Um PROPER ou REPACK passa uma vez",
+    "Um trabalho é duplicado de outro que não falhou nem foi cancelado quando é o mesmo download (o mesmo NZB, o mesmo torrent pelo info hash ou o mesmo endereço web ou remoto) ou o mesmo nome e tamanho e, a menos que seja recusado, quando é o mesmo filme (título e ano) ou episódio (série, temporada e episódio, ou data de exibição). Um PROPER ou REPACK passa uma vez",
   "settings.unpackingPolicy.dup.when": "Quando uma tarefa é duplicada",
   "settings.unpackingPolicy.dup.when.hint":
     "As categorias podem escolher a própria no painel Armazenamento e categorias. O motivo e o original aparecem na tarefa. Uma reserva começa quando o original falha. Os apps que adicionam tarefas pela API do SABnzbd recebem o mesmo tratamento",

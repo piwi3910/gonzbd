@@ -1,4 +1,3 @@
-import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -24,7 +23,9 @@ describe("states", () => {
     ).toBeTruthy();
     expect(container.querySelector(".az-empty i.icon-inbox")).toBeTruthy();
     expect(
-      screen.getByText(/Drop .nzb files here, paste a URL with/),
+      screen.getByText(
+        /Drop NZB, torrent or Metalink files here, paste a link with/,
+      ),
     ).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Add download" }));
     expect(onAdd).toHaveBeenCalledOnce();

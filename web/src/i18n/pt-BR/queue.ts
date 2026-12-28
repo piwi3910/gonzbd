@@ -56,7 +56,7 @@ export const ptBRQueue = {
   "queue.explanation.start": "início",
   "queue.explanation.technical": "Detalhes técnicos",
   "queue.importFolder.description":
-    "Adiciona todos os NZBs de uma pasta no servidor. Os arquivos continuam onde estão, a menos que seja a pasta monitorada.",
+    "Adiciona todos os arquivos NZB de uma pasta do servidor, inclusive compactados. Torrents e outros arquivos são deixados de lado. Os arquivos ficam onde estão, a menos que seja a pasta monitorada.",
   "queue.importFolder.folder": "Pasta no servidor",
   "queue.importFolder.folder.hint":
     "Um caminho absoluto que o processo do Gonzo consegue ler",
@@ -275,4 +275,6 @@ export const ptBRQueue = {
   "queue.seeding.peers": "Pares",
   "queue.seeding.ratioOf": "{ratio} de {limit}",
   "queue.seeding.timeOf": "{time} de {limit}",
+  "queue.queueTable.dup.sameTorrent": "mesmo torrent",
+  "queue.queueTable.dup.sameAddress": "mesmo endereço",
 } satisfies Record<keyof typeof queue, string>;

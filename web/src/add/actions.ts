@@ -43,7 +43,8 @@ export interface DupJob {
 }
 
 export interface DupMatch {
-  by: "hash" | "name";
+  /** How the job was matched: the same NZB, torrent (info hash), address, or name. */
+  by: "hash" | "info_hash" | "url" | "name";
   job: DupJob;
 }
 
@@ -417,7 +418,12 @@ export function dupSentence(
   m: DupMatch,
   now = new Date(),
 ): string {
-  const how = m.by === "hash" ? t("add.dup.byHash") : t("add.dup.byName");
+  const how = {
+    hash: t("add.dup.byHash"),
+    info_hash: t("add.dup.byInfoHash"),
+    url: t("add.dup.byUrl"),
+    name: t("add.dup.byName"),
+  }[m.by];
   if (m.job.where === "history" && m.job.finished_at) {
     const d = new Date(m.job.finished_at);
     const when =

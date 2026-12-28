@@ -120,7 +120,7 @@ describe("Add download dialog", () => {
     setup({});
     expect(screen.getByRole("dialog", { name: "Add download" })).toBeTruthy();
     expect(
-      screen.getByText("Drop .nzb, .nzb.gz, .zip, .7z, .rar or .torrent files"),
+      screen.getByText("Drop NZB, torrent or Metalink files"),
     ).toBeTruthy();
     for (const t of ["Upload", "From URL", "Paste NZB"])
       expect(screen.getByRole("tab", { name: t })).toBeTruthy();
@@ -133,7 +133,7 @@ describe("Add download dialog", () => {
         .disabled,
     ).toBe(true);
     expect(
-      (screen.getByRole("button", { name: "Add 0 NZBs" }) as HTMLButtonElement)
+      (screen.getByRole("button", { name: "Add 0 downloads" }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
   });
@@ -170,7 +170,7 @@ describe("Add download dialog", () => {
     expect(screen.getByText("unsupported NZB: broken.nzb")).toBeTruthy();
     expect(screen.getByText("Not an NZB")).toBeTruthy();
     // Only the first file is added: the duplicate waits for "Add anyway", the broken one never goes.
-    expect(screen.getByRole("button", { name: "Add 1 NZB" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add 1 download" })).toBeTruthy();
     expect(screen.getByText(/2 files ready/)).toBeTruthy();
   });
 
@@ -233,7 +233,7 @@ describe("Add download dialog", () => {
     expect(
       screen.queryByText(/duplicate/i, { selector: ".az-alert *" }),
     ).toBeNull();
-    expect(screen.getByRole("button", { name: "Add 2 NZBs" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add 2 downloads" })).toBeTruthy();
     expect(
       calls.filter((c) => c.path.endsWith("check-duplicates")),
     ).toHaveLength(1);
@@ -290,7 +290,7 @@ describe("Add download dialog", () => {
       screen.getByLabelText("Priority for Show.S01E01.nzb"),
       "Force",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Add 2 NZBs" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add 2 downloads" }));
     await waitFor(() => expect(onAdded).toHaveBeenCalledWith(2, false));
     expect(onClose).toHaveBeenCalled();
     const [form] = submits(calls);
@@ -314,12 +314,12 @@ describe("Add download dialog", () => {
     await drop([nzb("Spring.nzb")]);
     await screen.findByText("1 duplicate");
     expect(
-      (screen.getByRole("button", { name: "Add 0 NZBs" }) as HTMLButtonElement)
+      (screen.getByRole("button", { name: "Add 0 downloads" }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
     await userEvent.click(screen.getByRole("button", { name: "Add anyway" }));
     expect(screen.getByText("1 duplicate will be added")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Add 1 NZB" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 download" }));
     await waitFor(() => expect(submits(calls)).toHaveLength(1));
     expect(JSON.parse(String(submits(calls)[0]!.get("items")))).toEqual([
       { category: "", force_duplicate: true },
@@ -346,7 +346,7 @@ describe("Add download dialog", () => {
     );
     await drop([nzb("Pack.zip")]);
     await screen.findByText(/no category guess/);
-    await userEvent.click(screen.getByRole("button", { name: /^Add 1 NZB/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Add 1 download/ }));
     await waitFor(() => expect(onAdded).toHaveBeenCalledWith(2, false, 1));
   });
 
@@ -398,9 +398,9 @@ describe("Add download dialog", () => {
       screen.getByRole("button", { name: "Add pasted NZB" }),
     );
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Add 2 NZBs" })).toBeTruthy(),
+      expect(screen.getByRole("button", { name: "Add 2 downloads" })).toBeTruthy(),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Add 2 NZBs" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add 2 downloads" }));
     await waitFor(() => expect(submits(calls)).toHaveLength(1));
     const form = submits(calls)[0]!;
     expect(form.getAll("nzb").map((f) => (f as File).name)).toEqual([
@@ -427,8 +427,8 @@ describe("Add download dialog", () => {
     );
     await drop([nzb("x.nzb")]);
     await screen.findByText(/no category guess/);
-    await userEvent.click(screen.getByRole("button", { name: "Add 1 NZB" }));
-    const alert = await screen.findByText("Could not add the NZBs");
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 download" }));
+    const alert = await screen.findByText("Could not add the downloads");
     expect(alert.closest(".az-alert")!.textContent).toContain(
       "duplicate NZB: duplicate of job nzo_1 (X)",
     );
@@ -452,7 +452,7 @@ describe("Add download dialog", () => {
       .getByText("1 duplicate")
       .closest(".az-alert") as HTMLElement;
     expect(within(dup).getByText(/b.nzb is in this list twice/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Add 1 NZB" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add 1 download" })).toBeTruthy();
     expect(calls.filter((c) => c.path === "/api/v1/jobs")).toHaveLength(0);
   });
 });
@@ -614,7 +614,7 @@ describe("Add download health and output folder", () => {
     ).toBeTruthy();
     expect(screen.getByText("No PAR2 recovery data")).toBeTruthy();
     // The forecast never holds back the add.
-    await userEvent.click(screen.getByRole("button", { name: "Add 2 NZBs" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add 2 downloads" }));
     await waitFor(() => expect(onAdded).toHaveBeenCalled());
     expect(calls.filter((c) => c.path === "/api/v1/jobs")).toHaveLength(1);
   });
@@ -626,7 +626,7 @@ describe("Add download health and output folder", () => {
     expect(await screen.findByText("Health 99.8%")).toBeTruthy();
     expect(screen.queryByText("Likely to complete")).toBeNull();
     expect(
-      (screen.getByRole("button", { name: "Add 1 NZB" }) as HTMLButtonElement)
+      (screen.getByRole("button", { name: "Add 1 download" }) as HTMLButtonElement)
         .disabled,
     ).toBe(false);
   });
@@ -648,7 +648,7 @@ describe("Add download health and output folder", () => {
     ]);
     expect(document.body.textContent).not.toContain("SECRET");
     expect(
-      (screen.getByRole("button", { name: "Add 1 NZB" }) as HTMLButtonElement)
+      (screen.getByRole("button", { name: "Add 1 download" }) as HTMLButtonElement)
         .disabled,
     ).toBe(false);
   });
@@ -674,7 +674,7 @@ describe("Add download health and output folder", () => {
       ),
     ).toBeTruthy();
     expect(
-      (screen.getByRole("button", { name: "Add 1 NZB" }) as HTMLButtonElement)
+      (screen.getByRole("button", { name: "Add 1 download" }) as HTMLButtonElement)
         .disabled,
     ).toBe(false);
   });
@@ -684,7 +684,7 @@ describe("Add download health and output folder", () => {
     await drop([nzb("a.nzb")]);
     expect(await screen.findByText("Valid NZB")).toBeTruthy();
     expect(
-      (screen.getByRole("button", { name: "Add 1 NZB" }) as HTMLButtonElement)
+      (screen.getByRole("button", { name: "Add 1 download" }) as HTMLButtonElement)
         .disabled,
     ).toBe(false);
     cleanup();
@@ -727,7 +727,7 @@ describe("Add download health and output folder", () => {
     const folder = screen.getByLabelText("Custom output folder");
     expect(screen.getByText(/Under \/downloads\/complete/)).toBeTruthy();
     await userEvent.type(folder, " films/4k ");
-    await userEvent.click(screen.getByRole("button", { name: "Add 1 NZB" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 download" }));
     await waitFor(() => expect(onAdded).toHaveBeenCalled());
     const [form] = submits(calls);
     expect(form!.get("output_dir")).toBe("films/4k");
@@ -750,8 +750,8 @@ describe("Add download health and output folder", () => {
     await screen.findByText("Health 99.8%");
     await userEvent.click(screen.getByRole("button", { name: /Advanced/ }));
     await userEvent.type(screen.getByLabelText("Custom output folder"), "../x");
-    await userEvent.click(screen.getByRole("button", { name: "Add 1 NZB" }));
-    const alert = await screen.findByText("Could not add the NZBs");
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 download" }));
+    const alert = await screen.findByText("Could not add the downloads");
     expect(alert.closest(".az-alert")!.textContent).toContain(
       "invalid output_dir: destination",
     );
@@ -969,5 +969,131 @@ describe("Add download: one dialog for every protocol (GONZBD-283)", () => {
         .querySelector("[data-protocol]")
         ?.getAttribute("data-protocol"),
     ).toBe("nzb");
+  });
+});
+
+describe("Add download: texts and checks of every kind (GONZBD-284)", () => {
+  const hash = "0123456789abcdef0123456789abcdef01234567";
+  const magnet = `magnet:?xt=urn:btih:${hash}&dn=Linux`;
+  const original = {
+    id: "nzo_9",
+    name: "Linux.ISO",
+    category: "",
+    state: "completed",
+    bytes: 100,
+    where: "queue",
+  };
+
+  function kindSetup(matchOf: (name: string) => unknown[]) {
+    const onAdded = vi.fn();
+    const api = mockApi({
+      "GET /api/v1/categories": { categories },
+      "GET /api/v1/storage": { dirs: [] },
+      "POST /api/v1/jobs/check-health": { items: [] },
+      "POST /api/v1/jobs/check-duplicates": ({
+        init,
+      }: {
+        init: RequestInit | undefined;
+      }) => {
+        const f = init?.body as Form;
+        const names = [
+          ...f.getAll("nzb").map((x) => (x as File).name),
+          ...f.getAll("url").map(String),
+        ];
+        return {
+          items: names.map((n, i) => ({
+            index: i,
+            name: n.startsWith("magnet:") ? "Linux" : n,
+            bytes: 0,
+            hash: "",
+            category_guess: "",
+            matches: matchOf(n),
+          })),
+          duplicate_actions: {},
+        };
+      },
+      "POST /api/v1/jobs": () =>
+        new Response(JSON.stringify({ ids: ["a"], jobs: [], items: [] }), {
+          status: 201,
+        }),
+    });
+    vi.stubGlobal("fetch", api.fetch);
+    render(<AddDownload open onClose={vi.fn()} onAdded={onAdded} />);
+    return { ...api, onAdded };
+  }
+
+  const pasteLinks = async (text: string) => {
+    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
+    await pasteInto("URLs and magnet links", text);
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
+    await screen.findByRole("list", { name: "Files to add" });
+  };
+
+  it("says a torrent is a duplicate by its info hash, not by an NZB hash, and adds it anyway on request", async () => {
+    // Fails if a magnet link is not checked, a match of a torrent says "NZB hash", or the badge of a torrent
+    // is the one of an NZB.
+    const { calls } = kindSetup((n) =>
+      n.startsWith("magnet:") ? [{ by: "info_hash", job: original }] : [],
+    );
+    await pasteLinks(magnet);
+    const alert = await screen.findByText(/matches Linux.ISO/);
+    expect(alert.textContent).toContain("by info hash");
+    expect(alert.textContent).not.toMatch(/NZB/);
+    expect(screen.getByText("Already in the queue")).toBeTruthy();
+    expect(screen.queryByText("Valid NZB")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Add anyway" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add 1 download" }),
+    );
+    await waitFor(() =>
+      expect(
+        calls.some((c) => c.method === "POST" && c.path === "/api/v1/jobs"),
+      ).toBe(true),
+    );
+    const sent = calls.find(
+      (c) => c.method === "POST" && c.path === "/api/v1/jobs",
+    )!.body as Form;
+    expect(sent.getAll("url")).toEqual([magnet]);
+    expect(JSON.parse(String(sent.get("items")))).toEqual([
+      { category: "", force_duplicate: true },
+    ]);
+  });
+
+  it("says a web link is a duplicate by its address", async () => {
+    // Fails if a match by address is worded as one by NZB hash or by name.
+    kindSetup((n) =>
+      n.includes("movie.mkv") ? [{ by: "url", job: original }] : [],
+    );
+    await pasteLinks("https://x.test/files/movie.mkv");
+    const alert = await screen.findByText(/matches Linux.ISO/);
+    expect(alert.textContent).toContain("by address");
+    expect(alert.textContent).not.toMatch(/NZB/);
+  });
+
+  it("shows a torrent that is not a duplicate as ready, never as a valid NZB", async () => {
+    // Fails if a torrent row carries the badge "Valid NZB".
+    kindSetup(() => []);
+    await pasteLinks(magnet);
+    const row = within(
+      screen.getByRole("list", { name: "Files to add" }),
+    ).getAllByRole("listitem")[0]!;
+    await waitFor(() => expect(within(row).getByText("Ready")).toBeTruthy());
+    expect(within(row).queryByText(/NZB/)).toBeNull();
+  });
+
+  it("names the downloads, not NZBs, on the buttons, the hints and the toast", async () => {
+    // Fails if the add button, the rename hint or the error title of the dialog speak of NZBs when a torrent is listed.
+    kindSetup(() => []);
+    await pasteLinks(`${magnet}\nhttps://t.test/a.torrent`);
+    expect(
+      await screen.findByRole("button", { name: "Add 2 downloads" }),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByText("Advanced"));
+    expect(
+      screen.getByText("Renaming applies when one download is added"),
+    ).toBeTruthy();
+    expect(
+      screen.getByLabelText("Archive password").getAttribute("placeholder"),
+    ).not.toMatch(/^From the NZB/);
   });
 });

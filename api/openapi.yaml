@@ -228,8 +228,12 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "409":
           description: >
-            An NZB duplicates an existing job (reason is duplicate; existing_id
-            names the job). Nothing in the request is stored. Check first with
+            A download duplicates an existing job (reason is duplicate; existing_id
+            names the job; by says how it was recognised: hash for the same NZB,
+            info_hash for the same torrent, url for the same web or remote
+            address, name for the same name and size; error names the kind:
+            duplicate NZB, duplicate torrent, duplicate address or duplicate
+            download). Nothing in the request is stored. Check first with
             /jobs/check-duplicates, then resubmit the rest or set force_duplicate.
           content:
             application/json:
@@ -256,12 +260,16 @@ paths:
       description: >
         Takes the same nzb and url fields as POST /jobs and stores nothing.
         Each item is answered with the jobs it duplicates, queued or finished
-        (failed and cancelled jobs do not count): by NZB content hash, or by
-        normalised name (lower case, dots, underscores, dashes and plus signs
-        read as spaces, file extensions and a {{password}} suffix removed). A URL
-        is matched by name only, because its NZB is not fetched. Only a match by
-        hash, or by the same name and size, makes POST /jobs answer 409; a match
-        by normalised name alone is a warning. category_guess is the configured
+        (failed and cancelled jobs do not count), and each match says how it was
+        made in by: hash (the same NZB content), info_hash (the same torrent:
+        an uploaded .torrent file or a magnet link), url (the same web or remote
+        address; the address is normalised: scheme and host in lower case,
+        default port and fragment left out, the path and query kept) or name
+        (normalised name: lower case, dots, underscores, dashes and plus signs
+        read as spaces, file extensions and a {{password}} suffix removed). An
+        NZB link is matched by name only, because its NZB is not fetched. Only a
+        match by hash, info_hash, url, or by the same name and size, makes POST
+        /jobs answer 409; a match by normalised name alone is a warning. category_guess is the configured
         category that the NZB's indexer category (the category meta tag) or the
         release name contains as a word, else the one a name heuristic points to
         (season and episode markers mean tv, a resolution or source such as 1080p
@@ -11849,9 +11857,10 @@ components:
       properties:
         reason:
           type: string
-          enum: [hash, name, smart]
+          enum: [hash, info_hash, url, name, smart]
           description: >
-            hash is the same NZB content, name the same name and size, smart
+            hash is the same NZB content, info_hash the same torrent, url the
+            same web or remote address, name the same name and size, smart
             the same movie (title and year) or episode (series, season and
             episode, or air date). A PROPER or REPACK of a release passes
             once.
@@ -13346,7 +13355,8 @@ components:
               hash:
                 {
                   type: string,
-                  description: NZB content hash; empty for a URL.,
+                  description: NZB content hash; empty for a URL,
+                  a torrent and a web or remote link.,
                 }
               category_guess: { type: string }
               duplicate_of:
@@ -13370,7 +13380,7 @@ components:
                 items:
                   type: object
                   properties:
-                    by: { type: string, enum: [hash, name] }
+                    by: { type: string, enum: [hash, info_hash, url, name] }
                     job:
                       type: object
                       properties:

@@ -52,7 +52,7 @@ export const queue = {
   "queue.explanation.start": "start",
   "queue.explanation.technical": "Technical details",
   "queue.importFolder.description":
-    "Adds every NZB in a folder on the server. The files stay where they are, unless it is the watched folder.",
+    "Adds every NZB file in a folder on the server, also zipped or compressed ones. Torrents and other files are left alone. The files stay where they are, unless it is the watched folder.",
   "queue.importFolder.folder": "Folder on the server",
   "queue.importFolder.folder.hint":
     "An absolute path the Gonzo process can read",
@@ -268,4 +268,6 @@ export const queue = {
   "queue.seeding.peers": "Peers",
   "queue.seeding.ratioOf": "{ratio} of {limit}",
   "queue.seeding.timeOf": "{time} of {limit}",
+  "queue.queueTable.dup.sameTorrent": "same torrent",
+  "queue.queueTable.dup.sameAddress": "same address",
 } as const;

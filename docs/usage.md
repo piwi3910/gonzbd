@@ -240,6 +240,25 @@ post-processing, the output folder and **Start paused** apply to every row. File
 dropped anywhere on a page (NZB, torrent or Metalink) and links pasted outside a
 text field (web, magnet or remote) open the dialog with them already listed.
 
+### Duplicates by kind
+
+A download is a duplicate when it is the same as a job that is not failed or
+cancelled, and how that is decided depends on the kind. Add download checks every
+row as it comes in, and the answer names the kind of the match:
+
+| Kind               | Same download when                                                                                                                   | Named        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| NZB                | the same content (the same articles), or the same name and size                                                                      | by NZB hash  |
+| Torrent            | the same info hash, from a `.torrent` file or a magnet link, in either order (also for a magnet link sent to a debrid service)       | by info hash |
+| Web or remote link | the same address once normalised (scheme and host in lower case, default port and `#fragment` left out; the path and query are kept) | by address   |
+| Any                | the same name and size                                                                                                               | by name      |
+
+An NZB link is only matched by name until it is added, because its NZB is fetched
+then. A duplicate follows the duplicate action of its category, as set in Settings,
+Post-processing; in the API the answer of `POST /api/v1/jobs/check-duplicates` and
+the `409` of `POST /api/v1/jobs` carry the kind (`by`: `hash`, `info_hash`, `url`
+or `name`), see [API](api.md).
+
 ### Adding a direct download
 
 A link to a file on a web server (not an NZB) is a **web file**. In the Add

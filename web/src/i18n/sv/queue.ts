@@ -55,7 +55,7 @@ export const svQueue = {
   "queue.explanation.start": "start",
   "queue.explanation.technical": "Tekniska detaljer",
   "queue.importFolder.description":
-    "Lägger till alla NZB-filer i en mapp på servern. Filerna ligger kvar där de är, om det inte är den bevakade mappen.",
+    "Lägger till varje NZB-fil i en mapp på servern, även zippade eller komprimerade. Torrenter och andra filer lämnas ifred. Filerna blir kvar där de är, om det inte är den bevakade mappen.",
   "queue.importFolder.folder": "Mapp på servern",
   "queue.importFolder.folder.hint":
     "En absolut sökväg som Gonzo-processen kan läsa",
@@ -272,4 +272,6 @@ export const svQueue = {
   "queue.seeding.peers": "Peers",
   "queue.seeding.ratioOf": "{ratio} av {limit}",
   "queue.seeding.timeOf": "{time} av {limit}",
+  "queue.queueTable.dup.sameTorrent": "samma torrent",
+  "queue.queueTable.dup.sameAddress": "samma adress",
 } satisfies Record<keyof typeof queue, string>;

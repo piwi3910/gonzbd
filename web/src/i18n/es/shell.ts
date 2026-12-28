@@ -163,7 +163,7 @@ export const esShell = {
     "El ajuste automático lo redujo a {count, plural, one {# conexión} other {# conexiones}} tras varios errores",
   "states.states.emptyQueueTitle": "No hay nada en la cola",
   "states.states.emptyQueueBody":
-    "Suelte archivos .nzb aquí, pegue una URL con ⌘V o conecte una aplicación a la API para que envíe tareas por sí sola.",
+    "Suelte aquí archivos NZB, torrent o Metalink, pegue un enlace con ⌘V o conecte una aplicación a la API para que envíe trabajos por sí sola.",
   "states.states.addNzb": "Añadir descarga",
   "states.states.noServersTitle": "Configure un protocolo para empezar",
   "states.states.noServersBody":

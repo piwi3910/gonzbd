@@ -9,8 +9,8 @@ import (
 // duplicateDTO says that a job duplicates another one (GONZBD-181): how it was
 // recognised, what was done and which job it duplicates.
 type duplicateDTO struct {
-	// Reason is "hash" (the same NZB), "name" (the same name and size) or
-	// "smart" (the same movie, episode or air date).
+	// Reason is "hash" (the same NZB), "info_hash" (the same torrent), "url" (the same
+	// address), "name" (the same name and size) or "smart" (the same movie, episode or air date).
 	Reason string `json:"reason"`
 	// Detail is what matched, for display ("Some Show S02E05").
 	Detail string `json:"detail,omitempty"`

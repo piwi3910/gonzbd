@@ -4,22 +4,28 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"slices"
 	"strings"
 	"unicode"
 
+	"github.com/piwi3910/gonzo/internal/backup/remote"
 	"github.com/piwi3910/gonzo/internal/categories"
 	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/lazyre"
 	"github.com/piwi3910/gonzo/internal/nzb"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
 )
 
 // Preview is what the Add download dialog learns about one file or URL before it
 // is submitted: the name the job would get, what the NZB holds, the category
 // it would be filed under and the jobs it duplicates.
 type Preview struct {
-	Name          string
-	Bytes         int64
-	Hash          string // empty for a URL: a preview does not fetch the NZB
+	Name  string
+	Bytes int64
+	Hash  string // empty for a URL: a preview does not fetch the NZB
+	// Key identifies the download across the items of one check (Hash for an NZB, the info hash of
+	// a torrent, the address of a web or remote link); empty when nothing identifies it.
+	Key           string
 	CategoryGuess string
 	Matches       []Match
 	// Smart is the job that is the same movie or episode under another
@@ -42,7 +48,8 @@ type SmartHit struct {
 
 // Match is an existing job that a submission duplicates.
 type Match struct {
-	// By is "hash" (the same NZB content) or "name" (the same normalised name).
+	// By is "hash" (the same NZB content), "info_hash" (the same torrent), "url" (the same web or
+	// remote address) or "name" (the same normalised name); see job.DupBy*.
 	By  string
 	Job job.Candidate
 }
@@ -53,6 +60,7 @@ type Match struct {
 func (s *Service) Inspect(ctx context.Context, sub Submission, cands []job.Candidate) (Preview, error) {
 	var p Preview
 	var indexer []string
+	var keys []string
 	switch {
 	case len(sub.NZB) > 0 && isMetalink(sub):
 		return s.inspectMetalink(sub, cands)
@@ -76,6 +84,9 @@ func (s *Service) Inspect(ctx context.Context, sub Submission, cands []job.Candi
 			p.CategoryGuess = s.GuessFor(ctx, p.Name, nil)
 			return p, nil
 		}
+		if DetectKind(sub) == job.KindTorrent {
+			return s.inspectTorrent(ctx, sub, cands)
+		}
 		n, err := s.prepare(ctx, Submission{NZB: sub.NZB, Filename: sub.Filename, Name: sub.Name})
 		if err != nil {
 			return p, err
@@ -83,18 +94,27 @@ func (s *Service) Inspect(ctx context.Context, sub Submission, cands []job.Candi
 		if docs, err := nzb.OpenBytes(sub.Filename, sub.NZB); err == nil && len(docs) == 1 {
 			indexer = docs[0].Meta["category"]
 		}
-		p.Name, p.Bytes, p.Hash = n.Name, n.Bytes, n.NZBHash
+		p.Name, p.Bytes, p.Hash, p.Key = n.Name, n.Bytes, n.NZBHash, n.NZBHash
 	case sub.URL != "":
 		u, _ := url.Parse(strings.TrimSpace(sub.URL))
 		name := strings.TrimSpace(sub.Name)
+		if name == "" && torrentmeta.LooksLikeMagnet(sub.URL) {
+			if m, err := torrentmeta.ParseMagnet(strings.TrimSpace(sub.URL)); err == nil {
+				name = torrentmeta.MagnetName(m)
+			}
+		}
 		if name == "" {
 			name = urlName(u)
 		}
 		p.Name, _ = job.SplitNamePassword(name)
+		keys = s.urlKeys(ctx, sub)
+		if len(keys) > 0 {
+			p.Key = keys[0]
+		}
 	default:
 		return p, ErrNothingToSubmit
 	}
-	p.Matches = FindMatches(cands, p.Hash, p.Name)
+	p.Matches = FindMatches(cands, p.Hash, p.Name, keys...)
 	if len(p.Matches) == 0 {
 		if c, detail, ok := SmartMatch(cands, p.Name, ""); ok {
 			p.Smart = &SmartHit{Detail: detail, Job: c}
@@ -135,13 +155,17 @@ func (s *Service) GuessFor(ctx context.Context, name string, indexer []string) s
 // FindMatches returns the candidates that are the same download as hash and
 // name: those with the same NZB hash or the same normalised name (see
 // NormalizeName). A candidate matches once, by hash when both apply.
-func FindMatches(cands []job.Candidate, hash, name string) []Match {
+func FindMatches(cands []job.Candidate, hash, name string, more ...string) []Match {
 	norm := NormalizeName(name)
+	keys := more
+	if hash != "" {
+		keys = append([]string{hash}, more...)
+	}
 	var out []Match
 	for _, c := range cands {
 		switch {
-		case hash != "" && c.Hash == hash:
-			out = append(out, Match{By: "hash", Job: c})
+		case c.Hash != "" && slices.Contains(keys, c.Hash):
+			out = append(out, Match{By: job.DupReasonFor(c.Hash), Job: c})
 		case norm != "" && NormalizeName(c.Name) == norm:
 			out = append(out, Match{By: "name", Job: c})
 		}
@@ -241,4 +265,65 @@ func containsWord(hay string, cats []string) string {
 		}
 	}
 	return best
+}
+
+// inspectTorrent previews an uploaded .torrent file: the job it would get and the jobs with the same
+// info hash (GONZBD-284). The file is read like a submission reads it, so a file that is not a valid
+// torrent is refused here with the same reason.
+func (s *Service) inspectTorrent(ctx context.Context, sub Submission, cands []job.Candidate) (Preview, error) {
+	var p Preview
+	if !looksLikeTorrent(sub.NZB) {
+		return p, &InputError{Title: "not a torrent file", Detail: "the file is not a .torrent file"}
+	}
+	_, sum, err := torrentmeta.ParseTorrent(sub.NZB, s.o.TorrentLimits)
+	if err != nil {
+		return p, &InputError{Title: "invalid torrent file", Detail: err.Error()}
+	}
+	name := strings.TrimSpace(sub.Name)
+	if name == "" {
+		name = sum.Name
+	}
+	if name == "" {
+		name = NameFromFilename(sub.Filename)
+	}
+	p.Name, _ = job.SplitNamePassword(name)
+	p.Bytes = sum.Total
+	keys := torrentKeys(sum.InfoHash)
+	p.Key = keys[0]
+	p.Matches = FindMatches(cands, "", p.Name, keys...)
+	p.CategoryGuess = s.GuessFor(ctx, p.Name, nil)
+	return p, nil
+}
+
+// torrentKeys are the content hashes a torrent is known by: as a torrent job, and as a job sent to a
+// debrid account (its magnet link is keyed by the same info hash).
+func torrentKeys(infoHash string) []string {
+	return []string{job.TorrentHash(infoHash), "debrid:" + strings.ToLower(infoHash)}
+}
+
+// urlKeys are the content hashes the download of a link is known by, for the duplicate check of a
+// URL submission: the info hash of a magnet link, the saved source and path of a remote address, and
+// the normalised address of a web link (an NZB link is not fetched here, so it has none).
+func (s *Service) urlKeys(ctx context.Context, sub Submission) []string {
+	raw := strings.TrimSpace(sub.URL)
+	switch kindOfURL(raw) {
+	case job.KindTorrent:
+		if torrentmeta.LooksLikeMagnet(raw) {
+			if m, err := torrentmeta.ParseMagnet(raw); err == nil {
+				return torrentKeys(m.InfoHash)
+			}
+		}
+	case job.KindRemote:
+		sub.Kind = KindAuto
+		if subs, err := s.ResolveRemote(ctx, []Submission{sub}); err == nil && len(subs) == 1 && subs[0].Remote != nil {
+			if rel, err := remote.CleanRel(subs[0].Remote.Path); err == nil {
+				return []string{job.RemoteHash(subs[0].Remote.SourceID, rel)}
+			}
+		}
+	default:
+		if u, err := url.Parse(raw); err == nil && (u.Scheme == "http" || u.Scheme == "https") {
+			return []string{job.HTTPHash(raw)}
+		}
+	}
+	return nil
 }

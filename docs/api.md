@@ -175,7 +175,14 @@ than 20000 files or more than 8 TiB is refused with **400** and the reason. A
 magnet link has only its info hash (and `dn` as the name) until the metadata
 arrives from the swarm; a magnet link that does not deliver it within 3 minutes
 fails the job with "no metadata arrived". The same torrent twice (the same info
-hash) is a duplicate (409), like any other duplicate.
+hash) is a duplicate (409), like any other duplicate: the answer is `{"error":
+"duplicate torrent", "reason": "duplicate", "by": "info_hash", "existing_id": ...}`.
+`by` says how a duplicate was recognised on every route that takes a download:
+`hash` (the same NZB, error "duplicate NZB"), `info_hash` (a torrent), `url` (the
+same web or remote address once normalised, error "duplicate address") or `name`
+(the same name and size, error "duplicate download"), and
+`POST /api/v1/jobs/check-duplicates` gives it as `matches[].by`. See
+[Duplicates by kind](usage.md#duplicates-by-kind).
 
 Two options go with the submission, as form fields for the whole request or in
 an entry of `items`: `files`, a JSON array of file indexes (`[0,2]`, the place of

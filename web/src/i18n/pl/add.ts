@@ -3,7 +3,7 @@ import type { add } from "../en/add.ts";
 // Polish. Typed against the English keys: a key missing here fails tsc.
 export const plAdd = {
   "add.toast.added":
-    "Dodano do kolejki {count, plural, one {# NZB} few {# NZB} many {# NZB} other {# NZB}}{paused, select, yes {, wstrzymane} other {}}{refused, plural, =0 {} one {; # NZB z archiwów odrzucono jako duplikat} few {; # NZB z archiwów odrzucono jako duplikaty} many {; # NZB z archiwów odrzucono jako duplikaty} other {; # NZB z archiwów odrzucono jako duplikaty}}.",
+    "Dodano do kolejki {count, plural, one {# pobranie} few {# pobrania} many {# pobrań} other {# pobrania}}{paused, select, yes {, wstrzymane} other {}}{refused, plural, =0 {} one {; # NZB z archiwów odrzucono jako duplikat} few {; # NZB z archiwów odrzucono jako duplikaty} many {; # NZB z archiwów odrzucono jako duplikaty} other {; # NZB z archiwów odrzucono jako duplikaty}}.",
   "add.priority.force": "Wymuś",
   "add.priority.high": "Wysoki",
   "add.priority.normal": "Normalny",
@@ -43,7 +43,7 @@ export const plAdd = {
     "Wpisz jeden link w wierszu: adres URL http lub https albo link magnet",
   "add.dialog.urlBad": "To nie jest adres URL ani link magnet: {url}",
   "add.dialog.descriptionEmpty":
-    "Dodaj pliki NZB, torrenty, linki magnet lub adresy URL",
+    "Dodaj pliki i linki dowolnego protokołu: Usenet, BitTorrent, web, pliki zdalne lub debrid",
   "add.dialog.checking": "Sprawdzanie duplikatów…",
   "add.dialog.ready":
     "Gotowe: {count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}} · {size}",
@@ -79,21 +79,20 @@ export const plAdd = {
   "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Dodaj jako wstrzymane",
   "add.dialog.addCount":
-    "{count, plural, one {Dodaj # NZB} few {Dodaj # NZB} many {Dodaj # NZB} other {Dodaj # NZB}}",
-  "add.dialog.couldNotAdd": "Nie udało się dodać NZB",
+    "{count, plural, one {Dodaj # pobranie} few {Dodaj # pobrania} many {Dodaj # pobrań} other {Dodaj # pobrania}}",
+  "add.dialog.couldNotAdd": "Nie udało się dodać pobrań",
   "add.tabs.upload": "Wgraj",
   "add.tabs.url": "Z adresu URL",
   "add.tabs.paste": "Wklej NZB",
-  "add.dropzone.title":
-    "Upuść pliki .nzb, .nzb.gz, .zip, .7z, .rar lub .torrent",
+  "add.dropzone.title": "Upuść pliki NZB, torrent lub Metalink",
   "add.dropzone.or": "lub",
   "add.dropzone.browse": "przeglądaj",
   "add.dropzone.limit":
     "naraz do {count, plural, one {# pliku} few {# plików} many {# plików} other {# pliku}}",
-  "add.dropzone.files.aria": "Pliki NZB",
+  "add.dropzone.files.aria": "Pliki do pobrania",
   "add.url.label": "Adresy URL i linki magnet",
   "add.url.hint":
-    "Jeden link w wierszu. Adres URL http lub https jest pobierany jako NZB po dodaniu zadania, więc duplikaty są dopasowywane tylko według nazwy. Link magnet lub adres pliku .torrent jest pobierany jako torrent.",
+    "Jeden link w wierszu: link internetowy, link magnet, adres pliku .torrent lub ścieżka zdalna. Torrent jest porównywany z zadaniami według info hash, link internetowy lub zdalny według adresu; link NZB tylko według nazwy, bo jest pobierany dopiero przy dodawaniu zadania.",
   "add.url.add": "Dodaj adresy URL",
   "add.paste.name": "Nazwa",
   "add.paste.name.placeholder": "wklejony",
@@ -138,13 +137,14 @@ export const plAdd = {
   "add.form.postProcessing": "Przetwarzanie końcowe",
   "add.form.priority": "Priorytet",
   "add.form.password": "Hasło archiwum",
-  "add.form.password.placeholder": "Z NZB, jeśli jest",
+  "add.form.password.placeholder": "Puste użyje hasła zapisanego w NZB",
   "add.form.password.hint": "Odczytywane też ze znacznika {tag} w nazwie pliku",
   "add.advanced.title": "Zaawansowane",
   "add.advanced.meta":
     "{count, plural, one {# opcja} few {# opcje} many {# opcji} other {# opcji}}",
   "add.advanced.rename": "Zmień nazwę zadania",
-  "add.advanced.renameMany": "Zmiana nazwy działa, gdy dodawany jest jeden NZB",
+  "add.advanced.renameMany":
+    "Zmiana nazwy działa, gdy dodawane jest jedno pobranie",
   "add.advanced.renameOne": "Pozostaw puste, aby użyć nazwy pliku",
   "add.advanced.outputDir": "Własny folder wyjściowy",
   "add.advanced.outputDir.placeholder": "Folder kategorii",
@@ -185,7 +185,7 @@ export const plAdd = {
   "add.links.status.invalid": "Nieprawidłowy",
   "add.links.status.unsupported": "Jeszcze nieobsługiwany",
   "add.links.unsupportedHint":
-    "Linki magnet i pliki torrent nie są jeszcze obsługiwane; obsługiwane są tylko linki NZB.",
+    "Linki magnet i pliki torrent wymagają pobierania torrentów lub konta debrid, które je przyjmie.",
   "add.links.dup.repeat": "Ten sam link co we wcześniejszym wierszu",
   "add.links.dup.refuse": "Pominięto: kopia {name}",
   "add.links.dup.allow": "Dodano mimo to: kopia {name}",
@@ -196,9 +196,9 @@ export const plAdd = {
   "add.share.body":
     "Nic nie zostanie dodane, dopóki tego tutaj nie potwierdzisz. Najpierw sprawdź, co zostało udostępnione.",
   "add.share.unsupported":
-    "{count, plural, one {Pominięto # udostępniony link magnet lub plik torrent} few {Pominięto # udostępnione linki magnet lub pliki torrent} many {Pominięto # udostępnionych linków magnet lub plików torrent} other {Pominięto # udostępnionego linku magnet lub pliku torrent}}: linki magnet i pliki torrent nie są jeszcze obsługiwane, tylko pliki i linki NZB.",
+    "{count, plural, one {Pominięto # udostępnioną pozycję} few {Pominięto # udostępnione pozycje} many {Pominięto # udostępnionych pozycji} other {Pominięto # udostępnionej pozycji}}: Gonzo przyjmuje pliki NZB i torrent oraz linki http, https lub magnet.",
   "add.share.empty":
-    "Nic z udostępnionych treści nie mogło zostać dodane: Gonzo przyjmuje pliki NZB oraz linki http lub https.",
+    "Nic z udostępnionych treści nie dało się dodać: Gonzo przyjmuje pliki NZB i torrent oraz linki http, https lub magnet.",
   "add.files.loadingFile": "Odczytywanie listy plików…",
   "add.files.loadingMagnet":
     "Oczekiwanie na listę plików z roju. Może to potrwać do 3 minut.",
@@ -226,4 +226,7 @@ export const plAdd = {
   "add.files.hide": "Ukryj {name}",
   "add.files.select.aria": "Zaznacz {name}",
   "add.files.tree.aria": "Pliki: {name}",
+  "add.dup.byInfoHash": "według info hash",
+  "add.dup.byUrl": "według adresu",
+  "add.badge.ready": "Gotowe",
 } satisfies Record<keyof typeof add, string>;

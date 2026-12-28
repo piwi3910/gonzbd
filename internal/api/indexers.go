@@ -613,7 +613,7 @@ func (a *API) indexersResultAdd(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Retry-After", "30")
 			writeErr(w, http.StatusServiceUnavailable, "shutting down", "Gonzo is stopping and accepts no new jobs")
 		case errors.As(err, &dup):
-			writeJSON(w, http.StatusConflict, errorBody{Error: "duplicate NZB", Detail: dup.Error(), ExistingID: dup.ExistingID, Reason: "duplicate"})
+			writeJSON(w, http.StatusConflict, errorBody{Error: dup.Title(), Detail: dup.Error(), ExistingID: dup.ExistingID, By: dup.By, Reason: "duplicate"})
 		case errors.As(err, &ie):
 			writeErr(w, http.StatusBadRequest, ie.Title, intake.RedactText(ie.Detail))
 		default:

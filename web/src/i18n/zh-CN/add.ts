@@ -3,7 +3,7 @@ import type { add } from "../en/add.ts";
 // Chinese (Simplified). Typed against the English keys: a key missing here fails tsc.
 export const zhCNAdd = {
   "add.toast.added":
-    "已将 {count, plural, other {# 个 NZB}} 添加到队列{paused, select, yes {（已暂停）} other {}}{refused, plural, =0 {} other {；压缩包内有 # 个 NZB 因重复被拒绝}}。",
+    "已将 {count, plural, other {# 个下载}} 添加到队列{paused, select, yes {（已暂停）} other {}}{refused, plural, =0 {} other {；压缩包内有 # 个 NZB 因重复被拒绝}}。",
   "add.priority.force": "强制",
   "add.priority.high": "高",
   "add.priority.normal": "普通",
@@ -36,7 +36,8 @@ export const zhCNAdd = {
     "一次请求最多包含 {max} 个文件和 URL；还可再放 {room} 个。",
   "add.dialog.urlEmpty": "每行输入一个链接：http 或 https URL，或磁力链接",
   "add.dialog.urlBad": "不是 URL 或磁力链接：{url}",
-  "add.dialog.descriptionEmpty": "添加 NZB 文件、种子、磁力链接或 URL",
+  "add.dialog.descriptionEmpty":
+    "添加任意协议的文件和链接：Usenet、BitTorrent、网页、远程文件或 Debrid",
   "add.dialog.checking": "正在检查重复项…",
   "add.dialog.ready": "{count, plural, other {# 个文件}}已就绪 · {size}",
   "add.dialog.categoryDefaultWith": "分类默认值：{level}",
@@ -69,19 +70,19 @@ export const zhCNAdd = {
   "add.kind.nzbUrl": "来自 URL 的 NZB",
   "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "添加为暂停",
-  "add.dialog.addCount": "{count, plural, other {添加 # 个 NZB}}",
-  "add.dialog.couldNotAdd": "无法添加 NZB",
+  "add.dialog.addCount": "{count, plural, other {添加 # 个下载}}",
+  "add.dialog.couldNotAdd": "无法添加下载",
   "add.tabs.upload": "上传",
   "add.tabs.url": "从 URL",
   "add.tabs.paste": "粘贴 NZB",
-  "add.dropzone.title": "拖放 .nzb、.nzb.gz、.zip、.7z、.rar 或 .torrent 文件",
+  "add.dropzone.title": "拖放 NZB、torrent 或 Metalink 文件",
   "add.dropzone.or": "或",
   "add.dropzone.browse": "浏览",
   "add.dropzone.limit": "一次最多 {count, plural, other {# 个文件}}",
-  "add.dropzone.files.aria": "NZB 文件",
+  "add.dropzone.files.aria": "下载文件",
   "add.url.label": "URL 和磁力链接",
   "add.url.hint":
-    "每行一个链接。添加任务时会把 http 或 https URL 当作 NZB 获取，因此仅按名称匹配重复项。磁力链接或 .torrent 文件的地址会作为种子下载。",
+    "每行一个链接：网页链接、磁力链接、.torrent 文件的地址或远程路径。种子按 info hash 与任务比对，网页或远程链接按地址比对；NZB 链接只按名称比对，因为它在添加任务时才会获取。",
   "add.url.add": "添加 URL",
   "add.paste.name": "名称",
   "add.paste.name.placeholder": "已粘贴",
@@ -123,12 +124,12 @@ export const zhCNAdd = {
   "add.form.postProcessing": "后处理",
   "add.form.priority": "优先级",
   "add.form.password": "压缩包密码",
-  "add.form.password.placeholder": "有则取自 NZB",
+  "add.form.password.placeholder": "留空则使用 NZB 自带的密码",
   "add.form.password.hint": "也会从文件名中的 {tag} 标记读取",
   "add.advanced.title": "高级",
   "add.advanced.meta": "{count, plural, other {# 个选项}}",
   "add.advanced.rename": "重命名任务",
-  "add.advanced.renameMany": "仅在添加一个 NZB 时才会重命名",
+  "add.advanced.renameMany": "仅在添加一个下载时才会重命名",
   "add.advanced.renameOne": "留空则使用文件名",
   "add.advanced.outputDir": "自定义输出文件夹",
   "add.advanced.outputDir.placeholder": "分类的文件夹",
@@ -163,7 +164,8 @@ export const zhCNAdd = {
   "add.links.status.duplicateAdded": "已添加，重复",
   "add.links.status.invalid": "无效",
   "add.links.status.unsupported": "暂不支持",
-  "add.links.unsupportedHint": "暂不支持磁力链接和种子文件，仅支持 NZB 链接。",
+  "add.links.unsupportedHint":
+    "磁力链接和 torrent 文件需要种子下载器，或接受它们的 Debrid 账户。",
   "add.links.dup.repeat": "与前面某行的链接相同",
   "add.links.dup.refuse": "已跳过：{name} 的副本",
   "add.links.dup.allow": "仍已添加：{name} 的副本",
@@ -173,9 +175,9 @@ export const zhCNAdd = {
   "add.share.title": "已分享到 Gonzo",
   "add.share.body": "在您于此确认之前不会添加任何内容。请先检查分享的内容。",
   "add.share.unsupported":
-    "{count, plural, other {# 个分享的磁力链接或种子文件已被忽略}}：暂不支持磁力链接和种子文件，仅支持 NZB 文件和链接。",
+    "{count, plural, other {已忽略 # 个分享项}}：Gonzo 接受 NZB 和 torrent 文件，以及 http、https 或磁力链接。",
   "add.share.empty":
-    "无法添加分享中的任何内容：Gonzo 只接受 NZB 文件以及 http 或 https 链接。",
+    "分享的内容无法添加：Gonzo 接受 NZB 和 torrent 文件，以及 http、https 或磁力链接。",
   "add.files.loadingFile": "正在读取文件列表…",
   "add.files.loadingMagnet":
     "正在等待来自种子群的文件列表。最多可能需要 3 分钟。",
@@ -202,4 +204,7 @@ export const zhCNAdd = {
   "add.files.hide": "收起 {name}",
   "add.files.select.aria": "选择 {name}",
   "add.files.tree.aria": "{name} 的文件",
+  "add.dup.byInfoHash": "按 info hash",
+  "add.dup.byUrl": "按地址",
+  "add.badge.ready": "就绪",
 } satisfies Record<keyof typeof add, string>;

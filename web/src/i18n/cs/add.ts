@@ -3,7 +3,7 @@ import type { add } from "../en/add.ts";
 // Czech. Typed against the English keys: a key missing here fails tsc.
 export const csAdd = {
   "add.toast.added":
-    "Do fronty {count, plural, one {byl přidán # NZB} few {byly přidány # NZB} many {bylo přidáno # NZB} other {bylo přidáno # NZB}}{paused, select, yes {, pozastaveno} other {}}{refused, plural, =0 {} one {; # NZB v archivech odmítnut jako duplicita} few {; # NZB v archivech odmítnuty jako duplicity} many {; # NZB v archivech odmítnuto jako duplicity} other {; # NZB v archivech odmítnuto jako duplicity}}.",
+    "Do fronty {count, plural, one {bylo přidáno # stahování} few {byla přidána # stahování} many {bylo přidáno # stahování} other {bylo přidáno # stahování}}{paused, select, yes {, pozastaveno} other {}}{refused, plural, =0 {} one {; # NZB v archivech odmítnut jako duplicita} few {; # NZB v archivech odmítnuty jako duplicity} many {; # NZB v archivech odmítnuto jako duplicity} other {; # NZB v archivech odmítnuto jako duplicity}}.",
   "add.priority.force": "Vynutit",
   "add.priority.high": "Vysoká",
   "add.priority.normal": "Normální",
@@ -42,7 +42,7 @@ export const csAdd = {
     "Zadejte jeden odkaz na řádek: adresu URL http nebo https, nebo odkaz magnet",
   "add.dialog.urlBad": "Není to adresa URL ani odkaz magnet: {url}",
   "add.dialog.descriptionEmpty":
-    "Přidejte soubory NZB, torrenty, odkazy magnet nebo adresy URL",
+    "Přidejte soubory a odkazy pro jakýkoli protokol: Usenet, BitTorrent, web, vzdálené soubory nebo debrid",
   "add.dialog.checking": "Kontrola duplicit…",
   "add.dialog.ready":
     "{count, plural, one {# soubor} few {# soubory} many {# souboru} other {# souborů}} připraveno · {size}",
@@ -77,21 +77,20 @@ export const csAdd = {
   "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Přidat pozastavené",
   "add.dialog.addCount":
-    "{count, plural, one {Přidat # NZB} few {Přidat # NZB} many {Přidat # NZB} other {Přidat # NZB}}",
-  "add.dialog.couldNotAdd": "NZB se nepodařilo přidat",
+    "{count, plural, one {Přidat # stahování} few {Přidat # stahování} many {Přidat # stahování} other {Přidat # stahování}}",
+  "add.dialog.couldNotAdd": "Stahování se nepodařilo přidat",
   "add.tabs.upload": "Nahrát",
   "add.tabs.url": "Z adresy URL",
   "add.tabs.paste": "Vložit NZB",
-  "add.dropzone.title":
-    "Přetáhněte soubory .nzb, .nzb.gz, .zip, .7z, .rar nebo .torrent",
+  "add.dropzone.title": "Přetáhněte soubory NZB, torrent nebo Metalink",
   "add.dropzone.or": "nebo",
   "add.dropzone.browse": "procházet",
   "add.dropzone.limit":
     "najednou nejvýše {count, plural, one {# soubor} few {# soubory} many {# souboru} other {# souborů}}",
-  "add.dropzone.files.aria": "Soubory NZB",
+  "add.dropzone.files.aria": "Soubory ke stažení",
   "add.url.label": "Adresy URL a odkazy magnet",
   "add.url.hint":
-    "Jeden odkaz na řádek. Adresa URL http nebo https se při přidání úlohy stáhne jako NZB, proto se duplicity porovnávají jen podle názvu. Odkaz magnet nebo adresa souboru .torrent se stáhne jako torrent.",
+    "Jeden odkaz na řádek: webový odkaz, odkaz magnet, adresa souboru .torrent nebo vzdálená cesta. Torrent se s úlohami porovnává podle info hashe, webový nebo vzdálený odkaz podle adresy; odkaz na NZB jen podle názvu, protože se stáhne až při přidání úlohy.",
   "add.url.add": "Přidat adresy URL",
   "add.paste.name": "Název",
   "add.paste.name.placeholder": "vloženo",
@@ -136,13 +135,13 @@ export const csAdd = {
   "add.form.postProcessing": "Následné zpracování",
   "add.form.priority": "Priorita",
   "add.form.password": "Heslo archivu",
-  "add.form.password.placeholder": "Z NZB, pokud je uvedeno",
+  "add.form.password.placeholder": "Prázdné použije heslo uvedené v NZB",
   "add.form.password.hint": "Čte se i ze značky {tag} v názvu souboru",
   "add.advanced.title": "Pokročilé",
   "add.advanced.meta":
     "{count, plural, one {# volba} few {# volby} many {# volby} other {# voleb}}",
   "add.advanced.rename": "Přejmenovat úlohu",
-  "add.advanced.renameMany": "Přejmenování platí při přidání jednoho NZB",
+  "add.advanced.renameMany": "Přejmenování platí při přidání jednoho stahování",
   "add.advanced.renameOne": "Nechte prázdné, použije se název souboru",
   "add.advanced.outputDir": "Vlastní výstupní složka",
   "add.advanced.outputDir.placeholder": "Složka kategorie",
@@ -184,7 +183,7 @@ export const csAdd = {
   "add.links.status.invalid": "Neplatné",
   "add.links.status.unsupported": "Zatím nepodporováno",
   "add.links.unsupportedHint":
-    "Odkazy magnet a soubory torrent zatím nejsou podporovány; jen odkazy na NZB.",
+    "Odkazy magnet a soubory torrent vyžadují stahování torrentů nebo účet debrid, který je přijme.",
   "add.links.dup.repeat": "Stejný odkaz jako dřívější řádek",
   "add.links.dup.refuse": "Přeskočeno: kopie {name}",
   "add.links.dup.allow": "Přesto přidáno: kopie {name}",
@@ -195,9 +194,9 @@ export const csAdd = {
   "add.share.body":
     "Nic se nepřidá, dokud to zde nepotvrdíte. Nejprve zkontrolujte, co bylo sdíleno.",
   "add.share.unsupported":
-    "{count, plural, one {Byl vynechán # sdílený odkaz magnet nebo soubor torrent} few {Byly vynechány # sdílené odkazy magnet nebo soubory torrent} many {Bylo vynecháno # sdíleného odkazu magnet nebo souboru torrent} other {Bylo vynecháno # sdílených odkazů magnet nebo souborů torrent}}: odkazy magnet a soubory torrent zatím nejsou podporovány, pouze soubory NZB a odkazy.",
+    "{count, plural, one {Byla vynechána # sdílená položka} few {Byly vynechány # sdílené položky} many {Bylo vynecháno # sdílené položky} other {Bylo vynecháno # sdílených položek}}: Gonzo přijímá soubory NZB a torrent a odkazy http, https nebo magnet.",
   "add.share.empty":
-    "Ze sdíleného obsahu nebylo možné nic přidat: Gonzo přijímá soubory NZB a odkazy http nebo https.",
+    "Nic ze sdílení nešlo přidat: Gonzo přijímá soubory NZB a torrent a odkazy http, https nebo magnet.",
   "add.files.loadingFile": "Čte se seznam souborů…",
   "add.files.loadingMagnet":
     "Čeká se na seznam souborů z roje. Může to trvat až 3 minuty.",
@@ -225,4 +224,7 @@ export const csAdd = {
   "add.files.hide": "Skrýt {name}",
   "add.files.select.aria": "Vybrat {name}",
   "add.files.tree.aria": "Soubory {name}",
+  "add.dup.byInfoHash": "podle info hashe",
+  "add.dup.byUrl": "podle adresy",
+  "add.badge.ready": "Připraveno",
 } satisfies Record<keyof typeof add, string>;

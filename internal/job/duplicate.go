@@ -18,10 +18,30 @@ const (
 
 // How a duplicate was recognised.
 const (
-	DupByHash  = "hash"  // the same NZB content
-	DupByName  = "name"  // the same name and size
-	DupBySmart = "smart" // the same movie, episode or air date
+	DupByHash     = "hash"      // the same NZB content
+	DupByName     = "name"      // the same name and size
+	DupBySmart    = "smart"     // the same movie, episode or air date
+	DupByInfoHash = "info_hash" // the same torrent: the same info hash
+	DupByURL      = "url"       // the same web or remote address, once normalised
 )
+
+// DupReasonFor says how a stored content hash identifies a download (GONZBD-284): "info_hash" for a
+// torrent (or a magnet link sent to debrid, whose key is its info hash), "url" for a web or remote
+// address and "hash" for an NZB. A hash that is none of these (a torrent file sent to debrid is keyed
+// by a digest of the file, 64 hex digits) is the plain "hash".
+func DupReasonFor(hash string) string {
+	switch {
+	case strings.HasPrefix(hash, "torrent:"):
+		return DupByInfoHash
+	case strings.HasPrefix(hash, "http:"), strings.HasPrefix(hash, "remote:"):
+		return DupByURL
+	case strings.HasPrefix(hash, "debrid:"):
+		if n := len(hash) - len("debrid:"); n == 40 || n == 32 {
+			return DupByInfoHash
+		}
+	}
+	return DupByHash
+}
 
 // Holds of a duplicate (see Hold).
 const (
@@ -48,6 +68,10 @@ func (d Dup) Text() string {
 	switch d.Reason {
 	case DupByHash:
 		what = "the same NZB"
+	case DupByInfoHash:
+		what = "the same torrent"
+	case DupByURL:
+		what = "the same address"
 	case DupBySmart:
 		what = "the same release"
 		if d.Detail != "" {

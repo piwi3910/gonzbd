@@ -56,7 +56,7 @@ export const jaQueue = {
   "queue.explanation.start": "開始",
   "queue.explanation.technical": "技術的な詳細",
   "queue.importFolder.description":
-    "サーバー上のフォルダにあるすべての NZB を追加します。監視フォルダでない限り、ファイルはそのまま残ります。",
+    "サーバー上のフォルダーにある NZB ファイル（圧縮されたものも含む）をすべて追加します。torrent やその他のファイルは対象外です。監視フォルダーでない限り、ファイルは元の場所に残ります。",
   "queue.importFolder.folder": "サーバー上のフォルダ",
   "queue.importFolder.folder.hint": "Gonzo プロセスが読み取れる絶対パス",
   "queue.importFolder.import": "インポート",
@@ -270,4 +270,6 @@ export const jaQueue = {
   "queue.seeding.peers": "ピア",
   "queue.seeding.ratioOf": "{ratio}（上限 {limit}）",
   "queue.seeding.timeOf": "{time}（上限 {limit}）",
+  "queue.queueTable.dup.sameTorrent": "同じ torrent",
+  "queue.queueTable.dup.sameAddress": "同じアドレス",
 } satisfies Record<keyof typeof queue, string>;

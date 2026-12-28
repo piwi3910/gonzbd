@@ -255,7 +255,7 @@ export const svSettingsC = {
   "settings.watchSection.scan.error": "Sökningen misslyckades",
   "settings.watchSection.title": "Bevakad mapp",
   "settings.watchSection.description":
-    "NZB-filer som släpps här läggs till och flyttas sedan till processed/",
+    "Från den här mappen tas bara NZB-filer, även zippade eller komprimerade: de läggs till och flyttas sedan till processed/. Torrenter och länkar tas inte härifrån",
   "settings.watchSection.save.aria": "Spara bevakad mapp",
   "settings.watchSection.fromConfig":
     "Mappen kommer från containerns konfiguration tills du sparar en här",
@@ -422,7 +422,7 @@ export const svSettingsC = {
   "settings.unpackingPolicy.unw.action.aria": "Åtgärd för oönskad fil",
   "settings.unpackingPolicy.dup.title": "Dubbletter",
   "settings.unpackingPolicy.dup.description":
-    "Ett jobb är en dubblett av ett som inte misslyckats eller avbrutits när det är samma NZB eller samma namn och storlek, och, om det inte avvisas, när det är samma film (titel och år) eller avsnitt (serie, säsong och avsnitt, eller sändningsdatum). En PROPER eller REPACK släpps igenom en gång",
+    "Ett jobb är en dubblett av ett som inte misslyckats eller avbrutits när det är samma nedladdning (samma NZB, samma torrent via info-hash eller samma webb- eller fjärradress) eller samma namn och storlek och, om det inte avvisas, när det är samma film (titel och år) eller avsnitt (serie, säsong och avsnitt eller sändningsdatum). En PROPER eller REPACK går igenom en gång",
   "settings.unpackingPolicy.dup.when": "När ett jobb är en dubblett",
   "settings.unpackingPolicy.dup.when.hint":
     "Kategorier kan välja egna på sidan Lagring och kategorier. Orsaken och originalet visas på jobbet. En reserv startar när originalet misslyckas. Appar som lägger till jobb via SABnzbd API får samma behandling",

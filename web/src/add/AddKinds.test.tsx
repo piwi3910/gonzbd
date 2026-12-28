@@ -231,7 +231,7 @@ describe("Add download: link list", () => {
     await paste("https://x.test/a.nzb");
     await userEvent.click(screen.getByRole("button", { name: "Add 1 link" }));
     await waitFor(() =>
-      expect(screen.getByText("Could not add the NZBs")).toBeTruthy(),
+      expect(screen.getByText("Could not add the downloads")).toBeTruthy(),
     );
     expect(
       (screen.getByLabelText("Links") as HTMLTextAreaElement).value,
@@ -374,8 +374,8 @@ describe("Add download: source kind", () => {
     // Fails if the dialog is still called Add NZBs or does not offer .torrent files and magnet links.
     kindSetup();
     expect(screen.getByRole("dialog", { name: "Add download" })).toBeTruthy();
-    expect(screen.getByText(/\.torrent/)).toBeTruthy();
-    const input = screen.getByLabelText("NZB files") as HTMLInputElement;
+    expect(screen.getByText(/torrent/)).toBeTruthy();
+    const input = screen.getByLabelText("Download files") as HTMLInputElement;
     expect(input.accept).toContain(".torrent");
   });
 
@@ -415,7 +415,7 @@ describe("Add download: source kind", () => {
     expect(within(list).getByText("Bucket: Show/Season 1")).toBeTruthy();
     expect(within(list).getAllByText("Remote file")).toHaveLength(2);
     await userEvent.click(
-      await screen.findByRole("button", { name: "Add 2 NZBs" }),
+      await screen.findByRole("button", { name: "Add 2 downloads" }),
     );
     await waitFor(() => expect(onAdded).toHaveBeenCalledWith(2, false));
     const post = api.calls.find(
@@ -426,9 +426,19 @@ describe("Add download: source kind", () => {
       JSON.stringify({ source_id: "rs_2", path: "Show/Season 1" }),
     ]);
     expect(sent.getAll("url")).toEqual(["sftp://seed.example.net/files/a.mkv"]);
-    // Neither is an NZB: nothing was checked as one.
+    // The picked remote file has no address to check; the pasted address is checked for a duplicate (by
+    // address), never as an NZB: no health is sampled for either.
+    const checks = api.calls.filter(
+      (c) => c.path === "/api/v1/jobs/check-duplicates",
+    );
+    expect(checks).toHaveLength(1);
+    const asked = checks[0]!.body as FormData;
+    expect(asked.getAll("url")).toEqual([
+      "sftp://seed.example.net/files/a.mkv",
+    ]);
+    expect(asked.getAll("remote")).toHaveLength(0);
     expect(
-      api.calls.filter((c) => c.path === "/api/v1/jobs/check-duplicates"),
+      api.calls.filter((c) => c.path === "/api/v1/jobs/check-health"),
     ).toHaveLength(0);
     // The server numbers the URLs before the remote files.
     expect(JSON.parse(String(sent.get("items")))).toEqual([
@@ -457,15 +467,29 @@ describe("Add download: source kind", () => {
     expect(within(magnet).queryByText("Not supported yet")).toBeNull();
     expect(within(rowOf("t.test/a.torrent")).getByText("Torrent")).toBeTruthy();
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Add 3 NZBs" })).toBeTruthy(),
+      expect(
+        screen.getByRole("button", { name: "Add 3 downloads" }),
+      ).toBeTruthy(),
     );
-    // Only the NZB URL was looked at by the checks.
-    expect(checked).toEqual([["https://x.test/getnzb/abc"]]);
+    // Every link is checked for a duplicate (the torrents by info hash); only the NZB URL is sampled for health.
+    expect(checked).toEqual([
+      [
+        "https://x.test/getnzb/abc",
+        "magnet:?xt=urn:btih:abc",
+        "https://t.test/a.torrent",
+      ],
+    ]);
+    const sampled = calls
+      .filter((c) => c.path === "/api/v1/jobs/check-health")
+      .flatMap((c) => (c.body as FormData).getAll("url"));
+    expect(sampled).toEqual(["https://x.test/getnzb/abc"]);
     expect(screen.queryByText(/not supported yet/i)).toBeNull();
     await userEvent.click(
       within(magnet).getByRole("switch", { name: /Download in order/ }),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Add 3 NZBs" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add 3 downloads" }),
+    );
     await waitFor(() => expect(onAdded).toHaveBeenCalledWith(3, false));
     const post = calls.find(
       (c) => c.method === "POST" && c.path === "/api/v1/jobs",
@@ -488,7 +512,7 @@ describe("Add download: source kind", () => {
   });
 
   it("sends a link switched to a web file as kind http with its checksum, and does not check it as an NZB", async () => {
-    // Fails if a web file is looked at by the duplicate and health checks (it is not an NZB), is sent without
+    // Fails if a web file is sampled for health (it is not an NZB), is not checked for a duplicate, is sent without
     // its kind or checksum, or the switch of a row does not change what is sent.
     const { calls, checked, onAdded } = kindSetup();
     await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
@@ -505,14 +529,26 @@ describe("Add download: source kind", () => {
       within(rowOf("x.test/getnzb/abc")).getByText("NZB from URL"),
     ).toBeTruthy();
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Add 2 NZBs" })).toBeTruthy(),
+      expect(
+        screen.getByRole("button", { name: "Add 2 downloads" }),
+      ).toBeTruthy(),
     );
-    expect(checked).toEqual([["https://x.test/getnzb/abc"]]);
+    // Both links were checked for duplicates when they came in; only the NZB link was sampled for health.
+    expect(checked).toEqual([
+      ["https://x.test/files/movie.mkv", "https://x.test/getnzb/abc"],
+    ]);
+    expect(
+      calls
+        .filter((c) => c.path === "/api/v1/jobs/check-health")
+        .flatMap((c) => (c.body as FormData).getAll("url")),
+    ).toEqual(["https://x.test/getnzb/abc"]);
     await userEvent.type(
       within(web).getByLabelText("Checksum of x.test/files/movie.mkv"),
       " sha256:" + "ab".repeat(32),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Add 2 NZBs" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add 2 downloads" }),
+    );
     await waitFor(() => expect(onAdded).toHaveBeenCalledWith(2, false));
     const post = calls.find(
       (c) => c.method === "POST" && c.path === "/api/v1/jobs",
@@ -569,7 +605,7 @@ describe("Add download: source kind", () => {
   });
 
   it("shows a .torrent file as a torrent that can be added, and an NZB file as an NZB", async () => {
-    // Fails if a .torrent file is checked as an NZB, is shown as not supported, or an NZB file shows no kind.
+    // Fails if a .torrent file is sampled as an NZB, is not checked for a duplicate, is shown as not supported, or an NZB file shows no kind.
     const { checked } = kindSetup();
     const torrent = new File(["d4:infod4:name1:xee"], "show.torrent");
     const nzb = new File(["<nzb/>"], "show.nzb");
@@ -582,17 +618,21 @@ describe("Add download: source kind", () => {
       within(rowOf("show.torrent")).queryByText("Not supported yet"),
     ).toBeNull();
     expect(
-      (screen.getByRole("button", { name: "Add 1 NZB" }) as HTMLButtonElement)
-        .disabled,
+      (
+        screen.getByRole("button", {
+          name: "Add 1 download",
+        }) as HTMLButtonElement
+      ).disabled,
     ).toBe(false);
-    expect(checked).toEqual([]);
+    // A torrent is checked for a duplicate (by info hash), not sampled as an NZB.
+    expect(checked).toEqual([["show.torrent"]]);
     fireEvent.drop(window, {
       dataTransfer: { files: [nzb], types: ["Files"] },
     });
     await waitFor(() =>
       expect(within(rowOf("show.nzb")).getByText("NZB")).toBeTruthy(),
     );
-    expect(checked).toEqual([["show.nzb"]]);
+    expect(checked).toEqual([["show.torrent"], ["show.nzb"]]);
   });
 
   it("shows the refusal of the server for a kind it cannot take", async () => {
@@ -636,9 +676,7 @@ describe("Add download: source kind", () => {
         ),
     });
     vi.stubGlobal("fetch", api.fetch);
-    render(
-      <AddDownload open onClose={() => undefined} onAdded={() => undefined} />,
-    );
+    render(<AddDownload open onClose={() => undefined} onAdded={() => undefined} />);
     fireEvent.drop(window, {
       dataTransfer: {
         files: [new File(["<nzb/>"], "a.nzb")],
@@ -646,7 +684,7 @@ describe("Add download: source kind", () => {
       },
     });
     await userEvent.click(
-      await screen.findByRole("button", { name: "Add 1 NZB" }),
+      await screen.findByRole("button", { name: "Add 1 download" }),
     );
     expect(
       await screen.findByText(/torrent downloads are not supported yet/),

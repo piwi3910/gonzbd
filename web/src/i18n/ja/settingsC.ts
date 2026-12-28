@@ -261,7 +261,7 @@ export const jaSettingsC = {
   "settings.watchSection.scan.error": "スキャンに失敗しました",
   "settings.watchSection.title": "監視フォルダ",
   "settings.watchSection.description":
-    "ここに置いた NZB ファイルは追加され、その後 processed/ に移動されます",
+    "このフォルダーからは NZB ファイル（圧縮されたものも含む）のみが取り込まれ、追加後に processed/ へ移動されます。torrent とリンクは取り込まれません",
   "settings.watchSection.save.aria": "監視フォルダを保存",
   "settings.watchSection.fromConfig":
     "ここで保存するまで、フォルダはコンテナの設定から取得されます",
@@ -424,7 +424,7 @@ export const jaSettingsC = {
   "settings.unpackingPolicy.unw.action.aria": "不要なファイルの動作",
   "settings.unpackingPolicy.dup.title": "重複",
   "settings.unpackingPolicy.dup.description":
-    "同じ NZB、または同じ名前とサイズの場合、失敗やキャンセルされていないジョブの重複と判定されます。拒否しない設定では、同じ映画（タイトルと年）または同じエピソード（シリーズ、シーズン、エピソード、または放送日）の場合も重複です。PROPER や REPACK は一度だけ通ります",
+    "失敗またはキャンセルされていないジョブと同じダウンロード（同じ NZB、info hash が同じ torrent、または同じ Web／リモートのアドレス）、または同じ名前とサイズの場合、さらに拒否以外の動作では同じ映画（タイトルと年）やエピソード（シリーズ、シーズンとエピソード、または放送日）の場合に、重複とみなされます。PROPER や REPACK は 1 回だけ通ります",
   "settings.unpackingPolicy.dup.when": "ジョブが重複していたとき",
   "settings.unpackingPolicy.dup.when.hint":
     "カテゴリごとに「ストレージとカテゴリ」ペインで個別に選択できます。理由と元のジョブはジョブに表示されます。バックアップは元のジョブが失敗すると開始されます。SABnzbd API 経由でジョブを追加するアプリにも同じ扱いが適用されます",

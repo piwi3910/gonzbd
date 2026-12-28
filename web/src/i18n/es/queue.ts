@@ -55,7 +55,7 @@ export const esQueue = {
   "queue.explanation.start": "inicio",
   "queue.explanation.technical": "Detalles técnicos",
   "queue.importFolder.description":
-    "Añade todos los NZB de una carpeta del servidor. Los archivos se quedan donde están, salvo que sea la carpeta vigilada.",
+    "Añade todos los archivos NZB de una carpeta del servidor, también los comprimidos. Los torrents y otros archivos se dejan como están. Los archivos permanecen donde están, salvo que sea la carpeta vigilada.",
   "queue.importFolder.folder": "Carpeta del servidor",
   "queue.importFolder.folder.hint":
     "Una ruta absoluta que el proceso de Gonzo pueda leer",
@@ -274,4 +274,6 @@ export const esQueue = {
   "queue.seeding.peers": "Pares",
   "queue.seeding.ratioOf": "{ratio} de {limit}",
   "queue.seeding.timeOf": "{time} de {limit}",
+  "queue.queueTable.dup.sameTorrent": "mismo torrent",
+  "queue.queueTable.dup.sameAddress": "misma dirección",
 } satisfies Record<keyof typeof queue, string>;

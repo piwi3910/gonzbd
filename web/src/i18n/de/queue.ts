@@ -59,7 +59,7 @@ export const deQueue = {
   "queue.explanation.start": "Start",
   "queue.explanation.technical": "Technische Details",
   "queue.importFolder.description":
-    "Fügt jede NZB eines Ordners auf dem Server hinzu. Die Dateien bleiben, wo sie sind, außer es ist der überwachte Ordner.",
+    "Fügt jede NZB-Datei eines Ordners auf dem Server hinzu, auch gepackte oder komprimierte. Torrents und andere Dateien bleiben unberührt. Die Dateien bleiben, wo sie sind, außer es ist der überwachte Ordner.",
   "queue.importFolder.folder": "Ordner auf dem Server",
   "queue.importFolder.folder.hint":
     "Ein absoluter Pfad, den der Gonzo-Prozess lesen kann",
@@ -281,4 +281,6 @@ export const deQueue = {
   "queue.seeding.peers": "Peers",
   "queue.seeding.ratioOf": "{ratio} von {limit}",
   "queue.seeding.timeOf": "{time} von {limit}",
+  "queue.queueTable.dup.sameTorrent": "gleicher Torrent",
+  "queue.queueTable.dup.sameAddress": "gleiche Adresse",
 } satisfies Record<keyof typeof queue, string>;

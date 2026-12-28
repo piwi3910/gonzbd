@@ -3,7 +3,7 @@ import type { add } from "../en/add.ts";
 // Japanese. Typed against the English keys: a key missing here fails tsc.
 export const jaAdd = {
   "add.toast.added":
-    "{count, plural, other {# 件の NZB}}をキューに追加しました{paused, select, yes {（一時停止中）} other {}}{refused, plural, =0 {} other {。アーカイブ内の # 件の NZB は重複のため拒否されました}}。",
+    "{count, plural, other {# 件のダウンロード}}をキューに追加しました{paused, select, yes {（一時停止中）} other {}}{refused, plural, =0 {} other {。アーカイブ内の # 件の NZB は重複のため拒否されました}}。",
   "add.priority.force": "強制",
   "add.priority.high": "高",
   "add.priority.normal": "標準",
@@ -41,7 +41,7 @@ export const jaAdd = {
     "1 行に 1 つのリンクを入力してください: http または https の URL、またはマグネットリンク",
   "add.dialog.urlBad": "URL でもマグネットリンクでもありません: {url}",
   "add.dialog.descriptionEmpty":
-    "NZB ファイル、トレント、マグネットリンク、URL を追加",
+    "あらゆるプロトコルのファイルとリンクを追加: Usenet、BitTorrent、Web、リモートファイル、Debrid",
   "add.dialog.checking": "重複を確認中…",
   "add.dialog.ready":
     "{count, plural, other {# 件のファイル}}の準備完了 · {size}",
@@ -76,20 +76,19 @@ export const jaAdd = {
   "add.kind.nzbUrl": "URL からの NZB",
   "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "一時停止で追加",
-  "add.dialog.addCount": "{count, plural, other {# 件の NZB を追加}}",
-  "add.dialog.couldNotAdd": "NZB を追加できませんでした",
+  "add.dialog.addCount": "{count, plural, other {# 件のダウンロードを追加}}",
+  "add.dialog.couldNotAdd": "ダウンロードを追加できませんでした",
   "add.tabs.upload": "アップロード",
   "add.tabs.url": "URL から",
   "add.tabs.paste": "NZB を貼り付け",
-  "add.dropzone.title":
-    ".nzb、.nzb.gz、.zip、.7z、.rar、.torrent ファイルをドロップ",
+  "add.dropzone.title": "NZB、torrent、Metalink ファイルをドロップ",
   "add.dropzone.or": "または",
   "add.dropzone.browse": "参照",
   "add.dropzone.limit": "一度に最大 {count, plural, other {# ファイル}}",
-  "add.dropzone.files.aria": "NZB ファイル",
+  "add.dropzone.files.aria": "ダウンロードするファイル",
   "add.url.label": "URL とマグネットリンク",
   "add.url.hint":
-    "1 行に 1 つのリンク。http または https の URL はジョブの追加時に NZB として取得されるため、重複は名前だけで照合されます。マグネットリンクや .torrent ファイルのアドレスは、トレントとしてダウンロードされます。",
+    "1 行に 1 つのリンク: Web リンク、マグネットリンク、.torrent ファイルのアドレス、またはリモートのパス。torrent は info hash、Web やリモートのリンクはアドレスでジョブと照合されます。NZB リンクはジョブの追加時に取得されるため、名前のみで照合されます。",
   "add.url.add": "URL を追加",
   "add.paste.name": "名前",
   "add.paste.name.placeholder": "貼り付け",
@@ -131,13 +130,13 @@ export const jaAdd = {
   "add.form.postProcessing": "後処理",
   "add.form.priority": "優先度",
   "add.form.password": "アーカイブのパスワード",
-  "add.form.password.placeholder": "NZB にあればそれを使用",
+  "add.form.password.placeholder": "空欄なら NZB に含まれるパスワードを使用",
   "add.form.password.hint": "ファイル名の {tag} タグからも読み取ります",
   "add.advanced.title": "詳細設定",
   "add.advanced.meta": "{count, plural, other {# 件のオプション}}",
   "add.advanced.rename": "ジョブ名を変更",
   "add.advanced.renameMany":
-    "名前の変更は NZB を 1 件追加するときに適用されます",
+    "名前の変更はダウンロードを 1 件追加するときに適用されます",
   "add.advanced.renameOne": "空欄の場合はファイル名を使用します",
   "add.advanced.outputDir": "出力フォルダを指定",
   "add.advanced.outputDir.placeholder": "カテゴリのフォルダ",
@@ -177,7 +176,7 @@ export const jaAdd = {
   "add.links.status.invalid": "無効",
   "add.links.status.unsupported": "未対応",
   "add.links.unsupportedHint":
-    "マグネットリンクとトレントファイルにはまだ対応していません。対応しているのは NZB のリンクだけです。",
+    "マグネットリンクと torrent ファイルには、torrent ダウンローダーか、それを受け付ける Debrid アカウントが必要です。",
   "add.links.dup.repeat": "前の行と同じリンク",
   "add.links.dup.refuse": "スキップ: {name} のコピー",
   "add.links.dup.allow": "そのまま追加: {name} のコピー",
@@ -188,9 +187,9 @@ export const jaAdd = {
   "add.share.body":
     "ここで確認するまで何も追加されません。共有された内容を先にご確認ください。",
   "add.share.unsupported":
-    "共有された{count, plural, other {# 件のマグネットリンクまたはトレントファイル}}は除外されました。マグネットリンクとトレントファイルにはまだ対応しておらず、対応しているのは NZB ファイルとリンクだけです。",
+    "{count, plural, other {共有された # 件の項目を除外しました}}: Gonzo は NZB と torrent のファイル、および http、https、マグネットのリンクを受け付けます。",
   "add.share.empty":
-    "共有された内容には追加できるものがありませんでした。Gonzo が受け付けるのは NZB ファイルと http または https のリンクです。",
+    "共有された内容は何も追加できませんでした。Gonzo は NZB と torrent のファイル、および http、https、マグネットのリンクを受け付けます。",
   "add.files.loadingFile": "ファイル一覧を読み込み中…",
   "add.files.loadingMagnet":
     "スウォームからのファイル一覧を待っています。最大 3 分かかることがあります。",
@@ -219,4 +218,7 @@ export const jaAdd = {
   "add.files.hide": "{name} を隠す",
   "add.files.select.aria": "{name} を選択",
   "add.files.tree.aria": "{name} のファイル",
+  "add.dup.byInfoHash": "info hash で判定",
+  "add.dup.byUrl": "アドレスで判定",
+  "add.badge.ready": "準備完了",
 } satisfies Record<keyof typeof add, string>;

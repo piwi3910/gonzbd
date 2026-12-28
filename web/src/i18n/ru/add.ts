@@ -3,7 +3,7 @@ import type { add } from "../en/add.ts";
 // Russian. Typed against the English keys: a key missing here fails tsc.
 export const ruAdd = {
   "add.toast.added":
-    "В очередь добавлено: {count, plural, one {# NZB} few {# NZB} many {# NZB} other {# NZB}}{paused, select, yes {, на паузе} other {}}{refused, plural, =0 {} one {; # NZB внутри архивов отклонён как дубликат} few {; # NZB внутри архивов отклонены как дубликаты} many {; # NZB внутри архивов отклонено как дубликаты} other {; # NZB внутри архивов отклонено как дубликаты}}.",
+    "В очередь добавлено: {count, plural, one {# загрузка} few {# загрузки} many {# загрузок} other {# загрузки}}{paused, select, yes {, на паузе} other {}}{refused, plural, =0 {} one {; # NZB внутри архивов отклонён как дубликат} few {; # NZB внутри архивов отклонены как дубликаты} many {; # NZB внутри архивов отклонено как дубликаты} other {; # NZB внутри архивов отклонено как дубликаты}}.",
   "add.priority.force": "Принудительный",
   "add.priority.high": "Высокий",
   "add.priority.normal": "Обычный",
@@ -43,7 +43,7 @@ export const ruAdd = {
     "Введите по одной ссылке в строке: URL http или https либо magnet-ссылку",
   "add.dialog.urlBad": "Это не URL и не magnet-ссылка: {url}",
   "add.dialog.descriptionEmpty":
-    "Добавьте файлы NZB, торренты, magnet-ссылки или URL",
+    "Добавьте файлы и ссылки любого протокола: Usenet, BitTorrent, веб, удалённые файлы или debrid",
   "add.dialog.checking": "Проверка на дубликаты…",
   "add.dialog.ready":
     "Готово: {count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}} · {size}",
@@ -78,21 +78,20 @@ export const ruAdd = {
   "add.kind.nzb": "NZB",
   "add.dialog.addPaused": "Добавить на паузе",
   "add.dialog.addCount":
-    "{count, plural, one {Добавить # NZB} few {Добавить # NZB} many {Добавить # NZB} other {Добавить # NZB}}",
-  "add.dialog.couldNotAdd": "Не удалось добавить NZB",
+    "{count, plural, one {Добавить # загрузку} few {Добавить # загрузки} many {Добавить # загрузок} other {Добавить # загрузки}}",
+  "add.dialog.couldNotAdd": "Не удалось добавить загрузки",
   "add.tabs.upload": "Загрузка",
   "add.tabs.url": "По URL",
   "add.tabs.paste": "Вставить NZB",
-  "add.dropzone.title":
-    "Перетащите файлы .nzb, .nzb.gz, .zip, .7z, .rar или .torrent",
+  "add.dropzone.title": "Перетащите файлы NZB, торрент или Metalink",
   "add.dropzone.or": "или",
   "add.dropzone.browse": "выберите",
   "add.dropzone.limit":
     "до {count, plural, one {# файла} few {# файлов} many {# файлов} other {# файла}} за раз",
-  "add.dropzone.files.aria": "Файлы NZB",
+  "add.dropzone.files.aria": "Файлы для загрузки",
   "add.url.label": "URL и magnet-ссылки",
   "add.url.hint":
-    "Одна ссылка в строке. URL http или https загружается как NZB при добавлении задания, поэтому дубликаты определяются только по имени. Magnet-ссылка или адрес файла .torrent скачивается как торрент.",
+    "Одна ссылка на строку: веб-ссылка, magnet-ссылка, адрес файла .torrent или удалённый путь. Торрент сравнивается с заданиями по info hash, веб- или удалённая ссылка по адресу; ссылка на NZB только по имени, потому что она загружается при добавлении задания.",
   "add.url.add": "Добавить URL",
   "add.paste.name": "Имя",
   "add.paste.name.placeholder": "вставлено",
@@ -139,14 +138,14 @@ export const ruAdd = {
   "add.form.postProcessing": "Постобработка",
   "add.form.priority": "Приоритет",
   "add.form.password": "Пароль архива",
-  "add.form.password.placeholder": "Из NZB, если есть",
+  "add.form.password.placeholder": "Пусто: пароль, указанный в NZB",
   "add.form.password.hint": "Также читается из тега {tag} в имени файла",
   "add.advanced.title": "Дополнительно",
   "add.advanced.meta":
     "{count, plural, one {# параметр} few {# параметра} many {# параметров} other {# параметра}}",
   "add.advanced.rename": "Переименовать задание",
   "add.advanced.renameMany":
-    "Переименование действует, когда добавляется один NZB",
+    "Переименование действует, когда добавляется одна загрузка",
   "add.advanced.renameOne": "Оставьте пустым, чтобы использовать имя файла",
   "add.advanced.outputDir": "Своя папка результата",
   "add.advanced.outputDir.placeholder": "Папка категории",
@@ -188,7 +187,7 @@ export const ruAdd = {
   "add.links.status.invalid": "Некорректная",
   "add.links.status.unsupported": "Пока не поддерживается",
   "add.links.unsupportedHint":
-    "Magnet-ссылки и torrent-файлы пока не поддерживаются; только ссылки на NZB.",
+    "Для magnet-ссылок и файлов torrent нужен загрузчик торрентов или аккаунт debrid, который их принимает.",
   "add.links.dup.repeat": "Та же ссылка, что в одной из предыдущих строк",
   "add.links.dup.refuse": "Пропущено: копия {name}",
   "add.links.dup.allow": "Всё равно добавлено: копия {name}",
@@ -199,9 +198,9 @@ export const ruAdd = {
   "add.share.body":
     "Ничего не добавится, пока вы не подтвердите это здесь. Сначала проверьте, что было передано.",
   "add.share.unsupported":
-    "{count, plural, one {Передана # magnet-ссылка или torrent-файл — они пропущены} few {Переданы # magnet-ссылки или torrent-файла — они пропущены} many {Передано # magnet-ссылок или torrent-файлов — они пропущены} other {Передано # magnet-ссылки или torrent-файла — они пропущены}}: magnet-ссылки и torrent-файлы пока не поддерживаются, только файлы и ссылки NZB.",
+    "{count, plural, one {Пропущен # общий элемент} few {Пропущено # общих элемента} many {Пропущено # общих элементов} other {Пропущено # общего элемента}}: Gonzo принимает файлы NZB и torrent и ссылки http, https или magnet.",
   "add.share.empty":
-    "Из переданного нечего добавить: Gonzo принимает файлы NZB и ссылки http или https.",
+    "Из полученного ничего не удалось добавить: Gonzo принимает файлы NZB и torrent и ссылки http, https или magnet.",
   "add.files.loadingFile": "Чтение списка файлов…",
   "add.files.loadingMagnet":
     "Ожидание списка файлов от роя. Это может занять до 3 минут.",
@@ -229,4 +228,7 @@ export const ruAdd = {
   "add.files.hide": "Скрыть {name}",
   "add.files.select.aria": "Выбрать {name}",
   "add.files.tree.aria": "Файлы {name}",
+  "add.dup.byInfoHash": "по info hash",
+  "add.dup.byUrl": "по адресу",
+  "add.badge.ready": "Готово",
 } satisfies Record<keyof typeof add, string>;

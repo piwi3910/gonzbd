@@ -265,7 +265,7 @@ export const itSettingsC = {
   "settings.watchSection.scan.error": "La scansione non è riuscita",
   "settings.watchSection.title": "Cartella monitorata",
   "settings.watchSection.description":
-    "I file NZB rilasciati qui vengono aggiunti e poi spostati in processed/",
+    "Da questa cartella vengono presi solo i file NZB, anche compressi: vengono aggiunti e poi spostati in processed/. I torrent e i link non vengono presi da qui",
   "settings.watchSection.save.aria": "Salva la cartella monitorata",
   "settings.watchSection.fromConfig":
     "La cartella proviene dalla configurazione del container finché non se ne salva una qui",
@@ -435,7 +435,7 @@ export const itSettingsC = {
   "settings.unpackingPolicy.unw.action.aria": "Azione per file indesiderato",
   "settings.unpackingPolicy.dup.title": "Duplicati",
   "settings.unpackingPolicy.dup.description":
-    "Un job è un duplicato di uno non fallito né annullato quando è lo stesso NZB o lo stesso nome e dimensione e, a meno che non sia rifiutato, quando è lo stesso film (titolo e anno) o episodio (serie, stagione ed episodio, o data di messa in onda). Un PROPER o REPACK passa una volta",
+    "Un lavoro è un duplicato di uno non fallito né annullato quando è lo stesso download (lo stesso NZB, lo stesso torrent per info hash, o lo stesso indirizzo web o remoto) oppure lo stesso nome e dimensione e, se non rifiutato, quando è lo stesso film (titolo e anno) o episodio (serie, stagione ed episodio, o data di messa in onda). Un PROPER o REPACK passa una volta",
   "settings.unpackingPolicy.dup.when": "Quando un job è un duplicato",
   "settings.unpackingPolicy.dup.when.hint":
     "Le categorie possono scegliere la propria nel pannello Archiviazione e categorie. Il motivo e l’originale compaiono sul job. Un backup parte quando l’originale non riesce. Le app che aggiungono job tramite l’API SABnzbd ricevono lo stesso trattamento",

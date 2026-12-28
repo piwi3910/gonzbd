@@ -50,7 +50,7 @@ export const zhCNQueue = {
   "queue.explanation.start": "开始",
   "queue.explanation.technical": "技术细节",
   "queue.importFolder.description":
-    "添加服务器上某个文件夹中的所有 NZB。文件保留在原处，除非该文件夹是监视文件夹。",
+    "添加服务器上某个文件夹中的每个 NZB 文件，包括压缩的。种子和其他文件不会处理。文件保留在原处，除非它是监视文件夹。",
   "queue.importFolder.folder": "服务器上的文件夹",
   "queue.importFolder.folder.hint": "Gonzo 进程可读取的绝对路径",
   "queue.importFolder.import": "导入",
@@ -255,4 +255,6 @@ export const zhCNQueue = {
   "queue.seeding.peers": "连接数",
   "queue.seeding.ratioOf": "{ratio}（上限 {limit}）",
   "queue.seeding.timeOf": "{time}（上限 {limit}）",
+  "queue.queueTable.dup.sameTorrent": "相同的种子",
+  "queue.queueTable.dup.sameAddress": "相同的地址",
 } satisfies Record<keyof typeof queue, string>;
