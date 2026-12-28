@@ -7,7 +7,7 @@ export const ruIndexers = {
   "settings.indexers.what": "индексаторы",
   "settings.indexers.title": "Индексаторы",
   "settings.indexers.sub":
-    "Индексаторы Newznab и Torznab, которые gonzbd опрашивает сам, со страницы «Поиск». Ключ API индексатора хранится как пароль новостного сервера: здесь он скрыт, в резервных копиях запечатан и в журналы не попадает.",
+    "Индексаторы Newznab и Torznab, которые Gonzo опрашивает сам, со страницы «Поиск». Ключ API индексатора хранится как пароль новостного сервера: здесь он скрыт, в резервных копиях запечатан и в журналы не попадает.",
   "settings.indexers.add": "Добавить индексатор",
   "settings.indexers.importProwlarr": "Импорт из Prowlarr",
   "settings.indexers.empty":
@@ -203,7 +203,7 @@ export const ruIndexers = {
   "settings.indexerEditor.managed.off": "Выключен: {reason}.",
   "settings.thirdParty.group.indexers": "Индексаторы",
   "settings.prowlarr.summary":
-    "Синхронизирует индексаторы gonzbd с индексаторами Prowlarr или ищет через Prowlarr",
+    "Синхронизирует индексаторы Gonzo с индексаторами Prowlarr или ищет через Prowlarr",
   "settings.prowlarr.does.sync": "Синхронизирует индексаторы с Prowlarr",
   "settings.prowlarr.does.search": "Ищет через Prowlarr",
   "settings.prowlarr.okAt": "OK в {at}",
@@ -214,7 +214,7 @@ export const ruIndexers = {
     "Prowlarr: Настройки, Общие, Безопасность. Хранится в зашифрованном виде; больше не показывается.",
   "settings.prowlarr.field.mode.label": "Режим",
   "settings.prowlarr.field.mode.help":
-    "Синхронизация индексаторов добавляет, обновляет и отключает собственные индексаторы gonzbd, чтобы они совпадали с индексаторами Prowlarr. Поиск через Prowlarr отправляет поиски со страницы «Поиск» в Prowlarr и не использует собственные индексаторы gonzbd.",
+    "Синхронизация индексаторов добавляет, обновляет и отключает собственные индексаторы Gonzo, чтобы они совпадали с индексаторами Prowlarr. Поиск через Prowlarr отправляет поиски со страницы «Поиск» в Prowlarr и не использует собственные индексаторы Gonzo.",
   "settings.prowlarr.field.syncEvery.label": "Синхронизировать каждые",
   "settings.prowlarr.field.syncEvery.help":
     "Только в режиме синхронизации. Синхронизация также выполняется при сохранении интеграции и при нажатии «Синхронизировать сейчас».",
@@ -226,9 +226,9 @@ export const ruIndexers = {
   "settings.prowlarr.option.every360": "6 часов",
   "settings.prowlarr.option.every1440": "24 часа",
   "settings.prowlarr.editor.hint.sync":
-    "Включённые в Prowlarr индексаторы usenet и torrent становятся индексаторами gonzbd с пометкой «Из Prowlarr» (Newznab для usenet, Torznab для торрентов). Индексатор, который Prowlarr отключил или удалил, здесь отключается и никогда не удаляется. Добавленные вами индексаторы не затрагиваются.",
+    "Включённые в Prowlarr индексаторы usenet и torrent становятся индексаторами Gonzo с пометкой «Из Prowlarr» (Newznab для usenet, Torznab для торрентов). Индексатор, который Prowlarr отключил или удалил, здесь отключается и никогда не удаляется. Добавленные вами индексаторы не затрагиваются.",
   "settings.prowlarr.editor.hint.search":
-    "Страница поиска опрашивает Prowlarr одним запросом и показывает, из какого индексатора пришёл каждый результат. Собственные индексаторы gonzbd не опрашиваются, а лимиты запросов задаются в Prowlarr.",
+    "Страница поиска опрашивает Prowlarr одним запросом и показывает, из какого индексатора пришёл каждый результат. Собственные индексаторы Gonzo не опрашиваются, а лимиты запросов задаются в Prowlarr.",
   "settings.prowlarr.test.hint":
     "Читает состояние системы Prowlarr и список его индексаторов; ничего не меняется.",
   "settings.prowlarr.syncNow": "Синхронизировать сейчас",

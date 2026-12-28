@@ -221,7 +221,7 @@ describe("markup identical to the Azrty bundle", () => {
 
   it("Topbar renders crumbs with the current page in <b>, and no LIVE marker", () => {
     const { container } = render(
-      <Topbar crumbs={["gonzbd", "Queue"]}>x</Topbar>,
+      <Topbar crumbs={["gonzo", "Queue"]}>x</Topbar>,
     );
     expect(container.querySelector(".az-crumbs b")!.textContent).toBe("Queue");
     expect(container.querySelector(".az-live")).toBeNull();

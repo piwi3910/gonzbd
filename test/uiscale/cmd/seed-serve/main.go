@@ -1,9 +1,9 @@
-// Command seed-serve starts a real gonzbd for the Playwright suite
+// Command seed-serve starts a real Gonzo for the Playwright suite
 // web/e2e/scale.e2e.ts (TestUILiveAndScale, GONZBD-96.1).
 //
-// It builds cmd/gonzbd, seeds a temporary state directory with thousands of
+// It builds cmd/gonzod, seeds a temporary state directory with thousands of
 // queued and finished jobs, starts a fake news server (one huge, rate-limited
-// release so the first job downloads for the whole run), starts gonzbd and
+// release so the first job downloads for the whole run), starts Gonzo and
 // serves it through a small reverse proxy on -listen. The proxy only exists so
 // the browser tests can cut the live event stream the way a network does:
 //
@@ -32,9 +32,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nntptest"
-	"github.com/piwi3910/gonzbd/test/uiscale/harness"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nntptest"
+	"github.com/piwi3910/gonzo/test/uiscale/harness"
 )
 
 func main() {
@@ -50,13 +50,13 @@ func main() {
 func run(listen string, queued, history int) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	dir, err := os.MkdirTemp("", "gonzbd-uiscale-")
+	dir, err := os.MkdirTemp("", "gonzo-uiscale-")
 	if err != nil {
 		return err
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 
-	log.Print("building gonzbd")
+	log.Print("building gonzo")
 	bin, err := harness.Build(dir)
 	if err != nil {
 		return err
@@ -92,9 +92,9 @@ func run(listen string, queued, history int) error {
 	if err != nil {
 		return err
 	}
-	// A file, not our stderr: gonzbd must not hold the test runner's pipes open
+	// A file, not our stderr: Gonzo must not hold the test runner's pipes open
 	// if it outlives us.
-	logFile, err := os.Create(filepath.Join(dir, "gonzbd.log")) //nolint:gosec // inside the temp dir created above
+	logFile, err := os.Create(filepath.Join(dir, "gonzo.log")) //nolint:gosec // inside the temp dir created above
 	if err != nil {
 		return err
 	}
@@ -130,7 +130,7 @@ func run(listen string, queued, history int) error {
 	return nil
 }
 
-// proxy forwards to gonzbd and can cut the event streams.
+// proxy forwards to Gonzo and can cut the event streams.
 type proxy struct {
 	rp *httputil.ReverseProxy
 

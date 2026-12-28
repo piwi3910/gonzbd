@@ -11,7 +11,7 @@ GONZBD-46 (selective recovery download). Implementation: `internal/engine/par2.g
 
 > These numbers come from `BenchmarkInlineVerify` against the in-process test
 > NNTP server on loopback, so the CPU figure includes the server and client
-> sides. They measure gonzbd's own cost, not a provider, and are not speed
+> sides. They measure Gonzo's own cost, not a provider, and are not speed
 > claims (AGENTS.md, "Performance claims").
 
 ## Behaviour

@@ -22,7 +22,7 @@ function pathOf(u: URL): string {
 /**
  * classifyLink names what a link points at. http(s) links ending in .nzb are
  * "nzb", ending in .torrent "torrent", other http(s) links "http" (an indexer's
- * download endpoint has no extension; gonzbd validates what it fetches).
+ * download endpoint has no extension; Gonzo validates what it fetches).
  * magnet: links are "magnet". Anything else (mailto:, javascript:, file:, data:,
  * blob:, ...) is "unsupported" and never sent.
  */
@@ -59,7 +59,7 @@ function baseName(path: string): string {
 /**
  * classifyDownload says whether a download is an NZB or a torrent file, by
  * its file name, its MIME type or the path of its address. Only http(s)
- * downloads qualify: gonzbd fetches the address itself, so blob: and data:
+ * downloads qualify: Gonzo fetches the address itself, so blob: and data:
  * downloads stay with the browser.
  */
 export function classifyDownload(d: DownloadInfo): "nzb" | "torrent" | null {

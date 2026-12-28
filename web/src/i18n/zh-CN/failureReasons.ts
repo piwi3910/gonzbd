@@ -4,7 +4,7 @@ import type { failureReasons } from "../en/failureReasons.ts";
 export const zhCNFailureReasons = {
   "history.reason.intake.fetch_failed": "无法从 URL 获取 NZB。",
   "history.reason.intake.nzb_invalid":
-    "NZB 无效，或使用了 gonzbd 不支持的内容。",
+    "NZB 无效，或使用了 Gonzo 不支持的内容。",
   "history.reason.intake.nzb_empty": "NZB 中没有列出任何文件。",
   "history.reason.intake.nzb_too_large": "NZB 超过了大小限制。",
   "history.reason.intake.duplicate": "已存在内容或名称相同的下载：{original}。",
@@ -50,7 +50,7 @@ export const zhCNFailureReasons = {
   "history.reason.publish.disk_full": "发布时磁盘已满或无法写入。",
   "history.reason.publish.failed": "无法发布输出。",
   "history.reason.plugin.job_failed": "插件使该任务失败。",
-  "history.reason.system.interrupted": "任务运行期间 gonzbd 已停止或重启。",
+  "history.reason.system.interrupted": "任务运行期间 Gonzo 已停止或重启。",
   "history.reason.system.unknown": "任务失败。",
   "history.reason.user.cancelled": "已被用户取消。",
 } satisfies Record<keyof typeof failureReasons, string>;

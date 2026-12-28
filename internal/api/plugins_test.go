@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/plugins"
+	"github.com/piwi3910/gonzo/internal/plugins"
 )
 
 type apiJobs struct{}

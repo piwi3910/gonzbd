@@ -145,11 +145,11 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func TestS3Destination(t *testing.T) {
-	f := &fakeS3{objects: map[string][]byte{}, bucket: "gonzbd-backups", access: "AKIATEST", secret: "s3cr3t/key+value", region: "eu-west-1"}
+	f := &fakeS3{objects: map[string][]byte{}, bucket: "gonzo-backups", access: "AKIATEST", secret: "s3cr3t/key+value", region: "eu-west-1"}
 	f.objects["other/keep-me.txt"] = []byte("not ours")
 	srv := httptest.NewServer(f)
 	defer srv.Close()
-	cfg := Config{Endpoint: srv.URL, Region: "eu-west-1", Bucket: "gonzbd-backups", PathStyle: true, Path: "/nas/prod", AccessKey: "AKIATEST"}
+	cfg := Config{Endpoint: srv.URL, Region: "eu-west-1", Bucket: "gonzo-backups", PathStyle: true, Path: "/nas/prod", AccessKey: "AKIATEST"}
 	b, err := Open(context.Background(), KindS3, cfg, Secrets{SecretKey: "s3cr3t/key+value"}, Env{})
 	if err != nil {
 		t.Fatal(err)

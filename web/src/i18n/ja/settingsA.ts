@@ -9,11 +9,11 @@ export const jaSettingsA = {
   "settings.general.save": "一般設定を保存",
   "settings.general.saved": "一般設定を保存しました",
   "settings.general.baseUrlRestart":
-    "ベース URL は gonzbd の再起動後に反映されます",
+    "ベース URL は Gonzo の再起動後に反映されます",
   "settings.general.restartTitle":
-    "ベース URL を反映するには gonzbd を再起動してください",
+    "ベース URL を反映するには Gonzo を再起動してください",
   "settings.general.restartBody":
-    "gonzbd は現在 {running} で提供されています。保存されたベース URL は {saved} です。",
+    "Gonzo は現在 {running} で提供されています。保存されたベース URL は {saved} です。",
   "settings.general.instanceName": "インスタンス名",
   "settings.general.instanceName.hint":
     "ブラウザのタブのタイトルに表示されます",
@@ -26,9 +26,9 @@ export const jaSettingsA = {
     "選択する代わりに、ホストまたはコンテナのタイムゾーン (TZ 変数、なければ /etc/localtime) に従います。現在は {zone} です",
   "settings.general.baseUrl": "ベース URL",
   "settings.general.baseUrl.provisioned":
-    "GONZBD_BASE_URL または設定ファイルで指定されています。変更はそちらで行ってください",
+    "GONZO_BASE_URL または設定ファイルで指定されています。変更はそちらで行ってください",
   "settings.general.baseUrl.hint":
-    "gonzbd を提供するパスです (例: /gonzbd)。空の場合はルートで提供されます。再起動後に反映されます",
+    "Gonzo を提供するパスです (例: /gonzo)。空の場合はルートで提供されます。再起動後に反映されます",
   "settings.general.speedUnits": "速度の単位",
   "settings.general.speedUnits.hint":
     "速度はすべて、回線の契約に合わせてバイト (KiB/s、MiB/s、GiB/s) またはビット (Kbit/s、Mbit/s、Gbit/s) で表示・入力します。1 Mbit/s は毎秒 1,000,000 ビットです。個人の設定で、選ぶとすぐに保存されます",
@@ -77,7 +77,7 @@ export const jaSettingsA = {
   "settings.aboutPane.what": "バージョンの詳細",
   "settings.aboutPane.checkOn": "アップデートの確認をオンにしました",
   "settings.aboutPane.checkTurnedOff": "アップデートの確認をオフにしました",
-  "settings.aboutPane.alertTitle": "gonzbd {latest} が利用可能です",
+  "settings.aboutPane.alertTitle": "Gonzo {latest} が利用可能です",
   "settings.aboutPane.alertBody": "現在のバージョンは {version} です。",
   "settings.aboutPane.version.title": "バージョン",
   "settings.aboutPane.version.description": "現在実行中のビルド",
@@ -90,7 +90,7 @@ export const jaSettingsA = {
     "新しいリリースが公開されたら確認します",
   "settings.aboutPane.check": "新しいリリースを確認",
   "settings.aboutPane.check.hint":
-    "既定ではオフです。オンにすると、gonzbd は 1 日 1 回プロジェクトの GitHub リリースを確認します。送信プロキシが設定されていればそれを経由します。リクエストには gonzbd/<version> のみが含まれ、あなたやこのインストールに関する情報は含まれません。通知を受け取るには、通知で「アップデートあり」イベントをオンにしてください",
+    "既定ではオフです。オンにすると、Gonzo は 1 日 1 回プロジェクトの GitHub リリースを確認します。送信プロキシが設定されていればそれを経由します。リクエストには gonzo/<version> のみが含まれ、あなたやこのインストールに関する情報は含まれません。通知を受け取るには、通知で「アップデートあり」イベントをオンにしてください",
   "settings.aboutPane.latest": "最新リリース",
   "settings.appearancePane.theme.system": "システム",
   "settings.appearancePane.theme.light": "ライト",
@@ -100,7 +100,7 @@ export const jaSettingsA = {
   "settings.appearancePane.saved": "外観を保存しました",
   "settings.appearancePane.title": "外観",
   "settings.appearancePane.description":
-    "gonzbd の見た目を設定します。ユーザーごとに保持されます",
+    "Gonzo の見た目を設定します。ユーザーごとに保持されます",
   "settings.appearancePane.save": "外観を保存",
   "settings.appearancePane.footerNote": "アカウントに保存されます",
   "settings.appearancePane.theme": "テーマ",
@@ -140,7 +140,7 @@ export const jaSettingsA = {
     "{count, plural, other {# 台}}の端末が登録済み · {names}",
   "settings.appSection.title": "スマートフォン・デスクトップアプリ",
   "settings.appSection.description":
-    "ブラウザから gonzbd をインストールできます。アプリストアは不要です",
+    "ブラウザから Gonzo をインストールできます。アプリストアは不要です",
   "settings.appSection.install": "アプリとしてインストール",
   "settings.appSection.install.hint":
     "スマートフォンでこのページを開き、「ホーム画面に追加」を選んでください",
@@ -161,7 +161,7 @@ export const jaSettingsA = {
     "スマートフォンのカメラでスキャンし、「ホーム画面に追加」を選んでください。",
   "settings.appSection.qr.aria": "{address} の QR コード",
   "settings.appSection.notHttps":
-    "このアドレスは HTTPS ではないため、スマートフォンではブックマークとして追加され、プッシュを受信できません。完全なアプリとして使うには HTTPS で gonzbd を開いてください。",
+    "このアドレスは HTTPS ではないため、スマートフォンではブックマークとして追加され、プッシュを受信できません。完全なアプリとして使うには HTTPS で Gonzo を開いてください。",
   "settings.backupKeyCard.copied": "バックアップキーをコピーしました",
   "settings.backupKeyCard.couldNotCopy": "コピーできませんでした",
   "settings.backupKeyCard.copyByHand":
@@ -213,7 +213,7 @@ export const jaSettingsA = {
   "settings.backupPane.passphrase.title": "パスフレーズで保護",
   "settings.backupPane.passphrase.confirm": "パスフレーズでバックアップ",
   "settings.backupPane.passphrase.note":
-    "このバックアップ内のサーバーのパスワードと API キーは、このインスタンスのバックアップキーの代わりに、このパスフレーズから作ったキーで暗号化されます。そのため、別のマシンでも復元できます。gonzbd はパスフレーズを保存しません。パスフレーズがないと、これらのシークレットは復元できません。バックアップのそれ以外の内容は暗号化されません。",
+    "このバックアップ内のサーバーのパスワードと API キーは、このインスタンスのバックアップキーの代わりに、このパスフレーズから作ったキーで暗号化されます。そのため、別のマシンでも復元できます。Gonzo はパスフレーズを保存しません。パスフレーズがないと、これらのシークレットは復元できません。バックアップのそれ以外の内容は暗号化されません。",
   "settings.backupPane.passphrase": "パスフレーズ",
   "settings.backupPane.passphrase.repeat": "パスフレーズを再入力",
   "settings.backupPane.made": "バックアップを作成しました",
@@ -242,7 +242,7 @@ export const jaSettingsA = {
   "settings.backupPane.restoreFile": "{name} を復元",
   "settings.backupPane.deleteFile": "{name} を削除",
   "settings.backupPane.restoreTitle": "{name} を復元しますか?",
-  "settings.backupPane.restoreMeta": "作成: {when} · gonzbd v{version}",
+  "settings.backupPane.restoreMeta": "作成: {when} · Gonzo v{version}",
   "settings.backupPane.restoreButton": "復元",
   "settings.backupPane.checking": "ファイルを確認しています…",
   "settings.backupPane.cannotRestore": "このバックアップは復元できません",
@@ -252,7 +252,7 @@ export const jaSettingsA = {
   "settings.backupPane.plainTitle":
     "このバックアップにはシークレットが含まれます",
   "settings.backupPane.plainBody":
-    "サーバーのパスワードと API キーが、暗号化されずに平文でファイルに含まれています。古い gonzbd で作成されたものです。復元すると、現在使用中のものが置き換えられます。",
+    "サーバーのパスワードと API キーが、暗号化されずに平文でファイルに含まれています。古い Gonzo で作成されたものです。復元すると、現在使用中のものが置き換えられます。",
   "settings.backupPane.secretsBackTitle": "シークレットも復元されます",
   "settings.backupPane.secretsBackBody":
     "このインスタンスのバックアップキーで暗号化されているため、サーバーのパスワードと API キーは確認なしで復元されます。",
@@ -416,7 +416,7 @@ export const jaSettingsA = {
   "settings.clientKeysBox.newKeyFor": "{name} の新しいキー",
   "settings.clientKeysBox.keyFor": "{name} のキー",
   "settings.clientKeysBox.shownOnce":
-    "今すぐコピーしてください。表示されるのは一度だけです。gonzbd はハッシュのみを保持するため、再表示できません。",
+    "今すぐコピーしてください。表示されるのは一度だけです。Gonzo はハッシュのみを保持するため、再表示できません。",
   "settings.clientKeysBox.copyKey": "キーをコピー",
   "settings.clientKeysBox.apiKey": "API キー",
   "settings.clientKeysBox.rotatedHint":
@@ -469,7 +469,7 @@ export const jaSettingsA = {
   "settings.apiTokensBox.whatTokenLower": "トークン",
   "settings.apiTokensBox.tokenTitle": "トークン {name}",
   "settings.apiTokensBox.shownOnce":
-    "今すぐコピーしてください。表示されるのは一度だけです。gonzbd はハッシュのみを保持するため、再表示できません。",
+    "今すぐコピーしてください。表示されるのは一度だけです。Gonzo はハッシュのみを保持するため、再表示できません。",
   "settings.apiTokensBox.copyToken": "トークンをコピー",
   "settings.apiTokensBox.apiToken": "API トークン",
   "settings.apiTokensBox.bearerHint":
@@ -515,7 +515,7 @@ export const jaSettingsA = {
     "トークンはすぐに使えなくなり、開いているイベントストリームも終了します。元に戻せません。まだアクセスが必要なものがある場合は、新しいトークンを作成してください。",
   "settings.destinations.kind.folder": "フォルダまたはマウント",
   "settings.destinations.kind.folder.hint":
-    "gonzbd が書き込めるフォルダです。ローカルディスク、またはコンテナにマウントした NFS や SMB 共有を指定できます",
+    "Gonzo が書き込めるフォルダです。ローカルディスク、またはコンテナにマウントした NFS や SMB 共有を指定できます",
   "settings.destinations.kind.sftp": "SFTP",
   "settings.destinations.kind.sftp.hint": "SSH ファイル転送 (ホストキーを固定)",
   "settings.destinations.kind.ftp": "FTP / FTPS",
@@ -566,7 +566,7 @@ export const jaSettingsA = {
     "そこにあるバックアップを一覧表示できませんでした",
   "settings.destinationsCard.connecting": "{name} に接続しています…",
   "settings.destinationsCard.noneStored":
-    "この保存先には gonzbd のバックアップがまだ保存されていません。",
+    "この保存先には Gonzo のバックアップがまだ保存されていません。",
   "settings.destinationsCard.remote.newestFirst":
     "{name} のバックアップ (新しい順)",
   "settings.destinationsCard.col.file": "ファイル",
@@ -603,7 +603,7 @@ export const jaSettingsA = {
   "settings.destinationsCard.removeTitle": "{name} を削除しますか?",
   "settings.destinationsCard.removeButton": "保存先を削除",
   "settings.destinationsCard.removeBody":
-    "gonzbd はそこへのバックアップのコピーを停止します。保存先に既にあるバックアップは削除されません。",
+    "Gonzo はそこへのバックアップのコピーを停止します。保存先に既にあるバックアップは削除されません。",
   "settings.destinationEditor.step.connect": "接続してログイン",
   "settings.destinationEditor.step.write": "テストファイルを書き込み",
   "settings.destinationEditor.step.read": "読み戻し",
@@ -687,11 +687,11 @@ export const jaSettingsA = {
   "settings.destinationEditor.keepFor.hint":
     "日数です。両方を設定した場合、どちらかの条件で保持されるバックアップは残ります",
   "settings.destinationEditor.retention.proxy":
-    "保持ポリシーはそこにある gonzbd 自身のバックアップファイルだけを削除し、最新のものやアップグレード前のバックアップは削除しません。この保存先は送信プロキシを経由します。",
+    "保持ポリシーはそこにある Gonzo 自身のバックアップファイルだけを削除し、最新のものやアップグレード前のバックアップは削除しません。この保存先は送信プロキシを経由します。",
   "settings.destinationEditor.retention.folder":
-    "保持ポリシーはそこにある gonzbd 自身のバックアップファイルだけを削除し、最新のものやアップグレード前のバックアップは削除しません。フォルダには直接書き込まれます。",
+    "保持ポリシーはそこにある Gonzo 自身のバックアップファイルだけを削除し、最新のものやアップグレード前のバックアップは削除しません。フォルダには直接書き込まれます。",
   "settings.destinationEditor.retention.direct":
-    "保持ポリシーはそこにある gonzbd 自身のバックアップファイルだけを削除し、最新のものやアップグレード前のバックアップは削除しません。この保存先には直接接続し、送信プロキシは適用されません。",
+    "保持ポリシーはそこにある Gonzo 自身のバックアップファイルだけを削除し、最新のものやアップグレード前のバックアップは削除しません。この保存先には直接接続し、送信プロキシは適用されません。",
   "settings.destinationEditor.enabled": "有効",
   "settings.destinationEditor.beforeUpgrade":
     "アップグレード前に作成されたバックアップもアップロード",
@@ -816,7 +816,7 @@ export const jaSettingsA = {
   "settings.downloadsPane.sites.save": "ログイン情報を保存",
   "settings.debrid.title": "debrid アカウント",
   "settings.debrid.description":
-    "debrid サービスはトレント、マグネットリンク、ホスターのリンクを向こう側で取得し、ダウンロード用の HTTPS リンクを gonzbd に渡します。受信ポートは不要で、ピアにあなたのアドレスは見えません。ダウンロードするものはご自身の責任であり、各サービスの規約に従います。",
+    "debrid サービスはトレント、マグネットリンク、ホスターのリンクを向こう側で取得し、ダウンロード用の HTTPS リンクを Gonzo に渡します。受信ポートは不要で、ピアにあなたのアドレスは見えません。ダウンロードするものはご自身の責任であり、各サービスの規約に従います。",
   "settings.debrid.none": "debrid アカウントはまだありません。",
   "settings.debrid.name": "名前",
   "settings.debrid.service": "サービス",
@@ -854,7 +854,7 @@ export const jaSettingsA = {
   "settings.torrentNet.mode.interface": "ネットワークインターフェース（VPN）",
   "settings.torrentNet.mode.socks5": "SOCKS5 プロキシ",
   "settings.torrentNet.directWarning":
-    "トレントの通信はこのマシンの既定のルートを使い、すべてのピアとトラッカーにそのアドレスが見えます。インターフェースかプロキシを選ぶか、VPN コンテナの内側で gonzbd を動かしてください。",
+    "トレントの通信はこのマシンの既定のルートを使い、すべてのピアとトラッカーにそのアドレスが見えます。インターフェースかプロキシを選ぶか、VPN コンテナの内側で Gonzo を動かしてください。",
   "settings.torrentNet.interface": "インターフェース",
   "settings.torrentNet.interface.choose": "インターフェースを選択",
   "settings.torrentNet.interface.up": "稼働中",
@@ -890,7 +890,7 @@ export const jaSettingsA = {
   "settings.torrentNet.check.cannot_bind":
     "ポート {port} はここでは結び付けできません。",
   "settings.torrentNet.check.external":
-    "gonzbd は外部サービスを呼び出さないため、ポートがインターネットから開いているかどうかは分かりません。",
+    "Gonzo は外部サービスを呼び出さないため、ポートがインターネットから開いているかどうかは分かりません。",
   "settings.torrentNet.check.inbound":
     "着信ピア接続を {count} 件確認しました。",
   "settings.torrentNet.save": "トレントのネットワークを保存",

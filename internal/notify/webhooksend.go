@@ -17,13 +17,13 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/piwi3910/gonzbd/internal/redact"
+	"github.com/piwi3910/gonzo/internal/redact"
 )
 
 // DeliveryIDHeader carries a random id of one call, the same for its retries.
-const DeliveryIDHeader = "X-Gonzbd-Delivery"
+const DeliveryIDHeader = "X-Gonzo-Delivery"
 
-// NewWebhookClient returns the HTTP client for webhook calls. gonzbd is
+// NewWebhookClient returns the HTTP client for webhook calls. Gonzo is
 // self-hosted and users call services on their LAN, so private addresses are
 // allowed. What is limited: at most MaxRedirects redirects, only to http or
 // https, a timeout, and no custom headers (which may hold secrets) forwarded
@@ -127,11 +127,11 @@ func (s *Sender) SendWebhook(ctx context.Context, w Webhook, secrets map[string]
 	if method != http.MethodGet {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	req.Header.Set("User-Agent", "gonzbd")
+	req.Header.Set("User-Agent", "gonzo")
 	for name, v := range headers {
 		req.Header.Set(name, v)
 	}
-	req.Header.Set("X-Gonzbd-Event", m.Type)
+	req.Header.Set("X-Gonzo-Event", m.Type)
 	if deliveryID != "" {
 		req.Header.Set(DeliveryIDHeader, deliveryID)
 	}

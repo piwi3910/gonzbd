@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 type notes struct {

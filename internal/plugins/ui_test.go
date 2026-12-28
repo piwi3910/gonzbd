@@ -113,7 +113,7 @@ func TestPluginPageSandbox(t *testing.T) {
 		"/plugin-ui/hello/../secret.txt", "/plugin-ui/hello/..%2fsecret.txt", "/plugin-ui/hello/%2e%2e/secret.txt",
 		"/plugin-ui/hello/..%5csecret.txt", "/plugin-ui/hello/sub/../../index.js", "/plugin-ui/hello//etc/passwd",
 		"/plugin-ui/hello/.hidden.html", "/plugin-ui/hello/notes.exe", "/plugin-ui/hello/link.html", "/plugin-ui/hello/manifest.html",
-		"/plugin-ui/hello/gonzbd-plugin.json", "/plugin-ui/hello/index.js", "/plugin-ui/hello/outside.html", "/plugin-ui/hello/sub/",
+		"/plugin-ui/hello/gonzo-plugin.json", "/plugin-ui/hello/index.js", "/plugin-ui/hello/outside.html", "/plugin-ui/hello/sub/",
 		"/plugin-ui/hello/%00", "/plugin-ui/hello/missing.html", "/plugin-ui/hello/./index.html", "/plugin-ui/hello/sub//deep.css",
 		"/plugin-ui/..%2fhello/index.html", "/plugin-ui/HELLO/index.html", "/plugin-ui/nope/index.html", "/plugin-ui/", "/plugin-ui",
 	} {
@@ -132,18 +132,18 @@ func TestPluginPageSandbox(t *testing.T) {
 
 	// The session cookie changes nothing: same answer, no cookie set.
 	plain := uiGet(h, "/plugin-ui/hello/index.html", nil)
-	withCookie := uiGet(h, "/plugin-ui/hello/index.html", map[string]string{"Cookie": "gonzbd_session=abcdef; other=1"})
+	withCookie := uiGet(h, "/plugin-ui/hello/index.html", map[string]string{"Cookie": "gonzo_session=abcdef; other=1"})
 	if withCookie.Code != plain.Code || withCookie.Body.String() != plain.Body.String() || withCookie.Header().Get("Set-Cookie") != "" {
 		t.Errorf("a cookie changed the answer: %d vs %d, %v", withCookie.Code, plain.Code, withCookie.Header())
 	}
 	// A request that is refused is refused with and without a cookie.
-	if w := uiGet(h, "/plugin-ui/hello/secret.txt", map[string]string{"Cookie": "gonzbd_session=abcdef", "Authorization": "Bearer x"}); w.Code != http.StatusNotFound {
+	if w := uiGet(h, "/plugin-ui/hello/secret.txt", map[string]string{"Cookie": "gonzo_session=abcdef", "Authorization": "Bearer x"}); w.Code != http.StatusNotFound {
 		t.Errorf("secret.txt with a cookie = %d", w.Code)
 	}
 	// The handler removes the Cookie header before it reads anything.
 	var seen string
 	r := httptest.NewRequest(http.MethodGet, "/plugin-ui/hello/index.html", nil)
-	r.Header.Set("Cookie", "gonzbd_session=abcdef")
+	r.Header.Set("Cookie", "gonzo_session=abcdef")
 	h.ServeHTTP(httptest.NewRecorder(), r)
 	seen = r.Header.Get("Cookie")
 	if seen != "" {
@@ -165,8 +165,8 @@ func TestPluginPageSandbox(t *testing.T) {
 	}
 
 	// A base path is honoured.
-	hb := e.mgr.UIHandler("/gonzbd")
-	if w := uiGet(hb, "/gonzbd/plugin-ui/hello/index.html", nil); w.Code != 200 {
+	hb := e.mgr.UIHandler("/gonzo")
+	if w := uiGet(hb, "/gonzo/plugin-ui/hello/index.html", nil); w.Code != 200 {
 		t.Errorf("under a base path = %d", w.Code)
 	}
 	if w := uiGet(hb, "/plugin-ui/hello/index.html", nil); w.Code != http.StatusNotFound {
@@ -307,7 +307,7 @@ func TestPluginExampleUI(t *testing.T) {
 		t.Fatalf("the example has no ui or settings: %+v", info)
 	}
 	h := m.UIHandler("")
-	for _, f := range []string{"index.html", "page.js", "panel.html", "panel.js", "gonzbd-ui.js"} {
+	for _, f := range []string{"index.html", "page.js", "panel.html", "panel.js", "gonzo-ui.js"} {
 		if w := uiGet(h, "/plugin-ui/js-hello/"+f, nil); w.Code != 200 || w.Body.Len() == 0 {
 			t.Errorf("GET %s = %d", f, w.Code)
 		}

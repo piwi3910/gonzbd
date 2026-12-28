@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // The series keeps the telemetry for the charts of the Dashboard, Servers and

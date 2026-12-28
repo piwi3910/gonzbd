@@ -116,7 +116,7 @@ func rejectedNames(rs []Rejection) []string {
 // Dest and that every refusal is reported. It fails if the sink stops
 // rejecting ".." components, follows a symlink, or skips the OnEntry report.
 func TestArchivePathSafety(t *testing.T) {
-	absTarget := fmt.Sprintf("/tmp/gonzbd-archive-test-evil-%d", os.Getpid())
+	absTarget := fmt.Sprintf("/tmp/gonzo-archive-test-evil-%d", os.Getpid())
 
 	t.Run("zip-traversal-and-absolute", func(t *testing.T) {
 		l := newLayout(t)

@@ -1,4 +1,4 @@
-// Command wasm-hello is an example gonzbd plugin written in Go and built to
+// Command wasm-hello is an example gonzod plugin written in Go and built to
 // WebAssembly:
 //
 //	GOOS=wasip1 GOARCH=wasm go build -o plugin.wasm .
@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	plugin "github.com/piwi3910/gonzbd/sdk/go/gonzbdplugin"
+	plugin "github.com/piwi3910/gonzo/sdk/go/gonzoplugin"
 )
 
 func main() { plugin.Run(handle) }
@@ -33,7 +33,7 @@ func handle(ev plugin.Event) (*plugin.Reply, error) {
 	return decide(*ev.Job), nil
 }
 
-// decide is the whole rule, kept apart so it can be tested without gonzbd.
+// decide is the whole rule, kept apart so it can be tested without Gonzo.
 func decide(j plugin.Job) *plugin.Reply {
 	name := strings.ToUpper(j.Name)
 	if j.Priority < 1 && (strings.Contains(name, "PROPER") || strings.Contains(name, "REPACK")) {

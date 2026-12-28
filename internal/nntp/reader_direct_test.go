@@ -8,7 +8,7 @@ import (
 	"testing"
 	"testing/iotest"
 
-	"github.com/piwi3910/gonzbd/internal/yenc"
+	"github.com/piwi3910/gonzo/internal/yenc"
 )
 
 // wireArticle returns a dot-stuffed yEnc body as a server sends it, with the

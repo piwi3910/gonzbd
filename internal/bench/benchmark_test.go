@@ -11,16 +11,16 @@ import (
 // `go test -bench`, which is what `procoder bench` runs and compares.
 //
 // The servers are in-process with the release pre-generated, so the CPU and
-// RSS metrics include the synthetic server; use `gonzbd bench` for figures
-// that are gonzbd's alone. ns/op is the download phase only (setup and the
+// RSS metrics include the synthetic server; use `gonzod bench` for figures
+// that are Gonzo's alone. ns/op is the download phase only (setup and the
 // engine's job-pickup poll excluded) of the fastest iteration, so it stays
 // comparable between runs. Go runs packages in parallel, which skews every
 // timing benchmark: record and compare baselines with GOFLAGS=-p=1.
-// GONZBD_BENCH_SIZE_MIB overrides the 256 MiB release size.
+// GONZO_BENCH_SIZE_MIB overrides the 256 MiB release size.
 func BenchmarkHealthyDownload(b *testing.B) {
 	cfg := Preset("healthy")
 	cfg.Size, cfg.Conns, cfg.Verify, cfg.InProcess = 256<<20, 20, false, true
-	if v, err := strconv.Atoi(os.Getenv("GONZBD_BENCH_SIZE_MIB")); err == nil && v > 0 {
+	if v, err := strconv.Atoi(os.Getenv("GONZO_BENCH_SIZE_MIB")); err == nil && v > 0 {
 		cfg.Size = int64(v) << 20
 	}
 	// Contention (other benchmarks or packages running at the same time)
@@ -54,22 +54,22 @@ func BenchmarkHealthyDownload(b *testing.B) {
 
 // BenchmarkHealthyDownloadClient is BenchmarkHealthyDownload with the
 // synthetic servers in a child process, so ns/op, MB/s, cpu-s/op, allocs/op
-// and any -cpuprofile or -memprofile are gonzbd's alone. It needs a gonzbd
+// and any -cpuprofile or -memprofile are Gonzo's alone. It needs a Gonzo
 // binary for the child:
 //
-//	GONZBD_BENCH_BIN=/path/to/gonzbd go test ./internal/bench -run '^$' \
+//	GONZO_BENCH_BIN=/path/to/gonzod go test ./internal/bench -run '^$' \
 //	    -bench HealthyDownloadClient -count 6
 //
 // See docs/spikes/arm64-download-profile.md (GONZBD-111).
 func BenchmarkHealthyDownloadClient(b *testing.B) {
-	bin := os.Getenv("GONZBD_BENCH_BIN")
+	bin := os.Getenv("GONZO_BENCH_BIN")
 	if bin == "" {
-		b.Skip("set GONZBD_BENCH_BIN to a gonzbd binary to serve the corpus from a child process")
+		b.Skip("set GONZO_BENCH_BIN to a Gonzo binary to serve the corpus from a child process")
 	}
 	cfg := Preset("healthy")
 	cfg.Size, cfg.Conns, cfg.Verify = 512<<20, 20, false
 	cfg.ChildCmd = []string{bin, "bench", "-child-server"}
-	if v, err := strconv.Atoi(os.Getenv("GONZBD_BENCH_SIZE_MIB")); err == nil && v > 0 {
+	if v, err := strconv.Atoi(os.Getenv("GONZO_BENCH_SIZE_MIB")); err == nil && v > 0 {
 		cfg.Size = int64(v) << 20
 	}
 	b.ReportAllocs()

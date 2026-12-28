@@ -10,13 +10,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/sabapi"
-	"github.com/piwi3910/gonzbd/internal/seeding"
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/storage"
-	"github.com/piwi3910/gonzbd/internal/torrentdl"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/sabapi"
+	"github.com/piwi3910/gonzo/internal/seeding"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/storage"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
 )
 
 func (a *API) version(w http.ResponseWriter, _ *http.Request, _ credential) {
@@ -37,7 +37,7 @@ type preferences struct {
 	MaxSeedingTime                int     `json:"max_seeding_time"`
 	MaxInactiveSeedingTimeEnabled bool    `json:"max_inactive_seeding_time_enabled"`
 	MaxInactiveSeedingTime        int     `json:"max_inactive_seeding_time"`
-	// MaxRatioAct is what qBittorrent does at a limit: 0 pauses the torrent. gonzbd stops seeding and
+	// MaxRatioAct is what qBittorrent does at a limit: 0 pauses the torrent. Gonzo stops seeding and
 	// keeps the job, which is that; the clients warn about 1 (remove) and 3 (remove with files).
 	MaxRatioAct     int  `json:"max_ratio_act"`
 	QueueingEnabled bool `json:"queueing_enabled"`
@@ -232,8 +232,8 @@ func (a *API) tagsList(w http.ResponseWriter, r *http.Request, _ credential) {
 	writeJSON(w, tags)
 }
 
-// createCategory serves torrents/createCategory: a new gonzbd category that publishes into a folder of
-// the same name below the completed folder. savePath is ignored: gonzbd decides where output goes.
+// createCategory serves torrents/createCategory: a new Gonzo category that publishes into a folder of
+// the same name below the completed folder. savePath is ignored: Gonzo decides where output goes.
 func (a *API) createCategory(w http.ResponseWriter, r *http.Request, _ credential) {
 	name := strings.TrimSpace(r.FormValue("category"))
 	if name == "" || name == categories.Default || name != r.FormValue("category") {
@@ -489,7 +489,7 @@ func (a *API) changeTags(w http.ResponseWriter, r *http.Request, c credential, a
 }
 
 // setShareLimits serves torrents/setShareLimits. The limits of a torrent are those of its category,
-// else the global ones (Settings, Downloads); gonzbd keeps none per torrent, so the values are accepted
+// else the global ones (Settings, Downloads); Gonzo keeps none per torrent, so the values are accepted
 // and not stored.
 func (a *API) setShareLimits(w http.ResponseWriter, r *http.Request, c credential) {
 	if _, ok := a.ids(w, r, c); ok {
@@ -518,7 +518,7 @@ func (a *API) topPrio(w http.ResponseWriter, r *http.Request, c credential) {
 	text(w, http.StatusOK, "")
 }
 
-// setForceStart serves torrents/setForceStart. gonzbd has no forced start of a single torrent (the
+// setForceStart serves torrents/setForceStart. Gonzo has no forced start of a single torrent (the
 // engine starts queued jobs by its own order and limits); a paused job is resumed, which is what a
 // client that asks for a forced start wants.
 func (a *API) setForceStart(w http.ResponseWriter, r *http.Request, c credential) {
@@ -534,7 +534,7 @@ func (a *API) setForceStart(w http.ResponseWriter, r *http.Request, c credential
 // add serves torrents/add: the torrent files of the "torrents" field and the magnet links and
 // addresses of the "urls" field (one per line). It answers "Ok." when at least one was recorded, or was
 // there already, and "Fails." otherwise. savepath, contentLayout, firstLastPiecePrio and the share
-// limits are accepted and ignored: gonzbd decides where output goes and when seeding ends.
+// limits are accepted and ignored: Gonzo decides where output goes and when seeding ends.
 func (a *API) add(w http.ResponseWriter, r *http.Request, c credential) {
 	ctx := r.Context()
 	cat := strings.TrimSpace(r.FormValue("category"))

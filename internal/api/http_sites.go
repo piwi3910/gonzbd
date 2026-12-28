@@ -5,7 +5,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/piwi3910/gonzbd/internal/httpdl"
+	"github.com/piwi3910/gonzo/internal/httpdl"
 )
 
 // Credentials per site for web file downloads (GONZBD-224): request headers and a cookie sent to

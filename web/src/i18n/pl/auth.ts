@@ -4,7 +4,7 @@ import type { auth } from "../en/auth.ts";
 export const plAuth = {
   "auth.forms.passwordShort": "Hasło musi mieć co najmniej 8 znaków",
   "auth.forms.passwordMismatch": "Hasła nie są zgodne",
-  "auth.forms.title": "Konfiguracja gonzbd",
+  "auth.forms.title": "Konfiguracja Gonzo",
   "auth.forms.intro": "Utwórz konto administratora.",
   "auth.forms.username": "Nazwa użytkownika",
   "auth.forms.password": "Hasło",
@@ -12,7 +12,7 @@ export const plAuth = {
   "auth.forms.create": "Utwórz konto",
   "auth.login.noPasskeys":
     "Ta przeglądarka nie obsługuje kluczy dostępu. Użyj hasła.",
-  "auth.login.title": "Logowanie do gonzbd",
+  "auth.login.title": "Logowanie do Gonzo",
   "auth.login.passkey": "Zaloguj się kluczem dostępu",
   "auth.login.orPassword": "lub hasłem",
   "auth.login.username": "Nazwa użytkownika",

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 type fakeClock struct {
@@ -78,7 +78,7 @@ func eventually(t *testing.T, what string, ok func() bool) {
 
 // TestTimedPauseExpires: a timed pause and a timed limit end when their time
 // comes, the limit that was in force before comes back, and the end times
-// survive a restart: a timer that ran out while gonzbd was down fires at start.
+// survive a restart: a timer that ran out while Gonzo was down fires at start.
 func TestTimedPauseExpires(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -154,7 +154,7 @@ func TestTimedPauseExpires(t *testing.T) {
 	cancel()
 	<-done
 
-	// A restart: the end time passed while gonzbd was down.
+	// A restart: the end time passed while Gonzo was down.
 	if err := sets.SetPausedUntil(context.Background(), t0.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}

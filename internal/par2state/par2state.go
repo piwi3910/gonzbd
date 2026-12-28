@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/par2"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/par2"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // State is a job's PAR2 state.

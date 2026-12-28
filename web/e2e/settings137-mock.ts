@@ -78,7 +78,7 @@ const categories = [
 
 const backups = [
   {
-    name: "gonzbd-2026-12-12.tar.gz",
+    name: "gonzo-2026-12-12.tar.gz",
     kind: "nightly",
     size: 2.1 * MIB,
     created_at: "2026-12-12T11:00:00Z",
@@ -86,7 +86,7 @@ const backups = [
     schema_version: 137,
   },
   {
-    name: "gonzbd-2026-12-11.tar.gz",
+    name: "gonzo-2026-12-11.tar.gz",
     kind: "nightly",
     size: 2.1 * MIB,
     created_at: "2026-12-11T11:00:00Z",

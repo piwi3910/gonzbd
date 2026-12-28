@@ -7,7 +7,7 @@ export const jaIndexers = {
   "settings.indexers.what": "インデクサー",
   "settings.indexers.title": "インデクサー",
   "settings.indexers.sub":
-    "gonzbd が自分で検索する Newznab と Torznab のインデクサーです。検索ページから使います。インデクサーの API キーはニュースサーバーのパスワードと同様に扱われ、ここでは伏せ字になり、バックアップでは封印され、ログには含まれません。",
+    "Gonzo が自分で検索する Newznab と Torznab のインデクサーです。検索ページから使います。インデクサーの API キーはニュースサーバーのパスワードと同様に扱われ、ここでは伏せ字になり、バックアップでは封印され、ログには含まれません。",
   "settings.indexers.add": "インデクサーを追加",
   "settings.indexers.importProwlarr": "Prowlarr からインポート",
   "settings.indexers.empty":
@@ -196,11 +196,11 @@ export const jaIndexers = {
   "settings.indexers.switchedOff": "無効化: {reason}",
   "settings.indexerEditor.managed.title": "Prowlarr が管理",
   "settings.indexerEditor.managed.body":
-    "名前、アドレス、キーは Prowlarr に連動し、変更は Prowlarr で行います。カテゴリ、制限、有効/無効の切り替えは gonzbd で設定できます。ここでは削除できません。無効にするか、Prowlarr で削除してください。",
+    "名前、アドレス、キーは Prowlarr に連動し、変更は Prowlarr で行います。カテゴリ、制限、有効/無効の切り替えは Gonzo で設定できます。ここでは削除できません。無効にするか、Prowlarr で削除してください。",
   "settings.indexerEditor.managed.off": "無効化: {reason}。",
   "settings.thirdParty.group.indexers": "インデクサー",
   "settings.prowlarr.summary":
-    "gonzbd のインデクサーを Prowlarr と同期するか、Prowlarr 経由で検索します",
+    "Gonzo のインデクサーを Prowlarr と同期するか、Prowlarr 経由で検索します",
   "settings.prowlarr.does.sync": "インデクサーを Prowlarr と同期",
   "settings.prowlarr.does.search": "Prowlarr 経由で検索",
   "settings.prowlarr.okAt": "{at} に OK",
@@ -211,7 +211,7 @@ export const jaIndexers = {
     "Prowlarr の「設定」「一般」「セキュリティ」にあります。暗号化して保存され、再表示されません。",
   "settings.prowlarr.field.mode.label": "モード",
   "settings.prowlarr.field.mode.help":
-    "インデクサーを同期は、gonzbd 自身のインデクサーを Prowlarr のインデクサーに合わせて追加・更新・無効化します。Prowlarr 経由で検索は、検索ページの検索を Prowlarr に送り、gonzbd 自身のインデクサーは使いません。",
+    "インデクサーを同期は、Gonzo 自身のインデクサーを Prowlarr のインデクサーに合わせて追加・更新・無効化します。Prowlarr 経由で検索は、検索ページの検索を Prowlarr に送り、Gonzo 自身のインデクサーは使いません。",
   "settings.prowlarr.field.syncEvery.label": "同期間隔",
   "settings.prowlarr.field.syncEvery.help":
     "同期モードのみ有効です。連携を保存したときと「今すぐ同期」を押したときにも同期が実行されます。",
@@ -223,9 +223,9 @@ export const jaIndexers = {
   "settings.prowlarr.option.every360": "6 時間",
   "settings.prowlarr.option.every1440": "24 時間",
   "settings.prowlarr.editor.hint.sync":
-    "Prowlarr で有効な usenet と torrent のインデクサーが gonzbd のインデクサーになり、「Prowlarr から」と表示されます（usenet は Newznab、torrent は Torznab）。Prowlarr が無効化または削除したものはここで無効化され、削除はされません。自分で追加したインデクサーには手を触れません。",
+    "Prowlarr で有効な usenet と torrent のインデクサーが Gonzo のインデクサーになり、「Prowlarr から」と表示されます（usenet は Newznab、torrent は Torznab）。Prowlarr が無効化または削除したものはここで無効化され、削除はされません。自分で追加したインデクサーには手を触れません。",
   "settings.prowlarr.editor.hint.search":
-    "検索ページは Prowlarr に 1 回のリクエストで問い合わせ、各結果がどのインデクサー由来かを表示します。gonzbd 独自のインデクサーには問い合わせず、リクエスト制限は Prowlarr のものが適用されます。",
+    "検索ページは Prowlarr に 1 回のリクエストで問い合わせ、各結果がどのインデクサー由来かを表示します。Gonzo 独自のインデクサーには問い合わせず、リクエスト制限は Prowlarr のものが適用されます。",
   "settings.prowlarr.test.hint":
     "Prowlarr のシステムステータスとインデクサー一覧を読み取ります。何も変更されません。",
   "settings.prowlarr.syncNow": "今すぐ同期",

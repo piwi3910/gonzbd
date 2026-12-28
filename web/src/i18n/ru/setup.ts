@@ -32,7 +32,7 @@ export const ruSetup = {
   "setup.storage.incomplete": "Папка незавершённых",
   "setup.storage.complete": "Папка завершённых",
   "setup.storage.lead":
-    "gonzbd проверяет, что может писать в обе папки, и сколько в них места. Проверка ничего не создаёт и не записывает.",
+    "Gonzo проверяет, что может писать в обе папки, и сколько в них места. Проверка ничего не создаёт и не записывает.",
   "setup.storage.checkFailed": "Не удалось проверить папки",
   "setup.storage.categories": "Категории",
   "setup.storage.categoriesLead":
@@ -42,7 +42,7 @@ export const ruSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "Папка",
   "setup.apps.lead":
-    "Другие программы обращаются к gonzbd через его API. В программе добавьте клиент загрузки с этим адресом и вашим полным ключом API (он на панели «Доступ к API» в настройках). В качестве типа клиента загрузки выберите SABnzbd.",
+    "Другие программы обращаются к Gonzo через его API. В программе добавьте клиент загрузки с этим адресом и вашим полным ключом API (он на панели «Доступ к API» в настройках). В качестве типа клиента загрузки выберите SABnzbd.",
   "setup.apps.hostPort": "Хост и порт",
   "setup.apps.apiKey": "Ключ API",
   "setup.apps.showKey": "Показать ключ API",
@@ -69,7 +69,7 @@ export const ruSetup = {
   "setup.title.done": "Всё готово",
   "setup.main.free": "свободно {size}",
   "setup.main.firstRun": "Первый запуск",
-  "setup.main.heading": "Настройка gonzbd примерно за две минуты",
+  "setup.main.heading": "Настройка Gonzo примерно за две минуты",
   "setup.main.intro":
     "Возьмите конфигурацию SABnzbd, и большая часть заполнится сама: серверы, ключи, категории и пути. Очереди и история не импортируются.",
   "setup.main.stateFolder": "Папка состояния",

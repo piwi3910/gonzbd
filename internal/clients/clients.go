@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Limits that keep the table small: names come from a header any caller

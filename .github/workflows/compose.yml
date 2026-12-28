@@ -38,6 +38,6 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Build the image
-        run: docker build -t gonzbd:local .
+        run: docker build -t gonzo:local .
       - name: Compose smoke test
         run: deploy/compose-smoke.sh

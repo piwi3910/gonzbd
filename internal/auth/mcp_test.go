@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/apikeys"
 )
 
 // TestMCPAuthorization fails when the MCP endpoint takes a credential it should refuse (a cookie,
@@ -35,7 +35,7 @@ func TestMCPAuthorization(t *testing.T) {
 
 	call := func(opts ...reqOpt) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(http.MethodPost, "/mcp", http.NoBody)
-		r.Host, r.RemoteAddr = "gonzbd.test", "192.0.2.1:5555"
+		r.Host, r.RemoteAddr = "gonzo.test", "192.0.2.1:5555"
 		for _, o := range opts {
 			o(r)
 		}
@@ -67,7 +67,7 @@ func TestMCPAuthorization(t *testing.T) {
 		t.Errorf("X-Api-Key = %d, want 401", got)
 	}
 	r := httptest.NewRequest(http.MethodPost, "/mcp?apikey="+mcpKey+"&token="+tok, http.NoBody)
-	r.Host, r.RemoteAddr = "gonzbd.test", "192.0.2.1:5555"
+	r.Host, r.RemoteAddr = "gonzo.test", "192.0.2.1:5555"
 	w := httptest.NewRecorder()
 	if _, ok := e.svc.AuthorizeMCP(w, r); ok || w.Code != 401 {
 		t.Errorf("query string = %d ok=%v, want 401", w.Code, ok)
@@ -105,12 +105,12 @@ func TestMCPOriginAllowed(t *testing.T) {
 		origin string
 		want   bool
 	}{
-		{"", true}, {"http://gonzbd.test", true}, {"https://GONZBD.test", true}, {"https://proxy.example", true},
-		{"http://evil.example", false}, {"null", false}, {"http://gonzbd.test.evil.example", false}, {"file:///x", false},
+		{"", true}, {"http://gonzo.test", true}, {"https://GONZO.test", true}, {"https://proxy.example", true},
+		{"http://evil.example", false}, {"null", false}, {"http://gonzo.test.evil.example", false}, {"file:///x", false},
 		{"http://127.0.0.1:8080", false}, {"https://proxy.example.evil", false},
 	} {
 		r := httptest.NewRequest(http.MethodPost, "/mcp", http.NoBody)
-		r.Host = "gonzbd.test"
+		r.Host = "gonzo.test"
 		if c.origin != "" {
 			r.Header.Set("Origin", c.origin)
 		}

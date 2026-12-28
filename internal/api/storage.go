@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/storage"
-	"github.com/piwi3910/gonzbd/internal/unimported"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/storage"
+	"github.com/piwi3910/gonzo/internal/unimported"
 )
 
 // Defaults of the storage forecast and cleanup.

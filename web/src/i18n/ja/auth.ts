@@ -4,7 +4,7 @@ import type { auth } from "../en/auth.ts";
 export const jaAuth = {
   "auth.forms.passwordShort": "パスワードは8文字以上にしてください",
   "auth.forms.passwordMismatch": "パスワードが一致しません",
-  "auth.forms.title": "gonzbd のセットアップ",
+  "auth.forms.title": "Gonzo のセットアップ",
   "auth.forms.intro": "管理者アカウントを作成します。",
   "auth.forms.username": "ユーザー名",
   "auth.forms.password": "パスワード",
@@ -12,7 +12,7 @@ export const jaAuth = {
   "auth.forms.create": "アカウントを作成",
   "auth.login.noPasskeys":
     "このブラウザーはパスキーに対応していません。パスワードを使用してください。",
-  "auth.login.title": "gonzbd にログイン",
+  "auth.login.title": "Gonzo にログイン",
   "auth.login.passkey": "パスキーでログイン",
   "auth.login.orPassword": "またはパスワードで",
   "auth.login.username": "ユーザー名",

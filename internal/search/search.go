@@ -14,7 +14,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/piwi3910/gonzbd/internal/owner"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // Limits.

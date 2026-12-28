@@ -19,7 +19,7 @@ var cgoCalls atomic.Int64
 
 var initOnce sync.Once
 
-func initRapidyenc() { initOnce.Do(func() { C.gonzbd_yenc_init() }) }
+func initRapidyenc() { initOnce.Do(func() { C.gonzo_yenc_init() }) }
 
 // decodeData decodes the yEnc data lines in src into dst and returns the
 // number of bytes written and their CRC32. dst must have room for len(src)
@@ -29,14 +29,14 @@ func initRapidyenc() { initOnce.Do(func() { C.gonzbd_yenc_init() }) }
 func decodeData(src, dst []byte) (n int, crc uint32) {
 	initRapidyenc()
 	cgoCalls.Add(1)
-	r := C.gonzbd_yenc_decode(unsafe.Pointer(unsafe.SliceData(src)), C.size_t(len(src)), unsafe.Pointer(unsafe.SliceData(dst)))
+	r := C.gonzo_yenc_decode(unsafe.Pointer(unsafe.SliceData(src)), C.size_t(len(src)), unsafe.Pointer(unsafe.SliceData(dst)))
 	return int(r.n), uint32(r.crc)
 }
 
 // kernels reports the rapidyenc decode and CRC kernel ids (RYKERN_*).
 func kernels() (decode, crc int) {
 	initRapidyenc()
-	return int(C.gonzbd_yenc_decode_kernel()), int(C.gonzbd_yenc_crc_kernel())
+	return int(C.gonzo_yenc_decode_kernel()), int(C.gonzo_yenc_crc_kernel())
 }
 
 // incResult is what one incremental decode call reports.
@@ -59,7 +59,7 @@ const (
 func decodeInc(buf []byte, state int, crc uint32) incResult {
 	initRapidyenc()
 	cgoCalls.Add(1)
-	r := C.gonzbd_yenc_decode_inc(unsafe.Pointer(unsafe.SliceData(buf)), C.size_t(len(buf)), C.int(state), C.uint32_t(crc))
+	r := C.gonzo_yenc_decode_inc(unsafe.Pointer(unsafe.SliceData(buf)), C.size_t(len(buf)), C.int(state), C.uint32_t(crc))
 	return incResult{consumed: int(r.consumed), n: int(r.n), chunkCRC: uint32(r.chunk_crc), crc: uint32(r.crc), end: int(r.end), state: int(r.state)}
 }
 
@@ -69,5 +69,5 @@ func CRC32(p []byte) uint32 {
 		return 0
 	}
 	initRapidyenc()
-	return uint32(C.gonzbd_yenc_crc(unsafe.Pointer(unsafe.SliceData(p)), C.size_t(len(p))))
+	return uint32(C.gonzo_yenc_crc(unsafe.Pointer(unsafe.SliceData(p)), C.size_t(len(p))))
 }

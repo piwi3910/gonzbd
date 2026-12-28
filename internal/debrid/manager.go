@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Account is the API token of one service, under a name the user chose. The token is a secret: the

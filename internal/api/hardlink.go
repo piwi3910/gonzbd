@@ -1,8 +1,8 @@
 package api
 
 import (
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // hardLinkRefusal says why verified files cannot be hard-linked into the

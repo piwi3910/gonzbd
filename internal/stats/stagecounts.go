@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Stage counts (GONZBD-159): how often each post-processing stage ran, how

@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/lazyre"
-	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzo/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/servers"
 )
 
 // Status classifies one imported setting.
@@ -39,7 +39,7 @@ const (
 // PathMappingWarning accompanies every imported path: a path from the old
 // installation is only valid here when the same location is mounted into
 // this container.
-const PathMappingWarning = "This path comes from the old SABnzbd installation. In a container it must be mapped to a location mounted into gonzbd (and into any app that uses the API, at the same path) before it is meaningful here."
+const PathMappingWarning = "This path comes from the old SABnzbd installation. In a container it must be mapped to a location mounted into Gonzo (and into any app that uses the API, at the same path) before it is meaningful here."
 
 // Item is one row of the mapping table.
 type Item struct {
@@ -131,7 +131,7 @@ type KeyPlan struct {
 
 // PathPlan is one imported path setting. It is applied only through the path
 // mapping of the apply step: a SABnzbd folder is never used as it is, it
-// becomes gonzbd's incomplete or complete folder once it is mapped to a
+// becomes Gonzo's incomplete or complete folder once it is mapped to a
 // folder that exists and is writable here (GONZBD-153).
 type PathPlan struct {
 	Setting  string `json:"setting"`
@@ -153,7 +153,7 @@ type BandwidthPlan struct {
 }
 
 // HistoryArchivePlan is SABnzbd's disable_archive switch: with it set a
-// delete removes history rows for good, which gonzbd's history_keep_deleted
+// delete removes history rows for good, which Gonzo's history_keep_deleted
 // off does the same.
 type HistoryArchivePlan struct {
 	Raw         string `json:"raw"`
@@ -162,7 +162,7 @@ type HistoryArchivePlan struct {
 }
 
 // FailHopelessPlan is SABnzbd's fail_hopeless_jobs switch (misc, on by
-// default), which gonzbd has under the same meaning.
+// default), which Gonzo has under the same meaning.
 type FailHopelessPlan struct {
 	Raw     string `json:"raw"`
 	Enabled bool   `json:"enabled"`
@@ -212,7 +212,7 @@ type Preview struct {
 	Counts    Counts     `json:"counts"`
 }
 
-// State is the current gonzbd configuration the import is compared with.
+// State is the current Gonzo configuration the import is compared with.
 // Loading it must not change anything.
 type State struct {
 	Servers        []servers.Server
@@ -220,9 +220,9 @@ type State struct {
 	MainKey        string // "" = none stored yet
 	NZBKey         string
 	BandwidthLimit int64
-	// KeepDeleted is gonzbd's history_keep_deleted now.
+	// KeepDeleted is Gonzo's history_keep_deleted now.
 	KeepDeleted bool
-	// FailHopeless is gonzbd's fail_hopeless_jobs now.
+	// FailHopeless is Gonzo's fail_hopeless_jobs now.
 	FailHopeless bool
 	// FeedURLs maps the address of every RSS feed here to its name.
 	FeedURLs map[string]string
@@ -256,7 +256,7 @@ func (b *builder) conflict(kind, subject, detail string) {
 	b.p.Conflicts = append(b.p.Conflicts, Conflict{Kind: kind, Subject: subject, Detail: detail})
 }
 
-// Plan maps a parsed sabnzbd.ini onto gonzbd's model and compares it with
+// Plan maps a parsed sabnzbd.ini onto Gonzo's model and compares it with
 // the current state. It reads nothing from the file system: script and
 // directory settings are only listed, never opened.
 func Plan(_ context.Context, parsed *Parsed, cur State) Preview {
@@ -418,7 +418,7 @@ func (b *builder) server(c *Section) *ServerPlan {
 	reason := ""
 	if s.Priority > 0 {
 		s.Role = servers.RoleFallback
-		reason = "SABnzbd only asks lower-priority servers for articles higher ones lack, which is gonzbd's fallback role"
+		reason = "SABnzbd only asks lower-priority servers for articles higher ones lack, which is Gonzo's fallback role"
 	}
 	sp.Priority, sp.Role = s.Priority, s.Role
 	b.item(AreaServer, name, "priority", StatusSupported, strconv.Itoa(s.Priority), "priority, role "+s.Role, reason)
@@ -436,7 +436,7 @@ func (b *builder) server(c *Section) *ServerPlan {
 // serverIPVersion maps SABnzbd's global ipv6_servers switch to the address
 // family of the server. SABnzbd resolves a server's host over any family
 // (IPv4 and IPv6, the fastest wins) while the switch is on, its default, and
-// over IPv4 only when it is off. gonzbd sets the family per server: automatic,
+// over IPv4 only when it is off. Gonzo sets the family per server: automatic,
 // or IPv4 only for every imported server when the switch was off.
 func (b *builder) serverIPVersion(sp *ServerPlan) {
 	sp.srv.IPVersion, sp.IPVersion = servers.IPAuto, servers.IPAuto
@@ -444,12 +444,12 @@ func (b *builder) serverIPVersion(sp *ServerPlan) {
 		return
 	}
 	if *b.ipv6 {
-		b.item(AreaServer, sp.Name, "ipv6_servers", StatusSupported, "1", "ip_version auto", "SABnzbd tries IPv6 and IPv4; gonzbd's automatic choice does the same")
+		b.item(AreaServer, sp.Name, "ipv6_servers", StatusSupported, "1", "ip_version auto", "SABnzbd tries IPv6 and IPv4; Gonzo's automatic choice does the same")
 		return
 	}
 	sp.srv.IPVersion, sp.IPVersion = servers.IPv4, servers.IPv4
 	b.item(AreaServer, sp.Name, "ipv6_servers", StatusChanged, "0", "ip_version ipv4",
-		"SABnzbd's IPv6 switch is global and was off, so its servers used IPv4 only; the address family is a setting of each server in gonzbd, set to IPv4 here")
+		"SABnzbd's IPv6 switch is global and was off, so its servers used IPv4 only; the address family is a setting of each server in Gonzo, set to IPv4 here")
 }
 
 // serverFlags maps SABnzbd's required and optional switches. SABnzbd lets both
@@ -506,20 +506,20 @@ func (b *builder) serverQuota(sp *ServerPlan, quota, expire string) {
 	b.item(AreaServer, sp.Name, "quota", StatusChanged, quota, "quota_bytes, monthly from day 1",
 		"SABnzbd's server quota is not tied to a calendar period; it is imported as a monthly quota resetting on day 1, adjust if your provider resets on another day")
 	if expire != "" {
-		b.item(AreaServer, sp.Name, "expire_date", StatusUnsupported, expire, "", "gonzbd does not track subscription expiry")
+		b.item(AreaServer, sp.Name, "expire_date", StatusUnsupported, expire, "", "Gonzo does not track subscription expiry")
 	}
 }
 
 func (b *builder) serverUnsupported(name string, c *Section) {
 	get := func(k string) string { v, _ := c.Get(k); return strings.TrimSpace(v) }
 	if _, ok := c.Get("ssl_verify"); ok {
-		b.item(AreaServer, name, "ssl_verify", StatusUnsupported, get("ssl_verify"), "", "certificate verification level is not imported; gonzbd applies its own TLS verification")
+		b.item(AreaServer, name, "ssl_verify", StatusUnsupported, get("ssl_verify"), "", "certificate verification level is not imported; Gonzo applies its own TLS verification")
 	}
 	if v := get("ssl_ciphers"); v != "" && v != "," {
 		b.item(AreaServer, name, "ssl_ciphers", StatusUnsupported, v, "", "custom cipher lists are not supported")
 	}
 	if _, ok := c.Get("timeout"); ok {
-		b.item(AreaServer, name, "timeout", StatusUnsupported, get("timeout"), "", "connection timeouts are managed by gonzbd")
+		b.item(AreaServer, name, "timeout", StatusUnsupported, get("timeout"), "", "connection timeouts are managed by gonzo")
 	}
 }
 
@@ -630,7 +630,7 @@ func (b *builder) categoryPriority(name, raw string) int {
 		b.item(AreaCategory, name, "priority", StatusSupported, raw, "priority", "")
 		return n
 	default:
-		b.item(AreaCategory, name, "priority", StatusChanged, raw, "priority", "gonzbd has no paused-on-add priority; normal priority is used")
+		b.item(AreaCategory, name, "priority", StatusChanged, raw, "priority", "Gonzo has no paused-on-add priority; normal priority is used")
 		return 0
 	}
 }
@@ -738,8 +738,8 @@ func (b *builder) keys(misc *Section) {
 
 func (b *builder) paths(misc *Section) {
 	for _, p := range []struct{ setting, target, cur string }{
-		{"complete_dir", "GONZBD_COMPLETE_DIR", b.cur.CompleteDir},
-		{"download_dir", "GONZBD_INCOMPLETE_DIR", b.cur.IncompleteDir},
+		{"complete_dir", "GONZO_COMPLETE_DIR", b.cur.CompleteDir},
+		{"download_dir", "GONZO_INCOMPLETE_DIR", b.cur.IncompleteDir},
 	} {
 		v, _ := misc.Get(p.setting)
 		v = strings.TrimSpace(v)
@@ -749,7 +749,7 @@ func (b *builder) paths(misc *Section) {
 		pp := PathPlan{Setting: p.setting, Value: v, Target: p.target, Current: p.cur, Warning: PathMappingWarning}
 		if p.cur != "" && path.Clean(v) != path.Clean(p.cur) {
 			pp.Conflict = true
-			b.conflict("path", p.setting, fmt.Sprintf("SABnzbd used %q but gonzbd runs with %q", v, p.cur))
+			b.conflict("path", p.setting, fmt.Sprintf("SABnzbd used %q but Gonzo runs with %q", v, p.cur))
 		}
 		b.item(AreaPath, "", p.setting, StatusChanged, v, p.target,
 			"applied only when mapped: under Map paths choose the folder here that replaces it; it becomes the "+folderRole(p.setting)+" folder (new jobs use it, running jobs keep theirs). Without a mapping "+p.target+" stays as it is. "+PathMappingWarning)
@@ -760,7 +760,7 @@ func (b *builder) paths(misc *Section) {
 			"not applied: set the same number of minutes under Settings, Downloads, Hold back very new posts")
 	}
 	if v, ok := misc.Get("direct_unpack"); ok {
-		b.item(AreaOther, "", "direct_unpack", StatusChanged, v, "GONZBD_DIRECT_UNPACK", "not applied: set GONZBD_DIRECT_UNPACK="+strconv.FormatBool(boolOr(v, false)))
+		b.item(AreaOther, "", "direct_unpack", StatusChanged, v, "GONZO_DIRECT_UNPACK", "not applied: set GONZO_DIRECT_UNPACK="+strconv.FormatBool(boolOr(v, false)))
 	}
 }
 
@@ -772,7 +772,7 @@ func (b *builder) bandwidth(misc *Section) {
 	}
 	n, ok := parseBytes(raw)
 	if !ok || n <= 0 {
-		b.item(AreaBandwidth, "", "bandwidth_max", StatusUnsupported, raw, "", "the value is not understood; set the limit in gonzbd after importing")
+		b.item(AreaBandwidth, "", "bandwidth_max", StatusUnsupported, raw, "", "the value is not understood; set the limit in Gonzo after importing")
 		return
 	}
 	pv, _ := misc.Get("bandwidth_perc")
@@ -809,7 +809,7 @@ func (b *builder) historyArchive(misc *Section) {
 }
 
 // failHopeless maps SABnzbd's fail_hopeless_jobs (misc, boolean, on by
-// default) to gonzbd's setting of the same name.
+// default) to Gonzo's setting of the same name.
 func (b *builder) failHopeless(misc *Section) {
 	raw, ok := misc.Get("fail_hopeless_jobs")
 	raw = strings.TrimSpace(raw)
@@ -835,16 +835,16 @@ var unsupportedMisc = []struct{ key, why string }{
 	{"nzb_backup_dir", "NZB backups are not migrated"},
 	{"admin_dir", "SABnzbd's admin folder (queue state, history) is never migrated"},
 	{"password_file", "password lists are not imported"},
-	{"username", "the SABnzbd web login is not imported; gonzbd has its own login"},
-	{"password", "the SABnzbd web login is not imported; gonzbd has its own login"},
+	{"username", "the SABnzbd web login is not imported; Gonzo has its own login"},
+	{"password", "the SABnzbd web login is not imported; Gonzo has its own login"},
 	{"email_server", "email notification is not supported"},
 	{"email_pwd", "email notification is not supported"},
 	{"email_endjob", "email notification is not supported"},
 	{"quota_size", "the global download quota is not supported (per-server quotas are imported)"},
 	{"permissions", "file permission masks are not imported"},
-	{"enable_https", "gonzbd's listener is configured with GONZBD_LISTEN"},
-	{"https_port", "gonzbd's listener is configured with GONZBD_LISTEN"},
-	{"port", "gonzbd's listener is configured with GONZBD_LISTEN; point apps that use the API at gonzbd's address"},
+	{"enable_https", "Gonzo's listener is configured with GONZO_LISTEN"},
+	{"https_port", "Gonzo's listener is configured with GONZO_LISTEN"},
+	{"port", "Gonzo's listener is configured with GONZO_LISTEN; point apps that use the API at Gonzo's address"},
 }
 
 var scriptKeys = map[string]bool{"script_dir": true, "pre_script": true, "queue_complete": true}
@@ -900,7 +900,7 @@ func (b *builder) unsupportedSections(root *Section) {
 		"prowl":      "notification services are not supported",
 		"nscript":    "notification scripts are never imported or run",
 		"ntfosh":     "notification services are not supported",
-		"logging":    "logging is configured with GONZBD_LOG_LEVEL",
+		"logging":    "logging is configured with GONZO_LOG_LEVEL",
 		"scheduling": "scheduling is not supported",
 	}
 	for _, c := range root.Children {

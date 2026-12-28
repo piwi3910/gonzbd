@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/backup"
-	"github.com/piwi3910/gonzbd/internal/backup/remote"
+	"github.com/piwi3910/gonzo/internal/backup"
+	"github.com/piwi3910/gonzo/internal/backup/remote"
 )
 
 func (a *API) destinationRoutes(h func(string, http.HandlerFunc)) {

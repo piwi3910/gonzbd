@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // TestProtocolLimits covers the limit model of GONZBD-251: a global limit over the groups Usenet,

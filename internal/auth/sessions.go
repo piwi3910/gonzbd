@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"net/http"
 
-	"github.com/piwi3910/gonzbd/internal/owner"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // The signed-in user's own sessions: where they are signed in, and a way to

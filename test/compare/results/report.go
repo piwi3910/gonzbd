@@ -148,7 +148,7 @@ func MainPage(resultsDir string) (Page, error) {
 // omitted scenarios.
 func RenderPage(runs []Run, dir, notes string, p Page) string {
 	if p.Title == "" {
-		p.Title = "Benchmarks: gonzbd, SABnzbd and NZBGet"
+		p.Title = "Benchmarks: Gonzo, SABnzbd and NZBGet"
 	}
 	if p.Notes == "" {
 		p.Notes = "notes.md"
@@ -214,7 +214,7 @@ func RenderPage(runs []Run, dir, notes string, p Page) string {
 			}
 		}
 	}
-	b.WriteString("\ngonzbd is built from the repository `Dockerfile` at the harness commit; its digest is the local image id. SABnzbd and NZBGet are the linuxserver.io images pinned by version tag and the digest of their multi-architecture index.\n\n")
+	b.WriteString("\ngonzo is built from the repository `Dockerfile` at the harness commit; its digest is the local image id. SABnzbd and NZBGet are the linuxserver.io images pinned by version tag and the digest of their multi-architecture index.\n\n")
 
 	b.WriteString("### Settings parity\n\nEvery client gets the same provider entries (host, port, no TLS, no login, the same connection count per entry and the same priority levels), the same container limits and the same storage. Post-processing is equivalent: PAR2 verify and repair, unpack, direct unpack, deobfuscation and cleanup of archives and PAR2 files on. Everything else is the product default; there is no per-client tuning. What each client was given:\n\n")
 	keys := settingKeys(runs)
@@ -235,11 +235,11 @@ func RenderPage(runs []Run, dir, notes string, p Page) string {
 		}
 		b.WriteString("\n")
 	}
-	b.WriteString("\nDefaults that differ between the products and were left alone: gonzbd tunes connections and pipeline depth itself (the configured count is a ceiling, as in the spec); SABnzbd's article cache is 1 GiB by default and NZBGet's is off; SABnzbd and NZBGet do not pipeline NNTP requests. The memory limit of the container applies to all of them.\n\n")
+	b.WriteString("\nDefaults that differ between the products and were left alone: Gonzo tunes connections and pipeline depth itself (the configured count is a ceiling, as in the spec); SABnzbd's article cache is 1 GiB by default and NZBGet's is off; SABnzbd and NZBGet do not pipeline NNTP requests. The memory limit of the container applies to all of them.\n\n")
 
 	// ---- summary ----
-	b.WriteString("## Summary\n\nMedian wall time in seconds, from submitting the first NZB to the client reporting the last job completed (and its output published), over the successful runs. The last column compares gonzbd with the fastest of the other two clients on that scenario; a positive percentage means gonzbd took longer.\n\n")
-	b.WriteString("| Scenario | gonzbd | sabnzbd | nzbget | gonzbd vs best other |\n| --- | ---: | ---: | ---: | --- |\n")
+	b.WriteString("## Summary\n\nMedian wall time in seconds, from submitting the first NZB to the client reporting the last job completed (and its output published), over the successful runs. The last column compares Gonzo with the fastest of the other two clients on that scenario; a positive percentage means Gonzo took longer.\n\n")
+	b.WriteString("| Scenario | gonzo | sabnzbd | nzbget | Gonzo vs best other |\n| --- | ---: | ---: | ---: | --- |\n")
 	for _, sc := range scs {
 		fmt.Fprintf(&b, "| [%s](#%s) |", sc.Title, sc.ID)
 		med := map[string]Stat{}
@@ -263,8 +263,8 @@ func RenderPage(runs []Run, dir, notes string, p Page) string {
 		b.WriteString(" " + versus(med) + " |\n")
 	}
 	b.WriteString("\n")
-	b.WriteString("Median durable time in seconds: from the same start until the output was on disk, that is after the client reported the last job completed and a `sync -f` of the data volume returned (see Method, \"Durable completion\"). It is never smaller than the wall time above. " + noDurable + " means the run predates this measurement or it was not recorded. The last column compares gonzbd with the fastest of the other two clients on the durable time.\n\n")
-	b.WriteString("| Scenario | gonzbd | sabnzbd | nzbget | gonzbd vs best other |\n| --- | ---: | ---: | ---: | --- |\n")
+	b.WriteString("Median durable time in seconds: from the same start until the output was on disk, that is after the client reported the last job completed and a `sync -f` of the data volume returned (see Method, \"Durable completion\"). It is never smaller than the wall time above. " + noDurable + " means the run predates this measurement or it was not recorded. The last column compares Gonzo with the fastest of the other two clients on the durable time.\n\n")
+	b.WriteString("| Scenario | gonzo | sabnzbd | nzbget | Gonzo vs best other |\n| --- | ---: | ---: | ---: | --- |\n")
 	for _, sc := range scs {
 		fmt.Fprintf(&b, "| [%s](#%s) |", sc.Title, sc.ID)
 		med := map[string]Stat{}
@@ -281,7 +281,7 @@ func RenderPage(runs []Run, dir, notes string, p Page) string {
 			}
 			fmt.Fprintf(&b, " %.1f |", med[c].Median)
 		}
-		if len(med) < len(Clients) || med["gonzbd"].N == 0 {
+		if len(med) < len(Clients) || med["gonzo"].N == 0 {
 			b.WriteString(" " + noDurable + " |\n")
 			continue
 		}
@@ -558,7 +558,7 @@ func tmpfsTable(gs map[string]*group, scenario string) string {
 }
 
 func tmpfsMethodText(size string) string {
-	return "**Data on tmpfs.** In this run the data directories of the clients (download, incomplete, complete and temp, everything the client containers mount at `/data`) were on a tmpfs of " + size + " in every scenario except slow-storage, which keeps its block-device volume and its write throttle; the configuration directory (queue database, settings) stayed on a Docker volume on the VM's disk. The point is to take the disk out of the comparison where its speed varies from pass to pass. Consequences: fsync is free on tmpfs, so the durability cost of a client that syncs its files before it publishes them (gonzbd does) does not show in these wall times, and the figures say nothing about how the clients behave when the disk is the bottleneck. tmpfs pages are charged to the container's cgroup as shmem and count against its memory limit, so the container's limit was raised by the size of the tmpfs (the nominal limit is the one listed per scenario); peak memory in the tables is anonymous memory and does not include them, while the working set recorded in the raw files does, and the tmpfs tables give both. The block-device counters of the cgroup only see the configuration volume and are not reported for these runs. The verifier reads the published output from the same tmpfs, kept mounted by a holder container until the run ends.\n"
+	return "**Data on tmpfs.** In this run the data directories of the clients (download, incomplete, complete and temp, everything the client containers mount at `/data`) were on a tmpfs of " + size + " in every scenario except slow-storage, which keeps its block-device volume and its write throttle; the configuration directory (queue database, settings) stayed on a Docker volume on the VM's disk. The point is to take the disk out of the comparison where its speed varies from pass to pass. Consequences: fsync is free on tmpfs, so the durability cost of a client that syncs its files before it publishes them (Gonzo does) does not show in these wall times, and the figures say nothing about how the clients behave when the disk is the bottleneck. tmpfs pages are charged to the container's cgroup as shmem and count against its memory limit, so the container's limit was raised by the size of the tmpfs (the nominal limit is the one listed per scenario); peak memory in the tables is anonymous memory and does not include them, while the working set recorded in the raw files does, and the tmpfs tables give both. The block-device counters of the cgroup only see the configuration volume and are not reported for these runs. The verifier reads the published output from the same tmpfs, kept mounted by a holder container until the run ends.\n"
 }
 
 func hasDisk(runs []Run) bool {
@@ -617,15 +617,15 @@ func settingKeys(runs []Run) []string {
 	return keys
 }
 
-// versus compares gonzbd's median with the fastest other client.
+// versus compares Gonzo's median with the fastest other client.
 func versus(med map[string]Stat) string {
-	g, ok := med["gonzbd"]
+	g, ok := med["gonzo"]
 	if !ok || g.N == 0 {
-		return "gonzbd has no successful run"
+		return "Gonzo has no successful run"
 	}
 	best, bestName := math.MaxFloat64, ""
 	for _, c := range Clients {
-		if c == "gonzbd" {
+		if c == "gonzo" {
 			continue
 		}
 		if m, ok := med[c]; ok && m.N > 0 && m.Median < best {
@@ -640,29 +640,29 @@ func versus(med map[string]Stat) string {
 	case math.Abs(d) < 5:
 		return fmt.Sprintf("%+.0f%% vs %s (within 5%%: no difference to call)", d, bestName)
 	case d > 0:
-		return fmt.Sprintf("%+.0f%% vs %s (gonzbd took longer)", d, bestName)
+		return fmt.Sprintf("%+.0f%% vs %s (Gonzo took longer)", d, bestName)
 	default:
-		return fmt.Sprintf("%+.0f%% vs %s (gonzbd took less time)", d, bestName)
+		return fmt.Sprintf("%+.0f%% vs %s (Gonzo took less time)", d, bestName)
 	}
 }
 
 const methodText = `## Method
 
-**Topology.** One Docker network. A *fixtures* container (` + "`test/compare/cmd/fixtures`" + `) serves the corpus of the scenario over NNTP from one or two synthetic providers (` + "`internal/nntptest`" + `), each with a fixed connection allowance (connections beyond it get a 502), an optional per-response latency and an optional set of missing articles. One *client* container (gonzbd, SABnzbd or NZBGet) runs at a time, with the same ` + "`--cpus`" + `, ` + "`--memory`" + ` (swap disabled), the same kind of storage (a fresh Docker volume for the configuration and one for the downloads, both on the Docker VM's disk; the slow-storage scenario limits writes to the download volume to 50 MB/s with ` + "`--device-write-bps`" + `) and the same provider entries. A *meter* container reads the client's cgroup. Everything is recreated for every run: new volumes, new containers, so no run sees another's page cache, queue or history (the fixtures container and its corpus are shared by the runs of a scenario).
+**Topology.** One Docker network. A *fixtures* container (` + "`test/compare/cmd/fixtures`" + `) serves the corpus of the scenario over NNTP from one or two synthetic providers (` + "`internal/nntptest`" + `), each with a fixed connection allowance (connections beyond it get a 502), an optional per-response latency and an optional set of missing articles. One *client* container (Gonzo, SABnzbd or NZBGet) runs at a time, with the same ` + "`--cpus`" + `, ` + "`--memory`" + ` (swap disabled), the same kind of storage (a fresh Docker volume for the configuration and one for the downloads, both on the Docker VM's disk; the slow-storage scenario limits writes to the download volume to 50 MB/s with ` + "`--device-write-bps`" + `) and the same provider entries. A *meter* container reads the client's cgroup. Everything is recreated for every run: new volumes, new containers, so no run sees another's page cache, queue or history (the fixtures container and its corpus are shared by the runs of a scenario).
 
 **Corpus.** Generated deterministically from a seed by the fixtures server (` + "`test/compare/corpus`" + `): plain releases use the streamed article generator of ` + "`internal/nntptest`" + ` (payloads are 16 seeded random blocks; fast to serve, byte-checked on the way out), PAR2, RAR, zip and 7z releases are real files: PAR2 sets are made with the repository's PAR2 encoder, RAR5 volumes (stored, because random data does not compress) and 7z archives (copy method) by small writers in the corpus package, zip archives by Go's archive/zip (two random files stored, one text file deflated). Missing articles are chosen by a hash of the message id, so the same articles are missing in every run. The SHA-256 of every NZB is the fingerprint stored with each run. Sizes were chosen so the whole benchmark runs in about an hour on a laptop (the post-processing scenarios, schema 5, use 1 GiB so the steps last long enough to compare); they are listed per scenario above.
 
-**Configuration.** Each client is configured before it starts, from the same description: gonzbd through its environment and its settings API (server entries), SABnzbd through ` + "`sabnzbd.ini`" + `, NZBGet through ` + "`nzbget.conf`" + `. The values are recorded per run (see Settings parity). Credentials are random per execution.
+**Configuration.** Each client is configured before it starts, from the same description: Gonzo through its environment and its settings API (server entries), SABnzbd through ` + "`sabnzbd.ini`" + `, NZBGet through ` + "`nzbget.conf`" + `. The values are recorded per run (see Settings parity). Credentials are random per execution.
 
-**Submitting and observing.** The harness submits each NZB through the client's own API (SABnzbd and gonzbd: ` + "`mode=addfile`" + `; NZBGet: JSON-RPC ` + "`append`" + `) and polls the history every 100 ms and the queue every tenth time (SABnzbd and gonzbd: ` + "`mode=history`" + ` and ` + "`mode=queue`" + `; NZBGet: ` + "`history`" + ` and ` + "`listgroups`" + `). **Wall time** is from just before the first submit to the poll that sees the last job completed in the history (SABnzbd and gonzbd: status ` + "`Completed`" + `, which is reported after verification, repair, unpacking and publishing; NZBGet: status ` + "`SUCCESS/...`" + `). It therefore includes up to one polling interval plus the client's API latency. The response time of every request in the window is recorded.
+**Submitting and observing.** The harness submits each NZB through the client's own API (SABnzbd and Gonzo: ` + "`mode=addfile`" + `; NZBGet: JSON-RPC ` + "`append`" + `) and polls the history every 100 ms and the queue every tenth time (SABnzbd and Gonzo: ` + "`mode=history`" + ` and ` + "`mode=queue`" + `; NZBGet: ` + "`history`" + ` and ` + "`listgroups`" + `). **Wall time** is from just before the first submit to the poll that sees the last job completed in the history (SABnzbd and Gonzo: status ` + "`Completed`" + `, which is reported after verification, repair, unpacking and publishing; NZBGet: status ` + "`SUCCESS/...`" + `). It therefore includes up to one polling interval plus the client's API latency. The response time of every request in the window is recorded.
 
-**Durable completion.** Clients report a job completed at different distances from the data being on disk: one flushes before it reports, another reports first and leaves the page cache to write back later. Wall time alone therefore favours the client that reports earlier. To measure the same thing for every client, right after the poll that sees the last job completed the harness runs ` + "`sync -f /data/complete`" + ` (syncfs: every dirty page of the file system that holds the data volume, whoever wrote it) with ` + "`docker exec`" + ` in a small helper container that mounts the same data volume as the client. The helper is the same pinned Alpine image for every client (the gonzbd image has no shell, so the client's own container cannot be used), started before the measured window so its start-up is not charged. **Durable time** (` + "`durable_seconds`" + ` in the raw files) is the time from just before the first submit until that sync returns; ` + "`sync_seconds`" + ` is how long the sync itself took. Wall time is unchanged and stays the time the client reported completion, so earlier results remain comparable. On a tmpfs the sync has nothing to write and returns at once, so durable and wall time are about equal (the difference is the sync command itself, a few tens of milliseconds); that is expected and shown as it is. The sync runs after the sampled window, so the resource figures are not affected by it. Limits of the measure: it covers the data volume only, not the client's configuration volume, and it says the bytes reached the device queue as far as the file system and the device report, not that the device wrote them to stable media.
+**Durable completion.** Clients report a job completed at different distances from the data being on disk: one flushes before it reports, another reports first and leaves the page cache to write back later. Wall time alone therefore favours the client that reports earlier. To measure the same thing for every client, right after the poll that sees the last job completed the harness runs ` + "`sync -f /data/complete`" + ` (syncfs: every dirty page of the file system that holds the data volume, whoever wrote it) with ` + "`docker exec`" + ` in a small helper container that mounts the same data volume as the client. The helper is the same pinned Alpine image for every client (the Gonzo image has no shell, so the client's own container cannot be used), started before the measured window so its start-up is not charged. **Durable time** (` + "`durable_seconds`" + ` in the raw files) is the time from just before the first submit until that sync returns; ` + "`sync_seconds`" + ` is how long the sync itself took. Wall time is unchanged and stays the time the client reported completion, so earlier results remain comparable. On a tmpfs the sync has nothing to write and returns at once, so durable and wall time are about equal (the difference is the sync command itself, a few tens of milliseconds); that is expected and shown as it is. The sync runs after the sampled window, so the resource figures are not affected by it. Limits of the measure: it covers the data volume only, not the client's configuration volume, and it says the bytes reached the device queue as far as the file system and the device report, not that the device wrote them to stable media.
 
 **Resources.** The meter container (privileged, host PID namespace, the cgroup tree mounted read-only) samples the client's cgroup v2 counters and its network namespace at a requested interval of 250 ms (the interval actually obtained is measured from the samples and given in the Run table): CPU usage (user plus system, including child processes), anonymous memory, memory minus inactive file cache, and received bytes. CPU seconds and bytes are the counter difference over the window (counters are summed across a container restart); memory is the maximum of the samples, so a peak shorter than the sampling interval can be missed. The meter's clock and the host's are aligned through the Docker daemon's clock before each run.
 
-**Phases (schema 5).** The 250 ms meter is too coarse to find where downloading ends in a run of a few seconds, so a second, lighter tail meter (shell builtins only, no process per sample) reads the client's network counter and cpu usage every 50 ms. The end of the download is the end of the last tail-meter interval that received 16 KiB or more: the harness's own API polling and TCP acknowledgements are a few kilobytes per interval, an article is hundreds. ` + "`download_seconds`" + ` is that time from the first submit, ` + "`postprocess_seconds`" + ` is wall time minus it and ` + "`cpu_after_download_seconds`" + ` is the cgroup cpu time between it and the end of the window. The clients' own figures (history times of SABnzbd and NZBGet, gonzbd's history and stage log) are read after the window and stored as ` + "`client_reported`" + `; they are a secondary column, because SABnzbd and NZBGet count whole seconds and every client starts and stops its stage clocks at its own points. Resolution of the split is about 60 ms (the tail interval plus the 10 ms clock of ` + "`/proc/uptime`" + `). The split is by the network, not by stage: a client that downloads recovery blocks after finding damage, or unpacks while downloading, shows that work as download time.
+**Phases (schema 5).** The 250 ms meter is too coarse to find where downloading ends in a run of a few seconds, so a second, lighter tail meter (shell builtins only, no process per sample) reads the client's network counter and cpu usage every 50 ms. The end of the download is the end of the last tail-meter interval that received 16 KiB or more: the harness's own API polling and TCP acknowledgements are a few kilobytes per interval, an article is hundreds. ` + "`download_seconds`" + ` is that time from the first submit, ` + "`postprocess_seconds`" + ` is wall time minus it and ` + "`cpu_after_download_seconds`" + ` is the cgroup cpu time between it and the end of the window. The clients' own figures (history times of SABnzbd and NZBGet, Gonzo's history and stage log) are read after the window and stored as ` + "`client_reported`" + `; they are a secondary column, because SABnzbd and NZBGet count whole seconds and every client starts and stops its stage clocks at its own points. Resolution of the split is about 60 ms (the tail interval plus the 10 ms clock of ` + "`/proc/uptime`" + `). The split is by the network, not by stage: a client that downloads recovery blocks after finding damage, or unpacks while downloading, shows that work as download time.
 
-**Repetitions.** Every client runs every scenario three times. The order within a round rotates (gonzbd, sabnzbd, nzbget; then sabnzbd, nzbget, gonzbd; then nzbget, gonzbd, sabnzbd), so no client always runs first or last. Tables show the median with the minimum and maximum; with three runs the median is the middle run, and the spread is wide enough that small differences are noise.
+**Repetitions.** Every client runs every scenario three times. The order within a round rotates (Gonzo, sabnzbd, nzbget; then sabnzbd, nzbget, Gonzo; then nzbget, Gonzo, sabnzbd), so no client always runs first or last. Tables show the median with the minimum and maximum; with three runs the median is the middle run, and the spread is wide enough that small differences are noise.
 
 **Correctness.** After the window the client is stopped and a verifier container mounts its volume and compares every expected file (name, size, SHA-256) with what the client published, wherever it sits below the complete directory. A run that fails, times out (20 minutes), stalls (3 minutes without a completed job) or publishes different bytes is recorded with its error and left out of the medians.
 
@@ -673,7 +673,7 @@ const methodText = `## Method
 - Synthetic loopback-class provider, not real Usenet; no TLS, no real latency except in the high-latency and multi-provider scenarios, no bandwidth cap. These numbers cannot be turned into a statement about real-world speed.
 - One host. The clients and the provider compete for the same CPUs and memory bandwidth; on a laptop the Docker VM competes with the host. ` + "`--cpus`" + ` limits a container's CPU time, not which cores it runs on.
 - The corpora are random data: RAR and 7z archives are stored (not compressed) and so are two of the three members of the zip, so extraction measures I/O and CRC more than decompression (the deflated member of the zip is the one place inflating is measured); plain files are random blocks repeated, which costs the decoder what any random yEnc payload costs.
-- One configuration per client (the defaults plus the parity settings). A tuned SABnzbd or NZBGet, or a different gonzbd setting, can behave differently; the container limits, the connection count and the article size are all fixed here.
+- One configuration per client (the defaults plus the parity settings). A tuned SABnzbd or NZBGet, or a different Gonzo setting, can behave differently; the container limits, the connection count and the article size are all fixed here.
 - Only three repetitions per scenario. The minimum and maximum are shown so the spread is visible; do not read a difference smaller than the spread as a result.
 - Peak memory is sampled; CPU includes helper processes started by the client, so a client that does more work in the main process and one that spawns workers are counted alike.
 - The harness measures what each client reports through its own API; a client that reports completion earlier than another (for instance before it flushes) would look faster. Output is verified afterwards, and since schema 4 the durable time (see Durable completion) shows how far from the data being on disk each client reported; results from before that have no such figure.

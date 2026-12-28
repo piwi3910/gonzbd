@@ -19,7 +19,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/lazyre"
 )
 
 // Options configure Extract.

@@ -46,7 +46,7 @@ async function shot(page: Page, name: string, theme: Theme) {
 async function open(page: Page, theme: Theme, hash: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(
-    (t) => window.localStorage.setItem("gonzbd.theme", t),
+    (t) => window.localStorage.setItem("gonzo.theme", t),
     theme,
   );
   const writes = await mockApi(page);
@@ -148,7 +148,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     await mockApi(page);
@@ -168,7 +168,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     await mockApi(page);
@@ -202,7 +202,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     await mockApi(page);

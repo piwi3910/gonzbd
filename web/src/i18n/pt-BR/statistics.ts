@@ -19,7 +19,7 @@ export const ptBRStatistics = {
   "statistics.page.eyebrow": "Análises",
   "statistics.page.title": "Estatísticas",
   "statistics.page.sub":
-    "O que o gonzbd fez por você, medido a partir dos registros de tarefas e dos contadores dos servidores",
+    "O que o Gonzo fez por você, medido a partir dos registros de tarefas e dos contadores dos servidores",
   "statistics.page.range.aria": "Período",
   "statistics.page.range.all": "Tudo",
   "statistics.page.export": "Exportar",
@@ -111,7 +111,7 @@ export const ptBRStatistics = {
   "statistics.quota.blockTip": "Reduzir o uso de blocos",
   "statistics.quota.noCost": "Ainda sem custo",
   "statistics.quota.noCostBody":
-    "O gonzbd registra os bytes que cada servidor entrega por dia, então o custo aparece aqui assim que um servidor tiver um preço.",
+    "O Gonzo registra os bytes que cada servidor entrega por dia, então o custo aparece aqui assim que um servidor tiver um preço.",
   "statistics.users.title": "Uso por usuário",
   "statistics.users.col.user": "Usuário",
   "statistics.users.col.bytes": "Baixado",

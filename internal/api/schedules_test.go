@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/schedule"
+	"github.com/piwi3910/gonzo/internal/schedule"
 )
 
 func schedEnv(t *testing.T) *env {

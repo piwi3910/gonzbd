@@ -1,14 +1,14 @@
 # On the phone: install, share and add
 
-gonzbd installs as an app (Settings, Phone and desktop app). Once it is installed it
+Gonzo installs as an app (Settings, Phone and desktop app). Once it is installed it
 appears in the share sheet, so a link or an NZB file reaches Add download in one tap.
 
 The phone Dashboard shows the same download speed as the desktop top bar and the browser tab, in your speed unit (see [Which speed is which](usage.md#which-speed-is-which)).
 
-## Share to gonzbd
+## Share to Gonzo
 
 Share a link, a text with links or an `.nzb` file from your browser or files app and
-pick **gonzbd**. Add download opens with the item in place:
+pick **Gonzo**. Add download opens with the item in place:
 
 | What you share                                       | Where it lands                                            |
 | ---------------------------------------------------- | --------------------------------------------------------- |
@@ -19,7 +19,7 @@ pick **gonzbd**. Add download opens with the item in place:
 
 The category is the one Add download chooses for anything else: the guess from the
 name, or the default category. **Nothing is added until you confirm.** A shared link is
-only put in its field; gonzbd does not fetch or check it until you press the button
+only put in its field; Gonzo does not fetch or check it until you press the button
 there, and a shared file is checked for duplicates but not submitted. You must be signed
 in: a share that arrives while you are signed out waits for the sign-in (ten minutes at
 most).
@@ -43,7 +43,7 @@ and a `files` entry defining the types of accepted files must be provided." MDN 
 
 Install first (Settings, Phone and desktop app, or the browser's install menu); the
 browser registers the share target when it installs the app. A release that changes the
-share target is picked up by the browser on its own; if gonzbd is missing from the share
+share target is picked up by the browser on its own; if Gonzo is missing from the share
 sheet after an update, reinstall the app.
 
 ### How it works
@@ -51,20 +51,20 @@ sheet after an update, reinstall the app.
 The manifest sends the share as a `POST` to `share-target` under the app's address. The
 service worker answers that request itself: it keeps the share in the browser's cache
 for ten minutes, answers with a redirect (303) to the app, and the app reads the share
-once, removes it and opens Add download. The gonzbd server has no route for shares and
+once, removes it and opens Add download. The Gonzo server has no route for shares and
 never sees one. Without the service worker (a hard reload, a first visit) the browser
 cannot deliver a share; open the app once and share again.
 
 A web page can also send a form to `share-target`, as any site can post to any address.
 The result is the same as a share you started: Add download opens filled in, and nothing
-happens until you confirm it. gonzbd only reads a share in the top-level page (never in a
+happens until you confirm it. Gonzo only reads a share in the top-level page (never in a
 frame), only accepts `http`/`https` links and `.nzb` files, and keeps at most 20 files of
 20 MiB and 64 KiB of text.
 
 ## Notifications with buttons
 
 With push turned on for the installed app (Settings, Phone and desktop app), a notification can
-carry buttons, so a job is fixed without opening gonzbd:
+carry buttons, so a job is fixed without opening Gonzo:
 
 - **Job failed:** Retry and Open.
 - **Job completed:** Open and Remove from history (the output files stay).
@@ -80,24 +80,24 @@ the hold reasons and how the buttons are made safe are in
 ## iOS: the bookmarklet
 
 iOS has no share target for web apps. Add this bookmarklet to Safari instead: it opens
-gonzbd's Add download with the page you are on. Replace `https://gonzbd.example` with the
-address of your gonzbd (no trailing slash):
+Gonzo's Add download with the page you are on. Replace `https://gonzo.example` with the
+address of your Gonzo (no trailing slash):
 
 ```text
-javascript:(function(){window.open('https://gonzbd.example/?add='+encodeURIComponent(location.href)+'#/add','_blank')})()
+javascript:(function(){window.open('https://gonzo.example/?add='+encodeURIComponent(location.href)+'#/add','_blank')})()
 ```
 
-1. Bookmark any page in Safari, then edit the bookmark: set its name to "Add to gonzbd" and
+1. Bookmark any page in Safari, then edit the bookmark: set its name to "Add to Gonzo" and
    replace its address with the line above.
-2. On a page with an NZB link, open the bookmark. gonzbd opens with the address in
+2. On a page with an NZB link, open the bookmark. Gonzo opens with the address in
    the From URL tab. You are already signed in there; press the button to add it.
 
 The bookmarklet carries only the address of the page. It contains no API key and no
-token, and gonzbd takes nothing from it that you do not see in Add download. For a link
+token, and Gonzo takes nothing from it that you do not see in Add download. For a link
 to an NZB, long-press the link, choose Copy, and paste the address into the From URL tab
 (or paste into the page with the keyboard shortcut on a desktop).
 
 ## Phone layout
 
-On a phone (up to 600 px wide) gonzbd shows the bottom navigation, and every control
+On a phone (up to 600 px wide) Gonzo shows the bottom navigation, and every control
 you tap (buttons, tabs, switches, checkboxes, rows' actions) is at least 44 by 44 px.

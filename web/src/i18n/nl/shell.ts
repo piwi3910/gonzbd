@@ -38,11 +38,11 @@ export const nlShell = {
   "shell.app.search": "Zoeken",
   "shell.app.openNavigation": "Navigatie openen",
   "shell.app.downloadStatus": "Downloadstatus",
-  "shell.resources.label": "Resourcegebruik van gonzbd",
+  "shell.resources.label": "Resourcegebruik van Gonzo",
   "shell.resources.cpu": "CPU {value}",
   "shell.resources.memory": "RAM {value}",
   "shell.resources.cpu.title": "CPU {value} van de beschikbare processors",
-  "shell.resources.cpu.process": "gonzbd-proces: {cores} cores",
+  "shell.resources.cpu.process": "Gonzo-proces: {cores} cores",
   "shell.resources.cpu.workers": "Herstel- en uitpakworkers: {cores} cores",
   "shell.resources.cpu.available": "Beschikbare cores: {cores}",
   "shell.resources.cpu.throttled":
@@ -50,7 +50,7 @@ export const nlShell = {
   "shell.resources.memory.title": "Geheugen {used}",
   "shell.resources.memory.ofLimit": "Geheugen {used} / {limit}",
   "shell.resources.memory.container": "Container: {value}",
-  "shell.resources.memory.process": "gonzbd-proces: {value}",
+  "shell.resources.memory.process": "Gonzo-proces: {value}",
   "shell.resources.memory.heap": "Go-heap: {value}",
   "shell.app.pausedUntil": "Gepauzeerd tot {time}",
   "shell.app.paused": "Gepauzeerd",
@@ -169,7 +169,7 @@ export const nlShell = {
   "states.states.noServersBody":
     "Taken wachten in de wachtrij tot er een server is ingesteld en de test doorstaat.",
   "states.states.addServer": "Server toevoegen",
-  "states.states.reconnecting": "Opnieuw verbinden met gonzbd…",
+  "states.states.reconnecting": "Opnieuw verbinden met Gonzo…",
   "states.states.retryNow": "Nu opnieuw proberen",
   "states.states.offlineBodySeconds":
     "Live-updates stopten {seconds} s geleden. De cijfers hieronder kunnen verouderd zijn; ze worden vernieuwd zodra de verbinding terug is.",
@@ -225,7 +225,7 @@ export const nlShell = {
   "ui.pathInput.path": "pad",
   "ui.pathInput.browse": "Mappen doorzoeken voor {name}",
   "ui.folderPicker.title": "Kies een map",
-  "ui.folderPicker.description": "Mappen op de server waarop gonzbd draait",
+  "ui.folderPicker.description": "Mappen op de server waarop Gonzo draait",
   "ui.folderPicker.select": "Deze map kiezen",
   "ui.folderPicker.up": "Omhoog",
   "ui.folderPicker.newFolder": "Nieuwe map",
@@ -244,7 +244,7 @@ export const nlShell = {
   "ui.folderPicker.truncated":
     "De eerste {count} mappen worden getoond. Typ het pad om andere te bereiken.",
   "ui.folderPicker.free": "{size} vrij",
-  "ui.folderPicker.notWritable": "gonzbd kan hier niet schrijven",
+  "ui.folderPicker.notWritable": "Gonzo kan hier niet schrijven",
   "customize.customize.added": "{name} toegevoegd",
   "customize.customize.moved":
     "{name} verplaatst naar positie {position} van {total}",

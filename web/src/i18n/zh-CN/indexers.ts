@@ -7,7 +7,7 @@ export const zhCNIndexers = {
   "settings.indexers.what": "索引器",
   "settings.indexers.title": "索引器",
   "settings.indexers.sub":
-    "gonzbd 会自行搜索的 Newznab 和 Torznab 索引器，从“搜索”页面发起。索引器的 API 密钥与新闻服务器密码一样处理：此处遮蔽，备份中加密封存，也不会写入日志。",
+    "Gonzo 会自行搜索的 Newznab 和 Torznab 索引器，从“搜索”页面发起。索引器的 API 密钥与新闻服务器密码一样处理：此处遮蔽，备份中加密封存，也不会写入日志。",
   "settings.indexers.add": "添加索引器",
   "settings.indexers.importProwlarr": "从 Prowlarr 导入",
   "settings.indexers.empty":
@@ -193,7 +193,7 @@ export const zhCNIndexers = {
   "settings.indexerEditor.managed.off": "已关闭：{reason}。",
   "settings.thirdParty.group.indexers": "索引器",
   "settings.prowlarr.summary":
-    "使 gonzbd 的索引器与 Prowlarr 的保持同步，或通过 Prowlarr 搜索",
+    "使 Gonzo 的索引器与 Prowlarr 的保持同步，或通过 Prowlarr 搜索",
   "settings.prowlarr.does.sync": "使索引器与 Prowlarr 保持同步",
   "settings.prowlarr.does.search": "通过 Prowlarr 搜索",
   "settings.prowlarr.okAt": "{at} 正常",
@@ -204,7 +204,7 @@ export const zhCNIndexers = {
     "Prowlarr 的“设置”>“通用”>“安全”。加密存储；不再显示。",
   "settings.prowlarr.field.mode.label": "模式",
   "settings.prowlarr.field.mode.help":
-    "同步索引器会添加、更新并停用 gonzbd 自己的索引器，使其与 Prowlarr 的索引器一致。通过 Prowlarr 搜索会把“搜索”页面的搜索发送给 Prowlarr，不再使用 gonzbd 自己的索引器。",
+    "同步索引器会添加、更新并停用 Gonzo 自己的索引器，使其与 Prowlarr 的索引器一致。通过 Prowlarr 搜索会把“搜索”页面的搜索发送给 Prowlarr，不再使用 Gonzo 自己的索引器。",
   "settings.prowlarr.field.syncEvery.label": "同步间隔",
   "settings.prowlarr.field.syncEvery.help":
     "仅在同步模式下有效。保存集成以及点击“立即同步”时也会同步。",
@@ -216,9 +216,9 @@ export const zhCNIndexers = {
   "settings.prowlarr.option.every360": "6 小时",
   "settings.prowlarr.option.every1440": "24 小时",
   "settings.prowlarr.editor.hint.sync":
-    "Prowlarr 中已启用的 usenet 和 torrent 索引器会成为 gonzbd 的索引器，并标记为“来自 Prowlarr”（usenet 用 Newznab，torrent 用 Torznab）。Prowlarr 停用或删除的索引器在这里会被停用，但不会被删除。你自己添加的索引器不受影响。",
+    "Prowlarr 中已启用的 usenet 和 torrent 索引器会成为 Gonzo 的索引器，并标记为“来自 Prowlarr”（usenet 用 Newznab，torrent 用 Torznab）。Prowlarr 停用或删除的索引器在这里会被停用，但不会被删除。你自己添加的索引器不受影响。",
   "settings.prowlarr.editor.hint.search":
-    "搜索页面通过一次请求询问 Prowlarr，并显示每条结果来自其哪个索引器。不会询问 gonzbd 自己的索引器，请求限制以 Prowlarr 的为准。",
+    "搜索页面通过一次请求询问 Prowlarr，并显示每条结果来自其哪个索引器。不会询问 Gonzo 自己的索引器，请求限制以 Prowlarr 的为准。",
   "settings.prowlarr.test.hint":
     "读取 Prowlarr 的系统状态和索引器列表；不会更改任何内容。",
   "settings.prowlarr.syncNow": "立即同步",

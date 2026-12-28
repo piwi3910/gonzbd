@@ -26,8 +26,8 @@ ARG VERSION=dev
 ARG COMMIT=
 ARG BUILD_DATE=
 RUN CGO_ENABLED=1 go build -trimpath \
-    -ldflags "-s -w -X github.com/piwi3910/gonzbd/internal/buildinfo.Version=${VERSION} -X github.com/piwi3910/gonzbd/internal/buildinfo.Commit=${COMMIT} -X github.com/piwi3910/gonzbd/internal/buildinfo.Date=${BUILD_DATE}" \
-    -o /out/gonzbd ./cmd/gonzbd
+    -ldflags "-s -w -X github.com/piwi3910/gonzo/internal/buildinfo.Version=${VERSION} -X github.com/piwi3910/gonzo/internal/buildinfo.Commit=${COMMIT} -X github.com/piwi3910/gonzo/internal/buildinfo.Date=${BUILD_DATE}" \
+    -o /out/gonzod ./cmd/gonzod
 
 # Mount points, created here so Docker seeds new named volumes owned by the
 # image user. Distroless has no shell, hence done in the build stage.
@@ -39,18 +39,18 @@ RUN mkdir -p /rootfs/config /rootfs/downloads/tmp
 # see docs/container.md). Everything written lives under /config and
 # /downloads (temp dir included), so --read-only needs no tmpfs.
 FROM gcr.io/distroless/cc-debian12:nonroot
-COPY --from=build /out/gonzbd /usr/local/bin/gonzbd
-COPY THIRD_PARTY_NOTICES.md /usr/share/doc/gonzbd/THIRD_PARTY_NOTICES.md
+COPY --from=build /out/gonzod /usr/local/bin/gonzod
+COPY THIRD_PARTY_NOTICES.md /usr/share/doc/gonzo/THIRD_PARTY_NOTICES.md
 COPY --from=build --chown=65532:65532 /rootfs/ /
-ENV GONZBD_STATE_DIR=/config \
-    GONZBD_TEMP_DIR=/downloads/tmp \
-    GONZBD_INCOMPLETE_DIR=/downloads/incomplete \
-    GONZBD_COMPLETE_DIR=/downloads/complete
+ENV GONZO_STATE_DIR=/config \
+    GONZO_TEMP_DIR=/downloads/tmp \
+    GONZO_INCOMPLETE_DIR=/downloads/incomplete \
+    GONZO_COMPLETE_DIR=/downloads/complete
 USER 65532:65532
 EXPOSE 8080
 VOLUME ["/config", "/downloads"]
-# The distroless image has no shell or curl: gonzbd probes itself.
+# The distroless image has no shell or curl: Gonzo probes itself.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-  CMD ["/usr/local/bin/gonzbd", "healthcheck"]
-ENTRYPOINT ["/usr/local/bin/gonzbd"]
+  CMD ["/usr/local/bin/gonzod", "healthcheck"]
+ENTRYPOINT ["/usr/local/bin/gonzod"]
 CMD ["serve"]

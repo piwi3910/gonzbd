@@ -27,7 +27,7 @@ export interface QbitSettings {
 const PATH = "/api/v1/settings/qbittorrent";
 
 /**
- * qBittorrent-compatible API: lets Sonarr, Radarr and Prowlarr use gonzbd as a qBittorrent download
+ * qBittorrent-compatible API: lets Sonarr, Radarr and Prowlarr use Gonzo as a qBittorrent download
  * client (GONZBD-231). On by default; it signs in with the user name and password set here, or with a
  * main or per-app API key as the password.
  */

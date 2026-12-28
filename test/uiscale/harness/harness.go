@@ -1,4 +1,4 @@
-// Package harness starts a real gonzbd binary in a temporary state directory
+// Package harness starts a real Gonzo binary in a temporary state directory
 // and drives it over HTTP, the way a browser or an *arr client would.
 package harness
 
@@ -26,7 +26,7 @@ const (
 	Password = "correct horse battery"
 )
 
-// ModuleRoot returns the directory of the gonzbd Go module.
+// ModuleRoot returns the directory of the Gonzo Go module.
 func ModuleRoot() (string, error) {
 	out, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}").Output()
 	if err != nil {
@@ -35,15 +35,15 @@ func ModuleRoot() (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
-// Build compiles cmd/gonzbd into dir and returns the binary path. The binary
+// Build compiles cmd/gonzod into dir and returns the binary path. The binary
 // embeds internal/web/dist, so run `make web` first for a usable UI.
 func Build(dir string) (string, error) {
 	root, err := ModuleRoot()
 	if err != nil {
 		return "", err
 	}
-	bin := filepath.Join(dir, "gonzbd")
-	cmd := exec.Command("go", "build", "-o", bin, "./cmd/gonzbd") //nolint:gosec // fixed arguments
+	bin := filepath.Join(dir, "gonzo")
+	cmd := exec.Command("go", "build", "-o", bin, "./cmd/gonzod") //nolint:gosec // fixed arguments
 	cmd.Dir = root
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return "", fmt.Errorf("go build: %w\n%s", err, out)
@@ -64,34 +64,34 @@ func FreeAddr() (string, error) {
 // Options configures Start.
 type Options struct {
 	Binary string
-	// Dir holds state/, incomplete/, complete/ and tmp/ (created by gonzbd).
+	// Dir holds state/, incomplete/, complete/ and tmp/ (created by Gonzo).
 	Dir string
-	// Listen is the address gonzbd serves on; empty picks a free one.
+	// Listen is the address Gonzo serves on; empty picks a free one.
 	Listen string
-	// Env adds GONZBD_* variables.
+	// Env adds GONZO_* variables.
 	Env []string
 	// Log receives the server's stderr; nil discards it.
 	Log io.Writer
-	// SameProcessGroup keeps gonzbd in the caller's process group, so whoever
-	// kills the caller's group (a test runner on a timeout) kills gonzbd too.
-	// By default gonzbd gets its own group, which Stop and Kill signal as a
+	// SameProcessGroup keeps Gonzo in the caller's process group, so whoever
+	// kills the caller's group (a test runner on a timeout) kills Gonzo too.
+	// By default Gonzo gets its own group, which Stop and Kill signal as a
 	// whole, workers included.
 	SameProcessGroup bool
 }
 
-// Instance is a running gonzbd serve process.
+// Instance is a running gonzod serve process.
 type Instance struct {
 	Addr string
 	Dir  string
 	cmd  *exec.Cmd
 	done chan error
-	own  bool // gonzbd leads its own process group
+	own  bool // Gonzo leads its own process group
 }
 
 // StateDir is where the database lives.
 func StateDir(dir string) string { return filepath.Join(dir, "state") }
 
-// Start launches gonzbd serve in its own process group and waits until it is
+// Start launches gonzod serve in its own process group and waits until it is
 // ready.
 func Start(o Options) (*Instance, error) {
 	addr := o.Listen
@@ -104,12 +104,12 @@ func Start(o Options) (*Instance, error) {
 	}
 	cmd := exec.Command(o.Binary, "serve") //nolint:gosec // the binary was built by Build
 	cmd.Env = append(os.Environ(),
-		"GONZBD_LISTEN="+addr,
-		"GONZBD_STATE_DIR="+StateDir(o.Dir),
-		"GONZBD_TEMP_DIR="+filepath.Join(o.Dir, "tmp"),
-		"GONZBD_INCOMPLETE_DIR="+filepath.Join(o.Dir, "incomplete"),
-		"GONZBD_COMPLETE_DIR="+filepath.Join(o.Dir, "complete"),
-		"GONZBD_LOG_LEVEL=warn",
+		"GONZO_LISTEN="+addr,
+		"GONZO_STATE_DIR="+StateDir(o.Dir),
+		"GONZO_TEMP_DIR="+filepath.Join(o.Dir, "tmp"),
+		"GONZO_INCOMPLETE_DIR="+filepath.Join(o.Dir, "incomplete"),
+		"GONZO_COMPLETE_DIR="+filepath.Join(o.Dir, "complete"),
+		"GONZO_LOG_LEVEL=warn",
 	)
 	cmd.Env = append(cmd.Env, o.Env...)
 	cmd.Stderr = o.Log
@@ -132,12 +132,12 @@ func Start(o Options) (*Instance, error) {
 		}
 		select {
 		case err := <-i.done:
-			return nil, fmt.Errorf("gonzbd exited before it was ready: %w", err)
+			return nil, fmt.Errorf("the Gonzo process exited before it was ready: %w", err)
 		default:
 		}
 		if time.Now().After(deadline) {
 			i.Kill()
-			return nil, errors.New("gonzbd was not ready within 60s")
+			return nil, errors.New("the Gonzo process was not ready within 60s")
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
@@ -146,7 +146,7 @@ func Start(o Options) (*Instance, error) {
 // BaseURL is the http origin of the instance.
 func (i *Instance) BaseURL() string { return "http://" + i.Addr }
 
-// Stop asks gonzbd to shut down (SIGTERM) and waits for it, killing its whole
+// Stop asks Gonzo to shut down (SIGTERM) and waits for it, killing its whole
 // process group if it takes longer than 30 s.
 func (i *Instance) Stop() error {
 	i.signal(syscall.SIGTERM)
@@ -156,7 +156,7 @@ func (i *Instance) Stop() error {
 		return nil
 	case <-time.After(30 * time.Second):
 		i.Kill()
-		return errors.New("gonzbd did not stop within 30s; killed")
+		return errors.New("the Gonzo process did not stop within 30s; killed")
 	}
 }
 

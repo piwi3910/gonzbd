@@ -9,12 +9,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/jobview"
-	"github.com/piwi3910/gonzbd/internal/nntp"
-	"github.com/piwi3910/gonzbd/internal/retention"
-	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/jobview"
+	"github.com/piwi3910/gonzo/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/retention"
+	"github.com/piwi3910/gonzo/internal/servers"
 )
 
 // TestPreSubmitHealth: GONZBD-158. POST /jobs/check-health samples the NZBs

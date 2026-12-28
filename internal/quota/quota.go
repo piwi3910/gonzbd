@@ -23,7 +23,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Period is how often an allowance renews.

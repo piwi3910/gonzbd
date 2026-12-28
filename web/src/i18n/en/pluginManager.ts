@@ -5,7 +5,7 @@ export const pluginManager = {
   "settings.pluginMgr.what": "the plugins",
   "settings.pluginMgr.title": "Plugins",
   "settings.pluginMgr.sub":
-    "Small programs that gonzbd calls at fixed points in a job's life. A plugin does nothing until you enable it, and then only what you approved.",
+    "Small programs that Gonzo calls at fixed points in a job's life. A plugin does nothing until you enable it, and then only what you approved.",
   "settings.pluginMgr.install": "Install plugin",
   "settings.pluginMgr.keys": "Trusted keys",
   "settings.pluginMgr.rescan": "Rescan folder",
@@ -88,7 +88,7 @@ export const pluginManager = {
   "settings.pluginMgr.detail.signature": "Signature",
   "settings.pluginMgr.detail.checksum": "SHA-256",
   "settings.pluginMgr.detail.handPlaced":
-    "This plugin was put in the plugins folder by hand. gonzbd has no record of where it came from and did not check a signature.",
+    "This plugin was put in the plugins folder by hand. Gonzo has no record of where it came from and did not check a signature.",
   "settings.pluginMgr.detail.moreAsked":
     "Its files now ask for more than you approved: {what}. Approve it when you enable the plugin.",
   "settings.pluginMgr.close": "Close",
@@ -107,7 +107,7 @@ export const pluginManager = {
 
   "settings.pluginMgr.log.refresh": "Refresh",
   "settings.pluginMgr.log.empty": "Nothing logged yet.",
-  "settings.pluginMgr.log.host": "gonzbd",
+  "settings.pluginMgr.log.host": "Gonzo",
   "settings.pluginMgr.log.plugin": "plugin",
 
   "settings.pluginMgr.action.enable": "Enable",
@@ -126,7 +126,7 @@ export const pluginManager = {
 
   "settings.pluginMgr.remove.title": "Remove {name}?",
   "settings.pluginMgr.remove.body":
-    "This deletes the plugin's files and everything gonzbd stored for it: its data, state and credentials. There is no way back. Jobs are not touched.",
+    "This deletes the plugin's files and everything Gonzo stored for it: its data, state and credentials. There is no way back. Jobs are not touched.",
   "settings.pluginMgr.remove.confirm": "Remove plugin and data",
 
   "settings.pluginMgr.install.title": "Install a plugin",
@@ -158,7 +158,7 @@ export const pluginManager = {
   "settings.pluginMgr.install.catalogue.aria": "Plugins in the catalogue",
   "settings.pluginMgr.install.url": "Address of the manifest",
   "settings.pluginMgr.install.url.hint":
-    "A remote plugin runs on another machine; this is the address of its gonzbd-plugin.json. It cannot be signed.",
+    "A remote plugin runs on another machine; this is the address of its gonzo-plugin.json. It cannot be signed.",
   "settings.pluginMgr.install.fetch": "Read manifest",
   "settings.pluginMgr.install.needUrl": "Enter an address first.",
 
@@ -189,11 +189,11 @@ export const pluginManager = {
     "The signature is valid: this package was signed by {signer} (key {id}) and has not been changed.",
   "settings.pluginMgr.sigBox.unsigned.title": "This package is not signed",
   "settings.pluginMgr.sigBox.unsigned":
-    "gonzbd cannot tell who made it or whether it was changed on the way. Install it only if you trust where it came from.",
+    "Gonzo cannot tell who made it or whether it was changed on the way. Install it only if you trust where it came from.",
   "settings.pluginMgr.sigBox.unknown.title":
     "Signed with a key you do not trust",
   "settings.pluginMgr.sigBox.unknown":
-    "The package carries a signature of key {id}, which is not the first-party key and not one you added. gonzbd cannot check it. Add the key under Trusted keys to verify it next time.",
+    "The package carries a signature of key {id}, which is not the first-party key and not one you added. Gonzo cannot check it. Add the key under Trusted keys to verify it next time.",
   "settings.pluginMgr.sigBox.accept":
     "I understand and want to install it without a verified signature.",
   "settings.pluginMgr.sigBox.remote":
@@ -201,19 +201,19 @@ export const pluginManager = {
 
   "settings.pluginMgr.creds.title": "Credentials of {name}",
   "settings.pluginMgr.creds.body":
-    "Copy them now: they are shown once. Only a hash of the key is stored; the signing secret is needed to check the events gonzbd sends.",
+    "Copy them now: they are shown once. Only a hash of the key is stored; the signing secret is needed to check the events Gonzo sends.",
   "settings.pluginMgr.creds.key": "API key",
   "settings.pluginMgr.creds.secret": "Signing secret",
 
   "settings.pluginMgr.keys.title": "Trusted keys",
   "settings.pluginMgr.keys.sub":
-    "Plugin signatures are checked against these public keys. The first-party key is part of gonzbd; add the key of an author you trust to verify their plugins too.",
+    "Plugin signatures are checked against these public keys. The first-party key is part of Gonzo; add the key of an author you trust to verify their plugins too.",
   "settings.pluginMgr.keys.firstParty": "First party",
   "settings.pluginMgr.keys.id": "Key {id}",
   "settings.pluginMgr.keys.add": "Add a key",
   "settings.pluginMgr.keys.public": "Public key",
   "settings.pluginMgr.keys.public.hint":
-    "The base64 text of the 32-byte public key, as printed by `gonzbd plugin keygen`.",
+    "The base64 text of the 32-byte public key, as printed by `gonzod plugin keygen`.",
   "settings.pluginMgr.keys.label": "Label",
   "settings.pluginMgr.keys.label.placeholder": "Who it belongs to",
   "settings.pluginMgr.keys.added": "The key was added",

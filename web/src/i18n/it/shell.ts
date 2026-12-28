@@ -38,11 +38,11 @@ export const itShell = {
   "shell.app.search": "Cerca",
   "shell.app.openNavigation": "Apri la navigazione",
   "shell.app.downloadStatus": "Stato dei download",
-  "shell.resources.label": "Uso delle risorse di gonzbd",
+  "shell.resources.label": "Uso delle risorse di Gonzo",
   "shell.resources.cpu": "CPU {value}",
   "shell.resources.memory": "RAM {value}",
   "shell.resources.cpu.title": "CPU {value} dei processori disponibili",
-  "shell.resources.cpu.process": "Processo gonzbd: {cores} core",
+  "shell.resources.cpu.process": "Processo Gonzo: {cores} core",
   "shell.resources.cpu.workers":
     "Worker di riparazione ed estrazione: {cores} core",
   "shell.resources.cpu.available": "Core disponibili: {cores}",
@@ -51,7 +51,7 @@ export const itShell = {
   "shell.resources.memory.title": "Memoria {used}",
   "shell.resources.memory.ofLimit": "Memoria {used} / {limit}",
   "shell.resources.memory.container": "Container: {value}",
-  "shell.resources.memory.process": "Processo gonzbd: {value}",
+  "shell.resources.memory.process": "Processo Gonzo: {value}",
   "shell.resources.memory.heap": "Heap di Go: {value}",
   "shell.app.pausedUntil": "In pausa fino alle {time}",
   "shell.app.paused": "In pausa",
@@ -169,7 +169,7 @@ export const itShell = {
   "states.states.noServersBody":
     "I job restano in coda finché un server non è configurato e supera la prova.",
   "states.states.addServer": "Aggiungi server",
-  "states.states.reconnecting": "Riconnessione a gonzbd…",
+  "states.states.reconnecting": "Riconnessione a Gonzo…",
   "states.states.retryNow": "Riprova ora",
   "states.states.offlineBodySeconds":
     "Gli aggiornamenti in tempo reale si sono fermati {seconds} s fa. I numeri qui sotto potrebbero essere obsoleti; si aggiornano appena torna la connessione.",
@@ -226,7 +226,7 @@ export const itShell = {
   "ui.pathInput.path": "percorso",
   "ui.pathInput.browse": "Sfoglia le cartelle per {name}",
   "ui.folderPicker.title": "Scegli una cartella",
-  "ui.folderPicker.description": "Cartelle sul server su cui gira gonzbd",
+  "ui.folderPicker.description": "Cartelle sul server su cui gira Gonzo",
   "ui.folderPicker.select": "Seleziona questa cartella",
   "ui.folderPicker.up": "Su",
   "ui.folderPicker.newFolder": "Nuova cartella",
@@ -245,7 +245,7 @@ export const itShell = {
   "ui.folderPicker.truncated":
     "Mostrate le prime {count} cartelle. Digitare il percorso per raggiungere le altre.",
   "ui.folderPicker.free": "{size} liberi",
-  "ui.folderPicker.notWritable": "gonzbd non può scrivere qui",
+  "ui.folderPicker.notWritable": "Gonzo non può scrivere qui",
   "customize.customize.added": "{name} aggiunto",
   "customize.customize.moved":
     "{name} spostato alla posizione {position} di {total}",

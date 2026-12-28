@@ -6,8 +6,8 @@ import { isNzbFile, nextIncomingId, type Incoming } from "../shell/incoming.ts";
 // Add download. Nothing here sends anything: the user confirms in the dialog.
 
 /** The cache, key prefix and age limit the service worker uses. */
-export const SHARE_CACHE = "gonzbd-share";
-export const SHARE_KEY = "https://gonzbd.invalid/share/";
+export const SHARE_CACHE = "gonzo-share";
+export const SHARE_KEY = "https://gonzo.invalid/share/";
 export const SHARE_TTL_MS = 10 * 60 * 1000;
 
 const ID = /^[0-9a-f-]{16,64}$/i;
@@ -20,7 +20,7 @@ export interface SharedItem {
   files: File[];
 }
 
-/** Where each part of a share goes, and what gonzbd cannot take. */
+/** Where each part of a share goes, and what Gonzo cannot take. */
 export interface SharePlan {
   /** NZB and torrent files: they go into the upload list. */
   files: File[];
@@ -28,7 +28,7 @@ export interface SharePlan {
   urlText: string;
   /** Several links: they are put in the Link list tab. */
   linkText: string;
-  /** What the share holds that gonzbd cannot take; torrents are taken since GONZBD-228, so this is 0. */
+  /** What the share holds that Gonzo cannot take; torrents are taken since GONZBD-228, so this is 0. */
   unsupported: number;
   /** Nothing in the share is usable. */
   empty: boolean;

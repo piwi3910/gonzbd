@@ -2,8 +2,8 @@
 // small interface, plus the chunking and padding that hides ParPar's
 // prepare/finish requirements from Go. See third_party/parpar/README.md.
 
-#ifndef GONZBD_GF16_SHIM_H
-#define GONZBD_GF16_SHIM_H
+#ifndef GONZO_GF16_SHIM_H
+#define GONZO_GF16_SHIM_H
 
 #include <stddef.h>
 #include <stdint.h>

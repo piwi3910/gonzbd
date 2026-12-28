@@ -78,7 +78,7 @@ test("several shared links land in the Link list tab and nothing is sent", async
   await expect(dialog.getByLabel("Links", { exact: true })).toHaveValue(
     "https://idx.test/getnzb/a.nzb\nhttps://idx.test/getnzb/b.nzb",
   );
-  await expect(dialog.getByText("Shared to gonzbd")).toBeVisible();
+  await expect(dialog.getByText("Shared to Gonzo")).toBeVisible();
   expect(page.url()).not.toContain("share=");
   expect(writes).toEqual([]);
   // A reload does not open the share a second time.
@@ -87,7 +87,7 @@ test("several shared links land in the Link list tab and nothing is sent", async
     page.getByRole("dialog", { name: "Add download" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("dialog").getByText("Shared to gonzbd"),
+    page.getByRole("dialog").getByText("Shared to Gonzo"),
   ).toHaveCount(0);
 });
 

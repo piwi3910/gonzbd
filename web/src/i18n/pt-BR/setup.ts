@@ -32,7 +32,7 @@ export const ptBRSetup = {
   "setup.storage.incomplete": "Pasta de incompletos",
   "setup.storage.complete": "Pasta de concluídos",
   "setup.storage.lead":
-    "O gonzbd verifica se consegue gravar nas duas pastas e quanto espaço elas têm. A verificação não cria nem grava nada.",
+    "O Gonzo verifica se consegue gravar nas duas pastas e quanto espaço elas têm. A verificação não cria nem grava nada.",
   "setup.storage.checkFailed": "Não foi possível verificar as pastas",
   "setup.storage.categories": "Categorias",
   "setup.storage.categoriesLead":
@@ -42,7 +42,7 @@ export const ptBRSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "Pasta",
   "setup.apps.lead":
-    "Outras ferramentas acessam o gonzbd por meio da API dele. Na ferramenta, adicione um cliente de download com este endereço e sua chave de API completa (ela está no painel Acesso à API das Configurações). Escolha SABnzbd como tipo de cliente de download na outra ferramenta.",
+    "Outras ferramentas acessam o Gonzo por meio da API dele. Na ferramenta, adicione um cliente de download com este endereço e sua chave de API completa (ela está no painel Acesso à API das Configurações). Escolha SABnzbd como tipo de cliente de download na outra ferramenta.",
   "setup.apps.hostPort": "Host e porta",
   "setup.apps.apiKey": "Chave de API",
   "setup.apps.showKey": "Mostrar a chave de API",
@@ -69,7 +69,7 @@ export const ptBRSetup = {
   "setup.title.done": "Está tudo pronto",
   "setup.main.free": "{size} livres",
   "setup.main.firstRun": "Primeira execução",
-  "setup.main.heading": "Configure o gonzbd em cerca de dois minutos",
+  "setup.main.heading": "Configure o Gonzo em cerca de dois minutos",
   "setup.main.intro":
     "Traga uma configuração do SABnzbd e quase tudo isto é preenchido sozinho: servidores, chaves, categorias e caminhos. Filas e histórico não são importados.",
   "setup.main.stateFolder": "Pasta de estado",

@@ -53,7 +53,7 @@ describe("sign-in page", () => {
     });
     expect(
       screen.getByText("Forgot it? Run", { exact: false }).textContent,
-    ).toBe("Forgot it? Run gonzbd reset-password in the container.");
+    ).toBe("Forgot it? Run gonzod reset-password in the container.");
   });
 
   // Offering a passkey the server cannot verify would be a dead button.

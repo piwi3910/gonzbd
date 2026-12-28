@@ -1,4 +1,4 @@
-// Package compare is the comparative benchmark of gonzbd against SABnzbd and
+// Package compare is the comparative benchmark of Gonzo against SABnzbd and
 // NZBGet (GONZBD-97, spec section 17).
 //
 // TestCompare starts a fixtures container (test/compare/cmd/fixtures: a
@@ -21,26 +21,26 @@
 // file per run (test/compare/results). `go run ./test/compare/cmd/report`
 // turns those files into docs/benchmarks/README.md.
 //
-// The test skips unless GONZBD_COMPARE=1. TestBenchmarkReportComplete and
+// The test skips unless GONZO_COMPARE=1. TestBenchmarkReportComplete and
 // TestPerformanceClaimsLinked always run: they read the committed results and
 // documents.
 //
 // Environment:
 //
-//	GONZBD_COMPARE=1                   enable the harness
-//	GONZBD_COMPARE_SCENARIOS           comma separated scenario ids (default: all)
-//	GONZBD_COMPARE_CLIENTS             comma separated subset of gonzbd,sabnzbd,nzbget
-//	GONZBD_COMPARE_RUNS                repetitions per scenario and client (default 3)
-//	GONZBD_COMPARE_SCALE               corpus size factor (default 1; smaller for smoke runs)
-//	GONZBD_COMPARE_OUT                 results directory (default docs/benchmarks/results/<date>)
-//	GONZBD_COMPARE_GONZBD_IMAGE        prebuilt gonzbd image (default: build the repository Dockerfile)
-//	GONZBD_COMPARE_FIXTURES_IMAGE      prebuilt fixtures image (default: build test/compare/Dockerfile.fixtures)
-//	GONZBD_COMPARE_SABNZBD_IMAGE       SABnzbd image (default: the pinned linuxserver image)
-//	GONZBD_COMPARE_NZBGET_IMAGE        NZBGet image (default: the pinned linuxserver image)
-//	GONZBD_COMPARE_SLOW_DEVICE         optional dev:bytes-per-second throttle added to the slow-storage mount
-//	GONZBD_COMPARE_DATA_TMPFS          optional size (e.g. 12g): data directories on a tmpfs of that size, every scenario except slow-storage
-//	GONZBD_COMPARE_PIPELINE_DEPTH      gonzbd only: pipeline depth of the servers it is given (default: not set, so the product default applies)
-//	GONZBD_COMPARE_PPROF               gonzbd only: directory for a CPU profile of the client taken while the job runs (turns profiling on in the client)
-//	GONZBD_COMPARE_PPROF_SECONDS       length of that profile (default 2)
-//	GONZBD_COMPARE_KEEP=1              leave the last run's containers running
+//	GONZO_COMPARE=1                   enable the harness
+//	GONZO_COMPARE_SCENARIOS           comma separated scenario ids (default: all)
+//	GONZO_COMPARE_CLIENTS             comma separated subset of Gonzo,sabnzbd,nzbget
+//	GONZO_COMPARE_RUNS                repetitions per scenario and client (default 3)
+//	GONZO_COMPARE_SCALE               corpus size factor (default 1; smaller for smoke runs)
+//	GONZO_COMPARE_OUT                 results directory (default docs/benchmarks/results/<date>)
+//	GONZO_COMPARE_GONZO_IMAGE        prebuilt Gonzo image (default: build the repository Dockerfile)
+//	GONZO_COMPARE_FIXTURES_IMAGE      prebuilt fixtures image (default: build test/compare/Dockerfile.fixtures)
+//	GONZO_COMPARE_SABNZBD_IMAGE       SABnzbd image (default: the pinned linuxserver image)
+//	GONZO_COMPARE_NZBGET_IMAGE        NZBGet image (default: the pinned linuxserver image)
+//	GONZO_COMPARE_SLOW_DEVICE         optional dev:bytes-per-second throttle added to the slow-storage mount
+//	GONZO_COMPARE_DATA_TMPFS          optional size (e.g. 12g): data directories on a tmpfs of that size, every scenario except slow-storage
+//	GONZO_COMPARE_PIPELINE_DEPTH      Gonzo only: pipeline depth of the servers it is given (default: not set, so the product default applies)
+//	GONZO_COMPARE_PPROF               Gonzo only: directory for a CPU profile of the client taken while the job runs (turns profiling on in the client)
+//	GONZO_COMPARE_PPROF_SECONDS       length of that profile (default 2)
+//	GONZO_COMPARE_KEEP=1              leave the last run's containers running
 package compare

@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/auth"
-	"github.com/piwi3910/gonzbd/internal/mcp"
-	"github.com/piwi3910/gonzbd/internal/stream"
+	"github.com/piwi3910/gonzo/internal/auth"
+	"github.com/piwi3910/gonzo/internal/mcp"
+	"github.com/piwi3910/gonzo/internal/stream"
 )
 
 // fakeStreamLive says job n1 is downloading one playable file.
@@ -32,7 +32,7 @@ func (fakeStreamLive) StreamList(id string) ([]stream.LiveInfo, bool) {
 	return []stream.LiveInfo{{Name: "Release.mkv", Size: 1000, Ready: 400}}, true
 }
 
-// mcpEnv serves the real API handler to an MCP handler, the way cmd/gonzbd does.
+// mcpEnv serves the real API handler to an MCP handler, the way cmd/gonzod does.
 func mcpEnv(t *testing.T, withSecrets bool) (*env, *mcp.Handler) {
 	t.Helper()
 	e := newDetailEnv(t).env

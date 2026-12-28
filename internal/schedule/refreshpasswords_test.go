@@ -8,14 +8,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // GONZBD-235.5 (TestScheduleRefreshPasswords). The scheduler has a "Refresh
 // password lists" action: a rule with it runs the refresh at its time on its
 // days, once, takes no window, no value and no categories, never changes a
-// switch of the schedule, and a time that passed while gonzbd was not running
+// switch of the schedule, and a time that passed while Gonzo was not running
 // is not made up for.
 // Fails if the action is not accepted or fires at another time or twice, it
 // disturbs the downloads, bandwidth or post-processing state, a disabled rule

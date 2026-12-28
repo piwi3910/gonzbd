@@ -57,7 +57,7 @@ export const esAdd = {
   "add.kind.viaDebrid": "{kind} mediante debrid",
   "add.row.debrid": "Enviar a un servicio debrid",
   "add.row.debrid.hint":
-    "Un servicio debrid obtiene el enlace, el torrent o el enlace magnet por su lado, y gonzbd descarga el resultado desde allí.",
+    "Un servicio debrid obtiene el enlace, el torrent o el enlace magnet por su lado, y Gonzo descarga el resultado desde allí.",
   "add.row.sequential": "Descargar en orden",
   "add.row.sequential.hint":
     "Obtiene las piezas en orden, para poder reproducir un vídeo mientras se descarga. Puede ser más lento.",
@@ -193,13 +193,13 @@ export const esAdd = {
   "add.links.dup.pause": "Añadido en pausa: copia de {name}",
   "add.links.dup.fail": "Añadido como fallido: copia de {name}",
   "add.links.dup.backup": "Añadido como copia de respaldo de {name}",
-  "add.share.title": "Compartido con gonzbd",
+  "add.share.title": "Compartido con Gonzo",
   "add.share.body":
     "No se añade nada hasta que lo confirme aquí. Compruebe primero lo que se compartió.",
   "add.share.unsupported":
     "{count, plural, one {Se dejó fuera # enlace magnet o archivo torrent compartido} other {Se dejaron fuera # enlaces magnet o archivos torrent compartidos}}: los enlaces magnet y los archivos torrent aún no se admiten, solo archivos y enlaces NZB.",
   "add.share.empty":
-    "No se pudo añadir nada de lo compartido: gonzbd admite archivos NZB y enlaces http o https.",
+    "No se pudo añadir nada de lo compartido: Gonzo admite archivos NZB y enlaces http o https.",
   "add.files.loadingFile": "Leyendo la lista de archivos…",
   "add.files.loadingMagnet":
     "Esperando la lista de archivos del enjambre. Puede tardar hasta 3 minutos.",

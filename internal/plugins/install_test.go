@@ -381,7 +381,7 @@ func TestPluginInstallRemote(t *testing.T) {
 			Capabilities: []Capability{CapEvents, CapJobRead}, Hooks: []string{HookJobCompleted}})
 	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/gonzbd-plugin.json" {
+		if r.URL.Path == "/gonzo-plugin.json" {
 			_, _ = w.Write(manifest())
 			return
 		}
@@ -390,7 +390,7 @@ func TestPluginInstallRemote(t *testing.T) {
 	defer srv.Close()
 	srvURL = srv.URL
 
-	st, err := e.mgr.StageURL(ctx, srv.URL+"/gonzbd-plugin.json")
+	st, err := e.mgr.StageURL(ctx, srv.URL+"/gonzo-plugin.json")
 	if err != nil {
 		t.Fatal(err)
 	}

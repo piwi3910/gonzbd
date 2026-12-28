@@ -9,11 +9,11 @@ export const svSettingsA = {
   "settings.general.save": "Spara allmänna inställningar",
   "settings.general.saved": "Allmänna inställningar sparade",
   "settings.general.baseUrlRestart":
-    "Bas-URL:en gäller efter att gonzbd startats om",
+    "Bas-URL:en gäller efter att Gonzo startats om",
   "settings.general.restartTitle":
-    "Starta om gonzbd för att tillämpa bas-URL:en",
+    "Starta om Gonzo för att tillämpa bas-URL:en",
   "settings.general.restartBody":
-    "gonzbd serveras nu under {running}; den sparade bas-URL:en är {saved}.",
+    "Gonzo serveras nu under {running}; den sparade bas-URL:en är {saved}.",
   "settings.general.instanceName": "Instansnamn",
   "settings.general.instanceName.hint": "Visas i webbläsarflikens titel",
   "settings.general.timeZone": "Tidszon",
@@ -25,9 +25,9 @@ export const svSettingsA = {
     "Följ värdens eller containerns zon (variabeln TZ, annars /etc/localtime) i stället för att välja en. Den är {zone} just nu",
   "settings.general.baseUrl": "Bas-URL",
   "settings.general.baseUrl.provisioned":
-    "Satt med GONZBD_BASE_URL eller konfigurationsfilen; ändra den där",
+    "Satt med GONZO_BASE_URL eller konfigurationsfilen; ändra den där",
   "settings.general.baseUrl.hint":
-    "Sökvägen gonzbd serveras under, till exempel /gonzbd. Tom betyder roten. Gäller efter en omstart",
+    "Sökvägen Gonzo serveras under, till exempel /gonzo. Tom betyder roten. Gäller efter en omstart",
   "settings.general.speedUnits": "Hastighetsenheter",
   "settings.general.speedUnits.hint":
     "Varje hastighet visas och anges i byte (KiB/s, MiB/s, GiB/s) eller i bitar (Kbit/s, Mbit/s, Gbit/s), beroende på vad din linje säljs i. 1 Mbit/s är 1 000 000 bitar per sekund. Ditt eget val, sparas så fort du väljer",
@@ -76,7 +76,7 @@ export const svSettingsA = {
   "settings.aboutPane.what": "versionsuppgifterna",
   "settings.aboutPane.checkOn": "Uppdateringskontrollen är på",
   "settings.aboutPane.checkTurnedOff": "Uppdateringskontrollen är av",
-  "settings.aboutPane.alertTitle": "gonzbd {latest} är tillgänglig",
+  "settings.aboutPane.alertTitle": "Gonzo {latest} är tillgänglig",
   "settings.aboutPane.alertBody": "Du kör {version}.",
   "settings.aboutPane.version.title": "Version",
   "settings.aboutPane.version.description": "Bygget som körs nu",
@@ -89,7 +89,7 @@ export const svSettingsA = {
     "Ta reda på när en ny version publiceras",
   "settings.aboutPane.check": "Sök efter nya versioner",
   "settings.aboutPane.check.hint":
-    "Av som standard. När den är på frågar gonzbd projektets GitHub-versioner en gång per dag, via den utgående proxyn om en är angiven. Förfrågan innehåller bara gonzbd/<version>; inget om dig eller den här installationen. Aktivera händelsen Uppdatering tillgänglig under Aviseringar för att få veta",
+    "Av som standard. När den är på frågar Gonzo projektets GitHub-versioner en gång per dag, via den utgående proxyn om en är angiven. Förfrågan innehåller bara gonzo/<version>; inget om dig eller den här installationen. Aktivera händelsen Uppdatering tillgänglig under Aviseringar för att få veta",
   "settings.aboutPane.latest": "Senaste version",
   "settings.appearancePane.theme.system": "System",
   "settings.appearancePane.theme.light": "Ljust",
@@ -99,7 +99,7 @@ export const svSettingsA = {
   "settings.appearancePane.saved": "Utseende sparat",
   "settings.appearancePane.title": "Utseende",
   "settings.appearancePane.description":
-    "Hur gonzbd ser ut för dig. Varje användare behåller sitt eget",
+    "Hur Gonzo ser ut för dig. Varje användare behåller sitt eget",
   "settings.appearancePane.save": "Spara utseende",
   "settings.appearancePane.footerNote": "Sparas med ditt konto",
   "settings.appearancePane.theme": "Tema",
@@ -139,7 +139,7 @@ export const svSettingsA = {
     "{count, plural, one {# enhet} other {# enheter}} prenumererar · {names}",
   "settings.appSection.title": "Mobil- och datorapp",
   "settings.appSection.description":
-    "Installera gonzbd från webbläsaren; ingen appbutik behövs",
+    "Installera Gonzo från webbläsaren; ingen appbutik behövs",
   "settings.appSection.install": "Installera som app",
   "settings.appSection.install.hint":
     "Öppna den här sidan på din telefon och välj Lägg till på hemskärmen",
@@ -160,7 +160,7 @@ export const svSettingsA = {
     "Skanna den här med telefonens kamera och välj sedan Lägg till på hemskärmen.",
   "settings.appSection.qr.aria": "QR-kod för {address}",
   "settings.appSection.notHttps":
-    "Den här adressen är inte HTTPS, så en telefon installerar den som ett bokmärke och kan inte ta emot push. Öppna gonzbd över HTTPS för den fullständiga appen.",
+    "Den här adressen är inte HTTPS, så en telefon installerar den som ett bokmärke och kan inte ta emot push. Öppna Gonzo över HTTPS för den fullständiga appen.",
   "settings.backupKeyCard.copied": "Säkerhetskopieringsnyckeln kopierad",
   "settings.backupKeyCard.couldNotCopy": "Det gick inte att kopiera",
   "settings.backupKeyCard.copyByHand":
@@ -212,7 +212,7 @@ export const svSettingsA = {
   "settings.backupPane.passphrase.title": "Försegla med en lösenfras",
   "settings.backupPane.passphrase.confirm": "Säkerhetskopiera med lösenfras",
   "settings.backupPane.passphrase.note":
-    "Serverlösenord och API-nycklar i den här säkerhetskopian krypteras med en nyckel som görs av lösenfrasen, i stället för den här instansens säkerhetskopieringsnyckel, så att säkerhetskopian kan återställas på en annan maskin. gonzbd lagrar den inte: utan den går de hemligheterna inte att återskapa. Allt annat i säkerhetskopian är inte krypterat.",
+    "Serverlösenord och API-nycklar i den här säkerhetskopian krypteras med en nyckel som görs av lösenfrasen, i stället för den här instansens säkerhetskopieringsnyckel, så att säkerhetskopian kan återställas på en annan maskin. Gonzo lagrar den inte: utan den går de hemligheterna inte att återskapa. Allt annat i säkerhetskopian är inte krypterat.",
   "settings.backupPane.passphrase": "Lösenfras",
   "settings.backupPane.passphrase.repeat": "Upprepa lösenfrasen",
   "settings.backupPane.made": "Säkerhetskopia skapad",
@@ -241,7 +241,7 @@ export const svSettingsA = {
   "settings.backupPane.restoreFile": "Återställ {name}",
   "settings.backupPane.deleteFile": "Radera {name}",
   "settings.backupPane.restoreTitle": "Återställa {name}?",
-  "settings.backupPane.restoreMeta": "Skapad {when} · gonzbd v{version}",
+  "settings.backupPane.restoreMeta": "Skapad {when} · Gonzo v{version}",
   "settings.backupPane.restoreButton": "Återställ",
   "settings.backupPane.checking": "Kontrollerar filen…",
   "settings.backupPane.cannotRestore":
@@ -253,7 +253,7 @@ export const svSettingsA = {
   "settings.backupPane.plainTitle":
     "Den här säkerhetskopian innehåller hemligheter",
   "settings.backupPane.plainBody":
-    "Serverlösenord och API-nycklar finns i filen som vanlig text, inte krypterade. Den skapades av en äldre gonzbd. Återställning ersätter de som används nu.",
+    "Serverlösenord och API-nycklar finns i filen som vanlig text, inte krypterade. Den skapades av en äldre Gonzo. Återställning ersätter de som används nu.",
   "settings.backupPane.secretsBackTitle": "Hemligheterna kommer tillbaka också",
   "settings.backupPane.secretsBackBody":
     "De är krypterade med den här instansens säkerhetskopieringsnyckel, så serverlösenord och API-nycklar återställs utan att något frågas.",
@@ -420,7 +420,7 @@ export const svSettingsA = {
   "settings.clientKeysBox.newKeyFor": "Ny nyckel för {name}",
   "settings.clientKeysBox.keyFor": "Nyckel för {name}",
   "settings.clientKeysBox.shownOnce":
-    "Kopiera den nu. Den visas bara en gång; gonzbd behåller bara en hash och kan inte visa den igen.",
+    "Kopiera den nu. Den visas bara en gång; Gonzo behåller bara en hash och kan inte visa den igen.",
   "settings.clientKeysBox.copyKey": "Kopiera nyckel",
   "settings.clientKeysBox.apiKey": "API-nyckel",
   "settings.clientKeysBox.rotatedHint":
@@ -473,7 +473,7 @@ export const svSettingsA = {
   "settings.apiTokensBox.whatTokenLower": "token",
   "settings.apiTokensBox.tokenTitle": "Token {name}",
   "settings.apiTokensBox.shownOnce":
-    "Kopiera den nu. Den visas bara en gång; gonzbd behåller bara en hash och kan inte visa den igen.",
+    "Kopiera den nu. Den visas bara en gång; Gonzo behåller bara en hash och kan inte visa den igen.",
   "settings.apiTokensBox.copyToken": "Kopiera token",
   "settings.apiTokensBox.apiToken": "API-token",
   "settings.apiTokensBox.bearerHint":
@@ -518,7 +518,7 @@ export const svSettingsA = {
     "Token slutar fungera direkt, och det gör även alla händelseströmmar den har öppna. Den kan inte återställas; skapa en ny token om något fortfarande behöver åtkomst.",
   "settings.destinations.kind.folder": "Mapp eller monteringspunkt",
   "settings.destinations.kind.folder.hint":
-    "En mapp som gonzbd kan skriva till: en lokal disk, eller en NFS- eller SMB-resurs monterad i containern",
+    "En mapp som Gonzo kan skriva till: en lokal disk, eller en NFS- eller SMB-resurs monterad i containern",
   "settings.destinations.kind.sftp": "SFTP",
   "settings.destinations.kind.sftp.hint":
     "SSH-filöverföring, värdnyckel fastlåst",
@@ -569,7 +569,7 @@ export const svSettingsA = {
     "Det gick inte att lista säkerhetskopiorna där",
   "settings.destinationsCard.connecting": "Ansluter till {name}…",
   "settings.destinationsCard.noneStored":
-    "Inga gonzbd-säkerhetskopior är lagrade på det här målet ännu.",
+    "Inga Gonzo-säkerhetskopior är lagrade på det här målet ännu.",
   "settings.destinationsCard.remote.newestFirst":
     "Säkerhetskopior på {name}, nyaste först",
   "settings.destinationsCard.col.file": "Fil",
@@ -606,7 +606,7 @@ export const svSettingsA = {
   "settings.destinationsCard.removeTitle": "Ta bort {name}?",
   "settings.destinationsCard.removeButton": "Ta bort mål",
   "settings.destinationsCard.removeBody":
-    "gonzbd slutar kopiera säkerhetskopior dit. Säkerhetskopior som redan lagrats på målet raderas inte.",
+    "Gonzo slutar kopiera säkerhetskopior dit. Säkerhetskopior som redan lagrats på målet raderas inte.",
   "settings.destinationEditor.step.connect": "Anslut och logga in",
   "settings.destinationEditor.step.write": "Skriv en testfil",
   "settings.destinationEditor.step.read": "Läs tillbaka den",
@@ -690,11 +690,11 @@ export const svSettingsA = {
   "settings.destinationEditor.keepFor.hint":
     "Dagar. Om båda är satta behålls en säkerhetskopia när någon av dem behåller den",
   "settings.destinationEditor.retention.proxy":
-    "Lagringstiden raderar bara gonzbds egna säkerhetskopior där, aldrig den nyaste eller den som gjordes före en uppgradering. Det här målet går via den utgående proxyn.",
+    "Lagringstiden raderar bara gonzos egna säkerhetskopior där, aldrig den nyaste eller den som gjordes före en uppgradering. Det här målet går via den utgående proxyn.",
   "settings.destinationEditor.retention.folder":
-    "Lagringstiden raderar bara gonzbds egna säkerhetskopior där, aldrig den nyaste eller den som gjordes före en uppgradering. En mapp skrivs direkt.",
+    "Lagringstiden raderar bara gonzos egna säkerhetskopior där, aldrig den nyaste eller den som gjordes före en uppgradering. En mapp skrivs direkt.",
   "settings.destinationEditor.retention.direct":
-    "Lagringstiden raderar bara gonzbds egna säkerhetskopior där, aldrig den nyaste eller den som gjordes före en uppgradering. Det här målet ansluter direkt; den utgående proxyn gäller inte.",
+    "Lagringstiden raderar bara gonzos egna säkerhetskopior där, aldrig den nyaste eller den som gjordes före en uppgradering. Det här målet ansluter direkt; den utgående proxyn gäller inte.",
   "settings.destinationEditor.enabled": "Aktiverad",
   "settings.destinationEditor.beforeUpgrade":
     "Ladda också upp säkerhetskopian som görs före en uppgradering",
@@ -819,7 +819,7 @@ export const svSettingsA = {
   "settings.downloadsPane.sites.save": "Spara inloggning",
   "settings.debrid.title": "Debrid-konton",
   "settings.debrid.description":
-    "En debrid-tjänst hämtar en torrent, magnetlänk eller värdlänk på sin sida och ger gonzbd HTTPS-länkar att ladda ner. Ingen inkommande port behövs och andra deltagare ser aldrig din adress. Det du laddar ner är ditt eget ansvar och omfattas av varje tjänsts villkor.",
+    "En debrid-tjänst hämtar en torrent, magnetlänk eller värdlänk på sin sida och ger Gonzo HTTPS-länkar att ladda ner. Ingen inkommande port behövs och andra deltagare ser aldrig din adress. Det du laddar ner är ditt eget ansvar och omfattas av varje tjänsts villkor.",
   "settings.debrid.none": "Inga debrid-konton ännu.",
   "settings.debrid.name": "Namn",
   "settings.debrid.service": "Tjänst",
@@ -857,7 +857,7 @@ export const svSettingsA = {
   "settings.torrentNet.mode.interface": "Nätverksgränssnitt (VPN)",
   "settings.torrentNet.mode.socks5": "SOCKS5-proxy",
   "settings.torrentNet.directWarning":
-    "Torrenttrafiken använder den här maskinens standardrutt och visar dess adress för varje peer och tracker. Välj ett gränssnitt eller en proxy, eller kör gonzbd bakom en VPN-container.",
+    "Torrenttrafiken använder den här maskinens standardrutt och visar dess adress för varje peer och tracker. Välj ett gränssnitt eller en proxy, eller kör Gonzo bakom en VPN-container.",
   "settings.torrentNet.interface": "Gränssnitt",
   "settings.torrentNet.interface.choose": "Välj ett gränssnitt",
   "settings.torrentNet.interface.up": "uppe",
@@ -892,7 +892,7 @@ export const svSettingsA = {
     "Nätverksvägen är nere, så inget är bundet.",
   "settings.torrentNet.check.cannot_bind": "Port {port} kan inte bindas här.",
   "settings.torrentNet.check.external":
-    "gonzbd anropar ingen extern tjänst och kan därför inte säga om porten är öppen från internet.",
+    "Gonzo anropar ingen extern tjänst och kan därför inte säga om porten är öppen från internet.",
   "settings.torrentNet.check.inbound":
     "{count} inkommande peeranslutningar har setts.",
   "settings.torrentNet.save": "Spara torrentnätverket",

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 const testPW = "correct horse battery"
@@ -55,7 +55,7 @@ func withCookie(c *http.Cookie) reqOpt {
 
 func (e *env) do(method, target, body string, opts ...reqOpt) *httptest.ResponseRecorder {
 	r := httptest.NewRequest(method, target, strings.NewReader(body))
-	r.Host = "gonzbd.test"
+	r.Host = "gonzo.test"
 	r.RemoteAddr = "192.0.2.1:5555"
 	for _, o := range opts {
 		o(r)
@@ -65,7 +65,7 @@ func (e *env) do(method, target, body string, opts ...reqOpt) *httptest.Response
 	return w
 }
 
-const sameOrigin = "http://gonzbd.test"
+const sameOrigin = "http://gonzo.test"
 
 func (e *env) setup() (*http.Cookie, string) {
 	e.t.Helper()
@@ -241,7 +241,7 @@ func TestLoginRateLimit(t *testing.T) {
 	// guessed at other accounts is not.
 	from := func(addr, body string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("POST", "/api/v1/auth/login", strings.NewReader(body))
-		r.Host, r.RemoteAddr = "gonzbd.test", addr
+		r.Host, r.RemoteAddr = "gonzo.test", addr
 		r.Header.Set("Origin", sameOrigin)
 		w := httptest.NewRecorder()
 		e.h.ServeHTTP(w, r)
@@ -310,8 +310,8 @@ func TestChangePassword(t *testing.T) {
 }
 
 func TestBasePath(t *testing.T) {
-	e := newEnv(t, Options{BasePath: "/gonzbd"})
+	e := newEnv(t, Options{BasePath: "/gonzo"})
 	// Ignoring BasePath would let the prefixed API through unauthenticated.
-	want(t, e.do("GET", "/gonzbd/api/v1/queue", ""), 403)
-	want(t, e.do("GET", "/gonzbd/healthz/live", ""), 200)
+	want(t, e.do("GET", "/gonzo/api/v1/queue", ""), 403)
+	want(t, e.do("GET", "/gonzo/healthz/live", ""), 200)
 }

@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/owner"
-	"github.com/piwi3910/gonzbd/internal/storage"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/owner"
+	"github.com/piwi3910/gonzo/internal/storage"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // DefaultVersion is the SABnzbd version string reported by mode=version.
@@ -431,7 +431,7 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		xmlRoot(w, "auth")
 		writeJSON(w, reply{"auth": "apikey"})
 	case "translate":
-		// SABnzbd answers the text of an acronym in its language; gonzbd has no
+		// SABnzbd answers the text of an acronym in its language; Gonzo has no
 		// translations of it, so the value comes back as it was sent. Homarr calls
 		// it with value=ping to check the connection and the key.
 		xmlRoot(w, "value")

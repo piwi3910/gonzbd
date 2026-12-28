@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // checkRetention fails a job early when none of its files can be asked of any

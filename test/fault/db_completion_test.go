@@ -18,7 +18,7 @@ func faultDatabaseLockedAtCompletion(t *testing.T) {
 	srv, _ := news(t, 0, e.rel)
 	s := newSite(t)
 	marker := filepath.Join(t.TempDir(), "held")
-	p := s.start("GONZBD_TEST_HOLD=after-publish", "GONZBD_TEST_HOLD_FOR=500ms", "GONZBD_TEST_HOLD_MARKER="+marker)
+	p := s.start("GONZO_TEST_HOLD=after-publish", "GONZO_TEST_HOLD_FOR=500ms", "GONZO_TEST_HOLD_MARKER="+marker)
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 

@@ -4,11 +4,11 @@ import (
 	"context"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // TestImportFailHopeless: SABnzbd's misc switch fail_hopeless_jobs (on by
-// default) maps to gonzbd's setting of the same name.
+// default) maps to Gonzo's setting of the same name.
 // Fails if: a file without it changes the setting, a 0 does not turn it off
 // and show in the preview, or a rollback leaves the imported value.
 func TestImportFailHopeless(t *testing.T) {

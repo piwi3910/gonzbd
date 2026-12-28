@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // queueJobDTO is a queue entry: the job plus its live progress. The progress

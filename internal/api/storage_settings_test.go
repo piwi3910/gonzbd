@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/schedule"
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/schedule"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // spaceControl is a controller that also holds intake for lack of space and

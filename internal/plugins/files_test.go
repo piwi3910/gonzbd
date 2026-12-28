@@ -212,13 +212,13 @@ func TestPluginFilesJavaScript(t *testing.T) {
 		Hooks: []string{HookJobAdded, HookBeforePublish}}, map[string][]byte{"index.js": []byte(`
 function onEvent(e) {
   if (e.type === "job.added") {
-    try { gonzbd.files.list(); } catch (err) { console.log("added: " + err.code); }
+    try { gonzo.files.list(); } catch (err) { console.log("added: " + err.code); }
     return;
   }
-  var files = gonzbd.files.list().files.map(function (f) { return f.path; });
+  var files = gonzo.files.list().files.map(function (f) { return f.path; });
   console.log("listed " + files.length);
-  try { gonzbd.files.remove(["../outside/secret.txt"]); console.log("escaped"); } catch (err) { console.log("refused: " + err.code); }
-  var r = gonzbd.files.remove(["movie.nfo"]);
+  try { gonzo.files.remove(["../outside/secret.txt"]); console.log("escaped"); } catch (err) { console.log("refused: " + err.code); }
+  var r = gonzo.files.remove(["movie.nfo"]);
   console.log("removed " + r.removed);
 }`)})
 	e.enable("js-files")

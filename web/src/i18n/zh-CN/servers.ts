@@ -63,7 +63,7 @@ export const zhCNServers = {
   "servers.replies.explain.503":
     "服务器目前无法提供服务（程序故障或不支持的功能）。",
   "servers.replies.explain.other":
-    "服务器返回了 gonzbd 不认识的代码；显示其自带的文本。",
+    "服务器返回了 Gonzo 不认识的代码；显示其自带的文本。",
   "servers.replies.explain.timeout": "服务器未及时响应（超时）。",
   "servers.replies.explain.reset": "连接被服务器或网络重置或中断。",
   "servers.replies.explain.refused": "服务器拒绝了连接：请检查主机和端口。",
@@ -343,7 +343,7 @@ export const zhCNServers = {
   "servers.endpointTuner.undo.aria": "撤销 {name} 地址的最近一次重新排序",
   "servers.hours.title": "{name} 的提供商时段",
   "servers.hours.sub":
-    "gonzbd 会将每个星期几和小时与该服务器最近 4 周内的其他时段比较。星期和小时按计划的时区 {zone} 计算",
+    "Gonzo 会将每个星期几和小时与该服务器最近 4 周内的其他时段比较。星期和小时按计划的时区 {zone} 计算",
   "servers.hours.server": "服务器",
   "servers.hours.mode.label": "{name} 的提供商时段",
   "servers.hours.mode.off": "关闭",
@@ -359,7 +359,7 @@ export const zhCNServers = {
     "而不仅仅是降低其优先级。被暂缓的服务器仍会被询问其他服务器都没有的文章，且在没有其他服务器可替代时绝不暂缓",
   "servers.hours.notEnough.title": "数据尚不足",
   "servers.hours.notEnough.body":
-    "目前有 {days} 天的历史记录。gonzbd 需要约 3 周，且至少有 6 个星期几和小时各有 3 次以上观测，才会标记任何内容",
+    "目前有 {days} 天的历史记录。Gonzo 需要约 3 周，且至少有 6 个星期几和小时各有 3 次以上观测，才会标记任何内容",
   "servers.hours.now.none": "{day} {hour} 对此服务器不是较差时段",
   "servers.hours.now.lowered":
     "{day} {hour} 是较差时段：此服务器的优先级会降低，直到其结束",

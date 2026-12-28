@@ -15,9 +15,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/stats"
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/stats"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 func (a *API) historyRoutes(h func(string, http.HandlerFunc)) {
@@ -587,7 +587,7 @@ func (a *API) historyExport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="gonzbd-history.csv"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="gonzo-history.csv"`)
 	cw := csv.NewWriter(w)
 	_ = cw.Write([]string{"id", "name", "category", "outcome", "size_bytes", "finished_at", "download_seconds",
 		"postprocess_seconds", "output_path", "failure_stage", "failure_code", "failure_reason", "reported_to"})

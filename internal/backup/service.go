@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Kind says why a backup was made.
@@ -486,7 +486,7 @@ func (s *Service) DryRunUnlock(ctx context.Context, name string, u Unlock) (Prev
 	u.Instance = s.o.Key
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	dir, err := os.MkdirTemp(s.o.TempDir, "gonzbd-restore-check-")
+	dir, err := os.MkdirTemp(s.o.TempDir, "gonzo-restore-check-")
 	if err != nil {
 		return Preview{}, fmt.Errorf("backup: %w", err)
 	}
@@ -597,7 +597,7 @@ func (s *Service) RestoreUnlock(ctx context.Context, name string, u Unlock) (Res
 	u.Instance = s.o.Key
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	dir, err := os.MkdirTemp(s.o.TempDir, "gonzbd-restore-")
+	dir, err := os.MkdirTemp(s.o.TempDir, "gonzo-restore-")
 	if err != nil {
 		return RestoreResult{}, fmt.Errorf("backup: %w", err)
 	}

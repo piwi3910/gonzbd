@@ -18,10 +18,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/notify"
-	"github.com/piwi3910/gonzbd/internal/outbound"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/notify"
+	"github.com/piwi3910/gonzo/internal/outbound"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Bounds of the manager.
@@ -50,7 +50,7 @@ type Options struct {
 	// Proxy is the outbound proxy of the plugins' HTTP.
 	Proxy  *outbound.Proxy
 	Logger *slog.Logger
-	// Version is the running gonzbd version, for min_gonzbd.
+	// Version is the running Gonzo version, for min_gonzo.
 	Version string
 	// MaxFailures overrides DefaultMaxFailures (tests).
 	MaxFailures int
@@ -154,8 +154,8 @@ func (m *Manager) Scan(ctx context.Context) error {
 			p.manifest.ID, p.manifest.Name, p.loadErr = name, name, err.Error()
 		} else {
 			p.manifest = man
-			if man.MinGonzbd != "" && !VersionAtLeast(m.o.Version, man.MinGonzbd) {
-				p.loadErr = fmt.Sprintf("needs gonzbd %s or newer, this is %s", man.MinGonzbd, m.o.Version)
+			if man.MinGonzo != "" && !VersionAtLeast(m.o.Version, man.MinGonzo) {
+				p.loadErr = fmt.Sprintf("needs Gonzo %s or newer, this is %s", man.MinGonzo, m.o.Version)
 			}
 		}
 		found[name] = p
@@ -761,13 +761,13 @@ type Info struct {
 	Capabilities []Capability    `json:"capabilities"`
 	Hooks        []string        `json:"hooks"`
 	Hosts        []string        `json:"hosts"`
-	MinGonzbd    string          `json:"min_gonzbd,omitempty"`
+	MinGonzo     string          `json:"min_gonzo,omitempty"`
 	Limits       Limits          `json:"limits"`
 	Settings     json.RawMessage `json:"settings,omitempty"`
 	// UI is what the plugin adds to the interface.
 	UI *UI `json:"ui,omitempty"`
 	// State is "enabled", "disabled" or "unusable" (the manifest is invalid or
-	// the plugin needs a newer gonzbd).
+	// the plugin needs a newer Gonzo).
 	State   string `json:"state"`
 	Enabled bool   `json:"enabled"`
 	// DisabledReason says why a plugin that was running is off: it failed too often.
@@ -796,7 +796,7 @@ func (m *Manager) info(ctx context.Context, p *plugin) Info {
 	man := p.manifest
 	i := Info{
 		ID: man.ID, Name: man.Name, Version: man.Version, Description: man.Description, Kind: man.Kind, Entry: man.Entry,
-		Capabilities: nonNil(man.Capabilities), Hooks: nonNil(man.Hooks), Hosts: nonNil(man.Hosts), MinGonzbd: man.MinGonzbd,
+		Capabilities: nonNil(man.Capabilities), Hooks: nonNil(man.Hooks), Hosts: nonNil(man.Hosts), MinGonzo: man.MinGonzo,
 		Limits: Limits{TimeoutMS: man.Timeout(), MemoryMB: man.MemoryMB()}, Settings: man.Settings, UI: man.UI,
 		State: "disabled", Enabled: running, DisabledReason: st.DisabledReason, Error: p.loadErr, Failures: st.Failures,
 		LastError: st.LastError, LastCallAt: st.LastCallAt,

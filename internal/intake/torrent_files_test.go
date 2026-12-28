@@ -8,7 +8,7 @@ import (
 
 	"github.com/anacrolix/torrent/metainfo"
 
-	"github.com/piwi3910/gonzbd/internal/unwanted"
+	"github.com/piwi3910/gonzo/internal/unwanted"
 )
 
 // TestTorrentIntakeRules: a torrent that comes with no choice of files (the native API, a feed, a

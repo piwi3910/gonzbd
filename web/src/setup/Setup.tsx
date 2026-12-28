@@ -12,7 +12,7 @@ import {
   Stepper,
   Switch,
 } from "../ds/index.ts";
-import logo from "../ds/assets/gonzbd-logo.png";
+import logo from "../ds/assets/gonzo-logo.png";
 import { formatBytes, joinText } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { navigate } from "../router.ts";
@@ -590,7 +590,7 @@ export function Setup({ username = "" }: { username?: string }) {
     <div className="gz-setup">
       <aside className="gz-setup__side">
         <ProductLogo
-          name="gonzbd"
+          name="gonzo"
           pillar="operate"
           layout="horizontal"
           emblem={logo}

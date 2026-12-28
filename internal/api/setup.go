@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // The first-run setup wizard reads GET /api/v1/setup/state to resume at the

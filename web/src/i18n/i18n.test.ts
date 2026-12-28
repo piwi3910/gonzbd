@@ -92,7 +92,7 @@ describe("t()", () => {
     expect(t("common.save")).toBe("Save");
     expect(
       t("settings.general.restartBody", { running: "/", saved: "/g" }),
-    ).toBe("gonzbd serves under / now; the saved base URL is /g.");
+    ).toBe("Gonzo serves under / now; the saved base URL is /g.");
   });
 
   it("falls back to English for a key the language lacks", () => {

@@ -5,11 +5,11 @@
 package collect
 
 import (
-	"github.com/piwi3910/gonzbd/internal/engine"
-	"github.com/piwi3910/gonzbd/internal/events"
-	"github.com/piwi3910/gonzbd/internal/metrics"
-	"github.com/piwi3910/gonzbd/internal/servers"
-	"github.com/piwi3910/gonzbd/internal/worker"
+	"github.com/piwi3910/gonzo/internal/engine"
+	"github.com/piwi3910/gonzo/internal/events"
+	"github.com/piwi3910/gonzo/internal/metrics"
+	"github.com/piwi3910/gonzo/internal/servers"
+	"github.com/piwi3910/gonzo/internal/worker"
 )
 
 // Engine reports the download engine's counters: decoded bytes, articles,

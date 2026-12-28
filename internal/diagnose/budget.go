@@ -49,7 +49,7 @@ func (s Signals) budgetLimited() *Finding {
 		Title: "The buffer budget limits the download",
 		Summary: fmt.Sprintf("Buffers are %s full while only %s of the connections are in use. The automatic budget is at its ceiling of %s (a share of %s), and the requests in flight call for %s.",
 			pctOf(s.MemoryInUse, s.MemoryBudget), pctOf(s.ActiveConns, s.ConnCeiling), fmtBytes(s.MemoryBudgetMax), limit, fmtBytes(s.MemoryBudgetWanted)),
-		Suggestion: fmt.Sprintf("Raise the container's memory limit so the automatic budget can grow, or set memory_budget (GONZBD_MEMORY_BUDGET) to a fixed size of at least %s if the container has the memory to spare.",
+		Suggestion: fmt.Sprintf("Raise the container's memory limit so the automatic budget can grow, or set memory_budget (GONZO_MEMORY_BUDGET) to a fixed size of at least %s if the container has the memory to spare.",
 			fmtBytes(s.MemoryBudgetWanted)),
 		Evidence: []Fact{
 			{"memory_in_use", "Buffer memory", s.MemoryInUse, "bytes", "now"},

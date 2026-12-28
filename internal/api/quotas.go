@@ -8,11 +8,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/engine"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/owner"
-	"github.com/piwi3910/gonzbd/internal/queuepolicy"
-	"github.com/piwi3910/gonzbd/internal/quota"
+	"github.com/piwi3910/gonzo/internal/engine"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/owner"
+	"github.com/piwi3910/gonzo/internal/queuepolicy"
+	"github.com/piwi3910/gonzo/internal/quota"
 )
 
 // Download quotas per user and the fair order between users (GONZBD-242, GONZBD-253).

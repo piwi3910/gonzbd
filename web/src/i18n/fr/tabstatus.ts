@@ -6,7 +6,7 @@ export const frTabstatus = {
   "tabstatus.paused": "En pause",
   "tabstatus.section.title": "Onglet du navigateur et icône de l'application",
   "tabstatus.section.description":
-    "Ce que gonzbd affiche lorsque cette page est en arrière-plan",
+    "Ce que Gonzo affiche lorsque cette page est en arrière-plan",
   "tabstatus.pref":
     "Afficher l'état des téléchargements dans l'onglet du navigateur et l'icône de l'application",
   "tabstatus.pref.hint":

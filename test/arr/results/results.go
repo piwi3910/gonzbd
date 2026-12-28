@@ -18,7 +18,7 @@ type Check struct {
 	Detail string `json:"detail,omitempty"`
 }
 
-// ModeStat counts the SABnzbd API requests of one mode seen in gonzbd's
+// ModeStat counts the SABnzbd API requests of one mode seen in Gonzo's
 // request log.
 type ModeStat struct {
 	Count  int `json:"count"`
@@ -49,11 +49,11 @@ func (a *App) Passed() bool {
 
 // Run is one execution of the integration suite.
 type Run struct {
-	Date           string `json:"date"` // RFC 3339, UTC
-	GonzbdVersion  string `json:"gonzbd_version"`
-	GonzbdRevision string `json:"gonzbd_revision,omitempty"`
-	Sonarr         *App   `json:"sonarr,omitempty"`
-	Radarr         *App   `json:"radarr,omitempty"`
+	Date          string `json:"date"` // RFC 3339, UTC
+	GonzoVersion  string `json:"gonzo_version"`
+	GonzoRevision string `json:"gonzo_revision,omitempty"`
+	Sonarr        *App   `json:"sonarr,omitempty"`
+	Radarr        *App   `json:"radarr,omitempty"`
 }
 
 // Load reads a Run from a JSON file.
@@ -88,7 +88,7 @@ func ModeKey(mode, name string) string {
 	return mode
 }
 
-// logLine is the subset of gonzbd's JSON "request" log record that matters.
+// logLine is the subset of Gonzo's JSON "request" log record that matters.
 type logLine struct {
 	Msg    string `json:"msg"`
 	Path   string `json:"path"`
@@ -96,7 +96,7 @@ type logLine struct {
 	Status int    `json:"status"`
 }
 
-// ParseModes counts SABnzbd API requests in gonzbd's JSON log output. A
+// ParseModes counts SABnzbd API requests in Gonzo's JSON log output. A
 // request is one to /api or /sabnzbd/api (under any base path) that carries a
 // mode. Lines that are not JSON or not request records are ignored.
 func ParseModes(log string) map[string]ModeStat {
@@ -138,8 +138,8 @@ func queryValue(raw, key string) string {
 	return ""
 }
 
-// SupportedModes lists the SABnzbd API modes gonzbd claims to support
-// (gonzbd-spec.md section 11; docs/compatibility.md covers input formats, not
+// SupportedModes lists the SABnzbd API modes Gonzo claims to support
+// (gonzo-spec.md section 11; docs/compatibility.md covers input formats, not
 // the API). The matrix lists every one of them, exercised or not.
 var SupportedModes = []string{
 	"version", "get_config", "get_cats", "addfile", "addurl",
@@ -172,7 +172,7 @@ func allModes(run Run) []string {
 	return append(out, extra...)
 }
 
-// ParseQbitEndpoints counts the requests to the qBittorrent-compatible API (GONZBD-231) in gonzbd's
+// ParseQbitEndpoints counts the requests to the qBittorrent-compatible API (GONZBD-231) in Gonzo's
 // JSON log output, by "METHOD /api/v2/..." with the base path cut off. Lines that are not request
 // records are ignored.
 func ParseQbitEndpoints(log string) map[string]ModeStat {

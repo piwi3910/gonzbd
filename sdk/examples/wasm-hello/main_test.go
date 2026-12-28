@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	plugin "github.com/piwi3910/gonzbd/sdk/go/gonzbdplugin"
+	plugin "github.com/piwi3910/gonzo/sdk/go/gonzoplugin"
 )
 
 // TestDecide fails if the rule misses a PROPER or REPACK name, touches another

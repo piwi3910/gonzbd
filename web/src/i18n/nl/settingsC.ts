@@ -17,7 +17,7 @@ export const nlSettingsC = {
   "settings.signInBox.passkeys": "Passkeys",
   "settings.signInBox.noPasskeys": "Nog geen passkeys",
   "settings.signInBox.needPublicUrl":
-    "Stel GONZBD_PUBLIC_URL in om passkeys te gebruiken",
+    "Stel GONZO_PUBLIC_URL in om passkeys te gebruiken",
   "settings.signInBox.removePasskey": "Passkey {name} verwijderen",
   "settings.signInBox.addPasskey": "Passkey toevoegen",
   "settings.signInBox.password": "Wachtwoord",
@@ -341,11 +341,11 @@ export const nlSettingsC = {
   "settings.passwordSources.what": "de bronnen voor wachtwoordenlijsten",
   "settings.passwordSources.title": "Bronnen voor wachtwoordenlijsten",
   "settings.passwordSources.sub":
-    "Lijsten met archiefwachtwoorden die gonzbd voor je ophaalt en na je eigen lijst probeert. Platte tekst, één wachtwoord per regel, # voor opmerkingen, tot {entries} wachtwoorden. Ze tellen mee voor de geprobeerde wachtwoorden per archief",
+    "Lijsten met archiefwachtwoorden die Gonzo voor je ophaalt en na je eigen lijst probeert. Platte tekst, één wachtwoord per regel, # voor opmerkingen, tot {entries} wachtwoorden. Ze tellen mee voor de geprobeerde wachtwoorden per archief",
   "settings.passwordSources.viewer":
     "Alleen beheerders kunnen de bronnen voor wachtwoordenlijsten zien of wijzigen.",
   "settings.passwordSources.empty":
-    "Geen bronnen. gonzbd levert geen lijst mee; voeg een https-adres of een bestand in de configuratiemap toe",
+    "Geen bronnen. Gonzo levert geen lijst mee; voeg een https-adres of een bestand in de configuratiemap toe",
   "settings.passwordSources.add": "Bron toevoegen",
   "settings.passwordSources.refreshAll": "Alles vernieuwen",
   "settings.passwordSources.refreshedAll": "Wachtwoordenlijsten vernieuwd",
@@ -469,7 +469,7 @@ export const nlSettingsC = {
   "settings.mqtt.connectedAt": "Verbonden {at}",
   "settings.mqtt.lostAt": "Niet verbonden {at}",
   "settings.mqtt.editor.hint":
-    "gonzbd houdt één verbinding met de broker open en publiceert de status op het ingestelde interval, en direct bij een wissel tussen downloaden, gepauzeerd en inactief. Commando's komen binnen op de commandotopics onder het basistopic; de geschiedenis toont elk commando.",
+    "Gonzo houdt één verbinding met de broker open en publiceert de status op het ingestelde interval, en direct bij een wissel tussen downloaden, gepauzeerd en inactief. Commando's komen binnen op de commandotopics onder het basistopic; de geschiedenis toont elk commando.",
   "settings.mqtt.test.hint":
     "Verbindt met de broker onder een eigen client-ID en publiceert niets.",
   "settings.mqtt.trigger.connection": "Verbinding",
@@ -530,7 +530,7 @@ export const nlSettingsC = {
   "settings.thirdPartyCard.failed": "{code} · mislukt {at}",
   "settings.thirdPartyCard.add.title": "Een integratie toevoegen",
   "settings.thirdPartyCard.add.description":
-    "Kies de app waarmee gonzbd moet praten.",
+    "Kies de app waarmee Gonzo moet praten.",
   "settings.thirdPartyCard.toggleFailed": "{name} kon niet worden gewijzigd",
   "settings.thirdPartyCard.test.reachable": "{name} is bereikbaar",
   "settings.thirdPartyCard.test.reachableInfo": "{name} is bereikbaar: {info}",
@@ -543,7 +543,7 @@ export const nlSettingsC = {
   "settings.thirdPartyCard.what": "de integraties",
   "settings.thirdPartyCard.title": "Integraties van derden",
   "settings.thirdPartyCard.sub":
-    "Koppel de apps rond gonzbd: gonzbd laat ze weten wanneer een download klaar is, of roept een willekeurige URL aan. gonzbd roept hun API aan; het voert nooit code uit.",
+    "Koppel de apps rond Gonzo: Gonzo laat ze weten wanneer een download klaar is, of roept een willekeurige URL aan. Gonzo roept hun API aan; het voert nooit code uit.",
   "settings.thirdPartyCard.add": "Integratie toevoegen",
   "settings.thirdPartyCard.empty":
     "Nog geen integraties. Voeg Sonarr, Plex, Jellyfin, Home Assistant of een eigen webhook toe zodat een app reageert wanneer een taak klaar is.",
@@ -651,7 +651,7 @@ export const nlSettingsC = {
     "Stuurt de velden van de inhoud als queryparameters mee",
   "settings.thirdPartyEditor.signing": "Ondertekeningsgeheim (HMAC-SHA256)",
   "settings.thirdPartyEditor.signing.hint":
-    "Verstuurd als X-Gonzbd-Signature: sha256=…",
+    "Verstuurd als X-Gonzo-Signature: sha256=…",
   "settings.thirdPartyEditor.categories": "Alleen deze categorieën",
   "settings.thirdPartyEditor.categories.hint":
     "Laat leeg voor alle categorieën.",

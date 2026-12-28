@@ -140,7 +140,7 @@ func (c *realDebrid) Status(ctx context.Context, id string, _ bool) (Status, err
 	case "magnet_conversion", "queued":
 		return Status{State: StateQueued}, nil
 	case "waiting_files_selection":
-		// The torrent is known; gonzbd wants all of it.
+		// The torrent is known; Gonzo wants all of it.
 		if err := c.call(ctx, http.MethodPost, "/torrents/selectFiles/"+url.PathEscape(id), reqOpts{form: url.Values{"files": {"all"}}}, nil); err != nil {
 			return Status{}, err
 		}

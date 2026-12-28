@@ -1,6 +1,6 @@
 # 3rd-party integrations
 
-Settings, 3rd-party integrations connects gonzbd to the apps around it. It is
+Settings, 3rd-party integrations connects Gonzo to the apps around it. It is
 not the place for messages to people: those are [notifications](notifications.md).
 An integration makes an app do something: import a finished download, scan a
 library, fire an automation.
@@ -14,7 +14,7 @@ An integration is
 - an optional **category filter**: job triggers run only for jobs of the
   categories you list.
 
-gonzbd calls the app's HTTP API. It never runs scripts. The old webhooks are the
+Gonzo calls the app's HTTP API. It never runs scripts. The old webhooks are the
 kind **Custom webhook** (see below); they were moved here unchanged.
 
 ## Triggers
@@ -30,7 +30,7 @@ kind **Custom webhook** (see below); they were moved here unchanged.
 | Disk low         | Intake is paused for space, or a volume is forecast to run low |
 | Server down      | A Usenet server is marked down                                 |
 | Server quota     | A server reaches 75, 90 or 100 percent of its quota            |
-| Update available | A newer gonzbd release is found                                |
+| Update available | A newer Gonzo release is found                                 |
 
 **Queue paused** and **Queue resumed** are recorded on the activity stream when
 the switch that holds downloads changes, whatever changed it, with the reason in
@@ -57,8 +57,8 @@ so nothing is changed, and shows what the app said about itself (for example
 "Sonarr 4.0.9"). Where there is none (a Home Assistant webhook, a custom
 webhook) it sends a sample event and says so.
 
-Paths: the folder sent is the job's output folder as gonzbd knows it. With a path
-mapping (gonzbd's path to the app's path) the start of it is replaced, so an
+Paths: the folder sent is the job's output folder as Gonzo knows it. With a path
+mapping (Gonzo's path to the app's path) the start of it is replaced, so an
 app in another container finds the files.
 
 ### Media servers
@@ -77,8 +77,8 @@ All run on **Job completed**. Plex takes the token in `X-Plex-Token`, Jellyfin i
 basic authentication. Kodi can also show an on-screen message: that is the Kodi
 notification channel.
 
-Plex's API documentation lists the section refresh as `POST`, so gonzbd sends
-`POST`; an older gonzbd (and old scripts) used `GET`.
+Plex's API documentation lists the section refresh as `POST`, so Gonzo sends
+`POST`; an older Gonzo (and old scripts) used `GET`.
 
 Docs: [Plex](https://developer.plex.tv/pms/),
 [Jellyfin](https://api.jellyfin.org/), [Emby](https://dev.emby.media/),
@@ -103,7 +103,7 @@ Kavita's call needs the API key of an admin and carries it in the body, as
 Kavita's `scan-folder` call defines; it is masked and left out of logs like any
 secret. Navidrome is called with the Subsonic salted token (`t` is the MD5 of
 the password and a random salt `s`), so the password is never sent. Subsonic
-answers 200 with `status: failed` for a wrong password; gonzbd reads that as a
+answers 200 with `status: failed` for a wrong password; Gonzo reads that as a
 failure. Autoscan has no status call; the test sends `HEAD` to its manual
 trigger, which answers 200 without scanning and still checks the login.
 
@@ -131,7 +131,7 @@ the header `X-Api-Key`.
 | Lidarr  | `POST /api/v1/command` `{"name":"DownloadedAlbumsScan","path":…}`   | the same                                                                | `GET /api/v1/system/status` |
 | Readarr | `POST /api/v1/command` `{"name":"DownloadedBooksScan","path":…}`    | the same                                                                | `GET /api/v1/system/status` |
 
-Sonarr and Radarr already import from gonzbd through the SABnzbd API (see
+Sonarr and Radarr already import from Gonzo through the SABnzbd API (see
 [Sonarr and Radarr](sonarr-radarr.md)); these actions are for cases the
 completed download handling does not cover, such as a folder you want scanned
 at once, or a nudge when a job fails. Readarr is a retired project; it is listed
@@ -142,9 +142,9 @@ Docs: [Sonarr](https://sonarr.tv/docs/api/), [Radarr](https://radarr.video/docs/
 
 ### Sonarr, Radarr and Prowlarr as torrent clients
 
-gonzbd answers the qBittorrent Web API (`/api/v2`), so Sonarr v4, Radarr v5 and
+Gonzo answers the qBittorrent Web API (`/api/v2`), so Sonarr v4, Radarr v5 and
 Prowlarr take it for a **qBittorrent** download client and send it torrents;
-gonzbd downloads them itself ([torrents](usage.md#torrents)) and keeps them
+Gonzo downloads them itself ([torrents](usage.md#torrents)) and keeps them
 seeding until the limits of Settings, Downloads, "Keep finished torrents
 seeding". The endpoints and fields are in
 [Input compatibility, section 7](compatibility.md#7-qbittorrent-api-internalqbitapi).
@@ -153,55 +153,55 @@ clients can be added side by side.
 
 In Sonarr or Radarr, Settings, Download Clients, add **qBittorrent**:
 
-| Field                                  | Value                                                                                                                                                                       |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Host, Port                             | gonzbd's address and port (`gonzbd` and `8080` on the same Docker network)                                                                                                  |
-| Use SSL                                | Off for the direct connection; on only behind an HTTPS reverse proxy                                                                                                        |
-| URL Base                               | Empty, or gonzbd's `GONZBD_BASE_URL`; not `sabnzbd`                                                                                                                         |
-| API Key (Sonarr, Prowlarr)             | A per-app key of the scope `full` (Settings, API access, Per-app keys), or leave empty and use the next two fields                                                          |
-| Username, Password                     | The user name and password you set under Settings, Integrations, "qBittorrent-compatible API"; or any user name and an API key as the password                              |
-| Category                               | A name such as `tv-sonarr` or `radarr`. The client's Test creates it in gonzbd (a category that publishes into a folder of that name below the completed folder)            |
-| Post-Import Category                   | Optional; set it to a category of gonzbd that exists, or the Test creates it                                                                                                |
-| Initial State                          | Start, Force Start (resumes a paused torrent) or Stop (adds it paused)                                                                                                      |
-| Priority                               | Recent and Older priority "First" moves the torrent to the front of gonzbd's queue                                                                                          |
-| Sequential Order, First and Last First | Sequential Order downloads in order; First and Last First and Content Layout are accepted and ignored                                                                       |
-| Remove Completed                       | On: the application removes the torrent from gonzbd once it is imported and its seeding limit is reached (it then deletes the published output; its own library copy stays) |
+| Field                                  | Value                                                                                                                                                                      |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Host, Port                             | Gonzo's address and port (`gonzo` and `8080` on the same Docker network)                                                                                                   |
+| Use SSL                                | Off for the direct connection; on only behind an HTTPS reverse proxy                                                                                                       |
+| URL Base                               | Empty, or Gonzo's `GONZO_BASE_URL`; not `sabnzbd`                                                                                                                          |
+| API Key (Sonarr, Prowlarr)             | A per-app key of the scope `full` (Settings, API access, Per-app keys), or leave empty and use the next two fields                                                         |
+| Username, Password                     | The user name and password you set under Settings, Integrations, "qBittorrent-compatible API"; or any user name and an API key as the password                             |
+| Category                               | A name such as `tv-sonarr` or `radarr`. The client's Test creates it in Gonzo (a category that publishes into a folder of that name below the completed folder)            |
+| Post-Import Category                   | Optional; set it to a category of Gonzo that exists, or the Test creates it                                                                                                |
+| Initial State                          | Start, Force Start (resumes a paused torrent) or Stop (adds it paused)                                                                                                     |
+| Priority                               | Recent and Older priority "First" moves the torrent to the front of Gonzo's queue                                                                                          |
+| Sequential Order, First and Last First | Sequential Order downloads in order; First and Last First and Content Layout are accepted and ignored                                                                      |
+| Remove Completed                       | On: the application removes the torrent from Gonzo once it is imported and its seeding limit is reached (it then deletes the published output; its own library copy stays) |
 
 Press **Test**. Prowlarr's **Send to client** (Settings, Download Clients, qBittorrent) takes
 the same fields; its category follows the application it sends for.
 
 What to know:
 
-- **Paths.** `content_path` is the folder gonzbd published the torrent into, below
+- **Paths.** `content_path` is the folder Gonzo published the torrent into, below
   its completed folder, and is where the application imports from, as for the
   SABnzbd client. The same rules apply: mount the same directory at the same path in
-  both containers, or add a path mapping in gonzbd (Settings, Integrations, Path
+  both containers, or add a path mapping in Gonzo (Settings, Integrations, Path
   mappings; it is applied to the paths of this API as well) or a **Remote Path
-  Mapping** in the application with gonzbd's host. See
+  Mapping** in the application with Gonzo's host. See
   [Sonarr and Radarr, paths](sonarr-radarr.md#3-paths-sonarr-and-radarr-must-see-the-output).
 - **Importing while seeding.** The application imports as soon as the download is
-  over and the output is published (gonzbd reports `uploading` or `stalledUP`);
+  over and the output is published (Gonzo reports `uploading` or `stalledUP`);
   the torrent keeps seeding from its own copy. With "Copy using hardlinks" the
   application's import is a hard link or a copy of the published output, which is
   itself a hard link to the seeding files on one filesystem.
 - **Removal.** The application removes a torrent when it is `stoppedUP` and its
-  limit is reached. Set the limits in gonzbd (global in Settings, Downloads, or per
+  limit is reached. Set the limits in Gonzo (global in Settings, Downloads, or per
   category); a torrent whose seeding is off is stopped at once and removed after the
   import. Removing deletes the torrent's published output and its own folder, never
   the files the application imported into its library.
-- **Limits per torrent** that an indexer's seed criteria send are not stored: gonzbd
+- **Limits per torrent** that an indexer's seed criteria send are not stored: Gonzo
   uses the category's or the global limits.
 - **Who may do what.** A key of the scope `read_only` only reads and cannot be a download
-  client; `add_only` adds and reads (it cannot create the category: create it in gonzbd first,
+  client; `add_only` adds and reads (it cannot create the category: create it in Gonzo first,
   or use a `full` key).
 
 ### Prowlarr
 
 Prowlarr manages indexers, so it is a connection and not a set of actions: it has
-no triggers and no rules (like [MQTT](#mqtt)). You give gonzbd the address and API
+no triggers and no rules (like [MQTT](#mqtt)). You give Gonzo the address and API
 key of your Prowlarr once, under **Indexers** in the Add dialog, and choose a mode.
 
-- **Sync indexers** keeps gonzbd's own indexers in step with the usenet indexers
+- **Sync indexers** keeps Gonzo's own indexers in step with the usenet indexers
   Prowlarr has enabled. Each becomes an indexer at Prowlarr's Newznab address
   `{prowlarr}/{id}/api` with Prowlarr's API key, marked **From Prowlarr** in
   Settings, Indexers. The sync runs when you save the integration, on a schedule
@@ -209,7 +209,7 @@ key of your Prowlarr once, under **Indexers** in the Add dialog, and choose a mo
   **Sync now**; its API is `POST /api/v1/integrations/{id}/sync`.
 - **Search through Prowlarr** sends the searches of the Search page to Prowlarr
   as one request, `GET /api/v1/search`, and shows each result with the Prowlarr
-  indexer it came from. gonzbd's own indexers are not asked in this mode, and the
+  indexer it came from. Gonzo's own indexers are not asked in this mode, and the
   per-indexer request limits are Prowlarr's (set them in Prowlarr). A TV search
   puts the season, episode and ids in the query the way Prowlarr reads them
   (`show{season:1}{episode:2}{tvdbid:123}`), a movie search the IMDb id
@@ -217,16 +217,16 @@ key of your Prowlarr once, under **Indexers** in the Add dialog, and choose a mo
 
 What a sync does to an indexer:
 
-| Prowlarr says                                                    | gonzbd does                                                               |
+| Prowlarr says                                                    | Gonzo does                                                                |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| a usenet or torrent indexer gonzbd has not seen                  | adds it (Newznab, or Torznab for a torrent), on or off as Prowlarr has it |
+| a usenet or torrent indexer Gonzo has not seen                   | adds it (Newznab, or Torznab for a torrent), on or off as Prowlarr has it |
 | a name, address or key that changed                              | follows it                                                                |
 | the indexer was switched off                                     | switches it off and shows why ("switched off in Prowlarr")                |
 | the indexer is on again and the sync had switched it off         | switches it on                                                            |
 | the indexer is gone, or is no longer a usenet or torrent indexer | switches it off and shows why; it is never deleted                        |
 
 The name, address and key of a synced indexer follow Prowlarr, so they cannot be
-edited in gonzbd, and the indexer cannot be deleted there (it would come back at
+edited in Gonzo, and the indexer cannot be deleted there (it would come back at
 the next sync): switch it off, or remove it in Prowlarr. Its categories, its
 limits and its switch stay yours, and a sync never changes them. An indexer you
 added by hand is never touched, even when its address is one of Prowlarr's (that
@@ -257,7 +257,7 @@ torrent through the normal intake (a magnet link when Prowlarr gave one, else th
 download address, which may redirect to a magnet link); see
 [Indexers and search](indexers.md). An indexer of any other protocol is left alone.
 
-Docs: [Prowlarr's API](https://prowlarr.com/docs/api/); gonzbd reads the
+Docs: [Prowlarr's API](https://prowlarr.com/docs/api/); Gonzo reads the
 indexer list (`IndexerResource`), `system/status` and `search` (`SearchResource`,
 `ReleaseResource`) from
 [its source](https://github.com/Prowlarr/Prowlarr/tree/develop/src/Prowlarr.Api.V1).
@@ -266,10 +266,10 @@ indexer list (`IndexerResource`), `system/status` and `search` (`SearchResource`
 
 **Home Assistant** has two actions, both on any trigger:
 
-| Action            | Call                                                                                                                         | Needs                            |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Trigger a webhook | `POST /api/webhook/{webhook_id}` with the event and job details as JSON                                                      | the webhook ID of the automation |
-| Fire an event     | `POST /api/events/gonzbd_{trigger}` (for example `gonzbd_job_completed`) with the same data, `Authorization: Bearer <token>` | a long-lived access token        |
+| Action            | Call                                                                                                                       | Needs                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Trigger a webhook | `POST /api/webhook/{webhook_id}` with the event and job details as JSON                                                    | the webhook ID of the automation |
+| Fire an event     | `POST /api/events/gonzo_{trigger}` (for example `gonzo_job_completed`) with the same data, `Authorization: Bearer <token>` | a long-lived access token        |
 
 The test reads `GET /api/` with the token. With a webhook ID only there is no
 read-only call (Home Assistant answers 200 to a webhook whether or not it
@@ -282,7 +282,7 @@ exists), so the test sends a sample event. Docs:
 One HTTP request to any URL: Node-RED, n8n, Zapier, your own service. Method POST,
 PUT or GET (GET sends the payload fields as query parameters), headers that may
 refer to stored secrets as `{{secret:name}}`, a payload template (or the default
-JSON), and an HMAC-SHA256 signature in `X-Gonzbd-Signature` when a signing secret
+JSON), and an HMAC-SHA256 signature in `X-Gonzo-Signature` when a signing secret
 is set. Its triggers are the events it subscribed to before; its one action is
 **Send the request**. The default body is:
 
@@ -309,7 +309,7 @@ is set. Its triggers are the events it subscribed to before; its one action is
 
 ## MQTT
 
-The kind **MQTT** is a connection, not a set of rules: gonzbd keeps one connection
+The kind **MQTT** is a connection, not a set of rules: Gonzo keeps one connection
 to a broker, publishes its state there and takes pause, resume and speed limit
 commands. It has no triggers or category filter; its history lists the changes of
 the connection and the commands received. Topics, the Home Assistant discovery
@@ -328,7 +328,7 @@ app's section above).
 | Unpackerr                         | Sonarr, Radarr, Lidarr, Readarr, folders; webhooks to chat and push services                              | Polls the apps, runs webhooks and command hooks                |
 | qBittorrent, Deluge, Transmission | whatever the script calls                                                                                 | Run a program on completion                                    |
 
-gonzbd covers these with typed integrations instead of scripts, and keeps
+Gonzo covers these with typed integrations instead of scripts, and keeps
 messages (chat, push, email) in [notifications](notifications.md). Not built,
 because their API needs a login session, an OAuth app or could not be verified
 against a primary source: Synology, Unraid, Tautulli (it only observes Plex),
@@ -339,7 +339,7 @@ webhook.
 
 The Plex, Emby and Jellyfin library refresh channels were notification
 channels. They are integrations now (action Scan the library, trigger Job
-completed) and a saved channel was converted when gonzbd upgraded, keeping its
+completed) and a saved channel was converted when Gonzo upgraded, keeping its
 address, secret, switch and delivery history. Webhooks were converted to Custom
 webhook integrations with the same id, name, URL, method, headers, template,
 signing secret, categories and events (as triggers).

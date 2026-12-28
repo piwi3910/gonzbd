@@ -72,7 +72,7 @@ export const deServers = {
   "servers.replies.explain.503":
     "Der Server kann im Moment nicht bedienen (Programmfehler oder eine nicht unterstützte Funktion).",
   "servers.replies.explain.other":
-    "Der Server antwortete mit einem Code, den gonzbd nicht kennt; sein eigener Text wird angezeigt.",
+    "Der Server antwortete mit einem Code, den Gonzo nicht kennt; sein eigener Text wird angezeigt.",
   "servers.replies.explain.timeout":
     "Der Server hat nicht rechtzeitig geantwortet (Timeout).",
   "servers.replies.explain.reset":
@@ -390,7 +390,7 @@ export const deServers = {
     "Die letzte Umsortierung der Adressen von {name} rückgängig machen",
   "servers.hours.title": "Provider-Zeiten von {name}",
   "servers.hours.sub":
-    "gonzbd vergleicht jeden Wochentag und jede Stunde mit den übrigen Stunden des Servers der letzten 4 Wochen. Wochentage und Stunden gelten in der Zeitzone des Zeitplans, {zone}",
+    "Gonzo vergleicht jeden Wochentag und jede Stunde mit den übrigen Stunden des Servers der letzten 4 Wochen. Wochentage und Stunden gelten in der Zeitzone des Zeitplans, {zone}",
   "servers.hours.server": "Server",
   "servers.hours.mode.label": "Provider-Zeiten von {name}",
   "servers.hours.mode.off": "Aus",
@@ -407,7 +407,7 @@ export const deServers = {
     "Statt nur seine Priorität zu senken. Ein zurückgehaltener Server wird weiterhin nach Artikeln gefragt, die kein anderer Server hat, und nie zurückgehalten, wenn kein anderer Server seinen Platz einnehmen kann",
   "servers.hours.notEnough.title": "Noch nicht genug Daten",
   "servers.hours.notEnough.body":
-    "Bisher {days} Tage Verlauf. gonzbd braucht etwa 3 Wochen und mindestens 6 Wochentage und Stunden mit je 3 oder mehr Beobachtungen, bevor etwas markiert wird",
+    "Bisher {days} Tage Verlauf. Gonzo braucht etwa 3 Wochen und mindestens 6 Wochentage und Stunden mit je 3 oder mehr Beobachtungen, bevor etwas markiert wird",
   "servers.hours.now.none":
     "{day} {hour} ist für diesen Server keine schlechte Stunde",
   "servers.hours.now.lowered":

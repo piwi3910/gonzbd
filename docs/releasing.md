@@ -17,11 +17,11 @@ because pages that describe an older behaviour are the most common defect of a r
    ```
 
    Read each `MISSING` line: either update the page it names or confirm that the change needs no
-   page. The rules are in [`docs/doc-map.yml`](https://github.com/piwi3910/gonzbd/blob/main/docs/doc-map.yml).
+   page. The rules are in [`docs/doc-map.yml`](https://github.com/piwi3910/gonzo/blob/main/docs/doc-map.yml).
 
 3. **Feature families.** Read the release's section of `CHANGELOG.md` and confirm that every
    entry falls under a family in
-   [`docs/features.yml`](https://github.com/piwi3910/gonzbd/blob/main/docs/features.yml). A new
+   [`docs/features.yml`](https://github.com/piwi3910/gonzo/blob/main/docs/features.yml). A new
    family gets an entry there (its page, keywords and the phrase `docs/index.md` and the README
    carry), and `go test ./test/compare -run TestFeatureFamilies` must pass.
 4. **procoder docs crosscheck.** With the procoder plugin, run `procoder docs --external`: it
@@ -32,7 +32,7 @@ because pages that describe an older behaviour are the most common defect of a r
    version; check that they agree with the new version.
 6. **Gate.** `procoder check`, `make test` and `make lint` pass, and the `ci`, `docs`, `arr` and
    `compare` workflows are green on the commit to tag.
-7. **Tag.** `git tag -a v<version> -m "gonzbd <version>"` and push the tag.
+7. **Tag.** `git tag -a v<version> -m "gonzo <version>"` and push the tag.
 
 ## Docs in every change
 

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/yenc"
+	"github.com/piwi3910/gonzo/internal/yenc"
 )
 
 // readBodyLines is the line-by-line reference readBody must match.

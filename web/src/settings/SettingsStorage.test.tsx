@@ -818,7 +818,7 @@ describe("Storage", () => {
         ownership: {
           can_change_owner: false,
           runs_as: "1000:1000",
-          note: "gonzbd runs as 1000:1000 without the privilege to change owners (root or CAP_CHOWN), so the owner is not applied; the mode is",
+          note: "Gonzo runs as 1000:1000 without the privilege to change owners (root or CAP_CHOWN), so the owner is not applied; the mode is",
         },
       },
     });

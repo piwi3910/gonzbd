@@ -6,7 +6,7 @@ export const jaTabstatus = {
   "tabstatus.paused": "一時停止中",
   "tabstatus.section.title": "ブラウザータブとアプリアイコン",
   "tabstatus.section.description":
-    "このページがバックグラウンドにあるときに gonzbd が表示する内容",
+    "このページがバックグラウンドにあるときに Gonzo が表示する内容",
   "tabstatus.pref": "ブラウザータブとアプリアイコンにダウンロード状況を表示",
   "tabstatus.pref.hint":
     "タブのタイトルに速度、ジョブ数、進捗を表示し、タブのアイコンに進捗リングを表示します。インストール済みアプリでは、タスクバーまたはDockのアイコンにジョブ数も表示します。このブラウザー内にアカウントごとに保存されます",

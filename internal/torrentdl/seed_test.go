@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/torrentdl/torrenttest"
-	"github.com/piwi3910/gonzbd/internal/torrentnet"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/torrentdl/torrenttest"
+	"github.com/piwi3910/gonzo/internal/torrentnet"
 )
 
 // seedFixture downloads a torrent through Run (keeping its state) and returns what a seed needs.

@@ -31,7 +31,7 @@ func (s *Service) Item(name string) (Item, error) {
 }
 
 // Adopt stores the archive read from r in the backup folder as name, once it
-// has been checked to be a gonzbd backup (a gzip archive that begins with a
+// has been checked to be a Gonzo backup (a gzip archive that begins with a
 // valid manifest). The file appears under its name only when complete and
 // valid. A backup of that name already stored is an error.
 func (s *Service) Adopt(name string, r io.Reader) (Item, error) {
@@ -61,7 +61,7 @@ func (s *Service) Adopt(name string, r io.Reader) (Item, error) {
 	}
 	m, err := ReadManifest(tmp.Name())
 	if err != nil {
-		return Item{}, fmt.Errorf("backup: %s is not a usable gonzbd backup: %w", name, err)
+		return Item{}, fmt.Errorf("backup: %s is not a usable Gonzo backup: %w", name, err)
 	}
 	if err := os.Chmod(tmp.Name(), 0o600); err != nil {
 		return Item{}, err

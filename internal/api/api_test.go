@@ -19,19 +19,19 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
-	"github.com/piwi3910/gonzbd/internal/auth"
-	"github.com/piwi3910/gonzbd/internal/backup"
-	"github.com/piwi3910/gonzbd/internal/diagnose"
-	"github.com/piwi3910/gonzbd/internal/events"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/mcp"
-	"github.com/piwi3910/gonzbd/internal/metrics"
-	"github.com/piwi3910/gonzbd/internal/qbitapi"
-	"github.com/piwi3910/gonzbd/internal/sabimport"
-	"github.com/piwi3910/gonzbd/internal/servers"
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/auth"
+	"github.com/piwi3910/gonzo/internal/backup"
+	"github.com/piwi3910/gonzo/internal/diagnose"
+	"github.com/piwi3910/gonzo/internal/events"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/mcp"
+	"github.com/piwi3910/gonzo/internal/metrics"
+	"github.com/piwi3910/gonzo/internal/qbitapi"
+	"github.com/piwi3910/gonzo/internal/sabimport"
+	"github.com/piwi3910/gonzo/internal/servers"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 type fakeControl struct {

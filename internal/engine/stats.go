@@ -4,7 +4,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/metrics"
+	"github.com/piwi3910/gonzo/internal/metrics"
 )
 
 // stats is what the engine counts for telemetry (GONZBD-81). Every field is

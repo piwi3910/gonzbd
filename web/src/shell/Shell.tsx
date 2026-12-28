@@ -24,7 +24,7 @@ import {
   Topbar,
   type NavItem,
 } from "../ds/index.ts";
-import logo from "../ds/assets/gonzbd-logo.png";
+import logo from "../ds/assets/gonzo-logo.png";
 import { LiveContext, useEventStream } from "../events/useEventStream.ts";
 import { useUpdateToast } from "../pwa/UpdateToast.tsx";
 import { useTunerToasts } from "./TunerToasts.tsx";
@@ -335,7 +335,7 @@ export function Shell({ session, onLogout }: Props) {
                   brand={
                     <a className="gz-brand" href={hrefFor("dashboard")}>
                       <img src={logo} alt="" />
-                      <span>gonzbd</span>
+                      <span>gonzo</span>
                     </a>
                   }
                   items={items}

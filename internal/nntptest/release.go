@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 
-	"github.com/piwi3910/gonzbd/internal/yenc"
+	"github.com/piwi3910/gonzo/internal/yenc"
 )
 
 // DefaultArticleSize is the payload size of one article when
@@ -98,7 +98,7 @@ func GenerateRelease(seed int64, s ReleaseSpec) Release {
 		}
 
 		subject := fmt.Sprintf(`%s - "%s" yEnc (1/%d)`, s.Name, f.Name, parts)
-		fmt.Fprintf(&nzb, `  <file poster="gonzbd@nntptest" date="1700000000" subject="%s">`+"\n", escape(subject))
+		fmt.Fprintf(&nzb, `  <file poster="gonzo@nntptest" date="1700000000" subject="%s">`+"\n", escape(subject))
 		nzb.WriteString("    <groups><group>alt.binaries.test</group></groups>\n    <segments>\n")
 		for i, sg := range segs {
 			fmt.Fprintf(&nzb, `      <segment bytes="%d" number="%d">%s</segment>`+"\n", sg.bytes, i+1, escape(sg.id))

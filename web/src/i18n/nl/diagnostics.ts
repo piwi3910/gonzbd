@@ -63,7 +63,7 @@ export const nlDiagnostics = {
   "diagnostics.pipeline.write.meter": "Schrijfachterstand",
 
   "diagnostics.process.title": "Proces",
-  "diagnostics.process.cpu": "CPU · gonzbd",
+  "diagnostics.process.cpu": "CPU · Gonzo",
   "diagnostics.process.workers": "CPU · workers (par2, unrar)",
   "diagnostics.process.cores": "{used} van {limit} kernen",
   "diagnostics.process.memoryContainer": "Geheugen · container",
@@ -118,11 +118,11 @@ export const nlDiagnostics = {
   "diagnostics.stages.title": "Nabewerkingsfasen",
   "diagnostics.stages.last":
     "{days, plural, one {Afgelopen dag} other {Afgelopen # dagen}}",
-  "diagnostics.stages.since": "Sinds gonzbd startte",
+  "diagnostics.stages.since": "Sinds Gonzo startte",
   "diagnostics.stages.none":
     "In {days, plural, one {de afgelopen dag} other {de afgelopen # dagen}} is er geen nabewerking uitgevoerd.",
   "diagnostics.stages.noneSince":
-    "Sinds gonzbd startte is er geen nabewerking uitgevoerd.",
+    "Sinds Gonzo startte is er geen nabewerking uitgevoerd.",
   "diagnostics.stages.runs":
     "{name} · {runs, plural, one {# keer} other {# keer}}",
   "diagnostics.stages.runsFailed":
@@ -188,7 +188,7 @@ export const nlDiagnostics = {
   "diagnostics.model.stage.repair": "Herstellen",
   "diagnostics.model.stage.extract": "Uitpakken",
   "diagnostics.model.stage.finalize": "Afronden",
-  "diagnostics.model.line.cpu": "gonzbd-CPU",
+  "diagnostics.model.line.cpu": "Gonzo-CPU",
   "diagnostics.model.line.workers": "Worker-CPU",
   "diagnostics.model.line.memory": "Geheugen",
   "diagnostics.model.cause.provider": "Doorvoer van de provider",

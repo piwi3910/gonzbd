@@ -33,10 +33,10 @@ const secret = (name: string, label: string, required = true) => ({
 const pathFields = [
   {
     name: "path_from",
-    label: "gonzbd's path",
+    label: "Gonzo's path",
     type: "path",
     placeholder: "/downloads/complete",
-    help: "Only when the app sees the download folder under another path: the start of the path as gonzbd knows it.",
+    help: "Only when the app sees the download folder under another path: the start of the path as Gonzo knows it.",
   },
   {
     name: "path_to",
@@ -74,7 +74,7 @@ const arr = (
     {
       key: "refresh",
       label: "Refresh monitored downloads",
-      help: `Makes ${label} ask gonzbd about its downloads now.`,
+      help: `Makes ${label} ask Gonzo about its downloads now.`,
       triggers: ["job.completed", "job.failed", "queue.finished"],
       call: `POST ${api}/command {name: RefreshMonitoredDownloads}`,
     },
@@ -211,7 +211,7 @@ const apps = [
         label: "Fire an event",
         triggers: allTriggers,
         needs: ["token"],
-        call: "POST /api/events/gonzbd_{trigger}",
+        call: "POST /api/events/gonzo_{trigger}",
       },
     ],
   },
@@ -236,13 +236,13 @@ const apps = [
         name: "client_id",
         label: "Client ID",
         type: "text",
-        default: "gonzbd",
+        default: "gonzo",
       },
       {
         name: "base_topic",
         label: "Base topic",
         type: "text",
-        default: "gonzbd",
+        default: "gonzo",
       },
       {
         name: "discovery",
@@ -315,7 +315,7 @@ const apps = [
     label: "Prowlarr",
     group: "Indexers",
     summary:
-      "Keeps gonzbd's indexers in step with Prowlarr's, or searches through Prowlarr",
+      "Keeps Gonzo's indexers in step with Prowlarr's, or searches through Prowlarr",
     status_call: "GET /api/v1/system/status, GET /api/v1/indexer",
     fields: [
       url("Prowlarr address", "http://prowlarr:9696"),
@@ -423,9 +423,9 @@ const integrations = [
     enabled: true,
     fields: {
       url: "mqtt://broker.lan:1883",
-      username: "gonzbd",
+      username: "gonzo",
       password: "********",
-      base_topic: "gonzbd",
+      base_topic: "gonzo",
       discovery: "yes",
     },
     categories: [],
@@ -559,7 +559,7 @@ const runs = [
 let metrics = {
   enabled: true,
   trusted_network: false,
-  grafana_url: "https://grafana.lan/d/gonzbd",
+  grafana_url: "https://grafana.lan/d/gonzo",
 };
 
 // GONZBD-209: the MCP server switch, off until an admin turns it on.

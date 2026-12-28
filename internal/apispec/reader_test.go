@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	openapi "github.com/piwi3910/gonzbd/api"
+	openapi "github.com/piwi3910/gonzo/api"
 )
 
 // deprecationsYAML is the reference: the same result from a full parse of the document.

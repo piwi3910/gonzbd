@@ -1,12 +1,12 @@
 package engine
 
 import (
-	"github.com/piwi3910/gonzbd/internal/membudget"
+	"github.com/piwi3910/gonzo/internal/membudget"
 )
 
 // dirtyInputs is what the bound on a job's unsynced data is derived from.
 type dirtyInputs struct {
-	// memLimit is the memory gonzbd may use (the container's cgroup limit,
+	// memLimit is the memory Gonzo may use (the container's cgroup limit,
 	// else the physical memory), 0 when unknown.
 	memLimit int64
 	// zfsDirtyMax is zfs_dirty_data_max when the download folder is on ZFS,
@@ -31,7 +31,7 @@ const maxDirtyBound int64 = 4 << 30
 // On a file system that uses the page cache the dirty pages are charged to the
 // container, and the kernel itself holds writers once dirty pages pass
 // vm.dirty_ratio of the memory; the job takes half of that ratio, and never
-// more than a quarter of the limit (the rest is for the download buffers, gonzbd
+// more than a quarter of the limit (the rest is for the download buffers, Gonzo
 // itself and the workers; see membudget.MaxShare). Without a known limit the
 // bound stays at base.
 func deriveDirtyBound(in dirtyInputs, base int64) int64 {

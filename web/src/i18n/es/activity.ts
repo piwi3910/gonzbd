@@ -56,7 +56,7 @@ export const esActivity = {
   "activity.page.eyebrow": "Sistema",
   "activity.page.title": "Registro de actividad",
   "activity.page.sub":
-    "Todo lo que hizo gonzbd y todo lo que se le hizo, lo más reciente primero. Los secretos se ocultan",
+    "Todo lo que hizo Gonzo y todo lo que se le hizo, lo más reciente primero. Los secretos se ocultan",
   "activity.page.follow": "Seguir en directo",
   "activity.page.markAllRead": "Marcar todo como leído",
   "activity.page.export": "Exportar",

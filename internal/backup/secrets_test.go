@@ -14,9 +14,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
-	"github.com/piwi3910/gonzbd/internal/servers"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/servers"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Obviously fake values: none of them is a real credential.

@@ -17,7 +17,7 @@ import (
 	"time"
 	_ "time/tzdata" // the container image may carry no zoneinfo database
 
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // Actions a rule can take.

@@ -84,7 +84,7 @@ func (s *Store) Snapshot(ctx context.Context, destPath string) error {
 	return nil
 }
 
-// VerifyFile checks that path is an intact gonzbd database this binary can
+// VerifyFile checks that path is an intact Gonzo database this binary can
 // use and returns its schema version. It refuses a file that fails
 // SQLite's integrity check or whose schema is newer than the binary's. The
 // file is opened read-only and not modified.
@@ -106,10 +106,10 @@ func VerifyFile(ctx context.Context, path string) (int, error) {
 		return 0, err
 	}
 	if v == 0 {
-		return 0, errors.New("store: verify: not a gonzbd database (no migrations recorded)")
+		return 0, errors.New("store: verify: not a Gonzo database (no migrations recorded)")
 	}
 	if latest := LatestSchemaVersion(); v > latest {
-		return v, fmt.Errorf("store: verify: schema version %d is newer than this binary supports (%d); upgrade gonzbd", v, latest)
+		return v, fmt.Errorf("store: verify: schema version %d is newer than this binary supports (%d); upgrade gonzo", v, latest)
 	}
 	return v, nil
 }

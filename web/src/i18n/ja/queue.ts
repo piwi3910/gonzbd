@@ -58,7 +58,7 @@ export const jaQueue = {
   "queue.importFolder.description":
     "サーバー上のフォルダにあるすべての NZB を追加します。監視フォルダでない限り、ファイルはそのまま残ります。",
   "queue.importFolder.folder": "サーバー上のフォルダ",
-  "queue.importFolder.folder.hint": "gonzbd プロセスが読み取れる絶対パス",
+  "queue.importFolder.folder.hint": "Gonzo プロセスが読み取れる絶対パス",
   "queue.importFolder.import": "インポート",
   "queue.importFolder.notice":
     "{path} から {count, plural, other {# 件の NZB}}を追加しました。",

@@ -8,7 +8,7 @@ import {
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ADD_KEY, NZB_KEY, startFake, type Fake } from "./fakegonzbd.ts";
+import { ADD_KEY, NZB_KEY, startFake, type Fake } from "./fakegonzo.ts";
 
 const dist = join(import.meta.dirname, "..", "dist", "chrome");
 
@@ -19,7 +19,7 @@ let optionsUrl: string;
 
 test.beforeAll(async () => {
   fake = await startFake();
-  profile = await mkdtemp(join(tmpdir(), "gonzbd-ext-"));
+  profile = await mkdtemp(join(tmpdir(), "gonzo-ext-"));
   context = await chromium.launchPersistentContext(profile, {
     channel: "chromium",
     args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
@@ -50,7 +50,7 @@ async function connect(page: Page, key: string): Promise<void> {
 
 test("the options page is in the browser's language and holds the key as a password field", async () => {
   const page = await openOptions();
-  await expect(page.locator("h1")).toHaveText("Download with gonzbd");
+  await expect(page.locator("h1")).toHaveText("Download with Gonzo");
   await expect(page.locator("#key")).toHaveAttribute("type", "password");
   for (const id of ["catchNzb", "catchTorrent", "catchMagnet"]) {
     await expect(page.locator(`#${id}`)).not.toBeChecked();
@@ -121,7 +121,7 @@ test("sends one NZB link through the URL add endpoint, with the category", async
   await page.close();
 });
 
-test("sends a magnet link through the link list and shows gonzbd's answer", async () => {
+test("sends a magnet link through the link list and shows Gonzo's answer", async () => {
   const page = await openOptions();
   fake.calls.length = 0;
   const out = await page.evaluate(() =>

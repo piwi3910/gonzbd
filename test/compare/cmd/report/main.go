@@ -17,7 +17,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/piwi3910/gonzbd/test/compare/results"
+	"github.com/piwi3910/gonzo/test/compare/results"
 )
 
 func main() {

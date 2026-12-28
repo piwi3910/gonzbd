@@ -9,8 +9,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // Pruner applies the history retention settings.

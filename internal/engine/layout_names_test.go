@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/nzb"
+	"github.com/piwi3910/gonzo/internal/nzb"
 )
 
 // TestLayoutNamesNeverCollide: two files of one job never get the same

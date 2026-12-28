@@ -1,4 +1,4 @@
-# Using gonzbd
+# Using Gonzo
 
 A tour of the web interface and the features behind it. This is a guide: each
 section says what a screen or setting does and points to the page that holds
@@ -27,7 +27,7 @@ upgrade: 24 hours in 10-second steps, 7 days in 1-minute steps and 31 days in
 show how much each server downloaded in the chosen range, with bars over time
 (decoded bytes, what was actually downloaded, and the network bytes).
 The charts refresh when you return to a tab and move with the live samples
-between refreshes. The time gonzbd was not running shows as a break in the
+between refreshes. The time Gonzo was not running shows as a break in the
 line, not as a drop to zero ([how it is stored](metrics.md#series-for-charts)).
 
 ## Queue and jobs
@@ -44,7 +44,7 @@ the details of a queued job also give a **completion forecast** (likely,
 doubtful or unlikely, with reasons); a queued job whose forecast is doubtful or
 unlikely carries a small badge in the queue ([Forecast and ranking](forecast-and-ranking.md)).
 
-When several users share one gonzbd, the queue shows each user's own jobs (an
+When several users share one Gonzo, the queue shows each user's own jobs (an
 admin sees all, and can filter by owner), a job's place in the start order, and
 why a job is held back by a user's download allowance ([Users](users.md)).
 
@@ -56,7 +56,7 @@ retried. A job's **Play** card plays its media files while they download, once
 direct unpack has finished them, and after completion, in the browser or an
 external player ([Streaming](streaming.md)).
 
-A job that gonzbd itself holds (it needs a password, is a possible duplicate,
+A job that Gonzo itself holds (it needs a password, is a possible duplicate,
 has an unwanted file, failed the health check, waits for disk space or has used
 up a download allowance) says why on its page and in the queue, and sends a
 **Job held** notification once ([Notifications](notifications.md#held-jobs)).
@@ -65,16 +65,16 @@ A failed job shows its title and a precise reason from a closed set of codes
 
 ## Status in the tab and on the app icon
 
-While gonzbd runs in a browser, minimised or behind other windows, the tab shows
+While Gonzo runs in a browser, minimised or behind other windows, the tab shows
 what the queue is doing:
 
-- **Downloading:** the title reads `↓ <rate> · 3 queued · 61% — Queue · gonzbd`
+- **Downloading:** the title reads `↓ <rate> · 3 queued · 61% — Queue · gonzo`
   (the unit follows your speed-unit preference; the percentage is the progress of
   the whole queue), the icon gets a blue progress ring around the logo, and the
   badge shows 3. The rate is the same figure as the top bar and the Dashboard.
-- **Paused:** `⏸ Paused · 3 queued — Queue · gonzbd`, an amber ring with a pause
+- **Paused:** `⏸ Paused · 3 queued — Queue · gonzo`, an amber ring with a pause
   mark, and the badge shows 3.
-- **Only post-processing:** `⚙ Extracting 40% — Queue · gonzbd`, a violet ring, and
+- **Only post-processing:** `⚙ Extracting 40% — Queue · gonzo`, a violet ring, and
   the badge shows the jobs being processed.
 - **Idle:** the normal title and icon, and the badge is cleared.
 
@@ -108,7 +108,7 @@ icon come back at once. Viewers see it too.
 
 - the **Add download** button (upload, URL or paste; also `.torrent` files and
   magnet links, see [Torrents](#torrents)),
-- the **watched folder** (`GONZBD_WATCH_DIR`): drop `.nzb` files into it; a
+- the **watched folder** (`GONZO_WATCH_DIR`): drop `.nzb` files into it; a
   sub-folder name selects the category; handled files move to `.processed/` or
   `.failed/` ([Configuration](configuration.md)),
 - **RSS feeds** ([RSS feeds](rss.md)) and the **Search** page, which searches
@@ -122,7 +122,7 @@ icon come back at once. Viewers see it too.
   confirm (Android Chrome, desktop Chrome and Edge; on iOS a bookmarklet does
   the same, see [Phone and desktop app](mobile.md)),
 - the **browser extension** for Chrome, Edge and Firefox: right-click a link and
-  choose Download with gonzbd ([Browser extension](browser-extension.md)),
+  choose Download with Gonzo ([Browser extension](browser-extension.md)),
 - the **MCP server** is read-only: an assistant can look, not add
   ([MCP server](mcp.md)).
 
@@ -161,7 +161,7 @@ web file is not read as an NZB, so it is not checked for duplicates or health.
 The row takes an optional **checksum**, for example `sha256:<hex>`. Through the
 API the same is `kind=http` and `checksum`, see [API](api.md#source-kinds).
 
-gonzbd downloads the file itself, through the outbound proxy and the same
+Gonzo downloads the file itself, through the outbound proxy and the same
 address policy as every other fetch (private, loopback and link-local addresses
 are refused unless URL fetching may reach them; see
 [Configuration](configuration.md)). When the server answers byte ranges the file
@@ -192,7 +192,7 @@ them as they are, the backup carries them in its sealed secrets entry).
 ### Torrents
 
 Paste a magnet link or the address of a `.torrent` file in **Add download**, or
-drop a `.torrent` file there. gonzbd then downloads it itself, in the same
+drop a `.torrent` file there. Gonzo then downloads it itself, in the same
 process, with DHT, peer exchange and the encrypted peer protocol, and it checks
 every piece against the torrent's hashes before the piece counts as written: the
 progress in the queue is the verified part, and a piece that fails its hash is
@@ -339,7 +339,7 @@ ordinary completed job.
   back, and the storage view shows the bytes the seeding torrents hold
   (see [Operations](operations.md#2-volume-layout)).
 - **Sonarr and Radarr.** The SABnzbd-compatible API does not list torrent jobs; the
-  qBittorrent-compatible API does. Add gonzbd to Sonarr, Radarr or Prowlarr as a
+  qBittorrent-compatible API does. Add Gonzo to Sonarr, Radarr or Prowlarr as a
   **qBittorrent** client ([3rd-party integrations](integrations.md#sonarr-radarr-and-prowlarr-as-torrent-clients))
   and they send torrents to it, read the state below (`uploading` while it seeds, `stoppedUP`
   once seeding is over), import from the published output while the torrent keeps
@@ -356,12 +356,12 @@ alternative when that is not acceptable.
 
 A **debrid service** (Real-Debrid, AllDebrid, Premiumize or TorBox) takes a
 torrent, a magnet link or a link to a file hoster, fetches or caches it on its
-side and gives back HTTPS links. gonzbd sends the item to the service, shows the
+side and gives back HTTPS links. Gonzo sends the item to the service, shows the
 service's progress in the queue while it works, and downloads the resulting
 files itself with the same downloader as web files (through the outbound proxy,
 with resume and the per-host connection limit). No incoming port is needed, and
 the peers of a torrent see the service, not your address. What you download is
-your responsibility and is subject to each service's terms; gonzbd only passes
+your responsibility and is subject to each service's terms; Gonzo only passes
 your request on.
 
 **Accounts.** Under **Settings, Downloads, Debrid accounts**, add an account with
@@ -377,26 +377,26 @@ link, and any `http` or `https` link can be sent with the **Send to a debrid
 service** switch of its row; the **Debrid account** choice of the dialog picks
 the account (by default the one the category sends torrents to, else the first
 account). A hoster link is a link to a file on a hoster the service supports; the
-service unlocks it and gonzbd downloads the file. Through the API this is the
+service unlocks it and Gonzo downloads the file. Through the API this is the
 `debrid` option, see [API](api.md#debrid-accounts).
 
 **Per category.** A category can **send torrents to debrid**: its torrents and
-magnet links then become debrid jobs instead of being downloaded by gonzbd. A
+magnet links then become debrid jobs instead of being downloaded by Gonzo. A
 category that says nothing follows the default category's choice, and **Do not
 use debrid** opts one out. The same applies to torrents arriving through the API
-and the link list. A torrent nothing routes anywhere is downloaded by gonzbd
+and the link list. A torrent nothing routes anywhere is downloaded by Gonzo
 itself ([Torrents](#torrents)).
 
 **What the queue shows.** A debrid job is downloading from the moment it starts.
 While the service works its bar is the service's own progress: _Waiting at the
 debrid service_ while the item is queued there, _At the debrid service 42%_ while
-it downloads, then the files are downloaded by gonzbd and the bar is the usual
+it downloads, then the files are downloaded by Gonzo and the bar is the usual
 one. The id of the item at the service is recorded before the first poll, so a
 restart continues polling it and never adds the torrent twice. The polls start a
 few seconds apart and slow down to once a minute while nothing changes, and a
 service that answers _rate limit reached_ is given time (its `Retry-After`).
 After the files are published, the item is deleted at the service (and a cancelled
-job's item too); a failed job keeps it, so a retry can use it. Only items gonzbd
+job's item too); a failed job keeps it, so a retry can use it. Only items Gonzo
 added are ever deleted.
 
 **When it fails.** A service that gives up on an item (no peers, a dead torrent,
@@ -452,7 +452,7 @@ A source can also **watch a folder**: every item in it (a file, or a folder as
 one job) becomes a download in the category you choose. An item is taken when its
 size and time were the same at two checks in a row (every 60 seconds by
 default), so a file the seedbox is still writing is not taken half-way; names that
-start with a dot or end in `.part`, `.tmp` and similar are never items. gonzbd
+start with a dot or end in `.part`, `.tmp` and similar are never items. Gonzo
 remembers what it added, also across restarts and after the job is gone from the
 history, so nothing is added twice. **Delete the remote copy once the download is
 published** is off by default; when it is on, the files of that download are
@@ -498,7 +498,7 @@ the watched folder stay NZB-only and refuse it.
   before anything is published; a mismatch fails the job with
   `download.checksum_mismatch` and publishes nothing. The strongest supported
   hash is used: sha-512, then sha-256, then sha-1 and md5 only when nothing
-  stronger is given. A Metalink whose hashes are all of a kind gonzbd cannot check
+  stronger is given. A Metalink whose hashes are all of a kind Gonzo cannot check
   (for example sha3-256) is refused with a message saying so, instead of being
   downloaded unchecked. A Metalink without any hash is downloaded as given and
   falls back to the checks of a web file (the server's digest headers, a
@@ -559,7 +559,7 @@ A submission is acknowledged only after it is stored durably.
 
 ## Post-processing
 
-After the download gonzbd verifies and repairs with PAR2, extracts RAR, ZIP
+After the download Gonzo verifies and repairs with PAR2, extracts RAR, ZIP
 (including password-protected ZIP), 7z (multi-volume and AES-encrypted) and tar archives (plain, gzip, xz, bzip2 or zstd) and single compressed files
 (including multi-volume and nested sets, within the safety rules in
 [Archive formats](archive-formats.md)), can extract RAR, 7z and ZIP sets while the
@@ -584,7 +584,7 @@ level of post-processing is set per category or job. Cancelling or deleting a jo
   archive volumes, PAR2 files or obfuscated names are linked, and only after
   every PAR2 slice of the file matched (or, without PAR2 data, every article
   matched its size and CRC). The final publish keeps the links. If the job
-  fails or is cancelled, the links gonzbd made are removed and the job's own
+  fails or is cancelled, the links Gonzo made are removed and the job's own
   copy stays for a retry. The incomplete and the complete folder must be on
   one filesystem; the switch is refused with the reason otherwise. A category
   can override the switch.
@@ -592,7 +592,7 @@ level of post-processing is set per category or job. Cancelling or deleting a jo
   the job's own password sources (the submission, the job name, the NZB meta
   tag). The number tried per archive is bounded (10 by default) and the list
   is a secret that only admins can read.
-- **Password list sources.** Up to 20 lists of archive passwords that gonzbd fetches
+- **Password list sources.** Up to 20 lists of archive passwords that Gonzo fetches
   for you and refreshes on a schedule; see
   [Password list sources](#password-list-sources) below.
 - **Unwanted extensions.** A block or allow list of extensions (with `*` and
@@ -609,7 +609,7 @@ level of post-processing is set per category or job. Cancelling or deleting a jo
 ### Password list sources
 
 **Settings, Post-processing, Password list sources** subscribes to lists of
-archive passwords. gonzbd ships with no list address: you choose the sources.
+archive passwords. Gonzo ships with no list address: you choose the sources.
 A source is one of:
 
 - **An https address.** Fetched through the outbound proxy (Settings, Network
@@ -641,7 +641,7 @@ or has a line longer than 256 characters is refused with that reason.
 refused, the last good copy stays in use, the source shows the error, and the
 activity log gets one entry per source per day, not one per try.
 
-**The order.** On an encrypted archive gonzbd tries, in this order: the job's
+**The order.** On an encrypted archive Gonzo tries, in this order: the job's
 own password (the submission, the job name, the NZB meta tag), the hand-kept
 list, then the subscribed lists in the order of the sources, without trying a
 password twice. Within the hand-kept list and within each subscribed list, a
@@ -720,18 +720,18 @@ set under Settings, Storage and categories (**Warn about output nobody imported*
 
 - History shows a **Not imported** badge with the size of the output, and the
   **Import status** filter keeps only those jobs. The job's details name the folder
-  and offer the existing **Delete files** action. gonzbd never deletes or moves the
+  and offer the existing **Delete files** action. Gonzo never deletes or moves the
   output itself.
 - Settings, Storage and categories shows how many downloads and how much space are
   not imported, with a link to the filtered History.
-- Once for each job, gonzbd writes an activity entry and sends the **Output not
+- Once for each job, Gonzo writes an activity entry and sends the **Output not
   imported** notification (`job.not_imported`, see [Notifications](notifications.md))
   with the name, category, size and path. Web push has it on by default; a channel
   starts with it off. A restart does not send it again, and neither does a folder
   that comes back after it was cleared.
 
 The mark clears by itself when the folder is moved or deleted. Only a job another
-app added counts, and only in a category an app uses: gonzbd takes a category to
+app added counts, and only in a category an app uses: Gonzo takes a category to
 have an app behind it when an API key named it (the `cat` or `category` parameter
 that apps put on their queue, history and add calls) within the last 7 days. A
 download you add by hand, or in a category nobody polls, never warns. Jobs finished
@@ -743,13 +743,13 @@ the usual causes.
 
 ## CPU and memory in the header
 
-On wide screens the header shows gonzbd's CPU and memory beside the current
+On wide screens the header shows Gonzo's CPU and memory beside the current
 transfer rate, as a CPU readout and a RAM readout. The CPU readout is the share of the
 processors the container may use (the CPU limit of the container, else every
-core), so a full share means fully busy; it covers gonzbd and its repair and extract
+core), so a full share means fully busy; it covers Gonzo and its repair and extract
 workers. Memory is the container's memory use when cgroup v2 is mounted, else
 the process's resident memory; with a memory limit set it turns to the warning
-colour when it nears the limit (above 85 percent of it). Point at a readout for the breakdown (gonzbd
+colour when it nears the limit (above 85 percent of it). Point at a readout for the breakdown (Gonzo
 process, workers, cores available, throttling, memory limit, Go heap); click it
 to open **Diagnostics**. The figures come from the metrics digest the live
 stream already pushes, so the header adds no requests. Every user, viewers
@@ -883,7 +883,7 @@ over at least 15 minutes; each move lists its numbers and has Undo, which also
 locks the order. Statistics, the server replies and Prometheus say which
 address served what.
 
-**Provider hours.** From the hourly statistics of the last 4 weeks gonzbd marks
+**Provider hours.** From the hourly statistics of the last 4 weeks Gonzo marks
 the weekdays and hours (in the schedule's time zone) in which a server is
 clearly below its usual transfer rate or fails more. Per server the mode is **Off**, **Suggest only**
 (the default: the map is shown, nothing changes) or **Apply** (in a bad hour the
@@ -902,7 +902,7 @@ server failure. For an error reply the card also shows the request that drew it
 random one.
 
 A provider that now and then answers `500` to a `BODY` request is not treated as
-failing: gonzbd keeps the connection, asks again on the same server and, if
+failing: Gonzo keeps the connection, asks again on the same server and, if
 `BODY` keeps drawing a 500, asks for the whole article (`ARTICLE`) and drops its
 headers. A server that answers 500 to `BODY` several times in a row is asked
 `ARTICLE` first until its connections are re-established. The article counts as
@@ -926,7 +926,7 @@ web push (its notifications for a failed job, a finished job, a paused queue and
 a held job carry buttons such as Retry, Resume or Open), the install code and
 quiet hours; **Settings, Metrics** turns the
 Prometheus endpoint on. Settings, 3rd-party integrations also holds Prowlarr
-(sync its indexers into gonzbd, or search through it) and MQTT with Home
+(sync its indexers into Gonzo, or search through it) and MQTT with Home
 Assistant discovery for dashboards and widgets ([MQTT and widgets](mqtt-widgets.md)). See [Notifications](notifications.md). The activity
 log records what happened.
 
@@ -957,7 +957,7 @@ approved. A plugin can add menu entries, pages and panels. See
 ## Backup and restore
 
 Settings, servers, users, jobs and history are one SQLite database. Back it up
-from the UI or with `gonzbd backup`; restore with `gonzbd
+from the UI or with `gonzod backup`; restore with `gonzod
 restore`. Secrets are in a separately encrypted part. See
 [Backup and restore](backup.md).
 

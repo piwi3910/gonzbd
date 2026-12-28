@@ -11,9 +11,9 @@ import (
 
 // Modes of the Prowlarr integration.
 const (
-	// ModeSync keeps gonzbd's indexers in step with the usenet indexers of Prowlarr.
+	// ModeSync keeps Gonzo's indexers in step with the usenet indexers of Prowlarr.
 	ModeSync = "sync"
-	// ModeSearch sends the searches of the Search page to Prowlarr instead of to gonzbd's own indexers.
+	// ModeSearch sends the searches of the Search page to Prowlarr instead of to Gonzo's own indexers.
 	ModeSearch = "search"
 )
 
@@ -172,7 +172,7 @@ func (s *Service) ProwlarrByID(ctx context.Context, id string) (ProwlarrConfig, 
 	return ProwlarrConfig{}, ErrNoProwlarr
 }
 
-// SearchSource says where the Search page asks: "own" for gonzbd's own indexers, or "prowlarr" with the name of the
+// SearchSource says where the Search page asks: "own" for Gonzo's own indexers, or "prowlarr" with the name of the
 // integration when an enabled Prowlarr integration is in the search mode.
 func (s *Service) SearchSource(ctx context.Context) (mode, name string) {
 	if c, ok := s.searchConfig(ctx); ok {
@@ -194,7 +194,7 @@ func (s *Service) searchConfig(ctx context.Context) (ProwlarrConfig, bool) {
 	return ProwlarrConfig{}, false
 }
 
-// SyncProwlarr makes gonzbd's indexers match the enabled usenet and torrent indexers of the Prowlarr in cfg.
+// SyncProwlarr makes Gonzo's indexers match the enabled usenet and torrent indexers of the Prowlarr in cfg.
 //
 // Each of them becomes an indexer pointing at Prowlarr's Newznab (usenet) or Torznab (torrent) address
 // {prowlarr}/{id}/api with Prowlarr's key;

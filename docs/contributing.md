@@ -7,7 +7,7 @@ cgo is required everywhere: you need a C and C++ toolchain, Go (the version in
 
 ```sh
 make web     # install and build the frontend into internal/web/dist (embedded)
-make build   # build bin/gonzbd
+make build   # build bin/gonzod
 ```
 
 ## Test and lint
@@ -26,15 +26,15 @@ extension (`extension/`, not part of the binary or the image).
 The suites below `test/` need more than `go test ./internal/...`. Run them
 the way CI does:
 
-| Suite                                 | Command                                                                                                                                                                                       | Needs                                                           |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Fault injection (`test/fault`)        | `go test ./test/fault -count=1 -v` ([Fault-injection tests](fault-tests.md))                                                                                                                  | nothing but the toolchain                                       |
-| Cross-architecture (`test/crossarch`) | `docker build -t gonzbd:ci .`, then `GONZBD_CROSSARCH_IMAGE=gonzbd:ci GONZBD_CROSSARCH_ARCH=amd64 go test ./test/crossarch -run '^TestCrossArchCore$' -v -count=1` (`arm64` on an arm64 host) | Docker, the image built natively                                |
-| Image hardening (`test/image`)        | `GONZBD_IMAGE=gonzbd:ci go test ./test/image -run TestImageHardening -v`                                                                                                                      | Docker                                                          |
-| Sonarr and Radarr (`test/arr`)        | `GONZBD_ARR_IT=1 go test ./test/arr -run '^(TestArrIntegration                                                                                                                                | TestArrQbittorrent)$' -count=1 -v`                              | Docker, internet access |
-| UI at scale (`test/uiscale`)          | `make web`, `cd web && npm run test:scale`, then `GONZBD_UISCALE=1 go test ./test/uiscale/ -run TestResponsiveUnderPostProcessing`                                                            | the built frontend, Playwright                                  |
-| Comparison (`test/compare`)           | `GONZBD_COMPARE=1 go test ./test/compare -run '^TestCompare$'` (see the workflow)                                                                                                             | Docker, hours of run time ([Benchmark results](performance.md)) |
-| Crash harness (`test/crash`)          | `go run ./test/crash -iterations 1000 -mode FULL`                                                                                                                                             | nothing                                                         |
+| Suite                                 | Command                                                                                                                                                                                   | Needs                                                           |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Fault injection (`test/fault`)        | `go test ./test/fault -count=1 -v` ([Fault-injection tests](fault-tests.md))                                                                                                              | nothing but the toolchain                                       |
+| Cross-architecture (`test/crossarch`) | `docker build -t gonzo:ci .`, then `GONZO_CROSSARCH_IMAGE=gonzo:ci GONZO_CROSSARCH_ARCH=amd64 go test ./test/crossarch -run '^TestCrossArchCore$' -v -count=1` (`arm64` on an arm64 host) | Docker, the image built natively                                |
+| Image hardening (`test/image`)        | `GONZO_IMAGE=gonzo:ci go test ./test/image -run TestImageHardening -v`                                                                                                                    | Docker                                                          |
+| Sonarr and Radarr (`test/arr`)        | `GONZO_ARR_IT=1 go test ./test/arr -run '^(TestArrIntegration                                                                                                                             | TestArrQbittorrent)$' -count=1 -v`                              | Docker, internet access |
+| UI at scale (`test/uiscale`)          | `make web`, `cd web && npm run test:scale`, then `GONZO_UISCALE=1 go test ./test/uiscale/ -run TestResponsiveUnderPostProcessing`                                                         | the built frontend, Playwright                                  |
+| Comparison (`test/compare`)           | `GONZO_COMPARE=1 go test ./test/compare -run '^TestCompare$'` (see the workflow)                                                                                                          | Docker, hours of run time ([Benchmark results](performance.md)) |
+| Crash harness (`test/crash`)          | `go run ./test/crash -iterations 1000 -mode FULL`                                                                                                                                         | nothing                                                         |
 
 The frontend has Playwright end-to-end tests (`web/e2e`) that check
 accessibility and keyboard use: `cd web && npx playwright install chromium &&
@@ -47,7 +47,7 @@ Every workflow is in `.github/workflows/`. Actions are pinned by commit.
 | Workflow           | Runs                                                                                                                                                                                                                                                  | When                                                                                                                        |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `ci`               | `go` (vet, golangci-lint, build, the WebAssembly example plugin, `go test -race ./...`; amd64 and arm64), `web` (oxlint, vitest, build), `e2e` (the Playwright suite in 3 shards), `image` (docker build and the hardening check, both architectures) | every pull request and push to `main`                                                                                       |
-| `ci`, job `bench`  | `go test -bench`, `gonzbd bench` (its report splits the wall time into downloading and finalize-and-publish and, on Linux, adds the durable time) and the PAR2 repair benchmarks, on both architectures                                               | pushes to `main` only, never on a pull request; the numbers are for trend-watching, not a gate or a speed claim             |
+| `ci`, job `bench`  | `go test -bench`, `gonzod bench` (its report splits the wall time into downloading and finalize-and-publish and, on Linux, adds the durable time) and the PAR2 repair benchmarks, on both architectures                                               | pushes to `main` only, never on a pull request; the numbers are for trend-watching, not a gate or a speed claim             |
 | `ci`, step in `go` | the first-party plugin packages are up to date: `make plugins` must leave `plugins/` unchanged                                                                                                                                                        | every pull request                                                                                                          |
 | `fault`            | the fault suite and 5 restart cycles on both architectures; nightly and on demand 100 cycles                                                                                                                                                          | pull requests that touch the recovery-critical packages, nightly                                                            |
 | `crossarch`        | the image built natively on amd64 and arm64, then `TestCrossArchCore` (download, PAR2 repair, RAR extraction, SIGKILL recovery)                                                                                                                       | pull requests that touch what goes into the image; also the gate of every release                                           |
@@ -110,7 +110,7 @@ to GitHub Pages. `docs/compatibility-matrix.md` is generated by `go run
 
 A change to behaviour, settings, the API, the interface or a supported format
 updates the pages that describe it in the same pull request.
-[`docs/doc-map.yml`](https://github.com/piwi3910/gonzbd/blob/main/docs/doc-map.yml) maps
+[`docs/doc-map.yml`](https://github.com/piwi3910/gonzo/blob/main/docs/doc-map.yml) maps
 code paths to pages, and the `docs-map` check fails a pull request that changes
 mapped code without one of its pages. To see what it expects before you push:
 

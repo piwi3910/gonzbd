@@ -3,7 +3,7 @@ package engine
 import (
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Fails if "start small jobs first" reorders across priorities, moves a job of

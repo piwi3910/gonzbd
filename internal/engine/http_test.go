@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/httpdl"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/outbound"
+	"github.com/piwi3910/gonzo/internal/httpdl"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/outbound"
 )
 
 func httpData(n int, seed int64) []byte {

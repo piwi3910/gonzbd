@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/backup"
+	"github.com/piwi3910/gonzo/internal/backup"
 )
 
 type destJSON struct {
@@ -54,7 +54,7 @@ func TestDestinationAPI(t *testing.T) {
 	e, _, localDir := destEnv(t)
 
 	create := `{"name":"Cloud","kind":"s3","enabled":true,"keep_count":7,
-		"config":{"endpoint":"s3.example.invalid","bucket":"bk","path_style":true,"access_key":"AKIAFAKE","path":"gonzbd"},
+		"config":{"endpoint":"s3.example.invalid","bucket":"bk","path_style":true,"access_key":"AKIAFAKE","path":"gonzo"},
 		"secrets":{"secret_key":"` + secret + `"}}`
 	rec := e.do("POST", "/api/v1/backup-destinations", strings.NewReader(create), "application/json")
 	if rec.Code != 201 || strings.Contains(rec.Body.String(), secret) {
@@ -74,7 +74,7 @@ func TestDestinationAPI(t *testing.T) {
 		t.Fatalf("list = %+v", list)
 	}
 	made = list.Destinations[0]
-	if made.Secrets.SecretKey != backup.MaskedSecret || made.Location != "s3://bk/gonzbd" {
+	if made.Secrets.SecretKey != backup.MaskedSecret || made.Location != "s3://bk/gonzo" {
 		t.Errorf("dto = %+v", made)
 	}
 
@@ -140,7 +140,7 @@ func TestDestinationTestAndRestoreAPI(t *testing.T) {
 		t.Errorf("the probe file was left behind: %v", es)
 	}
 	// A destination that cannot be written reports the failing step.
-	e.json(t, "POST", "/api/v1/backup-destinations/test", `{"name":"x","kind":"folder","config":{"path":"/proc/gonzbd-no-such/x"}}`, 200, &tr)
+	e.json(t, "POST", "/api/v1/backup-destinations/test", `{"name":"x","kind":"folder","config":{"path":"/proc/gonzo-no-such/x"}}`, 200, &tr)
 	if tr.OK {
 		t.Errorf("an unwritable folder passed the test: %+v", tr)
 	}

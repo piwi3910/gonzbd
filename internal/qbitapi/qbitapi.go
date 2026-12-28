@@ -11,17 +11,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/httpserver"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/owner"
-	"github.com/piwi3910/gonzbd/internal/sabapi"
-	"github.com/piwi3910/gonzbd/internal/seeding"
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/storage"
-	"github.com/piwi3910/gonzbd/internal/torrentdl"
-	"github.com/piwi3910/gonzbd/internal/torrentmeta"
+	"github.com/piwi3910/gonzo/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/httpserver"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/owner"
+	"github.com/piwi3910/gonzo/internal/sabapi"
+	"github.com/piwi3910/gonzo/internal/seeding"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/storage"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
 )
 
 // What the API reports as the qBittorrent it is. Sonarr and Radarr switch behaviour on the Web API
@@ -153,7 +153,7 @@ type Options struct {
 	CategoryDir func(dir string) (string, error)
 	// GlobalSeeding returns the default seeding limits; nil is seeding on without limits.
 	GlobalSeeding func(ctx context.Context) (settings.SeedingDefaults, error)
-	// Mappings returns the path mappings of Settings (Integrations): gonzbd's folders as Sonarr and Radarr
+	// Mappings returns the path mappings of Settings (Integrations): Gonzo's folders as Sonarr and Radarr
 	// see them, applied to every path the API reports, as the SABnzbd API does. Nil reports the paths as
 	// they are.
 	Mappings func(ctx context.Context) []settings.PathMapping

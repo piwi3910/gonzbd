@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/engine"
+	"github.com/piwi3910/gonzo/internal/engine"
 )
 
 // ProgressInfo is what the queue shows for a downloading job.

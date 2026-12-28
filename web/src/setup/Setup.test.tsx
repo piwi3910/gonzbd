@@ -287,7 +287,7 @@ describe("First run in the shell", () => {
   it("opens the wizard on a fresh install", async () => {
     shell(true);
     expect(
-      await screen.findByText("Set up gonzbd in about two minutes"),
+      await screen.findByText("Set up Gonzo in about two minutes"),
     ).toBeTruthy();
     expect(window.location.hash).toBe("#/setup");
   });
@@ -300,7 +300,7 @@ describe("First run in the shell", () => {
         true,
       ),
     );
-    expect(screen.queryByText("Set up gonzbd in about two minutes")).toBeNull();
+    expect(screen.queryByText("Set up Gonzo in about two minutes")).toBeNull();
     expect(window.location.hash).toBe("#/dashboard");
   });
 });

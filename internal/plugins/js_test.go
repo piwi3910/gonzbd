@@ -14,14 +14,14 @@ import (
 const jsHello = `
 function onEvent(event) {
   if (event.type === "job.added") {
-    var n = Number(gonzbd.kv.get("seen") || 0) + 1;
-    gonzbd.kv.set("seen", String(n));
-    var j = gonzbd.job.get(event.job.id);
+    var n = Number(gonzo.kv.get("seen") || 0) + 1;
+    gonzo.kv.set("seen", String(n));
+    var j = gonzo.job.get(event.job.id);
     console.info("job " + n + " " + j.name);
     return { change: { category: "proper", priority: 1 } };
   }
   if (event.type === "job.completed") {
-    gonzbd.kv.set("done", event.job.id);
+    gonzo.kv.set("done", event.job.id);
   }
 }
 `

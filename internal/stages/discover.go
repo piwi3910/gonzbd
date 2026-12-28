@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/archive"
-	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/archive"
+	"github.com/piwi3910/gonzo/internal/lazyre"
 )
 
 // Names inside a job directory that belong to post-processing, not to the
@@ -21,7 +21,7 @@ const (
 	StagingDir = ".publish"
 	// LinksDir is where direct unpack links volumes of an obfuscated download
 	// under their real names while it extracts (directunpack.LinksName).
-	LinksDir = ".gonzbd-dulinks"
+	LinksDir = ".gonzo-dulinks"
 )
 
 var (

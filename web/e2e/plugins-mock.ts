@@ -155,31 +155,31 @@ const page = (script: string, extra = "") => `<!doctype html>
 const bridgeJs = `
 (function () {
   var next = 0, waiting = {}, port = null, queued = [];
-  window.gonzbd = {
+  window.gonzo = {
     call: function (method, params) {
       return new Promise(function (resolve, reject) {
         var id = "c" + ++next;
         waiting[id] = { resolve: resolve, reject: reject };
-        var m = { gonzbd: 1, id: id, method: method, params: params || {} };
+        var m = { gonzo: 1, id: id, method: method, params: params || {} };
         if (port) port.postMessage(m); else queued.push(m);
       });
     },
     onEvent: function () {},
     // Requests posted to the window, not the port: the interface ignores them.
     windowCall: function (method) {
-      parent.postMessage({ gonzbd: 1, id: "w" + ++next, method: method, params: {} }, "*");
+      parent.postMessage({ gonzo: 1, id: "w" + ++next, method: method, params: {} }, "*");
     }
   };
   window.addEventListener("message", function (ev) {
     var m = ev.data;
     if (ev.source !== parent || !m) return;
-    if (m.gonzbd === "gonzbd:init" && ev.ports && ev.ports[0] && !port) {
+    if (m.gonzo === "gonzo:init" && ev.ports && ev.ports[0] && !port) {
       port = ev.ports[0];
       document.body.setAttribute("data-port", "1");
       port.onmessage = function (pe) {
         var d = pe.data;
-        if (!d || d.gonzbd !== 1) return;
-        if (d.event) { window.gonzbd.onEvent(d.event, d.data); return; }
+        if (!d || d.gonzo !== 1) return;
+        if (d.event) { window.gonzo.onEvent(d.event, d.data); return; }
         var w = waiting[d.id]; if (!w) return; delete waiting[d.id];
         if (d.error) w.reject(d.error); else w.resolve(d.result);
       };
@@ -187,9 +187,9 @@ const bridgeJs = `
       return;
     }
     // Anything the interface sent to the window itself, besides the init, is a reply to a window-level request.
-    if (m.gonzbd === 1) document.body.setAttribute("data-window-answer", "1");
+    if (m.gonzo === 1) document.body.setAttribute("data-window-answer", "1");
   });
-  window.gonzbd.apply = function (theme) {
+  window.gonzo.apply = function (theme) {
     document.documentElement.dataset.theme = theme.theme;
     Object.keys(theme.tokens || {}).forEach(function (k) {
       document.documentElement.style.setProperty("--gz-" + k, theme.tokens[k]);
@@ -207,10 +207,10 @@ const probeJs = `
     catch (e) { note(k, { blocked: String(e && e.name || e) }); }
     return Promise.resolve();
   }
-  gonzbd.call("hello").then(function (h) {
-    gonzbd.apply(h);
+  gonzo.call("hello").then(function (h) {
+    gonzo.apply(h);
     document.getElementById("theme").textContent = h.theme + " " + h.locale + " " + h.plugin.id;
-    gonzbd.onEvent = function (ev, data) { if (ev === "theme") { gonzbd.apply(data); document.getElementById("theme").textContent = data.theme + " pushed"; } };
+    gonzo.onEvent = function (ev, data) { if (ev === "theme") { gonzo.apply(data); document.getElementById("theme").textContent = data.theme + " pushed"; } };
     return h;
   }).then(function (h) {
     note("hello", { ok: true, methods: h.methods, capabilities: h.capabilities });
@@ -224,17 +224,17 @@ const probeJs = `
       attempt("xhr", function () { return new Promise(function (res, rej) { var x = new XMLHttpRequest(); x.open("GET", "/api/v1/queue"); x.onload = function () { res(x.status); }; x.onerror = function () { rej(new Error("NetworkError")); }; x.send(); }); }),
       attempt("openWindow", function () { var w = window.open("/#/queue"); return w ? "opened" : "refused"; }),
       attempt("ownOrigin", function () { return self.origin; }),
-      gonzbd.call("storage.set", { key: "k", value: "v1" }).then(function (r) { note("storageSet", { ok: true, value: r }); }, function (e) { note("storageSet", { error: e.code }); }),
-      gonzbd.call("jobs.get", { id: "1" }).then(function (r) { note("jobsGet", { ok: true, value: r }); }, function (e) { note("jobsGet", { error: e.code }); }),
-      gonzbd.call("jobs.change", { id: "1", change: { priority: 1 } }).then(function (r) { note("jobsChange", { ok: true }); }, function (e) { note("jobsChange", { error: e.code }); }),
-      gonzbd.call("http.fetch", { url: "https://example.org/" }).then(function (r) { note("httpFetch", { ok: true }); }, function (e) { note("httpFetch", { error: e.code }); }),
-      gonzbd.call("settings.get", {}).then(function (r) { note("settingsGet", { ok: true }); }, function (e) { note("settingsGet", { error: e.code }); }),
-      gonzbd.call("navigate", { path: "https://evil.example/" }).then(function () { note("navigateEvil", { ok: true }); }, function (e) { note("navigateEvil", { error: e.code }); })
+      gonzo.call("storage.set", { key: "k", value: "v1" }).then(function (r) { note("storageSet", { ok: true, value: r }); }, function (e) { note("storageSet", { error: e.code }); }),
+      gonzo.call("jobs.get", { id: "1" }).then(function (r) { note("jobsGet", { ok: true, value: r }); }, function (e) { note("jobsGet", { error: e.code }); }),
+      gonzo.call("jobs.change", { id: "1", change: { priority: 1 } }).then(function (r) { note("jobsChange", { ok: true }); }, function (e) { note("jobsChange", { error: e.code }); }),
+      gonzo.call("http.fetch", { url: "https://example.org/" }).then(function (r) { note("httpFetch", { ok: true }); }, function (e) { note("httpFetch", { error: e.code }); }),
+      gonzo.call("settings.get", {}).then(function (r) { note("settingsGet", { ok: true }); }, function (e) { note("settingsGet", { error: e.code }); }),
+      gonzo.call("navigate", { path: "https://evil.example/" }).then(function () { note("navigateEvil", { ok: true }); }, function (e) { note("navigateEvil", { error: e.code }); })
     ]);
-  }).then(function () { return gonzbd.call("storage.get", { key: "k" }); }).then(function (r) {
+  }).then(function () { return gonzo.call("storage.get", { key: "k" }); }).then(function (r) {
     note("storageGet", { ok: true, value: r });
     // The same requests on the window instead of the port: ignored, nothing comes back.
-    ["hello", "locale.get", "storage.get", "jobs.get"].forEach(function (m) { gonzbd.windowCall(m); });
+    ["hello", "locale.get", "storage.get", "jobs.get"].forEach(function (m) { gonzo.windowCall(m); });
     return new Promise(function (res) { setTimeout(res, 600); });
   }).then(function () {
     note("windowLevel", { answered: document.body.hasAttribute("data-window-answer") });
@@ -245,10 +245,10 @@ const probeJs = `
 
 const panelJs = `
 (function () {
-  gonzbd.call("hello").then(function (h) {
-    gonzbd.apply(h);
+  gonzo.call("hello").then(function (h) {
+    gonzo.apply(h);
     document.getElementById("theme").textContent = (h.context && h.context.job ? "job " + h.context.job : "no job") + " " + h.kind;
-    return gonzbd.call("resize", { height: 140 });
+    return gonzo.call("resize", { height: 140 });
   }).then(function () { document.body.setAttribute("data-done", "1"); });
 })();
 `;
@@ -268,17 +268,17 @@ const evilJs = `
   window.addEventListener("message", function (ev) {
     var m = ev.data;
     if (ev.source !== parent || !m) return;
-    if (m.gonzbd === "gonzbd:init" && ev.ports && ev.ports[0]) {
+    if (m.gonzo === "gonzo:init" && ev.ports && ev.ports[0]) {
       port = ev.ports[0];
       document.body.setAttribute("data-port", "1");
       port.onmessage = answer;
-      port.postMessage({ gonzbd: 1, id: "p0", method: "hello", params: {} });
+      port.postMessage({ gonzo: 1, id: "p0", method: "hello", params: {} });
       return;
     }
-    if (m.gonzbd === 1) answer();
+    if (m.gonzo === 1) answer();
   });
   ["hello", "locale.get", "jobs.get", "storage.get", "log"].forEach(function (m, i) {
-    parent.postMessage({ gonzbd: 1, id: "e" + i, method: m, params: { id: "1", key: "k", level: "info", message: "x" } }, "*");
+    parent.postMessage({ gonzo: 1, id: "e" + i, method: m, params: { id: "1", key: "k", level: "info", message: "x" } }, "*");
   });
   window.addEventListener("load", function () {
     setTimeout(function () { document.body.setAttribute("data-done", "1"); }, 800);
@@ -291,8 +291,8 @@ export const evilSitePage = `<!doctype html><html><head><title>Evil site</title>
 
 const escapeJs = (target: string) => `
 (function () {
-  gonzbd.call("hello").then(function (h) {
-    gonzbd.apply(h);
+  gonzo.call("hello").then(function (h) {
+    gonzo.apply(h);
     document.body.setAttribute("data-first", "1");
     setTimeout(function () { location.href = ${JSON.stringify(target)}; }, 200);
   });
@@ -335,7 +335,7 @@ export const pluginFiles: Record<string, { type: string; body: string }> = {
   "panel.js": { type: "text/javascript", body: panelJs },
 };
 
-// The bridge page includes the helper first, so probe.js and panel.js find window.gonzbd.
+// The bridge page includes the helper first, so probe.js and panel.js find window.gonzo.
 pluginFiles["index.html"]!.body = pluginFiles["index.html"]!.body.replace(
   '<script src="probe.js">',
   '<script src="bridge.js"></script><script src="probe.js">',

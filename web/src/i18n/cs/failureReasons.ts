@@ -5,7 +5,7 @@ export const csFailureReasons = {
   "history.reason.intake.fetch_failed":
     "NZB se nepodařilo stáhnout z jeho adresy URL.",
   "history.reason.intake.nzb_invalid":
-    "NZB je neplatný nebo používá něco, co gonzbd nepodporuje.",
+    "NZB je neplatný nebo používá něco, co Gonzo nepodporuje.",
   "history.reason.intake.nzb_empty": "NZB neobsahuje žádné soubory.",
   "history.reason.intake.nzb_too_large": "NZB je větší než povolený limit.",
   "history.reason.intake.duplicate":
@@ -64,7 +64,7 @@ export const csFailureReasons = {
   "history.reason.plugin.job_failed":
     "Zásuvný modul úlohu označil za selhanou.",
   "history.reason.system.interrupted":
-    "gonzbd se zastavil nebo restartoval, zatímco úloha běžela.",
+    "Gonzo se zastavil nebo restartoval, zatímco úloha běžela.",
   "history.reason.system.unknown": "Úloha selhala.",
   "history.reason.user.cancelled": "Zrušeno uživatelem.",
 } satisfies Record<keyof typeof failureReasons, string>;

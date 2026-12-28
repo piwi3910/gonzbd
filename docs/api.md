@@ -1,6 +1,6 @@
 # API
 
-gonzbd has two HTTP APIs of its own and two compatibility layers on the same port.
+Gonzo has two HTTP APIs of its own and two compatibility layers on the same port.
 
 ## SABnzbd-compatible API
 
@@ -56,7 +56,7 @@ Torrents are the jobs of source kind torrent; a torrent's hash is its info hash.
 | `torrents/info`, `torrents/properties`, `torrents/files`                                                 | List torrents (by `category` or `hashes`), one torrent, its files |
 | `torrents/add`                                                                                           | Add magnet links, addresses of `.torrent` files or uploaded files |
 | `torrents/delete`, `torrents/pause`, `torrents/stop`, `torrents/resume`, `torrents/start`                | Remove (with `deleteFiles`), pause and resume                     |
-| `torrents/categories`, `torrents/createCategory`, `torrents/setCategory`                                 | gonzbd's categories                                               |
+| `torrents/categories`, `torrents/createCategory`, `torrents/setCategory`                                 | Gonzo's categories                                                |
 | `torrents/addTags`, `torrents/removeTags`, `torrents/tags`                                               | Tags                                                              |
 | `torrents/setShareLimits`, `torrents/topPrio`, `torrents/setForceStart`                                  | Accepted for the applications that send them                      |
 | `torrents/trackers`, `torrents/editTracker`, `torrents/filePrio`                                         | Per torrent, for tools other than the applications (below)        |
@@ -81,7 +81,7 @@ is never returned.
 The complete endpoint inventory with the source file of each application, the
 fields of every answer, the state mapping and the deliberate differences are in
 [Input compatibility, section 7](compatibility.md#7-qbittorrent-api-internalqbitapi). How to
-add gonzbd to Sonarr, Radarr and Prowlarr is in
+add Gonzo to Sonarr, Radarr and Prowlarr is in
 [3rd-party integrations](integrations.md#sonarr-radarr-and-prowlarr-as-torrent-clients).
 
 ## Native API
@@ -91,10 +91,10 @@ described in the [reference](api-reference.md) and in [network-qos.md](network-q
 
 The native API under `/api/v1/` is public and supported, next to the
 SABnzbd-compatible one (GONZBD-ADR-18). The web interface uses the same
-endpoints, so everything gonzbd can do is available to scripts and other tools,
+endpoints, so everything Gonzo can do is available to scripts and other tools,
 including features SABnzbd has no equivalent for (RSS rules, integrations,
 smart duplicates, quota alerts and more). It is described in
-[`api/openapi.yaml`](https://github.com/piwi3910/gonzbd/blob/main/api/openapi.yaml),
+[`api/openapi.yaml`](https://github.com/piwi3910/gonzo/blob/main/api/openapi.yaml),
 the source of truth; a test fails when a route the server registers is missing
 from it or the document names a route the server lacks. The rendered
 [API reference](api-reference.md) is built from that file. Changes are
@@ -207,7 +207,7 @@ back to keep it), `port_mapping` (UPnP and NAT-PMP, direct mode only), `port` (t
 setting as `torrent_listen_port`), `interfaces` (the interfaces of the machine with their
 `name`, `up` and `addresses`) and `status`: `state` is `direct`, `up` or `down` (the
 kill switch is active), with `reason`, `route` and `running`. A change applies at once.
-`POST /api/v1/settings/torrent-network/check` answers what gonzbd can tell about the port
+`POST /api/v1/settings/torrent-network/check` answers what Gonzo can tell about the port
 without calling any outside service: `result` is `listening`, `free`, `in_use`,
 `no_listener`, `path_down` or `cannot_bind`, `inbound_seen` counts the peers that connected
 since start, and `external` is always `not_checked`. While the path is down a torrent job
@@ -301,7 +301,7 @@ The job has `source_kind` `debrid`; the answer never repeats the link. An NZB fi
 cannot be sent to debrid (400), nor an unknown account. Without `debrid`, a torrent
 or magnet link goes to the account its category names (`debrid_account` of
 `PUT /api/v1/categories/{name}`: an account id, `""` to follow the default
-category, `"none"`), and is downloaded by gonzbd as a [torrent](#torrents) when
+category, `"none"`), and is downloaded by Gonzo as a [torrent](#torrents) when
 there is none; `POST /api/v1/jobs/links` follows the same routing. On the queue, a
 debrid job reports `remote` (`queued`, `downloading`, `ready`) and
 `remote_percent` while the service works, in the queue list and in the `job`
@@ -314,7 +314,7 @@ What an `http` or `https` URL is depends on the `kind` field of the request
   what indexer links, RSS feeds and the watched folder do, and the
   SABnzbd-compatible `addurl` always means this;
 - `http`: the URL is downloaded as a web file. The job is recorded at once, in
-  the `queued` state, with `source_kind` `http`, and gonzbd downloads it itself;
+  the `queued` state, with `source_kind` `http`, and Gonzo downloads it itself;
 - `auto`: the server's answer decides. A response that is an NZB (an NZB content
   type, a `.nzb` name in the `Content-Disposition` header or the path, or a body
   that opens like an NZB, also inside gzip or bzip2) stays the NZB-URL path;
@@ -328,7 +328,7 @@ or `http` (an upload needs no kind). Every `<file>` of it becomes a job with
 for a Metalink of several files; the first `http` or `https` mirror by priority is
 the job's address, and the other mirrors, the priorities and the hashes are kept with
 the job (they are secrets, as the address is). A Metalink that cannot be downloaded
-faithfully (no `http` or `https` mirror, hashes gonzbd cannot verify, a file name
+faithfully (no `http` or `https` mirror, hashes Gonzo cannot verify, a file name
 that leaves its folder, a document over the limits) is refused with **400** and the
 reason, and nothing is stored. A request without that kind (the SABnzbd-compatible
 API, indexer links, feeds) refuses a Metalink with **400**. `checksum` does not
@@ -389,11 +389,11 @@ Three kinds of credential work on `/api/v1`, and a plugin's own key (`gzp_...`,
 see [Plugins](plugins.md)) reaches the jobs, queue and history only. None goes
 in the query string.
 
-| Credential         | Sent as                                               | For                           |
-| ------------------ | ----------------------------------------------------- | ----------------------------- |
-| Browser session    | `gonzbd_session` cookie, and `X-CSRF-Token` on writes | The web interface             |
-| Personal API token | `Authorization: Bearer gzt_...`                       | Your scripts, acting as you   |
-| Per-app API key    | `Authorization: Bearer <key>` or `X-Api-Key: <key>`   | An app that already has a key |
+| Credential         | Sent as                                              | For                           |
+| ------------------ | ---------------------------------------------------- | ----------------------------- |
+| Browser session    | `gonzo_session` cookie, and `X-CSRF-Token` on writes | The web interface             |
+| Personal API token | `Authorization: Bearer gzt_...`                      | Your scripts, acting as you   |
+| Per-app API key    | `Authorization: Bearer <key>` or `X-Api-Key: <key>`  | An app that already has a key |
 
 Tokens and keys skip the CSRF check, which only protects cookies.
 
@@ -431,15 +431,15 @@ main key everything except the account endpoints (users, API keys, tokens),
 
 ```sh
 # Read the queue with a token
-curl -H "Authorization: Bearer $GONZBD_TOKEN" https://gonzbd.example.com/api/v1/queue
+curl -H "Authorization: Bearer $GONZO_TOKEN" https://gonzo.example.com/api/v1/queue
 
 # Add an NZB with a per-app key
-curl -H "X-Api-Key: $GONZBD_KEY" -F "nzb=@Release.nzb" -F "category=tv" \
-  https://gonzbd.example.com/api/v1/jobs
+curl -H "X-Api-Key: $GONZO_KEY" -F "nzb=@Release.nzb" -F "category=tv" \
+  https://gonzo.example.com/api/v1/jobs
 
 # Pause the queue (needs a write or admin token)
-curl -X PUT -H "Authorization: Bearer $GONZBD_TOKEN" -H "Content-Type: application/json" \
-  -d '{"paused": true}' https://gonzbd.example.com/api/v1/status
+curl -X PUT -H "Authorization: Bearer $GONZO_TOKEN" -H "Content-Type: application/json" \
+  -d '{"paused": true}' https://gonzo.example.com/api/v1/status
 ```
 
 Every state-changing call made with a token or key is recorded in the activity
@@ -449,7 +449,7 @@ secret. Refused calls are recorded too.
 ### Rate limits
 
 Each token and key is limited on its own with a token bucket: 20 requests a
-second with a burst of 60 by default (`GONZBD_API_RATE` and `GONZBD_API_BURST`,
+second with a burst of 60 by default (`GONZO_API_RATE` and `GONZO_API_BURST`,
 see [Configuration](configuration.md)). Over the limit the answer is `429` with
 a `Retry-After` header in seconds. Browser sessions are not limited. Requests
 with a credential nobody holds are slowed per address.
@@ -466,7 +466,7 @@ events are damped: a forecast must hold for 2 minutes (and a clear must keep
 `intake_resumed` are immediate ([Operations](operations.md)).
 
 ```sh
-curl -N -H "Authorization: Bearer $GONZBD_TOKEN" https://gonzbd.example.com/api/v1/events
+curl -N -H "Authorization: Bearer $GONZO_TOKEN" https://gonzo.example.com/api/v1/events
 ```
 
 ### Versioning and deprecation
@@ -481,12 +481,12 @@ minor release. Responses of a deprecated operation carry
 and a `Link` header with `rel="successor-version"`. An incompatible redesign
 goes to a new prefix that is not `/api/v2` (that path is the
 qBittorrent-compatible API). The SABnzbd-compatible and the qBittorrent-compatible
-APIs stay as those applications define them and get no gonzbd-only modes or
+APIs stay as those applications define them and get no Gonzo-only modes or
 endpoints.
 
 The server reply summaries (`replies` of a server and of a job) carry an optional `sample` field, the request (`BODY <message-id>`) of the last error reply; it is absent for 430 and 451 replies.
 
-Server stats carry a `pipeline` object (`configured`, `effective`, `supported`, `reason`), also per endpoint in `endpoints`: the pipeline depth set, the depth in use, and the evidence when gonzbd lowered it to 1 because the server resets pipelined connections. The result of a connection test carries `pipelining` (`supported`, `depth_used`, `detail`) when the depth is above 1.
+Server stats carry a `pipeline` object (`configured`, `effective`, `supported`, `reason`), also per endpoint in `endpoints`: the pipeline depth set, the depth in use, and the evidence when Gonzo lowered it to 1 because the server resets pipelined connections. The result of a connection test carries `pipelining` (`supported`, `depth_used`, `detail`) when the depth is above 1.
 
 Chart history: `GET /api/v1/metrics/series` takes a `window` of up to 744h and
 answers from the finest of three tiers (10 s for 24 hours, 1 min for 7 days,

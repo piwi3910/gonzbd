@@ -35,7 +35,7 @@ func faultWorkerKilled(t *testing.T) {
 	srv, _ := news(t, 0, e.rel)
 	s := newSite(t)
 	workers := t.TempDir()
-	p := s.start("GONZBD_DIRECT_UNPACK=false", "GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_WORKER_DELAY=1500ms")
+	p := s.start("GONZO_DIRECT_UNPACK=false", "GONZO_TEST_WORKER_DIR="+workers, "GONZO_TEST_WORKER_DELAY=1500ms")
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 
@@ -68,7 +68,7 @@ func faultWorkerSegfault(t *testing.T) {
 	srv, _ := news(t, 0, e.rel)
 	s := newSite(t)
 	workers := t.TempDir()
-	p := s.start("GONZBD_DIRECT_UNPACK=false", "GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_WORKER_CRASH=segv:1")
+	p := s.start("GONZO_DIRECT_UNPACK=false", "GONZO_TEST_WORKER_DIR="+workers, "GONZO_TEST_WORKER_CRASH=segv:1")
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 
@@ -97,14 +97,14 @@ func faultWorkerSegfault(t *testing.T) {
 
 // (f) the worker crashes every time: the stage is retried up to the limit,
 // then the job fails with an explanation, keeping its downloaded files for a
-// manual retry; gonzbd itself keeps serving.
+// manual retry; Gonzo itself keeps serving.
 func faultWorkerAlwaysCrashes(t *testing.T) {
 	t.Parallel()
 	e := zipped("Worker.Always.Crashes", 63, 300_000)
 	srv, _ := news(t, 0, e.rel)
 	s := newSite(t)
 	workers := t.TempDir()
-	p := s.start("GONZBD_DIRECT_UNPACK=false", "GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_WORKER_CRASH=segv:100", "GONZBD_TEST_STAGE_ATTEMPTS=3")
+	p := s.start("GONZO_DIRECT_UNPACK=false", "GONZO_TEST_WORKER_DIR="+workers, "GONZO_TEST_WORKER_CRASH=segv:100", "GONZO_TEST_STAGE_ATTEMPTS=3")
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 
@@ -136,7 +136,7 @@ func faultWorkerAlwaysCrashes(t *testing.T) {
 	reapWorkers(t, workers, false)
 }
 
-// (f) SIGTERM while a worker runs: gonzbd stops within its shutdown period
+// (f) SIGTERM while a worker runs: Gonzo stops within its shutdown period
 // and the worker (and its process group) is gone, not orphaned.
 func faultTermReapsWorker(t *testing.T) {
 	t.Parallel()
@@ -144,7 +144,7 @@ func faultTermReapsWorker(t *testing.T) {
 	srv, _ := news(t, 0, e.rel)
 	s := newSite(t)
 	workers := t.TempDir()
-	p := s.start("GONZBD_DIRECT_UNPACK=false", "GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_WORKER_DELAY=60s")
+	p := s.start("GONZO_DIRECT_UNPACK=false", "GONZO_TEST_WORKER_DIR="+workers, "GONZO_TEST_WORKER_DELAY=60s")
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 

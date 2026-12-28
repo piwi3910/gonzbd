@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/stats"
+	"github.com/piwi3910/gonzo/internal/stats"
 )
 
 type statsFunc func(a *API, r *http.Request, rg stats.Range) (any, error)

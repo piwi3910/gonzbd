@@ -6,7 +6,7 @@ export const ptBRTabstatus = {
   "tabstatus.paused": "Pausado",
   "tabstatus.section.title": "Aba do navegador e ícone do app",
   "tabstatus.section.description":
-    "O que o gonzbd mostra enquanto esta página está em segundo plano",
+    "O que o Gonzo mostra enquanto esta página está em segundo plano",
   "tabstatus.pref":
     "Mostrar o status dos downloads na aba do navegador e no ícone do app",
   "tabstatus.pref.hint":

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // listJobs returns the jobs in states matching the category filter, paged.
@@ -23,10 +23,10 @@ func (a *API) listJobs(ctx context.Context, states []job.State, category, search
 // listJobsIn is listJobs limited to the history or the archive (GONZBD-189).
 func (a *API) listJobsIn(ctx context.Context, states []job.State, category, search string, newestFirst bool, arch job.ArchiveMode, start, limit int) ([]job.Job, int, error) {
 	// The clients that speak this API download from Usenet only (GONZBD-223): jobs of the other source
-	// kinds stay in gonzbd's own views.
+	// kinds stay in Gonzo's own views.
 	f := job.ListFilter{States: states, Search: search, NewestFirst: newestFirst, Archived: arch, Kinds: usenetKinds}
 	// A completed job whose notify flag is off is not listed for the client
-	// (GONZBD-158); it stays in gonzbd's own history.
+	// (GONZBD-158); it stays in Gonzo's own history.
 	f.HideSilent = slices.Contains(states, job.Completed)
 	if keyID, limited := ownOnly(ctx); limited {
 		// A key limited to its own jobs sees only those: filter before paging.

@@ -9,8 +9,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/redact"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/redact"
 )
 
 // Log bounds. A plugin's log is a ring in memory; the activity log gets the
@@ -28,7 +28,7 @@ type LogEntry struct {
 	At    time.Time `json:"at"`
 	Level string    `json:"level"`
 	Msg   string    `json:"msg"`
-	// Source is "plugin" for what the plugin wrote and "host" for what gonzbd
+	// Source is "plugin" for what the plugin wrote and "host" for what Gonzo
 	// recorded about it (a failure, a refused call, an auto-disable).
 	Source string `json:"source"`
 }

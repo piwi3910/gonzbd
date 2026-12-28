@@ -3,7 +3,7 @@ import type { ThemePref } from "./prefs/prefs.tsx";
 
 export type Theme = "light" | "dark";
 
-const KEY = "gonzbd.theme";
+const KEY = "gonzo.theme";
 
 function stored(): Theme | null {
   try {

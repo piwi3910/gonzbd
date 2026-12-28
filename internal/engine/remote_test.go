@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/backup/remote"
-	"github.com/piwi3910/gonzbd/internal/backup/remote/remotetest"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/remotedl"
+	"github.com/piwi3910/gonzo/internal/backup/remote"
+	"github.com/piwi3910/gonzo/internal/backup/remote/remotetest"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/remotedl"
 )
 
 // fakeRemote is one in-process server of a protocol, with the way to put files on it.
@@ -63,7 +63,7 @@ func newFakeRemote(t *testing.T, proto string) *fakeRemote {
 	switch proto {
 	case "ftp":
 		s := remotetest.StartFTP(t, base, false, false)
-		f.src.Kind, f.src.Config = remote.KindFTP, remote.Config{Host: "127.0.0.1", Port: s.Port(), Username: "gonzbd", Path: "/root"}
+		f.src.Kind, f.src.Config = remote.KindFTP, remote.Config{Host: "127.0.0.1", Port: s.Port(), Username: "gonzo", Path: "/root"}
 		f.src.Secrets = remote.Secrets{Password: "ftp-pass"}
 		f.put, f.offsets = disk, s.RetrOffsets
 	case "sftp":
@@ -71,12 +71,12 @@ func newFakeRemote(t *testing.T, proto string) *fakeRemote {
 		host, port, _ := net.SplitHostPort(s.Addr)
 		var p int
 		_, _ = fmt.Sscan(port, &p)
-		f.src.Kind, f.src.Config = remote.KindSFTP, remote.Config{Host: host, Port: p, Username: "gonzbd", Path: root, HostKey: s.Fingerprint}
+		f.src.Kind, f.src.Config = remote.KindSFTP, remote.Config{Host: host, Port: p, Username: "gonzo", Path: root, HostKey: s.Fingerprint}
 		f.src.Secrets = remote.Secrets{Password: "pw"}
 		f.put = disk
 	case "webdav":
 		s := remotetest.StartDAV(t, base, false)
-		f.src.Kind, f.src.Config = remote.KindWebDAV, remote.Config{URL: s.URL + "/dav/root", Username: "gonzbd"}
+		f.src.Kind, f.src.Config = remote.KindWebDAV, remote.Config{URL: s.URL + "/dav/root", Username: "gonzo"}
 		f.src.Secrets = remote.Secrets{Password: "dav-pass"}
 		f.put = disk
 		f.link = func(string) bool { return false } // WebDAV has no links: a server that resolves one serves its target

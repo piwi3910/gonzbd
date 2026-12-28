@@ -13,10 +13,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/redact"
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/redact"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // KeyRetryEncrypted is the setting that retries jobs that failed for want of a
@@ -179,13 +179,13 @@ func denied(rel string) bool {
 	case "backups", "plugins", "backup.key":
 		return true
 	}
-	return strings.HasPrefix(filepath.Base(rel), "gonzbd.db")
+	return strings.HasPrefix(filepath.Base(rel), "gonzo.db")
 }
 
 // CheckPath resolves the path of a file source to the path below the config
 // folder: a relative path is read from the folder, an absolute path must lie
 // inside it. A path that leaves the folder, holds ".." or a NUL byte, or names
-// a file gonzbd keeps for itself is refused.
+// a file Gonzo keeps for itself is refused.
 func (s *Service) CheckPath(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	switch {
@@ -212,7 +212,7 @@ func (s *Service) CheckPath(raw string) (string, error) {
 	for _, d := range dirs {
 		if rel, ok := insideConfig(d, abs); ok {
 			if denied(rel) {
-				return "", errors.New("gonzbd keeps this file for itself; use another file in the config folder")
+				return "", errors.New("this file is kept by Gonzo for itself; use another file in the config folder")
 			}
 			return rel, nil
 		}
@@ -238,7 +238,7 @@ func (s *Service) readFile(path string) ([]byte, error) {
 			return nil, errors.New("the file does not exist")
 		}
 		if errors.Is(err, os.ErrPermission) {
-			return nil, errors.New("gonzbd may not read the file")
+			return nil, errors.New("the file may not be read by Gonzo")
 		}
 		return nil, errors.New("the file cannot be opened inside the config folder")
 	}

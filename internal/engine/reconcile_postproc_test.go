@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // TestReconcileLeavesPostProcessingJobsToPipeline fails if Reconcile requeues

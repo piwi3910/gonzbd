@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // KeyTimezone is the setting holding the schedule's IANA time zone.

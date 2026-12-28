@@ -346,9 +346,9 @@ describe("Password list sources", () => {
     ).toBeTruthy();
   });
 
-  it("shows an empty state that says gonzbd ships no list", async () => {
+  it("shows an empty state that says Gonzo ships no list", async () => {
     setup({}, view({ sources: [] }));
-    expect(await screen.findByText(/gonzbd ships no list/)).toBeTruthy();
+    expect(await screen.findByText(/Gonzo ships no list/)).toBeTruthy();
     expect(
       (
         screen.getByRole("button", {

@@ -11,7 +11,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzo/internal/notify"
 )
 
 // The table of apps. Adding an app is adding an entry: its fields, the actions
@@ -60,7 +60,7 @@ func arr(kind, label, summary, docs, prefix, scanCmd, scanLabel string) *App {
 					}
 					return []Req{post(in.Fields, map[string]any{"name": scanCmd, "path": in.Path})}, nil
 				}},
-			{Key: "refresh", Label: "Refresh monitored downloads", Help: "Makes " + label + " ask gonzbd about its downloads now instead of at its next check.",
+			{Key: "refresh", Label: "Refresh monitored downloads", Help: "Makes " + label + " ask Gonzo about its downloads now instead of at its next check.",
 				Triggers: []string{JobCompleted, JobFailed, QueueDone},
 				Call:     "POST " + prefix + "/command {name: RefreshMonitoredDownloads}",
 				Build: func(in Input) ([]Req, error) {
@@ -245,11 +245,11 @@ func homeAssistant() *App {
 					return []Req{{Method: "POST", URL: joinURL(in.Fields["url"], "api/webhook", url.PathEscape(in.Fields["webhook_id"])),
 						Header: hdr("Content-Type", "application/json"), Body: event(in)}}, nil
 				}},
-			{Key: "event", Label: "Fire an event", Help: "Fires gonzbd_<trigger> (for example gonzbd_job_completed) on the event bus with the job's details as event data.",
+			{Key: "event", Label: "Fire an event", Help: "Fires gonzo_<trigger> (for example gonzo_job_completed) on the event bus with the job's details as event data.",
 				Triggers: append([]string{}, Triggers...), Needs: []string{"token"},
-				Call: "POST /api/events/gonzbd_{trigger}",
+				Call: "POST /api/events/gonzo_{trigger}",
 				Build: func(in Input) ([]Req, error) {
-					return []Req{{Method: "POST", URL: joinURL(in.Fields["url"], "api/events", "gonzbd_"+strings.ReplaceAll(in.Trigger, ".", "_")),
+					return []Req{{Method: "POST", URL: joinURL(in.Fields["url"], "api/events", "gonzo_"+strings.ReplaceAll(in.Trigger, ".", "_")),
 						Header: hdr("Authorization", "Bearer "+in.Fields["token"], "Content-Type", "application/json"), Body: event(in)}}, nil
 				}},
 		},
@@ -382,7 +382,7 @@ func navidrome() *App {
 	call := func(f map[string]string, method string) Req {
 		salt := newSalt()
 		sum := md5.Sum([]byte(f["password"] + salt)) //nolint:gosec // the Subsonic API defines the token as an MD5
-		u := withQuery(joinURL(f["url"], "rest", method), "u", f["username"], "t", hex.EncodeToString(sum[:]), "s", salt, "v", "1.16.1", "c", "gonzbd", "f", "json")
+		u := withQuery(joinURL(f["url"], "rest", method), "u", f["username"], "t", hex.EncodeToString(sum[:]), "s", salt, "v", "1.16.1", "c", "gonzo", "f", "json")
 		return Req{Method: "GET", URL: u, Header: hdr("Accept", "application/json")}
 	}
 	type answer struct {

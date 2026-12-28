@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/piwi3910/gonzbd/internal/backup/remote"
+	"github.com/piwi3910/gonzo/internal/backup/remote"
 )
 
 // Limits of a folder walk. A folder that goes past them fails the job (or is skipped by the watcher)

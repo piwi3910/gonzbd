@@ -42,7 +42,7 @@ export function mcpServersConfig(url: string): string {
   return JSON.stringify(
     {
       mcpServers: {
-        gonzbd: {
+        gonzo: {
           type: "http",
           url,
           headers: { Authorization: "Bearer YOUR_KEY_OR_TOKEN" },
@@ -56,7 +56,7 @@ export function mcpServersConfig(url: string): string {
 
 /** Claude Code's command line for the same entry. */
 export function claudeCodeCommand(url: string): string {
-  return `claude mcp add --transport http gonzbd ${url} --header "Authorization: Bearer YOUR_KEY_OR_TOKEN"`;
+  return `claude mcp add --transport http gonzo ${url} --header "Authorization: Bearer YOUR_KEY_OR_TOKEN"`;
 }
 
 /**

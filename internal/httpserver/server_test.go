@@ -33,7 +33,7 @@ func quiet() *slog.Logger { return slog.New(slog.NewJSONHandler(&bytes.Buffer{},
 
 // Fails if a probe returns the wrong code or the readiness flag is not reversible.
 func TestHealthEndpoints(t *testing.T) {
-	for _, base := range []string{"", "/gonzbd"} {
+	for _, base := range []string{"", "/gonzo"} {
 		s := New(Options{BaseURL: base, Logger: quiet()})
 		h := s.Handler()
 		paths := []string{"/healthz/"}
@@ -69,12 +69,12 @@ func TestServesUIUnderBaseURL(t *testing.T) {
 	ui := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("spa:" + r.URL.Path)) //nolint:gosec // test stub echoing a path
 	})
-	s := New(Options{BaseURL: "/gonzbd/", UI: ui, Logger: quiet()})
+	s := New(Options{BaseURL: "/gonzo/", UI: ui, Logger: quiet()})
 	h := s.Handler()
-	if got := get(t, h, "/gonzbd/queue/deep").Body.String(); got != "spa:/queue/deep" {
+	if got := get(t, h, "/gonzo/queue/deep").Body.String(); got != "spa:/queue/deep" {
 		t.Errorf("got %q", got)
 	}
-	if got := get(t, h, "/gonzbd/").Body.String(); got != "spa:/" {
+	if got := get(t, h, "/gonzo/").Body.String(); got != "spa:/" {
 		t.Errorf("got %q", got)
 	}
 	if rec := get(t, h, "/other"); rec.Code != http.StatusNotFound {
@@ -88,18 +88,18 @@ func TestServesUIUnderBaseURL(t *testing.T) {
 
 // Fails if Handle stops prefixing patterns with BaseURL (with or without a method).
 func TestHandlePrefixesBaseURL(t *testing.T) {
-	s := New(Options{BaseURL: "/gonzbd", Logger: quiet()})
+	s := New(Options{BaseURL: "/gonzo", Logger: quiet()})
 	ok := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(r.PathValue("id"))) }) //nolint:gosec // test stub
 	s.Handle("GET /api/jobs/{id}", ok)
 	s.Handle("/plain", ok)
 	h := s.Handler()
-	if got := get(t, h, "/gonzbd/api/jobs/42").Body.String(); got != "42" {
+	if got := get(t, h, "/gonzo/api/jobs/42").Body.String(); got != "42" {
 		t.Errorf("got %q", got)
 	}
 	if rec := get(t, h, "/api/jobs/42"); rec.Code != http.StatusNotFound {
 		t.Errorf("unprefixed route served: %d", rec.Code)
 	}
-	if rec := get(t, h, "/gonzbd/plain"); rec.Code != http.StatusOK {
+	if rec := get(t, h, "/gonzo/plain"); rec.Code != http.StatusOK {
 		t.Errorf("plain: %d", rec.Code)
 	}
 }

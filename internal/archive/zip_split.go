@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/lazyre"
 )
 
 // Split ZIP archives come in two kinds, both read as one logical file:

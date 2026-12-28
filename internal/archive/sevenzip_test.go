@@ -279,7 +279,7 @@ func buildTar(t *testing.T, entries []tarEntry) []byte {
 // case collision and a write through a symlink. Nothing may leave Dest and
 // every refusal is reported. It fails if a tar entry type bypasses a guard.
 func TestExtractTarPathGuards(t *testing.T) {
-	absTarget := "/tmp/gonzbd-tar-test-evil"
+	absTarget := "/tmp/gonzo-tar-test-evil"
 	raw := buildTar(t, []tarEntry{
 		{name: "../evil", body: "x"},
 		{name: "a/../../evil2", body: "x"},

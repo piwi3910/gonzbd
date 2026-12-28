@@ -3,7 +3,7 @@
 //
 //   - TestResponsiveUnderPostProcessing measures API latency while real repair
 //     and extraction workers run (GONZBD-96.2);
-//   - cmd/seed-serve starts a real gonzbd with a 5,000-job queue for the
+//   - cmd/seed-serve starts a real Gonzo with a 5,000-job queue for the
 //     Playwright suite web/e2e/scale.e2e.ts, TestUILiveAndScale (GONZBD-96.1).
 //
 // Both build and run the real binary, so they need cgo and the built frontend

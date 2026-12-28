@@ -16,7 +16,7 @@ import (
 	_ "github.com/mattn/go-sqlite3" // the one allowed driver
 )
 
-// Store is a handle on the gonzbd database.
+// Store is a handle on the Gonzo database.
 type Store struct {
 	write *sql.DB
 	read  *sql.DB

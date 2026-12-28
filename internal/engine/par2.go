@@ -42,9 +42,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/par2"
-	"github.com/piwi3910/gonzbd/internal/par2state"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/par2"
+	"github.com/piwi3910/gonzo/internal/par2state"
 )
 
 // Par2Names is told what the job's PAR2 set says about the names of its data

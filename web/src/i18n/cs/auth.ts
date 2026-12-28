@@ -4,7 +4,7 @@ import type { auth } from "../en/auth.ts";
 export const csAuth = {
   "auth.forms.passwordShort": "Heslo musí mít alespoň 8 znaků",
   "auth.forms.passwordMismatch": "Hesla se neshodují",
-  "auth.forms.title": "Nastavení gonzbd",
+  "auth.forms.title": "Nastavení Gonzo",
   "auth.forms.intro": "Vytvořte účet správce.",
   "auth.forms.username": "Uživatelské jméno",
   "auth.forms.password": "Heslo",
@@ -12,7 +12,7 @@ export const csAuth = {
   "auth.forms.create": "Vytvořit účet",
   "auth.login.noPasskeys":
     "Tento prohlížeč nepodporuje přístupové klíče. Použijte heslo.",
-  "auth.login.title": "Přihlášení do gonzbd",
+  "auth.login.title": "Přihlášení do Gonzo",
   "auth.login.passkey": "Přihlásit se přístupovým klíčem",
   "auth.login.orPassword": "nebo heslem",
   "auth.login.username": "Uživatelské jméno",

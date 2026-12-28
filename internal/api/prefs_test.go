@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/clients"
-	"github.com/piwi3910/gonzbd/internal/prefs"
-	"github.com/piwi3910/gonzbd/internal/search"
-	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/clients"
+	"github.com/piwi3910/gonzo/internal/prefs"
+	"github.com/piwi3910/gonzo/internal/search"
+	"github.com/piwi3910/gonzo/internal/servers"
 )
 
 // TestPreferencesRoundTrip: GONZBD-140. Defaults come back before anything

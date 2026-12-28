@@ -57,7 +57,7 @@ export const ruAdd = {
   "add.kind.viaDebrid": "{kind} через debrid",
   "add.row.debrid": "Отправить в сервис debrid",
   "add.row.debrid.hint":
-    "Сервис debrid получает ссылку, торрент или magnet-ссылку на своей стороне, а gonzbd скачивает результат оттуда.",
+    "Сервис debrid получает ссылку, торрент или magnet-ссылку на своей стороне, а Gonzo скачивает результат оттуда.",
   "add.row.sequential": "Скачивать по порядку",
   "add.row.sequential.hint":
     "Получает части по порядку, чтобы видео можно было смотреть во время загрузки. Это может быть медленнее.",
@@ -195,13 +195,13 @@ export const ruAdd = {
   "add.links.dup.pause": "Добавлено на паузе: копия {name}",
   "add.links.dup.fail": "Добавлено как неудавшееся: копия {name}",
   "add.links.dup.backup": "Добавлено как резерв для {name}",
-  "add.share.title": "Передано в gonzbd",
+  "add.share.title": "Передано в Gonzo",
   "add.share.body":
     "Ничего не добавится, пока вы не подтвердите это здесь. Сначала проверьте, что было передано.",
   "add.share.unsupported":
     "{count, plural, one {Передана # magnet-ссылка или torrent-файл — они пропущены} few {Переданы # magnet-ссылки или torrent-файла — они пропущены} many {Передано # magnet-ссылок или torrent-файлов — они пропущены} other {Передано # magnet-ссылки или torrent-файла — они пропущены}}: magnet-ссылки и torrent-файлы пока не поддерживаются, только файлы и ссылки NZB.",
   "add.share.empty":
-    "Из переданного нечего добавить: gonzbd принимает файлы NZB и ссылки http или https.",
+    "Из переданного нечего добавить: Gonzo принимает файлы NZB и ссылки http или https.",
   "add.files.loadingFile": "Чтение списка файлов…",
   "add.files.loadingMagnet":
     "Ожидание списка файлов от роя. Это может занять до 3 минут.",

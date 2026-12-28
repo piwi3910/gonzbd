@@ -1,7 +1,7 @@
--- Hard links gonzbd made into a job's output folder while it downloaded (GONZBD-188), so that a
+-- Hard links gonzo made into a job's output folder while it downloaded (GONZBD-188), so that a
 -- failed or cancelled job removes exactly those links, and a restart can finish the removal.
 --   job_link_dirs  the output folder the links go into (device and inode tell whether it is
---                  still the folder gonzbd made)
+--                  still the folder gonzo made)
 --   job_links      one row per link: rel is the name inside the folder; dev and ino identify the
 --                  file the link names, so a file that was replaced is never removed
 CREATE TABLE job_link_dirs (

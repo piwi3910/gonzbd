@@ -19,7 +19,7 @@ export const esStatistics = {
   "statistics.page.eyebrow": "Información",
   "statistics.page.title": "Estadísticas",
   "statistics.page.sub":
-    "Lo que gonzbd ha hecho por usted, medido a partir de los registros de tareas y los contadores de los servidores",
+    "Lo que Gonzo ha hecho por usted, medido a partir de los registros de tareas y los contadores de los servidores",
   "statistics.page.range.aria": "Intervalo",
   "statistics.page.range.all": "Todo",
   "statistics.page.export": "Exportar",
@@ -112,7 +112,7 @@ export const esStatistics = {
   "statistics.quota.blockTip": "Menor uso de bloques",
   "statistics.quota.noCost": "Aún sin costo",
   "statistics.quota.noCostBody":
-    "Gonzbd registra a diario los bytes que entrega cada servidor, así que el costo aparecerá aquí en cuanto un servidor tenga precio.",
+    "Gonzo registra a diario los bytes que entrega cada servidor, así que el costo aparecerá aquí en cuanto un servidor tenga precio.",
   "statistics.users.title": "Uso por usuario",
   "statistics.users.col.user": "Usuario",
   "statistics.users.col.bytes": "Descargado",

@@ -5,7 +5,7 @@ type Listener = (e: unknown) => void;
 
 /** Runs the service worker script against a stand-in for its global scope. */
 function load(
-  scope = "https://gonzbd.lan/app/",
+  scope = "https://gonzo.lan/app/",
   opts: { maxActions?: number } = {},
 ) {
   const listeners = new Map<string, Listener>();
@@ -105,10 +105,10 @@ describe("service worker", () => {
         text: () => "plain",
       },
     });
-    expect(w.shown[0]!.title).toBe("gonzbd");
+    expect(w.shown[0]!.title).toBe("Gonzo");
     expect(w.shown[0]!.opts.body).toBe("plain");
     await w.fire("push", {});
-    expect(w.shown[1]!.title).toBe("gonzbd");
+    expect(w.shown[1]!.title).toBe("Gonzo");
   });
 
   it("opens the job in a new window when the app is not open", async () => {
@@ -118,13 +118,13 @@ describe("service worker", () => {
       notification: { close, data: { url: "#/job/j1" } },
     });
     expect(close).toHaveBeenCalled();
-    expect(w.opened).toEqual(["https://gonzbd.lan/app/#/job/j1"]);
+    expect(w.opened).toEqual(["https://gonzo.lan/app/#/job/j1"]);
   });
 
   it("focuses and navigates a window of the app that is already open", async () => {
     const w = load();
     const win = {
-      url: "https://gonzbd.lan/app/#/queue",
+      url: "https://gonzo.lan/app/#/queue",
       focus: vi.fn(async () => win),
       navigate: vi.fn(async () => undefined),
     };
@@ -133,16 +133,14 @@ describe("service worker", () => {
       notification: { close: vi.fn(), data: { url: "#/job/j9" } },
     });
     expect(win.focus).toHaveBeenCalled();
-    expect(win.navigate).toHaveBeenCalledWith(
-      "https://gonzbd.lan/app/#/job/j9",
-    );
+    expect(win.navigate).toHaveBeenCalledWith("https://gonzo.lan/app/#/job/j9");
     expect(w.opened).toEqual([]);
   });
 
   it("falls back to a new window when navigating fails, and never leaves the app", async () => {
     const w = load();
     const win = {
-      url: "https://gonzbd.lan/app/",
+      url: "https://gonzo.lan/app/",
       focus: vi.fn(async () => win),
       navigate: vi.fn(async () => {
         throw new Error("not controlled");
@@ -152,11 +150,11 @@ describe("service worker", () => {
     await w.fire("notificationclick", {
       notification: { close: vi.fn(), data: { url: "#/activity" } },
     });
-    expect(w.opened).toEqual(["https://gonzbd.lan/app/#/activity"]);
+    expect(w.opened).toEqual(["https://gonzo.lan/app/#/activity"]);
     await w.fire("notificationclick", {
       notification: { close: vi.fn(), data: { url: "https://evil.example/x" } },
     });
-    expect(w.opened[1]).toBe("https://gonzbd.lan/app/");
+    expect(w.opened[1]).toBe("https://gonzo.lan/app/");
   });
 });
 
@@ -211,7 +209,7 @@ describe("notification actions", () => {
     expect(n.opts.data).toEqual({ url: "#/job/j1" });
     await click(w, "", n.opts.data);
     expect(w.self.fetch).not.toHaveBeenCalled();
-    expect(w.opened).toEqual(["https://gonzbd.lan/app/#/job/j1"]);
+    expect(w.opened).toEqual(["https://gonzo.lan/app/#/job/j1"]);
   });
 
   it("shows no more buttons than the browser allows", async () => {
@@ -274,12 +272,12 @@ describe("notification actions", () => {
     expect(full.opts.actions).toBeUndefined();
     await click(w, "", full.opts.data);
     expect(w.self.fetch).toHaveBeenCalledTimes(1);
-    expect(w.opened.at(-1)).toBe("https://gonzbd.lan/app/#/job/j8");
+    expect(w.opened.at(-1)).toBe("https://gonzo.lan/app/#/job/j8");
 
     // The server refusing (the hold changed since the push) opens the job instead.
     w.self.fetch.mockResolvedValue({ ok: false, status: 409 });
     await click(w, "resume", held.opts.data);
-    expect(w.opened.at(-1)).toBe("https://gonzbd.lan/app/#/job/j7");
+    expect(w.opened.at(-1)).toBe("https://gonzo.lan/app/#/job/j7");
   });
 
   it("ignores buttons it does not know and buttons without a token", async () => {
@@ -317,17 +315,17 @@ describe("notification actions", () => {
     await click(w, "retry", n.opts.data);
     expect(w.self.fetch).toHaveBeenCalledTimes(1);
     const [u, init] = w.self.fetch.mock.calls[0]!;
-    expect(String(u)).toBe("https://gonzbd.lan/app/api/v1/push/actions");
+    expect(String(u)).toBe("https://gonzo.lan/app/api/v1/push/actions");
     expect(init.method).toBe("POST");
     expect(init.credentials).toBe("omit");
     expect(JSON.parse(String(init.body))).toEqual({ token: "v1.retry-token" });
     const follow = w.shown.at(-1)!;
-    expect(follow.title).toBe("gonzbd");
+    expect(follow.title).toBe("Gonzo");
     expect(follow.opts.body).toBe("Elephants.Dream is queued again.");
     expect(follow.opts.tag).toBe("job-j1");
     // The follow-up opens the job when it is tapped.
     expect(follow.opts.data).toEqual({
-      url: "https://gonzbd.lan/app/#/job/j1",
+      url: "https://gonzo.lan/app/#/job/j1",
     });
     expect(w.opened).toEqual([]);
   });
@@ -345,7 +343,7 @@ describe("notification actions", () => {
       const before = w.shown.length;
       await click(w, "retry", n.opts.data);
       expect(w.opened, `status ${status}`).toEqual([
-        "https://gonzbd.lan/app/#/job/j1",
+        "https://gonzo.lan/app/#/job/j1",
       ]);
       expect(w.shown.length).toBe(before); // no "done" notification for a refusal
     }
@@ -357,7 +355,7 @@ describe("notification actions", () => {
     w.self.fetch.mockRejectedValue(new TypeError("Failed to fetch"));
     await click(w, "retry", n.opts.data);
     expect(w.shown.at(-1)!.opts.body).toBe(
-      "Could not reach gonzbd. Open the app to try again.",
+      "Could not reach Gonzo. Open the app to try again.",
     );
     expect(w.opened).toEqual([]);
   });
@@ -369,8 +367,8 @@ describe("notification actions", () => {
     await click(w, "", n.opts.data);
     expect(w.self.fetch).not.toHaveBeenCalled();
     expect(w.opened).toEqual([
-      "https://gonzbd.lan/app/#/job/j1",
-      "https://gonzbd.lan/app/#/job/j1",
+      "https://gonzo.lan/app/#/job/j1",
+      "https://gonzo.lan/app/#/job/j1",
     ]);
   });
 
@@ -379,11 +377,11 @@ describe("notification actions", () => {
     const n = await shownFailed(w);
     await click(w, "remove", n.opts.data);
     expect(w.self.fetch).not.toHaveBeenCalled();
-    expect(w.opened).toEqual(["https://gonzbd.lan/app/#/job/j1"]);
+    expect(w.opened).toEqual(["https://gonzo.lan/app/#/job/j1"]);
   });
 
   it("names remove and resume results, and posts under a base path", async () => {
-    const w = load("https://nas.lan/gonzbd/", { maxActions: 2 });
+    const w = load("https://nas.lan/gonzo/", { maxActions: 2 });
     await w.fire("push", {
       data: pushData({
         title: "Show done",
@@ -398,7 +396,7 @@ describe("notification actions", () => {
     });
     await click(w, "remove", w.shown[0]!.opts.data);
     expect(String(w.self.fetch.mock.calls[0]![0])).toBe(
-      "https://nas.lan/gonzbd/api/v1/push/actions",
+      "https://nas.lan/gonzo/api/v1/push/actions",
     );
     expect(w.shown.at(-1)!.opts.body).toBe(
       "Show was removed from the history. Its files are kept.",

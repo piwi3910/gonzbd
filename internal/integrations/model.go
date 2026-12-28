@@ -1,4 +1,4 @@
-// Package integrations connects gonzbd to the apps around it (GONZBD-211).
+// Package integrations connects Gonzo to the apps around it (GONZBD-211).
 //
 // An integration is a connection to one app (its address, its credentials as
 // secrets sealed in backups, a path mapping and a category filter) plus rules.
@@ -21,7 +21,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzo/internal/notify"
 )
 
 // Triggers, the events an action can run on.

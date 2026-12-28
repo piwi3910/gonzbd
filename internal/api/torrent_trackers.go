@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/torrentdl"
-	"github.com/piwi3910/gonzbd/internal/torrentmeta"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
 )
 
 // The trackers of a torrent job (GONZBD-249). The list is the job's own: it is recorded with the job and

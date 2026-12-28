@@ -2,10 +2,10 @@
 
 Implemented in `internal/archive` (GONZBD-49, GONZBD-56, GONZBD-173). RAR is
 read with the vendored RARLAB UnRAR library (`third_party/unrar`, UnRAR 7.23)
-through cgo; ZIP uses Go's `archive/zip` (plus gonzbd's own decryption) with the inflate of `github.com/klauspost/compress` (BSD-3-Clause), copying up to four entries at a time; 7z uses the pure-Go
+through cgo; ZIP uses Go's `archive/zip` (plus Gonzo's own decryption) with the inflate of `github.com/klauspost/compress` (BSD-3-Clause), copying up to four entries at a time; 7z uses the pure-Go
 `github.com/bodgit/sevenzip` (BSD-3-Clause); tar uses `archive/tar` with
 `compress/gzip`, `compress/bzip2`, `github.com/ulikunitz/xz` (BSD-3-Clause) and
-`github.com/klauspost/compress/zstd` (BSD-3-Clause). gonzbd never runs
+`github.com/klauspost/compress/zstd` (BSD-3-Clause). Gonzo never runs
 an external `unrar`, `7z` or `unzip`. The format is detected from the file's
 magic bytes, not its extension. The only exception is a `.tar` without the
 `ustar` magic (a v7 tar), which is recognised by its extension and then checked
@@ -80,13 +80,13 @@ nothing behind in the destination. Every subtest below is in `TestExtractionMatr
 | tar, device, block, FIFO and other special entries                                        | entry rejected and reported (kind `type`)                                                                                           | `TestExtractTarPathGuards`                                                                         |
 | `.gz`, `.xz`, `.bz2` or `.zst` file that is not a tar                                     | supported: one file named after the archive without the extension (`x.mkv.gz` gives `x.mkv`, no known extension gives `<name>.out`) | `TestExtractSingleCompressed`                                                                      |
 | `.tar.*` or `.t*z` file whose content is not a tar                                        | unsupported (`ErrUnsupported`)                                                                                                      | `TestExtractTar/gzip-that-is-not-a-tar`                                                            |
-| Nested archives (any of the formats above)                                                | extracted up to `max_extract_depth`                                                                                                 | `TestNestedArchiveDepth`, `TestNestedTarDepth` (`cmd/gonzbd`)                                      |
+| Nested archives (any of the formats above)                                                | extracted up to `max_extract_depth`                                                                                                 | `TestNestedArchiveDepth`, `TestNestedTarDepth` (`cmd/gonzod`)                                      |
 | Anything that is not RAR, ZIP, 7z or tar                                                  | unsupported                                                                                                                         | `not-an-archive`                                                                                   |
 | ISO, CAB, lz4 and other formats                                                           | out of scope (`ErrUnsupported`)                                                                                                     | `not-an-archive`                                                                                   |
 
 7z limits: the 7z reader opens the header into memory. The library allocates an
 LZMA or LZMA2 dictionary (and a PPMd model) of the size the archive's own header
-asks for, so gonzbd registers its own decoders for those three methods
+asks for, so Gonzo registers its own decoders for those three methods
 (`sevenzip_dict.go`; the decoding is the library's, an `xz/lzma` reader). They
 refuse a size above `MaxDictMB` (default 1024) with `ErrUnsupported`, and a probe
 pass opens the first entry of every compressed stream with allocation switched
@@ -124,7 +124,7 @@ the end of each entry (a mismatch is `ErrCorrupt`, not a wrong password); keys
 come from PBKDF2-HMAC-SHA1 with 1000 rounds, as the format defines. The
 password is used as UTF-8 bytes and is never put in an error. The job's
 password and the password list are tried one after the other exactly as for
-RAR and 7z (`cmd/gonzbd` `TestPasswordListTried` covers ZIP).
+RAR and 7z (`cmd/gonzod` `TestPasswordListTried` covers ZIP).
 
 Deflate64 (method 9) stays unsupported: no maintained BSD or MIT
 decoder exists for Go (7-Zip's and zlib's `infback9` are the references), and an
@@ -192,14 +192,14 @@ supported.
   streamed to Go through UnRAR's data callback (`UCM_PROCESSDATA`); the
   checksum is verified by UnRAR at the end of each entry. Go creates every
   output file itself, through one sink (`internal/archive/sink.go`).
-- **Temp file, then publish.** An entry is written to `.gonzbd-<random>.part`
+- **Temp file, then publish.** An entry is written to `.gonzo-<random>.part`
   next to its final name (`O_CREATE|O_EXCL|O_NOFOLLOW`, mode 0600) and renamed
   into place only after it is complete and verified. A corrupt entry or a wrong
   password never appears under its real name.
 - **Rollback.** If extraction fails, everything this call created is removed,
   including entries that had already verified, so a failed job leaves its
   directory as it was. `Options.KeepOnError` keeps the verified files instead.
-  A hard crash can still leave `.gonzbd-*.part` files; the job pipeline owns
+  A hard crash can still leave `.gonzo-*.part` files; the job pipeline owns
   cleaning its staging directory at startup.
 - **One archive at a time.** UnRAR keeps parser state in globals, so the
   `unrar` package serializes archives with a process-wide lock. Cancellation
@@ -223,7 +223,7 @@ covers multi-volume RAR sets, and 7z and ZIP sets: a single `.7z` or `.zip`
 (extracted as soon as its file is complete, while the job's other files
 download), a multi-volume 7z (`.7z.001`, `.002`, ...), a spanned ZIP (`.z01`,
 `.z02`, ..., `.zip`) and a byte-split ZIP (`.zip.001`, ...). It runs in the same
-supervised `gonzbd extract` worker as the normal stage, which never touches the
+supervised `gonzod extract` worker as the normal stage, which never touches the
 database, and it follows the same rules: output goes to the job's staging
 directory (`_unpacked`) and is published only after the whole job validated,
 archive paths, symlinks, `MaxDictMB` (including the 7z probe pass), the ZIP

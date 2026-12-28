@@ -11,9 +11,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 type historySlot struct {
@@ -470,7 +470,7 @@ func (a *API) deleteFromHistory(ctx context.Context, id string, delFiles bool) e
 }
 
 // errUnsafeOutput means a recorded output path is not inside a directory
-// gonzbd manages; it is never deleted.
+// Gonzo manages; it is never deleted.
 var errUnsafeOutput = errors.New("sabapi: refusing to delete a path outside the completed folders")
 
 // removeFiles deletes the files of one job: its published output (when it is

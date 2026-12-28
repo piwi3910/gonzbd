@@ -21,10 +21,10 @@ const onChanged = () => {
 beforeEach(() => {
   setCsrfToken("tok");
   changes = 0;
-  window.addEventListener("gonzbd:plugins-changed", onChanged);
+  window.addEventListener("gonzo:plugins-changed", onChanged);
 });
 afterEach(() => {
-  window.removeEventListener("gonzbd:plugins-changed", onChanged);
+  window.removeEventListener("gonzo:plugins-changed", onChanged);
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -69,7 +69,7 @@ const proper: PluginInfo = {
     sha256: "ab".repeat(32),
     signature: "valid",
     key_id: "15cc10cfaf0fcba5",
-    signer: "gonzbd",
+    signer: "gonzo",
     approved,
   },
   stats,
@@ -113,7 +113,7 @@ const staged = (over: Partial<Staged> = {}): Staged => ({
     hooks: ["job.added"],
     ui: [],
   },
-  signature: { state: "valid", key_id: "15cc10cfaf0fcba5", signer: "gonzbd" },
+  signature: { state: "valid", key_id: "15cc10cfaf0fcba5", signer: "gonzo" },
   needs_unsigned_confirm: false,
   update: false,
   ...over,
@@ -159,7 +159,7 @@ describe("Plugin manager", () => {
     const rows = within(table).getAllByRole("row");
     expect(within(rows[1]!).getByText("Proper first")).toBeTruthy();
     expect(within(rows[1]!).getByText("Running")).toBeTruthy();
-    expect(within(rows[1]!).getByText("Signed by gonzbd")).toBeTruthy();
+    expect(within(rows[1]!).getByText("Signed by gonzo")).toBeTruthy();
     expect(within(rows[2]!).getByText("Not checked")).toBeTruthy();
     expect(within(rows[2]!).getByText("Added by hand")).toBeTruthy();
 
@@ -497,7 +497,7 @@ describe("Plugin manager", () => {
     );
     await userEvent.type(
       within(dlg).getByLabelText("Address of the manifest"),
-      "http://svc.lan:9000/gonzbd-plugin.json",
+      "http://svc.lan:9000/gonzo-plugin.json",
     );
     await userEvent.click(
       within(dlg).getByRole("button", { name: "Read manifest" }),
@@ -515,7 +515,7 @@ describe("Plugin manager", () => {
       body(api.calls.find((c) => c.path === "/api/v1/plugin-installs")!),
     ).toEqual({
       source: "url",
-      url: "http://svc.lan:9000/gonzbd-plugin.json",
+      url: "http://svc.lan:9000/gonzo-plugin.json",
     });
   });
 
@@ -536,7 +536,7 @@ describe("Plugin manager", () => {
       );
     expect(
       within(dlg).getByText(
-        /deletes the plugin's files and everything gonzbd stored/,
+        /deletes the plugin's files and everything Gonzo stored/,
       ),
     ).toBeTruthy();
     expect(api.calls.some((c) => c.method === "DELETE")).toBe(false);
@@ -560,7 +560,7 @@ describe("Plugin manager", () => {
     const keys: TrustKey[] = [
       {
         id: "15cc10cfaf0fcba5",
-        label: "gonzbd",
+        label: "gonzo",
         public_key: "k",
         first_party: true,
       },
@@ -583,7 +583,7 @@ describe("Plugin manager", () => {
     expect(within(dlg).getByText("My author")).toBeTruthy();
     // Only the key the admin added can be removed.
     expect(
-      within(dlg).queryByRole("button", { name: /Stop trusting gonzbd/ }),
+      within(dlg).queryByRole("button", { name: /Stop trusting gonzo/ }),
     ).toBeNull();
     expect(
       within(dlg).getByRole("button", { name: "Stop trusting My author" }),

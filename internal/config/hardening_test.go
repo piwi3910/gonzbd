@@ -24,7 +24,7 @@ func TestTrustedProxiesAndShutdownTimeout(t *testing.T) {
 	if err != nil || c.ShutdownTimeout.Std() != 45*time.Second || len(c.TrustedProxies) != 1 {
 		t.Fatalf("file: %+v %v", c, err)
 	}
-	c, err = Load(path, []string{"GONZBD_TRUSTED_PROXIES=192.168.0.0/16, 127.0.0.1 ,::1", "GONZBD_SHUTDOWN_TIMEOUT=90"})
+	c, err = Load(path, []string{"GONZO_TRUSTED_PROXIES=192.168.0.0/16, 127.0.0.1 ,::1", "GONZO_SHUTDOWN_TIMEOUT=90"})
 	if err != nil || c.ShutdownTimeout.Std() != 90*time.Second {
 		t.Fatalf("env: %+v %v", c, err)
 	}
@@ -42,7 +42,7 @@ func TestTrustedProxiesAndShutdownTimeout(t *testing.T) {
 	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "shutdown_timeout") {
 		t.Errorf("zero shutdown timeout accepted: %v", err)
 	}
-	if _, err := Load("", []string{"GONZBD_SHUTDOWN_TIMEOUT=soon"}); err == nil {
+	if _, err := Load("", []string{"GONZO_SHUTDOWN_TIMEOUT=soon"}); err == nil {
 		t.Error("garbage shutdown timeout accepted")
 	}
 }

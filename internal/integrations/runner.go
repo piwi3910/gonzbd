@@ -13,8 +13,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/notify"
 )
 
 // Delivery bounds.
@@ -324,7 +324,7 @@ func (r *Runner) send(ctx context.Context, app *App, secrets []string, q Req) (n
 	if err != nil {
 		return fail(errors.New("the address is not valid"), false), nil
 	}
-	req.Header.Set("User-Agent", "gonzbd")
+	req.Header.Set("User-Agent", "gonzo")
 	for k, v := range q.Header {
 		req.Header.Set(k, v)
 	}

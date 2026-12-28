@@ -4,7 +4,7 @@ import type { auth } from "../en/auth.ts";
 export const ptBRAuth = {
   "auth.forms.passwordShort": "A senha deve ter pelo menos 8 caracteres",
   "auth.forms.passwordMismatch": "As senhas não coincidem",
-  "auth.forms.title": "Configurar o gonzbd",
+  "auth.forms.title": "Configurar o Gonzo",
   "auth.forms.intro": "Crie a conta de administrador.",
   "auth.forms.username": "Nome de usuário",
   "auth.forms.password": "Senha",
@@ -12,7 +12,7 @@ export const ptBRAuth = {
   "auth.forms.create": "Criar conta",
   "auth.login.noPasskeys":
     "Este navegador não oferece suporte a chaves de acesso (passkeys). Use sua senha.",
-  "auth.login.title": "Entrar no gonzbd",
+  "auth.login.title": "Entrar no Gonzo",
   "auth.login.passkey": "Entrar com uma chave de acesso",
   "auth.login.orPassword": "ou com uma senha",
   "auth.login.username": "Nome de usuário",

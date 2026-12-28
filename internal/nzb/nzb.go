@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/lazyre"
 )
 
 // ErrUnsupported marks input that is not a supported NZB document or container.

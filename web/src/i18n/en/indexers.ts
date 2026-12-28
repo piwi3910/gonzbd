@@ -6,7 +6,7 @@ export const indexers = {
   "settings.indexers.what": "the indexers",
   "settings.indexers.title": "Indexers",
   "settings.indexers.sub":
-    "Newznab and Torznab indexers gonzbd searches itself, from the Search page. The API key of an indexer is kept like a news server password: masked here, sealed in backups and left out of logs.",
+    "Newznab and Torznab indexers Gonzo searches itself, from the Search page. The API key of an indexer is kept like a news server password: masked here, sealed in backups and left out of logs.",
   "settings.indexers.add": "Add indexer",
   "settings.indexers.importProwlarr": "Import from Prowlarr",
   "settings.indexers.empty":
@@ -203,7 +203,7 @@ export const indexers = {
   "settings.indexerEditor.managed.off": "Switched off: {reason}.",
   "settings.thirdParty.group.indexers": "Indexers",
   "settings.prowlarr.summary":
-    "Keeps gonzbd's indexers in step with Prowlarr's, or searches through Prowlarr",
+    "Keeps Gonzo's indexers in step with Prowlarr's, or searches through Prowlarr",
   "settings.prowlarr.does.sync": "Keeps the indexers in step with Prowlarr",
   "settings.prowlarr.does.search": "Searches through Prowlarr",
   "settings.prowlarr.okAt": "OK at {at}",
@@ -214,7 +214,7 @@ export const indexers = {
     "Prowlarr, Settings, General, Security. Stored sealed; it is never shown again.",
   "settings.prowlarr.field.mode.label": "Mode",
   "settings.prowlarr.field.mode.help":
-    "Sync indexers adds, updates and switches off gonzbd's own indexers to match Prowlarr's indexers. Search through Prowlarr sends the searches of the Search page to Prowlarr and leaves gonzbd's own indexers out of them.",
+    "Sync indexers adds, updates and switches off Gonzo's own indexers to match Prowlarr's indexers. Search through Prowlarr sends the searches of the Search page to Prowlarr and leaves Gonzo's own indexers out of them.",
   "settings.prowlarr.field.syncEvery.label": "Sync every",
   "settings.prowlarr.field.syncEvery.help":
     "Only in the sync mode. A sync also runs when you save the integration and when you press Sync now.",
@@ -226,9 +226,9 @@ export const indexers = {
   "settings.prowlarr.option.every360": "6 hours",
   "settings.prowlarr.option.every1440": "24 hours",
   "settings.prowlarr.editor.hint.sync":
-    "Prowlarr's enabled usenet and torrent indexers become indexers of gonzbd, marked From Prowlarr (Newznab for usenet, Torznab for torrents). One that Prowlarr switches off or removes is switched off here, never deleted. Indexers you added yourself are left alone.",
+    "Prowlarr's enabled usenet and torrent indexers become indexers of Gonzo, marked From Prowlarr (Newznab for usenet, Torznab for torrents). One that Prowlarr switches off or removes is switched off here, never deleted. Indexers you added yourself are left alone.",
   "settings.prowlarr.editor.hint.search":
-    "The Search page asks Prowlarr in one request and shows which of its indexers each result came from. gonzbd's own indexers are not asked, and the request limits are Prowlarr's.",
+    "The Search page asks Prowlarr in one request and shows which of its indexers each result came from. Gonzo's own indexers are not asked, and the request limits are Prowlarr's.",
   "settings.prowlarr.test.hint":
     "Reads Prowlarr's system status and its indexer list; nothing is changed.",
   "settings.prowlarr.syncNow": "Sync now",

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/integrations"
+	"github.com/piwi3910/gonzo/internal/integrations"
 )
 
 func newIntegEnv(t *testing.T) *env {

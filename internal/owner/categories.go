@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // DefaultCategory is how the allowed list names the default category (categories.Default); it is

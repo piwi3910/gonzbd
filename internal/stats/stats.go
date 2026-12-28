@@ -19,8 +19,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Retention is how many months of rollups are kept.
@@ -44,7 +44,7 @@ type Cost struct {
 }
 
 // ServerInfo is one server as the statistics see it: its cumulative counters
-// since gonzbd started counting, and its quota. Cost is nil until the server
+// since Gonzo started counting, and its quota. Cost is nil until the server
 // has a price.
 type ServerInfo struct {
 	ID, Name string

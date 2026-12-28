@@ -14,19 +14,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/archive"
-	_ "github.com/piwi3910/gonzbd/internal/stages" // registers the extract worker handler
-	"github.com/piwi3910/gonzbd/internal/worker"
+	"github.com/piwi3910/gonzo/internal/archive"
+	_ "github.com/piwi3910/gonzo/internal/stages" // registers the extract worker handler
+	"github.com/piwi3910/gonzo/internal/worker"
 )
 
 const fixtures = "../../testdata/archives"
 
 var volumes = []string{"rar5-multivolume.part1.rar", "rar5-multivolume.part2.rar", "rar5-multivolume.part3.rar"}
 
-// TestMain lets the test binary act as the gonzbd binary when the supervisor
+// TestMain lets the test binary act as the Gonzo binary when the supervisor
 // re-executes it, so direct unpack runs against real worker subprocesses.
 func TestMain(m *testing.M) {
-	if os.Getenv("GONZBD_TEST_AS_GONZBD") == "1" {
+	if os.Getenv("GONZO_TEST_AS_GONZO") == "1" {
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM)
 		code := worker.Serve(ctx, os.Args[1], os.Stdin, os.Stdout)
 		stop()
@@ -37,7 +37,7 @@ func TestMain(m *testing.M) {
 
 func newManager(t *testing.T) *Manager {
 	t.Helper()
-	sup := worker.NewSupervisor(worker.Options{Exe: os.Args[0], Env: []string{"GONZBD_TEST_AS_GONZBD=1"}})
+	sup := worker.NewSupervisor(worker.Options{Exe: os.Args[0], Env: []string{"GONZO_TEST_AS_GONZO=1"}})
 	return New(Options{Supervisor: sup, IncompleteDir: t.TempDir(), Enabled: true})
 }
 

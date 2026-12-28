@@ -38,11 +38,11 @@ export const esShell = {
   "shell.app.search": "Buscar",
   "shell.app.openNavigation": "Abrir navegación",
   "shell.app.downloadStatus": "Estado de descarga",
-  "shell.resources.label": "Uso de recursos de gonzbd",
+  "shell.resources.label": "Uso de recursos de Gonzo",
   "shell.resources.cpu": "CPU {value}",
   "shell.resources.memory": "RAM {value}",
   "shell.resources.cpu.title": "CPU {value} de los procesadores disponibles",
-  "shell.resources.cpu.process": "Proceso de gonzbd: {cores} núcleos",
+  "shell.resources.cpu.process": "Proceso de Gonzo: {cores} núcleos",
   "shell.resources.cpu.workers":
     "Procesos de reparación y extracción: {cores} núcleos",
   "shell.resources.cpu.available": "Núcleos disponibles: {cores}",
@@ -51,7 +51,7 @@ export const esShell = {
   "shell.resources.memory.title": "Memoria {used}",
   "shell.resources.memory.ofLimit": "Memoria {used} / {limit}",
   "shell.resources.memory.container": "Contenedor: {value}",
-  "shell.resources.memory.process": "Proceso de gonzbd: {value}",
+  "shell.resources.memory.process": "Proceso de Gonzo: {value}",
   "shell.resources.memory.heap": "Heap de Go: {value}",
   "shell.app.pausedUntil": "En pausa hasta {time}",
   "shell.app.paused": "En pausa",
@@ -170,7 +170,7 @@ export const esShell = {
   "states.states.noServersBody":
     "Las tareas esperan en la cola hasta que un servidor esté configurado y supere su prueba.",
   "states.states.addServer": "Añadir servidor",
-  "states.states.reconnecting": "Reconectando con gonzbd…",
+  "states.states.reconnecting": "Reconectando con Gonzo…",
   "states.states.retryNow": "Reintentar ahora",
   "states.states.offlineBodySeconds":
     "Las actualizaciones en vivo se detuvieron hace {seconds} s. Las cifras de abajo pueden estar desactualizadas; se actualizarán en cuanto vuelva la conexión.",
@@ -226,8 +226,7 @@ export const esShell = {
   "ui.pathInput.path": "ruta",
   "ui.pathInput.browse": "Examinar carpetas para {name}",
   "ui.folderPicker.title": "Elegir una carpeta",
-  "ui.folderPicker.description":
-    "Carpetas del servidor donde se ejecuta gonzbd",
+  "ui.folderPicker.description": "Carpetas del servidor donde se ejecuta Gonzo",
   "ui.folderPicker.select": "Seleccionar esta carpeta",
   "ui.folderPicker.up": "Subir",
   "ui.folderPicker.newFolder": "Nueva carpeta",
@@ -245,7 +244,7 @@ export const esShell = {
   "ui.folderPicker.truncated":
     "Se muestran las primeras {count} carpetas. Escriba la ruta para llegar a otras.",
   "ui.folderPicker.free": "{size} libres",
-  "ui.folderPicker.notWritable": "gonzbd no puede escribir aquí",
+  "ui.folderPicker.notWritable": "Gonzo no puede escribir aquí",
   "customize.customize.added": "{name} añadido",
   "customize.customize.moved":
     "{name} movido a la posición {position} de {total}",

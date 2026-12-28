@@ -1,7 +1,7 @@
 // Thin C interface over UnRAR's DLL API (third_party/unrar/dll.hpp). It exists
 // so Go never touches UnRAR's packed structs or wchar_t buffers directly.
-#ifndef GONZBD_UNRAR_GZ_H
-#define GONZBD_UNRAR_GZ_H
+#ifndef GONZO_UNRAR_GZ_H
+#define GONZO_UNRAR_GZ_H
 
 #include <stddef.h>
 #include <stdint.h>

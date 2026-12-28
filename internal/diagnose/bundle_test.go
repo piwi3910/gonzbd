@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/config"
-	"github.com/piwi3910/gonzbd/internal/metrics"
+	"github.com/piwi3910/gonzo/internal/config"
+	"github.com/piwi3910/gonzo/internal/metrics"
 )
 
 // Fake secrets the bundle must never contain (test values, not credentials).
@@ -43,7 +43,7 @@ func fakeSources() (BundleSources, *Tail) {
 		Config: config.Config{
 			Listen: ":8080", StateDir: "/state", IncompleteDir: "/inc", CompleteDir: "/done",
 			APIKey: fakeAPIKey, NZBKey: fakeNZBKey,
-			BaseURL: "/gonzbd",
+			BaseURL: "/gonzo",
 		},
 		Servers: func(context.Context) ([]BundleServer, error) {
 			return []BundleServer{{ID: "s1", Name: "Alpha", Host: "news.example", Port: 563, TLS: true, MaxConns: 20, Enabled: true}}, nil
@@ -94,16 +94,16 @@ func TestBundleRedacted(t *testing.T) {
 	if rec.Code != 200 || rec.Header().Get("Content-Type") != "application/zip" {
 		t.Fatalf("status %d, type %q", rec.Code, rec.Header().Get("Content-Type"))
 	}
-	if cd := rec.Header().Get("Content-Disposition"); !strings.HasPrefix(cd, "attachment; filename=\"gonzbd-support-") {
+	if cd := rec.Header().Get("Content-Disposition"); !strings.HasPrefix(cd, "attachment; filename=\"gonzo-support-") {
 		t.Errorf("Content-Disposition = %q", cd)
 	}
 	files := readZip(t, rec.Body.Bytes())
 
 	for _, want := range []string{
 		"about.json", "config.json", "servers.json", "verdict.json", "benchmark.json",
-		"metrics/summary.json", "metrics/series-1h.json", "metrics/series-24h.json", "logs/gonzbd.log",
+		"metrics/summary.json", "metrics/series-1h.json", "metrics/series-24h.json", "logs/gonzo.log",
 	} {
-		if _, ok := files["gonzbd-support/"+want]; !ok {
+		if _, ok := files["gonzo-support/"+want]; !ok {
 			t.Errorf("bundle lacks %s; has %v", want, keys(files))
 		}
 	}
@@ -115,16 +115,16 @@ func TestBundleRedacted(t *testing.T) {
 		}
 	}
 	// The useful parts survive.
-	if c := files["gonzbd-support/config.json"]; !strings.Contains(c, "/inc") || !strings.Contains(c, "REDACTED") {
+	if c := files["gonzo-support/config.json"]; !strings.Contains(c, "/inc") || !strings.Contains(c, "REDACTED") {
 		t.Errorf("config.json lost its content or shows no masking:\n%s", c)
 	}
-	if a := files["gonzbd-support/about.json"]; !strings.Contains(a, `"schema_version": 133`) || !strings.Contains(a, "v-test") {
+	if a := files["gonzo-support/about.json"]; !strings.Contains(a, `"schema_version": 133`) || !strings.Contains(a, "v-test") {
 		t.Errorf("about.json:\n%s", a)
 	}
-	if s := files["gonzbd-support/servers.json"]; !strings.Contains(s, "news.example") {
+	if s := files["gonzo-support/servers.json"]; !strings.Contains(s, "news.example") {
 		t.Errorf("servers.json:\n%s", s)
 	}
-	if l := files["gonzbd-support/logs/gonzbd.log"]; !strings.Contains(l, "msg=started") || !strings.Contains(l, "apikey=REDACTED") {
+	if l := files["gonzo-support/logs/gonzo.log"]; !strings.Contains(l, "msg=started") || !strings.Contains(l, "apikey=REDACTED") {
 		t.Errorf("log tail:\n%s", l)
 	}
 }
@@ -136,7 +136,7 @@ func TestBundleServersCarryNoCredentialFields(t *testing.T) {
 	if err := WriteBundle(context.Background(), &buf, src); err != nil {
 		t.Fatal(err)
 	}
-	s := readZip(t, buf.Bytes())["gonzbd-support/servers.json"]
+	s := readZip(t, buf.Bytes())["gonzo-support/servers.json"]
 	for _, bad := range []string{"password", "username", "user"} {
 		if strings.Contains(strings.ToLower(s), bad) {
 			t.Errorf("servers.json mentions %q:\n%s", bad, s)

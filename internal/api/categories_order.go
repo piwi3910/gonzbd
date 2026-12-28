@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzo/internal/categories"
 )
 
 // nullableBool is a JSON boolean that tells "absent" from null and from a value:

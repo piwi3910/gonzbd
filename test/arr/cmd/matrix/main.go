@@ -14,7 +14,7 @@ import (
 	"io/fs"
 	"os"
 
-	"github.com/piwi3910/gonzbd/test/arr/results"
+	"github.com/piwi3910/gonzo/test/arr/results"
 )
 
 func main() {

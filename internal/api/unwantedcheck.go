@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nzb"
-	"github.com/piwi3910/gonzbd/internal/unwanted"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nzb"
+	"github.com/piwi3910/gonzo/internal/unwanted"
 )
 
 // checkUnwantedOnIntake checks the file names of a new job's NZB against the

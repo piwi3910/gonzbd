@@ -11,7 +11,7 @@ import (
 
 	"github.com/anacrolix/torrent/metainfo"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // TestTorrentLinkResolve: the download link of an indexer does not end in .torrent and may answer a magnet link

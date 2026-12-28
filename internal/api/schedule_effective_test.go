@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/schedule"
+	"github.com/piwi3910/gonzo/internal/schedule"
 )
 
 func TestEffectiveScheduleAPI(t *testing.T) {

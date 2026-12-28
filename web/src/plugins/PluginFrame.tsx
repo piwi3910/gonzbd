@@ -14,7 +14,7 @@ import "./plugins.css";
 /**
  * A plugin's page or panel in a sandboxed frame. The frame gets sandbox="allow-scripts" and nothing else:
  * no allow-same-origin, so it has no origin, no cookies and no access to this page; no allow-top-navigation,
- * no forms, no popups. It reaches gonzbd only through the bridge (bridge.ts).
+ * no forms, no popups. It reaches Gonzo only through the bridge (bridge.ts).
  */
 export function PluginFrame({
   plugin,
@@ -147,7 +147,7 @@ export function PluginFrame({
           portRef.current = ch.port1;
           bridge.attach(ch.port1);
           // The page has no origin to name as the target.
-          win.postMessage({ gonzbd: INIT, version: PROTOCOL }, "*", [ch.port2]);
+          win.postMessage({ gonzo: INIT, version: PROTOCOL }, "*", [ch.port2]);
         }}
         onError={() => setFailed(true)}
       />

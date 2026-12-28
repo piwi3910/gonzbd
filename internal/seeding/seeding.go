@@ -15,7 +15,7 @@
 // the incomplete folder is ever removed (storage.RemoveJobDir).
 //
 // The job counts as completed from the moment it is published. Whether it seeds is a record beside
-// it (job.Seed), not a state of its own: the rest of gonzbd, from the history to the integrations,
+// it (job.Seed), not a state of its own: the rest of Gonzo, from the history to the integrations,
 // sees an ordinary completed job.
 package seeding
 
@@ -28,11 +28,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/storage"
-	"github.com/piwi3910/gonzbd/internal/torrentdl"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/storage"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
 )
 
 // Policy is what applies to one job: whether it seeds and when it stops.
@@ -169,7 +169,7 @@ func (m *Manager) Begin(ctx context.Context, j job.Job, dir string, size int64) 
 	return nil
 }
 
-// Start resumes every job that was seeding when gonzbd stopped: its files are in its folder and the
+// Start resumes every job that was seeding when Gonzo stopped: its files are in its folder and the
 // state of its verified pieces in the state directory (or the pieces are hashed again).
 func (m *Manager) Start(ctx context.Context) error {
 	recs, err := m.o.Jobs.Seeds(ctx, job.SeedSeeding)
@@ -241,7 +241,7 @@ func (m *Manager) run(ctx context.Context, s *seed, rec job.Seed) {
 	case errors.As(context.Cause(ctx), &user):
 		m.finish(bg, rec, res.Uploaded, job.SeedReasonUser, user.remove)
 	case ctx.Err() != nil:
-		// gonzbd is stopping: the job keeps seeding after the next start.
+		// Gonzo is stopping: the job keeps seeding after the next start.
 		if err := m.o.Jobs.SetSeedUploaded(bg, rec.JobID, res.Uploaded); err != nil {
 			m.log.Warn("seeding: recording the upload", "job", rec.JobID, "err", err)
 		}

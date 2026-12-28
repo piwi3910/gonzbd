@@ -2,7 +2,7 @@
 // Firefox. It builds the context menu, sends links, catches downloads and
 // registers the magnet click script. It reads nothing from pages.
 
-import { GonzbdClient } from "./api.ts";
+import { GonzoClient } from "./api.ts";
 import { api, t } from "./browser.ts";
 import { classifyDownload, classifyLink, linksInText } from "./classify.ts";
 import {
@@ -13,10 +13,10 @@ import {
 import { fromError, submitLinks, type Outcome } from "./send.ts";
 import { isConfigured, loadSettings, type Settings } from "./settings.ts";
 
-const MENU_LINK = "gonzbd-link";
-const MENU_SELECTION = "gonzbd-selection";
+const MENU_LINK = "gonzo-link";
+const MENU_SELECTION = "gonzo-selection";
 const DEFAULT_CATEGORY = "";
-const CONTENT_SCRIPT_ID = "gonzbd-magnet";
+const CONTENT_SCRIPT_ID = "gonzo-magnet";
 
 export function notify(o: Outcome): void {
   api().notifications.create({
@@ -33,7 +33,7 @@ export function notify(o: Outcome): void {
 async function categoriesFor(s: Settings): Promise<string[]> {
   if (!isConfigured(s)) return [];
   try {
-    return await new GonzbdClient(s.address, s.key).listCategories();
+    return await new GonzoClient(s.address, s.key).listCategories();
   } catch {
     return [];
   }
@@ -196,7 +196,7 @@ async function refresh(): Promise<void> {
 }
 
 function guard(p: Promise<unknown>): void {
-  p.catch((e: unknown) => console.warn("gonzbd extension:", e));
+  p.catch((e: unknown) => console.warn("Gonzo extension:", e));
 }
 
 api().runtime.onInstalled.addListener(() => guard(refresh()));

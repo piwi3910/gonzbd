@@ -17,13 +17,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/engine"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nzb"
-	"github.com/piwi3910/gonzbd/internal/par2state"
-	"github.com/piwi3910/gonzbd/internal/servers"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/engine"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nzb"
+	"github.com/piwi3910/gonzo/internal/par2state"
+	"github.com/piwi3910/gonzo/internal/servers"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Live is the engine's view of a running job (*engine.Engine implements it).

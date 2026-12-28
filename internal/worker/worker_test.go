@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/schedule"
-	"github.com/piwi3910/gonzbd/internal/worker"
+	"github.com/piwi3910/gonzo/internal/schedule"
+	"github.com/piwi3910/gonzo/internal/worker"
 )
 
 func newSup(t *testing.T, o worker.Options) *worker.Supervisor {
@@ -301,7 +301,7 @@ func TestWorkerLogCapAndResult(t *testing.T) {
 // TestWorkersNeverOpenDatabase fails if the worker package (and so every
 // worker mode built on it) starts importing the store or a SQL driver.
 func TestWorkersNeverOpenDatabase(t *testing.T) {
-	out, err := exec.Command("go", "list", "-deps", "-f", "{{.ImportPath}}", "github.com/piwi3910/gonzbd/internal/worker").Output()
+	out, err := exec.Command("go", "list", "-deps", "-f", "{{.ImportPath}}", "github.com/piwi3910/gonzo/internal/worker").Output()
 	if err != nil {
 		t.Fatalf("go list: %v", err)
 	}

@@ -16,7 +16,7 @@ import (
 // /metrics answers, whether the trusted network may read it without a key and
 // the Grafana address Diagnostics links to. The values are stored settings,
 // read once at start and changed from Settings without a restart. The default
-// is off; GONZBD_METRICS only supplies the starting value until a setting is
+// is off; GONZO_METRICS only supplies the starting value until a setting is
 // stored.
 type Access struct {
 	kv KV
@@ -50,9 +50,9 @@ type AccessSettings struct {
 }
 
 // ErrGrafanaURL is returned for an address that is not an http(s) URL.
-var ErrGrafanaURL = errors.New("the Grafana address must be an http or https URL such as https://grafana.lan/d/gonzbd")
+var ErrGrafanaURL = errors.New("the Grafana address must be an http or https URL such as https://grafana.lan/d/gonzo")
 
-// NewAccess loads the stored settings; fallbackEnabled (the GONZBD_METRICS
+// NewAccess loads the stored settings; fallbackEnabled (the GONZO_METRICS
 // value) applies while no setting is stored.
 func NewAccess(ctx context.Context, kv KV, fallbackEnabled bool) (*Access, error) {
 	a := &Access{kv: kv, enabled: fallbackEnabled}
@@ -122,7 +122,7 @@ func (a *Access) Handler(reg *Registry, clientIP func(*http.Request) string, val
 			prom.ServeHTTP(w, r)
 			return
 		}
-		w.Header().Set("WWW-Authenticate", `Bearer realm="gonzbd metrics"`)
+		w.Header().Set("WWW-Authenticate", `Bearer realm="Gonzo metrics"`)
 		http.Error(w, "a metrics key is required", http.StatusUnauthorized)
 	})
 }
@@ -132,7 +132,7 @@ func (a *Access) Handler(reg *Registry, clientIP func(*http.Request) string, val
 // resolved by the server's proxy rule (X-Forwarded-For is believed only from a
 // configured trusted proxy). A request that carries forwarding headers while
 // its address is still the peer's means a proxy that is not configured as
-// trusted stands in front of gonzbd: every client would look local, so it is
+// trusted stands in front of Gonzo: every client would look local, so it is
 // not trusted.
 func TrustedClient(r *http.Request, ip string) bool {
 	if r.Header.Get("X-Forwarded-For") != "" || r.Header.Get("Forwarded") != "" || r.Header.Get("X-Real-Ip") != "" {

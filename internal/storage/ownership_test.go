@@ -97,7 +97,7 @@ func TestPublishOwnership(t *testing.T) {
 				if c.uid != 1000 || c.gid != 1001 {
 					t.Fatalf("chown %+v", c)
 				}
-				if !strings.Contains(c.path, filepath.Base(src2)) && !strings.Contains(c.path, ".gonzbd-staging-") {
+				if !strings.Contains(c.path, filepath.Base(src2)) && !strings.Contains(c.path, ".gonzo-staging-") {
 					t.Fatalf("chown outside the published tree: %s", c.path)
 				}
 			}

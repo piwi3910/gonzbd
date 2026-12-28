@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/unwanted"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/unwanted"
 )
 
 // TestTorrentUnwantedRule: a torrent job that names no files (a magnet link added through the API, by

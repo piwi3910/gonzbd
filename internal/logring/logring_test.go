@@ -114,7 +114,7 @@ func TestSelectFilters(t *testing.T) {
 	}
 }
 
-// An unbounded ring would grow with the log volume for as long as gonzbd runs.
+// An unbounded ring would grow with the log volume for as long as Gonzo runs.
 func TestRingBounded(t *testing.T) {
 	log, r, _, _ := newLogger(t)
 	for i := range MaxEntries + 500 {

@@ -21,10 +21,10 @@ import (
 // verifies what matters for sign-in: the challenge, the origin, the relying
 // party id hash, the user presence and verification flags, the signature
 // counter and the signature itself. It does not verify attestation
-// statements, because registration asks for attestation "none" and gonzbd has
+// statements, because registration asks for attestation "none" and Gonzo has
 // no use for device provenance. It exists instead of go-webauthn to keep
 // the dependency set small (that library pulls in CBOR, JOSE, TPM and JWT
-// packages for features gonzbd does not use).
+// packages for features Gonzo does not use).
 
 // COSE algorithm identifiers.
 const (

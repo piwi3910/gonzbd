@@ -8,7 +8,7 @@ import (
 )
 
 // Profiling endpoint: GET /api/v1/debug/pprof/{name}. It is for the benchmark harness and for
-// finding a cost in a running instance, so it is off unless GONZBD_PROFILING (profiling_enabled)
+// finding a cost in a running instance, so it is off unless GONZO_PROFILING (profiling_enabled)
 // is set. The route is always registered and answers 404 while profiling is off. It sits under
 // /api/v1, so the auth layer decides who may call it: the user role and viewers are refused
 // there (it is on no user list), the NZB-only key never reaches it, and it is never mounted on
@@ -39,7 +39,7 @@ func (a *API) profilingRoutes(h func(string, http.HandlerFunc)) {
 
 func (a *API) pprof(w http.ResponseWriter, r *http.Request) {
 	if !a.profiling {
-		writeErr(w, http.StatusNotFound, "profiling is off", "start gonzbd with GONZBD_PROFILING=true")
+		writeErr(w, http.StatusNotFound, "profiling is off", "start Gonzo with GONZO_PROFILING=true")
 		return
 	}
 	if v := r.URL.Query().Get("seconds"); v != "" {

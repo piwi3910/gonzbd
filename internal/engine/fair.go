@@ -24,7 +24,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // strideUnit is the pass an owner of weight 1 gains per start.

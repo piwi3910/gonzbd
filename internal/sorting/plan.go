@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/lazyre"
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // File is one file of the staged tree.

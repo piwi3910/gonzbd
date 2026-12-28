@@ -26,7 +26,7 @@ type StorageFile interface {
 type osStorage struct{}
 
 func (osStorage) Create(dir string) (StorageFile, error) {
-	f, err := os.CreateTemp(dir, ".gonzbd-diagnose-*")
+	f, err := os.CreateTemp(dir, ".gonzo-diagnose-*")
 	if err != nil {
 		return nil, err
 	}

@@ -6,7 +6,7 @@ export const svPluginManager = {
   "settings.pluginMgr.what": "tilläggen",
   "settings.pluginMgr.title": "Tillägg",
   "settings.pluginMgr.sub":
-    "Små program som gonzbd anropar vid bestämda punkter i ett jobbs liv. Ett tillägg gör ingenting förrän du aktiverar det, och då bara det du godkänt.",
+    "Små program som Gonzo anropar vid bestämda punkter i ett jobbs liv. Ett tillägg gör ingenting förrän du aktiverar det, och då bara det du godkänt.",
   "settings.pluginMgr.install": "Installera tillägg",
   "settings.pluginMgr.keys": "Betrodda nycklar",
   "settings.pluginMgr.rescan": "Sök igenom mappen igen",
@@ -85,7 +85,7 @@ export const svPluginManager = {
   "settings.pluginMgr.detail.signature": "Signatur",
   "settings.pluginMgr.detail.checksum": "SHA-256",
   "settings.pluginMgr.detail.handPlaced":
-    "Det här tillägget lades i tilläggsmappen manuellt. gonzbd har ingen uppgift om varifrån det kom och kontrollerade ingen signatur.",
+    "Det här tillägget lades i tilläggsmappen manuellt. Gonzo har ingen uppgift om varifrån det kom och kontrollerade ingen signatur.",
   "settings.pluginMgr.detail.moreAsked":
     "Dess filer ber nu om mer än du godkänt: {what}. Godkänn det när du aktiverar tillägget.",
   "settings.pluginMgr.close": "Stäng",
@@ -102,7 +102,7 @@ export const svPluginManager = {
   "settings.pluginMgr.stats.ms": "{n} ms",
   "settings.pluginMgr.log.refresh": "Uppdatera",
   "settings.pluginMgr.log.empty": "Inget loggat ännu.",
-  "settings.pluginMgr.log.host": "gonzbd",
+  "settings.pluginMgr.log.host": "Gonzo",
   "settings.pluginMgr.log.plugin": "tillägg",
   "settings.pluginMgr.action.enable": "Aktivera",
   "settings.pluginMgr.action.disable": "Inaktivera",
@@ -119,7 +119,7 @@ export const svPluginManager = {
   "settings.pluginMgr.updateFailed": "{name} kunde inte uppdateras",
   "settings.pluginMgr.remove.title": "Ta bort {name}?",
   "settings.pluginMgr.remove.body":
-    "Det här raderar tilläggets filer och allt gonzbd sparat för det: dess data, tillstånd och autentiseringsuppgifter. Det går inte att ångra. Jobb berörs inte.",
+    "Det här raderar tilläggets filer och allt Gonzo sparat för det: dess data, tillstånd och autentiseringsuppgifter. Det går inte att ångra. Jobb berörs inte.",
   "settings.pluginMgr.remove.confirm": "Ta bort tillägg och data",
   "settings.pluginMgr.install.title": "Installera ett tillägg",
   "settings.pluginMgr.install.sub":
@@ -150,7 +150,7 @@ export const svPluginManager = {
   "settings.pluginMgr.install.catalogue.aria": "Tillägg i katalogen",
   "settings.pluginMgr.install.url": "Manifestets adress",
   "settings.pluginMgr.install.url.hint":
-    "Ett fjärrtillägg körs på en annan maskin; det här är adressen till dess gonzbd-plugin.json. Det kan inte signeras.",
+    "Ett fjärrtillägg körs på en annan maskin; det här är adressen till dess gonzo-plugin.json. Det kan inte signeras.",
   "settings.pluginMgr.install.fetch": "Läs manifest",
   "settings.pluginMgr.install.needUrl": "Ange en adress först.",
   "settings.pluginMgr.approve.title.install": "Installera {name} {version}?",
@@ -179,29 +179,29 @@ export const svPluginManager = {
     "Signaturen är giltig: paketet signerades av {signer} (nyckel {id}) och har inte ändrats.",
   "settings.pluginMgr.sigBox.unsigned.title": "Paketet är inte signerat",
   "settings.pluginMgr.sigBox.unsigned":
-    "gonzbd kan inte avgöra vem som gjort det eller om det ändrats på vägen. Installera det bara om du litar på varifrån det kom.",
+    "Gonzo kan inte avgöra vem som gjort det eller om det ändrats på vägen. Installera det bara om du litar på varifrån det kom.",
   "settings.pluginMgr.sigBox.unknown.title":
     "Signerat med en nyckel du inte litar på",
   "settings.pluginMgr.sigBox.unknown":
-    "Paketet har en signatur från nyckel {id}, som varken är förstapartsnyckeln eller en du lagt till. gonzbd kan inte kontrollera den. Lägg till nyckeln under Betrodda nycklar för att verifiera den nästa gång.",
+    "Paketet har en signatur från nyckel {id}, som varken är förstapartsnyckeln eller en du lagt till. Gonzo kan inte kontrollera den. Lägg till nyckeln under Betrodda nycklar för att verifiera den nästa gång.",
   "settings.pluginMgr.sigBox.accept":
     "Jag förstår och vill installera det utan verifierad signatur.",
   "settings.pluginMgr.sigBox.remote":
     "Ett fjärrtillägg körs på en annan maskin och är inte signerat. Det får de händelser du prenumererar det på, och API-nyckeln det får når bara det dess kapabiliteter tillåter.",
   "settings.pluginMgr.creds.title": "Autentiseringsuppgifter för {name}",
   "settings.pluginMgr.creds.body":
-    "Kopiera dem nu: de visas en gång. Bara en hash av nyckeln lagras; signeringshemligheten behövs för att kontrollera händelserna gonzbd skickar.",
+    "Kopiera dem nu: de visas en gång. Bara en hash av nyckeln lagras; signeringshemligheten behövs för att kontrollera händelserna Gonzo skickar.",
   "settings.pluginMgr.creds.key": "API-nyckel",
   "settings.pluginMgr.creds.secret": "Signeringshemlighet",
   "settings.pluginMgr.keys.title": "Betrodda nycklar",
   "settings.pluginMgr.keys.sub":
-    "Tilläggssignaturer kontrolleras mot de här publika nycklarna. Förstapartsnyckeln ingår i gonzbd; lägg till nyckeln från en upphovsperson du litar på för att verifiera även deras tillägg.",
+    "Tilläggssignaturer kontrolleras mot de här publika nycklarna. Förstapartsnyckeln ingår i Gonzo; lägg till nyckeln från en upphovsperson du litar på för att verifiera även deras tillägg.",
   "settings.pluginMgr.keys.firstParty": "Förstaparts",
   "settings.pluginMgr.keys.id": "Nyckel {id}",
   "settings.pluginMgr.keys.add": "Lägg till en nyckel",
   "settings.pluginMgr.keys.public": "Publik nyckel",
   "settings.pluginMgr.keys.public.hint":
-    "Base64-texten för den 32 byte stora publika nyckeln, som den skrivs ut av `gonzbd plugin keygen`.",
+    "Base64-texten för den 32 byte stora publika nyckeln, som den skrivs ut av `gonzod plugin keygen`.",
   "settings.pluginMgr.keys.label": "Etikett",
   "settings.pluginMgr.keys.label.placeholder": "Vem den tillhör",
   "settings.pluginMgr.keys.added": "Nyckeln lades till",

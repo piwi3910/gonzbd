@@ -1,46 +1,46 @@
 # Notifications
 
-gonzbd tells you about what happens to your downloads through channels you set
+Gonzo tells you about what happens to your downloads through channels you set
 up in Settings, Notifications. This page lists every kind of channel, its
 settings and the provider's own documentation, then how events, delivery and
 the notification log work.
 
 ## What the other tools support
 
-The channel list was drawn from the notification connections of the tools gonzbd
+The channel list was drawn from the notification connections of the tools Gonzo
 replaces or sits beside (sources: the Sonarr and Radarr `Notifications` folders
 in their repositories, the SABnzbd 5.1 notifications page, the NZBGet extension
 index).
 
-| Provider                                               | Sonarr / Radarr | SABnzbd             | NZBGet             | gonzbd                                                                      |
-| ------------------------------------------------------ | --------------- | ------------------- | ------------------ | --------------------------------------------------------------------------- |
-| Apprise (many services)                                | yes             | yes                 | Notify extension   | yes                                                                         |
-| Discord                                                | yes             | via Apprise         | via Notify         | yes                                                                         |
-| Email (SMTP)                                           | yes             | yes                 | EMail extension    | yes                                                                         |
-| Emby / Jellyfin library refresh                        | yes             | no                  | NotifyEmbyJellyfin | no: an [integration](integrations.md), it makes the app do something        |
-| Gotify                                                 | yes             | via Apprise         | via Notify         | yes                                                                         |
-| Join                                                   | yes             | via Apprise         | via Notify         | yes                                                                         |
-| Kodi (XBMC)                                            | yes             | no                  | no                 | yes                                                                         |
-| Mailgun                                                | yes             | via Apprise         | via Notify         | yes                                                                         |
-| Notifiarr                                              | yes             | no                  | no                 | yes                                                                         |
-| ntfy                                                   | yes             | via Apprise         | via Notify         | yes                                                                         |
-| Plex library refresh                                   | yes             | no                  | NotifyPlex         | no: an [integration](integrations.md), it makes the app do something        |
-| Prowl                                                  | yes             | via Apprise         | via Notify         | yes                                                                         |
-| Pushbullet                                             | yes             | via Apprise         | via Notify         | yes                                                                         |
-| Pushcut                                                | yes             | via Apprise         | via Notify         | yes                                                                         |
-| Pushover                                               | yes             | via Apprise         | via Notify         | yes                                                                         |
-| Pushsafer                                              | Radarr          | via Apprise         | via Notify         | yes                                                                         |
-| SendGrid                                               | yes             | via Apprise         | via Notify         | yes                                                                         |
-| Signal                                                 | yes             | via Apprise         | via Notify         | yes                                                                         |
-| Simplepush                                             | yes             | via Apprise         | via Notify         | yes                                                                         |
-| Slack                                                  | yes             | via Apprise         | via Notify         | yes                                                                         |
-| Telegram                                               | yes             | via Apprise         | via Notify         | yes                                                                         |
-| Webhook                                                | yes             | no                  | no                 | yes                                                                         |
-| Custom script                                          | yes             | notification script | script extensions  | no: gonzbd never runs scripts, [integrations](integrations.md) replace them |
-| Windows balloons, macOS Notification Center, NotifyOSD | no              | yes                 | no                 | no: gonzbd is a headless server, web push covers phone and desktop          |
-| Synology Indexer                                       | yes             | no                  | no                 | no: it indexes a Synology library, it does not notify                       |
-| Trakt                                                  | yes             | no                  | no                 | no: needs an OAuth app registration                                         |
-| Twitter / X                                            | yes             | no                  | no                 | no: needs an OAuth app registration                                         |
+| Provider                                               | Sonarr / Radarr | SABnzbd             | NZBGet             | Gonzo                                                                      |
+| ------------------------------------------------------ | --------------- | ------------------- | ------------------ | -------------------------------------------------------------------------- |
+| Apprise (many services)                                | yes             | yes                 | Notify extension   | yes                                                                        |
+| Discord                                                | yes             | via Apprise         | via Notify         | yes                                                                        |
+| Email (SMTP)                                           | yes             | yes                 | EMail extension    | yes                                                                        |
+| Emby / Jellyfin library refresh                        | yes             | no                  | NotifyEmbyJellyfin | no: an [integration](integrations.md), it makes the app do something       |
+| Gotify                                                 | yes             | via Apprise         | via Notify         | yes                                                                        |
+| Join                                                   | yes             | via Apprise         | via Notify         | yes                                                                        |
+| Kodi (XBMC)                                            | yes             | no                  | no                 | yes                                                                        |
+| Mailgun                                                | yes             | via Apprise         | via Notify         | yes                                                                        |
+| Notifiarr                                              | yes             | no                  | no                 | yes                                                                        |
+| ntfy                                                   | yes             | via Apprise         | via Notify         | yes                                                                        |
+| Plex library refresh                                   | yes             | no                  | NotifyPlex         | no: an [integration](integrations.md), it makes the app do something       |
+| Prowl                                                  | yes             | via Apprise         | via Notify         | yes                                                                        |
+| Pushbullet                                             | yes             | via Apprise         | via Notify         | yes                                                                        |
+| Pushcut                                                | yes             | via Apprise         | via Notify         | yes                                                                        |
+| Pushover                                               | yes             | via Apprise         | via Notify         | yes                                                                        |
+| Pushsafer                                              | Radarr          | via Apprise         | via Notify         | yes                                                                        |
+| SendGrid                                               | yes             | via Apprise         | via Notify         | yes                                                                        |
+| Signal                                                 | yes             | via Apprise         | via Notify         | yes                                                                        |
+| Simplepush                                             | yes             | via Apprise         | via Notify         | yes                                                                        |
+| Slack                                                  | yes             | via Apprise         | via Notify         | yes                                                                        |
+| Telegram                                               | yes             | via Apprise         | via Notify         | yes                                                                        |
+| Webhook                                                | yes             | no                  | no                 | yes                                                                        |
+| Custom script                                          | yes             | notification script | script extensions  | no: Gonzo never runs scripts, [integrations](integrations.md) replace them |
+| Windows balloons, macOS Notification Center, NotifyOSD | no              | yes                 | no                 | no: Gonzo is a headless server, web push covers phone and desktop          |
+| Synology Indexer                                       | yes             | no                  | no                 | no: it indexes a Synology library, it does not notify                      |
+| Trakt                                                  | yes             | no                  | no                 | no: needs an OAuth app registration                                        |
+| Twitter / X                                            | yes             | no                  | no                 | no: needs an OAuth app registration                                        |
 
 Added beyond that list because they are common targets for a download client:
 Matrix, Home Assistant, Microsoft Teams, Google Chat, Mattermost and Rocket.Chat.
@@ -56,7 +56,7 @@ receives and a **Test** button that sends a message at once. Settings marked
 secret (tokens, passwords, and webhook addresses that carry a token) are stored
 as secrets: sealed in backups, scrubbed from logs, the diagnostics bundle and
 error texts, and shown masked in the interface. Masking is not encryption; a
-secret is stored in the database and decryptable by gonzbd.
+secret is stored in the database and decryptable by Gonzo.
 
 All channels send through the outbound proxy set in Settings, Network and proxy,
 with a 15 second timeout and up to four attempts with growing waits. The form of
@@ -109,16 +109,16 @@ each channel is built from the schema the API serves in `types` of
 
 ### Other
 
-| Channel | Settings                                                                                | Provider documentation                  |
-| ------- | --------------------------------------------------------------------------------------- | --------------------------------------- |
-| Apprise | Apprise API URL; Tag, optional                                                          | <https://github.com/caronc/apprise-api> |
-| Webhook | URL; Signing secret (secret), optional. Signed with HMAC-SHA256 in `X-Gonzbd-Signature` | -                                       |
+| Channel | Settings                                                                               | Provider documentation                  |
+| ------- | -------------------------------------------------------------------------------------- | --------------------------------------- |
+| Apprise | Apprise API URL; Tag, optional                                                         | <https://github.com/caronc/apprise-api> |
+| Webhook | URL; Signing secret (secret), optional. Signed with HMAC-SHA256 in `X-Gonzo-Signature` | -                                       |
 
 Notifications are messages for people. Library refreshes (Plex, Emby,
 Jellyfin, Kodi library scans), the *arr apps, Home Assistant and custom
 webhooks make an app do something and live under
 [3rd-party integrations](integrations.md); the former Plex, Emby and Jellyfin
-refresh channels were converted to integrations when gonzbd upgraded. Kodi's
+refresh channels were converted to integrations when Gonzo upgraded. Kodi's
 on-screen message stays here.
 
 ## Events
@@ -142,7 +142,7 @@ failing by itself.
 
 ### Held jobs
 
-**Job held** (`job.held`) is sent when gonzbd, not you, holds one job and says why. A job you
+**Job held** (`job.held`) is sent when Gonzo, not you, holds one job and says why. A job you
 paused yourself is not held. It is sent once for each hold, through every channel, webhook and web
 push device that has the event on; web push has it on by default, a channel starts with it off.
 The message names the job and gives the reason the job page shows; the webhook payload also has
@@ -264,8 +264,8 @@ changes, and the worker uses English until it has them.
 
 ## Messages
 
-Each message has a title, a body and, when the public address of gonzbd is set
-(`GONZBD_PUBLIC_URL`), a link to the job (or to the activity log for events
+Each message has a title, a body and, when the public address of Gonzo is set
+(`GONZO_PUBLIC_URL`), a link to the job (or to the activity log for events
 without a job). Each provider gets the format it renders: embeds for Discord,
 mrkdwn for Slack and Google Chat, HTML for Telegram and Matrix, Markdown for
 Mattermost and Rocket.Chat, an Adaptive Card for Teams, plain text where the

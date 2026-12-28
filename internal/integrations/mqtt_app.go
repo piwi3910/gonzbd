@@ -6,7 +6,7 @@ import (
 )
 
 // KindMQTT is the MQTT integration (GONZBD-208). It is not a set of actions run
-// on triggers: gonzbd keeps one connection to the broker and publishes its state
+// on triggers: Gonzo keeps one connection to the broker and publishes its state
 // there (package integrations/mqtt). The kind lives in this table so it is
 // listed, stored, sealed and tested like the other integrations.
 const KindMQTT = "mqtt"
@@ -33,14 +33,14 @@ func mqttApp() *App {
 	return &App{
 		Kind: KindMQTT, Label: "MQTT", Group: GroupHome,
 		Summary: "Publishes the state to an MQTT broker, with Home Assistant discovery, and takes pause, resume and speed limit commands",
-		Docs:    "https://github.com/piwi3910/gonzbd/blob/main/docs/mqtt-widgets.md",
+		Docs:    "https://github.com/piwi3910/gonzo/blob/main/docs/mqtt-widgets.md",
 		Fields: []Field{
 			{Name: "url", Label: "Broker address", Type: FieldBroker, Required: true, Placeholder: "mqtt://broker.local:1883",
 				Help: "The scheme is mqtt, mqtts (TLS), ws or wss. The port defaults to 1883 for mqtt, 8883 for mqtts, 80 for ws and 443 for wss."},
 			{Name: "username", Label: "Username", Type: FieldText},
 			secretF("password", "Password", "Stored sealed; it is never shown again.", false),
-			{Name: "client_id", Label: "Client ID", Type: FieldText, Default: "gonzbd", Help: "Must be unique on the broker."},
-			{Name: MQTTBaseTopic, Label: "Base topic", Type: FieldText, Default: "gonzbd", Help: "State goes to <base>/state, commands to <base>/command/..., availability to <base>/availability."},
+			{Name: "client_id", Label: "Client ID", Type: FieldText, Default: "gonzo", Help: "Must be unique on the broker."},
+			{Name: MQTTBaseTopic, Label: "Base topic", Type: FieldText, Default: "gonzo", Help: "State goes to <base>/state, commands to <base>/command/..., availability to <base>/availability."},
 			{Name: MQTTDiscovery, Label: "Discovery messages", Type: FieldSelect, Default: "yes", Options: yesNo,
 				Help: "Publishes retained entity configurations in the MQTT discovery format, so a home automation system finds the sensors, the switch and the speed limit by itself."},
 			{Name: MQTTDiscoveryTopic, Label: "Discovery prefix", Type: FieldText, Default: "homeassistant", Help: "The discovery prefix of your home automation system."},

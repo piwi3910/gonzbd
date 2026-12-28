@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/piwi3910/gonzbd/internal/archive/unrar"
+	"github.com/piwi3910/gonzo/internal/archive/unrar"
 )
 
 // defaultMaxDictMB is the largest RAR dictionary extracted when

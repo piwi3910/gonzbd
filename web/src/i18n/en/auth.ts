@@ -2,7 +2,7 @@
 export const auth = {
   "auth.forms.passwordShort": "Password must be at least 8 characters",
   "auth.forms.passwordMismatch": "Passwords do not match",
-  "auth.forms.title": "Set up gonzbd",
+  "auth.forms.title": "Set up Gonzo",
   "auth.forms.intro": "Create the administrator account.",
   "auth.forms.username": "Username",
   "auth.forms.password": "Password",
@@ -10,7 +10,7 @@ export const auth = {
   "auth.forms.create": "Create account",
   "auth.login.noPasskeys":
     "This browser does not support passkeys. Use your password.",
-  "auth.login.title": "Sign in to gonzbd",
+  "auth.login.title": "Sign in to Gonzo",
   "auth.login.passkey": "Sign in with a passkey",
   "auth.login.orPassword": "or with a password",
   "auth.login.username": "Username",

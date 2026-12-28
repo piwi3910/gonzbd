@@ -12,7 +12,7 @@ import react from "@vitejs/plugin-react";
 function serviceWorkerBuild(): Plugin {
   let outDir = "";
   return {
-    name: "gonzbd-sw-build",
+    name: "gonzo-sw-build",
     apply: "build",
     configResolved(c) {
       outDir = join(c.root, c.build.outDir);

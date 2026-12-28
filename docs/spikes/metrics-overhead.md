@@ -10,20 +10,20 @@ Evidence for GONZBD-81.2: collection must cost less than 2% CPU on the
 healthy-download benchmark. The metrics themselves are described in
 [../metrics.md](../metrics.md).
 
-> **What these numbers are.** `gonzbd bench` against a synthetic NNTP server on
+> **What these numbers are.** `gonzod bench` against a synthetic NNTP server on
 > loopback, on one developer laptop that was otherwise quiet. They measure
-> what telemetry adds to gonzbd's own CPU. They are not provider numbers and
+> what telemetry adds to Gonzo's own CPU. They are not provider numbers and
 > not a speed claim (AGENTS.md, "Performance claims").
 
 ## What is being compared
 
 The healthy scenario (6 GiB, 10 files, 1 server, 20 connections, depth 1,
-servers in a child process so the CPU is gonzbd's alone) in three modes:
+servers in a child process so the CPU is Gonzo's alone) in three modes:
 
 | Mode     | What runs                                                                                                                                                 |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `off`    | `-no-metrics`: engine and pool counters are no-ops, no sampler. The baseline.                                                                             |
-| `on`     | what `gonzbd serve` runs: all counters, process/engine/server collectors, a sampler digesting them every **2 s**, and a Prometheus text scrape every 2 s. |
+| `on`     | what `gonzod serve` runs: all counters, process/engine/server collectors, a sampler digesting them every **2 s**, and a Prometheus text scrape every 2 s. |
 | `stress` | as `on`, but sampler and scrape every **100 ms** (20 times the production rate).                                                                          |
 
 What the hot path pays when collection is on, per article: about ten atomic
@@ -34,7 +34,7 @@ else is read at sample time. The `off` mode skips all of it.
 
 ## Method
 
-`internal/bench/overhead.sh ./bin/gonzbd 11` runs the three modes in turn, 11
+`internal/bench/overhead.sh ./bin/gonzod 11` runs the three modes in turn, 11
 times (33 runs), one fresh process each, so drift (thermal state, other
 load) hits all modes alike. The raw rows are in
 [data/metrics-overhead.tsv](data/metrics-overhead.tsv). CPU is
@@ -78,5 +78,5 @@ within noise (medians 2687, 2718 and 2628 MB/s).
 
 ```
 make build
-internal/bench/overhead.sh ./bin/gonzbd 11 > overhead.tsv      # SIZE=6GiB for the figures above
+internal/bench/overhead.sh ./bin/gonzod 11 > overhead.tsv      # SIZE=6GiB for the figures above
 ```

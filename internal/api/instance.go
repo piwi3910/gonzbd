@@ -11,14 +11,14 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/buildinfo"
-	"github.com/piwi3910/gonzbd/internal/config"
-	"github.com/piwi3910/gonzbd/internal/nntp"
-	"github.com/piwi3910/gonzbd/internal/outbound"
-	"github.com/piwi3910/gonzbd/internal/schedule"
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/update"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/buildinfo"
+	"github.com/piwi3910/gonzo/internal/config"
+	"github.com/piwi3910/gonzo/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/outbound"
+	"github.com/piwi3910/gonzo/internal/schedule"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/update"
 )
 
 // Runtime is what the process was started with. The Settings pages store new
@@ -55,16 +55,16 @@ type generalDTO struct {
 	// ChosenTimeZone is the zone chosen by hand; it applies while UseHost is
 	// off and is kept while it is on.
 	ChosenTimeZone string `json:"chosen_time_zone"`
-	// UseHost says gonzbd follows the host's (the container's) time zone.
+	// UseHost says Gonzo follows the host's (the container's) time zone.
 	UseHost bool `json:"use_host"`
 	// HostTimeZone names the host's zone (TZ, else /etc/localtime).
 	HostTimeZone string `json:"host_time_zone"`
-	// BaseURL is the path prefix gonzbd is served under; it applies at the
+	// BaseURL is the path prefix Gonzo is served under; it applies at the
 	// next start.
 	BaseURL string `json:"base_url"`
 	// BaseURLRunning is the prefix this process serves under now.
 	BaseURLRunning string `json:"base_url_running"`
-	// BaseURLProvisioned says GONZBD_BASE_URL or the config file sets it, so
+	// BaseURLProvisioned says GONZO_BASE_URL or the config file sets it, so
 	// it cannot be changed here.
 	BaseURLProvisioned bool `json:"base_url_provisioned"`
 	RestartRequired    bool `json:"restart_required"`
@@ -145,7 +145,7 @@ func (a *API) putGeneral(w http.ResponseWriter, r *http.Request) {
 	if body.BaseURL != nil {
 		base = strings.TrimSpace(*body.BaseURL)
 		if a.runtime.Provisioned["base_url"] {
-			writeFieldErr(w, "the base URL is set outside the app", "GONZBD_BASE_URL or the config file sets it; change it there", "base_url")
+			writeFieldErr(w, "the base URL is set outside the app", "GONZO_BASE_URL or the config file sets it; change it there", "base_url")
 			return
 		}
 		if err := config.ValidateBaseURL(base); err != nil {
@@ -206,7 +206,7 @@ func (a *API) putGeneral(w http.ResponseWriter, r *http.Request) {
 type networkDTO struct {
 	// TrustedProxies are the proxies whose forwarded headers are believed.
 	TrustedProxies []string `json:"trusted_proxies"`
-	// PublicURL is the address users reach gonzbd at.
+	// PublicURL is the address users reach Gonzo at.
 	PublicURL string `json:"public_url"`
 	// OutboundProxy is the proxy NZB URL fetches, webhooks and the update
 	// check go through, with any password masked; empty means none.
@@ -215,7 +215,7 @@ type networkDTO struct {
 	// a server has its own, with any password masked; empty means none.
 	NewsProxy string `json:"news_proxy"`
 	// Listen is the address the server listens on; it is set with
-	// GONZBD_LISTEN and cannot be changed here.
+	// GONZO_LISTEN and cannot be changed here.
 	Listen string `json:"listen"`
 	// Running holds the trusted proxies and public URL this process uses.
 	Running struct {
@@ -299,7 +299,7 @@ func (a *API) putNetwork(w http.ResponseWriter, r *http.Request) {
 	var public, out, news string
 	if body.TrustedProxies != nil {
 		if a.runtime.Provisioned["trusted_proxies"] {
-			writeFieldErr(w, "the trusted proxies are set outside the app", "GONZBD_TRUSTED_PROXIES or the config file sets them; change them there", "trusted_proxies")
+			writeFieldErr(w, "the trusted proxies are set outside the app", "GONZO_TRUSTED_PROXIES or the config file sets them; change them there", "trusted_proxies")
 			return
 		}
 		var err error
@@ -310,7 +310,7 @@ func (a *API) putNetwork(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.PublicURL != nil {
 		if a.runtime.Provisioned["public_url"] {
-			writeFieldErr(w, "the public URL is set outside the app", "GONZBD_PUBLIC_URL or the config file sets it; change it there", "public_url")
+			writeFieldErr(w, "the public URL is set outside the app", "GONZO_PUBLIC_URL or the config file sets it; change it there", "public_url")
 			return
 		}
 		public = strings.TrimSpace(*body.PublicURL)

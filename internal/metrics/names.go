@@ -4,76 +4,76 @@ package metrics
 // snapshot; docs/metrics.md lists them with their meaning.
 const (
 	// Throughput.
-	NameDecodedBytes = "gonzbd_decoded_bytes_total"
-	NameNetworkBytes = "gonzbd_network_bytes_total"
-	NameWrittenBytes = "gonzbd_written_bytes_total" // bytes the writer put into files
+	NameDecodedBytes = "gonzo_decoded_bytes_total"
+	NameNetworkBytes = "gonzo_network_bytes_total"
+	NameWrittenBytes = "gonzo_written_bytes_total" // bytes the writer put into files
 	// NameProtocolBytes is what a downloader other than Usenet received (GONZBD-224); label protocol.
-	NameProtocolBytes = "gonzbd_protocol_bytes_total"
+	NameProtocolBytes = "gonzo_protocol_bytes_total"
 	// NameProtocolUploadBytes is what a downloader uploaded to its peers (GONZBD-229); label protocol. Only the
 	// torrent downloader uploads.
-	NameProtocolUploadBytes = "gonzbd_protocol_upload_bytes_total"
+	NameProtocolUploadBytes = "gonzo_protocol_upload_bytes_total"
 
 	// Articles and retries (engine view, all servers).
-	NameArticles = "gonzbd_articles_total" // label outcome: ok, missing, failed
-	NameRetries  = "gonzbd_article_retries_total"
+	NameArticles = "gonzo_articles_total" // label outcome: ok, missing, failed
+	NameRetries  = "gonzo_article_retries_total"
 
 	// Local pipeline.
-	NameDecodeSeconds    = "gonzbd_decode_seconds_total"
-	NameWriteQueue       = "gonzbd_write_queue_depth"
-	NameWriteBacklog     = "gonzbd_write_backlog_bytes"
-	NameWriteBacklogPeak = "gonzbd_write_backlog_peak_bytes"
-	NameMemoryBudget     = "gonzbd_memory_budget_bytes"
-	NameMemoryInUse      = "gonzbd_memory_in_use_bytes"
+	NameDecodeSeconds    = "gonzo_decode_seconds_total"
+	NameWriteQueue       = "gonzo_write_queue_depth"
+	NameWriteBacklog     = "gonzo_write_backlog_bytes"
+	NameWriteBacklogPeak = "gonzo_write_backlog_peak_bytes"
+	NameMemoryBudget     = "gonzo_memory_budget_bytes"
+	NameMemoryInUse      = "gonzo_memory_in_use_bytes"
 	// The automatic budget (GONZBD-259): 1 when it is computed, 0 when fixed.
-	NameMemoryBudgetAuto = "gonzbd_memory_budget_automatic"
-	NameMemoryBudgetMax  = "gonzbd_memory_budget_max_bytes"
-	NameMemoryBudgetWant = "gonzbd_memory_budget_wanted_bytes"
-	NameMemoryLimit      = "gonzbd_memory_limit_bytes"
-	NameActiveJobs       = "gonzbd_active_downloads"
-	NameStorageWrite     = "gonzbd_storage_write_seconds"
-	NameCheckpoint       = "gonzbd_checkpoint_commit_seconds"
+	NameMemoryBudgetAuto = "gonzo_memory_budget_automatic"
+	NameMemoryBudgetMax  = "gonzo_memory_budget_max_bytes"
+	NameMemoryBudgetWant = "gonzo_memory_budget_wanted_bytes"
+	NameMemoryLimit      = "gonzo_memory_limit_bytes"
+	NameActiveJobs       = "gonzo_active_downloads"
+	NameStorageWrite     = "gonzo_storage_write_seconds"
+	NameCheckpoint       = "gonzo_checkpoint_commit_seconds"
 
 	// Per server; labels server (name) and server_id.
-	NameServerNetBytes = "gonzbd_server_network_bytes_total"
-	NameServerBytes    = "gonzbd_server_decoded_bytes_total"
-	NameServerConns    = "gonzbd_server_connections" // label state: active, idle
-	NameServerCeiling  = "gonzbd_server_connection_ceiling"
-	NameServerDepth    = "gonzbd_server_pipeline_depth"
-	NameServerInFlight = "gonzbd_server_pipeline_in_flight"
-	NameServerLatency  = "gonzbd_server_request_latency_seconds"
-	NameServerArticles = "gonzbd_server_articles_total" // label outcome: ok, missing, failed
-	NameServerRequests = "gonzbd_server_requests_total"
-	NameServerErrors   = "gonzbd_server_request_errors_total"
-	NameServerReissues = "gonzbd_server_request_reissues_total"
-	NameServerDials    = "gonzbd_server_dials_total"
-	NameServerEnabled  = "gonzbd_server_enabled"
-	NameServerDown     = "gonzbd_server_down" // label server_id; engine view
+	NameServerNetBytes = "gonzo_server_network_bytes_total"
+	NameServerBytes    = "gonzo_server_decoded_bytes_total"
+	NameServerConns    = "gonzo_server_connections" // label state: active, idle
+	NameServerCeiling  = "gonzo_server_connection_ceiling"
+	NameServerDepth    = "gonzo_server_pipeline_depth"
+	NameServerInFlight = "gonzo_server_pipeline_in_flight"
+	NameServerLatency  = "gonzo_server_request_latency_seconds"
+	NameServerArticles = "gonzo_server_articles_total" // label outcome: ok, missing, failed
+	NameServerRequests = "gonzo_server_requests_total"
+	NameServerErrors   = "gonzo_server_request_errors_total"
+	NameServerReissues = "gonzo_server_request_reissues_total"
+	NameServerDials    = "gonzo_server_dials_total"
+	NameServerEnabled  = "gonzo_server_enabled"
+	NameServerDown     = "gonzo_server_down" // label server_id; engine view
 
 	// Per endpoint of a server with several addresses (GONZBD-247); the
 	// series above stay per server.
-	NameEndpointNetBytes = "gonzbd_server_endpoint_network_bytes_total"
-	NameEndpointConns    = "gonzbd_server_endpoint_connections"
-	NameEndpointArticles = "gonzbd_server_endpoint_articles_total" // label outcome: ok, missing, failed
-	NameEndpointUp       = "gonzbd_server_endpoint_up"
-	NameEndpointUsing    = "gonzbd_server_endpoint_using"
-	NameEndpointDowns    = "gonzbd_server_endpoint_down_events_total"
-	NameEndpointDepth    = "gonzbd_server_endpoint_pipeline_depth"
+	NameEndpointNetBytes = "gonzo_server_endpoint_network_bytes_total"
+	NameEndpointConns    = "gonzo_server_endpoint_connections"
+	NameEndpointArticles = "gonzo_server_endpoint_articles_total" // label outcome: ok, missing, failed
+	NameEndpointUp       = "gonzo_server_endpoint_up"
+	NameEndpointUsing    = "gonzo_server_endpoint_using"
+	NameEndpointDowns    = "gonzo_server_endpoint_down_events_total"
+	NameEndpointDepth    = "gonzo_server_endpoint_pipeline_depth"
 
 	// Post-processing.
-	NameStageDuration = "gonzbd_stage_duration_seconds" // label stage
-	NameStageRuns     = "gonzbd_stage_runs_total"       // labels stage, result
-	NameJobTotal      = "gonzbd_job_total_seconds"      // creation to completion
-	NameWorkerActive  = "gonzbd_worker_active"          // label kind
-	NameWorkersLive   = "gonzbd_workers_live"           // worker processes running now
-	NameWorkerLimit   = "gonzbd_worker_limit"
-	NameWorkerRuns    = "gonzbd_worker_runs_total" // labels kind, result
-	NameWorkerSeconds = "gonzbd_worker_seconds_total"
+	NameStageDuration = "gonzo_stage_duration_seconds" // label stage
+	NameStageRuns     = "gonzo_stage_runs_total"       // labels stage, result
+	NameJobTotal      = "gonzo_job_total_seconds"      // creation to completion
+	NameWorkerActive  = "gonzo_worker_active"          // label kind
+	NameWorkersLive   = "gonzo_workers_live"           // worker processes running now
+	NameWorkerLimit   = "gonzo_worker_limit"
+	NameWorkerRuns    = "gonzo_worker_runs_total" // labels kind, result
+	NameWorkerSeconds = "gonzo_worker_seconds_total"
 
 	// API and live updates.
-	NameHTTPDuration = "gonzbd_http_request_duration_seconds" // label class
-	NameEventBatches = "gonzbd_event_batches_total"
-	NameEventClients = "gonzbd_event_clients"
-	NameEventDelay   = "gonzbd_event_flush_delay_seconds"
+	NameHTTPDuration = "gonzo_http_request_duration_seconds" // label class
+	NameEventBatches = "gonzo_event_batches_total"
+	NameEventClients = "gonzo_event_clients"
+	NameEventDelay   = "gonzo_event_flush_delay_seconds"
 )
 
 // Requirement is one line of the spec section 17 measurement list: the

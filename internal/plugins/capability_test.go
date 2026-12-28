@@ -19,14 +19,14 @@ function onEvent(event) {
   function t(name, f) {
     try { f(); out.push(name + "=ok"); } catch (e) { out.push(name + "=" + e.code); }
   }
-  t("log", function () { gonzbd.log("info", "hi"); });
-  t("job.get", function () { gonzbd.job.get("j1"); });
-  t("job.change", function () { gonzbd.job.change("j1", { priority: 1 }); });
-  t("http", function () { gonzbd.http.fetch(event.title); });
-  t("kv.set", function () { gonzbd.kv.set("a", "b"); });
-  t("kv.get", function () { gonzbd.kv.get("a"); });
-  t("kv.list", function () { gonzbd.kv.list(""); });
-  t("kv.delete", function () { gonzbd.kv.delete("a"); });
+  t("log", function () { gonzo.log("info", "hi"); });
+  t("job.get", function () { gonzo.job.get("j1"); });
+  t("job.change", function () { gonzo.job.change("j1", { priority: 1 }); });
+  t("http", function () { gonzo.http.fetch(event.title); });
+  t("kv.set", function () { gonzo.kv.set("a", "b"); });
+  t("kv.get", function () { gonzo.kv.get("a"); });
+  t("kv.list", function () { gonzo.kv.list(""); });
+  t("kv.delete", function () { gonzo.kv.delete("a"); });
   return { change: { name: out.join(" ") } };
 }`
 

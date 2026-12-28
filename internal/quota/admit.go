@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/engine"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/engine"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Hold kinds, as the engine's Admitter.Kind and the API's held_by.kind name them.

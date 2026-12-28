@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/linespeed"
-	"github.com/piwi3910/gonzbd/internal/queuepolicy"
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/linespeed"
+	"github.com/piwi3910/gonzo/internal/queuepolicy"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // GONZBD-157: the Queue order card, the measured line speed and importing a

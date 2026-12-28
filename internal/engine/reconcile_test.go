@@ -8,8 +8,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/syshealth"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/syshealth"
 )
 
 func (v *env) setOutput(id, path string) {
@@ -174,8 +174,8 @@ func TestReconcileCleansPublishedJobData(t *testing.T) {
 }
 
 // TestReconcileRemovesKilledWriteProbe: a process killed during the health
-// check's write probe leaves a ".gonzbd-health-*" file in the incomplete
-// directory. gonzbd made it, so reconciliation removes it (and only files of
+// check's write probe leaves a ".gonzo-health-*" file in the incomplete
+// directory. Gonzo made it, so reconciliation removes it (and only files of
 // that name: a stray file of another name is still reported, never removed).
 // Fails if: the probe file survives startup reconciliation or is reported as an
 // orphan, or a file of another name is removed.

@@ -13,14 +13,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // intakeSubmitter is the adapter the binary uses between the SABnzbd API and
-// intake (cmd/gonzbd sabSubmitter): refusals the client should read are
+// intake (cmd/gonzod sabSubmitter): refusals the client should read are
 // passed on as RejectedError.
 type intakeSubmitter struct{ s *intake.Service }
 

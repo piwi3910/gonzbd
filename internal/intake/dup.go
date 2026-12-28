@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Duplicate handling (GONZBD-181). A submission is a duplicate when it is the

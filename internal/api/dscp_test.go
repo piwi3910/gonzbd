@@ -3,7 +3,7 @@ package api
 import (
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/dscp"
+	"github.com/piwi3910/gonzo/internal/dscp"
 )
 
 // TestDSCPSettings fails if traffic marking is not off by default, if the

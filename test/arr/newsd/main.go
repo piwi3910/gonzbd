@@ -2,7 +2,7 @@
 // (GONZBD-64, GONZBD-206): a Usenet server holding a good release and releases
 // that fail in different ways (a missing article, an archive nobody has the
 // password for, an unwanted file) for a series and a movie, and an HTTP server with the NZBs and a minimal
-// Newznab indexer that lists them. It runs in a container next to gonzbd,
+// Newznab indexer that lists them. It runs in a container next to Gonzo,
 // Sonarr and Radarr. For the qBittorrent-compatible API (GONZBD-231) it also
 // serves two torrent releases: a Torznab indexer, the torrent files, an HTTP
 // tracker and a seeder (torrent.go).
@@ -31,7 +31,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/nntptest"
 )
 
 // releaseDef is one release the fixtures serve.
@@ -241,7 +241,7 @@ func (f *fixtures) nzb(w http.ResponseWriter, r *http.Request) {
 
 const caps = `<?xml version="1.0" encoding="UTF-8"?>
 <caps>
-  <server version="1.0" title="gonzbd fixtures"/>
+  <server version="1.0" title="Gonzo fixtures"/>
   <limits max="100" default="100"/>
   <searching>
     <search available="yes" supportedParams="q"/>
@@ -288,7 +288,7 @@ func (f *fixtures) newznab(w http.ResponseWriter, r *http.Request) {
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
 	b.WriteString(`<rss version="2.0" xmlns:newznab="http://www.newznab.com/DTD/2010/feeds/attributes/" xmlns:atom="http://www.w3.org/2005/Atom"><channel>`)
-	b.WriteString(`<title>gonzbd fixtures</title><description>fixtures</description>`)
+	b.WriteString(`<title>gonzo fixtures</title><description>fixtures</description>`)
 	list := append([]*releaseDef(nil), releases...)
 	sort.SliceStable(list, func(i, j int) bool { return list[i].Title < list[j].Title })
 	n := 0

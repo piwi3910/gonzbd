@@ -4,7 +4,7 @@ import type { auth } from "../en/auth.ts";
 export const nlAuth = {
   "auth.forms.passwordShort": "Het wachtwoord moet minstens 8 tekens lang zijn",
   "auth.forms.passwordMismatch": "De wachtwoorden komen niet overeen",
-  "auth.forms.title": "gonzbd instellen",
+  "auth.forms.title": "Gonzo instellen",
   "auth.forms.intro": "Maak het beheerdersaccount aan.",
   "auth.forms.username": "Gebruikersnaam",
   "auth.forms.password": "Wachtwoord",
@@ -12,7 +12,7 @@ export const nlAuth = {
   "auth.forms.create": "Account aanmaken",
   "auth.login.noPasskeys":
     "Deze browser ondersteunt geen passkeys. Log in met je wachtwoord.",
-  "auth.login.title": "Inloggen bij gonzbd",
+  "auth.login.title": "Inloggen bij Gonzo",
   "auth.login.passkey": "Inloggen met een passkey",
   "auth.login.orPassword": "of met een wachtwoord",
   "auth.login.username": "Gebruikersnaam",

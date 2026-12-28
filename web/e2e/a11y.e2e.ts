@@ -19,7 +19,7 @@ const views: View[] = [
     hash: "",
     ready: async (p) =>
       void (await expect(
-        p.getByRole("heading", { name: "Sign in to gonzbd" }),
+        p.getByRole("heading", { name: "Sign in to Gonzo" }),
       ).toBeVisible()),
   },
   {
@@ -28,7 +28,7 @@ const views: View[] = [
     hash: "",
     ready: async (p) =>
       void (await expect(
-        p.getByRole("heading", { name: "Set up gonzbd" }),
+        p.getByRole("heading", { name: "Set up Gonzo" }),
       ).toBeVisible()),
   },
   {
@@ -347,7 +347,7 @@ for (const view of views) {
         // A serious contrast, name, role or landmark bug, or content wider than the viewport, fails here.
         await page.setViewportSize({ width, height: 900 });
         await page.addInitScript(
-          (t) => window.localStorage.setItem("gonzbd.theme", t),
+          (t) => window.localStorage.setItem("gonzo.theme", t),
           theme,
         );
         await mockApi(page, view.session);
@@ -405,7 +405,7 @@ test("follows prefers-color-scheme until the user toggles, and remembers the cho
   expect(await bg()).toBe("rgb(245, 247, 249)");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  expect(await page.evaluate(() => localStorage.getItem("gonzbd.theme"))).toBe(
+  expect(await page.evaluate(() => localStorage.getItem("gonzo.theme"))).toBe(
     "light",
   );
 });

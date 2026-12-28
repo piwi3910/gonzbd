@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 const backfillKey = "backfill_v1"

@@ -12,7 +12,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // Limits of the folder browser. The listing never returns more than
@@ -154,7 +154,7 @@ func (a *API) fsList(w http.ResponseWriter, r *http.Request) {
 	dirs, truncated, err := fsReadDirs(dir)
 	if err != nil {
 		if errors.Is(err, fs.ErrPermission) {
-			writeErr(w, http.StatusForbidden, "permission denied", "gonzbd cannot read this folder")
+			writeErr(w, http.StatusForbidden, "permission denied", "Gonzo cannot read this folder")
 		} else {
 			writeErr(w, http.StatusInternalServerError, "could not read the folder", "")
 		}
@@ -171,7 +171,7 @@ func (a *API) fsList(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// fsRoots are the folders gonzbd manages, as starting points for the browser.
+// fsRoots are the folders Gonzo manages, as starting points for the browser.
 func (a *API) fsRoots() []fsShortcut {
 	out := []fsShortcut{}
 	seen := map[string]bool{}
@@ -280,7 +280,7 @@ func (a *API) fsCreate(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, fs.ErrExist):
 			writeFieldErr(w, "that name is already taken", "", "name")
 		case errors.Is(err, fs.ErrPermission):
-			writeErr(w, http.StatusForbidden, "permission denied", "gonzbd cannot write in this folder")
+			writeErr(w, http.StatusForbidden, "permission denied", "Gonzo cannot write in this folder")
 		default:
 			writeErr(w, http.StatusInternalServerError, "could not create the folder", "")
 		}

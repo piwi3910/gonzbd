@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // benchSetup builds the state a lab run polls: history finished jobs, three

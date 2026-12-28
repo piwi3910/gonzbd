@@ -10,7 +10,7 @@ import (
 	"golang.org/x/net/webdav"
 )
 
-// DAVServer is a WebDAV server over a real directory, mounted under /dav, for user gonzbd with
+// DAVServer is a WebDAV server over a real directory, mounted under /dav, for user Gonzo with
 // password dav-pass. It records the Range header of every GET.
 type DAVServer struct {
 	*httptest.Server
@@ -31,7 +31,7 @@ func StartDAV(t *testing.T, root string, tls bool) *DAVServer {
 	d := &DAVServer{}
 	h := &webdav.Handler{Prefix: "/dav", FileSystem: webdav.Dir(root), LockSystem: webdav.NewMemLS()}
 	wrap := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if u, p, ok := r.BasicAuth(); !ok || u != "gonzbd" || p != "dav-pass" {
+		if u, p, ok := r.BasicAuth(); !ok || u != "gonzo" || p != "dav-pass" {
 			w.Header().Set("WWW-Authenticate", `Basic realm="dav"`)
 			w.WriteHeader(http.StatusUnauthorized)
 			return

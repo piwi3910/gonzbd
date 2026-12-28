@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/schedule"
-	"github.com/piwi3910/gonzbd/internal/tuning"
+	"github.com/piwi3910/gonzo/internal/schedule"
+	"github.com/piwi3910/gonzo/internal/tuning"
 )
 
 type hoursStub struct{ servers []tuning.HourServer }

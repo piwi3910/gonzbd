@@ -64,7 +64,7 @@ func SelfSigned(t *testing.T) (tls.Certificate, *x509.Certificate) {
 	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key}, leaf
 }
 
-// StartFTP starts an FTP server on a loopback port that serves root; user gonzbd, password ftp-pass.
+// StartFTP starts an FTP server on a loopback port that serves root; user Gonzo, password ftp-pass.
 func StartFTP(t *testing.T, root string, withTLS, implicit bool) *FTPServer {
 	t.Helper()
 	s := &FTPServer{root: root, implicit: implicit}
@@ -107,7 +107,7 @@ func (s *FTPServer) handle(conn net.Conn) {
 	defer func() { _ = conn.Close() }()
 	rd := bufio.NewReader(conn)
 	say := func(f string, a ...any) { _, _ = fmt.Fprintf(conn, f+"\r\n", a...) }
-	say("220 gonzbd test ftp")
+	say("220 Gonzo test ftp")
 	var (
 		authed, dataTLS bool
 		cwd             = "/"

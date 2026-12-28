@@ -17,39 +17,39 @@ type tracked struct {
 	acked bool
 }
 
-// TestRestartCycles kills gonzbd with SIGKILL at random points, over and
+// TestRestartCycles kills Gonzo with SIGKILL at random points, over and
 // over, while it works through a stream of jobs (plain downloads and ones
 // that go through the extract worker), then lets it finish. It fails if an
 // acknowledged job is lost, if a job is completed without its exact bytes in
 // the complete directory, if anything is published twice or if a job fails.
 //
-// GONZBD_FAULT_CYCLES sets the number of kill/restart cycles (default 5; the
-// nightly workflow runs 100), GONZBD_FAULT_SEED fixes the random seed.
+// GONZO_FAULT_CYCLES sets the number of kill/restart cycles (default 5; the
+// nightly workflow runs 100), GONZO_FAULT_SEED fixes the random seed.
 func TestRestartCycles(t *testing.T) {
 	cycles := 5
-	if v := os.Getenv("GONZBD_FAULT_CYCLES"); v != "" {
+	if v := os.Getenv("GONZO_FAULT_CYCLES"); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 1 {
-			t.Fatalf("GONZBD_FAULT_CYCLES=%q: want a positive number", v)
+			t.Fatalf("GONZO_FAULT_CYCLES=%q: want a positive number", v)
 		}
 		cycles = n
 	}
 	seed := uint64(time.Now().UnixNano()) //nolint:gosec // seed only
-	if v := os.Getenv("GONZBD_FAULT_SEED"); v != "" {
+	if v := os.Getenv("GONZO_FAULT_SEED"); v != "" {
 		n, err := strconv.ParseUint(v, 10, 64)
 		if err != nil {
-			t.Fatalf("GONZBD_FAULT_SEED=%q: %v", v, err)
+			t.Fatalf("GONZO_FAULT_SEED=%q: %v", v, err)
 		}
 		seed = n
 	}
-	t.Logf("seed=%d cycles=%d (rerun with GONZBD_FAULT_SEED=%d)", seed, cycles, seed)
+	t.Logf("seed=%d cycles=%d (rerun with GONZO_FAULT_SEED=%d)", seed, cycles, seed)
 	rng := rand.New(rand.NewPCG(seed, 0x5eed)) //nolint:gosec // reproducible test randomness
 
 	srv, store := news(t, 8*time.Millisecond)
 	workers := t.TempDir()
-	s := newSite(t, "GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_STAGE_ATTEMPTS=1000", "GONZBD_TEST_ENGINE=checkpoint=50ms,backoff=50ms,attempts=6,space=200ms",
+	s := newSite(t, "GONZO_TEST_WORKER_DIR="+workers, "GONZO_TEST_STAGE_ATTEMPTS=1000", "GONZO_TEST_ENGINE=checkpoint=50ms,backoff=50ms,attempts=6,space=200ms",
 		// A slow worker puts kills inside repair and extraction, as a slow disk does.
-		"GONZBD_TEST_WORKER_DELAY=150ms")
+		"GONZO_TEST_WORKER_DELAY=150ms")
 	s.quiet = true
 
 	var jobs []*tracked

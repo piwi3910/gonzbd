@@ -59,7 +59,7 @@ export const esDiagnostics = {
     "cola {queue} · escritura {latency} · acumulación {backlog}",
   "diagnostics.pipeline.write.meter": "Acumulación de escritura",
   "diagnostics.process.title": "Proceso",
-  "diagnostics.process.cpu": "CPU · gonzbd",
+  "diagnostics.process.cpu": "CPU · Gonzo",
   "diagnostics.process.workers": "CPU · procesos de trabajo (par2, unrar)",
   "diagnostics.process.cores": "{used} de {limit} núcleos",
   "diagnostics.process.memoryContainer": "Memoria · contenedor",
@@ -110,11 +110,11 @@ export const esDiagnostics = {
   "diagnostics.stages.title": "Etapas de posprocesamiento",
   "diagnostics.stages.last":
     "{days, plural, one {Último día} other {Últimos # días}}",
-  "diagnostics.stages.since": "Desde que se inició gonzbd",
+  "diagnostics.stages.since": "Desde que se inició Gonzo",
   "diagnostics.stages.none":
     "No se ha ejecutado ningún posprocesamiento {days, plural, one {en el último día} other {en los últimos # días}}.",
   "diagnostics.stages.noneSince":
-    "No se ha ejecutado ningún posprocesamiento desde que se inició gonzbd.",
+    "No se ha ejecutado ningún posprocesamiento desde que se inició Gonzo.",
   "diagnostics.stages.runs":
     "{name} · {runs, plural, one {# ejecución} other {# ejecuciones}}",
   "diagnostics.stages.runsFailed":
@@ -181,7 +181,7 @@ export const esDiagnostics = {
   "diagnostics.model.stage.repair": "Reparación",
   "diagnostics.model.stage.extract": "Extracción",
   "diagnostics.model.stage.finalize": "Finalización",
-  "diagnostics.model.line.cpu": "CPU de gonzbd",
+  "diagnostics.model.line.cpu": "CPU de Gonzo",
   "diagnostics.model.line.workers": "CPU de procesos de trabajo",
   "diagnostics.model.line.memory": "Memoria",
   "diagnostics.model.cause.provider": "Rendimiento del proveedor",

@@ -4,7 +4,7 @@ import type { auth } from "../en/auth.ts";
 export const itAuth = {
   "auth.forms.passwordShort": "La password deve contenere almeno 8 caratteri",
   "auth.forms.passwordMismatch": "Le password non corrispondono",
-  "auth.forms.title": "Configura gonzbd",
+  "auth.forms.title": "Configura Gonzo",
   "auth.forms.intro": "Creare l’account amministratore.",
   "auth.forms.username": "Nome utente",
   "auth.forms.password": "Password",
@@ -12,7 +12,7 @@ export const itAuth = {
   "auth.forms.create": "Crea account",
   "auth.login.noPasskeys":
     "Questo browser non supporta le passkey. Usare la password.",
-  "auth.login.title": "Accedi a gonzbd",
+  "auth.login.title": "Accedi a Gonzo",
   "auth.login.passkey": "Accedi con una passkey",
   "auth.login.orPassword": "oppure con una password",
   "auth.login.username": "Nome utente",

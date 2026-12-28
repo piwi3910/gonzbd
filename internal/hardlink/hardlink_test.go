@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/storage"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/storage"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 type fixture struct {
@@ -205,14 +205,14 @@ func TestHardLinkCompleteKeepsLinksAndReconciles(t *testing.T) {
 }
 
 // TestHardLinkDiscardKeepsForeignFiles: a failed job loses only the links
-// gonzbd made, and only while they still name the linked file. A file of
+// Gonzo made, and only while they still name the linked file. A file of
 // another origin in the folder stays, and so does the folder.
 func TestHardLinkDiscardKeepsForeignFiles(t *testing.T) {
 	f := newFixture(t, nil)
 	f.link("a.mkv", "one")
 	f.link("b.nfo", "two")
 	out := filepath.Join(f.comp, f.outputs()[0])
-	if err := os.WriteFile(filepath.Join(out, "mine.txt"), []byte("not made by gonzbd"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(out, "mine.txt"), []byte("not made by gonzo"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	// b.nfo was replaced by another file: not the one that was linked.
@@ -232,7 +232,7 @@ func TestHardLinkDiscardKeepsForeignFiles(t *testing.T) {
 		names = append(names, e.Name())
 	}
 	if strings.Join(names, ",") != "b.nfo,mine.txt" {
-		t.Fatalf("folder holds %v, want the two files gonzbd did not link", names)
+		t.Fatalf("folder holds %v, want the two files Gonzo did not link", names)
 	}
 	for _, n := range []string{"a.mkv", "b.nfo"} {
 		if _, err := os.Stat(filepath.Join(f.jobDir, n)); err != nil {

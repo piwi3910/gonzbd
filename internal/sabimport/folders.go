@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // dirs are the complete and incomplete folders as they are running now.
@@ -35,7 +35,7 @@ func (im *Importer) reloadFolders(ctx context.Context) {
 
 // planFolders turns the path mapping into new incomplete and complete folders
 // (GONZBD-153): SABnzbd's download_dir and complete_dir, run through the same
-// mapping the category folders use, become gonzbd's folders. It returns the
+// mapping the category folders use, become Gonzo's folders. It returns the
 // new settings, nil when no folder changes, and an item per folder the file
 // names: updated, unchanged, or skipped with the reason. A mapped folder must
 // be an absolute path that exists and is writable, and the two must stay

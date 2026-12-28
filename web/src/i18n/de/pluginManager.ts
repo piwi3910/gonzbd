@@ -6,7 +6,7 @@ export const dePluginManager = {
   "settings.pluginMgr.what": "die Plugins",
   "settings.pluginMgr.title": "Plugins",
   "settings.pluginMgr.sub":
-    "Kleine Programme, die gonzbd an festen Punkten im Leben eines Auftrags aufruft. Ein Plugin tut nichts, bis Sie es aktivieren, und dann nur das, was Sie genehmigt haben.",
+    "Kleine Programme, die Gonzo an festen Punkten im Leben eines Auftrags aufruft. Ein Plugin tut nichts, bis Sie es aktivieren, und dann nur das, was Sie genehmigt haben.",
   "settings.pluginMgr.install": "Plugin installieren",
   "settings.pluginMgr.keys": "Vertrauenswürdige Schlüssel",
   "settings.pluginMgr.rescan": "Ordner neu einlesen",
@@ -86,7 +86,7 @@ export const dePluginManager = {
   "settings.pluginMgr.detail.signature": "Signatur",
   "settings.pluginMgr.detail.checksum": "SHA-256",
   "settings.pluginMgr.detail.handPlaced":
-    "Dieses Plugin wurde von Hand in den Plugin-Ordner gelegt. gonzbd weiß nicht, woher es stammt, und hat keine Signatur geprüft.",
+    "Dieses Plugin wurde von Hand in den Plugin-Ordner gelegt. Gonzo weiß nicht, woher es stammt, und hat keine Signatur geprüft.",
   "settings.pluginMgr.detail.moreAsked":
     "Seine Dateien verlangen jetzt mehr, als Sie genehmigt haben: {what}. Genehmigen Sie es beim Aktivieren des Plugins.",
   "settings.pluginMgr.close": "Schließen",
@@ -103,7 +103,7 @@ export const dePluginManager = {
   "settings.pluginMgr.stats.ms": "{n} ms",
   "settings.pluginMgr.log.refresh": "Aktualisieren",
   "settings.pluginMgr.log.empty": "Noch nichts protokolliert.",
-  "settings.pluginMgr.log.host": "gonzbd",
+  "settings.pluginMgr.log.host": "Gonzo",
   "settings.pluginMgr.log.plugin": "Plugin",
   "settings.pluginMgr.action.enable": "Aktivieren",
   "settings.pluginMgr.action.disable": "Deaktivieren",
@@ -120,7 +120,7 @@ export const dePluginManager = {
   "settings.pluginMgr.updateFailed": "{name} konnte nicht aktualisiert werden",
   "settings.pluginMgr.remove.title": "{name} entfernen?",
   "settings.pluginMgr.remove.body":
-    "Dies löscht die Dateien des Plugins und alles, was gonzbd dafür gespeichert hat: Daten, Status und Zugangsdaten. Es gibt kein Zurück. Aufträge bleiben unberührt.",
+    "Dies löscht die Dateien des Plugins und alles, was Gonzo dafür gespeichert hat: Daten, Status und Zugangsdaten. Es gibt kein Zurück. Aufträge bleiben unberührt.",
   "settings.pluginMgr.remove.confirm": "Plugin und Daten entfernen",
   "settings.pluginMgr.install.title": "Ein Plugin installieren",
   "settings.pluginMgr.install.sub":
@@ -151,7 +151,7 @@ export const dePluginManager = {
   "settings.pluginMgr.install.catalogue.aria": "Plugins im Katalog",
   "settings.pluginMgr.install.url": "Adresse des Manifests",
   "settings.pluginMgr.install.url.hint":
-    "Ein Remote-Plugin läuft auf einem anderen Rechner; dies ist die Adresse seiner gonzbd-plugin.json. Es kann nicht signiert werden.",
+    "Ein Remote-Plugin läuft auf einem anderen Rechner; dies ist die Adresse seiner gonzo-plugin.json. Es kann nicht signiert werden.",
   "settings.pluginMgr.install.fetch": "Manifest lesen",
   "settings.pluginMgr.install.needUrl": "Geben Sie zuerst eine Adresse ein.",
   "settings.pluginMgr.approve.title.install": "{name} {version} installieren?",
@@ -181,29 +181,29 @@ export const dePluginManager = {
     "Die Signatur ist gültig: Dieses Paket wurde von {signer} (Schlüssel {id}) signiert und nicht verändert.",
   "settings.pluginMgr.sigBox.unsigned.title": "Dieses Paket ist nicht signiert",
   "settings.pluginMgr.sigBox.unsigned":
-    "gonzbd kann nicht feststellen, wer es erstellt hat oder ob es unterwegs verändert wurde. Installieren Sie es nur, wenn Sie der Quelle vertrauen.",
+    "Gonzo kann nicht feststellen, wer es erstellt hat oder ob es unterwegs verändert wurde. Installieren Sie es nur, wenn Sie der Quelle vertrauen.",
   "settings.pluginMgr.sigBox.unknown.title":
     "Mit einem Schlüssel signiert, dem Sie nicht vertrauen",
   "settings.pluginMgr.sigBox.unknown":
-    "Das Paket trägt eine Signatur des Schlüssels {id}, der weder der Schlüssel des Erstanbieters noch einer ist, den Sie hinzugefügt haben. gonzbd kann sie nicht prüfen. Fügen Sie den Schlüssel unter „Vertrauenswürdige Schlüssel“ hinzu, um sie beim nächsten Mal zu verifizieren.",
+    "Das Paket trägt eine Signatur des Schlüssels {id}, der weder der Schlüssel des Erstanbieters noch einer ist, den Sie hinzugefügt haben. Gonzo kann sie nicht prüfen. Fügen Sie den Schlüssel unter „Vertrauenswürdige Schlüssel“ hinzu, um sie beim nächsten Mal zu verifizieren.",
   "settings.pluginMgr.sigBox.accept":
     "Ich verstehe das und möchte es ohne verifizierte Signatur installieren.",
   "settings.pluginMgr.sigBox.remote":
     "Ein Remote-Plugin läuft auf einem anderen Rechner und ist nicht signiert. Es erhält die Ereignisse, für die Sie es abonnieren, und der API-Schlüssel, den es bekommt, erreicht nur, was seine Fähigkeiten erlauben.",
   "settings.pluginMgr.creds.title": "Zugangsdaten von {name}",
   "settings.pluginMgr.creds.body":
-    "Kopieren Sie sie jetzt: Sie werden nur einmal angezeigt. Vom Schlüssel wird nur ein Hash gespeichert; das Signaturgeheimnis wird gebraucht, um die von gonzbd gesendeten Ereignisse zu prüfen.",
+    "Kopieren Sie sie jetzt: Sie werden nur einmal angezeigt. Vom Schlüssel wird nur ein Hash gespeichert; das Signaturgeheimnis wird gebraucht, um die von Gonzo gesendeten Ereignisse zu prüfen.",
   "settings.pluginMgr.creds.key": "API-Schlüssel",
   "settings.pluginMgr.creds.secret": "Signaturgeheimnis",
   "settings.pluginMgr.keys.title": "Vertrauenswürdige Schlüssel",
   "settings.pluginMgr.keys.sub":
-    "Plugin-Signaturen werden anhand dieser öffentlichen Schlüssel geprüft. Der Schlüssel des Erstanbieters ist Teil von gonzbd; fügen Sie den Schlüssel eines Autors Ihres Vertrauens hinzu, um auch dessen Plugins zu verifizieren.",
+    "Plugin-Signaturen werden anhand dieser öffentlichen Schlüssel geprüft. Der Schlüssel des Erstanbieters ist Teil von Gonzo; fügen Sie den Schlüssel eines Autors Ihres Vertrauens hinzu, um auch dessen Plugins zu verifizieren.",
   "settings.pluginMgr.keys.firstParty": "Erstanbieter",
   "settings.pluginMgr.keys.id": "Schlüssel {id}",
   "settings.pluginMgr.keys.add": "Schlüssel hinzufügen",
   "settings.pluginMgr.keys.public": "Öffentlicher Schlüssel",
   "settings.pluginMgr.keys.public.hint":
-    "Der Base64-Text des 32-Byte-Schlüssels, wie ihn `gonzbd plugin keygen` ausgibt.",
+    "Der Base64-Text des 32-Byte-Schlüssels, wie ihn `gonzod plugin keygen` ausgibt.",
   "settings.pluginMgr.keys.label": "Bezeichnung",
   "settings.pluginMgr.keys.label.placeholder": "Wem er gehört",
   "settings.pluginMgr.keys.added": "Der Schlüssel wurde hinzugefügt",

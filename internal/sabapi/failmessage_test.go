@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // sonarrDiskFull is the only fail_message Sonarr and Radarr compare for

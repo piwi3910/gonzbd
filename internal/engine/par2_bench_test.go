@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nntptest"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // BenchmarkInlineVerify: GONZBD-98 (4). The cost of inline verification on
@@ -39,7 +39,7 @@ func BenchmarkInlineVerify(b *testing.B) {
 func benchOnce(b *testing.B, pr p2Release, inline bool) time.Duration {
 	b.StopTimer()
 	dir := b.TempDir()
-	st, err := store.Open(context.Background(), filepath.Join(dir, "gonzbd.db"))
+	st, err := store.Open(context.Background(), filepath.Join(dir, "gonzo.db"))
 	if err != nil {
 		b.Fatal(err)
 	}

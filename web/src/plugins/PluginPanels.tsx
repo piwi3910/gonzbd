@@ -5,7 +5,7 @@ import { usePlugins } from "./store.ts";
 
 /**
  * The panels plugins declared for a slot of the interface, each in a card with its title and the name of
- * the plugin that supplies it, so a person can tell what is gonzbd's own and what is a plugin's.
+ * the plugin that supplies it, so a person can tell what is Gonzo's own and what is a plugin's.
  */
 export function PluginPanels({
   slot,

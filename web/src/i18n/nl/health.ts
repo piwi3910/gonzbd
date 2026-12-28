@@ -5,16 +5,16 @@ export const nlHealth = {
   "shell.update.title": "Update beschikbaar",
   "shell.update.reload": "Opnieuw laden",
   "shell.update.body":
-    "Er is een nieuwe versie van gonzbd. Laad de pagina opnieuw om die te gebruiken; downloads gaan gewoon door.",
+    "Er is een nieuwe versie van Gonzo. Laad de pagina opnieuw om die te gebruiken; downloads gaan gewoon door.",
 
   "settings.appSection.install.installed":
-    "gonzbd is op dit apparaat geïnstalleerd",
+    "Gonzo is op dit apparaat geïnstalleerd",
   "settings.appSection.install.ios":
     "Tik in Safari op Deel en kies Zet op beginscherm",
   "settings.appSection.install.prompt":
-    "Zet gonzbd tussen de apps van dit apparaat, met een eigen venster",
+    "Zet Gonzo tussen de apps van dit apparaat, met een eigen venster",
   "settings.appSection.installButton": "App installeren",
-  "settings.appSection.install.started": "gonzbd wordt geïnstalleerd",
+  "settings.appSection.install.started": "Gonzo wordt geïnstalleerd",
   "settings.appSection.install.failed": "De app kon niet worden geïnstalleerd",
 
   "diagnostics.health.title": "Systeemstatus",
@@ -89,7 +89,7 @@ export const nlHealth = {
   "diagnostics.health.server_few_connections.title":
     "Een server staat weinig verbindingen toe",
   "diagnostics.health.server_few_connections.detail":
-    "{names} {count, plural, one {staat} other {staan}} minder dan {limit} verbindingen toe. Dat klopt bij een klein abonnement; heb je een groter abonnement, verhoog het aantal dan zodat de lijn volledig benut wordt. Het maximum is geen streefwaarde: gonzbd bepaalt zelf hoeveel verbindingen worden gebruikt.",
+    "{names} {count, plural, one {staat} other {staan}} minder dan {limit} verbindingen toe. Dat klopt bij een klein abonnement; heb je een groter abonnement, verhoog het aantal dan zodat de lijn volledig benut wordt. Het maximum is geen streefwaarde: Gonzo bepaalt zelf hoeveel verbindingen worden gebruikt.",
   "diagnostics.health.server_low_retention.title":
     "Een server heeft een korte retentie",
   "diagnostics.health.server_low_retention.detail":
@@ -104,7 +104,7 @@ export const nlHealth = {
   "diagnostics.health.folder_unwritable.title":
     "Er kan niet in een map worden geschreven",
   "diagnostics.health.folder_unwritable.detail":
-    "{items}. Taken kunnen daar niet downloaden of publiceren. Controleer of de map bestaat en of de gebruiker van gonzbd er mag schrijven.",
+    "{items}. Taken kunnen daar niet downloaden of publiceren. Controleer of de map bestaat en of de gebruiker van Gonzo er mag schrijven.",
   "diagnostics.health.folder_very_slow.title": "De {folder} schrijft erg traag",
   "diagnostics.health.folder_very_slow.detail":
     "Een korte, gesynchroniseerde schrijfproef naar {path} ging met {rate}. Sneller dan dat kunnen downloads niet worden weggeschreven. Zet de map op een lokale schijf of ssd; een netwerkshare of een sd-kaart is meestal de oorzaak.",
@@ -116,7 +116,7 @@ export const nlHealth = {
   "diagnostics.health.folders_split_filesystem.title":
     "De mappen voor onvolledige en voltooide downloads staan op verschillende bestandssystemen",
   "diagnostics.health.folders_split_filesystem.detail":
-    "Voltooide taken kunnen niet met een hernoeming op hun plek komen. gonzbd kopieert ze, controleert de kopie en publiceert die daarna, wat extra tijd kost en ongeveer de vrije ruimte van één extra taak. Zet beide mappen op één bestandssysteem om met een hernoeming te publiceren.",
+    "Voltooide taken kunnen niet met een hernoeming op hun plek komen. Gonzo kopieert ze, controleert de kopie en publiceert die daarna, wat extra tijd kost en ongeveer de vrije ruimte van één extra taak. Zet beide mappen op één bestandssysteem om met een hernoeming te publiceren.",
   "diagnostics.health.hardlinks_split_filesystem.title":
     "Harde koppelingen staan aan, maar de mappen staan op verschillende bestandssystemen",
   "diagnostics.health.hardlinks_split_filesystem.detail":

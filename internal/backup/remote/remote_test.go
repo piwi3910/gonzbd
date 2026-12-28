@@ -127,7 +127,7 @@ func (f *fakeShare) Remove(p string) error { return os.Remove(f.p(p)) }
 
 // TestSMBDestination covers the SMB destination against a fake share, not a
 // real server: no SMB server runs in-process in pure Go. What it proves is
-// everything gonzbd adds around the library (the temporary name, the rename
+// everything Gonzo adds around the library (the temporary name, the rename
 // over an existing file, listing, the path translation); the library's own
 // protocol code is the third-party part.
 func TestSMBDestination(t *testing.T) {
@@ -143,7 +143,7 @@ func TestSMBDestination(t *testing.T) {
 		}
 		return smbShareAPI{shared}, nil
 	}
-	cfg := Config{Host: "nas.lan", Share: "backups", Username: "gonzbd", Path: "/gonzbd/daily"}
+	cfg := Config{Host: "nas.lan", Share: "backups", Username: "gonzo", Path: "/gonzo/daily"}
 	b, err := Open(context.Background(), KindSMB, cfg, Secrets{Password: "pw"}, Env{})
 	if err != nil {
 		t.Fatal(err)
@@ -153,7 +153,7 @@ func TestSMBDestination(t *testing.T) {
 		t.Errorf("mounted %+v", got)
 	}
 	exercise(t, b)
-	if _, err := os.Stat(filepath.Join(root, "gonzbd", "daily", "backup-20261214T100000Z.tar.gz")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "gonzo", "daily", "backup-20261214T100000Z.tar.gz")); err != nil {
 		t.Errorf("the file is not in the share's directory: %v", err)
 	}
 	if _, err := Open(context.Background(), KindSMB, cfg, Secrets{Password: "wrong"}, Env{}); err == nil {
@@ -162,8 +162,8 @@ func TestSMBDestination(t *testing.T) {
 	if err := Validate(KindSMB, Config{Host: "h", Share: `a\b`, Username: "u"}, Secrets{}); err == nil {
 		t.Error("a share name with a backslash was accepted")
 	}
-	if smbPath("/gonzbd/daily") != `gonzbd\daily` || smbPath("") != "." {
-		t.Errorf("smbPath: %q %q", smbPath("/gonzbd/daily"), smbPath(""))
+	if smbPath("/gonzo/daily") != `gonzo\daily` || smbPath("") != "." {
+		t.Errorf("smbPath: %q %q", smbPath("/gonzo/daily"), smbPath(""))
 	}
 }
 

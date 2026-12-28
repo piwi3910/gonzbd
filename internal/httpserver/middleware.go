@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/redact"
+	"github.com/piwi3910/gonzo/internal/redact"
 )
 
 // redactQuery replaces the values of sensitive keys in a raw query string,

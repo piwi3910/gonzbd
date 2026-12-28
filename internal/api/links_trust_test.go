@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/indexers"
+	"github.com/piwi3910/gonzo/internal/indexers"
 )
 
 // TestLinkListTrustsSavedIndexerHost covers the interaction of GONZBD-254 (link

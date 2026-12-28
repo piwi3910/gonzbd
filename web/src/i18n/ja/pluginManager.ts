@@ -6,7 +6,7 @@ export const jaPluginManager = {
   "settings.pluginMgr.what": "プラグイン",
   "settings.pluginMgr.title": "プラグイン",
   "settings.pluginMgr.sub":
-    "ジョブの進行中の決まったタイミングで gonzbd が呼び出す小さなプログラムです。プラグインは有効にするまで何も行わず、有効にしても承認した内容のみ実行します。",
+    "ジョブの進行中の決まったタイミングで Gonzo が呼び出す小さなプログラムです。プラグインは有効にするまで何も行わず、有効にしても承認した内容のみ実行します。",
   "settings.pluginMgr.install": "プラグインをインストール",
   "settings.pluginMgr.keys": "信頼する鍵",
   "settings.pluginMgr.rescan": "フォルダーを再スキャン",
@@ -84,7 +84,7 @@ export const jaPluginManager = {
   "settings.pluginMgr.detail.signature": "署名",
   "settings.pluginMgr.detail.checksum": "SHA-256",
   "settings.pluginMgr.detail.handPlaced":
-    "このプラグインは手動でプラグインフォルダーに置かれました。gonzbd には入手元の記録がなく、署名も検証していません。",
+    "このプラグインは手動でプラグインフォルダーに置かれました。Gonzo には入手元の記録がなく、署名も検証していません。",
   "settings.pluginMgr.detail.moreAsked":
     "ファイルが、承認済みの内容より多くを要求しています: {what}。プラグインを有効にするときに承認してください。",
   "settings.pluginMgr.close": "閉じる",
@@ -101,7 +101,7 @@ export const jaPluginManager = {
   "settings.pluginMgr.stats.ms": "{n} ms",
   "settings.pluginMgr.log.refresh": "更新",
   "settings.pluginMgr.log.empty": "まだログはありません。",
-  "settings.pluginMgr.log.host": "gonzbd",
+  "settings.pluginMgr.log.host": "Gonzo",
   "settings.pluginMgr.log.plugin": "プラグイン",
   "settings.pluginMgr.action.enable": "有効にする",
   "settings.pluginMgr.action.disable": "無効にする",
@@ -118,7 +118,7 @@ export const jaPluginManager = {
   "settings.pluginMgr.updateFailed": "{name} をアップデートできませんでした",
   "settings.pluginMgr.remove.title": "{name} を削除しますか？",
   "settings.pluginMgr.remove.body":
-    "プラグインのファイルと、gonzbd が保存したすべてのデータ (データ、状態、認証情報) が削除されます。元に戻すことはできません。ジョブには影響しません。",
+    "プラグインのファイルと、Gonzo が保存したすべてのデータ (データ、状態、認証情報) が削除されます。元に戻すことはできません。ジョブには影響しません。",
   "settings.pluginMgr.remove.confirm": "プラグインとデータを削除",
   "settings.pluginMgr.install.title": "プラグインをインストール",
   "settings.pluginMgr.install.sub":
@@ -150,7 +150,7 @@ export const jaPluginManager = {
   "settings.pluginMgr.install.catalogue.aria": "カタログ内のプラグイン",
   "settings.pluginMgr.install.url": "マニフェストのアドレス",
   "settings.pluginMgr.install.url.hint":
-    "リモートプラグインは別のマシンで動作します。ここには gonzbd-plugin.json のアドレスを入力してください。署名はできません。",
+    "リモートプラグインは別のマシンで動作します。ここには gonzo-plugin.json のアドレスを入力してください。署名はできません。",
   "settings.pluginMgr.install.fetch": "マニフェストを読み込む",
   "settings.pluginMgr.install.needUrl": "先にアドレスを入力してください。",
   "settings.pluginMgr.approve.title.install":
@@ -182,29 +182,29 @@ export const jaPluginManager = {
   "settings.pluginMgr.sigBox.unsigned.title":
     "このパッケージは署名されていません",
   "settings.pluginMgr.sigBox.unsigned":
-    "gonzbd には、作成者や途中で改変されたかどうかを確認できません。入手元を信頼できる場合のみインストールしてください。",
+    "Gonzo には、作成者や途中で改変されたかどうかを確認できません。入手元を信頼できる場合のみインストールしてください。",
   "settings.pluginMgr.sigBox.unknown.title":
     "信頼していない鍵で署名されています",
   "settings.pluginMgr.sigBox.unknown":
-    "パッケージには鍵 {id} の署名が付いていますが、これは公式の鍵でも、追加済みの鍵でもありません。gonzbd は検証できません。次回から検証するには、「信頼する鍵」に鍵を追加してください。",
+    "パッケージには鍵 {id} の署名が付いていますが、これは公式の鍵でも、追加済みの鍵でもありません。Gonzo は検証できません。次回から検証するには、「信頼する鍵」に鍵を追加してください。",
   "settings.pluginMgr.sigBox.accept":
     "内容を理解したうえで、署名を検証できない状態でインストールします。",
   "settings.pluginMgr.sigBox.remote":
     "リモートプラグインは別のマシンで動作し、署名されません。購読したイベントを受信し、取得した API キーは、その権限で許可された範囲にのみ到達します。",
   "settings.pluginMgr.creds.title": "{name} の認証情報",
   "settings.pluginMgr.creds.body":
-    "一度しか表示されないため、今のうちにコピーしてください。保存されるのはキーのハッシュのみです。gonzbd が送信するイベントを検証するには、署名シークレットが必要です。",
+    "一度しか表示されないため、今のうちにコピーしてください。保存されるのはキーのハッシュのみです。Gonzo が送信するイベントを検証するには、署名シークレットが必要です。",
   "settings.pluginMgr.creds.key": "API キー",
   "settings.pluginMgr.creds.secret": "署名シークレット",
   "settings.pluginMgr.keys.title": "信頼する鍵",
   "settings.pluginMgr.keys.sub":
-    "プラグインの署名は、これらの公開鍵と照合されます。公式の鍵は gonzbd に含まれています。信頼できる作者のプラグインも検証するには、その作者の鍵を追加してください。",
+    "プラグインの署名は、これらの公開鍵と照合されます。公式の鍵は Gonzo に含まれています。信頼できる作者のプラグインも検証するには、その作者の鍵を追加してください。",
   "settings.pluginMgr.keys.firstParty": "公式",
   "settings.pluginMgr.keys.id": "鍵 {id}",
   "settings.pluginMgr.keys.add": "鍵を追加",
   "settings.pluginMgr.keys.public": "公開鍵",
   "settings.pluginMgr.keys.public.hint":
-    "`gonzbd plugin keygen` が出力する、32 バイトの公開鍵の base64 テキスト。",
+    "`gonzod plugin keygen` が出力する、32 バイトの公開鍵の base64 テキスト。",
   "settings.pluginMgr.keys.label": "ラベル",
   "settings.pluginMgr.keys.label.placeholder": "鍵の持ち主",
   "settings.pluginMgr.keys.added": "鍵を追加しました",

@@ -8,7 +8,7 @@ import (
 	"mime"
 	"net/http"
 
-	"github.com/piwi3910/gonzbd/internal/plugins"
+	"github.com/piwi3910/gonzo/internal/plugins"
 )
 
 // pluginInstallRoutes registers the plugin manager's calls (GONZBD-199): install

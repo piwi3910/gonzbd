@@ -5,7 +5,7 @@ export const deAuth = {
   "auth.forms.passwordShort":
     "Das Passwort muss mindestens 8 Zeichen lang sein",
   "auth.forms.passwordMismatch": "Die Passwörter stimmen nicht überein",
-  "auth.forms.title": "gonzbd einrichten",
+  "auth.forms.title": "Gonzo einrichten",
   "auth.forms.intro": "Erstellen Sie das Administratorkonto.",
   "auth.forms.username": "Benutzername",
   "auth.forms.password": "Passwort",
@@ -13,7 +13,7 @@ export const deAuth = {
   "auth.forms.create": "Konto erstellen",
   "auth.login.noPasskeys":
     "Dieser Browser unterstützt keine Passkeys. Verwenden Sie Ihr Passwort.",
-  "auth.login.title": "Bei gonzbd anmelden",
+  "auth.login.title": "Bei Gonzo anmelden",
   "auth.login.passkey": "Mit Passkey anmelden",
   "auth.login.orPassword": "oder mit Passwort",
   "auth.login.username": "Benutzername",

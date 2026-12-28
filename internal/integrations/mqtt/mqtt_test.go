@@ -21,10 +21,10 @@ import (
 	"github.com/mochi-mqtt/server/v2/listeners"
 	"github.com/mochi-mqtt/server/v2/packets"
 
-	"github.com/piwi3910/gonzbd/internal/api"
-	"github.com/piwi3910/gonzbd/internal/integrations"
-	"github.com/piwi3910/gonzbd/internal/notify"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/api"
+	"github.com/piwi3910/gonzo/internal/integrations"
+	"github.com/piwi3910/gonzo/internal/notify"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // ---- an in-process broker (mochi-mqtt, a test dependency only) ----
@@ -164,7 +164,7 @@ func startWith(t *testing.T, fields map[string]string, before func(b *broker)) *
 	if before != nil {
 		before(b)
 	}
-	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "gonzbd.db"))
+	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "gonzo.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +172,7 @@ func startWith(t *testing.T, fields map[string]string, before func(b *broker)) *
 	repo := integrations.NewRepo(st)
 	app := &fakeApp{data: api.WidgetData{State: api.WidgetDownloading, SpeedBytesPerSecond: 5_000_000, QueueJobs: 3, BytesLeft: 9_000_000_000,
 		TimeLeftSeconds: 1800, TimeLeft: "0:30:00", CurrentJob: "Some.Release.1080p", DiskFreeIncompleteBytes: 100_000_000_000, DiskFreeCompleteBytes: -1}}
-	f := map[string]string{"url": "mqtt://" + b.addr, "client_id": "gonzbd-test", "base_topic": "gonzbd", "interval": "1", "qos": "1"}
+	f := map[string]string{"url": "mqtt://" + b.addr, "client_id": "gonzo-test", "base_topic": "gonzo", "interval": "1", "qos": "1"}
 	for k, v := range fields {
 		f[k] = v
 	}
@@ -199,15 +199,15 @@ func startWith(t *testing.T, fields map[string]string, before func(b *broker)) *
 // discovery and state again.
 func TestMQTTDiscovery(t *testing.T) {
 	e := start(t, nil)
-	waitFor(t, "state", func() bool { return len(e.b.messages("gonzbd/state")) > 0 })
+	waitFor(t, "state", func() bool { return len(e.b.messages("gonzo/state")) > 0 })
 
-	av := e.b.messages("gonzbd/availability")
+	av := e.b.messages("gonzo/availability")
 	if len(av) == 0 || string(av[0].payload) != "online" || !av[0].retain {
 		t.Fatalf("availability = %+v", av)
 	}
 
 	var state map[string]any
-	if err := json.Unmarshal(e.b.messages("gonzbd/state")[0].payload, &state); err != nil {
+	if err := json.Unmarshal(e.b.messages("gonzo/state")[0].payload, &state); err != nil {
 		t.Fatal(err)
 	}
 	for k, want := range map[string]any{"state": "downloading", "speed_bytes_per_second": 5e6, "queue_jobs": 3.0, "bytes_left": 9e9, "current_job": "Some.Release.1080p", "time_left_seconds": 1800.0} {
@@ -218,11 +218,11 @@ func TestMQTTDiscovery(t *testing.T) {
 	if _, ok := state["disk_free_incomplete_bytes"]; !ok {
 		t.Error("the state has no free space of the incomplete folder")
 	}
-	if !e.b.messages("gonzbd/state")[0].retain {
+	if !e.b.messages("gonzo/state")[0].retain {
 		t.Error("the state is not retained although retain is on")
 	}
 
-	topicRE := regexp.MustCompile(`^homeassistant/(sensor|switch|button|number)/gonzbd-test/([a-z_]+)/config$`)
+	topicRE := regexp.MustCompile(`^homeassistant/(sensor|switch|button|number)/gonzo-test/([a-z_]+)/config$`)
 	want := map[string]string{"speed": "sensor", "queue_jobs": "sensor", "bytes_left": "sensor", "state": "sensor", "current_job": "sensor", "time_left": "sensor",
 		"disk_free_incomplete": "sensor", "disk_free_complete": "sensor", "downloads": "switch", "pause": "button", "resume": "button", "limit": "number", "limit_percent": "number"}
 	waitFor(t, "the discovery messages", func() bool {
@@ -232,7 +232,7 @@ func TestMQTTDiscovery(t *testing.T) {
 				n++
 			}
 		}
-		return n >= len(entities(Topics{Base: "gonzbd"}))
+		return n >= len(entities(Topics{Base: "gonzo"}))
 	})
 	found := map[string]bool{}
 	e.b.mu.Lock()
@@ -253,23 +253,23 @@ func TestMQTTDiscovery(t *testing.T) {
 			t.Errorf("%s: %v", m.topic, err)
 			continue
 		}
-		if p["unique_id"] != "gonzbd-test_"+sub[2] || p["availability_topic"] != "gonzbd/availability" || p["payload_not_available"] != "offline" || p["name"] == "" {
+		if p["unique_id"] != "gonzo-test_"+sub[2] || p["availability_topic"] != "gonzo/availability" || p["payload_not_available"] != "offline" || p["name"] == "" {
 			t.Errorf("%s: common keys: %v", m.topic, p)
 		}
 		dev, _ := p["device"].(map[string]any)
-		if ids, _ := dev["identifiers"].([]any); len(ids) != 1 || ids[0] != "gonzbd_gonzbd-test" || dev["sw_version"] != "1.2.3" {
+		if ids, _ := dev["identifiers"].([]any); len(ids) != 1 || ids[0] != "gonzo_gonzo-test" || dev["sw_version"] != "1.2.3" {
 			t.Errorf("%s: device: %v", m.topic, dev)
 		}
-		if org, _ := p["origin"].(map[string]any); org["name"] != "gonzbd" || org["sw_version"] != "1.2.3" {
+		if org, _ := p["origin"].(map[string]any); org["name"] != "gonzo" || org["sw_version"] != "1.2.3" {
 			t.Errorf("%s: origin: %v", m.topic, p["origin"])
 		}
 		switch sub[1] {
 		case "switch", "button", "number":
-			if c, _ := p["command_topic"].(string); !strings.HasPrefix(c, "gonzbd/command/") {
+			if c, _ := p["command_topic"].(string); !strings.HasPrefix(c, "gonzo/command/") {
 				t.Errorf("%s: command_topic = %v", m.topic, p["command_topic"])
 			}
 		default:
-			if p["state_topic"] != "gonzbd/state" {
+			if p["state_topic"] != "gonzo/state" {
 				t.Errorf("%s: state_topic = %v", m.topic, p["state_topic"])
 			}
 		}
@@ -282,18 +282,18 @@ func TestMQTTDiscovery(t *testing.T) {
 	}
 
 	// A lost connection: the broker publishes the will, the client connects again and says so.
-	cl, ok := e.b.srv.Clients.Get("gonzbd-test")
+	cl, ok := e.b.srv.Clients.Get("gonzo-test")
 	if !ok {
 		t.Fatal("the client is not connected")
 	}
-	before := len(e.b.messages("gonzbd/availability"))
+	before := len(e.b.messages("gonzo/availability"))
 	cl.Stop(errors.New("the test cut the connection"))
 	waitFor(t, "the will", func() bool {
-		a := e.b.messages("gonzbd/availability")
+		a := e.b.messages("gonzo/availability")
 		return len(a) > before && string(a[before].payload) == "offline" && a[before].retain
 	})
 	waitFor(t, "the reconnect", func() bool {
-		a := e.b.messages("gonzbd/availability")
+		a := e.b.messages("gonzo/availability")
 		return len(a) > before+1 && string(a[len(a)-1].payload) == "online"
 	})
 	runs, _, err := e.repo.Runs(context.Background(), integrations.RunFilter{Integration: e.in.ID})
@@ -318,13 +318,13 @@ func TestMQTTDiscovery(t *testing.T) {
 // TestMQTTDiscoveryOff fails if discovery switched off still publishes entity configurations.
 func TestMQTTDiscoveryOff(t *testing.T) {
 	e := start(t, map[string]string{"discovery": "no", "retain": "no"})
-	waitFor(t, "state", func() bool { return len(e.b.messages("gonzbd/state")) > 0 })
+	waitFor(t, "state", func() bool { return len(e.b.messages("gonzo/state")) > 0 })
 	for _, tp := range e.b.topics() {
 		if strings.HasPrefix(tp, "homeassistant/") {
 			t.Fatalf("discovery is off but %s was published", tp)
 		}
 	}
-	if e.b.messages("gonzbd/state")[0].retain {
+	if e.b.messages("gonzo/state")[0].retain {
 		t.Error("the state is retained although retain is off")
 	}
 }
@@ -333,9 +333,9 @@ func TestMQTTDiscoveryOff(t *testing.T) {
 // (plus the one at a change), so a busy queue could flood the broker.
 func TestMQTTRate(t *testing.T) {
 	e := start(t, map[string]string{"interval": "1"})
-	waitFor(t, "state", func() bool { return len(e.b.messages("gonzbd/state")) > 0 })
+	waitFor(t, "state", func() bool { return len(e.b.messages("gonzo/state")) > 0 })
 	time.Sleep(3500 * time.Millisecond)
-	if n := len(e.b.messages("gonzbd/state")); n > 6 {
+	if n := len(e.b.messages("gonzo/state")); n > 6 {
 		t.Errorf("%d state messages in 3.5 seconds with an interval of 1 second", n)
 	}
 }
@@ -348,11 +348,11 @@ func TestMQTTRate(t *testing.T) {
 // is run.
 func TestMQTTCommands(t *testing.T) {
 	e := start(t, nil)
-	waitFor(t, "the subscription", func() bool { return len(e.b.messages("gonzbd/availability")) > 0 })
+	waitFor(t, "the subscription", func() bool { return len(e.b.messages("gonzo/availability")) > 0 })
 	time.Sleep(200 * time.Millisecond)
 	pub := func(name, payload string, retain bool) {
 		t.Helper()
-		if err := e.b.srv.Publish("gonzbd/command/"+name, []byte(payload), retain, 1); err != nil {
+		if err := e.b.srv.Publish("gonzo/command/"+name, []byte(payload), retain, 1); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -413,11 +413,11 @@ func TestMQTTCommands(t *testing.T) {
 // which the broker replays to every new subscriber, is run as a command.
 func TestMQTTRetainedCommandIgnored(t *testing.T) {
 	e := startWith(t, nil, func(b *broker) {
-		if err := b.srv.Publish("gonzbd/command/pause", []byte("PRESS"), true, 1); err != nil {
+		if err := b.srv.Publish("gonzo/command/pause", []byte("PRESS"), true, 1); err != nil {
 			t.Fatal(err)
 		}
 	})
-	waitFor(t, "state", func() bool { return len(e.b.messages("gonzbd/state")) > 0 })
+	waitFor(t, "state", func() bool { return len(e.b.messages("gonzo/state")) > 0 })
 	time.Sleep(500 * time.Millisecond)
 	if n := len(e.app.applied()); n != 0 {
 		t.Fatalf("a retained command was run: %d applied", n)
@@ -427,10 +427,10 @@ func TestMQTTRetainedCommandIgnored(t *testing.T) {
 // TestMQTTCommandBurst fails if a flood of valid commands is all run.
 func TestMQTTCommandBurst(t *testing.T) {
 	e := start(t, nil)
-	waitFor(t, "state", func() bool { return len(e.b.messages("gonzbd/state")) > 0 })
+	waitFor(t, "state", func() bool { return len(e.b.messages("gonzo/state")) > 0 })
 	time.Sleep(200 * time.Millisecond)
 	for i := 0; i < 40; i++ {
-		_ = e.b.srv.Publish("gonzbd/command/limit", []byte("100"), false, 0)
+		_ = e.b.srv.Publish("gonzo/command/limit", []byte("100"), false, 0)
 	}
 	time.Sleep(time.Second)
 	if n := len(e.app.applied()); n < 1 || n > commandBurst {
@@ -445,9 +445,9 @@ func TestMQTTCommandRefused(t *testing.T) {
 	e.app.mu.Lock()
 	e.app.fail = errors.New("invalid bandwidth_percent: use 1 to 100 percent")
 	e.app.mu.Unlock()
-	waitFor(t, "state", func() bool { return len(e.b.messages("gonzbd/state")) > 0 })
+	waitFor(t, "state", func() bool { return len(e.b.messages("gonzo/state")) > 0 })
 	time.Sleep(200 * time.Millisecond)
-	if err := e.b.srv.Publish("gonzbd/command/limit_percent", []byte("30"), false, 1); err != nil {
+	if err := e.b.srv.Publish("gonzo/command/limit_percent", []byte("30"), false, 1); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, "the failed command", func() bool {
@@ -461,7 +461,7 @@ func TestMQTTCommandRefused(t *testing.T) {
 // unreachable broker without a secret in the text.
 func TestMQTTProbe(t *testing.T) {
 	e := start(t, nil)
-	waitFor(t, "state", func() bool { return len(e.b.messages("gonzbd/state")) > 0 })
+	waitFor(t, "state", func() bool { return len(e.b.messages("gonzo/state")) > 0 })
 	info, err := e.mgr.Probe(context.Background(), e.in)
 	if err != nil || info != e.b.addr {
 		t.Fatalf("probe = %q, %v", info, err)
@@ -482,7 +482,7 @@ func TestMQTTProbe(t *testing.T) {
 // they could publish somewhere unintended: a wrong scheme, credentials in the
 // address, wildcards in a topic.
 func TestMQTTConfig(t *testing.T) {
-	good := map[string]string{"url": "mqtts://broker.lan", "base_topic": "home/gonzbd"}
+	good := map[string]string{"url": "mqtts://broker.lan", "base_topic": "home/gonzo"}
 	app, _ := integrations.AppOf(integrations.KindMQTT)
 	_ = app
 	for name, tc := range map[string]struct {
@@ -493,9 +493,9 @@ func TestMQTTConfig(t *testing.T) {
 		"http":            {map[string]string{"url": "http://broker.lan"}, false},
 		"credentials":     {map[string]string{"url": "mqtt://user:pw@broker.lan"}, false}, //nolint:gosec // a test address
 		"no host":         {map[string]string{"url": "mqtt://"}, false},
-		"wildcard topic":  {map[string]string{"url": "mqtt://b", "base_topic": "gonzbd/#"}, false},
+		"wildcard topic":  {map[string]string{"url": "mqtt://b", "base_topic": "gonzo/#"}, false},
 		"plus topic":      {map[string]string{"url": "mqtt://b", "base_topic": "+/x"}, false},
-		"leading slash":   {map[string]string{"url": "mqtt://b", "base_topic": "/gonzbd"}, false},
+		"leading slash":   {map[string]string{"url": "mqtt://b", "base_topic": "/gonzo"}, false},
 		"websocket":       {map[string]string{"url": "wss://b/mqtt"}, true},
 		"bad qos":         {map[string]string{"url": "mqtt://b", "qos": "3"}, false},
 		"bad discovery":   {map[string]string{"url": "mqtt://b", "discovery_prefix": "a/#"}, false},
@@ -512,7 +512,7 @@ func TestMQTTConfig(t *testing.T) {
 		t.Fatal(ve)
 	}
 	c, err := ParseConfig(in)
-	if err != nil || c.URL != "mqtts://broker.lan:8883" || c.BaseTopic != "gonzbd" || !c.Discovery || c.QoS != 1 || c.Interval != 5*time.Second || !c.secure() {
+	if err != nil || c.URL != "mqtts://broker.lan:8883" || c.BaseTopic != "gonzo" || !c.Discovery || c.QoS != 1 || c.Interval != 5*time.Second || !c.secure() {
 		t.Errorf("config = %+v, %v", c, err)
 	}
 	if tc, err := (Config{URL: "mqtts://b:8883", CAFile: filepath.Join(t.TempDir(), "missing.pem")}).tlsConfig(); err == nil || tc != nil {
@@ -594,7 +594,7 @@ func TestMQTTDiscoveryCleared(t *testing.T) {
 	}
 	t.Run("delete", func(t *testing.T) {
 		e := start(t, nil)
-		announced(e, "gonzbd", "gonzbd-test")
+		announced(e, "gonzo", "gonzo-test")
 		if ok, err := e.repo.Delete(context.Background(), e.in.ID); !ok || err != nil {
 			t.Fatal(ok, err)
 		}
@@ -602,14 +602,14 @@ func TestMQTTDiscoveryCleared(t *testing.T) {
 	})
 	t.Run("delete while switched off", func(t *testing.T) {
 		e := start(t, nil)
-		announced(e, "gonzbd", "gonzbd-test")
+		announced(e, "gonzo", "gonzo-test")
 		in := e.in
 		in.Enabled = false
 		if ve, err := e.repo.Save(context.Background(), in, false); ve != nil || err != nil {
 			t.Fatal(ve, err)
 		}
 		waitFor(t, "the offline message", func() bool {
-			a := e.b.messages("gonzbd/availability")
+			a := e.b.messages("gonzo/availability")
 			return string(a[len(a)-1].payload) == "offline"
 		})
 		if got := e.b.retainedUnder("homeassistant/"); len(got) == 0 {
@@ -622,29 +622,29 @@ func TestMQTTDiscoveryCleared(t *testing.T) {
 	})
 	t.Run("discovery off", func(t *testing.T) {
 		e := start(t, nil)
-		announced(e, "gonzbd", "gonzbd-test")
+		announced(e, "gonzo", "gonzo-test")
 		e.resave(t, func(f map[string]string) { f["discovery"] = "no" })
 		waitFor(t, "the configurations cleared", func() bool { return len(e.b.retainedUnder("homeassistant/")) == 0 })
-		waitFor(t, "the state of the new session", func() bool { return slices.Contains(e.b.retained(), "gonzbd/state") })
+		waitFor(t, "the state of the new session", func() bool { return slices.Contains(e.b.retained(), "gonzo/state") })
 	})
 	t.Run("base topic", func(t *testing.T) {
 		e := start(t, nil)
-		announced(e, "gonzbd", "gonzbd-test")
+		announced(e, "gonzo", "gonzo-test")
 		e.resave(t, func(f map[string]string) { f["base_topic"] = "usenet" })
 		waitFor(t, "the old topics cleared and the new announced", func() bool {
 			r := e.b.retained()
-			return !slices.Contains(r, "gonzbd/state") && !slices.Contains(r, "gonzbd/availability") &&
+			return !slices.Contains(r, "gonzo/state") && !slices.Contains(r, "gonzo/availability") &&
 				slices.Contains(r, "usenet/availability") && slices.Contains(r, "usenet/state") &&
 				len(e.b.retainedUnder("homeassistant/")) == len(entities(Topics{Base: "usenet"}))
 		})
 	})
 	t.Run("node id", func(t *testing.T) {
 		e := start(t, nil)
-		announced(e, "gonzbd", "gonzbd-test")
+		announced(e, "gonzo", "gonzo-test")
 		e.resave(t, func(f map[string]string) { f["client_id"] = "other-node" })
 		waitFor(t, "only the new node announced", func() bool {
 			got := e.b.retainedUnder("homeassistant/")
-			if len(got) != len(entities(Topics{Base: "gonzbd"})) {
+			if len(got) != len(entities(Topics{Base: "gonzo"})) {
 				return false
 			}
 			for _, tp := range got {

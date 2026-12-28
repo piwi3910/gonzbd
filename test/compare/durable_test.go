@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/test/compare/results"
+	"github.com/piwi3910/gonzo/test/compare/results"
 )
 
 func durableRun(scenario, client string, n int, wall, durable float64) results.Run {
@@ -42,7 +42,7 @@ func TestDurableTimeInRawJSON(t *testing.T) {
 	if got[0].Metrics.DurableSeconds != 21.4 || got[0].Metrics.WallSeconds != 19.2 {
 		t.Errorf("round trip lost the times: %+v", got[0].Metrics)
 	}
-	old := []byte(`{"schema":3,"scenario":"healthy","client":"gonzbd","run":1,"status":"ok","metrics":{"wall_seconds":3}}`)
+	old := []byte(`{"schema":3,"scenario":"healthy","client":"gonzo","run":1,"status":"ok","metrics":{"wall_seconds":3}}`)
 	var o results.Run
 	if err := json.Unmarshal(old, &o); err != nil || o.Metrics.DurableSeconds != 0 {
 		t.Errorf("schema 3 record: err %v, durable %v", err, o.Metrics.DurableSeconds)
@@ -56,21 +56,21 @@ func TestDurableTimeValidation(t *testing.T) {
 		err := r.Validate()
 		return err != nil && strings.Contains(err.Error(), "durable time")
 	}
-	if has(durableRun("healthy", "gonzbd", 1, 3, 3.1)) {
+	if has(durableRun("healthy", "gonzo", 1, 3, 3.1)) {
 		t.Error("a durable time above the wall time was rejected")
 	}
-	if !has(durableRun("healthy", "gonzbd", 1, 3, 0)) {
+	if !has(durableRun("healthy", "gonzo", 1, 3, 0)) {
 		t.Error("a schema 4 run without a durable time was accepted")
 	}
-	if !has(durableRun("healthy", "gonzbd", 1, 3, 2)) {
+	if !has(durableRun("healthy", "gonzo", 1, 3, 2)) {
 		t.Error("a durable time below the wall time was accepted")
 	}
-	old := durableRun("healthy", "gonzbd", 1, 3, 0)
+	old := durableRun("healthy", "gonzo", 1, 3, 0)
 	old.Schema = 3
 	if has(old) {
 		t.Error("a schema 3 run was required to have a durable time")
 	}
-	failed := durableRun("healthy", "gonzbd", 1, 0, 0)
+	failed := durableRun("healthy", "gonzo", 1, 0, 0)
 	failed.Status = results.StatusFailed
 	if has(failed) {
 		t.Error("a failed run was required to have a durable time")
@@ -95,7 +95,7 @@ func TestReportShowsDurableTime(t *testing.T) {
 	got := results.Render(with, "docs/benchmarks/results/x", "")
 	for _, want := range []string{
 		"| Client | Runs ok | Wall s | Durable s |",
-		"| gonzbd | 3/3 | 21.0 (20.0-22.0) | 24.0 (23.0-25.0) |",
+		"| gonzo | 3/3 | 21.0 (20.0-22.0) | 24.0 (23.0-25.0) |",
 		"| nzbget | 3/3 | 23.0 (22.0-24.0) | 24.0 (23.0-25.0) |",
 		"Median durable time in seconds",
 		"**Durable completion.**",
@@ -109,7 +109,7 @@ func TestReportShowsDurableTime(t *testing.T) {
 	}
 
 	old := results.Render(without, "docs/benchmarks/results/x", "")
-	if !strings.Contains(old, "| gonzbd | 3/3 | 21.0 (20.0-22.0) | — |") {
+	if !strings.Contains(old, "| gonzo | 3/3 | 21.0 (20.0-22.0) | — |") {
 		t.Error("an old result does not show an em dash in the durable column")
 	}
 	if !strings.Contains(old, "| [Slow storage](#slow-storage) | — | — | — | — |") {
@@ -123,8 +123,8 @@ func TestReportShowsDurableTime(t *testing.T) {
 // TestDurableDoesNotChangeWallChart: the wall-time chart stays as it was; the
 // durable time is not drawn in it.
 func TestDurableDoesNotChangeWallChart(t *testing.T) {
-	a := []results.Run{durableRun("healthy", "gonzbd", 1, 3, 3.1), durableRun("healthy", "sabnzbd", 1, 4, 4.1), durableRun("healthy", "nzbget", 1, 5, 5.1)}
-	b := []results.Run{durableRun("healthy", "gonzbd", 1, 3, 9), durableRun("healthy", "sabnzbd", 1, 4, 9), durableRun("healthy", "nzbget", 1, 5, 9)}
+	a := []results.Run{durableRun("healthy", "gonzo", 1, 3, 3.1), durableRun("healthy", "sabnzbd", 1, 4, 4.1), durableRun("healthy", "nzbget", 1, 5, 5.1)}
+	b := []results.Run{durableRun("healthy", "gonzo", 1, 3, 9), durableRun("healthy", "sabnzbd", 1, 4, 9), durableRun("healthy", "nzbget", 1, 5, 9)}
 	wall := func(runs []results.Run) string {
 		for _, c := range results.Charts(runs) {
 			if c.ID == results.ChartWall {

@@ -85,7 +85,7 @@ describe("classifyDownload", () => {
         filename: "a.nzb.exe",
       }),
     ).toBeNull();
-    // gonzbd cannot fetch these addresses.
+    // Gonzo cannot fetch these addresses.
     expect(
       classifyDownload({
         url: "blob:https://x.example/uuid",

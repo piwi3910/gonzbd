@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/lazyre"
-	"github.com/piwi3910/gonzbd/internal/rss"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/rss"
 )
 
 // AreaFeed marks the items of an RSS feed in the mapping table.
@@ -84,8 +84,8 @@ var (
 	filterRe = lazyre.New(`^filter(\d+)$`)
 )
 
-// sabPattern turns a SABnzbd filter text into a gonzbd pattern. SABnzbd
-// searches a wildcard text anywhere in the title, gonzbd matches it against the
+// sabPattern turns a SABnzbd filter text into a Gonzo pattern. SABnzbd
+// searches a wildcard text anywhere in the title, Gonzo matches it against the
 // whole title, so the wildcard gets a * at both ends.
 func sabPattern(text string) string {
 	t := strings.TrimSpace(text)
@@ -121,7 +121,7 @@ func sabSize(text string) (int64, bool) {
 }
 
 // sabAgeHours reads a G filter: a maximum age as whole hours. min is true for a
-// minimum age (>), which gonzbd has no test for.
+// minimum age (>), which Gonzo has no test for.
 func sabAgeHours(text string) (hours int, minimum, ok bool) {
 	m := ageRe.FindStringSubmatch(text)
 	if m == nil {

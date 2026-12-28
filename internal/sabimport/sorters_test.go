@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/sorting"
+	"github.com/piwi3910/gonzo/internal/sorting"
 )
 
 // The keys of a sorter section are the ones of sabnzbd/config.py (ConfigSorter): order,

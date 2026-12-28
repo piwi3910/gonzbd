@@ -52,7 +52,7 @@ type rpcOut struct {
 func post(t *testing.T, h http.Handler, body string, hdr map[string]string) (*httptest.ResponseRecorder, rpcOut) {
 	t.Helper()
 	r := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body))
-	r.Host = "gonzbd.test"
+	r.Host = "gonzo.test"
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("Accept", "application/json, text/event-stream")
 	for k, v := range hdr {

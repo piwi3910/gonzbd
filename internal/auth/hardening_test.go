@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/events"
+	"github.com/piwi3910/gonzo/internal/events"
 )
 
 // loginFrom is a sign-in attempt from a chosen address.
@@ -20,7 +20,7 @@ func (e *env) loginFrom(addr, user, pw, extra string) int {
 	e.t.Helper()
 	body := `{"username":"` + user + `","password":"` + pw + `"` + extra + `}`
 	r := httptest.NewRequest("POST", "/api/v1/auth/login", strings.NewReader(body))
-	r.Host, r.RemoteAddr = "gonzbd.test", addr
+	r.Host, r.RemoteAddr = "gonzo.test", addr
 	r.Header.Set("Origin", sameOrigin)
 	w := httptest.NewRecorder()
 	e.h.ServeHTTP(w, r)

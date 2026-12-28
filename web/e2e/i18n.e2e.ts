@@ -41,7 +41,7 @@ test.describe("browser in Dutch", () => {
     ).toBeVisible();
     await expect(
       health.getByText(
-        /De tijdelijke map \(\/tmp\/gonzbd\): permission denied\./,
+        /De tijdelijke map \(\/tmp\/gonzo\): permission denied\./,
       ),
     ).toBeVisible();
     await expect(
@@ -69,7 +69,7 @@ test.describe("browser in Dutch", () => {
   test("a stored English choice wins over the browser", async ({ page }) => {
     await mockApi(page);
     await page.addInitScript(() =>
-      localStorage.setItem("gonzbd.language", "en"),
+      localStorage.setItem("gonzo.language", "en"),
     );
     await page.goto("/#/queue");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -97,7 +97,7 @@ test.describe("browser in English", () => {
       ),
     ).toBe(true);
     expect(
-      await page.evaluate(() => localStorage.getItem("gonzbd.language")),
+      await page.evaluate(() => localStorage.getItem("gonzo.language")),
     ).toBe("nl");
     await page.reload();
     await expect(page.getByLabel("Taal")).toBeVisible();

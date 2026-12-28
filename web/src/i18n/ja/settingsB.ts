@@ -9,7 +9,7 @@ export const jaSettingsB = {
     "先に {name} という名前のバックアップを作成しました。",
   "settings.importPage.cancel": "インポートをキャンセル",
   "settings.importPage.changeHost":
-    "API を使っているアプリのホストをこのホストに変更すると、gonzbd を使うようになります。",
+    "API を使っているアプリのホストをこのホストに変更すると、Gonzo を使うようになります。",
   "settings.importPage.check.connected": "接続しました。",
   "settings.importPage.check.failed": "失敗しました。",
   "settings.importPage.check.ok": "OK。",
@@ -124,7 +124,7 @@ export const jaSettingsB = {
   "settings.importReview.keys.title": "API キー",
   "settings.importReview.notImported.row": "{label} ({count})",
   "settings.importReview.notImported.sub":
-    "これらの SABnzbd の設定は gonzbd に相当するものがないか、対象外です",
+    "これらの SABnzbd の設定は Gonzo に相当するものがないか、対象外です",
   "settings.importReview.notImported.title": "未インポート",
   "settings.importReview.note.noTls": "TLS なし",
   "settings.importReview.note.priority": "優先度 {n}",
@@ -138,7 +138,7 @@ export const jaSettingsB = {
   "settings.importReview.path.placeholder": "フォルダを選択",
   "settings.importReview.paths.aria": "対応付けるフォルダ",
   "settings.importReview.paths.sub":
-    "SABnzbd のフォルダは別のマシンまたはコンテナのものです。それぞれを gonzbd が書き込めるフォルダに対応付けてください。",
+    "SABnzbd のフォルダは別のマシンまたはコンテナのものです。それぞれを Gonzo が書き込めるフォルダに対応付けてください。",
   "settings.importReview.paths.title": "パス",
   "settings.importReview.scope.main": "フルアクセス",
   "settings.importReview.scope.nzb": "追加のみ",
@@ -172,26 +172,26 @@ export const jaSettingsB = {
   "settings.importReview.stat.settings": "件の設定",
   "settings.importReview.stat.willImport": "インポートされる",
   "settings.importReview.stillSab.body":
-    "API キーをインポートしても、アプリは移行されません。適用後、各アプリのホストをこのホストに変更するか、SABnzbd を停止して gonzbd にそのポートを割り当ててください。",
+    "API キーをインポートしても、アプリは移行されません。適用後、各アプリのホストをこのホストに変更するか、SABnzbd を停止して Gonzo にそのポートを割り当ててください。",
   "settings.importReview.stillSab.title":
     "API を使うアプリは、まだ SABnzbd を指しています",
   "settings.integrationsPane.addFolder": "フォルダを追加",
   "settings.integrationsPane.addMapping": "パス対応を追加",
   "settings.integrationsPane.anotherPath": "別のパス",
   "settings.integrationsPane.anotherPath.hint":
-    "最も長く一致する gonzbd のパスが優先されます",
+    "最も長く一致する Gonzo のパスが優先されます",
   "settings.integrationsPane.clientsSeen": "確認されたクライアント",
   "settings.integrationsPane.clientsSeen.hint":
     "過去 {hours} 時間に API を呼び出したツール",
   "settings.integrationsPane.description":
-    "他のツールは、下のキーを使って {where} の API から gonzbd にアクセスします。",
+    "他のツールは、下のキーを使って {where} の API から Gonzo にアクセスします。",
   "settings.integrationsPane.extraFolder": "追加フォルダ",
   "settings.integrationsPane.extraFolder.n": "追加フォルダ {n}",
   "settings.integrationsPane.extraFolders":
     "API がファイルを追加できる追加フォルダ",
   "settings.integrationsPane.extraFolders.hint":
     "監視フォルダ、未完了フォルダ、完了フォルダに加えて指定します。パスで NZB ファイルを追加するツール向けです",
-  "settings.integrationsPane.gonzbdPath.n": "gonzbd のパス {n}",
+  "settings.integrationsPane.gonzoPath.n": "Gonzo のパス {n}",
   "settings.integrationsPane.host": "ホスト {host}、ポート {port}",
   "settings.integrationsPane.keysFailed": "API キーを読み込めませんでした",
   "settings.integrationsPane.lastSeen": "最終確認: {list}",
@@ -216,7 +216,7 @@ export const jaSettingsB = {
     "リンクを選択して手動でコピーしてください。",
   "settings.kioskDialogs.copyLink": "リンクをコピー",
   "settings.kioskDialogs.link.description":
-    "今すぐコピーしてください。表示されるのは一度だけです。gonzbd はハッシュのみを保持するため、再表示できません。",
+    "今すぐコピーしてください。表示されるのは一度だけです。Gonzo はハッシュのみを保持するため、再表示できません。",
   "settings.kioskDialogs.link.hint":
     "ディスプレイで一度だけ開いてください。閲覧者としてログインし、その後アドレスからトークンが取り除かれます。",
   "settings.kioskDialogs.link.hintRotated":
@@ -260,10 +260,10 @@ export const jaSettingsB = {
   "settings.mcp.tools": "ツール: {tools}",
   "settings.qbit.address": "アドレス",
   "settings.qbit.address.hint":
-    "次の値でアプリに gonzbd を qBittorrent ダウンロードクライアントとして追加します",
+    "次の値でアプリに Gonzo を qBittorrent ダウンロードクライアントとして追加します",
   "settings.qbit.credentials": "サインイン",
   "settings.qbit.description":
-    "ダウンロードを管理するアプリが gonzbd を torrent 用の qBittorrent ダウンロードクライアントとして使えるようにします。これらのアプリが使う範囲に対応し、qBittorrent の全機能ではありません。",
+    "ダウンロードを管理するアプリが Gonzo を torrent 用の qBittorrent ダウンロードクライアントとして使えるようにします。これらのアプリが使う範囲に対応し、qBittorrent の全機能ではありません。",
   "settings.qbit.enable": "qBittorrent 互換 API を有効にする",
   "settings.qbit.enable.hint":
     "既定ではオンです。オフの間、API は 404 を返します。",
@@ -323,7 +323,7 @@ export const jaSettingsB = {
   "settings.model.priority.normal": "標準",
   "settings.networkPane.listen": "待ち受けアドレス",
   "settings.networkPane.listen.hint":
-    "GONZBD_LISTEN で設定します。変更には再起動が必要です",
+    "GONZO_LISTEN で設定します。変更には再起動が必要です",
   "settings.networkPane.news.description":
     "ニュースサーバーへの接続に使う SOCKS5 プロキシです。サーバーごとの設定で個別のプロキシを指定でき、そちらが優先されます。TLS はエンドツーエンドのままで、サーバー証明書はニュースサーバーの名前に対して検証されます",
   "settings.networkPane.news.footerNote":
@@ -338,16 +338,16 @@ export const jaSettingsB = {
   "settings.networkPane.proxyAddress": "プロキシのアドレス",
   "settings.networkPane.publicUrl": "公開 URL",
   "settings.networkPane.publicUrl.hint":
-    "ユーザーが gonzbd にアクセスするアドレスです。リバースプロキシの背後でパスキーを使うには必要です。再起動後に反映されます",
+    "ユーザーが Gonzo にアクセスするアドレスです。リバースプロキシの背後でパスキーを使うには必要です。再起動後に反映されます",
   "settings.networkPane.publicUrl.locked":
-    "GONZBD_PUBLIC_URL または設定ファイルで指定されています。変更はそちらで行ってください",
+    "GONZO_PUBLIC_URL または設定ファイルで指定されています。変更はそちらで行ってください",
   "settings.networkPane.restartBody":
-    "信頼するプロキシと公開 URL は gonzbd の起動時に読み込まれます。保存された値が使用中の値と異なります。",
+    "信頼するプロキシと公開 URL は Gonzo の起動時に読み込まれます。保存された値が使用中の値と異なります。",
   "settings.networkPane.restartTitle":
-    "これらの設定を反映するには gonzbd を再起動してください",
+    "これらの設定を反映するには Gonzo を再起動してください",
   "settings.networkPane.reverse.description":
-    "gonzbd の前段にあるプロキシについて gonzbd が前提とする内容です",
-  "settings.networkPane.reverse.footerNote": "gonzbd の再起動後に反映されます",
+    "Gonzo の前段にあるプロキシについて Gonzo が前提とする内容です",
+  "settings.networkPane.reverse.footerNote": "Gonzo の再起動後に反映されます",
   "settings.networkPane.reverse.save": "リバースプロキシ設定を保存",
   "settings.networkPane.reverse.saved": "リバースプロキシ設定を保存しました",
   "settings.networkPane.reverse.title": "リバースプロキシ",
@@ -355,7 +355,7 @@ export const jaSettingsB = {
   "settings.networkPane.trusted.hint":
     "X-Forwarded-For と X-Forwarded-Proto を信頼するアドレスまたは CIDR 範囲を、1 行に 1 つ入力します。再起動後に反映されます",
   "settings.networkPane.trusted.locked":
-    "GONZBD_TRUSTED_PROXIES または設定ファイルで指定されています。変更はそちらで行ってください",
+    "GONZO_TRUSTED_PROXIES または設定ファイルで指定されています。変更はそちらで行ってください",
   "settings.networkPane.web.description":
     "NZB の URL 取得、Webhook、アップデートの確認に使うプロキシです。Usenet サーバーはこれを経由しません。下のニュースサーバー用プロキシを参照してください",
   "settings.networkPane.web.footerNote": "すぐに反映されます",
@@ -419,11 +419,11 @@ export const jaSettingsB = {
   "settings.notificationsSection.configure": "設定",
   "settings.notificationsSection.configure.aria": "{name} を設定",
   "settings.notificationsSection.description":
-    "失敗、空き容量不足、サーバー停止を gonzbd がお知らせする宛先です",
+    "失敗、空き容量不足、サーバー停止を Gonzo がお知らせする宛先です",
   "settings.notificationsSection.documentation": "{type} のドキュメント",
   "settings.notificationsSection.editor.addTitle": "{type} チャンネルを追加",
   "settings.notificationsSection.editor.description":
-    "通知は gonzbd 自身から送信されます。シークレットは保存されますが、二度と表示されません。",
+    "通知は Gonzo 自身から送信されます。シークレットは保存されますが、二度と表示されません。",
   "settings.notificationsSection.editor.editTitle": "{type} チャンネルを編集",
   "settings.notificationsSection.editor.saveFailed":
     "チャンネルを保存できませんでした",
@@ -518,7 +518,7 @@ export const jaSettingsB = {
     "このサイトの通知はブロックされています。ブラウザのサイト設定で許可してから、もう一度お試しください。",
   "settings.push.needsBrowser": "プッシュにはブラウザが必要です。",
   "settings.push.needsHttps":
-    "プッシュには HTTPS (または localhost) が必要です。オンにするには HTTPS で gonzbd を開いてください。",
+    "プッシュには HTTPS (または localhost) が必要です。オンにするには HTTPS で Gonzo を開いてください。",
   "settings.push.unsupported":
     "このブラウザは Web プッシュに対応していません。",
   "push.action.open": "開く",
@@ -531,7 +531,7 @@ export const jaSettingsB = {
   "push.result.resumeJob": "{name} を再開しました。",
   "push.result.retry": "{name} を再びキューに追加しました。",
   "push.result.unreachable":
-    "gonzbd に接続できませんでした。アプリを開いてもう一度お試しください。",
+    "Gonzo に接続できませんでした。アプリを開いてもう一度お試しください。",
   "settings.quotaAlerts.alertAt": "通知する割合",
   "settings.quotaAlerts.alertAt.hint":
     "サーバーのクォータに対する割合 (%) を、カンマで区切って指定します (1 から 100、最大 6 個)",
@@ -687,7 +687,7 @@ export const jaSettingsB = {
     "{count, plural, other {# 件のアイテム}} · {time}",
   "settings.rssPane.statusError": "エラー",
   "settings.rssPane.sub":
-    "gonzbd は各フィードを設定された間隔で読み込み、ルールが承認したアイテムを追加します。どの承認ルールにも該当しないアイテムは無視されるため、ルールのないフィードは何も追加しません。フィードの初回の取得では、掲載されているものが既読になります。",
+    "Gonzo は各フィードを設定された間隔で読み込み、ルールが承認したアイテムを追加します。どの承認ルールにも該当しないアイテムは無視されるため、ルールのないフィードは何も追加しません。フィードの初回の取得では、掲載されているものが既読になります。",
   "settings.rssPane.title": "RSS フィード",
   "settings.rssPane.unavailable": "RSS フィードは利用できません",
   "settings.rssPane.unreadable": "{name} を読み込めませんでした",

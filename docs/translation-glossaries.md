@@ -61,18 +61,18 @@ Units: Std. / Min. / Sek. / T. ; percent "12 %" with a space; decimal comma in p
 
 ## French (`fr`)
 
-French glossary (gonzbd)
+French glossary (Gonzo)
 
 Register: "vous" in prose; buttons use the infinitive ("Enregistrer", "Annuler"). Sentence case. Typography rule (consistent everywhere): a plain ASCII space before `:` `;` `!` `?` and « » with plain spaces inside; ellipsis …; apostrophes are plain ' ; percent as "{pct} %" with a plain space.  
 download (noun) téléchargement; to download télécharger; job tâche; queue file d'attente; history historique; connection connexion; category catégorie; repair réparer (repair noun: réparation); verify vérifier / vérification; extract extraire / extraction; retention rétention; schedule planning; scheduler planificateur; post-processing post-traitement; settings paramètres; notification notification; backup sauvegarde; destination destination; folder dossier; API key clé d'API; sign in se connecter; server serveur; provider fournisseur; article article; pause mettre en pause / pause; resume reprendre; retry réessayer; delete supprimer; remove retirer; priority priorité; forecast prévision; indexer indexeur; plugin module externe -> keep "plugin"; speed vitesse; bandwidth bande passante; limit limite; password mot de passe; username nom d'utilisateur; diagnostics diagnostics; statistics statistiques; dashboard tableau de bord; sorting tri; failed échoué(e); completed terminé(e); missing manquant; health santé / état; warning avertissement; error erreur; disk space espace disque; memory mémoire; budget budget; pipelining pipelining; Decoded Décodé; Network Réseau; marking marquage; depth profondeur.
 
 ## Spanish (`es`)
 
-Spanish (es, neutral international) glossary for gonzbd
+Spanish (es, neutral international) glossary for Gonzo
 
 Register: formal "usted" when addressing the reader (imperative "Introduzca", "Elija"), but prefer impersonal phrasing. Buttons/labels: infinitive ("Guardar", "Cancelar"). Sentence case like English, no full stop unless English has one. Inverted ? and ! in questions/exclamations. Quotes: «...». Decimal numbers/percent come from Intl; keep "{x} %" with a normal space as in English if English has it.
 
-Not translated: gonzbd, Sonarr, Radarr, SABnzbd, NZBGet, Prowlarr, Usenet, NZB, PAR2, RAR, 7z, ZIP, DSCP, SQLite, Docker, API, NNTP, TLS, plugin(s) ("plugin", plural "plugins").
+Not translated: Gonzo, Sonarr, Radarr, SABnzbd, NZBGet, Prowlarr, Usenet, NZB, PAR2, RAR, 7z, ZIP, DSCP, SQLite, Docker, API, NNTP, TLS, plugin(s) ("plugin", plural "plugins").
 
 download (noun) descarga | to download descargar | job tarea | queue cola | history historial | connection conexión | category categoría  
 repair reparar / reparación | verify verificar / verificación | extract extraer / extracción | retention retención  
@@ -123,7 +123,7 @@ passphrase frase secreta; seal(ed) proteger/protegido; token token; rotate renov
 
 ## Polish (`pl`)
 
-Polish glossary (gonzbd interface)
+Polish glossary (Gonzo interface)
 
 Register: formal impersonal / UI imperative ("Zapisz", "Wybierz"); "Ty/Twój" only where the English says "your". Sentence case, no full stop unless English has one. Quotes: „…”. Units: h, min, s, d (SI-style symbols).
 
@@ -232,7 +232,7 @@ Added during translation: sorter třídič; viewer divák; kiosk kiosek; hard li
 
 ## Simplified Chinese (`zh-CN`)
 
-zh-CN glossary (gonzbd)
+zh-CN glossary (Gonzo)
 
 queue 队列 | history 历史记录 | job 任务 | download 下载 | connection 连接 | category 分类 | repair 修复 | verify 校验 | extract/unpack 解压 | retention 保留期 | schedule 计划 | scheduler 计划任务 | post-processing 后处理 | settings 设置 | notification 通知 | backup 备份 | destination 目标位置 | folder 文件夹 | API key API 密钥 | token 令牌 | sign in 登录 | sign out 退出登录 | passkey 通行密钥 | server 服务器 | fallback 后备 | primary 主要 | provider 提供商 | article 文章 | missing 缺失 | archive (job) 归档; (RAR/ZIP) 压缩包 | indexer 索引器 | plugin 插件 | catalogue 目录 | sorter 排序器 | tuner 调优器 | pipeline 管线 | pipelining pipelining->管线 | quota 配额 | allowance 额度 | hold back 暂缓 | revoke 吊销 | rotate 轮换 | Force 强制 | Dashboard 仪表盘 | Diagnostics 诊断 | Statistics 统计 | Activity log 活动日志 | Not imported 未导入 | mark as completed 标记为已完成.  
 Register: neutral polite ("您"), full-width punctuation in prose, sentence-style labels without full stop unless English has one. Plural: only `other` (plus `=0` where English uses it).
@@ -265,7 +265,7 @@ Russian glossary (ru)
 
 Register: formal "вы" in prose; button/label imperative (Добавить, Сохранить). Sentence case like English, no full stop unless English has one. Quotes: «…». Ellipsis …. Non-breaking space not required. Use "ё" only where standard (всё). Percent: "{pct} %" with normal space as in nl.  
 Plurals: one / few / many / other (all four always). one = 1, 21; few = 2-4; many = 0, 5-20; other = fractions. Write # inside each.  
-Kept untranslated: gonzbd, Sonarr, Radarr, SABnzbd, NZBGet, Prowlarr, Usenet, NZB, PAR2, RAR, 7z, ZIP, DSCP, SQLite, Docker, NNTP, TLS, API, URL, units (KiB, MiB/s, Mbit/s).
+Kept untranslated: Gonzo, Sonarr, Radarr, SABnzbd, NZBGet, Prowlarr, Usenet, NZB, PAR2, RAR, 7z, ZIP, DSCP, SQLite, Docker, NNTP, TLS, API, URL, units (KiB, MiB/s, Mbit/s).
 
 download (noun) загрузка | to download загружать/скачивать -> "загружать"; downloaded "загружено"  
 upload — загрузка на сервер -> "отправка"  

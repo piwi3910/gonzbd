@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/worker"
+	"github.com/piwi3910/gonzo/internal/worker"
 )
 
 // TestReapOrphansKillsWorkerOfGoneJob fails if a worker whose job no longer

@@ -42,7 +42,7 @@ else
 ```
 
 So a full disk is a **warning**, not a failure: the release is not blocklisted and no new
-search starts, because the release was fine. gonzbd sends exactly that text, with no code
+search starts, because the release was fine. Gonzo sends exactly that text, with no code
 in brackets, for the three disk-full codes (`download.disk_full`, `unpack.disk_full`,
 `publish.disk_full`). Their code is in the native API. Every other reason is a failure,
 and the code in brackets lets you tell them apart in the app's history and logs.
@@ -51,7 +51,7 @@ and the code in brackets lets you tell them apart in the app's history and logs.
 
 A job marked **Not imported** in History finished, was extracted and published, and its
 folder is still in the complete folder after the time you set (see
-[Output nobody imported](usage.md#output-nobody-imported)). gonzbd did nothing wrong
+[Output nobody imported](usage.md#output-nobody-imported)). Gonzo did nothing wrong
 with the job; the app that added it did not take the files. The usual causes:
 
 - **A BR-DISK release.** A full Blu-ray disc copy holds a disc structure (a `BDMV`
@@ -63,9 +63,9 @@ with the job; the app that added it did not take the files. The usual causes:
   (an upgrade that is not wanted, a quality that is not in the profile, a size
   outside the limits), so the app leaves it in its queue. Open the app's Activity,
   Queue, read the reason, then fix the profile or import by hand.
-- **Path mapping.** The app and gonzbd see the folder at different paths and the app
-  cannot read what gonzbd reports. Set a remote path mapping in the app's download
-  client settings (for example gonzbd's `/downloads/complete` to the app's
+- **Path mapping.** The app and Gonzo see the folder at different paths and the app
+  cannot read what Gonzo reports. Set a remote path mapping in the app's download
+  client settings (for example Gonzo's `/downloads/complete` to the app's
   `/data/complete`), and check that the app's user can read the folder.
 - **The app does not remove completed downloads.** With "Remove completed" off in the
   app, it imports (or hard-links) the files and leaves the job in the history, so
@@ -81,20 +81,20 @@ The warning never removes anything. Set `unimported_after_minutes` to 0 to switc
 
 ### Adding the NZB
 
-| Code                   | Meaning                                                         | What to do                                                                                                     |
-| ---------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `intake.duplicate`     | A download with the same content or name exists: {original}.    | The download already exists. Add it with duplicates allowed, or change the duplicate action of its category.   |
-| `intake.fetch_failed`  | The NZB could not be fetched from its URL.                      | Open the URL yourself. Check that the indexer link and its API key are still valid, then add the job again.    |
-| `intake.nzb_empty`     | The NZB lists no files.                                         | The NZB lists no files. The indexer removed the release; search for another one.                               |
-| `intake.nzb_invalid`   | The NZB is not valid or uses something gonzbd does not support. | The file is not an NZB gonzbd can read. Download it again from the indexer; a single NZB per URL is supported. |
-| `intake.nzb_too_large` | The NZB is larger than the size limit.                          | The NZB is larger than the limit. Raise the limit in Settings, Downloads, or pick another release.             |
+| Code                   | Meaning                                                        | What to do                                                                                                    |
+| ---------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `intake.duplicate`     | A download with the same content or name exists: {original}.   | The download already exists. Add it with duplicates allowed, or change the duplicate action of its category.  |
+| `intake.fetch_failed`  | The NZB could not be fetched from its URL.                     | Open the URL yourself. Check that the indexer link and its API key are still valid, then add the job again.   |
+| `intake.nzb_empty`     | The NZB lists no files.                                        | The NZB lists no files. The indexer removed the release; search for another one.                              |
+| `intake.nzb_invalid`   | The NZB is not valid or uses something Gonzo does not support. | The file is not an NZB Gonzo can read. Download it again from the indexer; a single NZB per URL is supported. |
+| `intake.nzb_too_large` | The NZB is larger than the size limit.                         | The NZB is larger than the limit. Raise the limit in Settings, Downloads, or pick another release.            |
 
 ### Downloading
 
 | Code                           | Meaning                                                                                                             | What to do                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `download.articles_missing`    | {missing} of {total} articles are missing on every server and no recovery data covers them.                         | Articles are gone from every server and no PAR2 data covers them. Search for another release; adding a server with longer retention or a different backbone can help.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `download.cannot_complete`     | {missing} of {total} articles are missing on every server and the job cannot be completed, so it was stopped early. | Articles are gone from every server and no PAR2 data covers them. gonzbd stopped the job early instead of fetching the rest; the downloaded files are kept for a retry. Search for another release, or turn off Settings, Downloads, Fail jobs that cannot complete, to download it to the end.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `download.cannot_complete`     | {missing} of {total} articles are missing on every server and the job cannot be completed, so it was stopped early. | Articles are gone from every server and no PAR2 data covers them. Gonzo stopped the job early instead of fetching the rest; the downloaded files are kept for a retry. Search for another release, or turn off Settings, Downloads, Fail jobs that cannot complete, to download it to the end.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `download.checksum_mismatch`   | The downloaded file does not match its checksum, so nothing was published.                                          | A web file download does not match the checksum you gave, or the one the server or a `.sha256` file next to it states. The file was removed and nothing was published. Check the checksum, or download the file again: a retry starts from zero.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `download.disk_full`           | The disk is full or cannot be written while downloading.                                                            | The disk of the incomplete folder is full or cannot be written. Free space or fix permissions, then retry the job.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `download.failed`              | The download stopped with an error.                                                                                 | The download stopped with an error. The job explanation and the log hold the detail; retry the job. For a remote file, the detail names the file or the path: the source was removed (add it again), the path is not on the server, a depth or file limit was passed, a file changed on the server while it was fetched, or its size on disk is not the size the server listed. Test the source under Settings, Downloads, Remote sources. A retry continues from the bytes that were checkpointed. For a torrent, the detail says that no metadata arrived within 3 minutes (nothing answered the magnet link: check the link and the trackers), that the torrent cannot be used (an unsafe path, too many files or too large), that the port could not be opened, or that a file is not at its size after the download; a retry continues from the verified pieces. |
@@ -151,12 +151,12 @@ The warning never removes anything. Set `unimported_after_minutes` to 0 to switc
 | ------------------- | ------------------------ | --------------------------------------------------------------------------------------- |
 | `plugin.job_failed` | A plugin failed the job. | A plugin failed the job when it was added. The explanation carries the plugin's reason. |
 
-### gonzbd itself
+### Gonzo itself
 
-| Code                 | Meaning                                                | What to do                                                                            |
-| -------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `system.interrupted` | gonzbd stopped or restarted while the job was running. | gonzbd stopped or restarted while the job ran and could not resume it. Retry the job. |
-| `system.unknown`     | The job failed.                                        | A failure no more specific reason covers. The job explanation holds the detail.       |
+| Code                 | Meaning                                               | What to do                                                                           |
+| -------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `system.interrupted` | Gonzo stopped or restarted while the job was running. | Gonzo stopped or restarted while the job ran and could not resume it. Retry the job. |
+| `system.unknown`     | The job failed.                                       | A failure no more specific reason covers. The job explanation holds the detail.      |
 
 ### You
 

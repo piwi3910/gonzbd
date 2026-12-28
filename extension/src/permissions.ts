@@ -2,7 +2,7 @@
 // (contextMenus, storage, notifications) are granted at install. Everything
 // else is asked for when the user switches the feature on:
 //
-//   - the gonzbd origin (and only that origin) when the address is saved,
+//   - the Gonzo origin (and only that origin) when the address is saved,
 //   - "downloads" when catching .nzb or .torrent downloads is switched on,
 //   - "scripting" and all http(s) pages when catching magnet clicks is
 //     switched on (a click can only be seen from inside a page).
@@ -49,7 +49,7 @@ export function hasHostPermission(address: string): Promise<boolean> {
   return contains([], [originPattern(address)]);
 }
 
-/** Ask for access to the gonzbd origin only. Call it from a click. */
+/** Ask for access to the Gonzo origin only. Call it from a click. */
 export function requestHostPermission(address: string): Promise<boolean> {
   return request([], [originPattern(address)]);
 }

@@ -198,7 +198,7 @@ rules:
         internal/store/**,
         internal/privdrop/**,
         internal/httpserver/**,
-        cmd/gonzbd/**,
+        cmd/gonzod/**,
       ]
     docs: [docs/operations.md, docs/configuration.md, docs/architecture.md]
 

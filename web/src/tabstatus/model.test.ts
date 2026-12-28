@@ -66,8 +66,8 @@ describe("deriveStatus and composeTitle", () => {
       queued: 3,
       percent: 61,
     });
-    expect(composeTitle("Queue · gonzbd", s)).toBe(
-      "↓ 42.1 MiB/s · 3 queued · 61% — Queue · gonzbd",
+    expect(composeTitle("Queue · gonzo", s)).toBe(
+      "↓ 42.1 MiB/s · 3 queued · 61% — Queue · gonzo",
     );
   });
 
@@ -109,7 +109,7 @@ describe("deriveStatus and composeTitle", () => {
     const empty = queueSummary({ counts: counts({ paused: 1 }), total: 1 });
     const s = deriveStatus(empty, {}, NOW);
     expect(s).toEqual(IDLE);
-    expect(composeTitle("Queue · gonzbd", s)).toBe("Queue · gonzbd");
+    expect(composeTitle("Queue · gonzo", s)).toBe("Queue · gonzo");
   });
 
   it("is worded and formatted in the language in force", () => {

@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/torrentmeta"
-	"github.com/piwi3910/gonzbd/internal/torrentnet"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
+	"github.com/piwi3910/gonzo/internal/torrentnet"
 )
 
 // startRun runs the job in the background; the returned stop ends it and returns its error.

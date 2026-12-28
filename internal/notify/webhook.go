@@ -10,11 +10,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/lazyre"
 )
 
 // Webhooks (GONZBD-139): outgoing HTTP calls on events, in place of
-// SABnzbd's post-processing scripts. gonzbd calls a URL; it never runs code.
+// SABnzbd's post-processing scripts. Gonzo calls a URL; it never runs code.
 // They share the dispatcher's bounded queue with the notification channels.
 
 // EventJobAdded is a webhook-only event: a job was added to the queue.
@@ -153,8 +153,8 @@ func SecretRefs(s string) []string {
 	return out
 }
 
-// reservedHeaders are set by the HTTP client or by gonzbd itself.
-var reservedHeaders = []string{"host", "content-length", "transfer-encoding", "connection", "x-gonzbd-signature", "x-gonzbd-event", "x-gonzbd-delivery"}
+// reservedHeaders are set by the HTTP client or by Gonzo itself.
+var reservedHeaders = []string{"host", "content-length", "transfer-encoding", "connection", "x-gonzo-signature", "x-gonzo-event", "x-gonzo-delivery"}
 
 // templateFields are the placeholders of a payload template.
 var templateFields = []string{
@@ -193,7 +193,7 @@ func (w *Webhook) Validate() *ValidationError {
 			return bad("headers", name+" is not a valid header name")
 		}
 		if slices.Contains(reservedHeaders, strings.ToLower(name)) {
-			return bad("headers", name+" is set by gonzbd and cannot be overridden")
+			return bad("headers", name+" is set by Gonzo and cannot be overridden")
 		}
 		if len(v) > maxHeaderValue || strings.ContainsAny(v, "\r\n\x00") {
 			return bad("headers", "the value of "+name+" must be one line of at most "+strconv.Itoa(maxHeaderValue)+" characters")
@@ -264,7 +264,7 @@ func (w Webhook) Matches(event string, job *JobInfo) bool {
 //	 "bytes":1,"output_path":"…","took_seconds":662,"repaired":false}}
 //
 // "job" is present when the event is about a job. The signature is in the
-// X-Gonzbd-Signature header, not in the body.
+// X-Gonzo-Signature header, not in the body.
 type body struct {
 	Event  string    `json:"event"`
 	At     time.Time `json:"at"`
@@ -336,7 +336,7 @@ func SampleMessage(event string, now time.Time) (Message, *JobInfo) {
 	case EventQueueResumed:
 		m.Source, m.Level, m.Title, m.Detail, m.TargetType, m.TargetID, job = "queue", "success", "Queue resumed", "The timed pause ended", "", "", nil
 	case "test":
-		m.Title, m.Detail, m.Type = "gonzbd test webhook", "If you can read this, the webhook works.", "test"
+		m.Title, m.Detail, m.Type = "Gonzo test webhook", "If you can read this, the webhook works.", "test"
 		m.Source, m.Level, m.TargetType, m.TargetID, job = "notification", "info", "", "", nil
 	default:
 		m.Level = "success"

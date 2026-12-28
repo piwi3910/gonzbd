@@ -156,7 +156,7 @@ describe("Report failures and path mapping", () => {
     )) as HTMLInputElement;
     await waitFor(() => expect(path.value).toBe("/data/usenet/complete"));
     expect(
-      (screen.getByLabelText("gonzbd path 1") as HTMLInputElement).value,
+      (screen.getByLabelText("Gonzo path 1") as HTMLInputElement).value,
     ).toBe("/downloads/complete/tv");
     expect(
       (screen.getByLabelText("Path seen by the tool 1") as HTMLInputElement)
@@ -181,7 +181,7 @@ describe("Report failures and path mapping", () => {
       screen.getByRole("button", { name: "Add another path mapping" }),
     );
     await userEvent.type(
-      screen.getByLabelText("gonzbd path 1"),
+      screen.getByLabelText("Gonzo path 1"),
       "/downloads/tv",
     );
     await userEvent.type(
@@ -200,7 +200,7 @@ describe("Report failures and path mapping", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Remove path mapping 1" }),
     );
-    expect(screen.queryByLabelText("gonzbd path 1")).toBeNull();
+    expect(screen.queryByLabelText("Gonzo path 1")).toBeNull();
   });
 
   it("focuses the path row when the palette opens it", async () => {
@@ -256,7 +256,7 @@ const setupGeneral = (extra: Record<string, unknown> = {}) =>
   setup(
     {
       "GET /api/v1/settings/general": {
-        instance_name: "gonzbd",
+        instance_name: "gonzo",
         time_zone: "UTC",
         host_time_zone: "UTC",
         base_url: "",

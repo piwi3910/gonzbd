@@ -11,23 +11,23 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzo/internal/notify"
 )
 
-// Remote plugins are HTTP services in any language. gonzbd POSTs each event as
+// Remote plugins are HTTP services in any language. Gonzo POSTs each event as
 // JSON to the manifest's entry URL, signed like a custom webhook:
 //
-//	X-Gonzbd-Signature: sha256=<hex HMAC-SHA256 of the body with the signing secret>
-//	X-Gonzbd-Event:     the hook
-//	X-Gonzbd-Delivery:  the event id
-//	X-Gonzbd-Plugin:    the plugin id
+//	X-Gonzo-Signature: sha256=<hex HMAC-SHA256 of the body with the signing secret>
+//	X-Gonzo-Event:     the hook
+//	X-Gonzo-Delivery:  the event id
+//	X-Gonzo-Plugin:    the plugin id
 //
 // A synchronous hook waits for the reply at most the plugin's time limit; the
 // reply is the JSON body of a 2xx answer ({"change":{...}} or empty for no
 // change). Asynchronous events are not waited on for a reply. A plugin that is
 // down, slow or answers with an error is skipped and counts a failure.
 //
-// A remote plugin calls gonzbd with its own key on the native API (see keys.go);
+// A remote plugin calls Gonzo with its own key on the native API (see keys.go);
 // it has no host.* functions of its own, because its process is its own.
 type remoteInstance struct {
 	p      *plugin
@@ -59,7 +59,7 @@ func (*remoteInstance) Close() error { return nil }
 
 func (r *remoteInstance) Handle(ctx context.Context, _ *Host, ev Event) (*Reply, error) {
 	// A remote plugin has no settings.get: its form's values travel with the event, secrets
-	// left out (the plugin is its own process; a secret is for gonzbd's own calls).
+	// left out (the plugin is its own process; a secret is for Gonzo's own calls).
 	if len(r.p.manifest.Schema().Fields) > 0 {
 		if v, err := r.m.settingsView(ctx, r.p, false); err == nil && len(v.Values) > 0 {
 			ev.Settings = v.Values
@@ -78,11 +78,11 @@ func (r *remoteInstance) Handle(ctx context.Context, _ *Host, ev Event) (*Reply,
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "gonzbd-plugin")
+	req.Header.Set("User-Agent", "gonzo-plugin")
 	req.Header.Set(notify.SignatureHeader, notify.Sign(secret, body))
-	req.Header.Set("X-Gonzbd-Event", ev.Type)
-	req.Header.Set("X-Gonzbd-Delivery", ev.ID)
-	req.Header.Set("X-Gonzbd-Plugin", r.p.manifest.ID)
+	req.Header.Set("X-Gonzo-Event", ev.Type)
+	req.Header.Set("X-Gonzo-Delivery", ev.ID)
+	req.Header.Set("X-Gonzo-Plugin", r.p.manifest.ID)
 	resp, err := r.client.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {

@@ -11,8 +11,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntp"
-	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzo/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/servers"
 )
 
 // Kinds of speed test.
@@ -497,7 +497,7 @@ func (t *Tests) networkTest(ctx context.Context) (*NetworkFigure, string, error)
 	if err != nil {
 		return nil, "", errors.New("the test file address cannot be used")
 	}
-	req.Header.Set("User-Agent", "gonzbd-speedtest")
+	req.Header.Set("User-Agent", "gonzo-speedtest")
 	start := time.Now()
 	resp, err := client.Do(req)
 	if err != nil {

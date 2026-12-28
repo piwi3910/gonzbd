@@ -17,7 +17,7 @@ const (
 	SourcePhysical = "physical"
 )
 
-// Limit returns the memory gonzbd may use and where that figure came from: the
+// Limit returns the memory Gonzo may use and where that figure came from: the
 // container's cgroup limit (v2 memory.max, else v1 memory.limit_in_bytes),
 // unless the physical memory is smaller, else the physical memory. It returns
 // 0 and "" when neither is known. root is the cgroup mount ("/sys/fs/cgroup"

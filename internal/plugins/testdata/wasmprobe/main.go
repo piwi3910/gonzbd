@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strings"
 
-	plugin "github.com/piwi3910/gonzbd/sdk/go/gonzbdplugin"
+	plugin "github.com/piwi3910/gonzo/sdk/go/gonzoplugin"
 )
 
 func main() { plugin.Run(handle) }

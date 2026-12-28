@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/audit"
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/rss"
+	"github.com/piwi3910/gonzo/internal/audit"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/rss"
 )
 
 // rssRoutes registers the RSS feeds (GONZBD-190): feeds, their ordered rules,

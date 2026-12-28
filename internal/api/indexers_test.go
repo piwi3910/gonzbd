@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/indexers"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/indexers"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 const apiCaps = `<caps><server title="Fake"/><limits max="100" default="50"/>

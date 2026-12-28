@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Limits.
@@ -58,7 +58,7 @@ type Indexer struct {
 	APIKey string // a secret
 	// Categories are the category ids searched; empty searches all of them.
 	Categories []int
-	// LimitHour and LimitDay cap the requests gonzbd makes; 0 is no cap of its own.
+	// LimitHour and LimitDay cap the requests Gonzo makes; 0 is no cap of its own.
 	LimitHour, LimitDay int
 	Enabled             bool
 	Position            int

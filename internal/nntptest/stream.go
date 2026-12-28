@@ -12,7 +12,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/piwi3910/gonzbd/internal/yenc"
+	"github.com/piwi3910/gonzo/internal/yenc"
 )
 
 // DefaultTemplates is the number of distinct payload blocks of a
@@ -204,7 +204,7 @@ func (r *StreamedRelease) buildNZB() []byte {
 	for i, f := range r.spec.Files {
 		parts := r.Parts(i)
 		subject := fmt.Sprintf(`%s - "%s" yEnc (1/%d)`, r.spec.Name, f.Name, parts)
-		fmt.Fprintf(&b, `  <file poster="gonzbd@nntptest" date="1700000000" subject="%s">`+"\n", escape(subject))
+		fmt.Fprintf(&b, `  <file poster="gonzo@nntptest" date="1700000000" subject="%s">`+"\n", escape(subject))
 		b.WriteString("    <groups><group>alt.binaries.test</group></groups>\n    <segments>\n")
 		for p := 1; p <= parts; p++ {
 			fmt.Fprintf(&b, `      <segment bytes="%d" number="%d">%s</segment>`+"\n", r.articleLen(i, p), p, escape(r.ID(i, p)))

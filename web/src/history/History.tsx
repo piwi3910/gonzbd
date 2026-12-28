@@ -562,7 +562,7 @@ export function History() {
             <a
               className="az-btn az-btn--secondary az-btn--sm"
               href={exportUrl({ ...filter, sort })}
-              download="gonzbd-history.csv"
+              download="gonzo-history.csv"
             >
               <Icon name="file-down" size={13} />
               {t("history.page.exportCsv")}

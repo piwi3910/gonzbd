@@ -3,7 +3,7 @@ package sabapi
 import (
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // TestHistoryCacheFollowsChanges fails if a cached history page outlives a

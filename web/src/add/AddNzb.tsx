@@ -96,7 +96,7 @@ interface Entry {
    * sends torrents, if anywhere), true and false are the user's choice.
    */
   debrid: boolean | null;
-  /** For a torrent downloaded by gonzbd: fetch the pieces in order (GONZBD-228). */
+  /** For a torrent downloaded by Gonzo: fetch the pieces in order (GONZBD-228). */
   sequential: boolean;
   /** The file list of a torrent and the files chosen from it (GONZBD-250). */
   files: FilesState;

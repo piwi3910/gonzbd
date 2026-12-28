@@ -56,7 +56,7 @@ export const csAdd = {
   "add.kind.viaDebrid": "{kind} přes debrid",
   "add.row.debrid": "Poslat službě debrid",
   "add.row.debrid.hint":
-    "Služba debrid si odkaz, torrent nebo magnetický odkaz vyzvedne na své straně a gonzbd si výsledek stáhne odtud.",
+    "Služba debrid si odkaz, torrent nebo magnetický odkaz vyzvedne na své straně a Gonzo si výsledek stáhne odtud.",
   "add.row.sequential": "Stahovat popořadě",
   "add.row.sequential.hint":
     "Stahuje části popořadě, takže lze video přehrávat už během stahování. Může to být pomalejší.",
@@ -191,13 +191,13 @@ export const csAdd = {
   "add.links.dup.pause": "Přidáno pozastaveně: kopie {name}",
   "add.links.dup.fail": "Přidáno jako neúspěšné: kopie {name}",
   "add.links.dup.backup": "Přidáno jako záloha {name}",
-  "add.share.title": "Sdíleno do gonzbd",
+  "add.share.title": "Sdíleno do Gonzo",
   "add.share.body":
     "Nic se nepřidá, dokud to zde nepotvrdíte. Nejprve zkontrolujte, co bylo sdíleno.",
   "add.share.unsupported":
     "{count, plural, one {Byl vynechán # sdílený odkaz magnet nebo soubor torrent} few {Byly vynechány # sdílené odkazy magnet nebo soubory torrent} many {Bylo vynecháno # sdíleného odkazu magnet nebo souboru torrent} other {Bylo vynecháno # sdílených odkazů magnet nebo souborů torrent}}: odkazy magnet a soubory torrent zatím nejsou podporovány, pouze soubory NZB a odkazy.",
   "add.share.empty":
-    "Ze sdíleného obsahu nebylo možné nic přidat: gonzbd přijímá soubory NZB a odkazy http nebo https.",
+    "Ze sdíleného obsahu nebylo možné nic přidat: Gonzo přijímá soubory NZB a odkazy http nebo https.",
   "add.files.loadingFile": "Čte se seznam souborů…",
   "add.files.loadingMagnet":
     "Čeká se na seznam souborů z roje. Může to trvat až 3 minuty.",

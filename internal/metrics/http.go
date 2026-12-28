@@ -118,7 +118,7 @@ func seriesError(w http.ResponseWriter, code int, msg string) {
 func PromHandler(reg *Registry, authorize func(*http.Request) bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if authorize != nil && !authorize(r) {
-			w.Header().Set("WWW-Authenticate", `Bearer realm="gonzbd metrics"`)
+			w.Header().Set("WWW-Authenticate", `Bearer realm="Gonzo metrics"`)
 			http.Error(w, "an API key is required", http.StatusUnauthorized)
 			return
 		}
@@ -132,7 +132,7 @@ func PromHandler(reg *Registry, authorize func(*http.Request) bool) http.Handler
 // off, so the UI's catch-all route does not answer it with the app shell.
 func DisabledHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		http.Error(w, "metrics are disabled (set metrics_enabled or GONZBD_METRICS)", http.StatusNotFound)
+		http.Error(w, "metrics are disabled (set metrics_enabled or GONZO_METRICS)", http.StatusNotFound)
 	})
 }
 

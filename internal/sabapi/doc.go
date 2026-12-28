@@ -1,8 +1,8 @@
-// Package sabapi is gonzbd's SABnzbd-compatible HTTP API (GONZBD-ADR-6).
+// Package sabapi is Gonzo's SABnzbd-compatible HTTP API (GONZBD-ADR-6).
 //
 // It is a compatibility layer scoped to the modes Sonarr v4 and Radarr v5
 // actually call, not a full SABnzbd clone; docs/compatibility.md lists every
-// mode, its parameters, its response fields and its gonzbd mapping.
+// mode, its parameters, its response fields and its Gonzo mapping.
 //
 // The endpoint is served at /sabnzbd/api and /api (below the configured base
 // URL). It sits outside the session and CSRF protection of the native API and

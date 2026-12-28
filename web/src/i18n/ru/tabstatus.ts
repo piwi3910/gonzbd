@@ -6,7 +6,7 @@ export const ruTabstatus = {
   "tabstatus.paused": "Пауза",
   "tabstatus.section.title": "Вкладка браузера и значок приложения",
   "tabstatus.section.description":
-    "Что gonzbd показывает, пока эта страница находится в фоне",
+    "Что Gonzo показывает, пока эта страница находится в фоне",
   "tabstatus.pref":
     "Показывать состояние загрузки на вкладке браузера и значке приложения",
   "tabstatus.pref.hint":

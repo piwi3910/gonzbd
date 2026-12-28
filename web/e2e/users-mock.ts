@@ -258,7 +258,7 @@ export function usersRoute(
       return ok({
         secret: "JBSWY3DPEHPK3PXP",
         otpauthUrl:
-          "otpauth://totp/gonzbd:Pascal?secret=JBSWY3DPEHPK3PXP&issuer=gonzbd",
+          "otpauth://totp/gonzo:Pascal?secret=JBSWY3DPEHPK3PXP&issuer=gonzo",
       });
     case "POST /api/v1/auth/totp/confirm":
       return ok({

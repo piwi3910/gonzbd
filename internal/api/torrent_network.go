@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/nntp"
-	"github.com/piwi3910/gonzbd/internal/outbound"
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/torrentdl"
-	"github.com/piwi3910/gonzbd/internal/torrentnet"
+	"github.com/piwi3910/gonzo/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/outbound"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
+	"github.com/piwi3910/gonzo/internal/torrentnet"
 )
 
 // The network of the torrent client (GONZBD-230, GONZBD-ADR-19): where torrent traffic may go (the
@@ -205,9 +205,9 @@ type torrentPortCheckDTO struct {
 	// "cannot_bind".
 	Result    string `json:"result"`
 	Listening bool   `json:"listening"`
-	// InboundSeen is how many peers connected to this client since gonzbd started.
+	// InboundSeen is how many peers connected to this client since Gonzo started.
 	InboundSeen int64 `json:"inbound_seen"`
-	// External is always "not_checked": gonzbd calls no outside service, so whether the port is open from
+	// External is always "not_checked": Gonzo calls no outside service, so whether the port is open from
 	// the internet is not known.
 	External string `json:"external"`
 }

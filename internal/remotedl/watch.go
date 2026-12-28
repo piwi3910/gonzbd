@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/backup/remote"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/backup/remote"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // ErrAlreadyAdded is what a WatcherOptions.Submit returns for an item that already is a job (the

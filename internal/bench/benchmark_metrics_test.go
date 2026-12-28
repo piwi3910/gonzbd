@@ -14,7 +14,7 @@ import (
 // with benchstat; docs/spikes/metrics-overhead.md records the result.
 // The servers are in-process, so absolute CPU includes the synthetic server;
 // the difference between the modes is what matters. Use
-// internal/bench/overhead.sh for figures that are gonzbd's alone.
+// internal/bench/overhead.sh for figures that are Gonzo's alone.
 func BenchmarkHealthyDownloadMetrics(b *testing.B) {
 	for _, mode := range []struct {
 		name     string
@@ -29,7 +29,7 @@ func BenchmarkHealthyDownloadMetrics(b *testing.B) {
 			cfg := Preset("healthy")
 			cfg.Size, cfg.Conns, cfg.Verify, cfg.InProcess = 256<<20, 20, false, true
 			cfg.NoMetrics, cfg.MetricsInterval = mode.off, mode.interval
-			if v, err := strconv.Atoi(os.Getenv("GONZBD_BENCH_SIZE_MIB")); err == nil && v > 0 {
+			if v, err := strconv.Atoi(os.Getenv("GONZO_BENCH_SIZE_MIB")); err == nil && v > 0 {
 				cfg.Size = int64(v) << 20
 			}
 			var best Result

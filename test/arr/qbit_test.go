@@ -13,25 +13,25 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/test/arr/results"
+	"github.com/piwi3910/gonzo/test/arr/results"
 )
 
-// The qBittorrent-compatible API (GONZBD-231). Sonarr v4 and Radarr v5 get gonzbd as a qBittorrent
+// The qBittorrent-compatible API (GONZBD-231). Sonarr v4 and Radarr v5 get Gonzo as a qBittorrent
 // download client, search a Torznab indexer of the fixtures (the indexer is the application's own, not
-// gonzbd's), grab a torrent, watch it download from the fixtures' seeder, import it while it seeds, and
-// remove it once seeding is over: the whole path of a torrent through the API gonzbd exposes. The
-// endpoints the applications used are read from gonzbd's request log into qbit-results.json.
+// Gonzo's), grab a torrent, watch it download from the fixtures' seeder, import it while it seeds, and
+// remove it once seeding is over: the whole path of a torrent through the API Gonzo exposes. The
+// endpoints the applications used are read from Gonzo's request log into qbit-results.json.
 
 const (
-	chkQbitClient     = "gonzbd added as qBittorrent download client and tested"
+	chkQbitClient     = "Gonzo added as qBittorrent download client and tested"
 	chkTorznab        = "Torznab indexer added and tested"
 	chkTorrentGrab    = "torrent grabbed through indexer search"
 	chkTorrentGrabbed = "grab recorded with the torrent's info hash as download id"
-	chkTorrentQueue   = "gonzbd lists the torrent under that hash, its content_path in the shared folder"
+	chkTorrentQueue   = "Gonzo lists the torrent under that hash, its content_path in the shared folder"
 	chkTorrentDone    = "completed torrent imported while it seeds"
-	chkSeeding        = "torrent still seeds in gonzbd after the import"
+	chkSeeding        = "torrent still seeds in Gonzo after the import"
 	chkRemoved        = "torrent removed by the application after seeding, library file kept"
-	chkEndpoints      = "every endpoint the application called is one gonzbd answers"
+	chkEndpoints      = "every endpoint the application called is one Gonzo answers"
 )
 
 // qbitEndpoints are the endpoints docs/compatibility.md lists. A request to another one under /api/v2 is
@@ -47,12 +47,12 @@ var qbitEndpoints = []string{
 }
 
 func TestArrQbittorrent(t *testing.T) {
-	if os.Getenv("GONZBD_ARR_IT") != "1" {
-		t.Skip("GONZBD_ARR_IT=1 not set: the Sonarr/Radarr integration suite needs Docker and internet access")
+	if os.Getenv("GONZO_ARR_IT") != "1" {
+		t.Skip("GONZO_ARR_IT=1 not set: the Sonarr/Radarr integration suite needs Docker and internet access")
 	}
 	mustDocker(t, "info", "--format", "{{.ServerVersion}}")
 	e := newEnv(t)
-	run := results.Run{Date: time.Now().UTC().Format(time.RFC3339), GonzbdVersion: e.gitDescribe(t), GonzbdRevision: e.gitRev(t)}
+	run := results.Run{Date: time.Now().UTC().Format(time.RFC3339), GonzoVersion: e.gitDescribe(t), GonzoRevision: e.gitRev(t)}
 	e.buildImages(t)
 	e.startFixtures(t)
 
@@ -82,14 +82,14 @@ func TestArrQbittorrent(t *testing.T) {
 func (e *env) runQbit(t *testing.T, spec appSpec, app *results.App) {
 	f := &flow{t: t, e: e, spec: spec, app: app}
 	defer func() {
-		if f.gonzbd != nil {
-			app.Modes = results.ParseQbitEndpoints(f.gonzbd.logs())
+		if f.gonzo != nil {
+			app.Modes = results.ParseQbitEndpoints(f.gonzo.logs())
 		}
 		if f.arr != nil && t.Failed() {
 			t.Logf("%s log tail:\n%s", spec.title, tail(f.arr.logs(), 4000))
 		}
-		if f.gonzbd != nil && t.Failed() {
-			t.Logf("gonzbd log tail:\n%s", tail(f.gonzbd.logs(), 6000))
+		if f.gonzo != nil && t.Failed() {
+			t.Logf("Gonzo log tail:\n%s", tail(f.gonzo.logs(), 6000))
 		}
 	}()
 
@@ -97,7 +97,7 @@ func (e *env) runQbit(t *testing.T, spec appSpec, app *results.App) {
 	if spec.name == "radarr" {
 		title = "Big.Buck.Bunny.2008.1080p.BluRay.x264-GONZT"
 	}
-	f.must(chkGonzbd, f.startGonzbdTorrent())
+	f.must(chkGonzo, f.startGonzoTorrent())
 	f.must(chkApp, f.startArr())
 	f.must(chkQbitClient, f.addQbitClient())
 	f.must(chkHandling, f.enableFailedHandling())
@@ -121,31 +121,31 @@ func (e *env) runQbit(t *testing.T, spec appSpec, app *results.App) {
 	f.must(chkEndpoints, f.checkEndpoints())
 }
 
-// qbitPassword is the password Radarr signs in with, set in gonzbd by the test.
+// qbitPassword is the password Radarr signs in with, set in Gonzo by the test.
 const qbitPassword = "arr-qbit-test-password" //nolint:gosec // a fixture of a throwaway container
 
 func (f *flow) qbitUsername() string { return f.spec.name }
 
-// startGonzbdTorrent starts gonzbd for the torrent path: seeding ends one minute after the publish so the
+// startGonzoTorrent starts Gonzo for the torrent path: seeding ends one minute after the publish so the
 // removal after the import can be watched, and the fixtures' private address is allowed for the tracker.
-func (f *flow) startGonzbdTorrent() error {
+func (f *flow) startGonzoTorrent() error {
 	t := f.t
 	f.hostDL = sharedDir(t, "downloads")
-	cfg := sharedDir(t, "gonzbd-config")
+	cfg := sharedDir(t, "gonzo-config")
 	f.mainKey = randomKey()
-	alias := "gonzbd-" + f.spec.name
-	f.gonzbd = f.e.run(t, alias, alias, []string{"8080"},
+	alias := "gonzo-" + f.spec.name
+	f.gonzo = f.e.run(t, alias, alias, []string{"8080"},
 		"--user", f.e.uid+":"+f.e.gid,
 		"-v", cfg+":/config", "-v", f.hostDL+":/downloads",
-		"-e", "GONZBD_API_KEY="+f.mainKey, "-e", "GONZBD_NZB_KEY="+randomKey(),
-		"-e", "GONZBD_LOG_LEVEL=debug",
-		"-e", "GONZBD_URL_FETCH_ALLOW_PRIVATE=true", // the tracker and the seeder are on a private address
-		f.e.gonzbdImage)
-	f.gonzbdURL = "http://" + f.gonzbd.ports["8080"]
-	hc := &httpJSON{base: f.gonzbdURL}
-	if err := poll(time.Minute, 500*time.Millisecond, "gonzbd readiness", func() (bool, error) {
-		if !f.gonzbd.running() {
-			return false, fmt.Errorf("gonzbd exited:\n%s", f.gonzbd.logs())
+		"-e", "GONZO_API_KEY="+f.mainKey, "-e", "GONZO_NZB_KEY="+randomKey(),
+		"-e", "GONZO_LOG_LEVEL=debug",
+		"-e", "GONZO_URL_FETCH_ALLOW_PRIVATE=true", // the tracker and the seeder are on a private address
+		f.e.gonzoImage)
+	f.gonzoURL = "http://" + f.gonzo.ports["8080"]
+	hc := &httpJSON{base: f.gonzoURL}
+	if err := poll(time.Minute, 500*time.Millisecond, "Gonzo readiness", func() (bool, error) {
+		if !f.gonzo.running() {
+			return false, fmt.Errorf("Gonzo exited:\n%s", f.gonzo.logs())
 		}
 		return hc.do("GET", "/healthz/ready", nil, nil) == nil, nil
 	}); err != nil {
@@ -179,19 +179,19 @@ func (f *flow) startGonzbdTorrent() error {
 // uiClient signs in to the native API as the admin (the first call creates the account).
 func (f *flow) uiClient() (*httpJSON, error) {
 	jar, _ := cookiejar.New(nil)
-	ui := &httpJSON{base: f.gonzbdURL, headers: map[string]string{"Origin": f.gonzbdURL}, hc: &http.Client{Jar: jar, Timeout: 30 * time.Second}}
+	ui := &httpJSON{base: f.gonzoURL, headers: map[string]string{"Origin": f.gonzoURL}, hc: &http.Client{Jar: jar, Timeout: 30 * time.Second}}
 	var sess struct {
 		CSRFToken string `json:"csrfToken"`
 	}
 	if err := ui.do("POST", "/api/v1/auth/setup", map[string]string{"username": "admin", "password": "arr-integration-test"}, &sess); err != nil {
-		return nil, fmt.Errorf("gonzbd setup: %w", err)
+		return nil, fmt.Errorf("Gonzo setup: %w", err)
 	}
 	ui.headers["X-CSRF-Token"] = sess.CSRFToken
 	return ui, nil
 }
 
 func (f *flow) addQbitClient() error {
-	vals := map[string]any{"host": "gonzbd-" + f.spec.name, "port": 8080, "useSsl": false, "urlBase": ""}
+	vals := map[string]any{"host": "gonzo-" + f.spec.name, "port": 8080, "useSsl": false, "urlBase": ""}
 	if f.spec.name == "sonarr" {
 		vals["apiKey"] = f.clientKey
 		vals["tvCategory"] = "tv-sonarr"
@@ -204,7 +204,7 @@ func (f *flow) addQbitClient() error {
 	if err != nil {
 		return err
 	}
-	it["name"] = "gonzbd (qBittorrent)"
+	it["name"] = "Gonzo (qBittorrent)"
 	it["enable"] = true
 	it["priority"] = 1
 	it["removeCompletedDownloads"] = true
@@ -232,7 +232,7 @@ func (f *flow) addTorznab() error {
 	return f.api.do("POST", "/api/v3/indexer?forceSave=true", it, nil)
 }
 
-// qbitClient is a client of gonzbd's qBittorrent-compatible API, signed in with the main key.
+// qbitClient is a client of Gonzo's qBittorrent-compatible API, signed in with the main key.
 type qbitClient struct {
 	base string
 	hc   *http.Client
@@ -240,7 +240,7 @@ type qbitClient struct {
 
 func (f *flow) qbit() *qbitClient {
 	jar, _ := cookiejar.New(nil)
-	q := &qbitClient{base: f.gonzbdURL, hc: &http.Client{Jar: jar, Timeout: 30 * time.Second}}
+	q := &qbitClient{base: f.gonzoURL, hc: &http.Client{Jar: jar, Timeout: 30 * time.Second}}
 	resp, err := q.hc.PostForm(q.base+"/api/v2/auth/login", url.Values{"username": {"test"}, "password": {f.mainKey}}) //nolint:noctx // test
 	if err != nil {
 		f.t.Fatalf("qBittorrent login: %v", err)
@@ -286,8 +286,8 @@ func (q *qbitClient) waitState(t *testing.T, hash string, states ...string) erro
 	})
 }
 
-// checkDownloadID checks the application's download id of the release is the info hash gonzbd lists the
-// torrent under, and that the output gonzbd reports is in the shared downloads folder.
+// checkDownloadID checks the application's download id of the release is the info hash Gonzo lists the
+// torrent under, and that the output Gonzo reports is in the shared downloads folder.
 func (f *flow) checkDownloadID(qb *qbitClient, title, dlID string) error {
 	l, err := qb.list()
 	if err != nil {
@@ -301,13 +301,13 @@ func (f *flow) checkDownloadID(qb *qbitClient, title, dlID string) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("the application's download id %s of %s is not an info hash gonzbd lists: %v", dlID, title, l)
+	return fmt.Errorf("the application's download id %s of %s is not an info hash Gonzo lists: %v", dlID, title, l)
 }
 
-// waitTorrentRemoved waits for the application to remove the torrent from gonzbd once its seeding is over
+// waitTorrentRemoved waits for the application to remove the torrent from Gonzo once its seeding is over
 // (one minute after the publish), and checks that what it imported into its library is still there.
 func (f *flow) waitTorrentRemoved(qb *qbitClient, hash string) error {
-	err := poll(6*time.Minute, 5*time.Second, "the application to remove the torrent from gonzbd", func() (bool, error) {
+	err := poll(6*time.Minute, 5*time.Second, "the application to remove the torrent from gonzo", func() (bool, error) {
 		f.refresh()
 		l, err := qb.list()
 		if err != nil {
@@ -336,14 +336,14 @@ func (f *flow) waitTorrentRemoved(qb *qbitClient, hash string) error {
 	return nil
 }
 
-// checkEndpoints compares the requests to /api/v2 in gonzbd's log with the endpoints the documentation lists:
-// the application may not have called one that gonzbd does not answer.
+// checkEndpoints compares the requests to /api/v2 in Gonzo's log with the endpoints the documentation lists:
+// the application may not have called one that Gonzo does not answer.
 func (f *flow) checkEndpoints() error {
 	known := map[string]bool{}
 	for _, k := range qbitEndpoints {
 		known[k] = true
 	}
-	seen := results.ParseQbitEndpoints(f.gonzbd.logs())
+	seen := results.ParseQbitEndpoints(f.gonzo.logs())
 	var keys []string
 	for k := range seen {
 		keys = append(keys, k)

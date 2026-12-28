@@ -6,8 +6,8 @@ import (
 	"encoding/hex"
 	"net/url"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/torrentmeta"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
 )
 
 // The trackers of a torrent (GONZBD-249).

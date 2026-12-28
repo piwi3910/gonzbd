@@ -8,7 +8,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	openapi "github.com/piwi3910/gonzbd/api"
+	openapi "github.com/piwi3910/gonzo/api"
 )
 
 func TestOpenAPISecurityMatchesPermissions(t *testing.T) {

@@ -55,7 +55,7 @@ export const plActivity = {
   "activity.page.eyebrow": "System",
   "activity.page.title": "Dziennik aktywności",
   "activity.page.sub":
-    "Wszystko, co zrobił gonzbd, i wszystko, co z nim zrobiono, od najnowszych. Sekrety są ukryte",
+    "Wszystko, co zrobił Gonzo, i wszystko, co z nim zrobiono, od najnowszych. Sekrety są ukryte",
   "activity.page.follow": "Śledź na żywo",
   "activity.page.markAllRead": "Oznacz wszystko jako przeczytane",
   "activity.page.export": "Eksportuj",

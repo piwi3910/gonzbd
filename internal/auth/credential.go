@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
-	"github.com/piwi3910/gonzbd/internal/owner"
+	"github.com/piwi3910/gonzo/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // Credentials other than a session cookie on /api/v1 (GONZBD-214, GONZBD-ADR-18): a personal
@@ -173,7 +173,7 @@ func (s *Service) serveCredential(w http.ResponseWriter, r *http.Request, next h
 			writeError(w, http.StatusTooManyRequests, "too many requests with an invalid credential")
 			return true
 		}
-		w.Header().Set("WWW-Authenticate", `Bearer realm="gonzbd"`)
+		w.Header().Set("WWW-Authenticate", `Bearer realm="gonzo"`)
 		msg := "invalid API token or key"
 		if errors.Is(err, errTokenExpired) {
 			msg = "the API token has expired"

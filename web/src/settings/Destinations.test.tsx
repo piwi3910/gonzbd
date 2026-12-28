@@ -55,7 +55,7 @@ describe("Remote destinations list", () => {
     setup();
     const c = within(await card());
     expect(await c.findByText("Offsite bucket")).toBeTruthy();
-    expect(c.getByText("s3://gonzbd-backups/kw")).toBeTruthy();
+    expect(c.getByText("s3://gonzo-backups/kw")).toBeTruthy();
     expect(c.getByText("Uploaded")).toBeTruthy();
     expect(c.getByText("Keeps newest 14")).toBeTruthy();
     expect(c.getByText("Failed")).toBeTruthy();
@@ -116,7 +116,7 @@ describe("Adding a destination", () => {
     );
     await userEvent.type(await screen.findByLabelText("Name"), "Home NAS");
     await userEvent.type(screen.getByLabelText("Host"), "nas.lan");
-    await userEvent.type(screen.getByLabelText("User name"), "gonzbd");
+    await userEvent.type(screen.getByLabelText("User name"), "gonzo");
     await userEvent.type(screen.getByLabelText("Password"), "FAKE-sftp-pass");
 
     // Saving before the host key is pinned is refused on the page.
@@ -153,7 +153,7 @@ describe("Adding a destination", () => {
       enabled: true,
       config: {
         host: "nas.lan",
-        username: "gonzbd",
+        username: "gonzo",
         host_key: "SHA256:abcDEF123",
       },
       secrets: { password: "FAKE-sftp-pass", private_key: "", secret_key: "" },
@@ -209,7 +209,7 @@ describe("Adding a destination", () => {
         new Response(
           JSON.stringify({
             error: "invalid destination",
-            detail: "that is the folder gonzbd keeps its own backups in",
+            detail: "that is the folder Gonzo keeps its own backups in",
             field: "path",
           }),
           { status: 400 },

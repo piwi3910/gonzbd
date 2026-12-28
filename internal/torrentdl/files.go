@@ -5,7 +5,7 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // The priorities of the files of a torrent (GONZBD-249). A file is skipped (not downloaded), or has a

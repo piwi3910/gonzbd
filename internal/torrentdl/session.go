@@ -10,7 +10,7 @@ import (
 
 	"github.com/anacrolix/torrent"
 
-	"github.com/piwi3910/gonzbd/internal/torrentnet"
+	"github.com/piwi3910/gonzo/internal/torrentnet"
 )
 
 // session is one torrent client for as long as the network path stays the same and a torrent job
@@ -270,7 +270,7 @@ func (d *Downloader) Status(ctx context.Context) Status {
 	return st
 }
 
-// PortCheck is what gonzbd can tell about the listening port without asking anyone outside.
+// PortCheck is what Gonzo can tell about the listening port without asking anyone outside.
 type PortCheck struct {
 	Port int
 	// Result is "listening" (the client holds the port now), "free" (no client runs and the port can be
@@ -280,7 +280,7 @@ type PortCheck struct {
 	Result string
 	// Listening is true when the client holds the port now.
 	Listening bool
-	// InboundSeen is how many peers connected to this client since gonzbd started: the only proof from
+	// InboundSeen is how many peers connected to this client since Gonzo started: the only proof from
 	// the outside there is without calling a service.
 	InboundSeen int64
 	// External is "not_checked": no external service is ever called, so whether the port is open from

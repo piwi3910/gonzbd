@@ -1,6 +1,6 @@
-# gonzbd
+# Gonzo
 
-**gonzbd is a self-hosted multi-protocol downloader**, Usenet first, with a web
+**Gonzo is a self-hosted multi-protocol downloader**, Usenet first, with a web
 interface and a SABnzbd-compatible API. It downloads NZBs from your Usenet
 providers, verifies and repairs them with PAR2, extracts the archives and hands
 the result to the tools that asked for it, such as Sonarr and Radarr. The same
@@ -22,14 +22,14 @@ What you download over BitTorrent or a debrid service is your responsibility.
 
 ## Why it exists
 
-gonzbd is a modern replacement for SABnzbd as the download client of Sonarr,
+Gonzo is a modern replacement for SABnzbd as the download client of Sonarr,
 Radarr and similar tools: one container and one Go process, SQLite for state,
 PAR2 repair and RAR, ZIP, 7z and tar extraction built in, adaptive connection tuning,
 crash recovery, and a non-root, read-only-root deployment.
 
 ## Drop-in replacement for SABnzbd
 
-gonzbd answers the SABnzbd API at `/api` and `/sabnzbd/api`. Add it to Sonarr
+Gonzo answers the SABnzbd API at `/api` and `/sabnzbd/api`. Add it to Sonarr
 or Radarr as a **SABnzbd** download client with its host, port and API key.
 The supported modes and the versions validated in CI are on the
 [SABnzbd API compatibility](compatibility.md#6-sabnzbd-api-internalsabapi)
@@ -39,10 +39,10 @@ configuration (servers, keys, categories, paths) can be imported:
 
 ## Licence
 
-gonzbd is licensed under the
-[Apache License 2.0](https://github.com/piwi3910/gonzbd/blob/main/LICENSE). The
+Gonzo is licensed under the
+[Apache License 2.0](https://github.com/piwi3910/gonzo/blob/main/LICENSE). The
 licences of the bundled components are in
-[THIRD_PARTY_NOTICES.md](https://github.com/piwi3910/gonzbd/blob/main/THIRD_PARTY_NOTICES.md).
+[THIRD_PARTY_NOTICES.md](https://github.com/piwi3910/gonzo/blob/main/THIRD_PARTY_NOTICES.md).
 
 ## What it does
 
@@ -50,7 +50,7 @@ Every feature family below has its own page; `docs/features.yml` lists them and
 a test fails when a page or this list loses one.
 
 - **API:** the [SABnzbd-compatible API](compatibility.md) for Sonarr and Radarr,
-  gonzbd's own [native API](api.md) and an import of a
+  Gonzo's own [native API](api.md) and an import of a
   [SABnzbd configuration](sabnzbd-migration.md).
 - **Downloading:** [multiple providers](configuration.md) with
   [alternative addresses](configuration.md) and [provider hours](configuration.md),
@@ -61,7 +61,7 @@ a test fails when a page or this list loses one.
   of web files with resume and checksums, also from a
   [Metalink](protocols/http.md) with several mirrors,
   [debrid services](protocols/debrid.md) for torrents, magnet links and
-  hoster links, [torrent downloads](protocols/bittorrent.md) in gonzbd itself, which Sonarr, Radarr and
+  hoster links, [torrent downloads](protocols/bittorrent.md) in Gonzo itself, which Sonarr, Radarr and
   Prowlarr reach through the
   [qBittorrent-compatible API](compatibility.md#7-qbittorrent-api-internalqbitapi), and
   [remote files](protocols/remote-files.md) and folders from FTP,
@@ -90,7 +90,7 @@ a test fails when a page or this list loses one.
 | Run it                                 | [Docker](install-docker.md), [Kubernetes](install-kubernetes.md), [standalone](install-standalone.md), [container image](container.md)                                   |
 | Connect Sonarr or Radarr               | [Sonarr and Radarr](sonarr-radarr.md)                                                                                                                                    |
 | Pick a protocol                        | [Protocols](protocols/index.md)                                                                                                                                          |
-| Learn the interface and features       | [Using gonzbd](usage.md)                                                                                                                                                 |
+| Learn the interface and features       | [Using Gonzo](usage.md)                                                                                                                                                  |
 | Add and search from a phone or browser | [Mobile](mobile.md), [Browser extension](browser-extension.md), [Indexers](indexers.md), [RSS feeds](rss.md)                                                             |
 | Add users and API keys                 | [Users](users.md), [API](api.md)                                                                                                                                         |
 | Connect other tools                    | [Notifications](notifications.md), [Integrations](integrations.md), [MQTT and widgets](mqtt-widgets.md), [Streaming](streaming.md), [MCP](mcp.md), [Plugins](plugins.md) |
@@ -100,4 +100,4 @@ a test fails when a page or this list loses one.
 | See the measurements                   | [Benchmark report](benchmarks/README.md)                                                                                                                                 |
 | Contribute                             | [Contributing](contributing.md)                                                                                                                                          |
 
-Source and issues: <https://github.com/piwi3910/gonzbd>.
+Source and issues: <https://github.com/piwi3910/gonzo>.

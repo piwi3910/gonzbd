@@ -5,10 +5,10 @@ import "golang.org/x/sys/cpu"
 // The kernels are built per instruction set in internal/isa packages (cgo
 // takes compiler flags per package); importing them links them in.
 import (
-	_ "github.com/piwi3910/gonzbd/internal/gf16/internal/isa/avx2"
-	_ "github.com/piwi3910/gonzbd/internal/gf16/internal/isa/avx512"
-	_ "github.com/piwi3910/gonzbd/internal/gf16/internal/isa/ssse3"
-	_ "github.com/piwi3910/gonzbd/internal/gf16/internal/isa/vbmi"
+	_ "github.com/piwi3910/gonzo/internal/gf16/internal/isa/avx2"
+	_ "github.com/piwi3910/gonzo/internal/gf16/internal/isa/avx512"
+	_ "github.com/piwi3910/gonzo/internal/gf16/internal/isa/ssse3"
+	_ "github.com/piwi3910/gonzo/internal/gf16/internal/isa/vbmi"
 )
 
 // detect returns the compiled-in kernels this CPU can run, fastest first.

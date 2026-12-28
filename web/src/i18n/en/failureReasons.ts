@@ -4,7 +4,7 @@ export const failureReasons = {
   "history.reason.intake.fetch_failed":
     "The NZB could not be fetched from its URL.",
   "history.reason.intake.nzb_invalid":
-    "The NZB is not valid, or uses something gonzbd does not support.",
+    "The NZB is not valid, or uses something Gonzo does not support.",
   "history.reason.intake.nzb_empty": "The NZB lists no files.",
   "history.reason.intake.nzb_too_large":
     "The NZB is larger than the size limit.",
@@ -64,7 +64,7 @@ export const failureReasons = {
   "history.reason.publish.failed": "The output could not be published.",
   "history.reason.plugin.job_failed": "A plugin failed the job.",
   "history.reason.system.interrupted":
-    "gonzbd stopped or restarted while the job was running.",
+    "Gonzo stopped or restarted while the job was running.",
   "history.reason.system.unknown": "The job failed.",
   "history.reason.user.cancelled": "Cancelled by the user.",
 } as const;

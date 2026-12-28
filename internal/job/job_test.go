@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 func newRepo(t *testing.T) (*Repo, *store.Store) {

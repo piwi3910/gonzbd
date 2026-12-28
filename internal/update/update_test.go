@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/notify"
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/notify"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 type clock struct {
@@ -60,7 +60,7 @@ func newFixture(t *testing.T) *fixture {
 			http.Error(w, "identifying header", http.StatusTeapot)
 			return
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"tag_name": f.tag.Load(), "html_url": "https://github.com/piwi3910/gonzbd/releases/tag/" + f.tag.Load().(string)})
+		_ = json.NewEncoder(w).Encode(map[string]any{"tag_name": f.tag.Load(), "html_url": "https://github.com/piwi3910/gonzo/releases/tag/" + f.tag.Load().(string)})
 	}))
 	t.Cleanup(f.srv.Close)
 	return f
@@ -72,7 +72,7 @@ func (f *fixture) checker(version string, notifyFn func(context.Context, Release
 
 // TestUpdateCheckOptIn covers GONZBD-154.2 (the check).
 // Fails if: the check asks the release server before an admin turned it on,
-// runs more than once a day, sends anything but "gonzbd/<version>" as its
+// runs more than once a day, sends anything but "gonzo/<version>" as its
 // identity, reports a release that is not newer, or a failing server makes
 // the check retry before the day is over or raise an error.
 func TestUpdateCheckOptIn(t *testing.T) {
@@ -93,8 +93,8 @@ func TestUpdateCheckOptIn(t *testing.T) {
 	if ran, err := c.CheckIfDue(ctx); err != nil || !ran || f.hits.Load() != 1 {
 		t.Fatalf("first check: ran=%v err=%v hits=%d, want one request", ran, err, f.hits.Load())
 	}
-	if ua := f.ua.Load(); ua != "gonzbd/1.2.0" {
-		t.Errorf("User-Agent = %v, want gonzbd/1.2.0", ua)
+	if ua := f.ua.Load(); ua != "gonzo/1.2.0" {
+		t.Errorf("User-Agent = %v, want gonzo/1.2.0", ua)
 	}
 	st, err := c.Status(ctx)
 	if err != nil || !st.Enabled || !st.Newer || st.Latest != "1.4.0" || !st.OK || st.CheckedAt == nil {
@@ -199,7 +199,7 @@ func TestUpdateAvailableEvent(t *testing.T) {
 	}
 
 	c := f.checker("1.2.0", func(ctx context.Context, r Release) {
-		act.Note(ctx, activity.Event{Type: "update.available", Source: activity.SourceSettings, Level: activity.LevelInfo, Title: "gonzbd " + r.Version + " is available", Detail: r.URL})
+		act.Note(ctx, activity.Event{Type: "update.available", Source: activity.SourceSettings, Level: activity.LevelInfo, Title: "Gonzo " + r.Version + " is available", Detail: r.URL})
 	})
 	if _, err := c.CheckIfDue(ctx); err != nil {
 		t.Fatal(err)

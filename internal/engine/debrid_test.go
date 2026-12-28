@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/debrid"
-	"github.com/piwi3910/gonzbd/internal/debrid/debridtest"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/outbound"
+	"github.com/piwi3910/gonzo/internal/debrid"
+	"github.com/piwi3910/gonzo/internal/debrid/debridtest"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/outbound"
 )
 
 // remoteLog records the states the service reported while a job ran.

@@ -510,7 +510,7 @@ describe("Users: your sign-in", () => {
     const api = setup({
       "POST /api/v1/auth/totp/enrol": {
         secret: "JBSWY3DPEHPK3PXP",
-        otpauthUrl: "otpauth://totp/gonzbd:pascal?secret=JBSWY3DPEHPK3PXP",
+        otpauthUrl: "otpauth://totp/gonzo:pascal?secret=JBSWY3DPEHPK3PXP",
       },
       "POST /api/v1/auth/totp/confirm": { recoveryCodes: codes },
     });
@@ -581,7 +581,7 @@ describe("Users: your sign-in", () => {
         })) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
-    expect(screen.getByText(/GONZBD_PUBLIC_URL/)).toBeTruthy();
+    expect(screen.getByText(/GONZO_PUBLIC_URL/)).toBeTruthy();
   });
 });
 

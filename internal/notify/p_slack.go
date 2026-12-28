@@ -20,9 +20,9 @@ func init() {
 				t += "\n" + slackEscape(in.Msg.Body)
 			}
 			if in.Msg.Link != "" {
-				t += "\n<" + in.Msg.Link + "|Open in gonzbd>"
+				t += "\n<" + in.Msg.Link + "|Open in Gonzo>"
 			}
-			return []Request{jsonReq("POST", in.Cfg["webhook_url"], map[string]any{"text": t, "username": "gonzbd"}, nil)}, nil
+			return []Request{jsonReq("POST", in.Cfg["webhook_url"], map[string]any{"text": t, "username": "gonzo"}, nil)}, nil
 		},
 	})
 }

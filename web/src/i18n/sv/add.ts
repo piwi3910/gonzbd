@@ -57,7 +57,7 @@ export const svAdd = {
   "add.kind.viaDebrid": "{kind} via debrid",
   "add.row.debrid": "Skicka till en debrid-tjänst",
   "add.row.debrid.hint":
-    "En debrid-tjänst hämtar länken, torrenten eller magnetlänken på sin sida, och gonzbd laddar ner resultatet därifrån.",
+    "En debrid-tjänst hämtar länken, torrenten eller magnetlänken på sin sida, och Gonzo laddar ner resultatet därifrån.",
   "add.row.sequential": "Ladda ned i ordning",
   "add.row.sequential.hint":
     "Hämtar delarna i ordning, så att en video kan spelas medan den laddas ned. Det kan gå långsammare.",
@@ -191,13 +191,13 @@ export const svAdd = {
   "add.links.dup.pause": "Tillagd pausad: en kopia av {name}",
   "add.links.dup.fail": "Tillagd som misslyckad: en kopia av {name}",
   "add.links.dup.backup": "Tillagd som reserv för {name}",
-  "add.share.title": "Delat till gonzbd",
+  "add.share.title": "Delat till Gonzo",
   "add.share.body":
     "Inget läggs till förrän du bekräftar det här. Kontrollera först vad som delades.",
   "add.share.unsupported":
     "{count, plural, one {# delad magnetlänk eller torrentfil utelämnades} other {# delade magnetlänkar eller torrentfiler utelämnades}}: magnetlänkar och torrentfiler stöds inte ännu, bara NZB-filer och länkar.",
   "add.share.empty":
-    "Inget i delningen kunde läggas till: gonzbd tar emot NZB-filer samt http- eller https-länkar.",
+    "Inget i delningen kunde läggas till: Gonzo tar emot NZB-filer samt http- eller https-länkar.",
   "add.files.loadingFile": "Läser filförteckningen…",
   "add.files.loadingMagnet":
     "Väntar på filförteckningen från svärmen. Det kan ta upp till 3 minuter.",

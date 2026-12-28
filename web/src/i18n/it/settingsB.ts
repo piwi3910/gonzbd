@@ -9,7 +9,7 @@ export const itSettingsB = {
     "Prima è stato eseguito un backup di nome {name}. ",
   "settings.importPage.cancel": "Annulla l’importazione",
   "settings.importPage.changeHost":
-    "Cambiare in questo l’host delle app che usano l’API, così usano gonzbd.",
+    "Cambiare in questo l’host delle app che usano l’API, così usano Gonzo.",
   "settings.importPage.check.connected": "Connesso.",
   "settings.importPage.check.failed": "Non riuscito.",
   "settings.importPage.check.ok": "Ok.",
@@ -130,7 +130,7 @@ export const itSettingsB = {
   "settings.importReview.keys.title": "Chiavi API",
   "settings.importReview.notImported.row": "{label} ({count})",
   "settings.importReview.notImported.sub":
-    "Queste impostazioni di SABnzbd non hanno un equivalente in gonzbd o sono fuori ambito",
+    "Queste impostazioni di SABnzbd non hanno un equivalente in Gonzo o sono fuori ambito",
   "settings.importReview.notImported.title": "Non importato",
   "settings.importReview.note.noTls": "senza TLS",
   "settings.importReview.note.priority": "priorità {n}",
@@ -144,7 +144,7 @@ export const itSettingsB = {
   "settings.importReview.path.placeholder": "Scegli una cartella",
   "settings.importReview.paths.aria": "Cartelle da associare",
   "settings.importReview.paths.sub":
-    "Le cartelle di SABnzbd provengono da un’altra macchina o container. Associare ciascuna a una cartella in cui gonzbd può scrivere.",
+    "Le cartelle di SABnzbd provengono da un’altra macchina o container. Associare ciascuna a una cartella in cui Gonzo può scrivere.",
   "settings.importReview.paths.title": "Percorsi",
   "settings.importReview.scope.main": "Accesso completo",
   "settings.importReview.scope.nzb": "Solo aggiunta",
@@ -179,7 +179,7 @@ export const itSettingsB = {
   "settings.importReview.stat.settings": "impostazioni",
   "settings.importReview.stat.willImport": "Verrà importato",
   "settings.importReview.stillSab.body":
-    "Importare le chiavi API non le sposta. Dopo l’applicazione, cambiare in ciascuna app l’host con questo, oppure fermare SABnzbd e dare a gonzbd la sua porta.",
+    "Importare le chiavi API non le sposta. Dopo l’applicazione, cambiare in ciascuna app l’host con questo, oppure fermare SABnzbd e dare a Gonzo la sua porta.",
   "settings.importReview.stillSab.title":
     "Le app che usano l’API puntano ancora a SABnzbd",
   "settings.integrationsPane.addFolder": "Aggiungi una cartella extra",
@@ -187,19 +187,19 @@ export const itSettingsB = {
     "Aggiungi un’altra associazione di percorso",
   "settings.integrationsPane.anotherPath": "Un altro percorso",
   "settings.integrationsPane.anotherPath.hint":
-    "Vince il percorso gonzbd corrispondente più lungo",
+    "Vince il percorso Gonzo corrispondente più lungo",
   "settings.integrationsPane.clientsSeen": "Client visti",
   "settings.integrationsPane.clientsSeen.hint":
     "Strumenti che hanno chiamato l’API nelle ultime {hours} h",
   "settings.integrationsPane.description":
-    "Altri strumenti raggiungono gonzbd tramite la sua API a {where}, con la chiave qui sotto.",
+    "Altri strumenti raggiungono Gonzo tramite la sua API a {where}, con la chiave qui sotto.",
   "settings.integrationsPane.extraFolder": "Cartella extra",
   "settings.integrationsPane.extraFolder.n": "Cartella extra {n}",
   "settings.integrationsPane.extraFolders":
     "Cartelle extra da cui l’API può aggiungere file",
   "settings.integrationsPane.extraFolders.hint":
     "Oltre alle cartelle monitorata, dei file incompleti e dei completati; per gli strumenti che aggiungono file NZB per percorso",
-  "settings.integrationsPane.gonzbdPath.n": "Percorso gonzbd {n}",
+  "settings.integrationsPane.gonzoPath.n": "Percorso Gonzo {n}",
   "settings.integrationsPane.host": "host {host}, porta {port}",
   "settings.integrationsPane.keysFailed": "Impossibile caricare le chiavi API",
   "settings.integrationsPane.lastSeen": "Ultima volta visto: {list}",
@@ -225,7 +225,7 @@ export const itSettingsB = {
     "Selezionare il link e copiarlo a mano.",
   "settings.kioskDialogs.copyLink": "Copia il link",
   "settings.kioskDialogs.link.description":
-    "Copiarlo ora. Viene mostrato una sola volta; gonzbd ne conserva solo un hash e non può mostrarlo di nuovo.",
+    "Copiarlo ora. Viene mostrato una sola volta; Gonzo ne conserva solo un hash e non può mostrarlo di nuovo.",
   "settings.kioskDialogs.link.hint":
     "Aprirlo una volta sul display. Accede come visualizzatore e poi rimuove il token dall’indirizzo.",
   "settings.kioskDialogs.link.hintRotated":
@@ -269,10 +269,10 @@ export const itSettingsB = {
   "settings.mcp.tools": "Strumenti: {tools}",
   "settings.qbit.address": "Indirizzo",
   "settings.qbit.address.hint":
-    "Aggiungi gonzbd come client di download qBittorrent nell'app con questi valori",
+    "Aggiungi Gonzo come client di download qBittorrent nell'app con questi valori",
   "settings.qbit.credentials": "Accesso",
   "settings.qbit.description":
-    "Permette alle app che gestiscono i tuoi download di usare gonzbd come client di download qBittorrent per i torrent. Copre ciò che queste app usano, non tutto qBittorrent.",
+    "Permette alle app che gestiscono i tuoi download di usare Gonzo come client di download qBittorrent per i torrent. Copre ciò che queste app usano, non tutto qBittorrent.",
   "settings.qbit.enable": "Attiva l'API compatibile con qBittorrent",
   "settings.qbit.enable.hint":
     "Attiva per impostazione predefinita. Finché è disattivata, l'API risponde 404.",
@@ -337,7 +337,7 @@ export const itSettingsB = {
   "settings.model.priority.normal": "Normale",
   "settings.networkPane.listen": "Indirizzo di ascolto",
   "settings.networkPane.listen.hint":
-    "Impostato con GONZBD_LISTEN; cambiarlo richiede un riavvio",
+    "Impostato con GONZO_LISTEN; cambiarlo richiede un riavvio",
   "settings.networkPane.news.description":
     "Un proxy SOCKS5 per le connessioni ai server di news. Un server può avere il proprio proxy nelle sue impostazioni, che prevale su questo. TLS resta da un capo all’altro: il certificato del server viene controllato rispetto al nome del server di news",
   "settings.networkPane.news.footerNote":
@@ -351,17 +351,17 @@ export const itSettingsB = {
   "settings.networkPane.proxyAddress": "Indirizzo del proxy",
   "settings.networkPane.publicUrl": "URL pubblico",
   "settings.networkPane.publicUrl.hint":
-    "L’indirizzo con cui si raggiunge gonzbd. Le passkey ne hanno bisogno dietro un reverse proxy. Si applica dopo un riavvio",
+    "L’indirizzo con cui si raggiunge Gonzo. Le passkey ne hanno bisogno dietro un reverse proxy. Si applica dopo un riavvio",
   "settings.networkPane.publicUrl.locked":
-    "Impostato con GONZBD_PUBLIC_URL o con il file di configurazione; modificarlo lì",
+    "Impostato con GONZO_PUBLIC_URL o con il file di configurazione; modificarlo lì",
   "settings.networkPane.restartBody":
-    "I proxy attendibili e l’URL pubblico vengono letti all’avvio di gonzbd. I valori salvati differiscono da quelli in uso.",
+    "I proxy attendibili e l’URL pubblico vengono letti all’avvio di Gonzo. I valori salvati differiscono da quelli in uso.",
   "settings.networkPane.restartTitle":
-    "Riavviare gonzbd per applicare queste impostazioni",
+    "Riavviare Gonzo per applicare queste impostazioni",
   "settings.networkPane.reverse.description":
-    "Ciò che gonzbd ritiene del proxy che lo precede",
+    "Ciò che Gonzo ritiene del proxy che lo precede",
   "settings.networkPane.reverse.footerNote":
-    "Si applica dopo il riavvio di gonzbd",
+    "Si applica dopo il riavvio di Gonzo",
   "settings.networkPane.reverse.save":
     "Salva le impostazioni del reverse proxy",
   "settings.networkPane.reverse.saved":
@@ -371,7 +371,7 @@ export const itSettingsB = {
   "settings.networkPane.trusted.hint":
     "Indirizzi o intervalli CIDR, uno per riga, di cui si considerano attendibili X-Forwarded-For e X-Forwarded-Proto. Si applica dopo un riavvio",
   "settings.networkPane.trusted.locked":
-    "Impostati con GONZBD_TRUSTED_PROXIES o con il file di configurazione; modificarli lì",
+    "Impostati con GONZO_TRUSTED_PROXIES o con il file di configurazione; modificarli lì",
   "settings.networkPane.web.description":
     "Un proxy per il recupero di URL NZB, i webhook e il controllo degli aggiornamenti. I server Usenet non vengono raggiunti tramite di esso, vedere il proxy dei server di news qui sotto",
   "settings.networkPane.web.footerNote": "Si applica subito",
@@ -436,11 +436,11 @@ export const itSettingsB = {
   "settings.notificationsSection.configure": "Configura",
   "settings.notificationsSection.configure.aria": "Configura {name}",
   "settings.notificationsSection.description":
-    "Dove gonzbd avvisa di errori, disco quasi pieno e server non raggiungibili",
+    "Dove Gonzo avvisa di errori, disco quasi pieno e server non raggiungibili",
   "settings.notificationsSection.documentation": "Documentazione di {type}",
   "settings.notificationsSection.editor.addTitle": "Aggiungi un canale {type}",
   "settings.notificationsSection.editor.description":
-    "Le notifiche vengono inviate da gonzbd stesso. I segreti vengono memorizzati ma mai più mostrati.",
+    "Le notifiche vengono inviate da Gonzo stesso. I segreti vengono memorizzati ma mai più mostrati.",
   "settings.notificationsSection.editor.editTitle": "Modifica il canale {type}",
   "settings.notificationsSection.editor.saveFailed":
     "Impossibile salvare il canale",
@@ -540,7 +540,7 @@ export const itSettingsB = {
     "Le notifiche sono bloccate per questo sito. Consentirle nelle impostazioni del sito del browser, poi riprovare.",
   "settings.push.needsBrowser": "Il push richiede un browser.",
   "settings.push.needsHttps":
-    "Il push richiede HTTPS (o localhost). Aprire gonzbd tramite HTTPS per attivarlo.",
+    "Il push richiede HTTPS (o localhost). Aprire Gonzo tramite HTTPS per attivarlo.",
   "settings.push.unsupported": "Questo browser non supporta il Web Push.",
   "push.action.open": "Apri",
   "push.action.remove": "Rimuovi dalla cronologia",
@@ -552,7 +552,7 @@ export const itSettingsB = {
   "push.result.resumeJob": "{name} è ripreso.",
   "push.result.retry": "{name} è di nuovo in coda.",
   "push.result.unreachable":
-    "Impossibile raggiungere gonzbd. Aprire l’app per riprovare.",
+    "Impossibile raggiungere Gonzo. Aprire l’app per riprovare.",
   "settings.quotaAlerts.alertAt": "Avvisa al",
   "settings.quotaAlerts.alertAt.hint":
     "Percentuale della quota di un server, separata da virgole (da 1 a 100, fino a sei)",
@@ -711,7 +711,7 @@ export const itSettingsB = {
     "{count, plural, one {# elemento} other {# elementi}} · {time}",
   "settings.rssPane.statusError": "Errore",
   "settings.rssPane.sub":
-    "gonzbd legge ogni feed secondo il suo intervallo e aggiunge gli elementi che le sue regole accettano. Un elemento che nessuna regola di accettazione prende viene ignorato, quindi un feed senza regole non aggiunge nulla. Il primo recupero di un feed segna come visto ciò che elenca.",
+    "Gonzo legge ogni feed secondo il suo intervallo e aggiunge gli elementi che le sue regole accettano. Un elemento che nessuna regola di accettazione prende viene ignorato, quindi un feed senza regole non aggiunge nulla. Il primo recupero di un feed segna come visto ciò che elenca.",
   "settings.rssPane.title": "Feed RSS",
   "settings.rssPane.unavailable": "I feed RSS non sono disponibili",
   "settings.rssPane.unreadable": "Impossibile leggere {name}",

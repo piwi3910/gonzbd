@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/seeding"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/seeding"
 )
 
 // fakeSeeding is the seeding manager as the API sees it. Every field is read by the API's goroutines

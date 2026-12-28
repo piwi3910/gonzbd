@@ -9,7 +9,7 @@ func init() {
 		Docs:    "https://discord.com/developers/docs/resources/webhook#execute-webhook",
 		Fields: []Field{
 			webhookURL("Webhook URL", "Channel settings, Integrations, Webhooks. The URL carries the token, so it is stored as a secret.", "https://discord.com/api/webhooks/123/abc"),
-			text("username", "Display name", "Defaults to gonzbd.", false),
+			text("username", "Display name", "Defaults to Gonzo.", false),
 		},
 		Build: func(in Input) ([]Request, error) {
 			e := map[string]any{
@@ -22,7 +22,7 @@ func init() {
 			if in.Msg.Link != "" {
 				e["url"] = in.Msg.Link
 			}
-			name := firstNonEmpty(in.Cfg["username"], "gonzbd")
+			name := firstNonEmpty(in.Cfg["username"], "gonzo")
 			return []Request{jsonReq("POST", in.Cfg["webhook_url"], map[string]any{"username": name, "embeds": []any{e}}, nil)}, nil
 		},
 	})

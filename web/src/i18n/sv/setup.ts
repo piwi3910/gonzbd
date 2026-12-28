@@ -32,7 +32,7 @@ export const svSetup = {
   "setup.storage.incomplete": "Mapp för ofullständiga",
   "setup.storage.complete": "Mapp för färdiga",
   "setup.storage.lead":
-    "gonzbd kontrollerar att det kan skriva till båda mapparna och hur mycket utrymme de har. Kontrollen skapar eller skriver ingenting.",
+    "Gonzo kontrollerar att det kan skriva till båda mapparna och hur mycket utrymme de har. Kontrollen skapar eller skriver ingenting.",
   "setup.storage.checkFailed": "Det gick inte att kontrollera mapparna",
   "setup.storage.categories": "Kategorier",
   "setup.storage.categoriesLead":
@@ -42,7 +42,7 @@ export const svSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "Mapp",
   "setup.apps.lead":
-    "Andra verktyg når gonzbd via dess API. Lägg i verktyget till en nedladdningsklient med den här adressen och din fullständiga API-nyckel (den finns i panelen API-åtkomst under Inställningar). Välj SABnzbd som typ av nedladdningsklient i det andra verktyget.",
+    "Andra verktyg når Gonzo via dess API. Lägg i verktyget till en nedladdningsklient med den här adressen och din fullständiga API-nyckel (den finns i panelen API-åtkomst under Inställningar). Välj SABnzbd som typ av nedladdningsklient i det andra verktyget.",
   "setup.apps.hostPort": "Värd och port",
   "setup.apps.apiKey": "API-nyckel",
   "setup.apps.showKey": "Visa API-nyckeln",
@@ -69,7 +69,7 @@ export const svSetup = {
   "setup.title.done": "Allt är klart",
   "setup.main.free": "{size} ledigt",
   "setup.main.firstRun": "Första start",
-  "setup.main.heading": "Konfigurera gonzbd på ungefär två minuter",
+  "setup.main.heading": "Konfigurera Gonzo på ungefär två minuter",
   "setup.main.intro":
     "Ta med en SABnzbd-konfiguration så fylls det mesta i åt dig: servrar, nycklar, kategorier och sökvägar. Köer och historik importeras inte.",
   "setup.main.stateFolder": "Tillståndsmapp",

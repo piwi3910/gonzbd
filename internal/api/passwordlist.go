@@ -3,7 +3,7 @@ package api
 import (
 	"net/http"
 
-	"github.com/piwi3910/gonzbd/internal/audit"
+	"github.com/piwi3910/gonzo/internal/audit"
 )
 
 // revealPasswordList serves GET /api/v1/settings/postprocess/passwords: the

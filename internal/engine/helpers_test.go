@@ -15,11 +15,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nntp"
-	"github.com/piwi3910/gonzbd/internal/nntptest"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // env is a store, job repo and download directories for one test.
@@ -36,7 +36,7 @@ type env struct {
 func newEnv(t *testing.T) *env {
 	t.Helper()
 	dir := t.TempDir()
-	v := &env{t: t, dbPath: filepath.Join(dir, "gonzbd.db"), inc: filepath.Join(dir, "incomplete"), comp: filepath.Join(dir, "complete"), servers: &source{}}
+	v := &env{t: t, dbPath: filepath.Join(dir, "gonzo.db"), inc: filepath.Join(dir, "incomplete"), comp: filepath.Join(dir, "complete"), servers: &source{}}
 	v.open()
 	return v
 }

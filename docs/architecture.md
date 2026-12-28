@@ -1,6 +1,6 @@
 # Architecture overview
 
-gonzbd is one Go process in one container. It serves the built React
+Gonzo is one Go process in one container. It serves the built React
 frontend as static assets, owns the only SQLite database, and starts
 short-lived worker subprocesses from the same binary for PAR2 repair and
 archive extraction. There is no external database, message bus, scheduler or
@@ -13,7 +13,7 @@ flowchart LR
         UI[Web UI]
         ARR[Sonarr / Radarr]
     end
-    subgraph proc [gonzbd main process]
+    subgraph proc [gonzo main process]
         HTTP[HTTP server<br/>native API, SABnzbd API, events]
         Q[Queue and job state]
         ENG[Download engine<br/>NNTP connections, tuning]
@@ -106,7 +106,7 @@ flowchart LR
   back through the fsync. After a restart nothing is remembered. Then it renames, an atomic rename on one filesystem, staging then validation
   then publish across filesystems. A sorted job's files are synced or copied
   (eight at a time) together before the first of them gets its name. At
-  startup gonzbd reconciles jobs, incomplete files and interrupted worker
+  startup Gonzo reconciles jobs, incomplete files and interrupted worker
   stages ([Operations](operations.md#7-recovery-behaviour)).
 - **Adaptive tuning.** Connection counts you configure are ceilings. The tuner
   decides actual usage per server and shows its changes. It samples
@@ -132,7 +132,7 @@ flowchart LR
   job runs: the first run starts it, the last one to end stops it, and port
   mapping (UPnP, NAT-PMP), web seeds and WebTorrent stay off. Data is written
   below the job's folder with plain file I/O. The state the library keeps, which
-  pieces are verified, is a completion store owned by gonzbd, not the library's
+  pieces are verified, is a completion store owned by Gonzo, not the library's
   database: it is held in memory, and at a bounded interval (5 s by default) the
   data files that gained verified pieces are fsynced and then the state is
   written atomically to `<state dir>/torrent/<job id>.pieces`. A restart reads
@@ -302,7 +302,7 @@ ways. The download allowance and the jobs-at-once limit of a user
   destination before the rename, which makes every lazy one before it durable
   because the log is written in order, and the completion. Every other job
   state change and every submission commit with `synchronous=FULL` too. A
-  power loss (not a crash of gonzbd: the frames of a lazy commit are written,
+  power loss (not a crash of Gonzo: the frames of a lazy commit are written,
   only their sync is skipped) that drops the lazy rows leaves the job in an
   earlier state with its files on disk, and a stage whose entry or attempt
   record is lost is simply run again from the start: the stages can be re-run
@@ -379,7 +379,7 @@ ways. The download allowance and the jobs-at-once limit of a user
 
 ## Worker processes
 
-PAR2 repair and archive extraction run as `gonzbd repair` and `gonzbd extract`,
+PAR2 repair and archive extraction run as `gonzod repair` and `gonzod extract`,
 started by the supervisor in `internal/worker` from the same binary. The
 supervisor writes one task line to the worker's stdin and reads progress and
 the result from its stdout; workers never open the database. Each worker runs
@@ -394,7 +394,7 @@ files are removed, so the request returns with no worker left. As a safety net
 the supervisor checks every 15 seconds that each running worker's job still
 exists and is in the stage the worker belongs to; a worker that fails the check
 twice in a row is killed (SIGTERM, then SIGKILL) with a warning in the log. The
-number of worker processes is exported as `gonzbd_workers_live` and shown on the
+number of worker processes is exported as `gonzo_workers_live` and shown on the
 Dashboard as "Workers busy", so a worker that outlived its job is visible. A
 worker that crashes is retried by the post-processing pipeline (three
 attempts by default) with its log kept for each attempt. Direct unpack
@@ -418,10 +418,10 @@ enter), `api`, `apispec` and `httpserver` (native API), `sabapi` and
 `indexers`, `sorting`, `forecast`, `retention`, `stats`, `events` (the
 aggregated live stream), `notify`, `webpush`, `plugins`, `mcp`, `stream`,
 `metrics`, `syshealth`, `backup` and `web` (the embedded frontend).
-`cmd/gonzbd` is the single binary: `serve`, plus the modes `repair` and
+`cmd/gonzod` is the single binary: `serve`, plus the modes `repair` and
 `extract` that the main process starts itself, and the commands `backup`,
 `restore`, `reset-password`, `healthcheck`, `plugin`, `bench` and `version`.
 
 The decisions behind this are recorded as ADRs in the project backlog; the
 original product specification is
-[`gonzbd-spec.md`](https://github.com/piwi3910/gonzbd/blob/main/gonzbd-spec.md).
+[`gonzo-spec.md`](https://github.com/piwi3910/gonzo/blob/main/gonzo-spec.md).

@@ -3,7 +3,7 @@ package sabapi
 import (
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // TestRetryPlanResponseSAB covers GONZBD-212 for mode=retry: the answer keeps

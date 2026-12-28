@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	nzbdoc "github.com/piwi3910/gonzbd/internal/nzb"
-	"github.com/piwi3910/gonzbd/internal/owner"
-	"github.com/piwi3910/gonzbd/internal/store"
+	nzbdoc "github.com/piwi3910/gonzo/internal/nzb"
+	"github.com/piwi3910/gonzo/internal/owner"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Repo persists jobs in the store.

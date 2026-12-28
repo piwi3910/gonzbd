@@ -37,10 +37,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/stages"
-	"github.com/piwi3910/gonzbd/internal/storage"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/stages"
+	"github.com/piwi3910/gonzo/internal/storage"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // DevFunc is storage.DevFunc.
@@ -563,7 +563,7 @@ func (m *Manager) Complete(ctx context.Context, j job.Job, stage string, o stora
 				continue
 			}
 			undo()
-			return "", false, fmt.Errorf("the output folder already holds a different file %q that gonzbd did not link", rel)
+			return "", false, fmt.Errorf("the output folder already holds a different file %q that Gonzo did not link", rel)
 		}
 		if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil { //nolint:gosec // output must be readable by other tools
 			undo()

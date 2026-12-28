@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/gf16"
+	"github.com/piwi3910/gonzo/internal/gf16"
 )
 
 // plainKernel hides the prepared API of a kernel, so Repair takes the path that

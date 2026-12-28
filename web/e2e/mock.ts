@@ -293,7 +293,7 @@ export const verdictBody = {
       summary:
         "Buffers are 99% full while only 49% of the connections are in use. The automatic budget is at its ceiling of 1.0 GiB (a share of the memory limit of 4.0 GiB), and the requests in flight call for 1.5 GiB.",
       suggestion:
-        "Raise the container's memory limit so the automatic budget can grow, or set memory_budget (GONZBD_MEMORY_BUDGET) to a fixed size of at least 1.5 GiB if the container has the memory to spare.",
+        "Raise the container's memory limit so the automatic budget can grow, or set memory_budget (GONZO_MEMORY_BUDGET) to a fixed size of at least 1.5 GiB if the container has the memory to spare.",
       evidence: [],
     },
   ],
@@ -338,7 +338,7 @@ export const orphans = [
     reason: "no job owns this directory",
   },
   {
-    path: "/tmp/.gonzbd-stage-3",
+    path: "/tmp/.gonzo-stage-3",
     role: "temp",
     kind: "dir",
     bytes: 512 * 1024 ** 2,

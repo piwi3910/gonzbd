@@ -8,9 +8,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/linespeed"
-	"github.com/piwi3910/gonzbd/internal/queuepolicy"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/linespeed"
+	"github.com/piwi3910/gonzo/internal/queuepolicy"
 )
 
 type orderEnv struct {

@@ -7,7 +7,7 @@ import {
 } from "@playwright/test";
 
 // TestUILiveAndScale (GONZBD-96.1). Run with `npm run test:scale`: it needs a
-// real gonzbd, started by playwright.scale.config.ts through
+// real Gonzo, started by playwright.scale.config.ts through
 // test/uiscale/cmd/seed-serve with 5,000 queued jobs, 5,000 finished jobs, one
 // job that really downloads from a fake news server, and a proxy that can cut
 // the event stream. Nothing is mocked.
@@ -504,7 +504,7 @@ test.describe("TestUILiveAndScale", () => {
       // The saved preference wins over the local copy, so save the theme too.
       await api.put("/api/v1/me/preferences", { theme });
       await page.addInitScript(
-        (t) => window.localStorage.setItem("gonzbd.theme", t),
+        (t) => window.localStorage.setItem("gonzo.theme", t),
         theme,
       );
       await page.goto("/#/queue");

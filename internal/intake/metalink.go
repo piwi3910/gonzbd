@@ -4,15 +4,15 @@ import (
 	"context"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/httpdl"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/httpdl"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // expandMetalinks replaces every submission that is a Metalink file (an upload, or the address of
 // one: see isMetalink) with one web file submission per <file> of it (GONZBD-225). Each of them is
 // its own job, with its own folder, so the publish step and post-processing see one file per job as
 // they do for every other web file. A Metalink that cannot be downloaded faithfully (no http or
-// https mirror, hashes gonzbd cannot verify, a name that leaves its folder, over the limits) rejects
+// https mirror, hashes Gonzo cannot verify, a name that leaves its folder, over the limits) rejects
 // the whole request with the reason; nothing is stored then.
 func (s *Service) expandMetalinks(ctx context.Context, subs []Submission) ([]Submission, error) {
 	var out []Submission

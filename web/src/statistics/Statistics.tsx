@@ -99,7 +99,7 @@ export function Statistics() {
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = `gonzbd-volume-${v.by}-${v.from}-${v.to}.csv`;
+    a.download = `gonzo-volume-${v.by}-${v.from}-${v.to}.csv`;
     document.body.append(a);
     a.click();
     a.remove();

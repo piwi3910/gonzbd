@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/audit"
-	"github.com/piwi3910/gonzbd/internal/retention"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/audit"
+	"github.com/piwi3910/gonzo/internal/retention"
 )
 
 // archiveEnv is an API with the activity log and the audit log wired, the

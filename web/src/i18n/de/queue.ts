@@ -62,7 +62,7 @@ export const deQueue = {
     "Fügt jede NZB eines Ordners auf dem Server hinzu. Die Dateien bleiben, wo sie sind, außer es ist der überwachte Ordner.",
   "queue.importFolder.folder": "Ordner auf dem Server",
   "queue.importFolder.folder.hint":
-    "Ein absoluter Pfad, den der gonzbd-Prozess lesen kann",
+    "Ein absoluter Pfad, den der Gonzo-Prozess lesen kann",
   "queue.importFolder.import": "Importieren",
   "queue.importFolder.notice":
     "{count, plural, one {# NZB} other {# NZBs}} aus {path} hinzugefügt.",

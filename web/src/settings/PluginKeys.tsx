@@ -75,7 +75,7 @@ export function PluginKeys({
                     ? t("settings.pluginMgr.keys.firstParty")
                     : k.label || t("settings.pluginMgr.keys.noLabel")}
                 </b>{" "}
-                {k.first_party && <Badge tone="good">gonzbd</Badge>}
+                {k.first_party && <Badge tone="good">gonzo</Badge>}
                 <small className="gz-mono">
                   {t("settings.pluginMgr.keys.id", { id: k.id })}
                 </small>

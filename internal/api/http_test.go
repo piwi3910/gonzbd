@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/httpdl"
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/httpdl"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 func httpEnv(t *testing.T) *env {
@@ -78,7 +78,7 @@ func TestAddWebFile(t *testing.T) {
 }
 
 // TestHTTPSitesAPI fails if the credentials of a site are returned unmasked, are lost when a client
-// saves the masked form back, are accepted with a header gonzbd owns, or cannot be removed.
+// saves the masked form back, are accepted with a header Gonzo owns, or cannot be removed.
 func TestHTTPSitesAPI(t *testing.T) {
 	e := httpEnv(t)
 	put := `{"host":"Files.Example.org","headers":{"authorization":"Bearer TOPSECRET"},"cookie":"sid=COOKIESECRET"}`

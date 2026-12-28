@@ -40,7 +40,7 @@ function menuValue(v: string, numeric: boolean): string {
 
 /**
  * Traffic marking (DSCP) per traffic class, Settings -> Network (GONZBD-258).
- * Off until switched on; the classes it marks are the sockets gonzbd opens or
+ * Off until switched on; the classes it marks are the sockets Gonzo opens or
  * accepts, and what each class did is shown beside it.
  */
 export function DscpSection({ push }: { push: Push }) {

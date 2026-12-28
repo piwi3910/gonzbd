@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/nntp"
 )
 
 // Endpoint modes of a server with more than one endpoint.

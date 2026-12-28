@@ -72,7 +72,7 @@ export const jaServers = {
   "servers.replies.explain.503":
     "サーバーは現在処理できません（プログラムの不具合、または未対応の機能）。",
   "servers.replies.explain.other":
-    "gonzbd が知らないコードでサーバーが応答しました。サーバー自身のテキストを表示しています。",
+    "Gonzo が知らないコードでサーバーが応答しました。サーバー自身のテキストを表示しています。",
   "servers.replies.explain.timeout":
     "サーバーが時間内に応答しませんでした（タイムアウト）。",
   "servers.replies.explain.reset":
@@ -378,7 +378,7 @@ export const jaServers = {
     "{name} のアドレスの直近の並べ替えを元に戻す",
   "servers.hours.title": "{name} のプロバイダー時間帯",
   "servers.hours.sub":
-    "gonzbd は、過去 4 週間の各曜日と時間帯を、そのサーバーの他の時間帯と比較します。曜日と時間帯はスケジュールのタイムゾーン（{zone}）です",
+    "Gonzo は、過去 4 週間の各曜日と時間帯を、そのサーバーの他の時間帯と比較します。曜日と時間帯はスケジュールのタイムゾーン（{zone}）です",
   "servers.hours.server": "サーバー",
   "servers.hours.mode.label": "{name} のプロバイダー時間帯",
   "servers.hours.mode.off": "オフ",

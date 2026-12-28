@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 const capsDoc = `<?xml version="1.0" encoding="UTF-8"?>
@@ -512,7 +512,7 @@ func TestIndexerTypedSearch(t *testing.T) {
 // TestIndexerSearchPartialFailure runs a search where one indexer fails, one has used
 // up the limit set for it here, one says its own request limit is used up and one
 // answers: the answer is still returned with each indexer's state, the limit that
-// gonzbd sets is counted over a rolling hour and survives a restart, an indexer
+// Gonzo sets is counted over a rolling hour and survives a restart, an indexer
 // that said its limit is used up is left alone for a while, and no message carries
 // the key.
 // Fails if one bad indexer fails the search, a state is not reported per indexer,

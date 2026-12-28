@@ -14,7 +14,7 @@ export const settingsC = {
   "settings.signInBox.passkeys": "Passkeys",
   "settings.signInBox.noPasskeys": "No passkeys yet",
   "settings.signInBox.needPublicUrl":
-    "Set GONZBD_PUBLIC_URL to turn passkeys on",
+    "Set GONZO_PUBLIC_URL to turn passkeys on",
   "settings.signInBox.removePasskey": "Remove passkey {name}",
   "settings.signInBox.addPasskey": "Add passkey",
   "settings.signInBox.password": "Password",
@@ -322,11 +322,11 @@ export const settingsC = {
   "settings.passwordSources.what": "the password list sources",
   "settings.passwordSources.title": "Password list sources",
   "settings.passwordSources.sub":
-    "Lists of archive passwords gonzbd fetches for you and tries after your own list. Plain text, one password per line, # for comments, up to {entries} passwords. They count against the passwords tried per archive",
+    "Lists of archive passwords Gonzo fetches for you and tries after your own list. Plain text, one password per line, # for comments, up to {entries} passwords. They count against the passwords tried per archive",
   "settings.passwordSources.viewer":
     "Only administrators can see or change the password list sources.",
   "settings.passwordSources.empty":
-    "No sources. gonzbd ships no list; add an https address or a file in the config folder",
+    "No sources. Gonzo ships no list; add an https address or a file in the config folder",
   "settings.passwordSources.add": "Add source",
   "settings.passwordSources.refreshAll": "Refresh all",
   "settings.passwordSources.refreshedAll": "Password lists refreshed",
@@ -448,7 +448,7 @@ export const settingsC = {
   "settings.mqtt.connectedAt": "Connected {at}",
   "settings.mqtt.lostAt": "Not connected {at}",
   "settings.mqtt.editor.hint":
-    "gonzbd keeps one connection to the broker and publishes the state at the interval you set, and at once when it switches between downloading, paused and idle. Commands arrive on the command topics of the base topic; the history lists each one.",
+    "Gonzo keeps one connection to the broker and publishes the state at the interval you set, and at once when it switches between downloading, paused and idle. Commands arrive on the command topics of the base topic; the history lists each one.",
   "settings.mqtt.test.hint":
     "Connects to the broker with a client ID of its own and publishes nothing.",
   "settings.mqtt.trigger.connection": "Connection",
@@ -508,7 +508,7 @@ export const settingsC = {
   "settings.thirdPartyCard.failed": "{code} · failed {at}",
   "settings.thirdPartyCard.add.title": "Add an integration",
   "settings.thirdPartyCard.add.description":
-    "Choose the app gonzbd should talk to.",
+    "Choose the app Gonzo should talk to.",
   "settings.thirdPartyCard.toggleFailed": "Could not change {name}",
   "settings.thirdPartyCard.test.reachable": "{name} is reachable",
   "settings.thirdPartyCard.test.reachableInfo": "{name} is reachable: {info}",
@@ -520,7 +520,7 @@ export const settingsC = {
   "settings.thirdPartyCard.what": "the integrations",
   "settings.thirdPartyCard.title": "3rd-party integrations",
   "settings.thirdPartyCard.sub":
-    "Connect the apps around gonzbd: it tells them when a download is ready, or calls any URL. gonzbd calls their API; it never runs code.",
+    "Connect the apps around Gonzo: it tells them when a download is ready, or calls any URL. Gonzo calls their API; it never runs code.",
   "settings.thirdPartyCard.add": "Add integration",
   "settings.thirdPartyCard.empty":
     "No integrations yet. Add Sonarr, Plex, Jellyfin, Home Assistant or a custom webhook to have an app act when a job finishes.",
@@ -620,7 +620,7 @@ export const settingsC = {
     "Sends the payload fields as query parameters",
   "settings.thirdPartyEditor.signing": "Signing secret (HMAC-SHA256)",
   "settings.thirdPartyEditor.signing.hint":
-    "Sent as X-Gonzbd-Signature: sha256=…",
+    "Sent as X-Gonzo-Signature: sha256=…",
   "settings.thirdPartyEditor.categories": "Only these categories",
   "settings.thirdPartyEditor.categories.hint":
     "Leave empty for every category.",

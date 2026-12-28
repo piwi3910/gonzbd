@@ -19,7 +19,7 @@ export const nlStatistics = {
   "statistics.page.eyebrow": "Inzichten",
   "statistics.page.title": "Statistieken",
   "statistics.page.sub":
-    "Wat gonzbd voor je heeft gedaan, gemeten aan de hand van taakgegevens en serverteller",
+    "Wat Gonzo voor je heeft gedaan, gemeten aan de hand van taakgegevens en serverteller",
   "statistics.page.range.aria": "Periode",
   "statistics.page.range.all": "Alles",
   "statistics.page.export": "Exporteren",
@@ -113,7 +113,7 @@ export const nlStatistics = {
   "statistics.quota.blockTip": "Minder blokken gebruiken",
   "statistics.quota.noCost": "Nog geen kosten",
   "statistics.quota.noCostBody":
-    "Gonzbd legt elke dag vast hoeveel bytes elke server levert, dus de kosten verschijnen hier zodra een server een prijs heeft.",
+    "Gonzo legt elke dag vast hoeveel bytes elke server levert, dus de kosten verschijnen hier zodra een server een prijs heeft.",
   "statistics.users.title": "Gebruik per gebruiker",
   "statistics.users.col.user": "Gebruiker",
   "statistics.users.col.bytes": "Gedownload",

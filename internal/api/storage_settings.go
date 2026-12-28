@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
-	"github.com/piwi3910/gonzbd/internal/privdrop"
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/activity"
+	"github.com/piwi3910/gonzo/internal/privdrop"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // SpaceWaiver is the optional part of the Controller behind "Resume anyway":
@@ -93,12 +93,12 @@ func (a *API) dirs() []StorageDir {
 // ---- GET and PUT /api/v1/storage/settings ----
 
 type ownershipDTO struct {
-	// CanChangeOwner says gonzbd may change the owner of published files
+	// CanChangeOwner says Gonzo may change the owner of published files
 	// (root or CAP_CHOWN). The mode can always be set.
 	CanChangeOwner bool `json:"can_change_owner"`
 	// Note says in words what applies when it cannot.
 	Note string `json:"note,omitempty"`
-	// RunsAs is the user:group gonzbd runs as.
+	// RunsAs is the user:group Gonzo runs as.
 	RunsAs string `json:"runs_as"`
 }
 
@@ -112,7 +112,7 @@ type orphanScanDTO struct {
 type storageSettingsResp struct {
 	Settings storage.Settings `json:"settings"`
 	// Defaults are the values the environment gave at start-up
-	// (GONZBD_INCOMPLETE_DIR and the others): what is in force until a save.
+	// (GONZO_INCOMPLETE_DIR and the others): what is in force until a save.
 	Defaults storage.Settings `json:"defaults"`
 	// PreviousIncomplete are earlier incomplete folders that may still hold
 	// running jobs' files; they keep being used by those jobs.

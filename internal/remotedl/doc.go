@@ -1,6 +1,6 @@
 // Package remotedl downloads files and folders from saved remote sources (FTP, FTPS, SFTP, WebDAV and
 // S3) for jobs of source kind remote (GONZBD-226, GONZBD-ADR-19), in the same process as the rest of
-// gonzbd.
+// Gonzo.
 //
 // A remote source is a saved server (Sources): its address and options, and its credentials, which are
 // secrets like those of the remote backup destinations whose clients it reuses (package remote). A job

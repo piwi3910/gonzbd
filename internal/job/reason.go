@@ -80,7 +80,7 @@ type reasonDef struct {
 
 var reasonDefs = []reasonDef{
 	{ReasonFetchFailed, CodeFetchFailed, "The NZB could not be fetched from its URL", "URL Fetching failed", false},
-	{ReasonNZBInvalid, CodeFetchFailed, "The NZB is not valid or uses something gonzbd does not support", "Unusable NZB file", false},
+	{ReasonNZBInvalid, CodeFetchFailed, "The NZB is not valid or uses something Gonzo does not support", "Unusable NZB file", false},
 	{ReasonNZBEmpty, CodeFetchFailed, "The NZB lists no files", "Empty NZB file", false},
 	{ReasonNZBTooLarge, CodeFetchFailed, "The NZB is larger than the size limit", "URL Fetching failed; the NZB is too large", false},
 	{ReasonDuplicate, CodeFailed, "A download with the same content or name exists: {original}", "Duplicate NZB", false},
@@ -116,7 +116,7 @@ var reasonDefs = []reasonDef{
 	{ReasonPublishDiskFull, CodeNoSpace, "The disk is full or cannot be written while publishing", diskFullSab, true},
 	{ReasonPublishFailed, CodePublishFailed, "The output could not be published", "Failed to move files", false},
 	{ReasonPluginFailedJob, CodeFailed, "A plugin failed the job", "Failed by a plugin", false},
-	{ReasonInterrupted, CodeInterrupted, "gonzbd stopped or restarted while the job was running", "Post-processing was aborted", false},
+	{ReasonInterrupted, CodeInterrupted, "Gonzo stopped or restarted while the job was running", "Post-processing was aborted", false},
 	{ReasonUnknown, CodeFailed, "The job failed", "Download failed", false},
 	{ReasonCancelled, CodeFailed, "Cancelled by the user", "Cancelled", false},
 }

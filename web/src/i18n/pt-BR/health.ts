@@ -5,15 +5,15 @@ export const ptBRHealth = {
   "shell.update.title": "Atualização disponível",
   "shell.update.reload": "Recarregar",
   "shell.update.body":
-    "Uma nova versão do gonzbd está pronta. Recarregue para usá-la; os downloads continuam em andamento.",
+    "Uma nova versão do Gonzo está pronta. Recarregue para usá-la; os downloads continuam em andamento.",
   "settings.appSection.install.installed":
-    "O gonzbd está instalado neste dispositivo",
+    "O Gonzo está instalado neste dispositivo",
   "settings.appSection.install.ios":
     "Toque em Compartilhar no Safari e escolha Adicionar à Tela de Início",
   "settings.appSection.install.prompt":
-    "Adiciona o gonzbd aos apps deste dispositivo, com janela própria",
+    "Adiciona o Gonzo aos apps deste dispositivo, com janela própria",
   "settings.appSection.installButton": "Instalar app",
-  "settings.appSection.install.started": "O gonzbd está sendo instalado",
+  "settings.appSection.install.started": "O Gonzo está sendo instalado",
   "settings.appSection.install.failed": "Não foi possível instalar o app",
   "diagnostics.health.title": "Integridade do sistema",
   "diagnostics.health.sub":
@@ -83,7 +83,7 @@ export const ptBRHealth = {
   "diagnostics.health.server_few_connections.title":
     "Um servidor permite poucas conexões",
   "diagnostics.health.server_few_connections.detail":
-    "{names} {count, plural, one {permite} other {permitem}} menos de {limit} conexões. Isso é adequado para uma franquia pequena; com uma maior, aumente o valor para que a linha possa ser usada por completo. O teto não é uma meta: o gonzbd decide quantas usar.",
+    "{names} {count, plural, one {permite} other {permitem}} menos de {limit} conexões. Isso é adequado para uma franquia pequena; com uma maior, aumente o valor para que a linha possa ser usada por completo. O teto não é uma meta: o Gonzo decide quantas usar.",
   "diagnostics.health.server_low_retention.title":
     "Um servidor tem retenção baixa",
   "diagnostics.health.server_low_retention.detail":
@@ -98,7 +98,7 @@ export const ptBRHealth = {
   "diagnostics.health.folder_unwritable.title":
     "Não é possível gravar em uma pasta",
   "diagnostics.health.folder_unwritable.detail":
-    "{items}. As tarefas não conseguem baixar nem publicar ali. Verifique se ela existe e se o usuário do gonzbd pode gravar nela.",
+    "{items}. As tarefas não conseguem baixar nem publicar ali. Verifique se ela existe e se o usuário do Gonzo pode gravar nela.",
   "diagnostics.health.folder_very_slow.title": "A {folder} grava muito devagar",
   "diagnostics.health.folder_very_slow.detail":
     "Uma gravação curta com sincronização em {path} ocorreu a {rate}. Os downloads não podem ser gravados mais rápido que isso. Aponte a pasta para um disco local ou SSD; um compartilhamento de rede ou um cartão SD é a causa usual.",
@@ -110,7 +110,7 @@ export const ptBRHealth = {
   "diagnostics.health.folders_split_filesystem.title":
     "As pastas de incompletos e de concluídos estão em sistemas de arquivos diferentes",
   "diagnostics.health.folders_split_filesystem.detail":
-    "As tarefas concluídas não podem ser movidas para o lugar com uma renomeação. O gonzbd as copia, confere a cópia e então as publica, o que leva mais tempo e cerca de mais uma tarefa de espaço livre. Coloque as duas pastas em um único sistema de arquivos para publicar com uma renomeação.",
+    "As tarefas concluídas não podem ser movidas para o lugar com uma renomeação. O Gonzo as copia, confere a cópia e então as publica, o que leva mais tempo e cerca de mais uma tarefa de espaço livre. Coloque as duas pastas em um único sistema de arquivos para publicar com uma renomeação.",
   "diagnostics.health.hardlinks_split_filesystem.title":
     "Os hard links estão ativados, mas as pastas estão em sistemas de arquivos diferentes",
   "diagnostics.health.hardlinks_split_filesystem.detail":

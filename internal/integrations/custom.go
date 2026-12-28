@@ -3,7 +3,7 @@ package integrations
 import (
 	"net/http"
 
-	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzo/internal/notify"
 )
 
 // The custom webhook is the original webhook (GONZBD-139): one HTTP request to

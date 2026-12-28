@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntptest"
-	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzo/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/servers"
 )
 
 func srv(name string) servers.Server {
@@ -322,7 +322,7 @@ func TestWriteProbeAndClock(t *testing.T) {
 func TestWriteProbeRemovesWhatAKilledProbeLeft(t *testing.T) {
 	dir := t.TempDir()
 	leftover := filepath.Join(dir, ProbePrefix+"123456")
-	other := filepath.Join(dir, ".gonzbd-health.json")
+	other := filepath.Join(dir, ".gonzo-health.json")
 	nested := filepath.Join(dir, ProbePrefix+"dir")
 	for _, p := range []string{leftover, other} {
 		if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {

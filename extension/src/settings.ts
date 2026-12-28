@@ -5,7 +5,7 @@
 import { api } from "./browser.ts";
 
 export interface Settings {
-  /** The address of gonzbd, e.g. https://gonzbd.example.org */
+  /** The address of Gonzo, e.g. https://gonzo.example.org */
   address: string;
   /** An NZB-only key or a per-app key with the add scope. */
   key: string;

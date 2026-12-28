@@ -1,8 +1,8 @@
 // Package membudget sizes the download buffer budget from what the downloads
 // need (requests in flight x the decoded article size) and from the memory
-// gonzbd may use (the container's cgroup limit, else physical memory).
+// Gonzo may use (the container's cgroup limit, else physical memory).
 //
-// A budget set by the user (memory_budget, GONZBD_MEMORY_BUDGET) stays fixed;
+// A budget set by the user (memory_budget, GONZO_MEMORY_BUDGET) stays fixed;
 // only memory_budget 0 is automatic. The Controller recomputes the budget on
 // config events and a slow ticker, and moves it in bounded steps, never below
 // what is held (GONZBD-259).
@@ -22,7 +22,7 @@ const (
 	// caps the connections the tuner may open.
 	SlotBytes int64 = 1 << 20
 	// MaxShare is the largest part of the memory limit the budget may take:
-	// the rest is for gonzbd itself and the PAR2 and extract workers.
+	// the rest is for Gonzo itself and the PAR2 and extract workers.
 	MaxShare = 0.25
 	// DefaultMax caps the budget when no memory limit can be read.
 	DefaultMax int64 = 1 << 30

@@ -55,7 +55,7 @@ export const ptBRActivity = {
   "activity.page.eyebrow": "Sistema",
   "activity.page.title": "Registro de atividades",
   "activity.page.sub":
-    "Tudo o que o gonzbd fez e tudo o que foi feito nele, das mais recentes para as mais antigas. Segredos são ocultados",
+    "Tudo o que o Gonzo fez e tudo o que foi feito nele, das mais recentes para as mais antigas. Segredos são ocultados",
   "activity.page.follow": "Acompanhar ao vivo",
   "activity.page.markAllRead": "Marcar tudo como lido",
   "activity.page.export": "Exportar",

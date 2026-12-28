@@ -13,7 +13,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzo/internal/intake"
 )
 
 // Limits.

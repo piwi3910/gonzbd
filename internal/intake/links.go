@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Link list (GONZBD-254). A list of links is added line by line through the

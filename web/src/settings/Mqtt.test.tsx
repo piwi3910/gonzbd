@@ -51,12 +51,12 @@ const mqtt: IntegrationApp = {
       type: "secret",
       secret: true,
     },
-    { name: "client_id", label: "Client ID", type: "text", default: "gonzbd" },
+    { name: "client_id", label: "Client ID", type: "text", default: "gonzo" },
     {
       name: "base_topic",
       label: "Base topic",
       type: "text",
-      default: "gonzbd",
+      default: "gonzo",
     },
     {
       name: "discovery",
@@ -192,7 +192,7 @@ describe("MQTT integration", () => {
     expect(screen.getByLabelText("Discovery messages")).toBeTruthy();
     expect(
       (screen.getByLabelText("Base topic") as HTMLInputElement).value,
-    ).toBe("gonzbd");
+    ).toBe("gonzo");
 
     await user.type(
       screen.getByLabelText("Broker address"),
@@ -222,8 +222,8 @@ describe("MQTT integration", () => {
       fields: {
         url: "mqtts://broker.lan",
         password: "s3cret",
-        client_id: "gonzbd",
-        base_topic: "gonzbd",
+        client_id: "gonzo",
+        base_topic: "gonzo",
         discovery: "yes",
         interval: "5",
       },

@@ -62,7 +62,7 @@ export const deDiagnostics = {
     "Warteschlange {queue} · Schreiben {latency} · Rückstau {backlog}",
   "diagnostics.pipeline.write.meter": "Schreib-Rückstau",
   "diagnostics.process.title": "Prozess",
-  "diagnostics.process.cpu": "CPU · gonzbd",
+  "diagnostics.process.cpu": "CPU · Gonzo",
   "diagnostics.process.workers": "CPU · Worker (par2, unrar)",
   "diagnostics.process.cores": "{used} von {limit} Kernen",
   "diagnostics.process.memoryContainer": "Speicher · Container",
@@ -113,11 +113,11 @@ export const deDiagnostics = {
   "diagnostics.stages.title": "Stufen der Nachbearbeitung",
   "diagnostics.stages.last":
     "{days, plural, one {Letzter Tag} other {Letzte # Tage}}",
-  "diagnostics.stages.since": "Seit dem Start von gonzbd",
+  "diagnostics.stages.since": "Seit dem Start von Gonzo",
   "diagnostics.stages.none":
     "In {days, plural, one {dem letzten Tag} other {den letzten # Tagen}} lief keine Nachbearbeitung.",
   "diagnostics.stages.noneSince":
-    "Seit dem Start von gonzbd lief keine Nachbearbeitung.",
+    "Seit dem Start von Gonzo lief keine Nachbearbeitung.",
   "diagnostics.stages.runs":
     "{name} · {runs, plural, one {# Lauf} other {# Läufe}}",
   "diagnostics.stages.runsFailed":
@@ -184,7 +184,7 @@ export const deDiagnostics = {
   "diagnostics.model.stage.repair": "Reparieren",
   "diagnostics.model.stage.extract": "Entpacken",
   "diagnostics.model.stage.finalize": "Abschließen",
-  "diagnostics.model.line.cpu": "gonzbd-CPU",
+  "diagnostics.model.line.cpu": "Gonzo-CPU",
   "diagnostics.model.line.workers": "Worker-CPU",
   "diagnostics.model.line.memory": "Arbeitsspeicher",
   "diagnostics.model.cause.provider": "Provider-Durchsatz",

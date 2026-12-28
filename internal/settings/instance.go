@@ -30,7 +30,7 @@ const (
 )
 
 // DefaultInstanceName is shown until one is set.
-const DefaultInstanceName = "gonzbd"
+const DefaultInstanceName = "Gonzo"
 
 // String returns the value stored under key, or def when none is stored.
 func (st *Store) String(ctx context.Context, key, def string) (string, error) {

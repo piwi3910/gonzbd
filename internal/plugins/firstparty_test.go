@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/notify"
-	"github.com/piwi3910/gonzbd/plugins/tagging/tagger"
+	"github.com/piwi3910/gonzo/internal/notify"
+	"github.com/piwi3910/gonzo/plugins/tagging/tagger"
 )
 
 // The first-party plugins (GONZBD-200) live in plugins/<id>/ and are shipped as the packages
@@ -116,7 +116,7 @@ func pluginLogText(e *testEnv, id string) string {
 
 // ---- failure-link ----
 
-// detailJobs is a Jobs that can say where a job came from, like gonzbd's own.
+// detailJobs is a Jobs that can say where a job came from, like Gonzo's own.
 type detailJobs struct {
 	*fakeJobs
 	detail map[string]JobDetail
@@ -367,7 +367,7 @@ func TestPluginCleanup(t *testing.T) {
 // ---- tagging ----
 
 // TestPluginTagging runs the tagging service (remote, an HTTP server the user starts) in-process and
-// has gonzbd deliver job.added events to it: the rules of the plugin's settings form travel with the
+// has Gonzo deliver job.added events to it: the rules of the plugin's settings form travel with the
 // event, the answer is stored in the plugin's storage and the panel can read it from there. It fails
 // if a rule tags a job it does not match (or misses one it does), the number of tags is not bounded,
 // an event without a good signature is answered, a job without tags leaves a record, a rule that does
@@ -453,7 +453,7 @@ func TestPluginTagging(t *testing.T) {
 		if sig == "good" {
 			sig = notify.Sign(creds.SigningSecret, []byte(body))
 		}
-		req.Header.Set("X-Gonzbd-Signature", sig)
+		req.Header.Set("X-Gonzo-Signature", sig)
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			t.Fatal(err)
@@ -701,8 +701,8 @@ func checkFirstPartyManifest(t *testing.T, name string, entry CatalogueEntry, v 
 	if m.ID != entry.ID || m.Version != v.Version || m.Kind != entry.Kind || m.Name != entry.Name {
 		t.Errorf("%s: the manifest is %s %s (%s) %q, the catalogue says %s %s (%s) %q", name, m.ID, m.Version, m.Kind, m.Name, entry.ID, v.Version, entry.Kind, entry.Name)
 	}
-	if m.MinGonzbd != v.MinGonzbd || !slices.Equal(m.Capabilities, v.Capabilities) || !slices.Equal(m.Hosts, v.Hosts) {
-		t.Errorf("%s: the catalogue's preview (capabilities, hosts, min_gonzbd) differs from the manifest", name)
+	if m.MinGonzo != v.MinGonzo || !slices.Equal(m.Capabilities, v.Capabilities) || !slices.Equal(m.Hosts, v.Hosts) {
+		t.Errorf("%s: the catalogue's preview (capabilities, hosts, min_gonzo) differs from the manifest", name)
 	}
 	if m.Description == "" {
 		t.Errorf("%s: no description", name)
@@ -747,7 +747,7 @@ func checkFirstPartyManifest(t *testing.T, name string, entry CatalogueEntry, v 
 				t.Errorf("%s: the panel %s: %v", name, p.ID, err)
 			}
 		}
-		if _, err := os.Stat(filepath.Join(root, dir, "gonzbd-ui.js")); err != nil {
+		if _, err := os.Stat(filepath.Join(root, dir, "gonzo-ui.js")); err != nil {
 			t.Errorf("%s: the page script is missing from the package: %v", name, err)
 		}
 	}

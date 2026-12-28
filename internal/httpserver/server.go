@@ -1,4 +1,4 @@
-// Package httpserver is the HTTP front of gonzbd: routing under an optional
+// Package httpserver is the HTTP front of Gonzo: routing under an optional
 // base path, the embedded UI, health probes, request logging and panic
 // recovery. It uses only the standard library (GONZBD-ADR-7).
 //
@@ -9,7 +9,7 @@
 // them. Every response is JSON of the form {"status":"..."}.
 //
 //	/healthz/startup  503 {"status":"starting"} until MarkStarted, then 200 {"status":"ok"}.
-//	                  Use it as a startup probe: gonzbd marks it as soon as the
+//	                  Use it as a startup probe: Gonzo marks it as soon as the
 //	                  listener runs (config valid, state lock held), before the
 //	                  store's migrations and startup reconciliation, so a long
 //	                  migration is not mistaken for a hung start. /ready covers those.
@@ -41,7 +41,7 @@ const shutdownTimeout = 15 * time.Second
 // Options configure a Server.
 type Options struct {
 	Addr    string
-	BaseURL string // path prefix: "" or e.g. "/gonzbd"
+	BaseURL string // path prefix: "" or e.g. "/gonzo"
 	Logger  *slog.Logger
 	UI      http.Handler // mounted at BaseURL + "/"; nil serves no UI
 	// TrustedProxies are the peers whose X-Forwarded-For / X-Forwarded-Proto
@@ -49,7 +49,7 @@ type Options struct {
 	TrustedProxies []netip.Prefix
 }
 
-// Server is the gonzbd HTTP server.
+// Server is the Gonzo HTTP server.
 type Server struct {
 	addr     string
 	base     string
@@ -179,7 +179,7 @@ func (s *Server) refuseWhileDraining(next http.Handler) http.Handler {
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Cache-Control", "no-store")
 			w.WriteHeader(http.StatusServiceUnavailable)
-			_, _ = w.Write([]byte(`{"error":"shutting down","detail":"gonzbd is stopping and accepts no new work"}` + "\n"))
+			_, _ = w.Write([]byte(`{"error":"shutting down","detail":"Gonzo is stopping and accepts no new work"}` + "\n"))
 			return
 		}
 		next.ServeHTTP(w, r)

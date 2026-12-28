@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 const pieceLen = 128 << 10
@@ -266,7 +266,7 @@ func TestMetalinkMirrors(t *testing.T) {
 
 // TestMetalinkHashes fails if the hashes of a Metalink are not used the way its rules say: the
 // strongest supported whole-file hash is verified, piece hashes are verified piece by piece, a
-// Metalink whose hashes gonzbd cannot check is refused instead of downloaded unchecked, and a
+// Metalink whose hashes Gonzo cannot check is refused instead of downloaded unchecked, and a
 // download that does not match is never published.
 func TestMetalinkHashes(t *testing.T) {
 	data := payload(600<<10, 21)
@@ -288,7 +288,7 @@ func TestMetalinkHashes(t *testing.T) {
 		 <hash type="sha3-256">` + strings.Repeat("5", 64) + `</hash><url>http://m.example/x.bin</url></file></metalink>`
 		_, err := ParseMetalink([]byte(doc))
 		if err == nil || !strings.Contains(err.Error(), "sha3-256") || !strings.Contains(err.Error(), "cannot") {
-			t.Errorf("a Metalink with only hashes gonzbd cannot check must be refused, naming them: %v", err)
+			t.Errorf("a Metalink with only hashes Gonzo cannot check must be refused, naming them: %v", err)
 		}
 	})
 

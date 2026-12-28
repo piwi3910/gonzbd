@@ -36,7 +36,7 @@ const SIZES = [
 ];
 
 /** What a drag carries: a card of the layout by id, or one from the Add cards list. */
-const DRAG = "application/x-gonzbd-card";
+const DRAG = "application/x-gonzo-card";
 
 /**
  * The customize screen of the Customize artboard: drag the cards to reorder

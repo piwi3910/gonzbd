@@ -1,8 +1,8 @@
-// Package fault is the black-box fault-injection suite of gonzbd (GONZBD-95).
+// Package fault is the black-box fault-injection suite of Gonzo (GONZBD-95).
 //
-// It builds the real gonzbd binary once (with the faulttest build tag, which
-// adds env-driven failure hooks, see cmd/gonzbd/faulttest.go), runs
-// `gonzbd serve` as a subprocess against in-process NNTP servers and injects
+// It builds the real Gonzo binary once (with the faulttest build tag, which
+// adds env-driven failure hooks, see cmd/gonzod/faulttest.go), runs
+// `gonzod serve` as a subprocess against in-process NNTP servers and injects
 // the failures the spec (§14, §16, §18) promises to survive: SIGKILL at
 // every stage, a full disk, provider outages, worker crashes, dropped SSE
 // connections and a locked database. docs/fault-tests.md maps every failure
@@ -32,11 +32,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/nntptest"
 )
 
-// gonzbdBin is the gonzbd executable built by TestMain.
-var gonzbdBin string
+// gonzoBin is the Gonzo executable built by TestMain.
+var gonzoBin string
 
 func TestMain(m *testing.M) {
 	os.Exit(run(m))
@@ -49,10 +49,10 @@ func run(m *testing.M) int {
 		return 1
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
-	gonzbdBin = filepath.Join(dir, "faultd")                                                                                                 // not named gonzbd: stray pkill/killall of gonzbd must not hit the suite
-	out, err := exec.Command("go", "build", "-tags", "faulttest", "-o", gonzbdBin, "github.com/piwi3910/gonzbd/cmd/gonzbd").CombinedOutput() //nolint:gosec // fixed arguments
+	gonzoBin = filepath.Join(dir, "faultd")                                                                                                // not named gonzo: stray pkill/killall of Gonzo must not hit the suite
+	out, err := exec.Command("go", "build", "-tags", "faulttest", "-o", gonzoBin, "github.com/piwi3910/gonzo/cmd/gonzod").CombinedOutput() //nolint:gosec // fixed arguments
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "building gonzbd: %v\n%s", err, out)
+		fmt.Fprintf(os.Stderr, "building gonzo: %v\n%s", err, out)
 		return 1
 	}
 	return m.Run()
@@ -77,7 +77,7 @@ func (s *syncBuffer) String() string {
 	return s.b.String()
 }
 
-// site is one gonzbd installation (state, incomplete and complete dirs) that
+// site is one Gonzo installation (state, incomplete and complete dirs) that
 // outlives the processes started on it.
 type site struct {
 	t       *testing.T
@@ -92,15 +92,15 @@ func newSite(t *testing.T, env ...string) *site {
 	t.Helper()
 	s := &site{t: t, dir: t.TempDir()}
 	s.baseEnv = append([]string{
-		"GONZBD_STATE_DIR=" + s.dir + "/state",
-		"GONZBD_TEMP_DIR=" + s.dir + "/tmp",
-		"GONZBD_INCOMPLETE_DIR=" + s.incomplete(),
-		"GONZBD_COMPLETE_DIR=" + s.complete(),
-		"GONZBD_MIN_FREE_INCOMPLETE=0",
-		"GONZBD_MIN_FREE_COMPLETE=0",
-		"GONZBD_SHUTDOWN_TIMEOUT=10s",
-		"GONZBD_TEST_ENGINE=checkpoint=100ms,lag=1s,backoff=100ms,attempts=6,space=200ms",
-		"GONZBD_TEST_STAGE_BACKOFF=50ms",
+		"GONZO_STATE_DIR=" + s.dir + "/state",
+		"GONZO_TEMP_DIR=" + s.dir + "/tmp",
+		"GONZO_INCOMPLETE_DIR=" + s.incomplete(),
+		"GONZO_COMPLETE_DIR=" + s.complete(),
+		"GONZO_MIN_FREE_INCOMPLETE=0",
+		"GONZO_MIN_FREE_COMPLETE=0",
+		"GONZO_SHUTDOWN_TIMEOUT=10s",
+		"GONZO_TEST_ENGINE=checkpoint=100ms,lag=1s,backoff=100ms,attempts=6,space=200ms",
+		"GONZO_TEST_STAGE_BACKOFF=50ms",
 	}, env...)
 	return s
 }
@@ -108,7 +108,7 @@ func newSite(t *testing.T, env ...string) *site {
 func (s *site) incomplete() string { return s.dir + "/incomplete" }
 func (s *site) complete() string   { return s.dir + "/complete" }
 
-// proc is one running `gonzbd serve`.
+// proc is one running `gonzod serve`.
 type proc struct {
 	s      *site
 	cmd    *exec.Cmd
@@ -118,7 +118,7 @@ type proc struct {
 	c      *client
 }
 
-// start launches gonzbd serve on a fresh port, waits until it is ready and
+// start launches gonzod serve on a fresh port, waits until it is ready and
 // returns it with a signed-in client. extra overrides the site's environment.
 func (s *site) start(extra ...string) *proc {
 	s.t.Helper()
@@ -128,9 +128,9 @@ func (s *site) start(extra ...string) *proc {
 	}
 	addr := ln.Addr().String()
 	_ = ln.Close()
-	cmd := exec.Command(gonzbdBin, "serve") //nolint:gosec // the binary this test built
+	cmd := exec.Command(gonzoBin, "serve") //nolint:gosec // the binary this test built
 	cmd.Env = append(os.Environ(), s.baseEnv...)
-	cmd.Env = append(cmd.Env, "GONZBD_LISTEN="+addr, "GONZBD_LOG_LEVEL=debug")
+	cmd.Env = append(cmd.Env, "GONZO_LISTEN="+addr, "GONZO_LOG_LEVEL=debug")
 	cmd.Env = append(cmd.Env, extra...)
 	logs := &syncBuffer{}
 	cmd.Stdout, cmd.Stderr = logs, logs
@@ -148,13 +148,13 @@ func (s *site) start(extra ...string) *proc {
 			<-p.exited
 		}
 		if s.t.Failed() && (!s.quiet || s.last == p) {
-			s.t.Logf("gonzbd logs (%s):\n%s", addr, logs)
+			s.t.Logf("Gonzo logs (%s):\n%s", addr, logs)
 		}
 	})
-	waitFor(s.t, "gonzbd ready", 30*time.Second, func() bool {
+	waitFor(s.t, "Gonzo ready", 30*time.Second, func() bool {
 		select {
 		case <-p.exited:
-			s.t.Fatalf("gonzbd exited during startup:\n%s", logs)
+			s.t.Fatalf("Gonzo exited during startup:\n%s", logs)
 		default:
 		}
 		resp, err := http.Get("http://" + addr + "/healthz/ready")
@@ -596,12 +596,12 @@ func verifyOutput(t *testing.T, complete string, want ...expected) {
 	}
 }
 
-// probePrefix starts the name of the file of gonzbd's disk write probe (internal/syshealth). The probe
+// probePrefix starts the name of the file of Gonzo's disk write probe (internal/syshealth). The probe
 // writes it into the complete directory while it runs and removes it when it ends, so a test that reads
 // the directory at a bad moment sees it: it is not output, and not a leftover of the job.
-const probePrefix = ".gonzbd-health-"
+const probePrefix = ".gonzo-health-"
 
-// withoutProbes drops the files of gonzbd's disk write probe from a directory listing.
+// withoutProbes drops the files of Gonzo's disk write probe from a directory listing.
 func withoutProbes(es []os.DirEntry) []os.DirEntry {
 	var out []os.DirEntry
 	for _, e := range es {
@@ -642,7 +642,7 @@ func pidAlive(pid int) bool {
 }
 
 // workerPIDs lists the pids workers recorded in dir (see
-// GONZBD_TEST_WORKER_DIR), by kind.
+// GONZO_TEST_WORKER_DIR), by kind.
 func workerPIDs(dir, kind string) []int {
 	entries, _ := os.ReadDir(dir)
 	var pids []int

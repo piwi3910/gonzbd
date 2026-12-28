@@ -101,7 +101,7 @@ export const itHistory = {
     "Questo job non era riuscito ed è stato segnato come completato. I suoi file sono rimasti dove sono e non è stato annunciato alcun completamento.",
   "history.details.notImportedTitle": "Non importato",
   "history.details.notImportedBody":
-    "Questo download è terminato e la sua cartella è ancora al suo posto: nessuna app l’ha prelevato. Verificare che l’app che l’ha aggiunto possa leggere {path}. Se i file non servono, usare Elimina i file qui sotto; gonzbd non li rimuove mai da solo.",
+    "Questo download è terminato e la sua cartella è ancora al suo posto: nessuna app l’ha prelevato. Verificare che l’app che l’ha aggiunto possa leggere {path}. Se i file non servono, usare Elimina i file qui sotto; Gonzo non li rimuove mai da solo.",
   "history.details.cannotRerun": "Impossibile rieseguire la post-elaborazione",
   "history.details.cannotRerunBody":
     "{text} Riprovare invece il download, oppure aggiungere di nuovo l’NZB.",

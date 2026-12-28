@@ -3,7 +3,7 @@ package engine
 import (
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Propagation delay (GONZBD-178): a job whose newest article was posted less

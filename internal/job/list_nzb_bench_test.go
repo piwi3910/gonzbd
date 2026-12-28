@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 func openBenchStore(b *testing.B) (*store.Store, error) {

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/passwordsrc"
+	"github.com/piwi3910/gonzo/internal/passwordsrc"
 )
 
 // GONZBD-235.7 (TestBackupIncludesPasswordSources). The password list sources

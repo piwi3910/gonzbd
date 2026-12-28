@@ -148,7 +148,7 @@ export function settingsRoute(
           },
           {
             role: "temp",
-            path: "/tmp/gonzbd",
+            path: "/tmp/gonzo",
             min_free_bytes: 0,
             free_bytes: 8589934592,
           },

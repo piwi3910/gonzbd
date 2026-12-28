@@ -1,8 +1,8 @@
-// Package bench is the gonzbd benchmark harness: it runs the real download
+// Package bench is the Gonzo benchmark harness: it runs the real download
 // engine and NNTP pool against synthetic servers from internal/nntptest over
 // loopback TCP and reports throughput, CPU time and memory.
 //
-// It measures gonzbd against a local synthetic server. It is not a provider
+// It measures Gonzo against a local synthetic server. It is not a provider
 // benchmark and says nothing about real networks or comparisons with other
 // downloaders; those need the comparative runs of GONZBD-97.
 package bench
@@ -23,12 +23,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/engine"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nntp"
-	"github.com/piwi3910/gonzbd/internal/nntptest"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/engine"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Config describes one benchmark run. Zero values select the defaults of
@@ -60,7 +60,7 @@ type Config struct {
 
 	// NoMetrics turns telemetry collection off (engine and pool counters and
 	// the sampler), the baseline of the overhead measurement (GONZBD-81.2).
-	// By default a run collects as `gonzbd serve` does.
+	// By default a run collects as `gonzod serve` does.
 	NoMetrics bool
 	// MetricsInterval is the sampler and scrape cadence while collecting;
 	// 0 means DefaultMetricsInterval (2s).
@@ -71,7 +71,7 @@ type Config struct {
 
 	// InProcess serves from this process (articles pre-generated in memory,
 	// so peak RSS includes them). Otherwise the servers run in a child
-	// process started with ChildCmd, so RSS and CPU are gonzbd's alone.
+	// process started with ChildCmd, so RSS and CPU are Gonzo's alone.
 	InProcess bool
 	ChildCmd  []string // command that runs ServeChild, e.g. {exe, "bench", "-child-server"}
 
@@ -223,7 +223,7 @@ func Prepare(ctx context.Context, cfg Config) (*Harness, error) {
 	}
 	// A fresh directory under Dir (or the system temp dir), removed by
 	// Close, so runs never see each other's files.
-	d, err := os.MkdirTemp(cfg.Dir, "gonzbd-bench-")
+	d, err := os.MkdirTemp(cfg.Dir, "gonzo-bench-")
 	if err != nil {
 		return nil, err
 	}
@@ -267,7 +267,7 @@ func spec(cfg Config) nntptest.ReleaseSpec {
 		}
 		files[i] = nntptest.FileSpec{Name: fmt.Sprintf("bench.%04d.bin", i), Size: max(sz, 1)}
 	}
-	return nntptest.ReleaseSpec{Name: "gonzbd.bench", Files: files, ArticleSize: cfg.ArticleSize}
+	return nntptest.ReleaseSpec{Name: "gonzo.bench", Files: files, ArticleSize: cfg.ArticleSize}
 }
 
 // missing reports whether the lossy primary answers 430 for id; the choice
@@ -355,7 +355,7 @@ func (h *Harness) Run(ctx context.Context) (Result, error) {
 	}
 	sum := sha256.Sum256(h.rel.NZB)
 	res := Result{Cfg: cfg, Corpus: hex.EncodeToString(sum[:8])}
-	st, err := store.Open(ctx, filepath.Join(h.dir, "gonzbd.db"))
+	st, err := store.Open(ctx, filepath.Join(h.dir, "gonzo.db"))
 	if err != nil {
 		return res, err
 	}

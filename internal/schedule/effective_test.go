@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 const mb = int64(1_000_000)
@@ -330,7 +330,7 @@ func TestRuleBoundaryWaitsForTimedPause(t *testing.T) {
 }
 
 func TestScheduleEventsAndRestartRemembersEndedRule(t *testing.T) {
-	// Fails if rule start and end are not reported, or a rule that ended while gonzbd was down keeps its pause after a restart.
+	// Fails if rule start and end are not reported, or a rule that ended while Gonzo was down keeps its pause after a restart.
 	ctx := context.Background()
 	cfg := Config{Timezone: "UTC", Rules: []Rule{window("p", "Pause", "22:00", "23:00", ActionPause, 0)}}
 	r := newRig(t, utc("2026-12-09T21:00:00Z"), cfg)

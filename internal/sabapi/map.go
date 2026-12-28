@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Status strings are the names of Sonarr's and Radarr's SabnzbdDownloadStatus
@@ -26,7 +26,7 @@ const (
 	statusDeleted     = "Deleted"
 )
 
-// QueueStatus maps a gonzbd job state to the status of a SABnzbd queue slot.
+// QueueStatus maps a Gonzo job state to the status of a SABnzbd queue slot.
 // Jobs in states that SABnzbd keeps in its history while post-processing
 // (verify, repair, extract, move) never appear in the queue; their status is
 // HistoryStatus.
@@ -47,7 +47,7 @@ func QueueStatus(s job.State) string {
 	}
 }
 
-// HistoryStatus maps a gonzbd job state to the status of a SABnzbd history
+// HistoryStatus maps a Gonzo job state to the status of a SABnzbd history
 // slot. Sonarr and Radarr treat Completed as importable, Failed as failed,
 // and everything else (Verifying, Repairing, Extracting, Moving) as still
 // downloading.

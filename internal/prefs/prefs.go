@@ -14,8 +14,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Allowed values.
@@ -72,7 +72,7 @@ type Prefs struct {
 	// language tag. Display only; text the server writes stays English.
 	Language  string `json:"language"`
 	TimeRange string `json:"time_range"`
-	// ShowResources shows gonzbd's CPU and memory next to the speed in the top
+	// ShowResources shows Gonzo's CPU and memory next to the speed in the top
 	// bar. Display only; on unless the user turns it off.
 	ShowResources bool `json:"show_resources"`
 	// ShowTorrentFiles shows the file tree of a torrent in the Add download dialog, so the files can

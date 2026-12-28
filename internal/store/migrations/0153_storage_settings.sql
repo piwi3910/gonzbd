@@ -1,6 +1,6 @@
 -- Storage settings that change at runtime (GONZBD-153). One row, id 1; a
--- missing row means the environment (GONZBD_INCOMPLETE_DIR, GONZBD_COMPLETE_DIR,
--- GONZBD_MIN_FREE_*) gives every value: the environment is the initial value,
+-- missing row means the environment (GONZO_INCOMPLETE_DIR, GONZO_COMPLETE_DIR,
+-- GONZO_MIN_FREE_*) gives every value: the environment is the initial value,
 -- the first save in Settings makes the row the truth.
 --   incomplete_dir, complete_dir  where new jobs download and publish
 --   min_free_bytes                pause intake below this much free space on the

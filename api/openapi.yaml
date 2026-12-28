@@ -1,12 +1,12 @@
 info:
-  title: gonzbd native API
+  title: Gonzo native API
   version: 1.0.0
   description: |
-    The public JSON API of gonzbd, served under `/api/v1` (GONZBD-ADR-18). The web
+    The public JSON API of Gonzo, served under `/api/v1` (GONZBD-ADR-18). The web
     interface uses the same endpoints. The SABnzbd-compatible API (`/api`,
     `/sabnzbd/api`) is separate and not described here.
 
-    **Authentication.** A browser session (the `gonzbd_session` cookie, with the
+    **Authentication.** A browser session (the `gonzo_session` cookie, with the
     `X-CSRF-Token` header on every state-changing call), a personal API token
     (`Authorization: Bearer gzt_...`), or a per-app API key (`Authorization: Bearer
     <key>` or `X-Api-Key: <key>`). Tokens and keys never go in the query string.
@@ -81,7 +81,7 @@ paths:
         (see the duplicate action of its category), and the others are added.
         Every job has a source kind (the job's source_kind). A magnet link, a .torrent file or a url
         whose path ends in .torrent (by its name or its content) becomes a job of source_kind torrent
-        (GONZBD-228), downloaded by gonzbd itself with DHT, peer exchange and encryption, every piece
+        (GONZBD-228), downloaded by Gonzo itself with DHT, peer exchange and encryption, every piece
         verified before it counts; a .torrent file is read when it is submitted, and one with an unsafe
         file path, more than 20000 files or more than 8 TiB is refused with 400. files (a JSON array of
         file indexes, for example [0,2], from GET /jobs/{id}'s detail.torrent.files or the torrent's own
@@ -103,7 +103,7 @@ paths:
         is still refused as kind_not_supported. What a http or https URL is depends on kind: without it (or
         with nzb) the URL is fetched as an NZB, as it always was; with http it
         is downloaded as a web file (a job of source_kind http, queued at once,
-        downloaded by gonzbd with parallel byte ranges when the server allows
+        downloaded by Gonzo with parallel byte ranges when the server allows
         them, resumed after a restart, and verified against checksum when there
         is one); with auto the server's answer decides: an NZB (an NZB content
         type, a .nzb name, or a body that opens like an NZB) stays the NZB-URL
@@ -358,7 +358,7 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "503":
-          description: gonzbd is shutting down.
+          description: Gonzo is shutting down.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -1827,7 +1827,7 @@ paths:
       description: >
         The headers and the cookie sent with a web file download to one host
         (GONZBD-224). Header values and cookies are shown as ******** (masking
-        is not encryption: gonzbd stores them as they are, and the backup holds
+        is not encryption: Gonzo stores them as they are, and the backup holds
         them only in its sealed secrets entry).
       responses:
         "200":
@@ -1917,7 +1917,7 @@ paths:
       x-required-scope: admin
       summary: What can be known about the listening port from inside
       description: >
-        gonzbd calls no outside service, so it cannot know whether the port is open from the
+        Gonzo calls no outside service, so it cannot know whether the port is open from the
         internet (external is always not_checked). It reports whether the client holds the
         port, whether it could be bound, and how many incoming peers were seen since start.
       responses:
@@ -1953,7 +1953,7 @@ paths:
       summary: Debrid accounts and the services they can be for
       description: >
         The accounts of debrid services (GONZBD-227). The token is always shown
-        as ******** (masking is not encryption: gonzbd stores it as it is, and
+        as ******** (masking is not encryption: Gonzo stores it as it is, and
         the backup holds it only in its sealed secrets entry).
       responses:
         "200":
@@ -2082,9 +2082,9 @@ paths:
         is the zone chosen by hand and is kept while use_host is on.
         host_time_zone names the zone of the host or container (the TZ
         variable, else /etc/localtime). base_url is the path
-        prefix gonzbd is served under; it applies at the next start, and
+        prefix Gonzo is served under; it applies at the next start, and
         restart_required is true while the stored value differs from
-        base_url_running. When GONZBD_BASE_URL or the config file sets it,
+        base_url_running. When GONZO_BASE_URL or the config file sets it,
         base_url_provisioned is true and it cannot be changed here.
       responses:
         "200":
@@ -2134,7 +2134,7 @@ paths:
       x-required-scope: read
       summary: Trusted proxies, public URL and the outbound proxy
       description: >
-        trusted_proxies and public_url are read when gonzbd starts, so a saved
+        trusted_proxies and public_url are read when Gonzo starts, so a saved
         change applies at the next start (restart_required). The ones named in
         provisioned are set by the environment or the config file and cannot
         be changed here. outbound_proxy applies at once to NZB URL fetches,
@@ -2142,7 +2142,7 @@ paths:
         news_proxy is the SOCKS5 proxy news server connections go through
         unless a server has its own; it applies at once and its password is
         masked the same way.
-        listen is read-only (GONZBD_LISTEN).
+        listen is read-only (GONZO_LISTEN).
       responses:
         "200":
           description: The settings.
@@ -2182,14 +2182,14 @@ paths:
       x-required-scope: read
       summary: Traffic marking (DSCP) per traffic class
       description: >
-        Marking is off by default. While it is on, gonzbd sets the DSCP value
+        Marking is off by default. While it is on, Gonzo sets the DSCP value
         of a class on the sockets it opens (usenet, download, api) or accepts
         (web): IP_TOS on IPv4 and IPV6_TCLASS on IPv6, the ECN bits left as
         they are. A saved change applies to new connections without a restart.
         For each class the answer says whether marking is on and whether it
         took effect: the effect is off, pending (no connection made yet), ok
         (the value was set and read back) or refused (the platform or
-        container refused the socket option; gonzbd logs one warning per class
+        container refused the socket option; Gonzo logs one warning per class
         and keeps working unmarked).
       responses:
         "200":
@@ -2245,9 +2245,9 @@ paths:
       x-required-scope: admin
       summary: Turn the check for new releases on or off
       description: >
-        Off by default. When on, gonzbd asks the releases API of the project
+        Off by default. When on, Gonzo asks the releases API of the project
         at most once a day, through the outbound proxy, with the user agent
-        gonzbd/<version> and nothing that identifies the installation. A newer
+        gonzo/<version> and nothing that identifies the installation. A newer
         release is announced once as the notification event update.available.
         A failed check is quiet.
       requestBody:
@@ -2276,7 +2276,7 @@ paths:
         "volume" (its id is its roles joined with "+") and its free space.
         "projected_need_bytes" is the most space the queue will take on the
         volume at one time (see /storage/forecast for the model) and
-        "pause_threshold_bytes" the free space below which gonzbd holds work
+        "pause_threshold_bytes" the free space below which Gonzo holds work
         on it (the larger of the floors of its directories; 0 when none).
         "volumes" repeats both per volume with intake_paused, true while free
         space is below the threshold.
@@ -2380,7 +2380,7 @@ paths:
       x-required-scope: read
       summary: The activity log with read state (GONZBD-135)
       description: >
-        Everything gonzbd did and everything done to it, newest first: job
+        Everything Gonzo did and everything done to it, newest first: job
         outcomes, servers going down and up, quotas running low, storage
         pauses, schedule and settings changes, sign-ins and the audit entries.
         Entries are written per event, never per article, and are kept for 90
@@ -2471,11 +2471,11 @@ paths:
   /api/v1/debug/pprof/{name}:
     get:
       x-required-scope: admin
-      summary: Go runtime profile (off unless GONZBD_PROFILING is set)
+      summary: Go runtime profile (off unless GONZO_PROFILING is set)
       description: >
         A pprof profile of the running process, for finding where CPU or memory
         goes. Admin only (an admin session or the main API key), and it answers
-        404 unless gonzbd started with GONZBD_PROFILING=true. "profile" samples
+        404 unless Gonzo started with GONZO_PROFILING=true. "profile" samples
         the CPU for `seconds` (default 30, at most 120) and "trace" records an
         execution trace for `seconds`; the others are snapshots. The mutex and
         block profiles are sampled only while profiling is on. Read the result
@@ -2513,7 +2513,7 @@ paths:
       x-required-scope: read
       summary: Tail of the structured log
       description: >
-        The newest lines of gonzbd's log from a bounded in-memory ring (5000
+        The newest lines of Gonzo's log from a bounded in-memory ring (5000
         lines or 2 MiB), oldest first. Every line is redacted before it is
         stored: credentials, API keys and URL secrets never appear. While the
         view is open, new lines arrive on the "log" topic of /api/v1/events
@@ -2617,7 +2617,7 @@ paths:
         sent as "********" keeps the stored value; send a new value to change
         it. Outbound URLs (ntfy server, webhook, Apprise endpoint) must be
         http or https. A webhook body is signed with HMAC-SHA256 under its
-        secret, sent as X-Gonzbd-Signature "sha256=" plus the hex digest, and
+        secret, sent as X-Gonzo-Signature "sha256=" plus the hex digest, and
         is sent unsigned when the channel has no secret. Delivery is from the
         main process through a bounded queue with up to four attempts and
         backoff; a delivery that finally fails becomes an activity entry.
@@ -2833,9 +2833,9 @@ paths:
       summary: Plugins (GONZBD-197)
       description: >
         The plugins found in the plugins folder of the state directory
-        (`<state dir>/plugins/<id>/gonzbd-plugin.json`), whether they run or not.
+        (`<state dir>/plugins/<id>/gonzo-plugin.json`), whether they run or not.
         A plugin never runs until an admin enables it. A directory whose
-        manifest is invalid, or that needs a newer gonzbd, is listed with state
+        manifest is invalid, or that needs a newer Gonzo, is listed with state
         `unusable` and the reason in `error`. A plugin that failed too often in a
         row is switched off and says why in `disabled_reason`.
       responses:
@@ -2893,7 +2893,7 @@ paths:
       x-required-scope: admin
       summary: Remove a plugin and its data
       description: >
-        Deletes the plugin's files and everything gonzbd keeps about it: its
+        Deletes the plugin's files and everything Gonzo keeps about it: its
         key-value storage, state, credentials, install record and counters. There is
         no way back, so the call needs `?confirm=true`. The plugin stops first.
       parameters:
@@ -3001,7 +3001,7 @@ paths:
       summary: The plugin's log
       description: >
         The last 200 lines, oldest first: what the plugin wrote (`source`
-        plugin, rate limited to 10 lines a second) and what gonzbd recorded about
+        plugin, rate limited to 10 lines a second) and what Gonzo recorded about
         it (`source` host: failures, refused calls, switching off). Warnings and
         errors also reach the activity log, at most one entry in 30 seconds for
         each plugin.
@@ -3363,7 +3363,7 @@ paths:
       x-required-scope: read
       summary: Newznab indexers (GONZBD-201)
       description: >
-        The indexers gonzbd searches itself. The API key of an indexer is a
+        The indexers Gonzo searches itself. The API key of an indexer is a
         secret: it is shown as `********` when one is set and never returned.
         Note that `/api/v1/search` is the command palette; the release search is
         `/api/v1/indexers/search`.
@@ -3382,7 +3382,7 @@ paths:
                   search:
                     type: object
                     description: >
-                      Where the Search page asks (GONZBD-245): gonzbd's own
+                      Where the Search page asks (GONZBD-245): Gonzo's own
                       indexers (`own`), or Prowlarr (`prowlarr`) when an enabled
                       Prowlarr integration is in the mode Search through
                       Prowlarr. Absent in answers of older releases.
@@ -3452,7 +3452,7 @@ paths:
         `X-Api-Key` header and returns its usenet and torrent indexers (an
         indexer of another protocol is left out). `protocol` says which: a
         usenet indexer is imported as a Newznab one and a torrent indexer as a
-        Torznab one. `imported` says an indexer of gonzbd already points at it.
+        Torznab one. `imported` says an indexer of Gonzo already points at it.
       requestBody:
         required: true
         content:
@@ -3531,7 +3531,7 @@ paths:
         With an enabled Prowlarr integration in the mode Search through Prowlarr
         (GONZBD-245) the search is one request to Prowlarr's
         `GET /api/v1/search` (`query`, `type`, `indexerIds`, `categories`,
-        `limit`, `offset`) and gonzbd's own indexers are not asked. `indexers`
+        `limit`, `offset`) and Gonzo's own indexers are not asked. `indexers`
         then holds one entry, id `prowlarr`, with Prowlarr's own message when it
         did not answer; each result names the Prowlarr indexer it came from
         (`indexers[].id` is `prowlarr:{indexerId}`). A TV search puts season,
@@ -4308,7 +4308,7 @@ paths:
       summary: Deprecated alias of /api/v1/integrations, removed in a later release. Webhooks (GONZBD-139)
       description: >
         Outgoing HTTP calls on events, in place of SABnzbd's post-processing
-        scripts: gonzbd calls a URL, it never runs code. They share the
+        scripts: Gonzo calls a URL, it never runs code. They share the
         notification dispatcher's bounded queue. A signing secret is never
         returned in clear: a stored one shows as "********". events lists the
         event keys a webhook can subscribe to.
@@ -4336,19 +4336,19 @@ paths:
       summary: Deprecated alias of /api/v1/integrations, removed in a later release. Add a webhook
       description: >
         url must be an http or https URL; private (LAN) addresses are allowed
-        because gonzbd is self-hosted. A call follows at most 3 redirects, only
+        because Gonzo is self-hosted. A call follows at most 3 redirects, only
         to http or https, times out after 15 seconds, and drops the custom
         headers when a redirect leaves the host. Header values may refer to a
         stored secret as {{secret:name}} (or {secret:name}); the secret is put
         in when the call is made, is never returned and is removed from the
         delivery log. A header may not be Host, Content-Length,
-        Transfer-Encoding, Connection or one of the X-Gonzbd-* headers. At most
+        Transfer-Encoding, Connection or one of the X-Gonzo-* headers. At most
         50 webhooks.
 
 
-        Each call carries X-Gonzbd-Event (the event key), X-Gonzbd-Delivery (a
+        Each call carries X-Gonzo-Event (the event key), X-Gonzo-Delivery (a
         random id, the same over the retries of one call) and, when the webhook
-        has a signing secret, X-Gonzbd-Signature: "sha256=" plus the hex
+        has a signing secret, X-Gonzo-Signature: "sha256=" plus the hex
         HMAC-SHA256 of the exact request body.
 
 
@@ -4730,7 +4730,7 @@ paths:
       x-required-scope: admin
       summary: Sync the indexers with Prowlarr now (GONZBD-245)
       description: >
-        Makes gonzbd's indexers match the enabled usenet and torrent indexers of
+        Makes Gonzo's indexers match the enabled usenet and torrent indexers of
         the Prowlarr integration: an indexer is added, updated or, when Prowlarr
         switched it off or no longer has it, switched off with the reason (never
         deleted). A usenet indexer is a Newznab one and a torrent indexer a
@@ -5068,7 +5068,7 @@ paths:
         may. Actions are retry (queue a failed job again), remove (take a
         finished job out of the history; its files are never touched) and
         resume (resume a queue that was paused manually or on a timer, or, with
-        a job id as the target, one job that gonzbd held for a reason where
+        a job id as the target, one job that Gonzo held for a reason where
         resuming loses nothing and goes past no limit: a missing archive
         password or a duplicate to check; never a full disk, a quota, an
         unwanted file or a failed health check, which answer 409). A user of the
@@ -5136,7 +5136,7 @@ paths:
         they are left out of it. Each path mapping rewrites the storage and
         path fields of SABnzbd API responses (history storage and path,
         get_config complete_dir, download_dir and category dir, fullstatus
-        completedir and downloaddir) from gonzbd's prefix (from, absolute) to
+        completedir and downloaddir) from Gonzo's prefix (from, absolute) to
         the client's (to: /path, C:\path or \\host\share); the longest
         matching prefix wins, on a path boundary. At most 32 mappings, each
         "from" once.
@@ -5774,8 +5774,8 @@ paths:
       description: >
         A dry run (the default) lists the orphans: entries of the incomplete
         directory whose name is no job id (a job owns its directory in every
-        state, failed and cancelled included), leftovers gonzbd made itself in
-        the temp directory (names starting "gonzbd-" or ".gonzbd-"), and
+        state, failed and cancelled included), leftovers Gonzo made itself in
+        the temp directory (names starting "gonzo-" or ".gonzo-"), and
         interrupted publish staging directories in the complete directory and
         its subdirectories; the last two only when older than an hour. Nothing
         else is ever listed, and symlinks are listed as themselves and never
@@ -5811,10 +5811,10 @@ paths:
         folder; a symlink loop never lists). When the folder does not exist the
         nearest existing parent is listed, and with no path the complete folder;
         "fallback" says so. /proc, /sys and /dev are never listed or entered
-        (403). A folder gonzbd cannot read answers 403 "permission denied".
+        (403). A folder Gonzo cannot read answers 403 "permission denied".
         At most 2000 folders are returned, sorted by name, and "truncated" is
         true when there were more. "writable" and each folder's "readable" and
-        "writable" are the access of the gonzbd process. "roots" are shortcuts
+        "writable" are the access of the Gonzo process. "roots" are shortcuts
         to the managed folders.
       parameters:
         - name: path
@@ -5867,9 +5867,9 @@ paths:
         The incomplete and complete folders, the free-space threshold below
         which intake pauses, the extraction reserve, the weekly orphan scan and
         the owner and mode of published files. The environment
-        (GONZBD_INCOMPLETE_DIR, GONZBD_COMPLETE_DIR, GONZBD_MIN_FREE_*) gives
+        (GONZO_INCOMPLETE_DIR, GONZO_COMPLETE_DIR, GONZO_MIN_FREE_*) gives
         the initial values ("defaults"); once saved, the stored values win.
-        "ownership" says whether gonzbd may change the owner of files (root or
+        "ownership" says whether Gonzo may change the owner of files (root or
         CAP_CHOWN) and why not.
       responses:
         "200":
@@ -6024,7 +6024,7 @@ paths:
                   {
                     type: string,
                     maxLength: 2048,
-                    example: "https://grafana.lan/d/gonzbd",
+                    example: "https://grafana.lan/d/gonzo",
                   }
       responses:
         "200":
@@ -6124,9 +6124,9 @@ paths:
   /api/v1/metrics/dashboard:
     get:
       x-required-scope: read
-      summary: Grafana dashboard for gonzbd's metrics (GONZBD-150)
+      summary: Grafana dashboard for Gonzo's metrics (GONZBD-150)
       description: >
-        The dashboard JSON that ships with gonzbd (deploy/grafana/gonzbd.json),
+        The dashboard JSON that ships with Gonzo (deploy/grafana/gonzo.json),
         as a download. Import it in Grafana with a Prometheus data source that
         scrapes /metrics.
       responses:
@@ -6942,7 +6942,7 @@ paths:
       x-required-scope: read
       summary: A server's learned bad hours and what is done about them (GONZBD-243)
       description: >
-        gonzbd measures, per server, the speed while it moves bytes and the share
+        Gonzo measures, per server, the speed while it moves bytes and the share
         of articles that fail in every hour, and from the last 4 weeks learns the
         weekdays and hours at which the server is clearly worse. Weekdays are 0
         (Monday) to 6 (Sunday) and hours 0 to 23 in the schedule's time zone
@@ -7569,7 +7569,7 @@ paths:
         Returns WebAuthn creation options with base64url binary fields
         (discoverable credential, user verification required, attestation
         none, ES256 and RS256). 409 when passkeys are unavailable (no usable
-        origin: set GONZBD_PUBLIC_URL).
+        origin: set GONZO_PUBLIC_URL).
       responses:
         "200":
           description: The options for navigator.credentials.create.
@@ -7916,7 +7916,7 @@ paths:
         encrypted (AES-256-GCM) with the instance backup key, or with the
         optional body's passphrase when it carries one (argon2id). The
         passphrase is used for this request only. Header
-        X-Gonzbd-Backup-Secrets says encrypted. One backup runs at a
+        X-Gonzo-Backup-Secrets says encrypted. One backup runs at a
         time (409 otherwise).
       requestBody:
         content:
@@ -7936,7 +7936,7 @@ paths:
               schema: { type: string, format: binary }
         "409": { $ref: "#/components/responses/Error" }
         "503":
-          description: gonzbd is shutting down.
+          description: Gonzo is shutting down.
   /api/v1/categories/reorder:
     post:
       x-required-scope: admin
@@ -7973,7 +7973,7 @@ paths:
       x-required-scope: admin
       summary: Check a folder
       description: >
-        Reports whether a folder exists, whether gonzbd can write into it
+        Reports whether a folder exists, whether Gonzo can write into it
         (for a missing folder: whether it could create it below its closest
         existing parent), who owns it, its free space and whether it is on the
         same file system as the incomplete and complete folders (a move between
@@ -8053,7 +8053,7 @@ paths:
       x-required-scope: admin
       summary: The archive password list sources
       description: >
-        Sources of archive passwords that gonzbd fetches on a schedule: an
+        Sources of archive passwords that Gonzo fetches on a schedule: an
         https address (with an optional header such as a token) or a file in the
         config folder. They are tried after the hand-kept list when an archive
         is encrypted, and count against `password_attempts`. A source is a
@@ -8211,7 +8211,7 @@ paths:
         folder must exist, be an absolute path and be writable. An empty path
         stops watching, also when the configuration names a folder. The watcher
         restarts at once. Without a stored setting the folder of the
-        configuration (GONZBD_WATCH_DIR) applies.
+        configuration (GONZO_WATCH_DIR) applies.
       requestBody:
         required: true
         content:
@@ -8608,10 +8608,10 @@ paths:
       x-required-scope: admin
       summary: Download a stored backup
       description: >
-        Header X-Gonzbd-Backup-Secrets says none (a format 1 or 2 archive
+        Header X-Gonzo-Backup-Secrets says none (a format 1 or 2 archive
         made without), encrypted or plain (an archive from before
         GONZBD-156, which holds secrets in the clear;
-        X-Gonzbd-Backup-Contains-Secrets is then true).
+        X-Gonzo-Backup-Contains-Secrets is then true).
       responses:
         "200":
           description: The archive.
@@ -8707,7 +8707,7 @@ paths:
       summary: Set the automatic backups
       description: >
         One backup (kind nightly) a day at nightly_at local time, kept for
-        keep_days days; an empty time turns them off. A day missed while gonzbd
+        keep_days days; an empty time turns them off. A day missed while gonzo
         was off is made up at the next check. Automatic backups (nightly, before an
         upgrade, import or restore) hold the secrets, sealed with the
         instance backup key. folder is an absolute path that must be writable
@@ -8904,7 +8904,7 @@ paths:
         restore, and before an upgrade when before_upgrade is set) is uploaded
         to it in the background, under a temporary name that is renamed where
         the protocol allows, with retries. Retention (keep_count, keep_days;
-        0 is no limit) deletes only gonzbd's own backup files on the
+        0 is no limit) deletes only Gonzo's own backup files on the
         destination, never the newest one and never a before-upgrade backup.
         A folder destination may not be, or lie inside, the local backup
         folder or a folder that holds downloads. SFTP needs config.host_key,
@@ -9066,7 +9066,7 @@ paths:
       x-required-scope: admin
       summary: List the backups on a destination
       description: >
-        Connects and lists the files that are named like gonzbd's backups,
+        Connects and lists the files that are named like Gonzo's backups,
         newest first; anything else in the place is left out. 502 when the
         destination cannot be reached (the reason is in detail).
       responses:
@@ -9386,7 +9386,7 @@ components:
     cookieAuth:
       type: apiKey
       in: cookie
-      name: gonzbd_session
+      name: gonzo_session
       description: >
         The browser session, set by `POST /api/v1/auth/login`. State-changing calls
         also need `csrfToken` and an `Origin` or `Referer` of the same host.
@@ -9981,7 +9981,7 @@ components:
             history (GET /sabnzbd/api?mode=history) that Sonarr, Radarr and
             other clients poll. Those clients only ever poll; nothing is
             pushed to them. When false the job still runs and still shows in
-            gonzbd's own history, but the poll never sees it complete, so the
+            Gonzo's own history, but the poll never sees it complete, so the
             client does not import it. Failed and cancelled jobs, and jobs
             still in the queue, are listed whatever the flag says. Default true.
         progress: { $ref: "#/components/schemas/QueueJob" }
@@ -10536,7 +10536,7 @@ components:
             with credentials masked; absent for other kinds.
         count_hour: { type: integer, format: int64 }
         count_total:
-          { type: integer, format: int64, description: Since gonzbd started. }
+          { type: integer, format: int64, description: Since Gonzo started. }
         first_seen: { type: string, format: date-time }
         last_seen: { type: string, format: date-time }
         last_job_id: { type: string }
@@ -10545,7 +10545,7 @@ components:
           description: The id of the endpoint of the server that gave the reply; absent for a server with a single address.
     PipelineStatus:
       type: object
-      description: The pipelining of a server or one of its addresses. The configured depth is the ceiling; gonzbd lowers the depth to 1 when the server resets or closes pipelined connections, and tries the configured depth again after 24 hours.
+      description: The pipelining of a server or one of its addresses. The configured depth is the ceiling; Gonzo lowers the depth to 1 when the server resets or closes pipelined connections, and tries the configured depth again after 24 hours.
       properties:
         configured:
           { type: integer, description: The depth set for the server. }
@@ -10566,7 +10566,7 @@ components:
         depth_used:
           {
             type: integer,
-            description: The depth gonzbd would use on this address,
+            description: The depth Gonzo would use on this address,
             1 when not supported.,
           }
         detail:
@@ -10806,7 +10806,7 @@ components:
         server_id: { type: string }
         replies:
           type: array
-          description: Replies the server gave that were not a success, most frequent of the last hour first (at most 32 distinct), since gonzbd started.
+          description: Replies the server gave that were not a success, most frequent of the last hour first (at most 32 distinct), since Gonzo started.
           items: { $ref: "#/components/schemas/ServerReply" }
         erroring:
           type: boolean
@@ -11021,7 +11021,7 @@ components:
             signInPath:
               type: string
               example: /login?token=3.Qx7
-              description: The path of the sign-in link; prefix it with the address users reach gonzbd at.
+              description: The path of the sign-in link; prefix it with the address users reach Gonzo at.
     McpSettings:
       type: object
       properties:
@@ -11184,7 +11184,7 @@ components:
         show_resources:
           type: boolean
           description: >-
-            Shows gonzbd's CPU and memory next to the download speed in the top
+            Shows Gonzo's CPU and memory next to the download speed in the top
             bar. Display only; default true. Additive; a client that does not
             send it keeps the stored value.
         show_torrent_files:
@@ -11259,7 +11259,7 @@ components:
         show_resources:
           type: boolean
           description: >-
-            Shows gonzbd's CPU and memory next to the download speed in the top
+            Shows Gonzo's CPU and memory next to the download speed in the top
             bar. Display only; default true. Additive; a client that does not
             send it keeps the stored value.
         show_torrent_files:
@@ -11463,7 +11463,7 @@ components:
               description: >
                 The job's output folder is still in place after the time set in
                 the storage settings and no app picked it up. The size is the
-                job's size. gonzbd never removes the folder itself; delete it
+                job's size. Gonzo never removes the folder itself; delete it
                 with the history delete (delete_files).
             marked_completed:
               type: boolean
@@ -11772,7 +11772,7 @@ components:
             (GONZBD-235) at from on the days of the rule, once. It is an event,
             not a state: it takes no until, value, percent, servers or
             categories, and never changes a switch of the schedule. A time that
-            passed while gonzbd was not running is not made up for.
+            passed while Gonzo was not running is not made up for.
         value:
           type: integer
           format: int64
@@ -12108,7 +12108,7 @@ components:
           description: >
             usenet is every NNTP connection; download the other outbound
             downloads (NZB fetches); api the calls to indexers and integrations
-            (webhooks included); web the web UI and API responses gonzbd serves.
+            (webhooks included); web the web UI and API responses Gonzo serves.
         dscp:
           {
             type: string,
@@ -12380,7 +12380,7 @@ components:
     PathMapping:
       type: object
       properties:
-        from: { type: string, description: "gonzbd's absolute path prefix" }
+        from: { type: string, description: "Gonzo's absolute path prefix" }
         to: { type: string, description: "the client's absolute path prefix" }
     Retention:
       type: object
@@ -13697,7 +13697,7 @@ components:
         path_suggestions:
           type: array
           description: >
-            SABnzbd folders with the folder gonzbd runs with for the same role,
+            SABnzbd folders with the folder Gonzo runs with for the same role,
             where there is an obvious one ("" otherwise).
           items:
             type: object
@@ -14548,7 +14548,7 @@ components:
             type: string
             description: "job.added and postprocess.before_publish can change the job; the others only tell."
         hosts: { type: array, items: { type: string } }
-        min_gonzbd: { type: string }
+        min_gonzo: { type: string }
         limits:
           type: object
           properties:
@@ -14651,7 +14651,7 @@ components:
             max_ms: { type: integer, description: The longest call. }
             memory_high_bytes:
               type: integer
-              description: The highest memory sampled in a call; 0 for a remote plugin, whose memory gonzbd does not see.
+              description: The highest memory sampled in a call; 0 for a remote plugin, whose memory Gonzo does not see.
             storage_bytes: { type: integer }
             kv_bytes: { type: integer }
             kv_keys: { type: integer }
@@ -14702,7 +14702,7 @@ components:
         version: { type: string }
         kind: { type: string, enum: [js, wasm, remote] }
         description: { type: string }
-        min_gonzbd: { type: string }
+        min_gonzo: { type: string }
         entry: { type: string, description: "A remote plugin's event address." }
         limits:
           type: object
@@ -14749,7 +14749,7 @@ components:
                   signed: { type: boolean }
                   key_id: { type: string }
                   size: { type: integer }
-                  min_gonzbd: { type: string }
+                  min_gonzo: { type: string }
                   capabilities: { type: array, items: { type: string } }
                   hosts: { type: array, items: { type: string } }
               versions: { type: array, items: { type: string } }
@@ -14780,7 +14780,7 @@ components:
         signing_secret:
           {
             type: string,
-            description: "Shown once. Events carry X-Gonzbd-Signature: sha256=<hex HMAC-SHA256 of the body>.",
+            description: "Shown once. Events carry X-Gonzo-Signature: sha256=<hex HMAC-SHA256 of the body>.",
           }
         key_prefix: { type: string }
     Sorter:
@@ -15034,7 +15034,7 @@ components:
         limit_hour:
           {
             type: integer,
-            description: Requests per hour gonzbd makes at most; 0 is no limit of its own.,
+            description: Requests per hour Gonzo makes at most; 0 is no limit of its own.,
           }
         limit_day: { type: integer }
         enabled: { type: boolean }
@@ -15249,7 +15249,7 @@ components:
                 {
                   type: string,
                   enum: [usenet, torrent],
-                  description: A torrent result is added as a torrent job (or goes to the debrid account of its category); its magnet link and download address stay in gonzbd and are not part of the answer.,
+                  description: A torrent result is added as a torrent job (or goes to the debrid account of its category); its magnet link and download address stay in Gonzo and are not part of the answer.,
                 }
               seeders:
                 {
@@ -15760,7 +15760,7 @@ components:
       type: object
       description: >
         The body of a webhook call without a payload template. The signature is
-        in the X-Gonzbd-Signature header, not in the body.
+        in the X-Gonzo-Signature header, not in the body.
       required: [event, at, level, source, title]
       properties:
         event: { type: string }

@@ -1,4 +1,4 @@
-// Command firstparty builds gonzbd's first-party plugins into packages and keeps their
+// Command firstparty builds Gonzo's first-party plugins into packages and keeps their
 // catalogue (plugins/catalogue.json) in step. It is run by `make plugins` and by
 // scripts/sign-first-party.sh:
 //
@@ -7,7 +7,7 @@
 //
 // A package is reproducible: the files are the manifest, the entry, the interface folder
 // and the SDK's page-side script, packed in sorted order with no timestamps by
-// plugins.Pack (the code of `gonzbd plugin pack`), and a WebAssembly entry is built with -trimpath, no VCS stamp and no build id, so its bytes do not depend on the commit.
+// plugins.Pack (the code of `gonzod plugin pack`), and a WebAssembly entry is built with -trimpath, no VCS stamp and no build id, so its bytes do not depend on the commit.
 // The same sources and the same Go version give the same bytes, so the SHA-256 in the
 // catalogue, and the signature over it, stay valid.
 package main
@@ -26,15 +26,15 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/plugins"
+	"github.com/piwi3910/gonzo/internal/plugins"
 )
 
 const (
 	pluginsDir    = "plugins"
 	distDir       = "plugins/dist"
 	catalogueFile = "plugins/catalogue.json"
-	pageScript    = "sdk/examples/js-hello/ui/gonzbd-ui.js"
-	homepage      = "https://piwi3910.github.io/gonzbd/plugins/"
+	pageScript    = "sdk/examples/js-hello/ui/gonzo-ui.js"
+	homepage      = "https://piwi3910.github.io/gonzo/plugins/"
 )
 
 func main() {
@@ -76,7 +76,7 @@ func sources() ([]string, error) {
 }
 
 func readCatalogue() plugins.Catalogue {
-	c := plugins.Catalogue{Format: plugins.CatalogueFormat, Version: 1, Name: "gonzbd first-party plugins"}
+	c := plugins.Catalogue{Format: plugins.CatalogueFormat, Version: 1, Name: "Gonzo first-party plugins"}
 	if b, err := os.ReadFile(catalogueFile); err == nil {
 		_ = json.Unmarshal(b, &c)
 	}
@@ -141,7 +141,7 @@ func build() error {
 		}
 		fmt.Printf("%s  %d bytes  %s\n", sum, size, pkg)
 		v := plugins.CatalogueVersion{
-			Version: m.Version, URL: "dist/" + filepath.Base(pkg), SHA256: sum, Size: size, MinGonzbd: m.MinGonzbd,
+			Version: m.Version, URL: "dist/" + filepath.Base(pkg), SHA256: sum, Size: size, MinGonzo: m.MinGonzo,
 			Capabilities: m.Capabilities, Hosts: m.Hosts,
 		}
 		cat = upsert(cat, m, v)
@@ -207,7 +207,7 @@ func pack(dir string, m plugins.Manifest, out string) error {
 		if err := copyTree(filepath.Join(dir, ui), filepath.Join(stage, ui)); err != nil {
 			return err
 		}
-		script := filepath.Join(stage, ui, "gonzbd-ui.js")
+		script := filepath.Join(stage, ui, "gonzo-ui.js")
 		if _, err := os.Stat(script); errors.Is(err, os.ErrNotExist) {
 			if err := copyFile(pageScript, script); err != nil {
 				return err

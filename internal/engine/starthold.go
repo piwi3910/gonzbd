@@ -3,7 +3,7 @@ package engine
 import (
 	"fmt"
 
-	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzo/internal/storage"
 )
 
 // StartHold reports whether starting jobs is held because the free space on

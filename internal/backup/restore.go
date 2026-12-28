@@ -9,18 +9,18 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // PluginsDir is the folder in the state directory the plugins live in.
 const PluginsDir = "plugins"
 
-// LockFile is the file in the state directory that `gonzbd serve` holds a
+// LockFile is the file in the state directory that `gonzod serve` holds a
 // lock on for as long as it runs.
-const LockFile = "gonzbd.lock"
+const LockFile = "gonzo.lock"
 
-// ErrInUse means another gonzbd process holds the state directory.
-var ErrInUse = errors.New("another gonzbd process is using the state directory")
+// ErrInUse means another Gonzo process holds the state directory.
+var ErrInUse = errors.New("another Gonzo process is using the state directory")
 
 // Lock is an exclusive advisory lock on a state directory.
 type Lock struct{ f *os.File }
@@ -62,7 +62,7 @@ func (l *Lock) Unlock() error {
 // what guarantees no instance is running. The archive is extracted next to
 // the target, its checksum, integrity and schema version verified, and only
 // then moved into place with a rename. The previous database is kept as
-// gonzbd.db.pre-restore (its -wal and -shm files, if a crash left any, as
+// gonzo.db.pre-restore (its -wal and -shm files, if a crash left any, as
 // .pre-restore-wal and .pre-restore-shm): a stale WAL must never be replayed
 // onto the restored database.
 //

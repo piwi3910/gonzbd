@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/nntptest"
 )
 
 // script is a one-connection NNTP server driven by a function: greeting is

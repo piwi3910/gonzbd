@@ -6,7 +6,7 @@ export const plPluginManager = {
   "settings.pluginMgr.what": "wtyczki",
   "settings.pluginMgr.title": "Wtyczki",
   "settings.pluginMgr.sub":
-    "Małe programy, które gonzbd wywołuje w ustalonych punktach życia zadania. Wtyczka nic nie robi, dopóki jej nie włączysz, a potem robi tylko to, co zatwierdzono.",
+    "Małe programy, które Gonzo wywołuje w ustalonych punktach życia zadania. Wtyczka nic nie robi, dopóki jej nie włączysz, a potem robi tylko to, co zatwierdzono.",
   "settings.pluginMgr.install": "Zainstaluj wtyczkę",
   "settings.pluginMgr.keys": "Zaufane klucze",
   "settings.pluginMgr.rescan": "Przeskanuj folder",
@@ -85,7 +85,7 @@ export const plPluginManager = {
   "settings.pluginMgr.detail.signature": "Podpis",
   "settings.pluginMgr.detail.checksum": "SHA-256",
   "settings.pluginMgr.detail.handPlaced":
-    "Ta wtyczka została ręcznie umieszczona w folderze wtyczek. gonzbd nie wie, skąd pochodzi, i nie sprawdził podpisu.",
+    "Ta wtyczka została ręcznie umieszczona w folderze wtyczek. Gonzo nie wie, skąd pochodzi, i nie sprawdził podpisu.",
   "settings.pluginMgr.detail.moreAsked":
     "Jej pliki żądają teraz więcej, niż zatwierdzono: {what}. Zatwierdź to, włączając wtyczkę.",
   "settings.pluginMgr.close": "Zamknij",
@@ -102,7 +102,7 @@ export const plPluginManager = {
   "settings.pluginMgr.stats.ms": "{n} ms",
   "settings.pluginMgr.log.refresh": "Odśwież",
   "settings.pluginMgr.log.empty": "Nic jeszcze nie zapisano.",
-  "settings.pluginMgr.log.host": "gonzbd",
+  "settings.pluginMgr.log.host": "Gonzo",
   "settings.pluginMgr.log.plugin": "wtyczka",
   "settings.pluginMgr.action.enable": "Włącz",
   "settings.pluginMgr.action.disable": "Wyłącz",
@@ -119,7 +119,7 @@ export const plPluginManager = {
   "settings.pluginMgr.updateFailed": "Nie udało się zaktualizować: {name}",
   "settings.pluginMgr.remove.title": "Usunąć {name}?",
   "settings.pluginMgr.remove.body":
-    "Usuwa pliki wtyczki i wszystko, co gonzbd dla niej zapisał: jej dane, stan i dane uwierzytelniające. Nie ma powrotu. Zadania nie są ruszane.",
+    "Usuwa pliki wtyczki i wszystko, co Gonzo dla niej zapisał: jej dane, stan i dane uwierzytelniające. Nie ma powrotu. Zadania nie są ruszane.",
   "settings.pluginMgr.remove.confirm": "Usuń wtyczkę i dane",
   "settings.pluginMgr.install.title": "Zainstaluj wtyczkę",
   "settings.pluginMgr.install.sub":
@@ -150,7 +150,7 @@ export const plPluginManager = {
   "settings.pluginMgr.install.catalogue.aria": "Wtyczki w katalogu",
   "settings.pluginMgr.install.url": "Adres manifestu",
   "settings.pluginMgr.install.url.hint":
-    "Zdalna wtyczka działa na innej maszynie; to adres jej gonzbd-plugin.json. Nie może być podpisana.",
+    "Zdalna wtyczka działa na innej maszynie; to adres jej gonzo-plugin.json. Nie może być podpisana.",
   "settings.pluginMgr.install.fetch": "Odczytaj manifest",
   "settings.pluginMgr.install.needUrl": "Najpierw wpisz adres.",
   "settings.pluginMgr.approve.title.install": "Zainstalować {name} {version}?",
@@ -179,29 +179,29 @@ export const plPluginManager = {
     "Podpis jest prawidłowy: ten pakiet podpisał {signer} (klucz {id}) i nie został zmieniony.",
   "settings.pluginMgr.sigBox.unsigned.title": "Ten pakiet nie jest podpisany",
   "settings.pluginMgr.sigBox.unsigned":
-    "gonzbd nie może ustalić, kto go stworzył ani czy został zmieniony po drodze. Instaluj go tylko, jeśli ufasz jego źródłu.",
+    "Gonzo nie może ustalić, kto go stworzył ani czy został zmieniony po drodze. Instaluj go tylko, jeśli ufasz jego źródłu.",
   "settings.pluginMgr.sigBox.unknown.title":
     "Podpisany kluczem, któremu nie ufasz",
   "settings.pluginMgr.sigBox.unknown":
-    "Pakiet zawiera podpis klucza {id}, który nie jest kluczem producenta ani dodanym przez Ciebie. gonzbd nie może go sprawdzić. Dodaj klucz w Zaufanych kluczach, aby zweryfikować go następnym razem.",
+    "Pakiet zawiera podpis klucza {id}, który nie jest kluczem producenta ani dodanym przez Ciebie. Gonzo nie może go sprawdzić. Dodaj klucz w Zaufanych kluczach, aby zweryfikować go następnym razem.",
   "settings.pluginMgr.sigBox.accept":
     "Rozumiem i chcę zainstalować bez zweryfikowanego podpisu.",
   "settings.pluginMgr.sigBox.remote":
     "Zdalna wtyczka działa na innej maszynie i nie jest podpisana. Otrzymuje zdarzenia, które jej zasubskrybujesz, a klucz API, który dostaje, sięga tylko tego, na co pozwalają jej uprawnienia.",
   "settings.pluginMgr.creds.title": "Dane uwierzytelniające: {name}",
   "settings.pluginMgr.creds.body":
-    "Skopiuj je teraz: są pokazywane raz. Przechowywany jest tylko skrót klucza; tajny klucz podpisu jest potrzebny do sprawdzania zdarzeń wysyłanych przez gonzbd.",
+    "Skopiuj je teraz: są pokazywane raz. Przechowywany jest tylko skrót klucza; tajny klucz podpisu jest potrzebny do sprawdzania zdarzeń wysyłanych przez Gonzo.",
   "settings.pluginMgr.creds.key": "Klucz API",
   "settings.pluginMgr.creds.secret": "Tajny klucz podpisu",
   "settings.pluginMgr.keys.title": "Zaufane klucze",
   "settings.pluginMgr.keys.sub":
-    "Podpisy wtyczek są sprawdzane względem tych kluczy publicznych. Klucz producenta jest częścią gonzbd; dodaj klucz zaufanego autora, aby weryfikować także jego wtyczki.",
+    "Podpisy wtyczek są sprawdzane względem tych kluczy publicznych. Klucz producenta jest częścią Gonzo; dodaj klucz zaufanego autora, aby weryfikować także jego wtyczki.",
   "settings.pluginMgr.keys.firstParty": "Producent",
   "settings.pluginMgr.keys.id": "Klucz {id}",
   "settings.pluginMgr.keys.add": "Dodaj klucz",
   "settings.pluginMgr.keys.public": "Klucz publiczny",
   "settings.pluginMgr.keys.public.hint":
-    "Tekst base64 32-bajtowego klucza publicznego, taki jak wypisuje `gonzbd plugin keygen`.",
+    "Tekst base64 32-bajtowego klucza publicznego, taki jak wypisuje `gonzod plugin keygen`.",
   "settings.pluginMgr.keys.label": "Etykieta",
   "settings.pluginMgr.keys.label.placeholder": "Do kogo należy",
   "settings.pluginMgr.keys.added": "Dodano klucz",

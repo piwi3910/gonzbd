@@ -179,7 +179,7 @@ describe("Shell", () => {
     const bar = screen.getByRole("banner");
     expect(
       within(bar).getByRole("navigation", { name: "Breadcrumb" }).textContent,
-    ).toBe("gonzbdDashboard");
+    ).toBe("GonzoDashboard");
     expect(await within(bar).findByText("Limit 5.0 MiB/s")).toBeTruthy();
     for (const name of [
       "Search (⌘K)",
@@ -327,15 +327,15 @@ describe("Shell", () => {
 
   // The theme toggle must switch <html data-theme> and survive a reload via localStorage.
   it("the theme toggle switches data-theme and remembers the choice", async () => {
-    window.localStorage.setItem("gonzbd.theme", "dark");
+    window.localStorage.setItem("gonzo.theme", "dark");
     document.documentElement.dataset.theme = "dark";
     setup();
     await userEvent.click(screen.getByRole("button", { name: "Switch theme" }));
     expect(document.documentElement.dataset.theme).toBe("light");
-    expect(window.localStorage.getItem("gonzbd.theme")).toBe("light");
+    expect(window.localStorage.getItem("gonzo.theme")).toBe("light");
     await userEvent.click(screen.getByRole("button", { name: "Switch theme" }));
     expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(window.localStorage.getItem("gonzbd.theme")).toBe("dark");
+    expect(window.localStorage.getItem("gonzo.theme")).toBe("dark");
   });
 
   // Every screen of the design must render inside the shell, not a blank page.

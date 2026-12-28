@@ -4,7 +4,7 @@
 // ever runs: about ninety of them across the server cost a few megabytes of compiler garbage
 // and well over a megabyte of compiled programs that stay resident in every idle process.
 // Declaring them with New moves that cost to the first call. The patterns are constants, so a
-// bad one used to panic at start; it now panics at first use, and TestAllCompile in cmd/gonzbd
+// bad one used to panic at start; it now panics at first use, and TestAllCompile in cmd/gonzod
 // compiles every registered one, so the failure is still found by the test suite.
 package lazyre
 

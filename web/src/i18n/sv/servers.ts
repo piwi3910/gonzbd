@@ -71,7 +71,7 @@ export const svServers = {
   "servers.replies.explain.503":
     "Servern kan inte betjäna just nu (programfel eller en funktion som den inte stöder).",
   "servers.replies.explain.other":
-    "Servern svarade med en kod som gonzbd inte känner till; dess egen text visas.",
+    "Servern svarade med en kod som Gonzo inte känner till; dess egen text visas.",
   "servers.replies.explain.timeout":
     "Servern svarade inte i tid (tidsgräns överskriden).",
   "servers.replies.explain.reset":
@@ -379,7 +379,7 @@ export const svServers = {
     "Ångra den senaste omordningen av adresserna för {name}",
   "servers.hours.title": "Leverantörens timmar för {name}",
   "servers.hours.sub":
-    "gonzbd jämför varje veckodag och timme med serverns övriga timmar under de senaste 4 veckorna. Veckodagar och timmar anges i schemats tidszon, {zone}",
+    "Gonzo jämför varje veckodag och timme med serverns övriga timmar under de senaste 4 veckorna. Veckodagar och timmar anges i schemats tidszon, {zone}",
   "servers.hours.server": "Server",
   "servers.hours.mode.label": "Leverantörens timmar för {name}",
   "servers.hours.mode.off": "Av",
@@ -396,7 +396,7 @@ export const svServers = {
     "I stället för att bara sänka dess prioritet. En tillbakahållen server efterfrågas fortfarande för artiklar som ingen annan server har, och hålls aldrig tillbaka när ingen annan server kan ta dess plats",
   "servers.hours.notEnough.title": "Inte tillräckligt med data ännu",
   "servers.hours.notEnough.body":
-    "{days} dagars historik hittills. gonzbd behöver ungefär 3 veckor, och minst 6 veckodagar och timmar med 3 eller fler observationer vardera, innan något markeras",
+    "{days} dagars historik hittills. Gonzo behöver ungefär 3 veckor, och minst 6 veckodagar och timmar med 3 eller fler observationer vardera, innan något markeras",
   "servers.hours.now.none":
     "{day} {hour} är ingen dålig timme för den här servern",
   "servers.hours.now.lowered":

@@ -110,7 +110,7 @@ func TestEnvOverridesFile(t *testing.T) {
 	if err := os.WriteFile(p, []byte(`{"listen":":9000","log_level":"debug","base_url":"/x"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	c, err := Load(p, []string{"GONZBD_LISTEN=:7000", "GONZBD_STATE_DIR=/s", "UNRELATED=1"})
+	c, err := Load(p, []string{"GONZO_LISTEN=:7000", "GONZO_STATE_DIR=/s", "UNRELATED=1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,11 +142,11 @@ func TestMinFreeConfig(t *testing.T) {
 	if err != nil || c.MinFreeIncomplete != DefaultMinFree || c.MinFreeComplete != DefaultMinFree {
 		t.Fatalf("defaults: %+v %v", c, err)
 	}
-	c, err = Load("", []string{"GONZBD_MIN_FREE_INCOMPLETE=0", "GONZBD_MIN_FREE_COMPLETE=2048"})
+	c, err = Load("", []string{"GONZO_MIN_FREE_INCOMPLETE=0", "GONZO_MIN_FREE_COMPLETE=2048"})
 	if err != nil || c.MinFreeIncomplete != 0 || c.MinFreeComplete != 2048 {
 		t.Fatalf("env: %+v %v", c, err)
 	}
-	if _, err := Load("", []string{"GONZBD_MIN_FREE_COMPLETE=lots"}); err == nil {
+	if _, err := Load("", []string{"GONZO_MIN_FREE_COMPLETE=lots"}); err == nil {
 		t.Fatal("non-numeric env accepted")
 	}
 	c = validConfig(t)
@@ -161,8 +161,8 @@ func TestMinFreeConfig(t *testing.T) {
 // validation.
 func TestProxyCookieAndMemoryKeys(t *testing.T) {
 	c, err := Load("", []string{
-		"GONZBD_TRUSTED_ORIGINS=https://dl.example.com, http://10.0.0.5:8080",
-		"GONZBD_SECURE_COOKIE=true", "GONZBD_MEMORY_BUDGET=536870912",
+		"GONZO_TRUSTED_ORIGINS=https://dl.example.com, http://10.0.0.5:8080",
+		"GONZO_SECURE_COOKIE=true", "GONZO_MEMORY_BUDGET=536870912",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -170,7 +170,7 @@ func TestProxyCookieAndMemoryKeys(t *testing.T) {
 	if len(c.TrustedOrigins) != 2 || c.TrustedOrigins[1] != "http://10.0.0.5:8080" || !c.SecureCookie || c.MemoryBudget != 512<<20 {
 		t.Fatalf("parsed %+v %v %d", c.TrustedOrigins, c.SecureCookie, c.MemoryBudget)
 	}
-	if _, err := Load("", []string{"GONZBD_SECURE_COOKIE=perhaps"}); err == nil {
+	if _, err := Load("", []string{"GONZO_SECURE_COOKIE=perhaps"}); err == nil {
 		t.Fatal("bad secure_cookie accepted")
 	}
 	for _, bad := range []Config{{TrustedOrigins: []string{"dl.example.com"}}, {TrustedOrigins: []string{"https://x.example.com/path"}}, {MemoryBudget: 1024}} {

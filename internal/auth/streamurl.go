@@ -31,7 +31,7 @@ const (
 	// StreamLinkMinTTL and StreamLinkMaxTTL bound what a caller may ask for.
 	StreamLinkMinTTL = time.Minute
 	StreamLinkMaxTTL = 24 * time.Hour
-	streamSigDomain  = "gonzbd-stream-v1"
+	streamSigDomain  = "gonzo-stream-v1"
 )
 
 // StreamSigner makes and checks signed stream links.

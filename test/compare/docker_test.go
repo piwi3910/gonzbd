@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/test/compare/results"
+	"github.com/piwi3910/gonzo/test/compare/results"
 )
 
 // dk runs the docker CLI and returns trimmed combined output.

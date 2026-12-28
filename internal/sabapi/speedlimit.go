@@ -8,11 +8,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/schedule"
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/schedule"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
-// The speed limit of the SABnzbd API (GONZBD-251). SABnzbd has one speed limit, and gonzbd has one per
+// The speed limit of the SABnzbd API (GONZBD-251). SABnzbd has one speed limit, and Gonzo has one per
 // protocol under a global limit. mode=speedlimit sets, and the queue's speedlimit and speedlimit_abs
 // report, the limit of the Usenet group, which is what SABnzbd's downloader is: the global limit and
 // the limits of web files, remote files, debrid and BitTorrent are not reachable through this API and

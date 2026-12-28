@@ -58,7 +58,7 @@ export const nlActivity = {
   "activity.page.eyebrow": "Systeem",
   "activity.page.title": "Activiteitenlogboek",
   "activity.page.sub":
-    "Alles wat gonzbd deed en alles wat ermee is gedaan, de nieuwste eerst. Geheimen zijn weggelaten",
+    "Alles wat Gonzo deed en alles wat ermee is gedaan, de nieuwste eerst. Geheimen zijn weggelaten",
   "activity.page.follow": "Live volgen",
   "activity.page.markAllRead": "Alles als gelezen markeren",
   "activity.page.export": "Exporteren",

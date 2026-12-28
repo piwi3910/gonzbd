@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/owner"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // QueueStates are the non-terminal states: jobs in them are in the queue.

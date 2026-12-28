@@ -4,8 +4,8 @@ import (
 	"os"
 	"sync"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/worker"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/worker"
 )
 
 // volumesSize is the combined size of the volumes of the archive at first.

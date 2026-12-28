@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/nntptest"
 )
 
 // TestTakedown451IsMissing: a 451 ("451 0 <id>", how some providers answer an

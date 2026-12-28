@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nzb"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nzb"
 )
 
 // noteRetry says on the job how a retry starts (GONZBD-182): with the articles

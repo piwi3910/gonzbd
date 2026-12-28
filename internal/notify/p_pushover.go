@@ -29,7 +29,7 @@ func init() {
 			}
 			if in.Msg.Link != "" {
 				f.Set("url", in.Msg.Link)
-				f.Set("url_title", "Open in gonzbd")
+				f.Set("url_title", "Open in Gonzo")
 			}
 			if v := in.Cfg["device"]; v != "" {
 				f.Set("device", v)

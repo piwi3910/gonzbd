@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/yenc"
+	"github.com/piwi3910/gonzo/internal/yenc"
 )
 
 // maxDecodeSet bounds the distinct articles the decode probe cycles through.

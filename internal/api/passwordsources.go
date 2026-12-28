@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/passwordsrc"
+	"github.com/piwi3910/gonzo/internal/passwordsrc"
 )
 
 // passwordSourceRoutes registers the archive password list sources

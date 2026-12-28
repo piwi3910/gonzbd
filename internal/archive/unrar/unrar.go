@@ -1,7 +1,7 @@
 // Package unrar is a small cgo binding to the RARLAB UnRAR library
 // (third_party/unrar, built from source with the Go toolchain alone).
 //
-// It deliberately exposes only the streaming subset gonzbd needs: archive
+// It deliberately exposes only the streaming subset Gonzo needs: archive
 // entries are decoded in memory (RAR_TEST) and handed to Go in chunks, so
 // UnRAR itself never creates a file. All output paths are decided by the
 // caller; see package archive.

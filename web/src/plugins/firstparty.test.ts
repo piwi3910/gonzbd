@@ -16,7 +16,7 @@ function run(file: string, info: Info, call: Call) {
   document.body.innerHTML = '<main id="root"></main>';
   const handlers: Record<string, Array<(d: unknown) => void>> = {};
   const calls: Array<[string, Record<string, unknown> | undefined]> = [];
-  const gonzbdUI = {
+  const gonzoUI = {
     ready: () => Promise.resolve(info),
     call: (m: string, p?: Record<string, unknown>) => {
       calls.push([m, p]);
@@ -34,7 +34,7 @@ function run(file: string, info: Info, call: Call) {
     resolve(__dirname, "../../../plugins", file),
     "utf8",
   );
-  new Function("gonzbdUI", src)(gonzbdUI);
+  new Function("gonzoUI", src)(gonzoUI);
   return { calls, handlers };
 }
 

@@ -20,13 +20,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/archive"
-	"github.com/piwi3910/gonzbd/internal/gf16"
-	"github.com/piwi3910/gonzbd/internal/nntp"
-	"github.com/piwi3910/gonzbd/internal/nntptest"
-	"github.com/piwi3910/gonzbd/internal/nzb"
-	"github.com/piwi3910/gonzbd/internal/par2"
-	"github.com/piwi3910/gonzbd/internal/yenc"
+	"github.com/piwi3910/gonzo/internal/archive"
+	"github.com/piwi3910/gonzo/internal/gf16"
+	"github.com/piwi3910/gonzo/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/nzb"
+	"github.com/piwi3910/gonzo/internal/par2"
+	"github.com/piwi3910/gonzo/internal/yenc"
 )
 
 // The par2-repair and rar scenarios download without the engine: the
@@ -81,7 +81,7 @@ func directCorpus(cfg Config) (nntptest.Release, map[string]bool, error) {
 				set[fmt.Sprintf("set%03d.part%d.rar", i, part)] = b
 			}
 		}
-		return nntptest.ReleaseFromFiles("gonzbd.bench.rar", set), nil, nil
+		return nntptest.ReleaseFromFiles("gonzo.bench.rar", set), nil, nil
 	}
 	return nntptest.Release{}, nil, fmt.Errorf("bench: %q is not a direct scenario", cfg.Scenario)
 }

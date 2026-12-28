@@ -1,7 +1,7 @@
 name: uiscale
 
 # GONZBD-96: the web UI stays live and responsive at scale (TestUILiveAndScale,
-# a Playwright suite against a real gonzbd with a 5,000-job queue) and the API
+# a Playwright suite against a real Gonzo with a 5,000-job queue) and the API
 # stays responsive while repair and extraction run
 # (TestResponsiveUnderPostProcessing).
 
@@ -50,7 +50,7 @@ jobs:
         run: npm run test:scale
       - name: TestResponsiveUnderPostProcessing
         env:
-          GONZBD_UISCALE: "1"
+          GONZO_UISCALE: "1"
         run: go test ./test/uiscale/ -run TestResponsiveUnderPostProcessing -count=1 -v -timeout 20m
       - name: Playwright report
         if: failure()

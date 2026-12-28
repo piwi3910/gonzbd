@@ -1,6 +1,6 @@
 # MQTT, Home Assistant and dashboard widgets
 
-gonzbd can publish its state to an MQTT broker, with Home Assistant discovery,
+Gonzo can publish its state to an MQTT broker, with Home Assistant discovery,
 and it serves a small read-only summary for dashboards such as Homepage and
 Homarr. Both are off until you set them up, and both use aggregated figures: a
 state message at most once every few seconds, never one per article.
@@ -13,8 +13,8 @@ Settings, 3rd-party integrations, Add integration, **MQTT**.
 | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Broker address        | `mqtt://host`, `mqtts://host` (TLS), or the schemes ws and wss with a path. Default ports 1883, 8883, 80 and 443.  |
 | Username, Password    | Optional. The password is stored sealed (it is part of encrypted backups), masked in the API and left out of logs. |
-| Client ID             | Default `gonzbd`. Must be unique on the broker.                                                                    |
-| Base topic            | Default `gonzbd`. No wildcards, no leading or trailing slash.                                                      |
+| Client ID             | Default `gonzo`. Must be unique on the broker.                                                                     |
+| Base topic            | Default `gonzo`. No wildcards, no leading or trailing slash.                                                       |
 | Discovery messages    | Default yes. Publishes retained entity configurations in the Home Assistant MQTT discovery format.                 |
 | Discovery prefix      | Default `homeassistant`.                                                                                           |
 | QoS                   | 0, 1 (default) or 2, for the state, the discovery messages and the command subscriptions.                          |
@@ -23,7 +23,7 @@ Settings, 3rd-party integrations, Add integration, **MQTT**.
 | TLS certificate check | Default: verify the certificate and the host name. "Do not verify" is for a test broker only.                      |
 | CA certificate file   | A PEM file with the certificate of a private authority that signed the broker's certificate.                       |
 
-gonzbd connects directly to the broker; the outbound web proxy of Settings,
+Gonzo connects directly to the broker; the outbound web proxy of Settings,
 Network and proxy does not carry MQTT. **Test connection** connects under a
 client ID of its own, so a running connection is not pushed off the broker, and
 publishes nothing. The integration's status shows whether the connection is up,
@@ -33,17 +33,17 @@ minutes.
 
 ### Topics
 
-All topics are under the base topic (shown here as `gonzbd`).
+All topics are under the base topic (shown here as `gonzo`).
 
-| Topic                          | Direction | Payload                                                                                                                                                             |
-| ------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gonzbd/availability`          | publish   | `online` when connected (retained). The last will sets `offline` when the connection drops; a clean stop sets it too.                                               |
-| `gonzbd/state`                 | publish   | One JSON object, every interval and at once when the state switches between downloading, paused and idle: the fields of the widget summary below.                   |
-| `gonzbd/command/pause`         | subscribe | `PRESS`                                                                                                                                                             |
-| `gonzbd/command/resume`        | subscribe | `PRESS`                                                                                                                                                             |
-| `gonzbd/command/downloads`     | subscribe | `PAUSE` or `RESUME` (the switch)                                                                                                                                    |
-| `gonzbd/command/limit`         | subscribe | The speed limit in KiB/s (1 KiB is 1024 bytes), a whole number from 0 to 10485760; 0 removes the limit. The unit is the one `bandwidth_limit` has, divided by 1024. |
-| `gonzbd/command/limit_percent` | subscribe | The speed limit as a share of the measured line speed, a whole number from 1 to 100; 0 removes the limit. Same as `bandwidth_percent` of `PUT /api/v1/status`.      |
+| Topic                         | Direction | Payload                                                                                                                                                             |
+| ----------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gonzo/availability`          | publish   | `online` when connected (retained). The last will sets `offline` when the connection drops; a clean stop sets it too.                                               |
+| `gonzo/state`                 | publish   | One JSON object, every interval and at once when the state switches between downloading, paused and idle: the fields of the widget summary below.                   |
+| `gonzo/command/pause`         | subscribe | `PRESS`                                                                                                                                                             |
+| `gonzo/command/resume`        | subscribe | `PRESS`                                                                                                                                                             |
+| `gonzo/command/downloads`     | subscribe | `PAUSE` or `RESUME` (the switch)                                                                                                                                    |
+| `gonzo/command/limit`         | subscribe | The speed limit in KiB/s (1 KiB is 1024 bytes), a whole number from 0 to 10485760; 0 removes the limit. The unit is the one `bandwidth_limit` has, divided by 1024. |
+| `gonzo/command/limit_percent` | subscribe | The speed limit as a share of the measured line speed, a whole number from 1 to 100; 0 removes the limit. Same as `bandwidth_percent` of `PUT /api/v1/status`.      |
 
 A command is checked before anything changes: another payload, a decimal, a
 negative number, a number out of range, a payload of more than 32 bytes or an
@@ -58,12 +58,12 @@ pause the queue and set the limit, so give the broker's access rules to match.
 
 ### Home Assistant discovery
 
-With discovery on, gonzbd publishes one retained configuration per entity on
+With discovery on, Gonzo publishes one retained configuration per entity on
 `<prefix>/<component>/<node>/<entity>/config`, where the node is the client ID
 (characters other than letters, digits, `_` and `-` become `_`). Each carries a
-unique ID, the availability topic, the device (one device "gonzbd", with the
+unique ID, the availability topic, the device (one device "Gonzo", with the
 version) and the origin. When Home Assistant announces itself on
-`<prefix>/status` with `online`, gonzbd publishes them again.
+`<prefix>/status` with `online`, Gonzo publishes them again.
 
 | Entity                            | Kind   | Notes                                          |
 | --------------------------------- | ------ | ---------------------------------------------- |
@@ -83,7 +83,7 @@ version) and the origin. When Home Assistant announces itself on
 
 ### Taking entities down
 
-A broker keeps a retained message until an empty retained one replaces it, so gonzbd
+A broker keeps a retained message until an empty retained one replaces it, so Gonzo
 publishes empty retained messages to take down what it announced:
 
 - When you **delete** the integration: every configuration topic, `<base>/availability` and
@@ -96,8 +96,8 @@ publishes empty retained messages to take down what it announced:
 - When the **broker address** changes: all of them, on the old broker.
 
 Switching the integration off keeps its entities (Home Assistant shows them as unavailable)
-until you delete it. gonzbd only knows what it announced since it started: if you delete an
-integration while gonzbd is not running, or the broker is down for good, clear the retained
+until you delete it. Gonzo only knows what it announced since it started: if you delete an
+integration while Gonzo is not running, or the broker is down for good, clear the retained
 messages on `<prefix>/+/<node>/+/config` yourself (or remove the device in Home Assistant).
 If the broker does not answer, the clean-up is tried again every few seconds.
 
@@ -115,7 +115,7 @@ configuration, the servers or any other part of the native API. Any
 ### `GET /api/v1/widget`
 
 ```sh
-curl -H 'X-Api-Key: <widget key>' http://gonzbd.lan:8080/api/v1/widget
+curl -H 'X-Api-Key: <widget key>' http://gonzo.lan:8080/api/v1/widget
 ```
 
 ```json
@@ -146,28 +146,28 @@ read. The same figures go out as the MQTT state.
 ### Homepage
 
 Homepage's own SABnzbd widget reads `mode=queue` and shows `queue.speed`,
-`queue.noofslots` and `queue.timeleft`, which gonzbd's SABnzbd-compatible API
+`queue.noofslots` and `queue.timeleft`, which Gonzo's SABnzbd-compatible API
 serves (Homepage's `widget.js` for it is `{url}/api/?apikey={key}&output=json&mode={endpoint}`
 with the endpoint `queue`).
 
 ```yaml
-- gonzbd:
+- gonzo:
     icon: sabnzbd.png
-    href: http://gonzbd.lan:8080
+    href: http://gonzo.lan:8080
     widget:
       type: sabnzbd
-      url: http://gonzbd.lan:8080
+      url: http://gonzo.lan:8080
       key: <widget key>
 ```
 
 The custom API widget shows any of the fields above:
 
 ```yaml
-- gonzbd:
-    href: http://gonzbd.lan:8080
+- gonzo:
+    href: http://gonzo.lan:8080
     widget:
       type: customapi
-      url: http://gonzbd.lan:8080/api/v1/widget
+      url: http://gonzo.lan:8080/api/v1/widget
       refreshInterval: 5000
       headers:
         X-Api-Key: <widget key>
@@ -186,11 +186,11 @@ The custom API widget shows any of the fields above:
 ```
 
 Homepage's NZBGet widget calls NZBGet's own `/jsonrpc` with the method `status`.
-gonzbd does not offer the NZBGet API, so use one of the two above.
+Gonzo does not offer the NZBGet API, so use one of the two above.
 
 ### Homarr
 
-Add an integration of the type SABnzbd, with the address of gonzbd and the widget
+Add an integration of the type SABnzbd, with the address of Gonzo and the widget
 key as its API key. Homarr checks the connection with `mode=translate&value=ping`
 and then reads `mode=queue` (`paused`, `kbpersec` and the slots with `status`,
 `timeleft`, `nzo_id`, `index`, `filename`, `mb`, `percentage` and `cat`) and

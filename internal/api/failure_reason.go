@@ -1,6 +1,6 @@
 package api
 
-import "github.com/piwi3910/gonzbd/internal/job"
+import "github.com/piwi3910/gonzo/internal/job"
 
 // reasonDTO is the precise reason a job failed (GONZBD-206): a stable code
 // from the closed set in docs/troubleshooting.md, its parameters and the

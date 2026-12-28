@@ -13,7 +13,7 @@ const themes: Theme[] = ["dark", "light"];
 async function open(page: Page, theme: Theme, hash: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(
-    (t) => window.localStorage.setItem("gonzbd.theme", t),
+    (t) => window.localStorage.setItem("gonzo.theme", t),
     theme,
   );
   const writes = await mockApi(page);

@@ -10,7 +10,7 @@ import { hrefFor } from "../router.ts";
 export const MEMORY_WARN_SHARE = 0.85;
 
 export interface Resources {
-  /** gonzbd's CPU as a share of the CPUs it may use (1 = all of them). */
+  /** Gonzo's CPU as a share of the CPUs it may use (1 = all of them). */
   cpuShare: number;
   /** Memory in use, and its limit (0 when there is none). */
   memory: number;
@@ -20,7 +20,7 @@ export interface Resources {
   warn: boolean;
 }
 
-/** CPU and memory of gonzbd as the header shows them, from the metrics digest. */
+/** CPU and memory of Gonzo as the header shows them, from the metrics digest. */
 export function resources(s: MetricsSummary): Resources {
   const p = s.process;
   const limit = cpuLimit(s);
@@ -82,7 +82,7 @@ function memoryTitle(s: MetricsSummary, r: Resources): string {
   return lines.join("\n");
 }
 
-/** CPU and memory of gonzbd next to the download speed; each links to Diagnostics. */
+/** CPU and memory of Gonzo next to the download speed; each links to Diagnostics. */
 export function ResourceReadout() {
   const { summary } = useMetrics();
   if (!summary) return null;

@@ -1,6 +1,6 @@
 # Completion forecast and provider ranking
 
-gonzbd measures what each of your servers delivers, uses it to forecast whether a job will complete, and can order servers by it. All of it is a prediction or a suggestion drawn from counted articles; none of it stops a job from being added or started.
+Gonzo measures what each of your servers delivers, uses it to forecast whether a job will complete, and can order servers by it. All of it is a prediction or a suggestion drawn from counted articles; none of it stops a job from being added or started.
 
 ## What is measured
 
@@ -24,7 +24,7 @@ Servers, Rank servers by success (off by default) orders servers by the rate mea
 
 ## Completion forecast
 
-Before a job downloads, gonzbd forecasts **likely**, **doubtful** or **unlikely** to complete, with reasons. It is shown in Add NZB, under each file, from the same check that gives the health figure, and in the detail of a queued job, which keeps the forecast made when the job was added. The forecast of a job is made in the background after the job is recorded and never delays adding. It asks the servers about articles only when the health check before download (Settings, Post-processing) is on, and then it uses that check's own sample (taken once, not again for the forecast). If no server could be asked while the check is on, the forecast says _No server could be asked about this NZB right now_ and reports no sampled articles. With that check off no server is asked (no STAT): the forecast rests on the age of the NZB, its PAR2 blocks and the measured rates, and says _Not sampled_ among its reasons. The check in Add NZB, which you start yourself, does sample a few articles.
+Before a job downloads, Gonzo forecasts **likely**, **doubtful** or **unlikely** to complete, with reasons. It is shown in Add NZB, under each file, from the same check that gives the health figure, and in the detail of a queued job, which keeps the forecast made when the job was added. The forecast of a job is made in the background after the job is recorded and never delays adding. It asks the servers about articles only when the health check before download (Settings, Post-processing) is on, and then it uses that check's own sample (taken once, not again for the forecast). If no server could be asked while the check is on, the forecast says _No server could be asked about this NZB right now_ and reports no sampled articles. With that check off no server is asked (no STAT): the forecast rests on the age of the NZB, its PAR2 blocks and the measured rates, and says _Not sampled_ among its reasons. The check in Add NZB, which you start yourself, does sample a few articles.
 
 It combines:
 

@@ -140,7 +140,7 @@ export function MetricsSection({ push }: { push: Push }) {
               size="sm"
               mono
               aria-label={t("settings.metricsSection.grafana.aria")}
-              placeholder="https://grafana.lan/d/gonzbd"
+              placeholder="https://grafana.lan/d/gonzo"
               value={grafana}
               error={grafanaErr || undefined}
               disabled={!s}

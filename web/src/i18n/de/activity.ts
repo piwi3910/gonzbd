@@ -57,7 +57,7 @@ export const deActivity = {
   "activity.page.eyebrow": "System",
   "activity.page.title": "Aktivitätsprotokoll",
   "activity.page.sub":
-    "Alles, was gonzbd getan hat und was mit gonzbd getan wurde, neueste zuerst. Geheimnisse sind geschwärzt",
+    "Alles, was Gonzo getan hat und was mit Gonzo getan wurde, neueste zuerst. Geheimnisse sind geschwärzt",
   "activity.page.follow": "Live verfolgen",
   "activity.page.markAllRead": "Alle als gelesen markieren",
   "activity.page.export": "Exportieren",

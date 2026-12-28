@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/auth"
-	"github.com/piwi3910/gonzbd/internal/httpserver"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/auth"
+	"github.com/piwi3910/gonzo/internal/httpserver"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 func TestSabAPIAuthAndConfig(t *testing.T) {
@@ -157,8 +157,8 @@ func TestSabAPIWithoutSession(t *testing.T) {
 	// Fails if the SABnzbd endpoints need a session or CSRF token, stop honouring
 	// the base URL, or answer without a key while /api/v1 still demands a session.
 	h := newHarness(t)
-	srv := httpserver.New(httpserver.Options{BaseURL: "/gonzbd"})
-	authSvc := auth.New(h.st, auth.Options{BasePath: "/gonzbd"})
+	srv := httpserver.New(httpserver.Options{BaseURL: "/gonzo"})
+	authSvc := auth.New(h.st, auth.Options{BasePath: "/gonzo"})
 	authSvc.Routes(srv)
 	New(Options{
 		Keys: keysOf(h), Categories: h.cats, Jobs: h.jobs, Control: h.ctl, Settings: h.set,
@@ -170,7 +170,7 @@ func TestSabAPIWithoutSession(t *testing.T) {
 	defer ts.Close()
 
 	// An account exists, so /api/v1 demands a session.
-	setup, _ := http.NewRequest(http.MethodPost, ts.URL+"/gonzbd/api/v1/auth/setup",
+	setup, _ := http.NewRequest(http.MethodPost, ts.URL+"/gonzo/api/v1/auth/setup",
 		strings.NewReader(`{"username":"admin","password":"correct horse battery staple"}`))
 	setup.Header.Set("Origin", ts.URL)
 	setup.Header.Set("Content-Type", "application/json")
@@ -182,7 +182,7 @@ func TestSabAPIWithoutSession(t *testing.T) {
 		t.Fatalf("setup: %d", resp.StatusCode)
 	}
 	_ = resp.Body.Close()
-	resp, err = http.Get(ts.URL + "/gonzbd/api/v1/queue")
+	resp, err = http.Get(ts.URL + "/gonzo/api/v1/queue")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +191,7 @@ func TestSabAPIWithoutSession(t *testing.T) {
 		t.Fatalf("native API without a session: %d, want 401", resp.StatusCode)
 	}
 
-	for _, p := range []string{"/gonzbd/api", "/gonzbd/sabnzbd/api"} {
+	for _, p := range []string{"/gonzo/api", "/gonzo/sabnzbd/api"} {
 		for _, method := range []string{http.MethodGet, http.MethodPost} {
 			q := "?output=json&mode=get_cats&apikey="
 			req, _ := http.NewRequest(method, ts.URL+p+q+h.main, nil) // no cookie, no CSRF header

@@ -59,7 +59,7 @@ export const ruDiagnostics = {
     "очередь {queue} · запись {latency} · отставание {backlog}",
   "diagnostics.pipeline.write.meter": "Отставание записи",
   "diagnostics.process.title": "Процесс",
-  "diagnostics.process.cpu": "ЦП · gonzbd",
+  "diagnostics.process.cpu": "ЦП · Gonzo",
   "diagnostics.process.workers": "ЦП · обработчики (par2, unrar)",
   "diagnostics.process.cores": "{used} из {limit} ядер",
   "diagnostics.process.memoryContainer": "Память · контейнер",
@@ -110,11 +110,11 @@ export const ruDiagnostics = {
   "diagnostics.stages.title": "Этапы постобработки",
   "diagnostics.stages.last":
     "{days, plural, one {Последний день} few {Последние # дня} many {Последние # дней} other {Последние # дня}}",
-  "diagnostics.stages.since": "С запуска gonzbd",
+  "diagnostics.stages.since": "С запуска Gonzo",
   "diagnostics.stages.none":
     "Постобработка не выполнялась за {days, plural, one {последний день} few {последние # дня} many {последние # дней} other {последние # дня}}.",
   "diagnostics.stages.noneSince":
-    "С запуска gonzbd постобработка не выполнялась.",
+    "С запуска Gonzo постобработка не выполнялась.",
   "diagnostics.stages.runs":
     "{name} · {runs, plural, one {# запуск} few {# запуска} many {# запусков} other {# запуска}}",
   "diagnostics.stages.runsFailed":
@@ -181,7 +181,7 @@ export const ruDiagnostics = {
   "diagnostics.model.stage.repair": "Восстановление",
   "diagnostics.model.stage.extract": "Распаковка",
   "diagnostics.model.stage.finalize": "Завершение",
-  "diagnostics.model.line.cpu": "ЦП gonzbd",
+  "diagnostics.model.line.cpu": "ЦП Gonzo",
   "diagnostics.model.line.workers": "ЦП обработчиков",
   "diagnostics.model.line.memory": "Память",
   "diagnostics.model.cause.provider": "Пропускная способность провайдера",

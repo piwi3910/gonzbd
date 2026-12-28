@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/nntptest"
 )
 
 // socksServer is an in-test SOCKS5 proxy (RFC 1928 and 1929, CONNECT only).

@@ -7,7 +7,7 @@ func markdownMessage(r Rendered) string {
 		t += "\n" + r.Body
 	}
 	if r.Link != "" {
-		t += "\n[Open in gonzbd](" + r.Link + ")"
+		t += "\n[Open in Gonzo](" + r.Link + ")"
 	}
 	return t
 }
@@ -22,7 +22,7 @@ func init() {
 			text("channel", "Channel", "Optional: override the webhook's channel, e.g. downloads.", false),
 		},
 		Build: func(in Input) ([]Request, error) {
-			b := map[string]any{"text": markdownMessage(in.Msg), "username": "gonzbd"}
+			b := map[string]any{"text": markdownMessage(in.Msg), "username": "gonzo"}
 			if c := in.Cfg["channel"]; c != "" {
 				b["channel"] = c
 			}

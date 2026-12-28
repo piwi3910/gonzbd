@@ -27,7 +27,7 @@ package engine
 import (
 	"slices"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Admitter is one admission predicate.

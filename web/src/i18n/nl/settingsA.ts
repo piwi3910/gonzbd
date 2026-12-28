@@ -9,11 +9,11 @@ export const nlSettingsA = {
   "settings.general.save": "Algemene instellingen opslaan",
   "settings.general.saved": "Algemene instellingen opgeslagen",
   "settings.general.baseUrlRestart":
-    "De basis-URL gaat in nadat gonzbd opnieuw is gestart",
+    "De basis-URL gaat in nadat Gonzo opnieuw is gestart",
   "settings.general.restartTitle":
-    "Start gonzbd opnieuw om de basis-URL toe te passen",
+    "Start Gonzo opnieuw om de basis-URL toe te passen",
   "settings.general.restartBody":
-    "gonzbd draait nu onder {running}; de opgeslagen basis-URL is {saved}.",
+    "Gonzo draait nu onder {running}; de opgeslagen basis-URL is {saved}.",
   "settings.general.instanceName": "Naam van de installatie",
   "settings.general.instanceName.hint":
     "Staat in de titel van het browsertabblad",
@@ -26,9 +26,9 @@ export const nlSettingsA = {
     "Volg de zone van de host of container (de variabele TZ, anders /etc/localtime) in plaats van er zelf een te kiezen. Dat is nu {zone}",
   "settings.general.baseUrl": "Basis-URL",
   "settings.general.baseUrl.provisioned":
-    "Ingesteld met GONZBD_BASE_URL of het configuratiebestand; pas het daar aan",
+    "Ingesteld met GONZO_BASE_URL of het configuratiebestand; pas het daar aan",
   "settings.general.baseUrl.hint":
-    "Het pad waaronder gonzbd bereikbaar is, zoals /gonzbd. Leeg betekent de hoofdmap. Geldt na een herstart",
+    "Het pad waaronder Gonzo bereikbaar is, zoals /gonzo. Leeg betekent de hoofdmap. Geldt na een herstart",
   "settings.general.speedUnits": "Snelheidseenheden",
   "settings.general.speedUnits.hint":
     "Elke snelheid wordt getoond en ingevoerd in bytes (KiB/s, MiB/s, GiB/s) of in bits (Kbit/s, Mbit/s, Gbit/s), net zoals je lijn wordt verkocht. 1 Mbit/s is 1.000.000 bits per seconde. Je eigen keuze, direct opgeslagen zodra je kiest",
@@ -78,7 +78,7 @@ export const nlSettingsA = {
   "settings.aboutPane.what": "de versiegegevens",
   "settings.aboutPane.checkOn": "Updatecontrole ingeschakeld",
   "settings.aboutPane.checkTurnedOff": "Updatecontrole uitgeschakeld",
-  "settings.aboutPane.alertTitle": "gonzbd {latest} is beschikbaar",
+  "settings.aboutPane.alertTitle": "Gonzo {latest} is beschikbaar",
   "settings.aboutPane.alertBody": "Je gebruikt versie {version}.",
   "settings.aboutPane.version.title": "Versie",
   "settings.aboutPane.version.description": "De build die nu draait",
@@ -91,7 +91,7 @@ export const nlSettingsA = {
     "Laat weten wanneer er een nieuwe release verschijnt",
   "settings.aboutPane.check": "Controleren op nieuwe releases",
   "settings.aboutPane.check.hint":
-    "Standaard uit. Als dit aan staat, vraagt gonzbd één keer per dag de GitHub-releases van het project op, via de uitgaande proxy als die is ingesteld. Het verzoek bevat alleen gonzbd/<version>; niets over jou of deze installatie. Zet de gebeurtenis Update beschikbaar onder Meldingen aan om op de hoogte te worden gebracht",
+    "Standaard uit. Als dit aan staat, vraagt Gonzo één keer per dag de GitHub-releases van het project op, via de uitgaande proxy als die is ingesteld. Het verzoek bevat alleen gonzo/<version>; niets over jou of deze installatie. Zet de gebeurtenis Update beschikbaar onder Meldingen aan om op de hoogte te worden gebracht",
   "settings.aboutPane.latest": "Nieuwste release",
   "settings.appearancePane.theme.system": "Systeem",
   "settings.appearancePane.theme.light": "Licht",
@@ -101,7 +101,7 @@ export const nlSettingsA = {
   "settings.appearancePane.saved": "Uiterlijk opgeslagen",
   "settings.appearancePane.title": "Uiterlijk",
   "settings.appearancePane.description":
-    "Hoe gonzbd er voor jou uitziet. Elke gebruiker heeft zijn eigen keuze",
+    "Hoe Gonzo er voor jou uitziet. Elke gebruiker heeft zijn eigen keuze",
   "settings.appearancePane.save": "Uiterlijk opslaan",
   "settings.appearancePane.footerNote": "Wordt bij je account bewaard",
   "settings.appearancePane.theme": "Thema",
@@ -142,7 +142,7 @@ export const nlSettingsA = {
     "{count, plural, one {# apparaat} other {# apparaten}} aangemeld · {names}",
   "settings.appSection.title": "Telefoon- en desktop-app",
   "settings.appSection.description":
-    "Installeer gonzbd vanuit de browser; geen appstore nodig",
+    "Installeer Gonzo vanuit de browser; geen appstore nodig",
   "settings.appSection.install": "Installeren als app",
   "settings.appSection.install.hint":
     "Open deze pagina op je telefoon en kies Zet op beginscherm",
@@ -163,7 +163,7 @@ export const nlSettingsA = {
     "Scan dit met de camera van je telefoon en kies daarna Zet op beginscherm.",
   "settings.appSection.qr.aria": "QR-code voor {address}",
   "settings.appSection.notHttps":
-    "Dit adres is geen HTTPS, dus een telefoon installeert het als bladwijzer en kan geen push ontvangen. Open gonzbd via HTTPS voor de volledige app.",
+    "Dit adres is geen HTTPS, dus een telefoon installeert het als bladwijzer en kan geen push ontvangen. Open Gonzo via HTTPS voor de volledige app.",
   "settings.backupKeyCard.copied": "Back-upsleutel gekopieerd",
   "settings.backupKeyCard.couldNotCopy": "Kopiëren is niet gelukt",
   "settings.backupKeyCard.copyByHand":
@@ -215,7 +215,7 @@ export const nlSettingsA = {
   "settings.backupPane.passphrase.title": "Vergrendelen met een wachtzin",
   "settings.backupPane.passphrase.confirm": "Back-up maken met wachtzin",
   "settings.backupPane.passphrase.note":
-    "Serverwachtwoorden en API-sleutels in deze back-up worden versleuteld met een sleutel die van deze wachtzin is afgeleid, in plaats van met de back-upsleutel van deze installatie. Zo kan de back-up op een andere machine worden teruggezet. gonzbd slaat de wachtzin niet op: zonder de wachtzin zijn die geheimen niet te herstellen. De rest van de back-up is niet versleuteld.",
+    "Serverwachtwoorden en API-sleutels in deze back-up worden versleuteld met een sleutel die van deze wachtzin is afgeleid, in plaats van met de back-upsleutel van deze installatie. Zo kan de back-up op een andere machine worden teruggezet. Gonzo slaat de wachtzin niet op: zonder de wachtzin zijn die geheimen niet te herstellen. De rest van de back-up is niet versleuteld.",
   "settings.backupPane.passphrase": "Wachtzin",
   "settings.backupPane.passphrase.repeat": "Herhaal de wachtzin",
   "settings.backupPane.made": "Back-up gemaakt",
@@ -244,7 +244,7 @@ export const nlSettingsA = {
   "settings.backupPane.restoreFile": "{name} terugzetten",
   "settings.backupPane.deleteFile": "{name} verwijderen",
   "settings.backupPane.restoreTitle": "{name} terugzetten?",
-  "settings.backupPane.restoreMeta": "Gemaakt {when} · gonzbd v{version}",
+  "settings.backupPane.restoreMeta": "Gemaakt {when} · Gonzo v{version}",
   "settings.backupPane.restoreButton": "Terugzetten",
   "settings.backupPane.checking": "Het bestand wordt gecontroleerd…",
   "settings.backupPane.cannotRestore":
@@ -255,7 +255,7 @@ export const nlSettingsA = {
     "Ongeveer {seconds} seconden. Taken die nu in de wachtrij staan, blijven behouden en worden daarna opnieuw gecontroleerd; bestanden op schijf blijven ongemoeid. Eerst wordt een back-up van de huidige staat gemaakt.",
   "settings.backupPane.plainTitle": "Deze back-up bevat geheimen",
   "settings.backupPane.plainBody":
-    "Serverwachtwoorden en API-sleutels staan als leesbare tekst in het bestand, niet versleuteld. Het is gemaakt door een oudere gonzbd. Terugzetten vervangt de gegevens die nu in gebruik zijn.",
+    "Serverwachtwoorden en API-sleutels staan als leesbare tekst in het bestand, niet versleuteld. Het is gemaakt door een oudere Gonzo. Terugzetten vervangt de gegevens die nu in gebruik zijn.",
   "settings.backupPane.secretsBackTitle": "De geheimen komen ook terug",
   "settings.backupPane.secretsBackBody":
     "Ze zijn versleuteld met de back-upsleutel van deze installatie, dus de serverwachtwoorden en API-sleutels worden teruggezet zonder dat er iets gevraagd wordt.",
@@ -421,7 +421,7 @@ export const nlSettingsA = {
   "settings.clientKeysBox.newKeyFor": "Nieuwe sleutel voor {name}",
   "settings.clientKeysBox.keyFor": "Sleutel voor {name}",
   "settings.clientKeysBox.shownOnce":
-    "Kopieer hem nu. De sleutel wordt maar één keer getoond; gonzbd bewaart alleen een hash en kan hem niet opnieuw tonen.",
+    "Kopieer hem nu. De sleutel wordt maar één keer getoond; Gonzo bewaart alleen een hash en kan hem niet opnieuw tonen.",
   "settings.clientKeysBox.copyKey": "Sleutel kopiëren",
   "settings.clientKeysBox.apiKey": "API-sleutel",
   "settings.clientKeysBox.rotatedHint":
@@ -475,7 +475,7 @@ export const nlSettingsA = {
   "settings.apiTokensBox.whatTokenLower": "token",
   "settings.apiTokensBox.tokenTitle": "Token {name}",
   "settings.apiTokensBox.shownOnce":
-    "Kopieer het nu. Het token wordt maar één keer getoond; gonzbd bewaart alleen een hash en kan het niet opnieuw tonen.",
+    "Kopieer het nu. Het token wordt maar één keer getoond; Gonzo bewaart alleen een hash en kan het niet opnieuw tonen.",
   "settings.apiTokensBox.copyToken": "Token kopiëren",
   "settings.apiTokensBox.apiToken": "API-token",
   "settings.apiTokensBox.bearerHint":
@@ -520,7 +520,7 @@ export const nlSettingsA = {
     "Het token werkt meteen niet meer, en een eventstroom die het open heeft ook niet. Het kan niet worden teruggehaald; maak een nieuw token als iets nog toegang nodig heeft.",
   "settings.destinations.kind.folder": "Map of koppelpunt",
   "settings.destinations.kind.folder.hint":
-    "Een map waar gonzbd naar kan schrijven: een lokale schijf, of een NFS- of SMB-share die in de container is gekoppeld",
+    "Een map waar Gonzo naar kan schrijven: een lokale schijf, of een NFS- of SMB-share die in de container is gekoppeld",
   "settings.destinations.kind.sftp": "SFTP",
   "settings.destinations.kind.sftp.hint":
     "SSH-bestandsoverdracht, met vastgezette hostsleutel",
@@ -572,7 +572,7 @@ export const nlSettingsA = {
     "De back-ups daar konden niet worden opgesomd",
   "settings.destinationsCard.connecting": "Verbinden met {name}…",
   "settings.destinationsCard.noneStored":
-    "Er staan nog geen gonzbd-back-ups op deze bestemming.",
+    "Er staan nog geen Gonzo-back-ups op deze bestemming.",
   "settings.destinationsCard.remote.newestFirst":
     "Back-ups op {name}, nieuwste eerst",
   "settings.destinationsCard.col.file": "Bestand",
@@ -609,7 +609,7 @@ export const nlSettingsA = {
   "settings.destinationsCard.removeTitle": "{name} verwijderen?",
   "settings.destinationsCard.removeButton": "Bestemming verwijderen",
   "settings.destinationsCard.removeBody":
-    "gonzbd stopt met het daarheen kopiëren van back-ups. De back-ups die al op de bestemming staan, worden niet verwijderd.",
+    "Gonzo stopt met het daarheen kopiëren van back-ups. De back-ups die al op de bestemming staan, worden niet verwijderd.",
   "settings.destinationEditor.step.connect": "Verbinden en inloggen",
   "settings.destinationEditor.step.write": "Een testbestand schrijven",
   "settings.destinationEditor.step.read": "Het teruglezen",
@@ -696,11 +696,11 @@ export const nlSettingsA = {
   "settings.destinationEditor.keepFor.hint":
     "Dagen. Als beide zijn ingesteld, blijft een back-up bewaard zodra een van beide hem behoudt",
   "settings.destinationEditor.retention.proxy":
-    "Opschonen verwijdert daar alleen de eigen back-upbestanden van gonzbd, nooit de nieuwste of de back-up van vóór een upgrade. Deze bestemming gaat via de uitgaande proxy.",
+    "Opschonen verwijdert daar alleen de eigen back-upbestanden van Gonzo, nooit de nieuwste of de back-up van vóór een upgrade. Deze bestemming gaat via de uitgaande proxy.",
   "settings.destinationEditor.retention.folder":
-    "Opschonen verwijdert daar alleen de eigen back-upbestanden van gonzbd, nooit de nieuwste of de back-up van vóór een upgrade. Een map wordt rechtstreeks beschreven.",
+    "Opschonen verwijdert daar alleen de eigen back-upbestanden van Gonzo, nooit de nieuwste of de back-up van vóór een upgrade. Een map wordt rechtstreeks beschreven.",
   "settings.destinationEditor.retention.direct":
-    "Opschonen verwijdert daar alleen de eigen back-upbestanden van gonzbd, nooit de nieuwste of de back-up van vóór een upgrade. Deze bestemming verbindt rechtstreeks; de uitgaande proxy geldt hier niet.",
+    "Opschonen verwijdert daar alleen de eigen back-upbestanden van Gonzo, nooit de nieuwste of de back-up van vóór een upgrade. Deze bestemming verbindt rechtstreeks; de uitgaande proxy geldt hier niet.",
   "settings.destinationEditor.enabled": "Ingeschakeld",
   "settings.destinationEditor.beforeUpgrade":
     "Ook de back-up van vóór een upgrade uploaden",
@@ -828,7 +828,7 @@ export const nlSettingsA = {
   "settings.downloadsPane.sites.save": "Aanmelding opslaan",
   "settings.debrid.title": "Debrid-accounts",
   "settings.debrid.description":
-    "Een debrid-dienst haalt een torrent, magneetlink of hosterlink aan zijn kant op en geeft gonzbd HTTPS-links om te downloaden. Er is geen inkomende poort nodig en peers zien nooit je adres. Wat je downloadt is je eigen verantwoordelijkheid en valt onder de voorwaarden van elke dienst.",
+    "Een debrid-dienst haalt een torrent, magneetlink of hosterlink aan zijn kant op en geeft Gonzo HTTPS-links om te downloaden. Er is geen inkomende poort nodig en peers zien nooit je adres. Wat je downloadt is je eigen verantwoordelijkheid en valt onder de voorwaarden van elke dienst.",
   "settings.debrid.none": "Nog geen debrid-accounts.",
   "settings.debrid.name": "Naam",
   "settings.debrid.service": "Dienst",
@@ -866,7 +866,7 @@ export const nlSettingsA = {
   "settings.torrentNet.mode.interface": "Netwerkinterface (VPN)",
   "settings.torrentNet.mode.socks5": "SOCKS5-proxy",
   "settings.torrentNet.directWarning":
-    "Torrentverkeer gebruikt de standaardroute van deze machine en maakt het adres zichtbaar voor elke peer en tracker. Kies een interface of proxy, of draai gonzbd achter een VPN-container.",
+    "Torrentverkeer gebruikt de standaardroute van deze machine en maakt het adres zichtbaar voor elke peer en tracker. Kies een interface of proxy, of draai Gonzo achter een VPN-container.",
   "settings.torrentNet.interface": "Interface",
   "settings.torrentNet.interface.choose": "Kies een interface",
   "settings.torrentNet.interface.up": "actief",
@@ -902,7 +902,7 @@ export const nlSettingsA = {
   "settings.torrentNet.check.cannot_bind":
     "Poort {port} kan hier niet worden gebonden.",
   "settings.torrentNet.check.external":
-    "gonzbd roept geen externe dienst aan en kan dus niet zeggen of de poort vanaf internet open is.",
+    "Gonzo roept geen externe dienst aan en kan dus niet zeggen of de poort vanaf internet open is.",
   "settings.torrentNet.check.inbound":
     "{count} inkomende peerverbindingen gezien.",
   "settings.torrentNet.save": "Torrentnetwerk opslaan",

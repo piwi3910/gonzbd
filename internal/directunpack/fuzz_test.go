@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/worker"
+	"github.com/piwi3910/gonzo/internal/worker"
 )
 
 // FuzzExtractWorker feeds malformed RAR bytes (seeded from the fixtures)
@@ -32,7 +32,7 @@ func FuzzExtractWorker(f *testing.F) {
 		f.Add(b)
 	}
 	sup := worker.NewSupervisor(worker.Options{
-		Exe: os.Args[0], Env: []string{"GONZBD_TEST_AS_GONZBD=1"}, Grace: time.Second,
+		Exe: os.Args[0], Env: []string{"GONZO_TEST_AS_GONZO=1"}, Grace: time.Second,
 	})
 	f.Fuzz(func(t *testing.T, data []byte) {
 		base := t.TempDir()

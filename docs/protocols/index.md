@@ -1,7 +1,7 @@
 # Protocols
 
-gonzbd is a self-hosted multi-protocol downloader. **Usenet comes first**: it is
-the reason gonzbd exists, and it replaces SABnzbd as the download client of
+Gonzo is a self-hosted multi-protocol downloader. **Usenet comes first**: it is
+the reason Gonzo exists, and it replaces SABnzbd as the download client of
 Sonarr and Radarr. Since GONZBD-ADR-19
 (accepted 2026-12-15) four more kinds of source are downloaded by the same
 process, queue, post-processing and history. Nothing about Usenet changed: the
@@ -13,13 +13,13 @@ share. Each protocol has its own reference page.
 
 ## What each protocol is for
 
-| Protocol                        | Source kind | Use it for                                                       | Page                            |
-| ------------------------------- | ----------- | ---------------------------------------------------------------- | ------------------------------- |
-| [Usenet](usenet.md)             | `nzb`       | NZB files from your Usenet providers; the Sonarr/Radarr path     | [Usenet](usenet.md)             |
-| [HTTP(S) and Metalink](http.md) | `http`      | A file on a web server, or a Metalink with several mirrors       | [HTTP(S)](http.md)              |
-| [Remote files](remote-files.md) | `remote`    | Files and folders on FTP, FTPS, SFTP, WebDAV and S3 servers      | [Remote files](remote-files.md) |
-| [Debrid services](debrid.md)    | `debrid`    | Torrents, magnet links and hoster links fetched by a service     | [Debrid](debrid.md)             |
-| [BitTorrent](bittorrent.md)     | `torrent`   | Torrents and magnet links downloaded and seeded by gonzbd itself | [BitTorrent](bittorrent.md)     |
+| Protocol                        | Source kind | Use it for                                                      | Page                            |
+| ------------------------------- | ----------- | --------------------------------------------------------------- | ------------------------------- |
+| [Usenet](usenet.md)             | `nzb`       | NZB files from your Usenet providers; the Sonarr/Radarr path    | [Usenet](usenet.md)             |
+| [HTTP(S) and Metalink](http.md) | `http`      | A file on a web server, or a Metalink with several mirrors      | [HTTP(S)](http.md)              |
+| [Remote files](remote-files.md) | `remote`    | Files and folders on FTP, FTPS, SFTP, WebDAV and S3 servers     | [Remote files](remote-files.md) |
+| [Debrid services](debrid.md)    | `debrid`    | Torrents, magnet links and hoster links fetched by a service    | [Debrid](debrid.md)             |
+| [BitTorrent](bittorrent.md)     | `torrent`   | Torrents and magnet links downloaded and seeded by Gonzo itself | [BitTorrent](bittorrent.md)     |
 
 Every job has one source kind. It shows in the queue, in the history and in the
 statistics, which are split per protocol, and it is the `kind` of the job in the
@@ -31,7 +31,7 @@ Whatever the protocol, a job goes through the same steps after the bytes are in:
 
 - the **queue**, priorities, categories and the limit of jobs at once;
 - **post-processing**: extraction of archives, sorting, plugins, integrations,
-  notifications and history ([Using gonzbd](../usage.md));
+  notifications and history ([Using Gonzo](../usage.md));
 - **publishing**: the output appears at its destination only after it was
   processed and validated, by an atomic rename on one filesystem, or staged and
   then published across filesystems;
@@ -59,7 +59,7 @@ publish and are done.
 | Debrid     | Downloads: debrid accounts; a category's debrid route                          | **Send to a debrid service**                       |
 | BitTorrent | Downloads: torrent network, seeding; storage and categories                    | A magnet link or a `.torrent` file                 |
 
-Sonarr, Radarr and Prowlarr reach gonzbd as a SABnzbd download client for
+Sonarr, Radarr and Prowlarr reach Gonzo as a SABnzbd download client for
 Usenet and as a qBittorrent download client for torrents; both APIs are
 compatibility layers validated against the real applications
 ([compatibility](../compatibility.md)).
@@ -68,7 +68,7 @@ compatibility layers validated against the real applications
 
 Torrents and debrid services move content that someone shared. What you download
 and what you share is your responsibility, and it is subject to the terms of the
-services and networks you use. gonzbd provides no access to any content: you
+services and networks you use. Gonzo provides no access to any content: you
 bring your own Usenet providers, indexers, accounts and sources.
 
 ## Measurements

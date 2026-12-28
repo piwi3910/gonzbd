@@ -75,10 +75,10 @@ export function usePlugins(): { plugins: PluginInfo[]; loaded: boolean } {
     if (!state.loaded || Date.now() - at > 30_000) void refreshPlugins();
     const on = () => void refreshPlugins();
     window.addEventListener("focus", on);
-    window.addEventListener("gonzbd:plugins-changed", on);
+    window.addEventListener("gonzo:plugins-changed", on);
     return () => {
       window.removeEventListener("focus", on);
-      window.removeEventListener("gonzbd:plugins-changed", on);
+      window.removeEventListener("gonzo:plugins-changed", on);
     };
   }, [limited]);
   return { plugins: s.list, loaded: s.loaded };
@@ -86,5 +86,5 @@ export function usePlugins(): { plugins: PluginInfo[]; loaded: boolean } {
 
 /** Tells the interface the set of plugins changed (the manager calls it after enabling, disabling, installing). */
 export const pluginsChanged = (): void => {
-  window.dispatchEvent(new Event("gonzbd:plugins-changed"));
+  window.dispatchEvent(new Event("gonzo:plugins-changed"));
 };

@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
-// Held jobs (GONZBD-256). gonzbd holds a single job when it cannot go on without the user or the
+// Held jobs (GONZBD-256). Gonzo holds a single job when it cannot go on without the user or the
 // system changing something: an archive no password opens, a file the unwanted list refuses, a
 // duplicate, a failed intake health check, a full disk, a quota. The user did not pause it, so the
 // job.held event tells the user. A push for it offers Resume only where resuming cannot lose data
@@ -42,7 +42,7 @@ type HoldReason struct {
 	// Resume says whether the push offers a Resume button: only where resuming cannot lose data
 	// and cannot download past a limit the user set.
 	Resume bool
-	// Release says gonzbd lifts the hold by itself (space returns, the quota renews), so a job
+	// Release says Gonzo lifts the hold by itself (space returns, the quota renews), so a job
 	// that goes in and out of it is announced once in HeldCooldown, not at every swing.
 	Release bool
 	// Why is the reason for the choice of Resume.
@@ -238,7 +238,7 @@ type HoldLookup func(ctx context.Context, id string) (string, error)
 // NewHeldObserver returns a job.Repo.OnChange listener that calls tell once for each hold a job
 // enters: a paused job that carries a hold, or a job waiting for space. A pause by the user is not
 // a hold, a job that stays held through further changes is told once, and a hold already in the
-// queue when gonzbd starts is not news. A hold that lifts itself (Release) is told again only
+// queue when Gonzo starts is not news. A hold that lifts itself (Release) is told again only
 // after HeldCooldown. It does no I/O but the lookup of the hold of a paused job.
 func NewHeldObserver(holdOf HoldLookup, tell func(HeldJob)) func(job.Job) {
 	var mu sync.Mutex

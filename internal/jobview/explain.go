@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Limits an explanation can name.
@@ -112,7 +112,7 @@ func (s *Service) Explain(ctx context.Context, j job.Job, env Env) (Explanation,
 		ex.Limit, ex.Title = LimitPaused, "Why it waits"
 		ex.Summary = "This job is paused."
 		if hold, _ := s.o.Jobs.HoldOf(ctx, j.ID); hold != "" && j.Explanation != "" {
-			// Paused by gonzbd itself (an unwanted file, an encrypted
+			// Paused by Gonzo itself (an unwanted file, an encrypted
 			// archive): the reason is the point, and resuming is the user's call.
 			ex.Summary = "This job is paused: " + j.Explanation + "."
 			return ex, nil

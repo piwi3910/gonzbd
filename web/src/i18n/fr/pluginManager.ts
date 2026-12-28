@@ -6,7 +6,7 @@ export const frPluginManager = {
   "settings.pluginMgr.what": "les plugins",
   "settings.pluginMgr.title": "Plugins",
   "settings.pluginMgr.sub":
-    "De petits programmes que gonzbd appelle à des moments précis de la vie d’une tâche. Un plugin ne fait rien tant que vous ne l’activez pas, puis seulement ce que vous avez approuvé.",
+    "De petits programmes que Gonzo appelle à des moments précis de la vie d’une tâche. Un plugin ne fait rien tant que vous ne l’activez pas, puis seulement ce que vous avez approuvé.",
   "settings.pluginMgr.install": "Installer un plugin",
   "settings.pluginMgr.keys": "Clés de confiance",
   "settings.pluginMgr.rescan": "Réanalyser le dossier",
@@ -86,7 +86,7 @@ export const frPluginManager = {
   "settings.pluginMgr.detail.signature": "Signature",
   "settings.pluginMgr.detail.checksum": "SHA-256",
   "settings.pluginMgr.detail.handPlaced":
-    "Ce plugin a été placé à la main dans le dossier des plugins. gonzbd n’a aucune trace de sa provenance et n’a pas vérifié de signature.",
+    "Ce plugin a été placé à la main dans le dossier des plugins. Gonzo n’a aucune trace de sa provenance et n’a pas vérifié de signature.",
   "settings.pluginMgr.detail.moreAsked":
     "Ses fichiers demandent désormais plus que ce que vous avez approuvé : {what}. Approuvez-le en activant le plugin.",
   "settings.pluginMgr.close": "Fermer",
@@ -103,7 +103,7 @@ export const frPluginManager = {
   "settings.pluginMgr.stats.ms": "{n} ms",
   "settings.pluginMgr.log.refresh": "Actualiser",
   "settings.pluginMgr.log.empty": "Rien n’a encore été journalisé.",
-  "settings.pluginMgr.log.host": "gonzbd",
+  "settings.pluginMgr.log.host": "Gonzo",
   "settings.pluginMgr.log.plugin": "plugin",
   "settings.pluginMgr.action.enable": "Activer",
   "settings.pluginMgr.action.disable": "Désactiver",
@@ -120,7 +120,7 @@ export const frPluginManager = {
   "settings.pluginMgr.updateFailed": "{name} n’a pas pu être mis à jour",
   "settings.pluginMgr.remove.title": "Retirer {name} ?",
   "settings.pluginMgr.remove.body":
-    "Cela supprime les fichiers du plugin et tout ce que gonzbd a conservé pour lui : ses données, son état et ses identifiants. Il n’y a pas de retour en arrière. Les tâches ne sont pas touchées.",
+    "Cela supprime les fichiers du plugin et tout ce que Gonzo a conservé pour lui : ses données, son état et ses identifiants. Il n’y a pas de retour en arrière. Les tâches ne sont pas touchées.",
   "settings.pluginMgr.remove.confirm": "Retirer le plugin et ses données",
   "settings.pluginMgr.install.title": "Installer un plugin",
   "settings.pluginMgr.install.sub":
@@ -151,7 +151,7 @@ export const frPluginManager = {
   "settings.pluginMgr.install.catalogue.aria": "Plugins du catalogue",
   "settings.pluginMgr.install.url": "Adresse du manifeste",
   "settings.pluginMgr.install.url.hint":
-    "Un plugin distant s’exécute sur une autre machine ; voici l’adresse de son gonzbd-plugin.json. Il ne peut pas être signé.",
+    "Un plugin distant s’exécute sur une autre machine ; voici l’adresse de son gonzo-plugin.json. Il ne peut pas être signé.",
   "settings.pluginMgr.install.fetch": "Lire le manifeste",
   "settings.pluginMgr.install.needUrl": "Saisissez d’abord une adresse.",
   "settings.pluginMgr.approve.title.install": "Installer {name} {version} ?",
@@ -180,29 +180,29 @@ export const frPluginManager = {
     "La signature est valide : ce paquet a été signé par {signer} (clé {id}) et n’a pas été modifié.",
   "settings.pluginMgr.sigBox.unsigned.title": "Ce paquet n’est pas signé",
   "settings.pluginMgr.sigBox.unsigned":
-    "gonzbd ne peut pas savoir qui l’a créé ni s’il a été modifié en chemin. Ne l’installez que si vous faites confiance à sa provenance.",
+    "Gonzo ne peut pas savoir qui l’a créé ni s’il a été modifié en chemin. Ne l’installez que si vous faites confiance à sa provenance.",
   "settings.pluginMgr.sigBox.unknown.title":
     "Signé avec une clé à laquelle vous ne faites pas confiance",
   "settings.pluginMgr.sigBox.unknown":
-    "Le paquet porte une signature de la clé {id}, qui n’est ni la clé du développeur de gonzbd ni une clé que vous avez ajoutée. gonzbd ne peut pas la vérifier. Ajoutez la clé dans Clés de confiance pour la vérifier la prochaine fois.",
+    "Le paquet porte une signature de la clé {id}, qui n’est ni la clé du développeur de Gonzo ni une clé que vous avez ajoutée. Gonzo ne peut pas la vérifier. Ajoutez la clé dans Clés de confiance pour la vérifier la prochaine fois.",
   "settings.pluginMgr.sigBox.accept":
     "Je comprends et je veux l’installer sans signature vérifiée.",
   "settings.pluginMgr.sigBox.remote":
     "Un plugin distant s’exécute sur une autre machine et n’est pas signé. Il reçoit les événements auxquels vous l’abonnez, et la clé d’API qu’il obtient n’atteint que ce que ses capacités autorisent.",
   "settings.pluginMgr.creds.title": "Identifiants de {name}",
   "settings.pluginMgr.creds.body":
-    "Copiez-les maintenant : ils ne sont affichés qu’une fois. Seul un hash de la clé est conservé ; le secret de signature sert à vérifier les événements que gonzbd envoie.",
+    "Copiez-les maintenant : ils ne sont affichés qu’une fois. Seul un hash de la clé est conservé ; le secret de signature sert à vérifier les événements que Gonzo envoie.",
   "settings.pluginMgr.creds.key": "Clé d’API",
   "settings.pluginMgr.creds.secret": "Secret de signature",
   "settings.pluginMgr.keys.title": "Clés de confiance",
   "settings.pluginMgr.keys.sub":
-    "Les signatures des plugins sont vérifiées avec ces clés publiques. La clé officielle fait partie de gonzbd ; ajoutez la clé d’un auteur de confiance pour vérifier aussi ses plugins.",
+    "Les signatures des plugins sont vérifiées avec ces clés publiques. La clé officielle fait partie de Gonzo ; ajoutez la clé d’un auteur de confiance pour vérifier aussi ses plugins.",
   "settings.pluginMgr.keys.firstParty": "Officielle",
   "settings.pluginMgr.keys.id": "Clé {id}",
   "settings.pluginMgr.keys.add": "Ajouter une clé",
   "settings.pluginMgr.keys.public": "Clé publique",
   "settings.pluginMgr.keys.public.hint":
-    "Le texte base64 de la clé publique de 32 octets, tel qu’affiché par `gonzbd plugin keygen`.",
+    "Le texte base64 de la clé publique de 32 octets, tel qu’affiché par `gonzod plugin keygen`.",
   "settings.pluginMgr.keys.label": "Libellé",
   "settings.pluginMgr.keys.label.placeholder": "À qui elle appartient",
   "settings.pluginMgr.keys.added": "La clé a été ajoutée",

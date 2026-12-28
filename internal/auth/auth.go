@@ -1,4 +1,4 @@
-// Package auth is UI authentication for gonzbd: a single admin user, cookie
+// Package auth is UI authentication for Gonzo: a single admin user, cookie
 // sessions and CSRF protection for the /api/v1 surface.
 //
 // Middleware wraps the whole mux. Paths under /api/v1/ need a session, except
@@ -26,15 +26,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
-	"github.com/piwi3910/gonzbd/internal/httpserver"
-	"github.com/piwi3910/gonzbd/internal/owner"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/httpserver"
+	"github.com/piwi3910/gonzo/internal/owner"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 const (
 	// CookieName is the session cookie.
-	CookieName = "gonzbd_session"
+	CookieName = "gonzo_session"
 	// CSRFHeader carries the per-session CSRF token on state-changing requests.
 	CSRFHeader = "X-CSRF-Token"
 
@@ -53,7 +53,7 @@ const (
 	pathPasskeyLoginBegin  = "/api/v1/auth/passkeys/login/begin"  //nolint:gosec // URL path, not a credential
 	pathPasskeyLoginFinish = "/api/v1/auth/passkeys/login/finish" //nolint:gosec // URL path, not a credential
 	pathPassword           = "/api/v1/auth/password"              //nolint:gosec // URL path, not a credential
-	dummyHashPW            = "gonzbd-dummy-password"              //nolint:gosec // fixed input for a throwaway timing-equalisation hash
+	dummyHashPW            = "gonzo-dummy-password"               //nolint:gosec // fixed input for a throwaway timing-equalisation hash
 	sessionTokenLen        = 32
 )
 
@@ -61,10 +61,10 @@ const (
 type Options struct {
 	SessionTTL     time.Duration // idle timeout, default 24 hours, sliding
 	RememberTTL    time.Duration // idle timeout with "keep me signed in", default 30 days
-	PublicURL      string        // scheme://host[:port] users reach gonzbd at; the WebAuthn relying party
+	PublicURL      string        // scheme://host[:port] users reach Gonzo at; the WebAuthn relying party
 	SecureCookie   bool          // set Secure on cookies (true behind TLS)
 	TrustedOrigins []string      // extra allowed Origin values (reverse proxies); same-origin is always allowed
-	BasePath       string        // optional URL prefix the app is served under, e.g. "/gonzbd"
+	BasePath       string        // optional URL prefix the app is served under, e.g. "/gonzo"
 	Now            func() time.Time
 	Logger         *slog.Logger
 	// OnSignIn, when set, is told about every sign-in attempt (the activity

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzo/internal/servers"
 )
 
 // TestImportMapsServersToEndpoints: GONZBD-247. Each SABnzbd server becomes one

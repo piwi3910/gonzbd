@@ -84,7 +84,7 @@ function KeyDialog({
               onClick={() =>
                 saveFile(
                   new Blob([`${shown.key}\n`], { type: "text/plain" }),
-                  `gonzbd-backup-key-${shown.key_id}.txt`,
+                  `gonzo-backup-key-${shown.key_id}.txt`,
                 )
               }
             >

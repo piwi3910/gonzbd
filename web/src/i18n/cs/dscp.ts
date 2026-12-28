@@ -4,13 +4,13 @@ import type { dscp } from "../en/dscp.ts";
 export const csDscp = {
   "dscp.title": "Označování provozu (DSCP)",
   "dscp.description":
-    "Označte, co gonzbd odesílá, hodnotou DSCP podle druhu provozu. Router, který řadí do front podle třídy, tak může dát stahování nízkou prioritu, aniž by musel filtrovat porty nebo adresy. Označují se pouze pakety, které gonzbd odesílá; označení příchozích dat musí provést router (viz dokumentace).",
+    "Označte, co Gonzo odesílá, hodnotou DSCP podle druhu provozu. Router, který řadí do front podle třídy, tak může dát stahování nízkou prioritu, aniž by musel filtrovat porty nebo adresy. Označují se pouze pakety, které Gonzo odesílá; označení příchozích dat musí provést router (viz dokumentace).",
   "dscp.enable": "Označovat provoz",
   "dscp.enable.hint":
-    "Ve výchozím stavu vypnuto: dokud je vypnuto, gonzbd nenastavuje žádnou volbu soketu. Změna se týká nových připojení a nevyžaduje restart; otevřená připojení si ponechají hodnotu, s jakou vznikla. Pro stahování se doporučuje CS1 (nízká priorita).",
+    "Ve výchozím stavu vypnuto: dokud je vypnuto, Gonzo nenastavuje žádnou volbu soketu. Změna se týká nových připojení a nevyžaduje restart; otevřená připojení si ponechají hodnotu, s jakou vznikla. Pro stahování se doporučuje CS1 (nízká priorita).",
   "dscp.class.usenet": "Stahování z Usenetu",
   "dscp.class.usenet.hint":
-    "Každé připojení k news serveru včetně alternativních koncových bodů. Přes proxy se označuje pouze připojení, které gonzbd otevře k proxy.",
+    "Každé připojení k news serveru včetně alternativních koncových bodů. Přes proxy se označuje pouze připojení, které Gonzo otevře k proxy.",
   "dscp.class.download": "Ostatní odchozí stahování",
   "dscp.class.download.hint":
     "Stahování souborů NZB podle adresy a později i další zdroje stahování.",
@@ -18,7 +18,7 @@ export const csDscp = {
   "dscp.class.api.hint": "Volání indexerů a integrací a webhooky.",
   "dscp.class.web": "Odpovědi webového rozhraní a API",
   "dscp.class.web.hint":
-    "Co gonzbd poskytuje prohlížečům a aplikacím, které používají jeho API.",
+    "Co Gonzo poskytuje prohlížečům a aplikacím, které používají jeho API.",
   "dscp.value.none": "Neoznačeno",
   "dscp.value.number": "Číslo (0 až 63)",
   "dscp.number.aria": "{class}: číslo DSCP od 0 do 63",
@@ -32,7 +32,7 @@ export const csDscp = {
   "dscp.status.ok": "Označeno",
   "dscp.status.refused": "Systém odmítl",
   "dscp.refused.detail":
-    "Systém uvedl: {error}. gonzbd funguje dál, bez označení.",
+    "Systém uvedl: {error}. Gonzo funguje dál, bez označení.",
   "diagnostics.dscp.title": "Označování provozu (DSCP)",
   "diagnostics.dscp.sub":
     "Zda je každý druh provozu označen a zda systém označení přijal.",

@@ -58,7 +58,7 @@ export const itQueue = {
     "Aggiunge ogni NZB di una cartella del server. I file restano dove sono, a meno che non sia la cartella monitorata.",
   "queue.importFolder.folder": "Cartella sul server",
   "queue.importFolder.folder.hint":
-    "Un percorso assoluto che il processo gonzbd può leggere",
+    "Un percorso assoluto che il processo Gonzo può leggere",
   "queue.importFolder.import": "Importa",
   "queue.importFolder.notice":
     "{count, plural, one {Aggiunto # NZB} other {Aggiunti # NZB}} da {path}.",

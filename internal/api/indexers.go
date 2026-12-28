@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/indexers"
-	"github.com/piwi3910/gonzbd/internal/intake"
-	"github.com/piwi3910/gonzbd/internal/jobview"
+	"github.com/piwi3910/gonzo/internal/indexers"
+	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/jobview"
 )
 
 // indexerRoutes registers the Newznab indexers and the search over them
@@ -148,7 +148,7 @@ func (a *API) indexersList(w http.ResponseWriter, r *http.Request) {
 	mode, name := a.indexers.SearchSource(r.Context())
 	writeJSON(w, http.StatusOK, struct {
 		Indexers []indexerDTO `json:"indexers"`
-		// Search says where the Search page asks: gonzbd's own indexers, or Prowlarr (GONZBD-245).
+		// Search says where the Search page asks: Gonzo's own indexers, or Prowlarr (GONZBD-245).
 		Search searchSourceDTO `json:"search"`
 	}{out, searchSourceDTO{Mode: mode, Name: name}})
 }
@@ -611,7 +611,7 @@ func (a *API) indexersResultAdd(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors.Is(err, intake.ErrShuttingDown):
 			w.Header().Set("Retry-After", "30")
-			writeErr(w, http.StatusServiceUnavailable, "shutting down", "gonzbd is stopping and accepts no new jobs")
+			writeErr(w, http.StatusServiceUnavailable, "shutting down", "Gonzo is stopping and accepts no new jobs")
 		case errors.As(err, &dup):
 			writeJSON(w, http.StatusConflict, errorBody{Error: "duplicate NZB", Detail: dup.Error(), ExistingID: dup.ExistingID, Reason: "duplicate"})
 		case errors.As(err, &ie):

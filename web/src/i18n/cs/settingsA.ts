@@ -9,11 +9,11 @@ export const csSettingsA = {
   "settings.general.save": "Uložit obecné nastavení",
   "settings.general.saved": "Obecné nastavení uloženo",
   "settings.general.baseUrlRestart":
-    "Základní URL se použije po restartu gonzbd",
+    "Základní URL se použije po restartu Gonzo",
   "settings.general.restartTitle":
-    "Restartujte gonzbd, aby se použila základní URL",
+    "Restartujte Gonzo, aby se použila základní URL",
   "settings.general.restartBody":
-    "gonzbd nyní běží pod {running}; uložená základní URL je {saved}.",
+    "Gonzo nyní běží pod {running}; uložená základní URL je {saved}.",
   "settings.general.instanceName": "Název instance",
   "settings.general.instanceName.hint": "Zobrazuje se v názvu karty prohlížeče",
   "settings.general.timeZone": "Časové pásmo",
@@ -25,9 +25,9 @@ export const csSettingsA = {
     "Řídit se pásmem hostitele nebo kontejneru (proměnná TZ, jinak /etc/localtime) místo ručního výběru. Nyní je to {zone}",
   "settings.general.baseUrl": "Základní URL",
   "settings.general.baseUrl.provisioned":
-    "Nastaveno pomocí GONZBD_BASE_URL nebo konfiguračního souboru; měňte ji tam",
+    "Nastaveno pomocí GONZO_BASE_URL nebo konfiguračního souboru; měňte ji tam",
   "settings.general.baseUrl.hint":
-    "Cesta, pod kterou gonzbd běží, například /gonzbd. Prázdná hodnota znamená kořen. Použije se po restartu",
+    "Cesta, pod kterou Gonzo běží, například /gonzo. Prázdná hodnota znamená kořen. Použije se po restartu",
   "settings.general.speedUnits": "Jednotky rychlosti",
   "settings.general.speedUnits.hint":
     "Každá rychlost se zobrazuje i zadává v bajtech (KiB/s, MiB/s, GiB/s) nebo v bitech (Kbit/s, Mbit/s, Gbit/s), podle toho, v čem se prodává vaše linka. 1 Mbit/s je 1 000 000 bitů za sekundu. Vaše vlastní volba, uloží se ihned po výběru",
@@ -76,7 +76,7 @@ export const csSettingsA = {
   "settings.aboutPane.what": "podrobnosti o verzi",
   "settings.aboutPane.checkOn": "Kontrola aktualizací zapnuta",
   "settings.aboutPane.checkTurnedOff": "Kontrola aktualizací vypnuta",
-  "settings.aboutPane.alertTitle": "K dispozici je gonzbd {latest}",
+  "settings.aboutPane.alertTitle": "K dispozici je Gonzo {latest}",
   "settings.aboutPane.alertBody": "Používáte verzi {version}.",
   "settings.aboutPane.version.title": "Verze",
   "settings.aboutPane.version.description": "Právě spuštěné sestavení",
@@ -88,7 +88,7 @@ export const csSettingsA = {
   "settings.aboutPane.updates.description": "Zjistěte, kdy vyjde nové vydání",
   "settings.aboutPane.check": "Kontrolovat nová vydání",
   "settings.aboutPane.check.hint":
-    "Ve výchozím stavu vypnuto. Je-li zapnuto, gonzbd se jednou denně dotáže vydání projektu na GitHubu, případně přes odchozí proxy. Požadavek obsahuje jen gonzbd/<version>; nic o vás ani o této instalaci. Chcete-li být upozorněni, zapněte událost Aktualizace k dispozici v části Oznámení",
+    "Ve výchozím stavu vypnuto. Je-li zapnuto, Gonzo se jednou denně dotáže vydání projektu na GitHubu, případně přes odchozí proxy. Požadavek obsahuje jen gonzo/<version>; nic o vás ani o této instalaci. Chcete-li být upozorněni, zapněte událost Aktualizace k dispozici v části Oznámení",
   "settings.aboutPane.latest": "Nejnovější vydání",
   "settings.appearancePane.theme.system": "Systém",
   "settings.appearancePane.theme.light": "Světlé",
@@ -98,7 +98,7 @@ export const csSettingsA = {
   "settings.appearancePane.saved": "Vzhled uložen",
   "settings.appearancePane.title": "Vzhled",
   "settings.appearancePane.description":
-    "Jak gonzbd vypadá pro vás. Každý uživatel má svůj",
+    "Jak Gonzo vypadá pro vás. Každý uživatel má svůj",
   "settings.appearancePane.save": "Uložit vzhled",
   "settings.appearancePane.footerNote": "Uloženo s vaším účtem",
   "settings.appearancePane.theme": "Motiv",
@@ -138,7 +138,7 @@ export const csSettingsA = {
     "{count, plural, one {# přihlášené zařízení} few {# přihlášená zařízení} many {# přihlášeného zařízení} other {# přihlášených zařízení}} · {names}",
   "settings.appSection.title": "Aplikace pro telefon a počítač",
   "settings.appSection.description":
-    "Nainstalujte gonzbd z prohlížeče, bez obchodu s aplikacemi",
+    "Nainstalujte Gonzo z prohlížeče, bez obchodu s aplikacemi",
   "settings.appSection.install": "Nainstalovat jako aplikaci",
   "settings.appSection.install.hint":
     "Otevřete tuto stránku v telefonu a zvolte Přidat na plochu",
@@ -158,7 +158,7 @@ export const csSettingsA = {
     "Naskenujte kamerou telefonu a zvolte Přidat na plochu.",
   "settings.appSection.qr.aria": "QR kód pro {address}",
   "settings.appSection.notHttps":
-    "Tato adresa nepoužívá HTTPS, takže ji telefon nainstaluje jen jako záložku a nemůže přijímat push. Pro plnou aplikaci otevřete gonzbd přes HTTPS.",
+    "Tato adresa nepoužívá HTTPS, takže ji telefon nainstaluje jen jako záložku a nemůže přijímat push. Pro plnou aplikaci otevřete Gonzo přes HTTPS.",
   "settings.backupKeyCard.copied": "Klíč zálohy zkopírován",
   "settings.backupKeyCard.couldNotCopy": "Kopírování se nezdařilo",
   "settings.backupKeyCard.copyByHand": "Vyberte klíč a zkopírujte ho ručně.",
@@ -209,7 +209,7 @@ export const csSettingsA = {
   "settings.backupPane.passphrase.title": "Zapečetit přístupovou frází",
   "settings.backupPane.passphrase.confirm": "Zálohovat s přístupovou frází",
   "settings.backupPane.passphrase.note":
-    "Hesla serverů a klíče API v této záloze jsou zašifrovány klíčem vytvořeným z této přístupové fráze místo klíče zálohy této instance, takže zálohu lze obnovit na jiném počítači. gonzbd ji neukládá: bez ní tyto tajné údaje nelze obnovit. Vše ostatní v záloze šifrováno není.",
+    "Hesla serverů a klíče API v této záloze jsou zašifrovány klíčem vytvořeným z této přístupové fráze místo klíče zálohy této instance, takže zálohu lze obnovit na jiném počítači. Gonzo ji neukládá: bez ní tyto tajné údaje nelze obnovit. Vše ostatní v záloze šifrováno není.",
   "settings.backupPane.passphrase": "Přístupová fráze",
   "settings.backupPane.passphrase.repeat": "Zopakujte přístupovou frázi",
   "settings.backupPane.made": "Záloha vytvořena",
@@ -238,7 +238,7 @@ export const csSettingsA = {
   "settings.backupPane.restoreFile": "Obnovit {name}",
   "settings.backupPane.deleteFile": "Smazat {name}",
   "settings.backupPane.restoreTitle": "Obnovit {name}?",
-  "settings.backupPane.restoreMeta": "Vytvořeno {when} · gonzbd v{version}",
+  "settings.backupPane.restoreMeta": "Vytvořeno {when} · Gonzo v{version}",
   "settings.backupPane.restoreButton": "Obnovit",
   "settings.backupPane.checking": "Kontrola souboru…",
   "settings.backupPane.cannotRestore": "Tuto zálohu nelze obnovit",
@@ -247,7 +247,7 @@ export const csSettingsA = {
     "Přibližně {seconds} s. Úlohy, které jsou nyní ve frontě, se zachovají a poté znovu zkontrolují; soubory na disku se nemění. Nejprve se vytvoří záloha aktuálního stavu.",
   "settings.backupPane.plainTitle": "Tato záloha obsahuje tajné údaje",
   "settings.backupPane.plainBody":
-    "Hesla serverů a klíče API jsou v souboru jako prostý text, nešifrovaně. Vytvořila ji starší verze gonzbd. Obnovení nahradí ty, které se právě používají.",
+    "Hesla serverů a klíče API jsou v souboru jako prostý text, nešifrovaně. Vytvořila ji starší verze Gonzo. Obnovení nahradí ty, které se právě používají.",
   "settings.backupPane.secretsBackTitle": "Tajné údaje se obnoví také",
   "settings.backupPane.secretsBackBody":
     "Jsou zašifrovány klíčem zálohy této instance, takže hesla serverů a klíče API se obnoví bez dotazu.",
@@ -409,7 +409,7 @@ export const csSettingsA = {
   "settings.clientKeysBox.newKeyFor": "Nový klíč pro {name}",
   "settings.clientKeysBox.keyFor": "Klíč pro {name}",
   "settings.clientKeysBox.shownOnce":
-    "Zkopírujte ho hned. Zobrazí se jen jednou; gonzbd uchovává pouze otisk (hash) a znovu ho zobrazit nemůže.",
+    "Zkopírujte ho hned. Zobrazí se jen jednou; Gonzo uchovává pouze otisk (hash) a znovu ho zobrazit nemůže.",
   "settings.clientKeysBox.copyKey": "Kopírovat klíč",
   "settings.clientKeysBox.apiKey": "Klíč API",
   "settings.clientKeysBox.rotatedHint":
@@ -460,7 +460,7 @@ export const csSettingsA = {
   "settings.apiTokensBox.whatTokenLower": "token",
   "settings.apiTokensBox.tokenTitle": "Token {name}",
   "settings.apiTokensBox.shownOnce":
-    "Zkopírujte ho hned. Zobrazí se jen jednou; gonzbd uchovává pouze otisk (hash) a znovu ho zobrazit nemůže.",
+    "Zkopírujte ho hned. Zobrazí se jen jednou; Gonzo uchovává pouze otisk (hash) a znovu ho zobrazit nemůže.",
   "settings.apiTokensBox.copyToken": "Kopírovat token",
   "settings.apiTokensBox.apiToken": "Token API",
   "settings.apiTokensBox.bearerHint":
@@ -506,7 +506,7 @@ export const csSettingsA = {
     "Token okamžitě přestane fungovat, stejně jako každý jím otevřený proud událostí. Nelze ho vrátit; pokud něco stále potřebuje přístup, vytvořte nový token.",
   "settings.destinations.kind.folder": "Složka nebo připojený disk",
   "settings.destinations.kind.folder.hint":
-    "Složka, do které gonzbd může zapisovat: místní disk nebo sdílení NFS či SMB připojené do kontejneru",
+    "Složka, do které Gonzo může zapisovat: místní disk nebo sdílení NFS či SMB připojené do kontejneru",
   "settings.destinations.kind.sftp": "SFTP",
   "settings.destinations.kind.sftp.hint":
     "Přenos souborů přes SSH, s připnutým klíčem hostitele",
@@ -557,7 +557,7 @@ export const csSettingsA = {
   "settings.destinationsCard.couldNotList": "Zálohy tam se nepodařilo vypsat",
   "settings.destinationsCard.connecting": "Připojování k {name}…",
   "settings.destinationsCard.noneStored":
-    "Na tomto cíli zatím nejsou uloženy žádné zálohy gonzbd.",
+    "Na tomto cíli zatím nejsou uloženy žádné zálohy Gonzo.",
   "settings.destinationsCard.remote.newestFirst":
     "Zálohy na {name}, nejnovější první",
   "settings.destinationsCard.col.file": "Soubor",
@@ -594,7 +594,7 @@ export const csSettingsA = {
   "settings.destinationsCard.removeTitle": "Odebrat {name}?",
   "settings.destinationsCard.removeButton": "Odebrat cíl",
   "settings.destinationsCard.removeBody":
-    "gonzbd tam přestane kopírovat zálohy. Zálohy, které už jsou na cíli uloženy, se nesmažou.",
+    "Gonzo tam přestane kopírovat zálohy. Zálohy, které už jsou na cíli uloženy, se nesmažou.",
   "settings.destinationEditor.step.connect": "Připojení a přihlášení",
   "settings.destinationEditor.step.write": "Zápis zkušebního souboru",
   "settings.destinationEditor.step.read": "Přečtení zpět",
@@ -679,11 +679,11 @@ export const csSettingsA = {
   "settings.destinationEditor.keepFor.hint":
     "Dnů. Je-li nastaveno obojí, záloha se uchová, pokud ji uchovává kterékoli pravidlo",
   "settings.destinationEditor.retention.proxy":
-    "Retence maže jen vlastní záložní soubory gonzbd, nikdy nejnovější ani zálohu vytvořenou před aktualizací. Tento cíl využívá odchozí proxy.",
+    "Retence maže jen vlastní záložní soubory Gonzo, nikdy nejnovější ani zálohu vytvořenou před aktualizací. Tento cíl využívá odchozí proxy.",
   "settings.destinationEditor.retention.folder":
-    "Retence maže jen vlastní záložní soubory gonzbd, nikdy nejnovější ani zálohu vytvořenou před aktualizací. Do složky se zapisuje přímo.",
+    "Retence maže jen vlastní záložní soubory Gonzo, nikdy nejnovější ani zálohu vytvořenou před aktualizací. Do složky se zapisuje přímo.",
   "settings.destinationEditor.retention.direct":
-    "Retence maže jen vlastní záložní soubory gonzbd, nikdy nejnovější ani zálohu vytvořenou před aktualizací. Tento cíl se připojuje přímo; odchozí proxy se nepoužije.",
+    "Retence maže jen vlastní záložní soubory Gonzo, nikdy nejnovější ani zálohu vytvořenou před aktualizací. Tento cíl se připojuje přímo; odchozí proxy se nepoužije.",
   "settings.destinationEditor.enabled": "Zapnuto",
   "settings.destinationEditor.beforeUpgrade":
     "Nahrát i zálohu vytvořenou před aktualizací",
@@ -806,7 +806,7 @@ export const csSettingsA = {
   "settings.downloadsPane.sites.save": "Uložit přihlášení",
   "settings.debrid.title": "Účty debrid",
   "settings.debrid.description":
-    "Služba debrid si torrent, magnetický odkaz nebo odkaz na hosting vyzvedne na své straně a dá gonzbd odkazy HTTPS ke stažení. Není potřeba žádný příchozí port a ostatní účastníci nikdy nevidí vaši adresu. Co stahujete, je vaše odpovědnost a podléhá podmínkám každé služby.",
+    "Služba debrid si torrent, magnetický odkaz nebo odkaz na hosting vyzvedne na své straně a dá Gonzo odkazy HTTPS ke stažení. Není potřeba žádný příchozí port a ostatní účastníci nikdy nevidí vaši adresu. Co stahujete, je vaše odpovědnost a podléhá podmínkám každé služby.",
   "settings.debrid.none": "Zatím žádné účty debrid.",
   "settings.debrid.name": "Název",
   "settings.debrid.service": "Služba",
@@ -844,7 +844,7 @@ export const csSettingsA = {
   "settings.torrentNet.mode.interface": "Síťové rozhraní (VPN)",
   "settings.torrentNet.mode.socks5": "Proxy SOCKS5",
   "settings.torrentNet.directWarning":
-    "Torrentový provoz používá výchozí trasu tohoto počítače a odhaluje jeho adresu každému peerovi a trackeru. Vyberte rozhraní nebo proxy, nebo spusťte gonzbd za kontejnerem VPN.",
+    "Torrentový provoz používá výchozí trasu tohoto počítače a odhaluje jeho adresu každému peerovi a trackeru. Vyberte rozhraní nebo proxy, nebo spusťte Gonzo za kontejnerem VPN.",
   "settings.torrentNet.interface": "Rozhraní",
   "settings.torrentNet.interface.choose": "Vyberte rozhraní",
   "settings.torrentNet.interface.up": "běží",
@@ -878,7 +878,7 @@ export const csSettingsA = {
     "Síťová cesta je mimo provoz, takže nic není svázáno.",
   "settings.torrentNet.check.cannot_bind": "Port {port} zde nelze svázat.",
   "settings.torrentNet.check.external":
-    "gonzbd nevolá žádnou externí službu, takže neví, zda je port otevřený z internetu.",
+    "Gonzo nevolá žádnou externí službu, takže neví, zda je port otevřený z internetu.",
   "settings.torrentNet.check.inbound":
     "Počet příchozích spojení od peerů: {count}.",
   "settings.torrentNet.save": "Uložit síť torrentů",

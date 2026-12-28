@@ -5,15 +5,15 @@ export const csHealth = {
   "shell.update.title": "Je dostupná aktualizace",
   "shell.update.reload": "Znovu načíst",
   "shell.update.body":
-    "Nová verze gonzbd je připravena. Načtěte stránku znovu, abyste ji začali používat; stahování běží dál.",
+    "Nová verze Gonzo je připravena. Načtěte stránku znovu, abyste ji začali používat; stahování běží dál.",
   "settings.appSection.install.installed":
-    "gonzbd je v tomto zařízení nainstalován",
+    "Gonzo je v tomto zařízení nainstalován",
   "settings.appSection.install.ios":
     "V Safari klepněte na Sdílet a zvolte Přidat na plochu",
   "settings.appSection.install.prompt":
-    "Přidá gonzbd mezi aplikace tohoto zařízení s vlastním oknem",
+    "Přidá Gonzo mezi aplikace tohoto zařízení s vlastním oknem",
   "settings.appSection.installButton": "Nainstalovat aplikaci",
-  "settings.appSection.install.started": "gonzbd se instaluje",
+  "settings.appSection.install.started": "Gonzo se instaluje",
   "settings.appSection.install.failed": "Aplikaci se nepodařilo nainstalovat",
   "diagnostics.health.title": "Stav systému",
   "diagnostics.health.sub":
@@ -82,7 +82,7 @@ export const csHealth = {
   "diagnostics.health.server_few_connections.title":
     "Server povoluje málo připojení",
   "diagnostics.health.server_few_connections.detail":
-    "{names} {count, plural, one {povoluje} few {povolují} many {povolují} other {povolují}} méně než {limit} připojení. Pro malý limit je to v pořádku; u většího ho zvyšte, aby šlo linku využít naplno. Strop není cíl: kolik připojení se použije, rozhoduje gonzbd.",
+    "{names} {count, plural, one {povoluje} few {povolují} many {povolují} other {povolují}} méně než {limit} připojení. Pro malý limit je to v pořádku; u většího ho zvyšte, aby šlo linku využít naplno. Strop není cíl: kolik připojení se použije, rozhoduje Gonzo.",
   "diagnostics.health.server_low_retention.title": "Server má nízkou retenci",
   "diagnostics.health.server_low_retention.detail":
     "{names} {count, plural, one {má} few {mají} many {mají} other {mají}} nastaveno méně než {days} dní retence. Pokud není zapnuto přeskakování, hodnota jen řadí servery, ale starší příspěvky tam budou méně pravděpodobně.",
@@ -95,7 +95,7 @@ export const csHealth = {
     "{pairs}: jde o stejnou složku, nebo jedna leží uvnitř druhé. Úklid jedné se pak může dotknout souborů druhé; dejte každé vlastní složku.",
   "diagnostics.health.folder_unwritable.title": "Do složky nelze zapisovat",
   "diagnostics.health.folder_unwritable.detail":
-    "{items}. Úlohy tam nemohou stahovat ani publikovat. Zkontrolujte, že složka existuje a že do ní smí zapisovat uživatel gonzbd.",
+    "{items}. Úlohy tam nemohou stahovat ani publikovat. Zkontrolujte, že složka existuje a že do ní smí zapisovat uživatel Gonzo.",
   "diagnostics.health.folder_very_slow.title":
     "{folder} se zapisuje velmi pomalu",
   "diagnostics.health.folder_very_slow.detail":
@@ -108,7 +108,7 @@ export const csHealth = {
   "diagnostics.health.folders_split_filesystem.title":
     "Složky nedokončených a dokončených jsou na různých souborových systémech",
   "diagnostics.health.folders_split_filesystem.detail":
-    "Dokončené úlohy nelze na místo přesunout přejmenováním. gonzbd je zkopíruje, zkopírovaná data zkontroluje a pak je publikuje, což trvá déle a vyžaduje asi o místo na jednu úlohu více. Umístěte obě složky na jeden souborový systém, aby se publikovalo přejmenováním.",
+    "Dokončené úlohy nelze na místo přesunout přejmenováním. Gonzo je zkopíruje, zkopírovaná data zkontroluje a pak je publikuje, což trvá déle a vyžaduje asi o místo na jednu úlohu více. Umístěte obě složky na jeden souborový systém, aby se publikovalo přejmenováním.",
   "diagnostics.health.hardlinks_split_filesystem.title":
     "Pevné odkazy jsou zapnuty, ale složky jsou na různých souborových systémech",
   "diagnostics.health.hardlinks_split_filesystem.detail":

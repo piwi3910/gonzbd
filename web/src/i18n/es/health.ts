@@ -5,15 +5,15 @@ export const esHealth = {
   "shell.update.title": "Actualización disponible",
   "shell.update.reload": "Recargar",
   "shell.update.body":
-    "Hay una nueva versión de gonzbd lista. Recargue para usarla; las descargas siguen en marcha.",
+    "Hay una nueva versión de Gonzo lista. Recargue para usarla; las descargas siguen en marcha.",
   "settings.appSection.install.installed":
-    "gonzbd está instalado en este dispositivo",
+    "Gonzo está instalado en este dispositivo",
   "settings.appSection.install.ios":
     "Toque Compartir en Safari y elija Añadir a pantalla de inicio",
   "settings.appSection.install.prompt":
-    "Añade gonzbd a las aplicaciones de este dispositivo, con su propia ventana",
+    "Añade Gonzo a las aplicaciones de este dispositivo, con su propia ventana",
   "settings.appSection.installButton": "Instalar aplicación",
-  "settings.appSection.install.started": "Se está instalando gonzbd",
+  "settings.appSection.install.started": "Se está instalando Gonzo",
   "settings.appSection.install.failed": "No se pudo instalar la aplicación",
   "diagnostics.health.title": "Estado del sistema",
   "diagnostics.health.sub":
@@ -84,7 +84,7 @@ export const esHealth = {
   "diagnostics.health.server_few_connections.title":
     "Un servidor permite pocas conexiones",
   "diagnostics.health.server_few_connections.detail":
-    "{names} {count, plural, one {permite} other {permiten}} menos de {limit} conexiones. Es lo correcto para un cupo pequeño; con uno mayor, auméntelo para aprovechar la línea por completo. El tope no es un objetivo: gonzbd decide cuántas usar.",
+    "{names} {count, plural, one {permite} other {permiten}} menos de {limit} conexiones. Es lo correcto para un cupo pequeño; con uno mayor, auméntelo para aprovechar la línea por completo. El tope no es un objetivo: Gonzo decide cuántas usar.",
   "diagnostics.health.server_low_retention.title":
     "Un servidor tiene poca retención",
   "diagnostics.health.server_low_retention.detail":
@@ -99,7 +99,7 @@ export const esHealth = {
   "diagnostics.health.folder_unwritable.title":
     "No se puede escribir en una carpeta",
   "diagnostics.health.folder_unwritable.detail":
-    "{items}. Las tareas no pueden descargar ni publicar allí. Compruebe que existe y que el usuario de gonzbd puede escribir en ella.",
+    "{items}. Las tareas no pueden descargar ni publicar allí. Compruebe que existe y que el usuario de Gonzo puede escribir en ella.",
   "diagnostics.health.folder_very_slow.title":
     "La {folder} escribe muy despacio",
   "diagnostics.health.folder_very_slow.detail":
@@ -112,7 +112,7 @@ export const esHealth = {
   "diagnostics.health.folders_split_filesystem.title":
     "Las carpetas de incompletas y completadas están en sistemas de archivos distintos",
   "diagnostics.health.folders_split_filesystem.detail":
-    "Las tareas terminadas no se pueden mover a su sitio con un cambio de nombre. gonzbd las copia, comprueba la copia y luego la publica, lo que requiere más tiempo y aproximadamente el espacio libre de una tarea más. Ponga ambas carpetas en un mismo sistema de archivos para publicar con un cambio de nombre.",
+    "Las tareas terminadas no se pueden mover a su sitio con un cambio de nombre. Gonzo las copia, comprueba la copia y luego la publica, lo que requiere más tiempo y aproximadamente el espacio libre de una tarea más. Ponga ambas carpetas en un mismo sistema de archivos para publicar con un cambio de nombre.",
   "diagnostics.health.hardlinks_split_filesystem.title":
     "Los enlaces físicos están activados, pero las carpetas están en sistemas de archivos distintos",
   "diagnostics.health.hardlinks_split_filesystem.detail":

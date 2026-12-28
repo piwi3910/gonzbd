@@ -252,7 +252,7 @@ describe("Reset", () => {
   it("clears history only after confirming and leaves the files", async () => {
     const api = setup("general", {
       "GET /api/v1/settings/general": {
-        instance_name: "gonzbd",
+        instance_name: "gonzo",
         time_zone: "UTC",
         host_time_zone: "UTC",
         base_url: "",

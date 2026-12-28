@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	openapi "github.com/piwi3910/gonzbd/api"
+	openapi "github.com/piwi3910/gonzo/api"
 )
 
 func serve(t *testing.T, spec []byte, base, method, target string) http.Header {
@@ -28,7 +28,7 @@ func TestDeprecationHeader(t *testing.T) {
 	// deprecated gets the header.
 	since := time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC).Unix()
 	want := "@" + strconv.FormatInt(since, 10)
-	for _, base := range []string{"", "/gonzbd"} {
+	for _, base := range []string{"", "/gonzo"} {
 		for _, c := range []struct{ method, path string }{
 			{"GET", "/api/v1/webhooks"},
 			{"POST", "/api/v1/webhooks"},

@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// KeyUseHostZone is the setting that makes gonzbd follow the host's (the
+// KeyUseHostZone is the setting that makes Gonzo follow the host's (the
 // container's) time zone instead of the zone chosen in KeyTimezone. Unset or
 // anything but "true" keeps the chosen zone.
 const KeyUseHostZone = "timezone_use_host"

@@ -57,7 +57,7 @@ export const plQueue = {
     "Dodaje każdy NZB z folderu na serwerze. Pliki zostają tam, gdzie są, chyba że to folder obserwowany.",
   "queue.importFolder.folder": "Folder na serwerze",
   "queue.importFolder.folder.hint":
-    "Ścieżka bezwzględna, którą może odczytać proces gonzbd",
+    "Ścieżka bezwzględna, którą może odczytać proces Gonzo",
   "queue.importFolder.import": "Importuj",
   "queue.importFolder.notice":
     "Dodano {count, plural, one {# NZB} few {# NZB} many {# NZB} other {# NZB}} z {path}.",

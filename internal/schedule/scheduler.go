@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // driven are the dimensions the scheduler applies: the three of the schedule grid, the alternative
@@ -659,7 +659,7 @@ func taskRules(rules []Rule) []Rule {
 }
 
 // fireTasks runs the one-shot actions whose time came since the last look. The
-// first look only sets the mark: a rule whose time passed while gonzbd was not
+// first look only sets the mark: a rule whose time passed while Gonzo was not
 // running is not made up for. Several firings at once run the action once.
 func (s *Scheduler) fireTasks(ctx context.Context, rules []Rule, loc *time.Location, now time.Time) {
 	s.mu.Lock()

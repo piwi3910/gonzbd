@@ -20,7 +20,7 @@ func init() {
 				t += "\n" + html.EscapeString(clip(in.Msg.Body, 3500))
 			}
 			if in.Msg.Link != "" {
-				t += "\n<a href=\"" + html.EscapeString(in.Msg.Link) + "\">Open in gonzbd</a>"
+				t += "\n<a href=\"" + html.EscapeString(in.Msg.Link) + "\">Open in Gonzo</a>"
 			}
 			body := map[string]any{
 				"chat_id": in.Cfg["chat_id"], "text": t, "parse_mode": "HTML",

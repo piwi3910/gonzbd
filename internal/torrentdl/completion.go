@@ -16,14 +16,14 @@ import (
 )
 
 // completion is the piece completion store of one torrent job: which pieces were verified. It is the
-// state the torrent library keeps (GONZBD-ADR-19), and it lives in gonzbd's hands:
+// state the torrent library keeps (GONZBD-ADR-19), and it lives in Gonzo's hands:
 //
 //   - the library asks it, and tells it, in memory; it never writes to disk by itself and never to the
 //     SQLite database (Persistent reports false, so the library does not flush a file per piece);
-//   - gonzbd writes it to the state directory at bounded intervals, and only after the data files of
+//   - Gonzo writes it to the state directory at bounded intervals, and only after the data files of
 //     the pieces it names were fsynced (the same order as the other downloaders: bytes durable, then
 //     progress committed);
-//   - when gonzbd starts a job it reads the file back, and trusts it only if it belongs to this
+//   - when Gonzo starts a job it reads the file back, and trusts it only if it belongs to this
 //     torrent, has the right number of pieces and the files on disk are as long as the pieces say.
 //     Anything else is dropped: the library then hashes the data that is on disk and counts the pieces
 //     that pass, which is a full re-check.
@@ -51,7 +51,7 @@ const recordVersion = 1
 
 func newCompletion() *completion { return &completion{} }
 
-// Persistent is false: the library must not flush per piece, gonzbd's checkpoint does it in bulk.
+// Persistent is false: the library must not flush per piece, Gonzo's checkpoint does it in bulk.
 func (c *completion) Persistent() bool { return false }
 
 func (c *completion) Close() error { return nil }

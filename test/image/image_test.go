@@ -21,9 +21,9 @@ const rootMessage = "refusing to run as root: set PUID and PGID or run with --us
 
 func imageName(t *testing.T) string {
 	t.Helper()
-	image := os.Getenv("GONZBD_IMAGE")
+	image := os.Getenv("GONZO_IMAGE")
 	if image == "" {
-		t.Skip("GONZBD_IMAGE not set")
+		t.Skip("GONZO_IMAGE not set")
 	}
 	return image
 }
@@ -179,14 +179,14 @@ func TestImageHardening(t *testing.T) {
 	// Fails if fresh named volumes stop being seeded with the image user's ownership (mount points not created/chowned in the Dockerfile).
 	t.Run("read-only with fresh named volumes", func(t *testing.T) {
 		suffix := strconv.FormatInt(time.Now().UnixNano(), 36)
-		cfg, dl := "gonzbd-test-config-"+suffix, "gonzbd-test-downloads-"+suffix
+		cfg, dl := "gonzo-test-config-"+suffix, "gonzo-test-downloads-"+suffix
 		t.Cleanup(func() { _, _ = docker(t, "volume", "rm", "-f", cfg, dl) })
 		startServer(t, image, "--read-only", "-v", cfg+":/config", "-v", dl+":/downloads")
 	})
 
 	// Fails if the app needs more than /tmp scratch space it is documented to get, or the tmpfs variant stops working.
 	t.Run("read-only with tmpfs temp dir", func(t *testing.T) {
-		startServer(t, image, "--read-only", "--tmpfs", "/tmp", "-e", "GONZBD_TEMP_DIR=/tmp/gonzbd",
+		startServer(t, image, "--read-only", "--tmpfs", "/tmp", "-e", "GONZO_TEMP_DIR=/tmp/gonzo",
 			"-v", sharedDir(t, 65532)+":/config", "-v", sharedDir(t, 65532)+":/downloads")
 	})
 
@@ -196,7 +196,7 @@ func TestImageHardening(t *testing.T) {
 		cid := startServer(t, image, "--read-only", "--user", "1000:1000",
 			"-v", cfg+":/config", "-v", sharedDir(t, 1000)+":/downloads")
 		assertProcessIDs(t, cid, "1000", "1000")
-		assertOwner(t, cfg+"/gonzbd.db", 1000)
+		assertOwner(t, cfg+"/gonzo.db", 1000)
 	})
 
 	// Fails if privdrop.Apply stops dropping root to PUID/PGID (or is no longer called first in serve).
@@ -205,7 +205,7 @@ func TestImageHardening(t *testing.T) {
 		cid := startServer(t, image, "--read-only", "--user", "0:0", "-e", "PUID=1000", "-e", "PGID=1000",
 			"-v", cfg+":/config", "-v", sharedDir(t, 1000)+":/downloads")
 		assertProcessIDs(t, cid, "1000", "1000")
-		assertOwner(t, cfg+"/gonzbd.db", 1000)
+		assertOwner(t, cfg+"/gonzo.db", 1000)
 	})
 
 	// Fails if root is ever kept: a root start without PUID/PGID must exit non-zero with the message.

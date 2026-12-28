@@ -1,4 +1,4 @@
-/* gonzbd UI. The design tokens (ds/tokens.css) own the theme: they key off
+/* Gonzo UI. The design tokens (ds/tokens.css) own the theme: they key off
    data-theme on <html>, which theme.ts always sets. The variables below are
    the names the existing pages use, mapped onto the tokens so those pages
    follow the theme too. */

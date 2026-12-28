@@ -23,7 +23,7 @@ func init() {
 			}
 			if in.Msg.Link != "" {
 				f.Set("u", in.Msg.Link)
-				f.Set("ut", "Open in gonzbd")
+				f.Set("ut", "Open in Gonzo")
 			}
 			return []Request{{Method: "POST", URL: joinURL(in.Base, "api"), Form: f}}, nil
 		},

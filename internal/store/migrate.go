@@ -85,7 +85,7 @@ func appliedVersions(ctx context.Context, db *sql.DB) (map[int]bool, error) {
 // order and each in its own transaction, whatever its number: a migration
 // added later with a number below the database's newest is applied too. It
 // refuses a database that records a migration this binary does not have,
-// which is a database a newer gonzbd wrote.
+// which is a database a newer Gonzo wrote.
 func migrate(ctx context.Context, db *sql.DB, migs []migration) error {
 	if _, err := db.ExecContext(ctx, createMigrationsTable); err != nil {
 		return fmt.Errorf("create schema_migrations: %w", err)
@@ -106,7 +106,7 @@ func migrate(ctx context.Context, db *sql.DB, migs []migration) error {
 	}
 	if len(unknown) > 0 {
 		sort.Ints(unknown)
-		return fmt.Errorf("database records migration %04d, which this binary does not have: it is newer than this binary supports; upgrade gonzbd", unknown[len(unknown)-1])
+		return fmt.Errorf("database records migration %04d, which this binary does not have: it is newer than this binary supports; upgrade gonzo", unknown[len(unknown)-1])
 	}
 	for _, m := range migs {
 		if applied[m.version] {

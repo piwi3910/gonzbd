@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/nzb"
+	"github.com/piwi3910/gonzo/internal/nzb"
 )
 
 // HashNZB identifies an NZB by what it downloads: the sha256 of its

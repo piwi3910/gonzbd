@@ -7,10 +7,10 @@ export const settingsA = {
   "settings.general.save": "Save general settings",
   "settings.general.saved": "General settings saved",
   "settings.general.baseUrlRestart":
-    "The base URL applies after gonzbd restarts",
-  "settings.general.restartTitle": "Restart gonzbd to apply the base URL",
+    "The base URL applies after Gonzo restarts",
+  "settings.general.restartTitle": "Restart Gonzo to apply the base URL",
   "settings.general.restartBody":
-    "gonzbd serves under {running} now; the saved base URL is {saved}.",
+    "Gonzo serves under {running} now; the saved base URL is {saved}.",
   "settings.general.instanceName": "Instance name",
   "settings.general.instanceName.hint": "Shown in the browser tab title",
   "settings.general.timeZone": "Time zone",
@@ -22,9 +22,9 @@ export const settingsA = {
     "Follow the zone of the host or container (the TZ variable, else /etc/localtime) instead of choosing one. It is {zone} now",
   "settings.general.baseUrl": "Base URL",
   "settings.general.baseUrl.provisioned":
-    "Set with GONZBD_BASE_URL or the config file; change it there",
+    "Set with GONZO_BASE_URL or the config file; change it there",
   "settings.general.baseUrl.hint":
-    "The path gonzbd is served under, such as /gonzbd. Empty serves at the root. Applies after a restart",
+    "The path Gonzo is served under, such as /gonzo. Empty serves at the root. Applies after a restart",
   "settings.general.speedUnits": "Speed units",
   "settings.general.speedUnits.hint":
     "Every speed is shown and typed in bytes (KiB/s, MiB/s, GiB/s) or in bits (Kbit/s, Mbit/s, Gbit/s), whichever your line is sold in. 1 Mbit/s is 1,000,000 bits per second. Your own choice, saved as soon as you pick it",
@@ -74,7 +74,7 @@ export const settingsA = {
   "settings.aboutPane.what": "the version details",
   "settings.aboutPane.checkOn": "Update check turned on",
   "settings.aboutPane.checkTurnedOff": "Update check turned off",
-  "settings.aboutPane.alertTitle": "gonzbd {latest} is available",
+  "settings.aboutPane.alertTitle": "Gonzo {latest} is available",
   "settings.aboutPane.alertBody": "You are running {version}.",
   "settings.aboutPane.version.title": "Version",
   "settings.aboutPane.version.description": "The build running now",
@@ -87,7 +87,7 @@ export const settingsA = {
     "Find out when a new release is published",
   "settings.aboutPane.check": "Check for new releases",
   "settings.aboutPane.check.hint":
-    "Off by default. When on, gonzbd asks the project's GitHub releases once a day, through the outbound proxy if one is set. The request carries only gonzbd/<version>; nothing about you or this installation. Turn on the Update available event under Notifications to be told",
+    "Off by default. When on, Gonzo asks the project's GitHub releases once a day, through the outbound proxy if one is set. The request carries only gonzo/<version>; nothing about you or this installation. Turn on the Update available event under Notifications to be told",
   "settings.aboutPane.latest": "Latest release",
   "settings.appearancePane.theme.system": "System",
   "settings.appearancePane.theme.light": "Light",
@@ -97,7 +97,7 @@ export const settingsA = {
   "settings.appearancePane.saved": "Appearance saved",
   "settings.appearancePane.title": "Appearance",
   "settings.appearancePane.description":
-    "How gonzbd looks for you. Every user keeps their own",
+    "How Gonzo looks for you. Every user keeps their own",
   "settings.appearancePane.save": "Save appearance",
   "settings.appearancePane.footerNote": "Saved with your account",
   "settings.appearancePane.theme": "Theme",
@@ -135,7 +135,7 @@ export const settingsA = {
     "{count, plural, one {# device} other {# devices}} subscribed · {names}",
   "settings.appSection.title": "Phone and desktop app",
   "settings.appSection.description":
-    "Install gonzbd from the browser; no app store",
+    "Install Gonzo from the browser; no app store",
   "settings.appSection.install": "Install as app",
   "settings.appSection.install.hint":
     "Open this page on your phone and choose Add to Home Screen",
@@ -156,7 +156,7 @@ export const settingsA = {
     "Scan this with your phone's camera, then choose Add to Home Screen.",
   "settings.appSection.qr.aria": "QR code for {address}",
   "settings.appSection.notHttps":
-    "This address is not HTTPS, so a phone installs it as a bookmark and cannot receive push. Open gonzbd over HTTPS for the full app.",
+    "This address is not HTTPS, so a phone installs it as a bookmark and cannot receive push. Open Gonzo over HTTPS for the full app.",
   "settings.backupKeyCard.copied": "Backup key copied",
   "settings.backupKeyCard.couldNotCopy": "Could not copy",
   "settings.backupKeyCard.copyByHand": "Select the key and copy it by hand.",
@@ -207,7 +207,7 @@ export const settingsA = {
   "settings.backupPane.passphrase.title": "Seal with a passphrase",
   "settings.backupPane.passphrase.confirm": "Back up with passphrase",
   "settings.backupPane.passphrase.note":
-    "Server passwords and API keys in this backup are encrypted with a key made from this passphrase, in place of this instance's backup key, so the backup can be restored on another machine. gonzbd does not store it: without it those secrets cannot be recovered. Everything else in the backup is not encrypted.",
+    "Server passwords and API keys in this backup are encrypted with a key made from this passphrase, in place of this instance's backup key, so the backup can be restored on another machine. Gonzo does not store it: without it those secrets cannot be recovered. Everything else in the backup is not encrypted.",
   "settings.backupPane.passphrase": "Passphrase",
   "settings.backupPane.passphrase.repeat": "Repeat passphrase",
   "settings.backupPane.made": "Backup made",
@@ -236,7 +236,7 @@ export const settingsA = {
   "settings.backupPane.restoreFile": "Restore {name}",
   "settings.backupPane.deleteFile": "Delete {name}",
   "settings.backupPane.restoreTitle": "Restore {name}?",
-  "settings.backupPane.restoreMeta": "Made {when} · gonzbd v{version}",
+  "settings.backupPane.restoreMeta": "Made {when} · Gonzo v{version}",
   "settings.backupPane.restoreButton": "Restore",
   "settings.backupPane.checking": "Checking the file…",
   "settings.backupPane.cannotRestore": "This backup cannot be restored",
@@ -245,7 +245,7 @@ export const settingsA = {
     "About {seconds} seconds. Jobs in the queue now are kept and re-checked afterwards; files on disk are not touched. A backup of the current state is made first.",
   "settings.backupPane.plainTitle": "This backup holds secrets",
   "settings.backupPane.plainBody":
-    "Server passwords and API keys are in the file as plain text, not encrypted. It was made by an older gonzbd. Restoring replaces the ones in use now.",
+    "Server passwords and API keys are in the file as plain text, not encrypted. It was made by an older Gonzo. Restoring replaces the ones in use now.",
   "settings.backupPane.secretsBackTitle": "The secrets come back too",
   "settings.backupPane.secretsBackBody":
     "They are encrypted with this instance's backup key, so the server passwords and API keys are restored without asking.",
@@ -407,7 +407,7 @@ export const settingsA = {
   "settings.clientKeysBox.newKeyFor": "New key for {name}",
   "settings.clientKeysBox.keyFor": "Key for {name}",
   "settings.clientKeysBox.shownOnce":
-    "Copy it now. It is shown only once; gonzbd keeps just a hash and cannot show it again.",
+    "Copy it now. It is shown only once; Gonzo keeps just a hash and cannot show it again.",
   "settings.clientKeysBox.copyKey": "Copy key",
   "settings.clientKeysBox.apiKey": "API key",
   "settings.clientKeysBox.rotatedHint":
@@ -456,7 +456,7 @@ export const settingsA = {
   "settings.apiTokensBox.whatTokenLower": "token",
   "settings.apiTokensBox.tokenTitle": "Token {name}",
   "settings.apiTokensBox.shownOnce":
-    "Copy it now. It is shown only once; gonzbd keeps just a hash and cannot show it again.",
+    "Copy it now. It is shown only once; Gonzo keeps just a hash and cannot show it again.",
   "settings.apiTokensBox.copyToken": "Copy token",
   "settings.apiTokensBox.apiToken": "API token",
   "settings.apiTokensBox.bearerHint":
@@ -500,7 +500,7 @@ export const settingsA = {
     "The token stops working at once, and so does any event stream it has open. It cannot be brought back; make a new token if something still needs access.",
   "settings.destinations.kind.folder": "Folder or mount",
   "settings.destinations.kind.folder.hint":
-    "A folder gonzbd can write to: a local disk, or an NFS or SMB share mounted into the container",
+    "A folder Gonzo can write to: a local disk, or an NFS or SMB share mounted into the container",
   "settings.destinations.kind.sftp": "SFTP",
   "settings.destinations.kind.sftp.hint": "SSH file transfer, host key pinned",
   "settings.destinations.kind.ftp": "FTP / FTPS",
@@ -549,7 +549,7 @@ export const settingsA = {
   "settings.destinationsCard.couldNotList": "Could not list the backups there",
   "settings.destinationsCard.connecting": "Connecting to {name}…",
   "settings.destinationsCard.noneStored":
-    "No gonzbd backups are stored on this destination yet.",
+    "No Gonzo backups are stored on this destination yet.",
   "settings.destinationsCard.remote.newestFirst":
     "Backups on {name}, newest first",
   "settings.destinationsCard.col.file": "File",
@@ -586,7 +586,7 @@ export const settingsA = {
   "settings.destinationsCard.removeTitle": "Remove {name}?",
   "settings.destinationsCard.removeButton": "Remove destination",
   "settings.destinationsCard.removeBody":
-    "gonzbd stops copying backups there. The backups already stored on the destination are not deleted.",
+    "Gonzo stops copying backups there. The backups already stored on the destination are not deleted.",
   "settings.destinationEditor.step.connect": "Connect and sign in",
   "settings.destinationEditor.step.write": "Write a test file",
   "settings.destinationEditor.step.read": "Read it back",
@@ -669,11 +669,11 @@ export const settingsA = {
   "settings.destinationEditor.keepFor.hint":
     "Days. With both set, a backup is kept when either keeps it",
   "settings.destinationEditor.retention.proxy":
-    "Retention deletes only gonzbd's own backup files there, never the newest one or the backup made before an upgrade. This destination goes through the outbound proxy.",
+    "Retention deletes only Gonzo's own backup files there, never the newest one or the backup made before an upgrade. This destination goes through the outbound proxy.",
   "settings.destinationEditor.retention.folder":
-    "Retention deletes only gonzbd's own backup files there, never the newest one or the backup made before an upgrade. A folder is written directly.",
+    "Retention deletes only Gonzo's own backup files there, never the newest one or the backup made before an upgrade. A folder is written directly.",
   "settings.destinationEditor.retention.direct":
-    "Retention deletes only gonzbd's own backup files there, never the newest one or the backup made before an upgrade. This destination connects directly; the outbound proxy does not apply.",
+    "Retention deletes only Gonzo's own backup files there, never the newest one or the backup made before an upgrade. This destination connects directly; the outbound proxy does not apply.",
   "settings.destinationEditor.enabled": "Enabled",
   "settings.destinationEditor.beforeUpgrade":
     "Also upload the backup made before an upgrade",
@@ -792,7 +792,7 @@ export const settingsA = {
   "settings.downloadsPane.sites.save": "Save login",
   "settings.debrid.title": "Debrid accounts",
   "settings.debrid.description":
-    "A debrid service fetches a torrent, magnet link or hoster link on its side and gives gonzbd HTTPS links to download. No incoming port is needed and peers never see your address. What you download is your responsibility and is subject to each service's terms.",
+    "A debrid service fetches a torrent, magnet link or hoster link on its side and gives Gonzo HTTPS links to download. No incoming port is needed and peers never see your address. What you download is your responsibility and is subject to each service's terms.",
   "settings.debrid.none": "No debrid accounts yet.",
   "settings.debrid.name": "Name",
   "settings.debrid.service": "Service",
@@ -830,7 +830,7 @@ export const settingsA = {
   "settings.torrentNet.mode.interface": "Network interface (VPN)",
   "settings.torrentNet.mode.socks5": "SOCKS5 proxy",
   "settings.torrentNet.directWarning":
-    "Torrent traffic uses the default route of this machine and exposes its address to every peer and tracker. Choose an interface or a proxy, or run gonzbd behind a VPN container.",
+    "Torrent traffic uses the default route of this machine and exposes its address to every peer and tracker. Choose an interface or a proxy, or run Gonzo behind a VPN container.",
   "settings.torrentNet.interface": "Interface",
   "settings.torrentNet.interface.choose": "Choose an interface",
   "settings.torrentNet.interface.up": "up",
@@ -864,7 +864,7 @@ export const settingsA = {
     "The network path is down, so nothing is bound.",
   "settings.torrentNet.check.cannot_bind": "Port {port} cannot be bound here.",
   "settings.torrentNet.check.external":
-    "gonzbd calls no outside service, so it cannot tell whether the port is open from the internet.",
+    "Gonzo calls no outside service, so it cannot tell whether the port is open from the internet.",
   "settings.torrentNet.check.inbound":
     "{count} incoming peer connections have been seen.",
   "settings.torrentNet.save": "Save torrent network",

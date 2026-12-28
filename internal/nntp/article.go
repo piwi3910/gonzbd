@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"fmt"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzo/internal/dl"
 )
 
 // Some providers answer a random BODY request "500", and a few never accept

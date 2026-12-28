@@ -13,20 +13,20 @@ import (
 
 // Process and container metric names.
 const (
-	NameProcessCPU      = "gonzbd_process_cpu_seconds_total"
-	NameChildrenCPU     = "gonzbd_process_children_cpu_seconds_total"
-	NameProcessRSS      = "gonzbd_process_resident_memory_bytes"
-	NameProcessStart    = "gonzbd_process_start_time_seconds"
-	NameGoMemory        = "gonzbd_go_memory_bytes"
-	NameGoHeap          = "gonzbd_go_heap_bytes"
-	NameGoroutines      = "gonzbd_go_goroutines"
-	NameCPUCores        = "gonzbd_cpu_cores"
-	NameCgroupPresent   = "gonzbd_cgroup_present"
-	NameCgroupMemory    = "gonzbd_cgroup_memory_current_bytes"
-	NameCgroupMemoryMax = "gonzbd_cgroup_memory_max_bytes"
-	NameCgroupCPU       = "gonzbd_cgroup_cpu_usage_seconds_total"
-	NameCgroupThrottled = "gonzbd_cgroup_cpu_throttled_seconds_total"
-	NameCgroupCPULimit  = "gonzbd_cgroup_cpu_limit_cores"
+	NameProcessCPU      = "gonzo_process_cpu_seconds_total"
+	NameChildrenCPU     = "gonzo_process_children_cpu_seconds_total"
+	NameProcessRSS      = "gonzo_process_resident_memory_bytes"
+	NameProcessStart    = "gonzo_process_start_time_seconds"
+	NameGoMemory        = "gonzo_go_memory_bytes"
+	NameGoHeap          = "gonzo_go_heap_bytes"
+	NameGoroutines      = "gonzo_go_goroutines"
+	NameCPUCores        = "gonzo_cpu_cores"
+	NameCgroupPresent   = "gonzo_cgroup_present"
+	NameCgroupMemory    = "gonzo_cgroup_memory_current_bytes"
+	NameCgroupMemoryMax = "gonzo_cgroup_memory_max_bytes"
+	NameCgroupCPU       = "gonzo_cgroup_cpu_usage_seconds_total"
+	NameCgroupThrottled = "gonzo_cgroup_cpu_throttled_seconds_total"
+	NameCgroupCPULimit  = "gonzo_cgroup_cpu_limit_cores"
 )
 
 // DefaultCgroupRoot is where a cgroup v2 container sees its own cgroup.
@@ -36,7 +36,7 @@ const DefaultCgroupRoot = "/sys/fs/cgroup"
 // children (the repair and extract workers) and, when cgroup v2 is mounted,
 // of the whole container. Without cgroup v2 only the process figures exist
 // (getrusage and the Go runtime); the cgroup families are then absent and
-// gonzbd_cgroup_present is 0.
+// gonzo_cgroup_present is 0.
 type ProcessCollector struct {
 	// CgroupRoot is the cgroup v2 directory to read; empty means
 	// DefaultCgroupRoot. Tests point it at a fake tree.
@@ -69,12 +69,12 @@ func (p *ProcessCollector) Collect() []Family {
 		kidsUser, kidsSys = tv(kids.Utime), tv(kids.Stime)
 	}
 	fams := []Family{
-		{Name: NameProcessCPU, Help: "CPU time of the gonzbd process in seconds, by mode.", Kind: KindCounter, Samples: []Sample{
+		{Name: NameProcessCPU, Help: "CPU time of the Gonzo process in seconds, by mode.", Kind: KindCounter, Samples: []Sample{
 			{Labels: Labels("mode", "user"), Value: tv(self.Utime)}, {Labels: Labels("mode", "system"), Value: tv(self.Stime)}}},
 		{Name: NameChildrenCPU, Help: "CPU time of the worker subprocesses (repair, extract) in seconds, by mode, running workers included on Linux.", Kind: KindCounter, Samples: []Sample{
 			{Labels: Labels("mode", "user"), Value: kidsUser}, {Labels: Labels("mode", "system"), Value: kidsSys}}},
-		Gauge(NameProcessRSS, "Resident set size of the gonzbd process in bytes (peak RSS where the platform has no current value).", float64(rss(&self))),
-		Gauge(NameProcessStart, "Start time of the gonzbd process, seconds since the Unix epoch.", float64(p.start.UnixNano())/1e9),
+		Gauge(NameProcessRSS, "Resident set size of the Gonzo process in bytes (peak RSS where the platform has no current value).", float64(rss(&self))),
+		Gauge(NameProcessStart, "Start time of the Gonzo process, seconds since the Unix epoch.", float64(p.start.UnixNano())/1e9),
 		Gauge(NameCPUCores, "CPUs available to the Go runtime (GOMAXPROCS).", float64(runtime.GOMAXPROCS(0))),
 	}
 	rm := []metrics.Sample{

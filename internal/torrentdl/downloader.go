@@ -21,9 +21,9 @@ import (
 	"github.com/anacrolix/torrent/storage"
 	"golang.org/x/time/rate"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/torrentmeta"
-	"github.com/piwi3910/gonzbd/internal/torrentnet"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
+	"github.com/piwi3910/gonzo/internal/torrentnet"
 )
 
 // Network is where the torrent client reaches the network from. The zero value is a plain client:
@@ -34,7 +34,7 @@ type Network struct {
 	// every address. It applies to the direct route only: the other routes bind to the address of
 	// their interface, or listen nowhere.
 	ListenHost func(network string) string
-	// Control is the address policy of the connections to trackers (HTTP and UDP): gonzbd gives it the
+	// Control is the address policy of the connections to trackers (HTTP and UDP): Gonzo gives it the
 	// check that refuses private addresses unless allowed. Nil allows every address. It is not applied
 	// to the connection to a SOCKS5 proxy, which the user named.
 	Control func(ctx context.Context, network, address string, c syscall.RawConn) error
@@ -253,7 +253,7 @@ func (d *Downloader) statePath(id string) string {
 func (d *Downloader) Forget(id string) error { return removeRecord(d.statePath(id)) }
 
 // Sweep removes the state files of jobs that keep returns false for: a job that is gone or was
-// finished while gonzbd was not running. It is the start-up half of the reconciliation: a job that
+// finished while Gonzo was not running. It is the start-up half of the reconciliation: a job that
 // is still active keeps its file and resumes from it.
 func (d *Downloader) Sweep(keep func(id string) bool) {
 	ents, err := os.ReadDir(d.o.StateDir)
@@ -279,7 +279,7 @@ func (d *Downloader) config(rt torrentnet.Route) *torrent.ClientConfig {
 	scratch := filepath.Join(d.o.StateDir, "unused")
 	cfg.DataDir = scratch
 	// Every torrent brings its own storage (below its job's folder); this one only keeps the library
-	// from opening a completion database of its own, which would be a writer outside gonzbd's hands.
+	// from opening a completion database of its own, which would be a writer outside Gonzo's hands.
 	cfg.DefaultStorage = storage.NewFileOpts(storage.NewFileClientOpts{ClientBaseDir: scratch, PieceCompletion: storage.NewMapPieceCompletion()})
 	cfg.NoDHT = d.o.NoDHT
 	cfg.DisablePEX = false
@@ -287,11 +287,11 @@ func (d *Downloader) config(rt torrentnet.Route) *torrent.ClientConfig {
 	cfg.DisableWebseeds = true         // an HTTP address a torrent names would bypass the outbound policy
 	cfg.DisableWebtorrent = true
 	cfg.LocalServiceDiscovery = nil
-	cfg.Seed = true // a finished torrent keeps uploading until gonzbd drops it (GONZBD-229)
+	cfg.Seed = true // a finished torrent keeps uploading until Gonzo drops it (GONZBD-229)
 	// The library logs tracker addresses, which can carry a passkey: its log is not kept. What it says of its
 	// announces is read from memory (announcelog.go) and nothing else is built.
 	cfg.Slogger = slog.New(d.ann.handler())
-	cfg.ExtendedHandshakeClientVersion = "gonzbd"
+	cfg.ExtendedHandshakeClientVersion = "gonzo"
 	cfg.HeaderObfuscationPolicy = torrent.HeaderObfuscationPolicy{Preferred: true} // encryption on, plain peers still accepted
 	cfg.ListenPort = 0
 	if d.o.ListenPort != nil {
@@ -340,7 +340,7 @@ func setLimit(l *rate.Limiter, bps int64) {
 }
 
 // jobStorage is the storage of one job: files below the job's folder, the piece completion owned by
-// gonzbd, and the checks of the metadata when it is known.
+// Gonzo, and the checks of the metadata when it is known.
 type jobStorage struct {
 	inner storage.ClientImplCloser
 	comp  *completion
@@ -364,7 +364,7 @@ func newJobStorage(dir string, comp *completion, lim torrentmeta.Limits) *jobSto
 		},
 		PieceCompletion: comp,
 		UsePartFiles:    g.Some(false),
-		DisableMmap:     true, // plain file I/O: nothing else may be mapped while gonzbd moves the files
+		DisableMmap:     true, // plain file I/O: nothing else may be mapped while Gonzo moves the files
 		Logger:          slog.New(slog.DiscardHandler),
 	})
 	return &jobStorage{inner: inner, comp: comp, dir: dir, lim: lim, failed: make(chan error, 1)}
@@ -515,7 +515,7 @@ func (d *Downloader) runOnce(ctx context.Context, req Request) (Result, error) {
 }
 
 // spec builds what the client is told to add, from the job's source. Web seeds and the "xs"/"as"
-// sources are dropped: they make gonzbd fetch an address the torrent names.
+// sources are dropped: they make Gonzo fetch an address the torrent names.
 func (d *Downloader) spec(src job.TorrentSource) (*torrent.TorrentSpec, *metainfo.MetaInfo, *torrentmeta.Summary, error) {
 	var spec *torrent.TorrentSpec
 	var mi *metainfo.MetaInfo

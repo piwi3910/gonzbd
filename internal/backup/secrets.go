@@ -108,8 +108,8 @@ type secretSpec struct {
 	table, pk, col, blank, where string
 }
 
-// secretSpecs is the complete list of what gonzbd treats as a secret. A
-// column is a secret when its value lets someone act as gonzbd or as the
+// secretSpecs is the complete list of what Gonzo treats as a secret. A
+// column is a secret when its value lets someone act as Gonzo or as the
 // user: Usenet passwords, API keys, signing keys, notification channel
 // configuration, an archive password, a proxy URL with credentials.
 // Password hashes are one-way and stay in the database.
@@ -345,7 +345,7 @@ func newGCM(key []byte) (cipher.AEAD, error) {
 }
 
 // secretsAAD binds the secrets entry to the database it belongs to.
-func secretsAAD(dbSHA string) []byte { return []byte("gonzbd-backup-secrets/1/" + dbSHA) }
+func secretsAAD(dbSHA string) []byte { return []byte("gonzo-backup-secrets/1/" + dbSHA) }
 
 // Unlock is what a restore may use to open a backup's secrets. Both are used
 // for that one call only. Instance is the backup key of the running instance,

@@ -32,7 +32,7 @@ export const frSetup = {
   "setup.storage.incomplete": "Dossier des téléchargements en cours",
   "setup.storage.complete": "Dossier des téléchargements terminés",
   "setup.storage.lead":
-    "gonzbd vérifie qu'il peut écrire dans les deux dossiers et l'espace dont ils disposent. La vérification ne crée ni n'écrit rien.",
+    "Gonzo vérifie qu'il peut écrire dans les deux dossiers et l'espace dont ils disposent. La vérification ne crée ni n'écrit rien.",
   "setup.storage.checkFailed": "Impossible de vérifier les dossiers",
   "setup.storage.categories": "Catégories",
   "setup.storage.categoriesLead":
@@ -42,7 +42,7 @@ export const frSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "Dossier",
   "setup.apps.lead":
-    "D'autres outils joignent gonzbd via son API. Dans l'outil, ajoutez un client de téléchargement avec cette adresse et votre clé d'API complète (elle se trouve dans le volet Accès à l'API des paramètres). Choisissez SABnzbd comme type de client de téléchargement dans l'autre outil.",
+    "D'autres outils joignent Gonzo via son API. Dans l'outil, ajoutez un client de téléchargement avec cette adresse et votre clé d'API complète (elle se trouve dans le volet Accès à l'API des paramètres). Choisissez SABnzbd comme type de client de téléchargement dans l'autre outil.",
   "setup.apps.hostPort": "Hôte et port",
   "setup.apps.apiKey": "Clé d'API",
   "setup.apps.showKey": "Afficher la clé d'API",
@@ -69,7 +69,7 @@ export const frSetup = {
   "setup.title.done": "Tout est prêt",
   "setup.main.free": "{size} libres",
   "setup.main.firstRun": "Premier lancement",
-  "setup.main.heading": "Configurez gonzbd en deux minutes environ",
+  "setup.main.heading": "Configurez Gonzo en deux minutes environ",
   "setup.main.intro":
     "Apportez une configuration SABnzbd et la plupart des champs se remplissent seuls : serveurs, clés, catégories et chemins. Les files d'attente et l'historique ne sont pas importés.",
   "setup.main.stateFolder": "Dossier d'état",

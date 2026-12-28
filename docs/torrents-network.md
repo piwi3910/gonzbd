@@ -9,9 +9,9 @@ settings are in Settings, Downloads, "Torrent network".
 
 - **Peers** see the address the connection comes from, and the port the client
   listens on. With the default (no VPN or proxy chosen) that is the public
-  address of the network gonzbd runs on.
+  address of the network Gonzo runs on.
 - **Trackers** see the same address, plus the info hash of the torrent, the
-  listening port and the client name (`gonzbd`). A magnet link or `.torrent` file
+  listening port and the client name (`gonzo`). A magnet link or `.torrent` file
   can carry a passkey that ties your account at a private tracker to the address.
 - **The file list of a magnet link** that you add through **Add download** is fetched
   before the job exists, so you can choose its files. That lookup is traffic like a
@@ -20,12 +20,12 @@ settings are in Settings, Downloads, "Torrent network".
   for the file list only, never for a piece of any file. It ends as soon as the list is
   there, after 3 minutes, or when you close the dialog.
 - **The DHT**, when it is on, publishes your address as a peer of the torrent.
-- While a torrent downloads, gonzbd also **uploads** the pieces it already has to
+- While a torrent downloads, Gonzo also **uploads** the pieces it already has to
   other peers; that is how the protocol works. You share data while you download.
 - A VPN or a proxy changes the address they see to the address of that VPN or
   proxy. It does not make you anonymous, and it does not change what you share.
 
-**Legal responsibility for what is downloaded and shared stays with you.** gonzbd
+**Legal responsibility for what is downloaded and shared stays with you.** Gonzo
 does not check what a torrent contains or whether you may have it, and nothing on
 this page is legal advice. Binding torrent traffic to a VPN is a way to keep your
 own address off the swarm, not a permission to download or share anything.
@@ -45,7 +45,7 @@ What each route binds and what it switches off:
 | Part of the client                                        | Direct                                           | Interface                                                                           | SOCKS5                               |
 | --------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------ |
 | Listening sockets (TCP and uTP, with the DHT)             | Every address                                    | The interface's address only; a family the interface has no address for is not used | **None.** No incoming connections    |
-| Outgoing peer connections, TCP                            | Default route                                    | Dialed from the interface's address (gonzbd's own dialers)                          | Through the proxy                    |
+| Outgoing peer connections, TCP                            | Default route                                    | Dialed from the interface's address (Gonzo's own dialers)                           | Through the proxy                    |
 | Outgoing peer connections, uTP                            | Default route                                    | Dialed from the interface's address                                                 | **Off.** SOCKS5 carries TCP only     |
 | DHT                                                       | On                                               | On, on the interface's address; its bootstrap names are looked up from it           | **Off**                              |
 | HTTP trackers                                             | Default route, outbound proxy and address policy | Dialed from the interface's address; names looked up from it                        | Through the proxy                    |
@@ -59,11 +59,11 @@ Notes:
   address of `wg0` sends from that address. Whether the packets then leave through
   `wg0` is decided by the routing of the machine, so the VPN needs a route or a
   policy rule for that source address (the shared network namespace below does it
-  without any rule). If the interface goes away or loses its address, gonzbd
+  without any rule). If the interface goes away or loses its address, Gonzo
   stops (the kill switch).
 - **DNS in interface mode.** The names of HTTP trackers and of the DHT bootstrap
   nodes are looked up with queries sent from the interface's address. The names of
-  UDP trackers are resolved by the system resolver, which gonzbd cannot bind: a
+  UDP trackers are resolved by the system resolver, which Gonzo cannot bind: a
   lookup of that name can leave through the default route, and the packets to the
   tracker leave through the interface. In a container that shares the VPN's
   network namespace there is no other route, so nothing can leak.
@@ -82,7 +82,7 @@ Notes:
 
 ## The kill switch
 
-With an interface or a proxy chosen, gonzbd looks at that path every 2 seconds, also
+With an interface or a proxy chosen, Gonzo looks at that path every 2 seconds, also
 while no torrent runs, so that a queued torrent knows whether it may start (a proxy
 is asked at most every 5 seconds, with a greeting and login check that contacts no
 other host; with no path chosen nothing is looked at). The path is **down** when:
@@ -127,7 +127,7 @@ A change of the mode, the interface, the proxy or the listening port restarts th
 client at once, so a running torrent moves to the new route within a few seconds.
 
 The kill switch cannot be stricter than the network it runs in. Between two looks
-(2 seconds) the old path may be in a state gonzbd has not seen yet; binding to
+(2 seconds) the old path may be in a state Gonzo has not seen yet; binding to
 the interface's address means a socket does not send from any other address, and
 a container in the VPN's own network namespace has no other route at all, which is
 the strongest set-up (below).
@@ -143,7 +143,7 @@ forwarded port, set `torrent_listen_port` to that port. Downloading also works
 without incoming connections.
 
 **The check** (the "Check port" button, `POST /api/v1/settings/torrent-network/check`)
-is **local only. gonzbd calls no outside service,** by default or on a button,
+is **local only. Gonzo calls no outside service,** by default or on a button,
 so it cannot tell whether the port is open from the internet. It reports what it
 can know:
 
@@ -152,7 +152,7 @@ can know:
 - _in use_: another program holds the port;
 - _no listener_: the SOCKS5 mode has none;
 - _path down_: the kill switch is active, so nothing is bound;
-- how many **incoming peer connections** have been seen since gonzbd started. This
+- how many **incoming peer connections** have been seen since Gonzo started. This
   is the only proof from outside there is: if peers connected to you, the port
   works. To test it from outside yourself, use a port-check service from another
   network while a torrent is running.
@@ -161,12 +161,12 @@ can know:
 forward the port. They apply to the direct route only. Leave them off on a server:
 the router decides who may open ports, and a VPN has its own way to forward one.
 
-## Running gonzbd behind a VPN
+## Running Gonzo behind a VPN
 
-The strongest set-up is to give gonzbd the **network namespace of a VPN
+The strongest set-up is to give Gonzo the **network namespace of a VPN
 container**, so that it has no network other than the VPN. The kill switch of the
 VPN container (the one of gluetun below blocks traffic outside the tunnel) and
-gonzbd's own then back each other up. With a shared namespace _all_ of gonzbd's
+Gonzo's own then back each other up. With a shared namespace _all_ of Gonzo's
 traffic goes through the VPN: the news servers and indexers too. If you only want
 torrents on the VPN, use the SOCKS5 mode against a proxy that sits in the VPN, or
 the interface mode on a host that has a VPN interface with its own source-based
@@ -189,10 +189,10 @@ services:
       # set torrent_listen_port to the same number.
       # FIREWALL_VPN_INPUT_PORTS: "51413"
     ports:
-      - "8080:8080" # the web interface of gonzbd: published by the VPN container
+      - "8080:8080" # the web interface of gonzo: published by the VPN container
 
-  gonzbd:
-    image: ghcr.io/piwi3910/gonzbd:latest
+  gonzo:
+    image: ghcr.io/piwi3910/gonzo:latest
     restart: unless-stopped
     network_mode: "service:vpn" # no network of its own: the VPN container's
     depends_on: [vpn]
@@ -201,12 +201,12 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     volumes:
-      - /srv/gonzbd/config:/config
+      - /srv/gonzo/config:/config
       - /srv/downloads:/downloads
 ```
 
 The services that share a namespace cannot publish ports themselves, so the web
-interface port goes on the `vpn` service. gonzbd then sees the tunnel device (for
+interface port goes on the `vpn` service. Gonzo then sees the tunnel device (for
 gluetun `tun0`, or `wg0` for WireGuard) in its interface list. Choose it in
 "Torrent network" with the mode **Interface**: torrent sockets are then also bound
 to the tunnel's address, and the page shows the kill-switch state. The VPN
@@ -217,12 +217,12 @@ for them.
 
 The same arrangement works as a custom app on TrueNAS releases that take a Docker
 Compose YAML for a custom app: paste the two services above, change the paths to
-datasets (the same mount as your other downloaders), and run gonzbd with the user
+datasets (the same mount as your other downloaders), and run Gonzo with the user
 and group that own the download dataset. Two things differ:
 
-- Publish the web interface port on the VPN service, not on gonzbd.
+- Publish the web interface port on the VPN service, not on Gonzo.
 - Mounts and users follow the app's rules: the `/config` dataset must be writable
-  by the user gonzbd runs as.
+  by the user Gonzo runs as.
 
 If your TrueNAS release only has the form-based custom app, which cannot share a
 namespace with a second app, use one of these instead:
@@ -234,11 +234,11 @@ namespace with a second app, use one of these instead:
   needs a rule that sends traffic from the interface's address through the tunnel
   (`ip rule add from <wireguard address> table 100` and
   `ip route add default dev wg0 table 100`, for example from the `PostUp` lines of
-  the tunnel). gonzbd binds the torrent sockets to that address, and the rule
+  the tunnel). Gonzo binds the torrent sockets to that address, and the rule
   routes them. This is for people who know their routing; test it with a torrent
   and check which address a tracker or a peer sees.
 
-gonzbd cannot test your VPN for you. After setting it up, add a torrent and check
+Gonzo cannot test your VPN for you. After setting it up, add a torrent and check
 which address your tracker or a peer sees, and test the kill switch by stopping
 the VPN container: the torrents must show "Paused: VPN or proxy down".
 

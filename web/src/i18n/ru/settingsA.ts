@@ -9,11 +9,11 @@ export const ruSettingsA = {
   "settings.general.save": "Сохранить основные настройки",
   "settings.general.saved": "Основные настройки сохранены",
   "settings.general.baseUrlRestart":
-    "Базовый URL применится после перезапуска gonzbd",
+    "Базовый URL применится после перезапуска Gonzo",
   "settings.general.restartTitle":
-    "Перезапустите gonzbd, чтобы применить базовый URL",
+    "Перезапустите Gonzo, чтобы применить базовый URL",
   "settings.general.restartBody":
-    "Сейчас gonzbd работает по адресу {running}; сохранённый базовый URL: {saved}.",
+    "Сейчас Gonzo работает по адресу {running}; сохранённый базовый URL: {saved}.",
   "settings.general.instanceName": "Имя экземпляра",
   "settings.general.instanceName.hint":
     "Показывается в заголовке вкладки браузера",
@@ -26,9 +26,9 @@ export const ruSettingsA = {
     "Следовать поясу хоста или контейнера (переменная TZ, иначе /etc/localtime) вместо выбора вручную. Сейчас это {zone}",
   "settings.general.baseUrl": "Базовый URL",
   "settings.general.baseUrl.provisioned":
-    "Задан через GONZBD_BASE_URL или файл конфигурации; меняйте его там",
+    "Задан через GONZO_BASE_URL или файл конфигурации; меняйте его там",
   "settings.general.baseUrl.hint":
-    "Путь, по которому доступен gonzbd, например /gonzbd. Пусто: работает из корня. Применяется после перезапуска",
+    "Путь, по которому доступен Gonzo, например /gonzo. Пусто: работает из корня. Применяется после перезапуска",
   "settings.general.speedUnits": "Единицы скорости",
   "settings.general.speedUnits.hint":
     "Все скорости показываются и вводятся в байтах (KiB/s, MiB/s, GiB/s) или в битах (Kbit/s, Mbit/s, Gbit/s), в зависимости от того, как продаётся ваш канал. 1 Mbit/s — это 1 000 000 бит в секунду. Это ваш личный выбор, он сохраняется сразу",
@@ -77,7 +77,7 @@ export const ruSettingsA = {
   "settings.aboutPane.what": "сведения о версии",
   "settings.aboutPane.checkOn": "Проверка обновлений включена",
   "settings.aboutPane.checkTurnedOff": "Проверка обновлений выключена",
-  "settings.aboutPane.alertTitle": "Доступен gonzbd {latest}",
+  "settings.aboutPane.alertTitle": "Доступен Gonzo {latest}",
   "settings.aboutPane.alertBody": "Сейчас у вас версия {version}.",
   "settings.aboutPane.version.title": "Версия",
   "settings.aboutPane.version.description": "Сборка, которая работает сейчас",
@@ -90,7 +90,7 @@ export const ruSettingsA = {
     "Узнавайте, когда выходит новый релиз",
   "settings.aboutPane.check": "Проверять новые релизы",
   "settings.aboutPane.check.hint":
-    "По умолчанию выключено. Если включить, gonzbd раз в сутки обращается к релизам проекта на GitHub, через исходящий прокси, если он задан. Запрос содержит только gonzbd/<version>; ничего о вас и об этой установке. Чтобы получать оповещения, включите событие «Доступно обновление» в разделе «Уведомления»",
+    "По умолчанию выключено. Если включить, Gonzo раз в сутки обращается к релизам проекта на GitHub, через исходящий прокси, если он задан. Запрос содержит только gonzo/<version>; ничего о вас и об этой установке. Чтобы получать оповещения, включите событие «Доступно обновление» в разделе «Уведомления»",
   "settings.aboutPane.latest": "Последний релиз",
   "settings.appearancePane.theme.system": "Системная",
   "settings.appearancePane.theme.light": "Светлая",
@@ -100,7 +100,7 @@ export const ruSettingsA = {
   "settings.appearancePane.saved": "Внешний вид сохранён",
   "settings.appearancePane.title": "Внешний вид",
   "settings.appearancePane.description":
-    "Как gonzbd выглядит для вас. У каждого пользователя свои настройки",
+    "Как Gonzo выглядит для вас. У каждого пользователя свои настройки",
   "settings.appearancePane.save": "Сохранить внешний вид",
   "settings.appearancePane.footerNote": "Сохраняется в вашей учётной записи",
   "settings.appearancePane.theme": "Тема",
@@ -141,7 +141,7 @@ export const ruSettingsA = {
     "Подписано: {count, plural, one {# устройство} few {# устройства} many {# устройств} other {# устройства}} · {names}",
   "settings.appSection.title": "Приложение для телефона и ПК",
   "settings.appSection.description":
-    "Установите gonzbd из браузера; магазин приложений не нужен",
+    "Установите Gonzo из браузера; магазин приложений не нужен",
   "settings.appSection.install": "Установить как приложение",
   "settings.appSection.install.hint":
     "Откройте эту страницу на телефоне и выберите «На экран Домой»",
@@ -161,7 +161,7 @@ export const ruSettingsA = {
     "Отсканируйте камерой телефона, затем выберите «На экран Домой».",
   "settings.appSection.qr.aria": "QR-код для {address}",
   "settings.appSection.notHttps":
-    "Этот адрес не HTTPS, поэтому телефон установит его как закладку и не сможет получать push. Откройте gonzbd по HTTPS, чтобы получить полноценное приложение.",
+    "Этот адрес не HTTPS, поэтому телефон установит его как закладку и не сможет получать push. Откройте Gonzo по HTTPS, чтобы получить полноценное приложение.",
   "settings.backupKeyCard.copied": "Ключ резервных копий скопирован",
   "settings.backupKeyCard.couldNotCopy": "Не удалось скопировать",
   "settings.backupKeyCard.copyByHand":
@@ -213,7 +213,7 @@ export const ruSettingsA = {
   "settings.backupPane.passphrase.title": "Защитить парольной фразой",
   "settings.backupPane.passphrase.confirm": "Создать копию с парольной фразой",
   "settings.backupPane.passphrase.note":
-    "Пароли серверов и ключи API в этой копии шифруются ключом, полученным из парольной фразы, а не ключом резервных копий этого экземпляра, поэтому копию можно восстановить на другой машине. gonzbd её не хранит: без неё эти секреты не восстановить. Всё остальное в копии не шифруется.",
+    "Пароли серверов и ключи API в этой копии шифруются ключом, полученным из парольной фразы, а не ключом резервных копий этого экземпляра, поэтому копию можно восстановить на другой машине. Gonzo её не хранит: без неё эти секреты не восстановить. Всё остальное в копии не шифруется.",
   "settings.backupPane.passphrase": "Парольная фраза",
   "settings.backupPane.passphrase.repeat": "Повторите парольную фразу",
   "settings.backupPane.made": "Резервная копия создана",
@@ -242,7 +242,7 @@ export const ruSettingsA = {
   "settings.backupPane.restoreFile": "Восстановить {name}",
   "settings.backupPane.deleteFile": "Удалить {name}",
   "settings.backupPane.restoreTitle": "Восстановить {name}?",
-  "settings.backupPane.restoreMeta": "Создана {when} · gonzbd v{version}",
+  "settings.backupPane.restoreMeta": "Создана {when} · Gonzo v{version}",
   "settings.backupPane.restoreButton": "Восстановить",
   "settings.backupPane.checking": "Проверка файла…",
   "settings.backupPane.cannotRestore":
@@ -253,7 +253,7 @@ export const ruSettingsA = {
     "Примерно {seconds} с. Задания, которые сейчас в очереди, сохраняются и затем перепроверяются; файлы на диске не затрагиваются. Сначала создаётся копия текущего состояния.",
   "settings.backupPane.plainTitle": "В этой копии есть секреты",
   "settings.backupPane.plainBody":
-    "Пароли серверов и ключи API лежат в файле открытым текстом, без шифрования. Копию создала более старая версия gonzbd. Восстановление заменит используемые сейчас.",
+    "Пароли серверов и ключи API лежат в файле открытым текстом, без шифрования. Копию создала более старая версия Gonzo. Восстановление заменит используемые сейчас.",
   "settings.backupPane.secretsBackTitle": "Секреты тоже вернутся",
   "settings.backupPane.secretsBackBody":
     "Они зашифрованы ключом резервных копий этого экземпляра, поэтому пароли серверов и ключи API восстанавливаются без запроса.",
@@ -417,7 +417,7 @@ export const ruSettingsA = {
   "settings.clientKeysBox.newKeyFor": "Новый ключ для {name}",
   "settings.clientKeysBox.keyFor": "Ключ для {name}",
   "settings.clientKeysBox.shownOnce":
-    "Скопируйте его сейчас. Он показывается только один раз; gonzbd хранит лишь хеш и не сможет показать его снова.",
+    "Скопируйте его сейчас. Он показывается только один раз; Gonzo хранит лишь хеш и не сможет показать его снова.",
   "settings.clientKeysBox.copyKey": "Копировать ключ",
   "settings.clientKeysBox.apiKey": "Ключ API",
   "settings.clientKeysBox.rotatedHint":
@@ -468,7 +468,7 @@ export const ruSettingsA = {
   "settings.apiTokensBox.whatTokenLower": "токен",
   "settings.apiTokensBox.tokenTitle": "Токен {name}",
   "settings.apiTokensBox.shownOnce":
-    "Скопируйте его сейчас. Он показывается только один раз; gonzbd хранит лишь хеш и не сможет показать его снова.",
+    "Скопируйте его сейчас. Он показывается только один раз; Gonzo хранит лишь хеш и не сможет показать его снова.",
   "settings.apiTokensBox.copyToken": "Копировать токен",
   "settings.apiTokensBox.apiToken": "Токен API",
   "settings.apiTokensBox.bearerHint":
@@ -514,7 +514,7 @@ export const ruSettingsA = {
     "Токен перестанет работать сразу, как и любой открытый им поток событий. Его нельзя восстановить; создайте новый токен, если доступ всё ещё нужен.",
   "settings.destinations.kind.folder": "Папка или точка монтирования",
   "settings.destinations.kind.folder.hint":
-    "Папка, в которую gonzbd может писать: локальный диск или ресурс NFS или SMB, подключённый к контейнеру",
+    "Папка, в которую Gonzo может писать: локальный диск или ресурс NFS или SMB, подключённый к контейнеру",
   "settings.destinations.kind.sftp": "SFTP",
   "settings.destinations.kind.sftp.hint":
     "Передача файлов по SSH, ключ хоста закреплён",
@@ -565,7 +565,7 @@ export const ruSettingsA = {
     "Не удалось получить список копий там",
   "settings.destinationsCard.connecting": "Подключение к {name}…",
   "settings.destinationsCard.noneStored":
-    "На этом месте назначения пока нет резервных копий gonzbd.",
+    "На этом месте назначения пока нет резервных копий Gonzo.",
   "settings.destinationsCard.remote.newestFirst":
     "Резервные копии на {name}, сначала новые",
   "settings.destinationsCard.col.file": "Файл",
@@ -602,7 +602,7 @@ export const ruSettingsA = {
   "settings.destinationsCard.removeTitle": "Удалить {name}?",
   "settings.destinationsCard.removeButton": "Удалить место назначения",
   "settings.destinationsCard.removeBody":
-    "gonzbd перестанет копировать туда резервные копии. Копии, уже сохранённые в месте назначения, не удаляются.",
+    "Gonzo перестанет копировать туда резервные копии. Копии, уже сохранённые в месте назначения, не удаляются.",
   "settings.destinationEditor.step.connect": "Подключение и вход",
   "settings.destinationEditor.step.write": "Запись тестового файла",
   "settings.destinationEditor.step.read": "Чтение обратно",
@@ -687,11 +687,11 @@ export const ruSettingsA = {
   "settings.destinationEditor.keepFor.hint":
     "Дней. Если заданы оба параметра, копия хранится, пока её сохраняет любой из них",
   "settings.destinationEditor.retention.proxy":
-    "Очистка удаляет там только собственные файлы резервных копий gonzbd, но никогда не последнюю копию и не копию, сделанную перед обновлением. Это место назначения работает через исходящий прокси.",
+    "Очистка удаляет там только собственные файлы резервных копий Gonzo, но никогда не последнюю копию и не копию, сделанную перед обновлением. Это место назначения работает через исходящий прокси.",
   "settings.destinationEditor.retention.folder":
-    "Очистка удаляет там только собственные файлы резервных копий gonzbd, но никогда не последнюю копию и не копию, сделанную перед обновлением. В папку запись идёт напрямую.",
+    "Очистка удаляет там только собственные файлы резервных копий Gonzo, но никогда не последнюю копию и не копию, сделанную перед обновлением. В папку запись идёт напрямую.",
   "settings.destinationEditor.retention.direct":
-    "Очистка удаляет там только собственные файлы резервных копий gonzbd, но никогда не последнюю копию и не копию, сделанную перед обновлением. Это место назначения подключается напрямую; исходящий прокси не применяется.",
+    "Очистка удаляет там только собственные файлы резервных копий Gonzo, но никогда не последнюю копию и не копию, сделанную перед обновлением. Это место назначения подключается напрямую; исходящий прокси не применяется.",
   "settings.destinationEditor.enabled": "Включено",
   "settings.destinationEditor.beforeUpgrade":
     "Отправлять также копию, сделанную перед обновлением",
@@ -819,7 +819,7 @@ export const ruSettingsA = {
   "settings.downloadsPane.sites.save": "Сохранить данные для входа",
   "settings.debrid.title": "Аккаунты debrid",
   "settings.debrid.description":
-    "Сервис debrid получает торрент, magnet-ссылку или ссылку файлообменника на своей стороне и даёт gonzbd ссылки HTTPS для скачивания. Входящий порт не нужен, а другие участники никогда не видят ваш адрес. То, что вы скачиваете, остаётся вашей ответственностью и подчиняется условиям каждого сервиса.",
+    "Сервис debrid получает торрент, magnet-ссылку или ссылку файлообменника на своей стороне и даёт Gonzo ссылки HTTPS для скачивания. Входящий порт не нужен, а другие участники никогда не видят ваш адрес. То, что вы скачиваете, остаётся вашей ответственностью и подчиняется условиям каждого сервиса.",
   "settings.debrid.none": "Аккаунтов debrid пока нет.",
   "settings.debrid.name": "Название",
   "settings.debrid.service": "Сервис",
@@ -857,7 +857,7 @@ export const ruSettingsA = {
   "settings.torrentNet.mode.interface": "Сетевой интерфейс (VPN)",
   "settings.torrentNet.mode.socks5": "Прокси SOCKS5",
   "settings.torrentNet.directWarning":
-    "Торрент-трафик идёт по маршруту по умолчанию этой машины и раскрывает её адрес каждому пиру и трекеру. Выберите интерфейс или прокси либо запустите gonzbd за контейнером VPN.",
+    "Торрент-трафик идёт по маршруту по умолчанию этой машины и раскрывает её адрес каждому пиру и трекеру. Выберите интерфейс или прокси либо запустите Gonzo за контейнером VPN.",
   "settings.torrentNet.interface": "Интерфейс",
   "settings.torrentNet.interface.choose": "Выберите интерфейс",
   "settings.torrentNet.interface.up": "работает",
@@ -892,7 +892,7 @@ export const ruSettingsA = {
   "settings.torrentNet.check.cannot_bind":
     "Порт {port} здесь нельзя привязать.",
   "settings.torrentNet.check.external":
-    "gonzbd не обращается ни к какому внешнему сервису, поэтому не может сказать, открыт ли порт из интернета.",
+    "Gonzo не обращается ни к какому внешнему сервису, поэтому не может сказать, открыт ли порт из интернета.",
   "settings.torrentNet.check.inbound":
     "Замечено входящих соединений от пиров: {count}.",
   "settings.torrentNet.save": "Сохранить сеть торрентов",

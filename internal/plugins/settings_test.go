@@ -9,7 +9,7 @@ import (
 )
 
 const settingsForm = `{"fields":[
- {"key":"name","type":"text","label":{"en":"Name","nl":"Naam"},"help":{"en":"Shown in chat"},"default":"gonzbd","max_length":20,"pattern":"[a-z]+"},
+ {"key":"name","type":"text","label":{"en":"Name","nl":"Naam"},"help":{"en":"Shown in chat"},"default":"gonzo","max_length":20,"pattern":"[a-z]+"},
  {"key":"token","type":"secret","label":{"en":"Token"},"required":true},
  {"key":"retries","type":"number","label":{"en":"Retries"},"integer":true,"min":0,"max":5,"default":2},
  {"key":"loud","type":"boolean","label":{"en":"Loud"}},
@@ -44,7 +44,7 @@ func TestPluginSettings(t *testing.T) {
 	ctx := context.Background()
 
 	v, err := e.mgr.Settings(ctx, "form")
-	if err != nil || v.Values["name"] != "gonzbd" || v.Values["retries"] != float64(2) || v.Values["mode"] != "a" || len(v.SecretsSet) != 0 {
+	if err != nil || v.Values["name"] != "gonzo" || v.Values["retries"] != float64(2) || v.Values["mode"] != "a" || len(v.SecretsSet) != 0 {
 		t.Fatalf("defaults = %+v, %v", v, err)
 	}
 
@@ -70,7 +70,7 @@ func TestPluginSettings(t *testing.T) {
 			t.Errorf("%s: err = %v, want a refusal of %s", c.body, err, c.field)
 		}
 	}
-	if v, _ := e.mgr.Settings(ctx, "form"); v.Values["loud"] != nil || v.Values["name"] != "gonzbd" {
+	if v, _ := e.mgr.Settings(ctx, "form"); v.Values["loud"] != nil || v.Values["name"] != "gonzo" {
 		t.Fatalf("a refused update saved something: %+v", v)
 	}
 
@@ -98,7 +98,7 @@ func TestPluginSettings(t *testing.T) {
 	}
 
 	// A partial update leaves the rest; null returns a field to its default.
-	if v, err = e.mgr.SaveSettings(ctx, "form", upd(t, `{"name":null,"loud":false}`)); err != nil || v.Values["name"] != "gonzbd" || v.Values["loud"] != false || v.Values["retries"] != float64(3) {
+	if v, err = e.mgr.SaveSettings(ctx, "form", upd(t, `{"name":null,"loud":false}`)); err != nil || v.Values["name"] != "gonzo" || v.Values["loud"] != false || v.Values["retries"] != float64(3) {
 		t.Errorf("partial update = %+v, %v", v, err)
 	}
 	// Replacing a secret works; the old one is gone.
@@ -130,10 +130,10 @@ func TestPluginSettings(t *testing.T) {
 		t.Errorf("settings.get without kv: %v", err)
 	}
 
-	// A JavaScript plugin reads them through the gonzbd object.
+	// A JavaScript plugin reads them through the Gonzo object.
 	e.write("jsread", Manifest{Kind: KindJS, Entry: "index.js", Capabilities: []Capability{CapKV, CapJobWrite, CapEvents}, Hooks: []string{HookJobAdded},
 		Settings: json.RawMessage(`{"fields":[{"key":"greeting","type":"text","label":{"en":"G"},"default":"hi"}]}`)},
-		map[string][]byte{"index.js": []byte(`function onEvent(){ return {change:{name: gonzbd.settings.get("greeting") + "/" + gonzbd.settings.get().greeting + "/" + gonzbd.settings.get("zzz")}}; }`)})
+		map[string][]byte{"index.js": []byte(`function onEvent(){ return {change:{name: gonzo.settings.get("greeting") + "/" + gonzo.settings.get().greeting + "/" + gonzo.settings.get("zzz")}}; }`)})
 	e.enable("jsread")
 	r, err := e.invoke("jsread", addedEvent(e.job()))
 	if err != nil || r == nil || r.Change == nil || *r.Change.Name != "hi/hi/null" {

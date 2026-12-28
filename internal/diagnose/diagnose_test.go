@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
-	"github.com/piwi3910/gonzbd/internal/nntp"
-	"github.com/piwi3910/gonzbd/internal/nntptest"
-	"github.com/piwi3910/gonzbd/internal/yenc"
+	"github.com/piwi3910/gonzo/internal/dl"
+	"github.com/piwi3910/gonzo/internal/nntp"
+	"github.com/piwi3910/gonzo/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/yenc"
 )
 
 // rig is a test server plus the Options that probe it.
@@ -185,7 +185,7 @@ func TestDiagnosticInsufficientData(t *testing.T) {
 		},
 		"too short": func(o *Options, _ *[]string) { o.Duration = 120 * time.Millisecond },
 		"unusable dir": func(o *Options, _ *[]string) {
-			o.Dir = "/nonexistent-gonzbd-diag/dir"
+			o.Dir = "/nonexistent-gonzo-diag/dir"
 		},
 		"unreachable provider": func(o *Options, _ *[]string) {
 			l, _ := net.Listen("tcp", "127.0.0.1:0")

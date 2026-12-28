@@ -7,10 +7,10 @@ export const zhCNSettingsA = {
   "settings.general.what": "常规设置",
   "settings.general.save": "保存常规设置",
   "settings.general.saved": "常规设置已保存",
-  "settings.general.baseUrlRestart": "基础 URL 在 gonzbd 重启后生效",
-  "settings.general.restartTitle": "重启 gonzbd 以应用基础 URL",
+  "settings.general.baseUrlRestart": "基础 URL 在 Gonzo 重启后生效",
+  "settings.general.restartTitle": "重启 Gonzo 以应用基础 URL",
   "settings.general.restartBody":
-    "gonzbd 当前在 {running} 下提供服务；已保存的基础 URL 为 {saved}。",
+    "Gonzo 当前在 {running} 下提供服务；已保存的基础 URL 为 {saved}。",
   "settings.general.instanceName": "实例名称",
   "settings.general.instanceName.hint": "显示在浏览器标签页标题中",
   "settings.general.timeZone": "时区",
@@ -22,9 +22,9 @@ export const zhCNSettingsA = {
     "跟随主机或容器的时区（TZ 变量，否则为 /etc/localtime），而不是手动选择。当前为 {zone}",
   "settings.general.baseUrl": "基础 URL",
   "settings.general.baseUrl.provisioned":
-    "通过 GONZBD_BASE_URL 或配置文件设置；请在那里更改",
+    "通过 GONZO_BASE_URL 或配置文件设置；请在那里更改",
   "settings.general.baseUrl.hint":
-    "gonzbd 提供服务的路径，例如 /gonzbd。留空则在根路径提供服务。重启后生效",
+    "Gonzo 提供服务的路径，例如 /gonzo。留空则在根路径提供服务。重启后生效",
   "settings.general.speedUnits": "速度单位",
   "settings.general.speedUnits.hint":
     "所有速度都以字节（KiB/s、MiB/s、GiB/s）或比特（Kbit/s、Mbit/s、Gbit/s）显示和输入，取决于您的线路按哪种计费。1 Mbit/s 为每秒 1,000,000 比特。您的个人选择，选定后立即保存",
@@ -72,7 +72,7 @@ export const zhCNSettingsA = {
   "settings.aboutPane.what": "版本详情",
   "settings.aboutPane.checkOn": "更新检查已开启",
   "settings.aboutPane.checkTurnedOff": "更新检查已关闭",
-  "settings.aboutPane.alertTitle": "gonzbd {latest} 可用",
+  "settings.aboutPane.alertTitle": "Gonzo {latest} 可用",
   "settings.aboutPane.alertBody": "您正在运行 {version}。",
   "settings.aboutPane.version.title": "版本",
   "settings.aboutPane.version.description": "当前运行的构建",
@@ -84,7 +84,7 @@ export const zhCNSettingsA = {
   "settings.aboutPane.updates.description": "了解新版本何时发布",
   "settings.aboutPane.check": "检查新版本",
   "settings.aboutPane.check.hint":
-    "默认关闭。开启后，gonzbd 每天向项目的 GitHub 发布页询问一次，如设置了出站代理则经由代理。请求只携带 gonzbd/<version>；不包含关于您或此安装的任何信息。请在“通知”中开启“有可用更新”事件以获得提醒",
+    "默认关闭。开启后，Gonzo 每天向项目的 GitHub 发布页询问一次，如设置了出站代理则经由代理。请求只携带 gonzo/<version>；不包含关于您或此安装的任何信息。请在“通知”中开启“有可用更新”事件以获得提醒",
   "settings.aboutPane.latest": "最新版本",
   "settings.appearancePane.theme.system": "系统",
   "settings.appearancePane.theme.light": "浅色",
@@ -94,7 +94,7 @@ export const zhCNSettingsA = {
   "settings.appearancePane.saved": "外观已保存",
   "settings.appearancePane.title": "外观",
   "settings.appearancePane.description":
-    "gonzbd 对您的显示方式。每位用户保留自己的设置",
+    "Gonzo 对您的显示方式。每位用户保留自己的设置",
   "settings.appearancePane.save": "保存外观",
   "settings.appearancePane.footerNote": "已保存到您的账户",
   "settings.appearancePane.theme": "主题",
@@ -128,7 +128,7 @@ export const zhCNSettingsA = {
   "settings.appSection.devicesSubscribed":
     "已订阅 {count, plural, other {# 台设备}} · {names}",
   "settings.appSection.title": "手机和桌面应用",
-  "settings.appSection.description": "从浏览器安装 gonzbd；无需应用商店",
+  "settings.appSection.description": "从浏览器安装 Gonzo；无需应用商店",
   "settings.appSection.install": "安装为应用",
   "settings.appSection.install.hint": "在手机上打开此页面并选择“添加到主屏幕”",
   "settings.appSection.showQr": "显示二维码",
@@ -147,7 +147,7 @@ export const zhCNSettingsA = {
     "用手机相机扫描此码，然后选择“添加到主屏幕”。",
   "settings.appSection.qr.aria": "{address} 的二维码",
   "settings.appSection.notHttps":
-    "此地址不是 HTTPS，因此手机只能将其作为书签安装，且无法接收推送。请通过 HTTPS 打开 gonzbd 以使用完整应用。",
+    "此地址不是 HTTPS，因此手机只能将其作为书签安装，且无法接收推送。请通过 HTTPS 打开 Gonzo 以使用完整应用。",
   "settings.backupKeyCard.copied": "备份密钥已复制",
   "settings.backupKeyCard.couldNotCopy": "无法复制",
   "settings.backupKeyCard.copyByHand": "请选中密钥并手动复制。",
@@ -197,7 +197,7 @@ export const zhCNSettingsA = {
   "settings.backupPane.passphrase.title": "用口令加密",
   "settings.backupPane.passphrase.confirm": "用口令备份",
   "settings.backupPane.passphrase.note":
-    "此备份中的服务器密码和 API 密钥将用由此口令生成的密钥加密，取代此实例的备份密钥，因此备份可在另一台机器上恢复。gonzbd 不会存储口令：没有它就无法恢复这些机密信息。备份中的其他内容不加密。",
+    "此备份中的服务器密码和 API 密钥将用由此口令生成的密钥加密，取代此实例的备份密钥，因此备份可在另一台机器上恢复。Gonzo 不会存储口令：没有它就无法恢复这些机密信息。备份中的其他内容不加密。",
   "settings.backupPane.passphrase": "口令",
   "settings.backupPane.passphrase.repeat": "重复口令",
   "settings.backupPane.made": "备份已创建",
@@ -224,7 +224,7 @@ export const zhCNSettingsA = {
   "settings.backupPane.restoreFile": "恢复 {name}",
   "settings.backupPane.deleteFile": "删除 {name}",
   "settings.backupPane.restoreTitle": "要恢复 {name} 吗？",
-  "settings.backupPane.restoreMeta": "创建于 {when} · gonzbd v{version}",
+  "settings.backupPane.restoreMeta": "创建于 {when} · Gonzo v{version}",
   "settings.backupPane.restoreButton": "恢复",
   "settings.backupPane.checking": "正在检查文件…",
   "settings.backupPane.cannotRestore": "无法恢复此备份",
@@ -233,7 +233,7 @@ export const zhCNSettingsA = {
     "约 {seconds} 秒。当前队列中的任务会保留，并在之后重新检查；磁盘上的文件不受影响。会先备份当前状态。",
   "settings.backupPane.plainTitle": "此备份包含机密信息",
   "settings.backupPane.plainBody":
-    "服务器密码和 API 密钥以明文形式存在于文件中，未加密。它由较旧的 gonzbd 创建。恢复会替换当前使用的那些。",
+    "服务器密码和 API 密钥以明文形式存在于文件中，未加密。它由较旧的 Gonzo 创建。恢复会替换当前使用的那些。",
   "settings.backupPane.secretsBackTitle": "机密信息也会恢复",
   "settings.backupPane.secretsBackBody":
     "它们已用此实例的备份密钥加密，因此服务器密码和 API 密钥会直接恢复，无需询问。",
@@ -380,7 +380,7 @@ export const zhCNSettingsA = {
   "settings.clientKeysBox.newKeyFor": "{name} 的新密钥",
   "settings.clientKeysBox.keyFor": "{name} 的密钥",
   "settings.clientKeysBox.shownOnce":
-    "请立即复制。它只显示一次；gonzbd 只保留哈希，无法再次显示。",
+    "请立即复制。它只显示一次；Gonzo 只保留哈希，无法再次显示。",
   "settings.clientKeysBox.copyKey": "复制密钥",
   "settings.clientKeysBox.apiKey": "API 密钥",
   "settings.clientKeysBox.rotatedHint": "旧密钥已失效。请将此密钥提供给应用。",
@@ -428,7 +428,7 @@ export const zhCNSettingsA = {
   "settings.apiTokensBox.whatTokenLower": "令牌",
   "settings.apiTokensBox.tokenTitle": "令牌 {name}",
   "settings.apiTokensBox.shownOnce":
-    "请立即复制。它只显示一次；gonzbd 只保留哈希，无法再次显示。",
+    "请立即复制。它只显示一次；Gonzo 只保留哈希，无法再次显示。",
   "settings.apiTokensBox.copyToken": "复制令牌",
   "settings.apiTokensBox.apiToken": "API 令牌",
   "settings.apiTokensBox.bearerHint":
@@ -471,7 +471,7 @@ export const zhCNSettingsA = {
     "令牌会立即失效，它打开的任何事件流也会随之失效。无法恢复；如果仍有对象需要访问，请创建新令牌。",
   "settings.destinations.kind.folder": "文件夹或挂载点",
   "settings.destinations.kind.folder.hint":
-    "gonzbd 可写入的文件夹：本地磁盘，或挂载到容器中的 NFS 或 SMB 共享",
+    "Gonzo 可写入的文件夹：本地磁盘，或挂载到容器中的 NFS 或 SMB 共享",
   "settings.destinations.kind.sftp": "SFTP",
   "settings.destinations.kind.sftp.hint": "SSH 文件传输，固定主机密钥",
   "settings.destinations.kind.ftp": "FTP / FTPS",
@@ -515,7 +515,7 @@ export const zhCNSettingsA = {
     "将其中一个下载到备份列表，然后照常恢复。",
   "settings.destinationsCard.couldNotList": "无法列出那里的备份",
   "settings.destinationsCard.connecting": "正在连接 {name}…",
-  "settings.destinationsCard.noneStored": "此目标位置上尚未存储 gonzbd 备份。",
+  "settings.destinationsCard.noneStored": "此目标位置上尚未存储 Gonzo 备份。",
   "settings.destinationsCard.remote.newestFirst": "{name} 上的备份，最新的在前",
   "settings.destinationsCard.col.file": "文件",
   "settings.destinationsCard.col.made": "创建时间",
@@ -550,7 +550,7 @@ export const zhCNSettingsA = {
   "settings.destinationsCard.removeTitle": "要移除 {name} 吗？",
   "settings.destinationsCard.removeButton": "移除目标位置",
   "settings.destinationsCard.removeBody":
-    "gonzbd 将停止向那里复制备份。目标位置上已存储的备份不会被删除。",
+    "Gonzo 将停止向那里复制备份。目标位置上已存储的备份不会被删除。",
   "settings.destinationEditor.step.connect": "连接并登录",
   "settings.destinationEditor.step.write": "写入测试文件",
   "settings.destinationEditor.step.read": "读回",
@@ -624,11 +624,11 @@ export const zhCNSettingsA = {
   "settings.destinationEditor.keepFor.hint":
     "天。两者都设置时，只要其中之一要保留，该备份就会保留",
   "settings.destinationEditor.retention.proxy":
-    "保留策略只会删除那里 gonzbd 自己的备份文件，绝不会删除最新的备份或升级前创建的备份。此目标位置通过出站代理访问。",
+    "保留策略只会删除那里 Gonzo 自己的备份文件，绝不会删除最新的备份或升级前创建的备份。此目标位置通过出站代理访问。",
   "settings.destinationEditor.retention.folder":
-    "保留策略只会删除那里 gonzbd 自己的备份文件，绝不会删除最新的备份或升级前创建的备份。文件夹是直接写入的。",
+    "保留策略只会删除那里 Gonzo 自己的备份文件，绝不会删除最新的备份或升级前创建的备份。文件夹是直接写入的。",
   "settings.destinationEditor.retention.direct":
-    "保留策略只会删除那里 gonzbd 自己的备份文件，绝不会删除最新的备份或升级前创建的备份。此目标位置直接连接；出站代理不适用。",
+    "保留策略只会删除那里 Gonzo 自己的备份文件，绝不会删除最新的备份或升级前创建的备份。此目标位置直接连接；出站代理不适用。",
   "settings.destinationEditor.enabled": "已启用",
   "settings.destinationEditor.beforeUpgrade": "同时上传升级前创建的备份",
   "settings.destinationEditor.testing": "测试中…",
@@ -743,7 +743,7 @@ export const zhCNSettingsA = {
   "settings.downloadsPane.sites.save": "保存登录信息",
   "settings.debrid.title": "debrid 账户",
   "settings.debrid.description":
-    "debrid 服务在其一侧获取种子、磁力链接或托管站链接，并给 gonzbd 提供可下载的 HTTPS 链接。无需开放入站端口，其他节点也看不到你的地址。你下载的内容由你自行负责，并受各服务条款约束。",
+    "debrid 服务在其一侧获取种子、磁力链接或托管站链接，并给 Gonzo 提供可下载的 HTTPS 链接。无需开放入站端口，其他节点也看不到你的地址。你下载的内容由你自行负责，并受各服务条款约束。",
   "settings.debrid.none": "尚无 debrid 账户。",
   "settings.debrid.name": "名称",
   "settings.debrid.service": "服务",
@@ -781,7 +781,7 @@ export const zhCNSettingsA = {
   "settings.torrentNet.mode.interface": "网络接口（VPN）",
   "settings.torrentNet.mode.socks5": "SOCKS5 代理",
   "settings.torrentNet.directWarning":
-    "种子流量使用这台机器的默认路由，并向每个对等端和 Tracker 暴露它的地址。请选择接口或代理，或在 VPN 容器之后运行 gonzbd。",
+    "种子流量使用这台机器的默认路由，并向每个对等端和 Tracker 暴露它的地址。请选择接口或代理，或在 VPN 容器之后运行 Gonzo。",
   "settings.torrentNet.interface": "接口",
   "settings.torrentNet.interface.choose": "选择接口",
   "settings.torrentNet.interface.up": "已启用",
@@ -814,7 +814,7 @@ export const zhCNSettingsA = {
     "网络路径已中断，因此没有绑定任何内容。",
   "settings.torrentNet.check.cannot_bind": "端口 {port} 无法在此绑定。",
   "settings.torrentNet.check.external":
-    "gonzbd 不调用任何外部服务，因此无法得知该端口是否能从互联网访问。",
+    "Gonzo 不调用任何外部服务，因此无法得知该端口是否能从互联网访问。",
   "settings.torrentNet.check.inbound": "已看到 {count} 个传入的对等连接。",
   "settings.torrentNet.save": "保存种子网络",
   "settings.torrentNet.saved": "种子网络已保存",

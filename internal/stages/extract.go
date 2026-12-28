@@ -1,5 +1,5 @@
 // Package stages holds the post-processing stage bodies that run inside
-// gonzbd worker subprocesses (`gonzbd extract`, `gonzbd repair`). Importing it
+// Gonzo worker subprocesses (`gonzod extract`, `gonzod repair`). Importing it
 // registers the worker handlers; the main process never runs them itself.
 package stages
 
@@ -9,8 +9,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/piwi3910/gonzbd/internal/archive"
-	"github.com/piwi3910/gonzbd/internal/worker"
+	"github.com/piwi3910/gonzo/internal/archive"
+	"github.com/piwi3910/gonzo/internal/worker"
 )
 
 // ExtractTask is the payload of an extract worker task.

@@ -38,11 +38,11 @@ describe("App gate", () => {
     );
     render(<App />);
     expect(
-      await screen.findByRole("heading", { name: "Set up gonzbd" }),
+      await screen.findByRole("heading", { name: "Set up Gonzo" }),
     ).toBeTruthy();
     expect(screen.getByLabelText("Confirm password")).toBeTruthy();
     expect(
-      screen.queryByRole("heading", { name: "Sign in to gonzbd" }),
+      screen.queryByRole("heading", { name: "Sign in to Gonzo" }),
     ).toBeNull();
     expect(screen.queryByRole("navigation")).toBeNull();
   });
@@ -55,7 +55,7 @@ describe("App gate", () => {
     );
     render(<App />);
     expect(
-      await screen.findByRole("heading", { name: "Sign in to gonzbd" }),
+      await screen.findByRole("heading", { name: "Sign in to Gonzo" }),
     ).toBeTruthy();
     expect(screen.queryByRole("navigation")).toBeNull();
   });

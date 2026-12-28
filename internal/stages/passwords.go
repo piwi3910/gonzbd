@@ -5,8 +5,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nzb"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nzb"
 )
 
 // Password sources, in order of precedence.

@@ -13,11 +13,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/lazyre"
 )
 
 // The settings form of a plugin (GONZBD-198). The manifest's "settings" is a
-// schema: gonzbd renders it with its own components inside Settings, validates
+// schema: Gonzo renders it with its own components inside Settings, validates
 // what is saved and stores it for the plugin. A field is a text, a secret, a
 // number, a boolean, a select or a list. A plugin never draws a form of its own
 // there, so a plugin cannot run script in the page that holds the settings.

@@ -1,4 +1,4 @@
-// Package intake is how work enters gonzbd: uploaded NZBs, NZB URLs and the
+// Package intake is how work enters Gonzo: uploaded NZBs, NZB URLs and the
 // watched folder all become jobs through Service (GONZBD-70, -71, -72, -74).
 //
 // Service validates the NZB, applies the job's category (destination,
@@ -32,16 +32,16 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/debrid"
-	"github.com/piwi3910/gonzbd/internal/dscp"
-	"github.com/piwi3910/gonzbd/internal/httpdl"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nzb"
-	"github.com/piwi3910/gonzbd/internal/owner"
-	"github.com/piwi3910/gonzbd/internal/storage"
-	"github.com/piwi3910/gonzbd/internal/torrentmeta"
-	"github.com/piwi3910/gonzbd/internal/unwanted"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/debrid"
+	"github.com/piwi3910/gonzo/internal/dscp"
+	"github.com/piwi3910/gonzo/internal/httpdl"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nzb"
+	"github.com/piwi3910/gonzo/internal/owner"
+	"github.com/piwi3910/gonzo/internal/storage"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
+	"github.com/piwi3910/gonzo/internal/unwanted"
 )
 
 // Submission is one request to add a download. Exactly one of NZB (the NZB

@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzo/internal/dl"
 )
 
 // ErrArticleNotFound is returned (wrapped) for the replies that say an article
@@ -49,7 +49,7 @@ type Config struct {
 	Proxy string
 	// OnConnect, when set, is told how the connection was made.
 	OnConnect func(ConnInfo)
-	// Control, when set, is the dialer's Control hook for the socket gonzbd
+	// Control, when set, is the dialer's Control hook for the socket Gonzo
 	// opens (to the server, or to the proxy), for DSCP marking (GONZBD-258).
 	// Nil uses the hook set with SetDefaultControl.
 	Control func(network, address string, c syscall.RawConn) error

@@ -13,7 +13,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/lazyre"
 )
 
 // maxIniSize bounds how much of an upload is parsed.

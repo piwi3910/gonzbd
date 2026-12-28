@@ -301,13 +301,13 @@ describe("Diagnostics verdict", () => {
       "GET /api/v1/settings/metrics": {
         enabled: true,
         trusted_network: false,
-        grafana_url: "https://grafana.lan/d/gonzbd",
+        grafana_url: "https://grafana.lan/d/gonzo",
       },
     });
     const link = (await screen.findByRole("link", {
       name: /Open in Grafana/,
     })) as HTMLAnchorElement;
-    expect(link.getAttribute("href")).toBe("https://grafana.lan/d/gonzbd");
+    expect(link.getAttribute("href")).toBe("https://grafana.lan/d/gonzo");
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toContain("noopener");
     expect(api.calls.some((c) => c.path === "/api/v1/settings/metrics")).toBe(
@@ -480,7 +480,7 @@ describe("Diagnostics live figures", () => {
     expect(
       within(card).getByText("Finalize · cross-device copies 12"),
     ).toBeTruthy();
-    expect(within(card).queryByText("Since gonzbd started")).toBeNull();
+    expect(within(card).queryByText("Since Gonzo started")).toBeNull();
     expect(
       api.calls.some(
         (c) =>
@@ -500,7 +500,7 @@ describe("Diagnostics live figures", () => {
     const card = chart.closest("section")!;
     // 160% of one core with a 4 core quota = 40%; workers 80% = 20%; memory 1 GiB of 2 GiB = 50%.
     expect(
-      within(card).getByText("gonzbd CPU").parentElement!.textContent,
+      within(card).getByText("Gonzo CPU").parentElement!.textContent,
     ).toContain("40%");
     expect(
       within(card).getByText("Workers CPU").parentElement!.textContent,

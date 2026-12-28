@@ -8,7 +8,7 @@ import (
 )
 
 // KindProwlarr is the Prowlarr integration (GONZBD-245). Like MQTT it is not a
-// set of actions run on triggers: the saved address and key let gonzbd keep
+// set of actions run on triggers: the saved address and key let Gonzo keep
 // its indexers in step with Prowlarr's (mode "sync") or send its searches to
 // Prowlarr (mode "search"); see package indexers. The kind lives in this table
 // so it is listed, stored, sealed and tested like the other integrations.
@@ -37,14 +37,14 @@ func ProwlarrEvery(f map[string]string) time.Duration {
 func prowlarrApp() *App {
 	return &App{
 		Kind: KindProwlarr, Label: "Prowlarr", Group: GroupIndexers,
-		Summary: "Keeps gonzbd's indexers in step with Prowlarr's, or searches through Prowlarr",
-		Docs:    "https://github.com/piwi3910/gonzbd/blob/main/docs/integrations.md#prowlarr",
+		Summary: "Keeps Gonzo's indexers in step with Prowlarr's, or searches through Prowlarr",
+		Docs:    "https://github.com/piwi3910/gonzo/blob/main/docs/integrations.md#prowlarr",
 		Fields: []Field{
 			urlF("Prowlarr address", "http://prowlarr:9696"),
 			secretF("api_key", "API key", "Prowlarr, Settings, General, Security.", true),
 			{Name: ProwlarrMode, Label: "Mode", Type: FieldSelect, Default: ModeSync, Options: []Option{
 				{Value: ModeSync, Label: "Sync indexers"}, {Value: ModeSearch, Label: "Search through Prowlarr"}},
-				Help: "Sync indexers adds, updates and switches off gonzbd's own indexers to match Prowlarr's usenet indexers. Search through Prowlarr sends the searches of the Search page to Prowlarr and leaves gonzbd's own indexers out of them."},
+				Help: "Sync indexers adds, updates and switches off Gonzo's own indexers to match Prowlarr's usenet indexers. Search through Prowlarr sends the searches of the Search page to Prowlarr and leaves Gonzo's own indexers out of them."},
 			{Name: ProwlarrSyncEvery, Label: "Sync every", Type: FieldSelect, Default: "60", Options: []Option{
 				{Value: "15", Label: "15 minutes"}, {Value: "30", Label: "30 minutes"}, {Value: "60", Label: "1 hour"},
 				{Value: "360", Label: "6 hours"}, {Value: "1440", Label: "24 hours"}},

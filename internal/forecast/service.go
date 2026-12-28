@@ -9,8 +9,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // RetentionMonths is how long a forecast and its outcome are kept: as long as

@@ -104,7 +104,7 @@ export const frHistory = {
     "Cette tâche a échoué et a été marquée comme terminée. Ses fichiers sont restés où ils sont et aucune fin n'a été annoncée.",
   "history.details.notImportedTitle": "Non importée",
   "history.details.notImportedBody":
-    "Ce téléchargement est terminé et son dossier est toujours en place : aucune application ne l'a pris en charge. Vérifiez que l'application qui l'a ajouté peut lire {path}. Si vous n'avez pas besoin des fichiers, utilisez Supprimer les fichiers ci-dessous ; gonzbd ne les supprime jamais de lui-même.",
+    "Ce téléchargement est terminé et son dossier est toujours en place : aucune application ne l'a pris en charge. Vérifiez que l'application qui l'a ajouté peut lire {path}. Si vous n'avez pas besoin des fichiers, utilisez Supprimer les fichiers ci-dessous ; Gonzo ne les supprime jamais de lui-même.",
   "history.details.cannotRerun": "Impossible de relancer le post-traitement",
   "history.details.cannotRerunBody":
     "{text} Réessayez plutôt le téléchargement, ou ajoutez à nouveau le NZB.",

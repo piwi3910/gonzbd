@@ -3,7 +3,7 @@
 # Provider side of the comparative benchmark (GONZBD-97): the fixtures server
 # that posts the corpora over NNTP, and the verifier that compares a
 # downloader's output with them. Build from the repository root:
-#   docker build -f test/compare/Dockerfile.fixtures -t gonzbd-compare-fixtures .
+#   docker build -f test/compare/Dockerfile.fixtures -t gonzo-compare-fixtures .
 FROM golang:1.27-bookworm AS build
 RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential \

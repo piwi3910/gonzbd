@@ -13,10 +13,10 @@ as a reference point). The harness is described in
 
 > **What these numbers are.** Synthetic data (random bytes), a synthetic
 > loopback NNTP server, one developer laptop that other sessions were using,
-> and shared CI runners. They show where gonzbd's own repair code stands and
+> and shared CI runners. They show where Gonzo's own repair code stands and
 > serve as a regression baseline. They are not speed claims (AGENTS.md,
 > "Performance claims"). The par2cmdline-turbo run is a single reference
-> point on one machine: that binary is never part of gonzbd or its image.
+> point on one machine: that binary is never part of Gonzo or its image.
 
 ## What is measured
 
@@ -25,7 +25,7 @@ files, 256 KiB slices, recovery volumes sized above the damage):
 
 1. `go test -bench Repair ./internal/par2` (`BenchmarkRepair`): parse, verify
    and repair of a damaged set on disk, in-process, once with `gf16.Best` (what
-   gonzbd uses) and once with `gf16.Reference` (portable C) as the "no SIMD"
+   Gonzo uses) and once with `gf16.Reference` (portable C) as the "no SIMD"
    floor. Damage overwrites whole slices at random positions (5% or 10% of all
    slices). `MB/s` counts the protected data, so a 5% and a 10% case are
    comparable only through `ns/op`. `peak-heap-B` is the highest Go heap in use
@@ -33,10 +33,10 @@ files, 256 KiB slices, recovery volumes sized above the damage):
    heap, bounded by `RepairOptions.MemoryLimit` (128 MiB). CI's Benchmarks step
    runs it on `ubuntu-24.04` (amd64) and `ubuntu-24.04-arm` (arm64) and
    publishes the lines in the job summary.
-2. `gonzbd bench -scenario par2-repair`: a 256 MiB release with 5% (or 10%) of
+2. `gonzod bench -scenario par2-repair`: a 256 MiB release with 5% (or 10%) of
    its data articles missing is fetched over loopback through the real NNTP
    pool and yEnc decoder, and verified and repaired in a **separate process**
-   (`gonzbd bench -child-repair`), so the repair's CPU and peak RSS are its
+   (`gonzod bench -child-repair`), so the repair's CPU and peak RSS are its
    own. The download is a direct fetch-decode-write loop, not the engine (see
    `benchmarks.md`); it is reported apart and is not the subject here.
 
@@ -61,7 +61,7 @@ noisy. Kernel `best` here is `neon-clmul-sha3`.
 | 256 MiB | 5%     | best      | 1923 ms | 139.6 | 1.918    | 15.5 MiB  |
 | 256 MiB | 10%    | best      | 2482 ms | 108.1 | 2.487    | 28.2 MiB  |
 
-`gonzbd bench -scenario par2-repair` (256 MiB, 1024 slices, repair process
+`gonzod bench -scenario par2-repair` (256 MiB, 1024 slices, repair process
 alone):
 
 | Missing articles | Bad slices  | Recovery | Kernel    | verify | repair  | re-verify | CPU (all) | peak RSS |
@@ -73,7 +73,7 @@ alone):
 
 Observations (these describe this machine and this corpus only):
 
-- Repair is single-threaded: CPU seconds equal wall seconds. gonzbd does not
+- Repair is single-threaded: CPU seconds equal wall seconds. Gonzo does not
   parallelise verification or repair yet.
 - The vector kernel is 6-8x faster than the portable reference at 256 MiB
   (`reference` here is the C fallback, not a naive loop).
@@ -91,34 +91,34 @@ Shared runners: a trend, not a capability.
 | Runner (arch)            | Benchmark                                         | Result     |
 | ------------------------ | ------------------------------------------------- | ---------- |
 | ubuntu-24.04 (amd64)     | `BenchmarkRepair/*`                               | pending CI |
-| ubuntu-24.04 (amd64)     | `gonzbd bench -scenario par2-repair -size 128MiB` | pending CI |
+| ubuntu-24.04 (amd64)     | `gonzod bench -scenario par2-repair -size 128MiB` | pending CI |
 | ubuntu-24.04-arm (arm64) | `BenchmarkRepair/*`                               | pending CI |
-| ubuntu-24.04-arm (arm64) | `gonzbd bench -scenario par2-repair -size 128MiB` | pending CI |
+| ubuntu-24.04-arm (arm64) | `gonzod bench -scenario par2-repair -size 128MiB` | pending CI |
 
 ## Reference point: par2cmdline-turbo (one-off, not shipped)
 
 `par2cmdline-turbo` 1.5.0 (the release binary for macOS arm64, downloaded from
 the project's GitHub release into a scratch directory; there is no Homebrew
 formula for it) and plain `par2cmdline` 2.0.0 (`brew install par2`) repaired
-a copy of the exact damaged set of the 5% run above (the set `gonzbd bench
+a copy of the exact damaged set of the 5% run above (the set `gonzod bench
 -keep` saves in `damaged/`: 88 bad slices of 1024, 17% recovery), same
-machine, same load conditions, `/usr/bin/time -l`, three runs each. gonzbd's
-row is `gonzbd bench -child-repair` on the same set, which includes the
+machine, same load conditions, `/usr/bin/time -l`, three runs each. Gonzo's
+row is `gonzod bench -child-repair` on the same set, which includes the
 re-verify after repair.
 
 | Tool                              | Wall (3 runs)        | User + sys CPU | Peak RSS |
 | --------------------------------- | -------------------- | -------------- | -------- |
-| gonzbd (`best`, 1 thread)         | 3.27 / 3.00 / 3.00 s | 3.2 / 3.0 s    | 42.5 MiB |
+| Gonzo (`best`, 1 thread)          | 3.27 / 3.00 / 3.00 s | 3.2 / 3.0 s    | 42.5 MiB |
 | par2cmdline-turbo 1.5.0 (default) | 0.70 / 0.67 / 0.73 s | 2.0 / 1.9 s    | 35.2 MiB |
 | par2cmdline-turbo 1.5.0 (`-t1`)   | 1.27 / 1.20 / 1.23 s | 1.8 / 1.8 s    | 34.2 MiB |
 | par2cmdline 2.0.0 (default)       | 0.61 / 0.57 / 0.61 s | 5.7 / 5.6 s    | 45.1 MiB |
 
 Reading it honestly: on this set, with one thread each, par2cmdline-turbo is
-about 2.4x faster than gonzbd end to end (1.2 s against 3.0 s; about 2x if
-gonzbd's extra re-verify, 0.6 s, is discounted), and with its default threads
-it finishes in a quarter of gonzbd's wall time at lower CPU. Memory is in the
-same range (gonzbd 43 MiB, turbo 34-35 MiB, par2cmdline 45 MiB). The gap is not
-in the GF(2^16) kernel alone: gonzbd spends 0.6 s in each of two verify passes
+about 2.4x faster than Gonzo end to end (1.2 s against 3.0 s; about 2x if
+Gonzo's extra re-verify, 0.6 s, is discounted), and with its default threads
+it finishes in a quarter of Gonzo's wall time at lower CPU. Memory is in the
+same range (Gonzo 43 MiB, turbo 34-35 MiB, par2cmdline 45 MiB). The gap is not
+in the GF(2^16) kernel alone: Gonzo spends 0.6 s in each of two verify passes
 that run single-threaded. These figures show repair and verify as the places
 to look if repair time matters; they say nothing about the other tools'
 behaviour on other data or hardware. GONZBD-97 owns the comparative runs.
@@ -128,10 +128,10 @@ behaviour on other data or hardware. GONZBD-97 owns the comparative runs.
 ```
 go test -run '^$' -bench Repair -benchtime 2s ./internal/par2
 make build
-bin/gonzbd bench -scenario par2-repair -missing 0.05            # 256 MiB, kernel best
-bin/gonzbd bench -scenario par2-repair -missing 0.05 -kernel reference
-bin/gonzbd bench -scenario par2-repair -keep                    # prints the kept directory
-/usr/bin/time -l par2 r -q <kept>/damaged/gonzbd.bench.par2     # on a copy of damaged/
+bin/gonzod bench -scenario par2-repair -missing 0.05            # 256 MiB, kernel best
+bin/gonzod bench -scenario par2-repair -missing 0.05 -kernel reference
+bin/gonzod bench -scenario par2-repair -keep                    # prints the kept directory
+/usr/bin/time -l par2 r -q <kept>/damaged/gonzo.bench.par2     # on a copy of damaged/
 ```
 
 The corpus is deterministic in `-seed`; the kept set repairs in place, so copy

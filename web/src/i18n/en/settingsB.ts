@@ -7,7 +7,7 @@ export const settingsB = {
   "settings.importPage.backupMade": "A backup named {name} was made first. ",
   "settings.importPage.cancel": "Cancel import",
   "settings.importPage.changeHost":
-    "Change the host in the apps that use the API to this one so they use gonzbd.",
+    "Change the host in the apps that use the API to this one so they use Gonzo.",
   "settings.importPage.check.connected": "Connected.",
   "settings.importPage.check.failed": "Failed.",
   "settings.importPage.check.ok": "Ok.",
@@ -125,7 +125,7 @@ export const settingsB = {
   "settings.importReview.keys.title": "API keys",
   "settings.importReview.notImported.row": "{label} ({count})",
   "settings.importReview.notImported.sub":
-    "These SABnzbd settings have no gonzbd equivalent or are out of scope",
+    "These SABnzbd settings have no Gonzo equivalent or are out of scope",
   "settings.importReview.notImported.title": "Not imported",
   "settings.importReview.note.noTls": "no TLS",
   "settings.importReview.note.priority": "priority {n}",
@@ -139,7 +139,7 @@ export const settingsB = {
   "settings.importReview.path.placeholder": "Choose a folder",
   "settings.importReview.paths.aria": "Folders to map",
   "settings.importReview.paths.sub":
-    "SABnzbd's folders are from another machine or container. Map each to a folder gonzbd can write.",
+    "SABnzbd's folders are from another machine or container. Map each to a folder Gonzo can write.",
   "settings.importReview.paths.title": "Paths",
   "settings.importReview.scope.main": "Full access",
   "settings.importReview.scope.nzb": "Add only",
@@ -171,26 +171,26 @@ export const settingsB = {
   "settings.importReview.stat.settings": "settings",
   "settings.importReview.stat.willImport": "Will import",
   "settings.importReview.stillSab.body":
-    "Importing the API keys does not move them. After applying, change the host in each app to this one, or stop SABnzbd and give gonzbd its port.",
+    "Importing the API keys does not move them. After applying, change the host in each app to this one, or stop SABnzbd and give Gonzo its port.",
   "settings.importReview.stillSab.title":
     "Apps using the API still point at SABnzbd",
   "settings.integrationsPane.addFolder": "Add an extra folder",
   "settings.integrationsPane.addMapping": "Add another path mapping",
   "settings.integrationsPane.anotherPath": "Another path",
   "settings.integrationsPane.anotherPath.hint":
-    "Longest matching gonzbd path wins",
+    "Longest matching Gonzo path wins",
   "settings.integrationsPane.clientsSeen": "Clients seen",
   "settings.integrationsPane.clientsSeen.hint":
     "Tools that called the API in the last {hours} h",
   "settings.integrationsPane.description":
-    "Other tools reach gonzbd through its API at {where}, with the key below.",
+    "Other tools reach Gonzo through its API at {where}, with the key below.",
   "settings.integrationsPane.extraFolder": "Extra folder",
   "settings.integrationsPane.extraFolder.n": "Extra folder {n}",
   "settings.integrationsPane.extraFolders":
     "Extra folders the API may add files from",
   "settings.integrationsPane.extraFolders.hint":
     "Besides the watched, incomplete and complete folders; for tools that add NZB files by path",
-  "settings.integrationsPane.gonzbdPath.n": "gonzbd path {n}",
+  "settings.integrationsPane.gonzoPath.n": "Gonzo path {n}",
   "settings.integrationsPane.host": "host {host}, port {port}",
   "settings.integrationsPane.keysFailed": "Could not load the API keys",
   "settings.integrationsPane.lastSeen": "Last seen: {list}",
@@ -214,7 +214,7 @@ export const settingsB = {
     "Select the link and copy it by hand.",
   "settings.kioskDialogs.copyLink": "Copy link",
   "settings.kioskDialogs.link.description":
-    "Copy it now. It is shown only once; gonzbd keeps just a hash and cannot show it again.",
+    "Copy it now. It is shown only once; Gonzo keeps just a hash and cannot show it again.",
   "settings.kioskDialogs.link.hint":
     "Open it once on the display. It signs in as a viewer and then removes the token from the address.",
   "settings.kioskDialogs.link.hintRotated":
@@ -256,10 +256,10 @@ export const settingsB = {
   "settings.mcp.tools": "Tools: {tools}",
   "settings.qbit.address": "Address",
   "settings.qbit.address.hint":
-    "Add gonzbd as a qBittorrent download client in the app with these values",
+    "Add Gonzo as a qBittorrent download client in the app with these values",
   "settings.qbit.credentials": "Sign-in",
   "settings.qbit.description":
-    "Lets the apps that manage your downloads use gonzbd as a qBittorrent download client for torrents. It covers what those apps use, not all of qBittorrent.",
+    "Lets the apps that manage your downloads use Gonzo as a qBittorrent download client for torrents. It covers what those apps use, not all of qBittorrent.",
   "settings.qbit.enable": "Enable the qBittorrent-compatible API",
   "settings.qbit.enable.hint": "On by default. While off, the API answers 404.",
   "settings.qbit.host": "Host",
@@ -317,7 +317,7 @@ export const settingsB = {
   "settings.model.priority.normal": "Normal",
   "settings.networkPane.listen": "Listen address",
   "settings.networkPane.listen.hint":
-    "Set with GONZBD_LISTEN; changing it needs a restart",
+    "Set with GONZO_LISTEN; changing it needs a restart",
   "settings.networkPane.news.description":
     "A SOCKS5 proxy for connections to news servers. A server can have its own proxy in its settings, which wins over this one. TLS stays end to end: the server certificate is checked against the news server's name",
   "settings.networkPane.news.footerNote":
@@ -331,15 +331,15 @@ export const settingsB = {
   "settings.networkPane.proxyAddress": "Proxy address",
   "settings.networkPane.publicUrl": "Public URL",
   "settings.networkPane.publicUrl.hint":
-    "The address people reach gonzbd at. Passkeys need it behind a reverse proxy. Applies after a restart",
+    "The address people reach Gonzo at. Passkeys need it behind a reverse proxy. Applies after a restart",
   "settings.networkPane.publicUrl.locked":
-    "Set with GONZBD_PUBLIC_URL or the config file; change it there",
+    "Set with GONZO_PUBLIC_URL or the config file; change it there",
   "settings.networkPane.restartBody":
-    "The trusted proxies and the public URL are read when gonzbd starts. The saved values differ from the ones in use.",
-  "settings.networkPane.restartTitle": "Restart gonzbd to apply these settings",
+    "The trusted proxies and the public URL are read when Gonzo starts. The saved values differ from the ones in use.",
+  "settings.networkPane.restartTitle": "Restart Gonzo to apply these settings",
   "settings.networkPane.reverse.description":
-    "What gonzbd believes about the proxy in front of it",
-  "settings.networkPane.reverse.footerNote": "Applies after gonzbd restarts",
+    "What Gonzo believes about the proxy in front of it",
+  "settings.networkPane.reverse.footerNote": "Applies after Gonzo restarts",
   "settings.networkPane.reverse.save": "Save reverse proxy settings",
   "settings.networkPane.reverse.saved": "Reverse proxy settings saved",
   "settings.networkPane.reverse.title": "Reverse proxy",
@@ -347,7 +347,7 @@ export const settingsB = {
   "settings.networkPane.trusted.hint":
     "Addresses or CIDR ranges, one per line, whose X-Forwarded-For and X-Forwarded-Proto are believed. Applies after a restart",
   "settings.networkPane.trusted.locked":
-    "Set with GONZBD_TRUSTED_PROXIES or the config file; change them there",
+    "Set with GONZO_TRUSTED_PROXIES or the config file; change them there",
   "settings.networkPane.web.description":
     "A proxy for NZB URL fetches, webhooks and the update check. Usenet servers are not reached through it, see the news server proxy below",
   "settings.networkPane.web.footerNote": "Applies at once",
@@ -410,11 +410,11 @@ export const settingsB = {
   "settings.notificationsSection.configure": "Configure",
   "settings.notificationsSection.configure.aria": "Configure {name}",
   "settings.notificationsSection.description":
-    "Where gonzbd tells you about failures, low disk and servers going down",
+    "Where Gonzo tells you about failures, low disk and servers going down",
   "settings.notificationsSection.documentation": "{type} documentation",
   "settings.notificationsSection.editor.addTitle": "Add {type} channel",
   "settings.notificationsSection.editor.description":
-    "Notifications are sent from gonzbd itself. Secrets are stored but never shown again.",
+    "Notifications are sent from Gonzo itself. Secrets are stored but never shown again.",
   "settings.notificationsSection.editor.editTitle": "Edit {type} channel",
   "settings.notificationsSection.editor.saveFailed":
     "Could not save the channel",
@@ -508,7 +508,7 @@ export const settingsB = {
     "Notifications are blocked for this site. Allow them in the browser's site settings, then try again.",
   "settings.push.needsBrowser": "Push needs a browser.",
   "settings.push.needsHttps":
-    "Push needs HTTPS (or localhost). Open gonzbd over HTTPS to turn it on.",
+    "Push needs HTTPS (or localhost). Open Gonzo over HTTPS to turn it on.",
   "settings.push.unsupported": "This browser does not support Web Push.",
   "push.action.open": "Open",
   "push.action.remove": "Remove from history",
@@ -520,7 +520,7 @@ export const settingsB = {
   "push.result.resumeJob": "{name} is resumed.",
   "push.result.retry": "{name} is queued again.",
   "push.result.unreachable":
-    "Could not reach gonzbd. Open the app to try again.",
+    "Could not reach Gonzo. Open the app to try again.",
   "settings.quotaAlerts.alertAt": "Alert at",
   "settings.quotaAlerts.alertAt.hint":
     "Percent of a server's quota, separated by commas (1 to 100, up to six)",
@@ -673,7 +673,7 @@ export const settingsB = {
     "{count, plural, one {# item} other {# items}} · {time}",
   "settings.rssPane.statusError": "Error",
   "settings.rssPane.sub":
-    "gonzbd reads each feed on its interval and adds the items its rules accept. An item that no accept rule takes is ignored, so a feed with no rules adds nothing. The first fetch of a feed marks what it lists as seen.",
+    "Gonzo reads each feed on its interval and adds the items its rules accept. An item that no accept rule takes is ignored, so a feed with no rules adds nothing. The first fetch of a feed marks what it lists as seen.",
   "settings.rssPane.title": "RSS feeds",
   "settings.rssPane.unavailable": "RSS feeds are not available",
   "settings.rssPane.unreadable": "{name} could not be read",

@@ -3,23 +3,23 @@
 # wait until it is ready, hit the UI, take an online backup the documented way,
 # restart, stop gracefully, then tear everything down.
 #
-#   docker build -t gonzbd:local . && deploy/compose-smoke.sh
+#   docker build -t gonzo:local . && deploy/compose-smoke.sh
 #
-# Environment: GONZBD_IMAGE (default gonzbd:local), GONZBD_PORT (default: the
+# Environment: GONZO_IMAGE (default gonzo:local), GONZO_PORT (default: the
 # first free port from 38080).
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
-export GONZBD_IMAGE=${GONZBD_IMAGE:-gonzbd:local}
+export GONZO_IMAGE=${GONZO_IMAGE:-gonzo:local}
 port_free() { ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
-if [ -z "${GONZBD_PORT:-}" ]; then
-	GONZBD_PORT=38080
-	until port_free "$GONZBD_PORT"; do GONZBD_PORT=$((GONZBD_PORT + 1)); done
+if [ -z "${GONZO_PORT:-}" ]; then
+	GONZO_PORT=38080
+	until port_free "$GONZO_PORT"; do GONZO_PORT=$((GONZO_PORT + 1)); done
 fi
-export GONZBD_PORT
-project=gonzbd-smoke-$$
+export GONZO_PORT
+project=gonzo-smoke-$$
 dc() { docker compose -p "$project" -f "$here/docker-compose.yml" "$@"; }
-base=http://127.0.0.1:$GONZBD_PORT
+base=http://127.0.0.1:$GONZO_PORT
 pass='smoke-test-password'
 setup_body="{\"username\":\"admin\",\"password\":\"$pass\"}"
 
@@ -51,7 +51,7 @@ wait_ready() {
 	fail "$base/healthz/ready did not return 200 within 60s"
 }
 
-step "up (image $GONZBD_IMAGE, port $GONZBD_PORT)"
+step "up (image $GONZO_IMAGE, port $GONZO_PORT)"
 dc up -d --wait --wait-timeout 90
 
 step "health endpoints"
@@ -69,27 +69,27 @@ case $html in
 esac
 
 step "container hardening"
-cid=$(dc ps -q gonzbd)
+cid=$(dc ps -q gonzo)
 [ "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$cid")" = true ] || fail "root filesystem is not read-only"
 [ "$(docker inspect -f '{{.Config.User}}' "$cid")" = 65532:65532 ] || fail "not running as 65532:65532"
 
 step "create the admin account and take an online backup"
 [ "$(setup)" = 200 ] || fail "first-run setup failed"
-dc exec -T -e GONZBD_BACKUP_PASSWORD="$pass" gonzbd \
-	/usr/local/bin/gonzbd backup -url http://127.0.0.1:8080 -o /config/smoke-backup.tar.gz
+dc exec -T -e GONZO_BACKUP_PASSWORD="$pass" gonzo \
+	/usr/local/bin/gonzod backup -url http://127.0.0.1:8080 -o /config/smoke-backup.tar.gz
 tmp=$(mktemp -d)
-dc cp gonzbd:/config/smoke-backup.tar.gz "$tmp/b.tar.gz"
-tar -tzf "$tmp/b.tar.gz" | sort | tr '\n' ' ' | grep -q 'gonzbd.db manifest.json' || fail "backup archive lacks gonzbd.db and manifest.json"
+dc cp gonzo:/config/smoke-backup.tar.gz "$tmp/b.tar.gz"
+tar -tzf "$tmp/b.tar.gz" | sort | tr '\n' ' ' | grep -q 'gonzo.db manifest.json' || fail "backup archive lacks gonzo.db and manifest.json"
 rm -rf "$tmp"
 
 step "restart keeps state and becomes ready again"
-dc restart gonzbd
+dc restart gonzo
 wait_ready
 [ "$(setup)" = 409 ] || fail "admin account was lost across a restart"
 
 step "graceful stop"
-dc stop gonzbd
-[ "$(docker inspect -f '{{.State.ExitCode}}' "$cid")" = 0 ] || fail "gonzbd did not exit 0 on SIGTERM"
+dc stop gonzo
+[ "$(docker inspect -f '{{.State.ExitCode}}' "$cid")" = 0 ] || fail "gonzo did not exit 0 on SIGTERM"
 
 step "down"
 dc down -v --remove-orphans

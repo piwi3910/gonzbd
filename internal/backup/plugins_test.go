@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 const (
@@ -25,7 +25,7 @@ func seedPlugin(t *testing.T, st *store.Store, pluginsDir string) {
 		t.Fatal(err)
 	}
 	for name, data := range map[string]string{
-		"gonzbd-plugin.json": `{"id":"hello-plugin"}`, "index.js": "function onEvent() {}", "lib/helper.js": "// helper",
+		"gonzo-plugin.json": `{"id":"hello-plugin"}`, "index.js": "function onEvent() {}", "lib/helper.js": "// helper",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0o600); err != nil {
 			t.Fatal(err)
@@ -93,7 +93,7 @@ func TestPluginsInBackup(t *testing.T) {
 
 	t.Run("archive", func(t *testing.T) {
 		ents := entries(t, p)
-		for _, want := range []string{"plugins/hello-plugin/gonzbd-plugin.json", "plugins/hello-plugin/index.js", "plugins/hello-plugin/lib/helper.js"} {
+		for _, want := range []string{"plugins/hello-plugin/gonzo-plugin.json", "plugins/hello-plugin/index.js", "plugins/hello-plugin/lib/helper.js"} {
 			if _, ok := ents[want]; !ok {
 				t.Errorf("the archive lacks %s", want)
 			}
@@ -151,7 +151,7 @@ func TestPluginsInBackup(t *testing.T) {
 		if _, err := RestoreWith(ctx, lock, dst, p, ""); err != nil {
 			t.Fatal(err)
 		}
-		for _, f := range []string{"gonzbd-plugin.json", "index.js", "lib/helper.js"} {
+		for _, f := range []string{"gonzo-plugin.json", "index.js", "lib/helper.js"} {
 			if _, err := os.Stat(filepath.Join(dst, PluginsDir, "hello-plugin", filepath.FromSlash(f))); err != nil {
 				t.Errorf("%s: %v", f, err)
 			}

@@ -1,12 +1,12 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: gonzbd
-  namespace: gonzbd
+  name: gonzo
+  namespace: gonzo
   labels:
-    app.kubernetes.io/name: gonzbd
+    app.kubernetes.io/name: gonzo
 spec:
-  # One instance only: gonzbd holds a lock on its state directory and keeps a
+  # One instance only: Gonzo holds a lock on its state directory and keeps a
   # SQLite database. Recreate stops the old pod before the new one starts, so
   # two pods never share the ReadWriteOnce volumes.
   replicas: 1
@@ -14,13 +14,13 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app.kubernetes.io/name: gonzbd
+      app.kubernetes.io/name: gonzo
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: gonzbd
+        app.kubernetes.io/name: gonzo
     spec:
-      # Must exceed GONZBD_SHUTDOWN_TIMEOUT so final checkpoints are written.
+      # Must exceed GONZO_SHUTDOWN_TIMEOUT so final checkpoints are written.
       terminationGracePeriodSeconds: 45
       securityContext:
         runAsNonRoot: true
@@ -31,11 +31,11 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: gonzbd
-          # Release images are published to ghcr.io/piwi3910/gonzbd for every
+        - name: gonzo
+          # Release images are published to ghcr.io/piwi3910/gonzo for every
           # version tag (linux/amd64 and linux/arm64). Pin a version tag such
           # as v0.1.0 rather than "latest" once you rely on this.
-          image: ghcr.io/piwi3910/gonzbd:latest
+          image: ghcr.io/piwi3910/gonzo:latest
           imagePullPolicy: IfNotPresent
           args: ["serve"]
           ports:
@@ -43,9 +43,9 @@ spec:
               containerPort: 8080
           envFrom:
             - configMapRef:
-                name: gonzbd
+                name: gonzo
             # - secretRef:
-            #     name: gonzbd-keys
+            #     name: gonzo-keys
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -85,7 +85,7 @@ spec:
       volumes:
         - name: config
           persistentVolumeClaim:
-            claimName: gonzbd-config
+            claimName: gonzo-config
         - name: downloads
           persistentVolumeClaim:
-            claimName: gonzbd-downloads
+            claimName: gonzo-downloads

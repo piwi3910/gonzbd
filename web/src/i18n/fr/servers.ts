@@ -72,7 +72,7 @@ export const frServers = {
   "servers.replies.explain.503":
     "Le serveur ne peut pas répondre pour le moment (défaillance du programme ou fonction non prise en charge).",
   "servers.replies.explain.other":
-    "Le serveur a répondu avec un code que gonzbd ne connaît pas ; son propre texte est affiché.",
+    "Le serveur a répondu avec un code que Gonzo ne connaît pas ; son propre texte est affiché.",
   "servers.replies.explain.timeout":
     "Le serveur n'a pas répondu à temps (délai dépassé).",
   "servers.replies.explain.reset":
@@ -391,7 +391,7 @@ export const frServers = {
     "Annuler le dernier réordonnancement des adresses de {name}",
   "servers.hours.title": "Heures du fournisseur de {name}",
   "servers.hours.sub":
-    "gonzbd compare chaque jour de la semaine et chaque heure aux autres heures du serveur sur les 4 dernières semaines. Les jours et les heures sont dans le fuseau horaire du planning, {zone}",
+    "Gonzo compare chaque jour de la semaine et chaque heure aux autres heures du serveur sur les 4 dernières semaines. Les jours et les heures sont dans le fuseau horaire du planning, {zone}",
   "servers.hours.server": "Serveur",
   "servers.hours.mode.label": "Heures du fournisseur de {name}",
   "servers.hours.mode.off": "Désactivé",
@@ -408,7 +408,7 @@ export const frServers = {
     "Au lieu de seulement baisser sa priorité. Un serveur suspendu est quand même interrogé pour les articles qu'aucun autre serveur n'a, et n'est jamais suspendu quand aucun autre serveur ne peut prendre sa place",
   "servers.hours.notEnough.title": "Pas encore assez de données",
   "servers.hours.notEnough.body":
-    "{days} jours d'historique pour l'instant. gonzbd en demande environ 3 semaines, et au moins 6 jours et heures de la semaine avec 3 observations ou plus chacun, avant de marquer quoi que ce soit",
+    "{days} jours d'historique pour l'instant. Gonzo en demande environ 3 semaines, et au moins 6 jours et heures de la semaine avec 3 observations ou plus chacun, avant de marquer quoi que ce soit",
   "servers.hours.now.none":
     "{day} {hour} n'est pas une mauvaise heure pour ce serveur",
   "servers.hours.now.lowered":

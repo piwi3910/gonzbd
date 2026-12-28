@@ -17,11 +17,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/servers"
-	"github.com/piwi3910/gonzbd/internal/settings"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/servers"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 func fixture(t testing.TB) []byte {
@@ -107,7 +107,7 @@ func planFixture(t *testing.T, cur State) Preview {
 }
 
 func TestSabIniMapping(t *testing.T) {
-	// Fails if a SABnzbd setting is mapped to the wrong gonzbd field or status, a secret is shown, or an unsupported setting goes unlisted.
+	// Fails if a SABnzbd setting is mapped to the wrong Gonzo field or status, a secret is shown, or an unsupported setting goes unlisted.
 	pv := planFixture(t, State{CompleteDir: "/downloads/complete", IncompleteDir: "/downloads/incomplete"})
 
 	if len(pv.Servers) != 4 {

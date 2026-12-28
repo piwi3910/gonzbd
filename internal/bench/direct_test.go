@@ -45,7 +45,7 @@ func TestPar2RepairScenario(t *testing.T) {
 // serving a direct scenario's release (the NZB reaches the parent through the
 // shared directory).
 func TestPar2RepairChildServer(t *testing.T) {
-	if os.Getenv("GONZBD_BENCH_CHILD") == "1" {
+	if os.Getenv("GONZO_BENCH_CHILD") == "1" {
 		return
 	}
 	exe, err := os.Executable()
@@ -56,7 +56,7 @@ func TestPar2RepairChildServer(t *testing.T) {
 	defer cancel()
 	cfg := par2Cfg()
 	cfg.InProcess = false
-	cfg.ChildCmd = []string{"env", "GONZBD_BENCH_CHILD=1", exe, "-test.run=^TestChildHelper$"}
+	cfg.ChildCmd = []string{"env", "GONZO_BENCH_CHILD=1", exe, "-test.run=^TestChildHelper$"}
 	cfg.Kernel = "reference"
 	res, err := Run(ctx, cfg)
 	if err != nil {

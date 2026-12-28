@@ -5,15 +5,15 @@ export const jaHealth = {
   "shell.update.title": "アップデートがあります",
   "shell.update.reload": "再読み込み",
   "shell.update.body":
-    "gonzbd の新しいバージョンが利用可能です。再読み込みすると反映されます。ダウンロードは継続されます。",
+    "Gonzo の新しいバージョンが利用可能です。再読み込みすると反映されます。ダウンロードは継続されます。",
   "settings.appSection.install.installed":
-    "gonzbd はこのデバイスにインストール済みです",
+    "Gonzo はこのデバイスにインストール済みです",
   "settings.appSection.install.ios":
     "Safari で共有をタップし、「ホーム画面に追加」を選択してください",
   "settings.appSection.install.prompt":
-    "gonzbd をこのデバイスのアプリとして、専用ウィンドウで追加します",
+    "Gonzo をこのデバイスのアプリとして、専用ウィンドウで追加します",
   "settings.appSection.installButton": "アプリをインストール",
-  "settings.appSection.install.started": "gonzbd をインストールしています",
+  "settings.appSection.install.started": "Gonzo をインストールしています",
   "settings.appSection.install.failed": "アプリをインストールできませんでした",
   "diagnostics.health.title": "システムの正常性",
   "diagnostics.health.sub":
@@ -79,7 +79,7 @@ export const jaHealth = {
   "diagnostics.health.server_few_connections.title":
     "接続数の少ないサーバーがあります",
   "diagnostics.health.server_few_connections.detail":
-    "{names} ({count, plural, other {# 件}}) の許可接続数が {limit} 未満です。契約の接続数が少ない場合は問題ありませんが、多い場合は回線を使い切れるよう引き上げてください。上限は目標値ではなく、実際に使う数は gonzbd が決定します。",
+    "{names} ({count, plural, other {# 件}}) の許可接続数が {limit} 未満です。契約の接続数が少ない場合は問題ありませんが、多い場合は回線を使い切れるよう引き上げてください。上限は目標値ではなく、実際に使う数は Gonzo が決定します。",
   "diagnostics.health.server_low_retention.title":
     "保持期間の短いサーバーがあります",
   "diagnostics.health.server_low_retention.detail":
@@ -94,7 +94,7 @@ export const jaHealth = {
   "diagnostics.health.folder_unwritable.title":
     "書き込みできないフォルダーがあります",
   "diagnostics.health.folder_unwritable.detail":
-    "{items}。そこではジョブのダウンロードも公開もできません。フォルダーが存在することと、gonzbd のユーザーが書き込めることを確認してください。",
+    "{items}。そこではジョブのダウンロードも公開もできません。フォルダーが存在することと、Gonzo のユーザーが書き込めることを確認してください。",
   "diagnostics.health.folder_very_slow.title":
     "{folder}の書き込みが非常に遅くなっています",
   "diagnostics.health.folder_very_slow.detail":
@@ -108,7 +108,7 @@ export const jaHealth = {
   "diagnostics.health.folders_split_filesystem.title":
     "未完了フォルダーと完了フォルダーが別のファイルシステムにあります",
   "diagnostics.health.folders_split_filesystem.detail":
-    "完了したジョブをリネームで所定の場所に移動できません。gonzbd はコピーし、コピーを検証してから公開するため、余分な時間と、ジョブ 1 件分ほどの追加の空き容量が必要です。リネームで公開するには、両方のフォルダーを同じファイルシステムに置いてください。",
+    "完了したジョブをリネームで所定の場所に移動できません。Gonzo はコピーし、コピーを検証してから公開するため、余分な時間と、ジョブ 1 件分ほどの追加の空き容量が必要です。リネームで公開するには、両方のフォルダーを同じファイルシステムに置いてください。",
   "diagnostics.health.hardlinks_split_filesystem.title":
     "ハードリンクが有効ですが、フォルダーが別のファイルシステムにあります",
   "diagnostics.health.hardlinks_split_filesystem.detail":

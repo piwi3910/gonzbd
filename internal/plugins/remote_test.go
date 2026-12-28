@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzo/internal/notify"
 )
 
 type remoteCall struct {
@@ -34,7 +34,7 @@ func newRemote(t *testing.T) *remoteServer {
 	rs.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
 		rs.mu.Lock()
-		rs.calls = append(rs.calls, remoteCall{string(b), r.Header.Get(notify.SignatureHeader), r.Header.Get("X-Gonzbd-Event"), r.Header.Get("X-Gonzbd-Plugin"), r.Header.Get("X-Gonzbd-Delivery")})
+		rs.calls = append(rs.calls, remoteCall{string(b), r.Header.Get(notify.SignatureHeader), r.Header.Get("X-Gonzo-Event"), r.Header.Get("X-Gonzo-Plugin"), r.Header.Get("X-Gonzo-Delivery")})
 		reply := rs.reply
 		rs.mu.Unlock()
 		if reply != nil {

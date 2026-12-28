@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/debrid"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/debrid"
 )
 
 // Debrid accounts (GONZBD-227): the API token of a debrid service. The API shows the token masked

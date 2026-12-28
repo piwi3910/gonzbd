@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/backup/remote"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/backup/remote"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Upload results.
@@ -47,7 +47,7 @@ type Destination struct {
 	// BeforeUpgrade says the backup made before an upgrade is uploaded too.
 	BeforeUpgrade bool `json:"before_upgrade"`
 	// KeepCount and KeepDays are the retention: the newest KeepCount backups
-	// and those newer than KeepDays days are kept, the rest of gonzbd's own
+	// and those newer than KeepDays days are kept, the rest of Gonzo's own
 	// files there are deleted. Zero means no limit of that kind; both zero
 	// keeps everything.
 	KeepCount int           `json:"keep_count"`

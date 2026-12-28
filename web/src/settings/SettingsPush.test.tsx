@@ -327,10 +327,10 @@ describe("The app and metrics", () => {
       await screen.findByText(/must be an http or https URL/),
     ).toBeTruthy();
     await userEvent.clear(input);
-    await userEvent.type(input, "https://grafana.lan/d/gonzbd{Enter}");
+    await userEvent.type(input, "https://grafana.lan/d/gonzo{Enter}");
     await waitFor(() =>
       expect(sent(api, "PUT", "/api/v1/settings/metrics")).toEqual({
-        grafana_url: "https://grafana.lan/d/gonzbd",
+        grafana_url: "https://grafana.lan/d/gonzo",
       }),
     );
   });

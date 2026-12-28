@@ -54,7 +54,7 @@ export const ruActivity = {
   "activity.page.eyebrow": "Система",
   "activity.page.title": "Журнал активности",
   "activity.page.sub":
-    "Всё, что сделал gonzbd, и всё, что сделали с ним, сначала новые. Секреты скрыты",
+    "Всё, что сделал Gonzo, и всё, что сделали с ним, сначала новые. Секреты скрыты",
   "activity.page.follow": "Следить в реальном времени",
   "activity.page.markAllRead": "Отметить все прочитанными",
   "activity.page.export": "Экспорт",

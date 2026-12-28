@@ -98,7 +98,7 @@ type Software struct {
 	Go              string `json:"go"`
 	FixturesImage   string `json:"fixtures_image"`
 	MeterImage      string `json:"meter_image"`
-	GonzbdCommit    string `json:"gonzbd_commit"`
+	GonzoCommit     string `json:"gonzo_commit"`
 	ContainerNet    string `json:"container_net"`
 	HarnessSettings string `json:"harness_settings,omitempty"`
 }
@@ -116,7 +116,7 @@ type Limits struct {
 	CPUs      float64 `json:"cpus"`
 	MemoryMiB int     `json:"memory_mib"`
 	Storage   string  `json:"storage"`
-	// DataTmpfs is the size (as given to GONZBD_COMPARE_DATA_TMPFS, e.g.
+	// DataTmpfs is the size (as given to GONZO_COMPARE_DATA_TMPFS, e.g.
 	// "12g") of the tmpfs the client's data directories were on, or empty when
 	// they were on a Docker volume (schema 3). The container's memory limit
 	// was raised by this size, because tmpfs pages are charged to its cgroup.
@@ -467,12 +467,17 @@ func LoadDir(dir string) ([]Run, error) {
 		if err != nil {
 			return nil, err
 		}
+		b, legacy := normalizeLegacy(b)
 		var r Run
 		if err := json.Unmarshal(b, &r); err != nil {
 			return nil, fmt.Errorf("%s: %w", f, err)
 		}
-		if filepath.Base(f) != r.File() {
-			return nil, fmt.Errorf("%s: file name does not match its content (%s)", f, r.File())
+		want := r.File()
+		if legacy {
+			want = legacyFileName(want)
+		}
+		if filepath.Base(f) != want {
+			return nil, fmt.Errorf("%s: file name does not match its content (%s)", f, want)
 		}
 		runs = append(runs, r)
 	}

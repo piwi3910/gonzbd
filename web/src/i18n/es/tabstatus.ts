@@ -6,7 +6,7 @@ export const esTabstatus = {
   "tabstatus.paused": "En pausa",
   "tabstatus.section.title": "Pestaña del navegador e icono de la aplicación",
   "tabstatus.section.description":
-    "Lo que gonzbd muestra mientras esta página está en segundo plano",
+    "Lo que Gonzo muestra mientras esta página está en segundo plano",
   "tabstatus.pref":
     "Mostrar el estado de las descargas en la pestaña del navegador y en el icono de la aplicación",
   "tabstatus.pref.hint":

@@ -1,4 +1,4 @@
-// Package linespeed keeps gonzbd's measured line speed (GONZBD-157): a robust
+// Package linespeed keeps Gonzo's measured line speed (GONZBD-157): a robust
 // figure for how fast the connection delivers when nothing holds it back, so a
 // speed limit can be a percentage of it.
 //
@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Tuning constants. They are fixed: a measurement is not something to tune.

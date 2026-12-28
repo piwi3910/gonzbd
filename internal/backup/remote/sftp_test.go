@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/backup/remote/remotetest"
+	"github.com/piwi3910/gonzo/internal/backup/remote/remotetest"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -19,7 +19,7 @@ func sftpCfg(s *remotetest.SFTPServer, dir string) Config {
 	for _, c := range port {
 		p = p*10 + int(c-'0')
 	}
-	return Config{Host: host, Port: p, Username: "gonzbd", Path: dir, HostKey: s.Fingerprint}
+	return Config{Host: host, Port: p, Username: "gonzo", Path: dir, HostKey: s.Fingerprint}
 }
 
 func TestSFTPDestination(t *testing.T) {

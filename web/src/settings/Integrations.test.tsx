@@ -36,7 +36,7 @@ const arrFields = [
     secret: true,
     required: true,
   },
-  { name: "path_from", label: "gonzbd's path", type: "path" },
+  { name: "path_from", label: "Gonzo's path", type: "path" },
   { name: "path_to", label: "The app's path", type: "text" },
 ];
 
@@ -526,7 +526,7 @@ const prowlarrApp: IntegrationApp = {
   kind: "prowlarr",
   label: "Prowlarr",
   group: "Indexers",
-  summary: "Keeps gonzbd's indexers in step with Prowlarr's",
+  summary: "Keeps Gonzo's indexers in step with Prowlarr's",
   status_call: "GET /api/v1/system/status, GET /api/v1/indexer",
   fields: [
     {

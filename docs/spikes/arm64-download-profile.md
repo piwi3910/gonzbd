@@ -7,12 +7,12 @@
 > current benchmark results see [Benchmark results](../performance.md).
 
 Evidence for GONZBD-111. The comparison run on the RK3588 lab node (4x A76 +
-4x A55, eMMC) showed gonzbd using about as much CPU per byte as the other
-client in the healthy scenario. This spike profiles gonzbd's own CPU in that
+4x A55, eMMC) showed Gonzo using about as much CPU per byte as the other
+client in the healthy scenario. This spike profiles Gonzo's own CPU in that
 scenario on arm64, removes the largest avoidable cost, and records the before
 and after.
 
-> **What these numbers are.** gonzbd's client side only (the synthetic NNTP
+> **What these numbers are.** Gonzo's client side only (the synthetic NNTP
 > server runs in a child process), on the two machines below, which are not
 > the RK3588 node. They show where CPU goes per byte and how much two changes
 > save on those machines. They are not provider numbers and not a throughput
@@ -27,7 +27,7 @@ and after.
 
 Both use the healthy preset (1 server, 20 connections, depth 1, 10 files,
 512 MiB, no PAR2, no verify pass) through `BenchmarkHealthyDownloadClient`
-in `internal/bench`. The corpus is served by `gonzbd bench -child-server`, so
+in `internal/bench`. The corpus is served by `gonzod bench -child-server`, so
 CPU, allocations and profiles are the download client's alone. `ns/op`
 is the download phase of the fastest iteration; `cpu-s/op` is the process CPU
 (user + system) of that iteration.
@@ -35,16 +35,16 @@ is the download phase of the fastest iteration; `cpu-s/op` is the process CPU
 Reproduce (profiles and binaries stay out of the repository):
 
 ```sh
-go build -o /tmp/gonzbd ./cmd/gonzbd
-GONZBD_BENCH_BIN=/tmp/gonzbd go test ./internal/bench -run '^$' \
+go build -o /tmp/gonzo ./cmd/gonzod
+GONZO_BENCH_BIN=/tmp/gonzo go test ./internal/bench -run '^$' \
     -bench HealthyDownloadClient -benchtime 4x -count 8 \
     -cpuprofile cpu.out -memprofile mem.out -o bench.test
 go tool pprof -top -nodecount=30 bench.test cpu.out
 
 # linux/arm64 on a mac with Docker Desktop
 docker run --rm -v "$PWD":/src:ro -v /tmp/out:/out -w /src golang:1.27-bookworm sh -c \
-  'go build -buildvcs=false -o /out/gonzbd ./cmd/gonzbd &&
-   GONZBD_BENCH_BIN=/out/gonzbd go test -buildvcs=false ./internal/bench -run "^\$" \
+  'go build -buildvcs=false -o /out/gonzod ./cmd/gonzod &&
+   GONZO_BENCH_BIN=/out/gonzod go test -buildvcs=false ./internal/bench -run "^\$" \
    -bench HealthyDownloadClient -benchtime 4x -count 8'
 
 # the two pieces on their own

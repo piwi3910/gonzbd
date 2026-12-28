@@ -57,7 +57,7 @@ export const frAdd = {
   "add.kind.viaDebrid": "{kind} via debrid",
   "add.row.debrid": "Envoyer à un service debrid",
   "add.row.debrid.hint":
-    "Un service debrid récupère le lien, le torrent ou le lien magnet de son côté, et gonzbd télécharge le résultat depuis ce service.",
+    "Un service debrid récupère le lien, le torrent ou le lien magnet de son côté, et Gonzo télécharge le résultat depuis ce service.",
   "add.row.sequential": "Télécharger dans l'ordre",
   "add.row.sequential.hint":
     "Récupère les morceaux dans l'ordre, pour pouvoir lire une vidéo pendant le téléchargement. Cela peut être plus lent.",
@@ -196,13 +196,13 @@ export const frAdd = {
   "add.links.dup.pause": "Ajouté en pause : copie de {name}",
   "add.links.dup.fail": "Ajouté comme échoué : copie de {name}",
   "add.links.dup.backup": "Ajouté comme secours de {name}",
-  "add.share.title": "Partagé vers gonzbd",
+  "add.share.title": "Partagé vers Gonzo",
   "add.share.body":
     "Rien n’est ajouté tant que vous ne l’avez pas confirmé ici. Vérifiez d’abord ce qui a été partagé.",
   "add.share.unsupported":
     "{count, plural, one {# lien magnet ou fichier torrent partagé a été écarté} other {# liens magnet ou fichiers torrent partagés ont été écartés}} : les liens magnet et les fichiers torrent ne sont pas encore pris en charge, seuls les fichiers et liens NZB le sont.",
   "add.share.empty":
-    "Rien dans le partage n’a pu être ajouté : gonzbd accepte les fichiers NZB et les liens http ou https.",
+    "Rien dans le partage n’a pu être ajouté : Gonzo accepte les fichiers NZB et les liens http ou https.",
   "add.files.loadingFile": "Lecture de la liste des fichiers…",
   "add.files.loadingMagnet":
     "En attente de la liste des fichiers de l'essaim. Cela peut prendre jusqu'à 3 minutes.",

@@ -3,7 +3,7 @@ package sabimport
 // The review half of the preview (GONZBD-137): a per-item status (new, a
 // duplicate of something here, or changes), the reason behind every setting
 // that is not imported, and suggestions for mapping SABnzbd's folders onto
-// the folders gonzbd runs with.
+// the folders Gonzo runs with.
 
 import (
 	"fmt"
@@ -11,8 +11,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/servers"
 )
 
 // Item statuses of servers, categories and keys.
@@ -39,7 +39,7 @@ type UnsupportedGroup struct {
 	Reason string `json:"reason"`
 }
 
-// PathSuggestion proposes where a SABnzbd folder maps to in gonzbd.
+// PathSuggestion proposes where a SABnzbd folder maps to in Gonzo.
 type PathSuggestion struct {
 	// From is the folder as SABnzbd had it.
 	From string `json:"from"`
@@ -47,7 +47,7 @@ type PathSuggestion struct {
 	Role string `json:"role"`
 	// Name is the category, for Role category.
 	Name string `json:"name,omitempty"`
-	// Suggested is the folder gonzbd runs with for that role, "" when there
+	// Suggested is the folder Gonzo runs with for that role, "" when there
 	// is no obvious one.
 	Suggested string `json:"suggested"`
 	Reason    string `json:"reason"`
@@ -213,7 +213,7 @@ func (b *builder) unsupportedGroups(root *Section) {
 	}
 	for _, n := range []string{"apprise", "ncenter", "growl", "pushover", "pushbullet", "prowl", "ntfosh"} {
 		if s := root.Child(n); s != nil && (len(s.Children) > 0 || len(s.Keys) > 0) {
-			add("Notification services", 1, "Set up notifications and 3rd-party integrations in gonzbd instead")
+			add("Notification services", 1, "Set up notifications and 3rd-party integrations in Gonzo instead")
 		}
 	}
 	other := 0
@@ -230,7 +230,7 @@ func (b *builder) unsupportedGroups(root *Section) {
 		other++
 	}
 	if other > 0 {
-		add("Other settings", other, "No gonzbd equivalent; the Details list says why for each")
+		add("Other settings", other, "No Gonzo equivalent; the Details list says why for each")
 	}
 	if misc := root.Child("misc"); misc != nil {
 		for _, k := range []string{"language", "web_dir", "web_color", "skin"} {
@@ -245,7 +245,7 @@ func (b *builder) unsupportedGroups(root *Section) {
 }
 
 // pathSuggestions lists the SABnzbd folders that have no counterpart yet and
-// proposes the folder gonzbd runs with where there is an obvious one.
+// proposes the folder Gonzo runs with where there is an obvious one.
 func (b *builder) pathSuggestions(misc *Section) {
 	out := []PathSuggestion{}
 	seen := map[string]bool{}
@@ -260,10 +260,10 @@ func (b *builder) pathSuggestions(misc *Section) {
 	if misc != nil {
 		get := func(k string) string { v, _ := misc.Get(k); return strings.TrimSpace(v) }
 		if v := get("download_dir"); v != "" && v != "," {
-			add(PathSuggestion{From: v, Role: RoleIncomplete, Suggested: b.cur.IncompleteDir, Reason: "gonzbd keeps partial downloads here"})
+			add(PathSuggestion{From: v, Role: RoleIncomplete, Suggested: b.cur.IncompleteDir, Reason: "Gonzo keeps partial downloads here"})
 		}
 		if v := get("complete_dir"); v != "" && v != "," {
-			add(PathSuggestion{From: v, Role: RoleComplete, Suggested: b.cur.CompleteDir, Reason: "gonzbd publishes finished jobs here"})
+			add(PathSuggestion{From: v, Role: RoleComplete, Suggested: b.cur.CompleteDir, Reason: "Gonzo publishes finished jobs here"})
 		}
 		if v := get("dirscan_dir"); v != "" && v != "," {
 			add(PathSuggestion{From: v, Role: RoleWatch, Reason: "Choose the watched folder in Settings, or leave it unmapped"})

@@ -63,7 +63,7 @@ counts decoded bytes that were downloaded. They are counted when the job
 saves its progress (every few seconds), never for each article, so a job can
 pass the allowance by what one such interval downloads. The saved counts are
 written without waiting for the disk to confirm the log, so a power failure
-(not a restart or a crash of gonzbd) can lose the last few seconds of use. A
+(not a restart or a crash of Gonzo) can lose the last few seconds of use. A
 period starts at midnight in the time zone of the server (Settings, General).
 
 - A job that would not fit what is left of the allowance, or whose owner has
@@ -107,7 +107,7 @@ keys (the main and NZB keys, or a key an admin made for itself). Admins see
 system jobs; users do not. When a user is deleted its jobs stay, with the
 system as owner, and its tokens and keys go.
 
-**Existing jobs** when gonzbd first runs with this version: nothing recorded
+**Existing jobs** when Gonzo first runs with this version: nothing recorded
 who added a job, but a job added through a key is the system's, as the global
 keys are. A job added in the interface goes to the admin when there is exactly
 one, because only that admin could have added it; with several admins the
@@ -141,7 +141,7 @@ one.
   ten one-time recovery codes, once; they are stored hashed. A passkey sign-in
   does not ask for a code.
 - **Passkeys.** WebAuthn with ES256 and RS256, discoverable credentials, user
-  verification required, attestation `none`. gonzbd verifies the ceremony
+  verification required, attestation `none`. Gonzo verifies the ceremony
   itself instead of using a library, to keep its dependencies few.
 - **Sessions.** The list under "Your sign-in" shows device, address and last
   use of each session; signing one out refuses that browser at its next
@@ -167,9 +167,9 @@ browser cookie is renewed as the session slides (capped at 400 days).
 
 ### Passkeys need a stable origin
 
-The WebAuthn relying party id is the host of the address users reach gonzbd
-at. Set `GONZBD_PUBLIC_URL` (for example `https://dl.example.com`). Without it
-gonzbd uses the request's own origin, but only when the request carries no
+The WebAuthn relying party id is the host of the address users reach Gonzo
+at. Set `GONZO_PUBLIC_URL` (for example `https://dl.example.com`). Without it
+Gonzo uses the request's own origin, but only when the request carries no
 forwarding headers, the host is a name (not an IP address) and the scheme is
 HTTPS (plain HTTP only on `localhost`). Otherwise passkey sign-in is reported
 unavailable (`passkeysAvailable: false`) and the UI hides it.
@@ -185,7 +185,7 @@ two-factor codes, cannot add any, and the password reset command leaves it
 alone. The users list shows it as "Token only" with its last sign-in time.
 
 - **The link.** Creating the account shows a sign-in link such as
-  `https://dl.example.com/login?token=...` once. gonzbd keeps only a SHA-256 of
+  `https://dl.example.com/login?token=...` once. Gonzo keeps only a SHA-256 of
   the token (192 bits of randomness), so the link cannot be shown again;
   rotate the token to make a new one. Opening the link signs the display in as
   a viewer, with a session that stays signed in as long as it is used.
@@ -257,12 +257,12 @@ only, and a user stream, read and write tokens (a user's token sees and manages
 the user's own jobs, like the user). Admins can list and revoke everyone's tokens with the switch above the
 list. Details and examples are on the [API page](api.md).
 
-## Locked out: `gonzbd reset-password`
+## Locked out: `gonzod reset-password`
 
-Run it in the container (`docker exec -it gonzbd gonzbd reset-password`):
+Run it in the container (`docker exec -it gonzo gonzod reset-password`):
 
 ```
-gonzbd reset-password [-user name] [-reset-totp] [-config file]
+gonzod reset-password [-user name] [-reset-totp] [-config file]
 ```
 
 It asks for the new password twice (or reads one line from a pipe) and signs
@@ -270,7 +270,7 @@ that user out everywhere. Without `-user` it resets the only admin; with
 several, name one. `-reset-totp` also turns off that user's two-factor codes
 (lost authenticator). The password is never a flag.
 
-While gonzbd runs, the command asks it over a unix socket in the state
-directory (mode 0600: only the user gonzbd runs as, and root, can use it), so
-the database is still written only by the main process. With gonzbd stopped it
+While Gonzo runs, the command asks it over a unix socket in the state
+directory (mode 0600: only the user Gonzo runs as, and root, can use it), so
+the database is still written only by the main process. With Gonzo stopped it
 opens the database itself.

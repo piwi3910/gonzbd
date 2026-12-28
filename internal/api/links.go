@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzo/internal/intake"
 )
 
 // maxLinkList bounds the links of one list (GONZBD-254). Blank lines and
@@ -156,7 +156,7 @@ func (a *API) addLinkList(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if errors.Is(err, intake.ErrShuttingDown) {
 			w.Header().Set("Retry-After", "30")
-			writeErr(w, http.StatusServiceUnavailable, "shutting down", "gonzbd is stopping and accepts no new jobs")
+			writeErr(w, http.StatusServiceUnavailable, "shutting down", "Gonzo is stopping and accepts no new jobs")
 			return
 		}
 		a.fail(w, err)

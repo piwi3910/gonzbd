@@ -22,7 +22,7 @@ func TestRemoteHello(t *testing.T) {
 	h := &handler{secret: "s3cret"}
 	post := func(body, sig string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(http.MethodPost, "/events", strings.NewReader(body))
-		r.Header.Set("X-Gonzbd-Signature", sig)
+		r.Header.Set("X-Gonzo-Signature", sig)
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
 		return w

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 func parseTime(s string) time.Time {
@@ -168,7 +168,7 @@ func (a *API) contentPath(s *snapshot, e entry) string {
 }
 
 // mappings reads the path mappings of Settings (Integrations), the ones the SABnzbd API applies to the
-// paths it reports: gonzbd's folder as the application sees it.
+// paths it reports: Gonzo's folder as the application sees it.
 func (a *API) mappings(ctx context.Context) []settings.PathMapping {
 	if a.o.Mappings == nil {
 		return nil

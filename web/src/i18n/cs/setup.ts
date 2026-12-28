@@ -32,7 +32,7 @@ export const csSetup = {
   "setup.storage.incomplete": "Složka nedokončených",
   "setup.storage.complete": "Složka dokončených",
   "setup.storage.lead":
-    "gonzbd zkontroluje, zda do obou složek může zapisovat a kolik mají místa. Kontrola nic nevytváří ani nezapisuje.",
+    "Gonzo zkontroluje, zda do obou složek může zapisovat a kolik mají místa. Kontrola nic nevytváří ani nezapisuje.",
   "setup.storage.checkFailed": "Složky se nepodařilo zkontrolovat",
   "setup.storage.categories": "Kategorie",
   "setup.storage.categoriesLead":
@@ -42,7 +42,7 @@ export const csSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "Složka",
   "setup.apps.lead":
-    "Ostatní nástroje se k gonzbd připojují přes jeho API. V nástroji přidejte klienta pro stahování s touto adresou a svým plným klíčem API (najdete ho v části Přístup k API v Nastavení). Jako typ klienta pro stahování zvolte v druhém nástroji SABnzbd.",
+    "Ostatní nástroje se k Gonzo připojují přes jeho API. V nástroji přidejte klienta pro stahování s touto adresou a svým plným klíčem API (najdete ho v části Přístup k API v Nastavení). Jako typ klienta pro stahování zvolte v druhém nástroji SABnzbd.",
   "setup.apps.hostPort": "Hostitel a port",
   "setup.apps.apiKey": "Klíč API",
   "setup.apps.showKey": "Zobrazit klíč API",
@@ -68,7 +68,7 @@ export const csSetup = {
   "setup.title.done": "Vše je připraveno",
   "setup.main.free": "{size} volných",
   "setup.main.firstRun": "První spuštění",
-  "setup.main.heading": "Nastavte gonzbd zhruba za dvě minuty",
+  "setup.main.heading": "Nastavte Gonzo zhruba za dvě minuty",
   "setup.main.intro":
     "Přineste konfiguraci SABnzbd a většina se vyplní sama: servery, klíče, kategorie a cesty. Fronty a historie se neimportují.",
   "setup.main.stateFolder": "Složka stavu",

@@ -15,7 +15,7 @@ report the release, look for another copy, or check whether the indexer has it r
 | Network access | none: the page is opened by your browser on a click |
 | Limits         | 3000 ms and 32 MB per call                          |
 
-It shows what a plugin can do that a setting cannot: it adds a panel to gonzbd's own screens, and
+It shows what a plugin can do that a setting cannot: it adds a panel to Gonzo's own screens, and
 the link is made from what you tell it about your indexers.
 
 ## Installing
@@ -26,7 +26,7 @@ the first-party key. Approve what it asks for and enable it.
 
 ## Where the indexer comes from
 
-When the job fails the plugin asks gonzbd for the job together with where it came from
+When the job fails the plugin asks Gonzo for the job together with where it came from
 (`job.get` with detail, which needs `job.read`). It gets two things, in this order:
 
 1. **The NZB's meta tags.** The tags in the NZB's head that you list under _NZB tags that name the
@@ -69,7 +69,7 @@ plugin was switched on has no record, and its panel says so.
 ## The panel
 
 The panel reads the job's state and the kept address and shows a button that asks the interface to
-open it (the bridge method `open`). The tab opens only on your click and has no way back to gonzbd
+open it (the bridge method `open`). The tab opens only on your click and has no way back to Gonzo
 (`noopener`); an address that is not `http://` or `https://` is refused. The panel's text is in
 English and Dutch, and follows the language of the interface.
 

@@ -193,7 +193,7 @@ export function DestinationEditor({
             mono
             value={c.path ?? ""}
             error={err("path")}
-            placeholder="/mnt/nas/gonzbd-backups"
+            placeholder="/mnt/nas/gonzo-backups"
             hint={t("settings.destinationEditor.folder.hint")}
             onChange={(e) => setC({ path: e.target.value })}
           />
@@ -266,7 +266,7 @@ export function DestinationEditor({
             }
             mono
             value={c.path ?? ""}
-            placeholder="/gonzbd/backups"
+            placeholder="/gonzo/backups"
             hint={t("settings.destinationEditor.dir.hint")}
             onChange={(e) => setC({ path: e.target.value })}
           />
@@ -465,7 +465,7 @@ export function DestinationEditor({
             label={t("settings.destinationEditor.prefix")}
             mono
             value={c.path ?? ""}
-            placeholder="gonzbd/"
+            placeholder="gonzo/"
             hint={t("settings.destinationEditor.prefix.hint")}
             onChange={(e) => setC({ path: e.target.value })}
           />

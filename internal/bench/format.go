@@ -7,9 +7,9 @@ import (
 	"time"
 )
 
-// Note is printed with every result: the harness measures gonzbd against a
+// Note is printed with every result: the harness measures Gonzo against a
 // local synthetic server and must not be read as a provider benchmark.
-const Note = "synthetic loopback server (internal/nntptest): measures gonzbd itself, not a provider or a network; no comparison with other downloaders"
+const Note = "synthetic loopback server (internal/nntptest): measures Gonzo itself, not a provider or a network; no comparison with other downloaders"
 
 // FormatSize renders n with a binary unit, exactly where it divides evenly
 // ("1GiB", "256MiB") so benchmark names stay stable.

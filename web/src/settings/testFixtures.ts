@@ -55,7 +55,7 @@ export const storage = {
     { role: "state", path: "/config", min_free_bytes: 0, free_bytes: 20 * GIB },
     {
       role: "temp",
-      path: "/tmp/gonzbd",
+      path: "/tmp/gonzo",
       min_free_bytes: 0,
       free_bytes: 8 * GIB,
     },
@@ -120,7 +120,7 @@ export const watch = {
 
 export const backups = [
   {
-    name: "gonzbd-2026-12-12.tar.gz",
+    name: "gonzo-2026-12-12.tar.gz",
     kind: "nightly",
     size: 2.1 * MIB,
     created_at: "2026-12-12T11:00:00Z",
@@ -152,7 +152,7 @@ export const destinations = {
       config: {
         endpoint: "s3.us-west-004.backblazeb2.com",
         region: "us-west-004",
-        bucket: "gonzbd-backups",
+        bucket: "gonzo-backups",
         path: "kw",
         path_style: true,
         access_key: "004abc",
@@ -163,7 +163,7 @@ export const destinations = {
         key_passphrase: "",
         secret_key: "********",
       },
-      location: "s3://gonzbd-backups/kw",
+      location: "s3://gonzo-backups/kw",
       created_at: "2026-12-01T10:00:00Z",
       uses_proxy: true,
       last: {
@@ -184,7 +184,7 @@ export const destinations = {
       keep_days: 30,
       config: {
         host: "nas.lan",
-        username: "gonzbd",
+        username: "gonzo",
         path: "/volume1/backups",
         host_key: "SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8",
       },

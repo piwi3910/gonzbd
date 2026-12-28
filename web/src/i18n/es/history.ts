@@ -103,7 +103,7 @@ export const esHistory = {
     "Esta tarea falló y se marcó como completada. Sus archivos se dejaron donde están y no se anunció ninguna finalización.",
   "history.details.notImportedTitle": "No importada",
   "history.details.notImportedBody":
-    "Esta descarga terminó y su carpeta sigue en su sitio: ninguna aplicación la recogió. Compruebe que la aplicación que la añadió puede leer {path}. Si no necesita los archivos, use Eliminar archivos más abajo; gonzbd nunca los elimina por sí mismo.",
+    "Esta descarga terminó y su carpeta sigue en su sitio: ninguna aplicación la recogió. Compruebe que la aplicación que la añadió puede leer {path}. Si no necesita los archivos, use Eliminar archivos más abajo; Gonzo nunca los elimina por sí mismo.",
   "history.details.cannotRerun":
     "No se puede ejecutar de nuevo el posprocesamiento",
   "history.details.cannotRerunBody":

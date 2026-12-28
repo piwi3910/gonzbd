@@ -1,7 +1,7 @@
 name: extension
 
 # The browser extension (extension/, GONZBD-255) is a separate artefact: it is
-# built here, never in the gonzbd image, which keeps no Node.js. The job lints
+# built here, never in the Gonzo image, which keeps no Node.js. The job lints
 # and tests it, loads the build into Chromium, then packs chrome.zip and
 # firefox.zip and uploads them as the browser-extension artifact. The release
 # workflow calls this one for the tag and attaches the same two files to the
@@ -47,7 +47,7 @@ jobs:
           cache: npm
           cache-dependency-path: extension/package-lock.json
       - run: npm ci
-      - name: Lint (oxlint, tsc, web-ext lint of the Firefox build)
+      - name: Lint (oxlint, tsc, and the check of both built folders)
         run: npm run lint
       - name: Unit tests
         run: npm test

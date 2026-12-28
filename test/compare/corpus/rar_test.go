@@ -8,11 +8,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/archive"
+	"github.com/piwi3910/gonzo/internal/archive"
 )
 
 // TestBuildRAR5ExtractsIdentical: the stored RAR5 volumes the corpus writes are
-// read by gonzbd's own extractor, split files included. The real downloaders
+// read by Gonzo's own extractor, split files included. The real downloaders
 // extract them with unrar; the benchmark's correctness check covers that.
 func TestBuildRAR5ExtractsIdentical(t *testing.T) {
 	rng := rand.New(rand.NewPCG(1, 2)) //nolint:gosec // deterministic test data
@@ -50,7 +50,7 @@ func TestBuildRAR5ExtractsIdentical(t *testing.T) {
 }
 
 // TestArchiveReleasesExtractIdentical: the zip and 7z archives of the corpus
-// (zip with stored and deflated members, 7z stored) are read back by gonzbd's
+// (zip with stored and deflated members, 7z stored) are read back by Gonzo's
 // extractor and by the independent bodgit/sevenzip and archive/zip readers,
 // and the bytes match.
 func TestArchiveReleasesExtractIdentical(t *testing.T) {

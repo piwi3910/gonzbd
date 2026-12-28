@@ -86,14 +86,14 @@ describe("ResourceReadout", () => {
     expect(cpuLink.getAttribute("href")).toBe("#/diagnostics");
     expect(memLink.getAttribute("href")).toBe("#/diagnostics");
     const cpuTip = cpuLink.getAttribute("title")!;
-    expect(cpuTip).toContain("gonzbd process: 0.8 cores");
+    expect(cpuTip).toContain("Gonzo process: 0.8 cores");
     expect(cpuTip).toContain("Repair and extract workers: 0.4 cores");
     expect(cpuTip).toContain("Cores available: 4.0");
     expect(cpuTip).toContain("throttled for 12 s");
     const memTip = memLink.getAttribute("title")!;
     expect(memTip).toContain("Memory 412 MiB / 4.0 GiB");
     expect(memTip).toContain("Container: 412 MiB");
-    expect(memTip).toContain("gonzbd process: 150 MiB");
+    expect(memTip).toContain("Gonzo process: 150 MiB");
     expect(memTip).toContain("Go heap: 90.0 MiB");
     expect(memLink.hasAttribute("data-warn")).toBe(false);
   });

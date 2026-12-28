@@ -7,7 +7,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Repo persists tuning state in SQLite. Only the main process writes.

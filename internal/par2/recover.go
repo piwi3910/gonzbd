@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strconv"
 
-	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzo/internal/lazyre"
 )
 
 // Recoverable reports whether damaged-or-missing blocks can be rebuilt from the

@@ -3,7 +3,7 @@ package api
 import (
 	"net/http"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
+	"github.com/piwi3910/gonzo/internal/activity"
 )
 
 // quotaAlertRoutes registers the quota alert thresholds (GONZBD-184).

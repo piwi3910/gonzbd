@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Summary is the digest of the registry that the Diagnostics view shows: the
@@ -72,7 +72,7 @@ type LocalSummary struct {
 // ProcessSummary is CPU and memory of the process and, where cgroup v2 is
 // mounted, of the container.
 type ProcessSummary struct {
-	CPUPercent         float64 `json:"cpu_percent"`          // gonzbd process, percent of one CPU
+	CPUPercent         float64 `json:"cpu_percent"`          // Gonzo process, percent of one CPU
 	WorkerCPUPercent   float64 `json:"worker_cpu_percent"`   // worker subprocesses (running ones included on Linux), percent of one CPU
 	WorkersLive        float64 `json:"workers_live"`         // worker processes running now
 	CPUCores           float64 `json:"cpu_cores"`            // GOMAXPROCS

@@ -34,14 +34,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 const (
-	childEnv = "GONZBD_CRASH_CHILD"
-	dbEnv    = "GONZBD_CRASH_DB"
-	modeEnv  = "GONZBD_CRASH_MODE"
+	childEnv = "GONZO_CRASH_CHILD"
+	dbEnv    = "GONZO_CRASH_DB"
+	modeEnv  = "GONZO_CRASH_MODE"
 
 	ckptRows    = 4    // rows per checkpoint transaction
 	ckptBlob    = 1024 // bytes per bitmap blob
@@ -180,7 +180,7 @@ func parent(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if *dir == "" {
-		d, err := os.MkdirTemp("", "gonzbd-crash-")
+		d, err := os.MkdirTemp("", "gonzo-crash-")
 		if err != nil {
 			fmt.Fprintln(stderr, "crash:", err)
 			return 2

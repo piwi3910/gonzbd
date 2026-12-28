@@ -10,17 +10,17 @@ no cgo):
 GOOS=wasip1 GOARCH=wasm go build -o plugin.wasm .
 ```
 
-Put `plugin.wasm` next to `gonzbd-plugin.json` in `plugins/wasm-hello/` in gonzbd's
+Put `plugin.wasm` next to `gonzo-plugin.json` in `plugins/wasm-hello/` in Gonzo's
 state directory and enable it (see [the SDK README](../../README.md)).
 
-How it works: gonzbd starts the module for each event, writes the event as JSON to
+How it works: Gonzo starts the module for each event, writes the event as JSON to
 standard input and reads the reply from standard output.
-`github.com/piwi3910/gonzbd/sdk/go/gonzbdplugin` does both for you (`plugin.Run`) and
+`github.com/piwi3910/gonzo/sdk/go/gonzoplugin` does both for you (`plugin.Run`) and
 wraps the host API (`plugin.KVGet`, `plugin.GetJob`, `plugin.Fetch`, `plugin.Log`, ...).
 Anything written to standard error goes to the plugin's log. Memory is capped by
 `limits.memory_mb` (a Go program needs a few megabytes to start, so keep it at 16 or
 more) and every call has a deadline, after which the module is closed.
 
-`main_test.go` tests the rule (`decide`) with a plain `go test`. gonzbd's own tests
+`main_test.go` tests the rule (`decide`) with a plain `go test`. Gonzo's own tests
 build this plugin to WebAssembly and run it in the plugin host
 (`TestPluginWasmRuntime`), and CI builds it on every change.

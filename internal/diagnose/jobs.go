@@ -5,8 +5,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nzb"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/nzb"
 )
 
 // JobArticles draws the articles to fetch from the NZB of an active job, or

@@ -54,7 +54,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     // A tab that does not send the shared options, a result that hides a skipped line or its reason, or an axe violation fails here.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(
-      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      (t) => window.localStorage.setItem("gonzo.theme", t),
       theme,
     );
     const writes = await mockApi(page);

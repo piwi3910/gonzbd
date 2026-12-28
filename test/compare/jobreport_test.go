@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/test/compare/results"
+	"github.com/piwi3910/gonzo/test/compare/results"
 )
 
 func jobRun(scenario, client string, n int, jobs []results.JobTime, disk int64) results.Run {
@@ -43,7 +43,7 @@ func TestReportPerJobTimes(t *testing.T) {
 
 	got := results.Render(withJobs, "docs/benchmarks/results/x", "")
 	for _, want := range []string{
-		"| Job | gonzbd s | sabnzbd s | nzbget s |",
+		"| Job | gonzo s | sabnzbd s | nzbget s |",
 		"| bench.rar | 12.0 (10.0-14.0) | 12.0 (10.0-14.0) | 12.0 (10.0-14.0) |",
 		"| bench.plain | 6.0 (5.0-7.0) |",
 		"| q001 | 6.0 | 6.0 | 6.0 |",

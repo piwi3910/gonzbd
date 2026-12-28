@@ -12,11 +12,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Metalink support (GONZBD-225, GONZBD-ADR-19). A Metalink file (RFC 5854 ".meta4", or the older
-// Metalink 3.0 ".metalink") names a file, several mirrors that serve it, and hashes of it. gonzbd
+// Metalink 3.0 ".metalink") names a file, several mirrors that serve it, and hashes of it. Gonzo
 // turns every <file> of it into one job of kind http: the job keeps the mirrors and hashes next to
 // its address (job.HTTPSource.Metalink), and the downloader spreads the ranges of the file over the
 // mirrors, drops a mirror that fails, and verifies the pieces and the whole file.
@@ -48,13 +48,13 @@ type Mirror struct {
 	Location string `json:"location,omitempty"`
 }
 
-// MetalinkFile is one file of a Metalink, reduced to what gonzbd uses.
+// MetalinkFile is one file of a Metalink, reduced to what Gonzo uses.
 type MetalinkFile struct {
 	// Name is a plain file name (see SafeFileName).
 	Name string `json:"name"`
 	// Size is 0 when the Metalink does not state it.
 	Size int64 `json:"size,omitempty"`
-	// Hashes are the whole-file hashes gonzbd can verify.
+	// Hashes are the whole-file hashes Gonzo can verify.
 	Hashes []MetalinkHash `json:"hashes,omitempty"`
 	// PieceLength, PieceType and Pieces are the piece hashes of the strongest supported type: piece i
 	// covers bytes [i*PieceLength, (i+1)*PieceLength) of the file.
@@ -161,7 +161,7 @@ type xMetalink struct {
 
 // ParseMetalink reads a Metalink document and returns its files. It refuses what it cannot download
 // faithfully, with a message for the person who added it: a document that is not a Metalink, a file
-// without an http or https mirror, a file name that leaves the job folder, hashes gonzbd cannot
+// without an http or https mirror, a file name that leaves the job folder, hashes Gonzo cannot
 // verify, piece hashes that do not fit the size, and documents over the limits.
 func ParseMetalink(body []byte) ([]MetalinkFile, error) {
 	if len(body) > MaxMetalinkBytes {
@@ -300,7 +300,7 @@ func convertFile(xf xFile, v3 bool) (MetalinkFile, error) {
 	if len(f.Mirrors) == 0 {
 		why := ""
 		if len(f.Skipped) > 0 {
-			why = " (only " + strings.Join(f.Skipped, ", ") + "; gonzbd downloads Metalink files from http and https mirrors)"
+			why = " (only " + strings.Join(f.Skipped, ", ") + "; Gonzo downloads Metalink files from http and https mirrors)"
 		}
 		return f, fmt.Errorf("%s has no http or https mirror%s", label, why)
 	}
@@ -337,7 +337,7 @@ func convertFile(xf xFile, v3 bool) (MetalinkFile, error) {
 			names = append(names, n)
 		}
 		sort.Strings(names)
-		return f, fmt.Errorf("%s: gonzbd cannot verify its hash (%s); it checks md5, sha-1, sha-256 and sha-512, and does not download a file it cannot verify", label, strings.Join(names, ", "))
+		return f, fmt.Errorf("%s: Gonzo cannot verify its hash (%s); it checks md5, sha-1, sha-256 and sha-512, and does not download a file it cannot verify", label, strings.Join(names, ", "))
 	}
 	return f, nil
 }

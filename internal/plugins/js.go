@@ -15,7 +15,7 @@ import (
 // jsRegexTimeout bounds one regular expression match. goja matches with regexp2,
 // which backtracks, and a match cannot be interrupted from outside; regexp2 has a
 // match timeout instead, set here for every expression of the process (goja gives
-// no per-expression hook, and gonzbd uses regexp2 nowhere else). The bound is
+// no per-expression hook, and Gonzo uses regexp2 nowhere else). The bound is
 // short: a script that needs more than this for one match is a runaway.
 const jsRegexTimeout = 250 * time.Millisecond
 
@@ -192,7 +192,7 @@ func jsError(err error) error {
 	return errors.New(scrub(err.Error()))
 }
 
-// install defines the host API in the engine: the global gonzbd object and
+// install defines the host API in the engine: the global Gonzo object and
 // console. Every function ends in Host.Call, which checks the capability.
 func (i *jsInstance) install(ctx context.Context, vm *goja.Runtime, h *Host) {
 	throw := func(he *HostError) {
@@ -256,7 +256,7 @@ func (i *jsInstance) install(ctx context.Context, vm *goja.Runtime, h *Host) {
 	_ = g.Set("info", func(goja.FunctionCall) goja.Value { return call("plugin.info", nil) })
 	jobObj := vm.NewObject()
 	_ = jobObj.Set("get", func(c goja.FunctionCall) goja.Value {
-		// gonzbd.job.get(id, true) adds where the job came from: source_host and meta.
+		// gonzo.job.get(id, true) adds where the job came from: source_host and meta.
 		return call("job.get", obj(map[string]any{"id": str(c.Argument(0)), "detail": c.Argument(1).ToBoolean()}))
 	})
 	_ = jobObj.Set("change", func(c goja.FunctionCall) goja.Value {
@@ -317,7 +317,7 @@ func (i *jsInstance) install(ctx context.Context, vm *goja.Runtime, h *Host) {
 		return call("files.remove", obj(map[string]any{"paths": c.Argument(0).Export()}))
 	})
 	_ = g.Set("files", filesObj)
-	_ = vm.Set("gonzbd", g)
+	_ = vm.Set("gonzo", g)
 }
 
 func mustJSON(v any) []byte {

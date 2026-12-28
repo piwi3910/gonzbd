@@ -1,6 +1,6 @@
 # Streaming while downloading
 
-gonzbd can play a job's media file while the job is still downloading. The job detail has a **Play** card, and the native API serves the file over HTTP range requests so a browser, VLC, mpv or Kodi can read and seek in it.
+Gonzo can play a job's media file while the job is still downloading. The job detail has a **Play** card, and the native API serves the file over HTTP range requests so a browser, VLC, mpv or Kodi can read and seek in it.
 
 ## What can be played
 
@@ -34,7 +34,7 @@ The Play card lists the playable files with their state. **Play** opens an HTML5
 
 ## External players
 
-For VLC, mpv, Kodi or a script, use **Copy link** or the **.m3u playlist** of a file. Both carry a **signed link**: it expires after six hours and opens only that file of that job, with `GET` and `HEAD`, without a session cookie, header or long-lived key. The link is made by `GET /api/v1/jobs/{id}/stream-link?name=...&ttl_seconds=...` (60 to 86400 seconds). Its proof is an HMAC-SHA256 over the job, the file and the expiry with a secret stored in the settings; tampering, another file or job, or an expired link is refused with `403`. The `sig` parameter is masked in logs and gonzbd never logs a link. Treat a link like a password until it expires.
+For VLC, mpv, Kodi or a script, use **Copy link** or the **.m3u playlist** of a file. Both carry a **signed link**: it expires after six hours and opens only that file of that job, with `GET` and `HEAD`, without a session cookie, header or long-lived key. The link is made by `GET /api/v1/jobs/{id}/stream-link?name=...&ttl_seconds=...` (60 to 86400 seconds). Its proof is an HMAC-SHA256 over the job, the file and the expiry with a secret stored in the settings; tampering, another file or job, or an expired link is refused with `403`. The `sig` parameter is masked in logs and Gonzo never logs a link. Treat a link like a password until it expires.
 
 ## Access
 
@@ -42,7 +42,7 @@ The stream endpoints (`/api/v1/jobs/{id}/stream`, `/stream/file`, `/stream-link`
 
 ## Limits
 
-- Browser support depends on the container and codecs, not on gonzbd.
+- Browser support depends on the container and codecs, not on Gonzo.
 - Seeking far ahead waits for the provider to deliver those articles; a late or missing article pauses the player.
 - A file that was resumed after a restart is located from the part size recorded with the checkpoint; a file with irregular part sizes is playable again once it is complete.
 - Streaming reads the incomplete folder, so a busy disk delays both the download and the player.

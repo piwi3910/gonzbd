@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/auth"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/sorting"
+	"github.com/piwi3910/gonzo/internal/auth"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/sorting"
 )
 
 // sorterEnv is the API with a store.
@@ -122,8 +122,8 @@ func TestSorterSkipsAPIJobsSubmit(t *testing.T) {
 	h := authSvc.Middleware(mux)
 	do := func(method, path string, body *strings.Reader, ct string, opts ...func(*http.Request)) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, body)
-		r.Host, r.RemoteAddr = "gonzbd.test", "192.0.2.1:5555"
-		r.Header.Set("Origin", "http://gonzbd.test")
+		r.Host, r.RemoteAddr = "gonzo.test", "192.0.2.1:5555"
+		r.Header.Set("Origin", "http://gonzo.test")
 		if ct != "" {
 			r.Header.Set("Content-Type", ct)
 		}

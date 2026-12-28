@@ -79,8 +79,8 @@ func verifyTOTP(secretB32, code string, now time.Time, lastStep int64) (int64, b
 
 // otpauthURL is the provisioning URI authenticator apps read from a QR code.
 func otpauthURL(username, secret string) string {
-	label := url.PathEscape("gonzbd:" + username)
-	q := url.Values{"secret": {secret}, "issuer": {"gonzbd"}, "algorithm": {"SHA1"},
+	label := url.PathEscape("gonzo:" + username)
+	q := url.Values{"secret": {secret}, "issuer": {"gonzo"}, "algorithm": {"SHA1"},
 		"digits": {fmt.Sprint(totpDigits)}, "period": {fmt.Sprint(totpStep)}}
 	return "otpauth://totp/" + label + "?" + q.Encode()
 }

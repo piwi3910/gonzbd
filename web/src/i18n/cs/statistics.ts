@@ -20,7 +20,7 @@ export const csStatistics = {
   "statistics.page.eyebrow": "Přehledy",
   "statistics.page.title": "Statistiky",
   "statistics.page.sub":
-    "Co gonzbd pro vás udělal, změřeno ze záznamů úloh a čítačů serverů",
+    "Co Gonzo pro vás udělal, změřeno ze záznamů úloh a čítačů serverů",
   "statistics.page.range.aria": "Rozsah",
   "statistics.page.range.all": "Vše",
   "statistics.page.export": "Exportovat",
@@ -114,7 +114,7 @@ export const csStatistics = {
   "statistics.quota.blockTip": "Nižší využití bloků",
   "statistics.quota.noCost": "Zatím žádné náklady",
   "statistics.quota.noCostBody":
-    "gonzbd zaznamenává bajty, které každý server denně dodá, takže náklady se zde objeví, jakmile bude mít server cenu.",
+    "Gonzo zaznamenává bajty, které každý server denně dodá, takže náklady se zde objeví, jakmile bude mít server cenu.",
   "statistics.users.title": "Využití podle uživatele",
   "statistics.users.col.user": "Uživatel",
   "statistics.users.col.bytes": "Staženo",

@@ -1,6 +1,6 @@
 # Traffic marking (DSCP) and router QoS
 
-gonzbd can mark the packets it sends with a DSCP value, one value per kind of
+Gonzo can mark the packets it sends with a DSCP value, one value per kind of
 traffic, so a router that queues by class can give downloads a low priority
 (or the web interface a high one) without matching ports or IP addresses.
 Marking is **off by default**. It is in Settings, Network and proxy, under
@@ -8,12 +8,12 @@ Marking is **off by default**. It is in Settings, Network and proxy, under
 
 ## What it marks
 
-| Class                         | Traffic                                                                                                  | Suggested |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------- | --------- |
-| Usenet downloads              | Every NNTP connection to a news server, alternative endpoints included                                   | CS1       |
-| Other outbound downloads      | HTTP fetches of NZB files by address, and later the other download sources                               | CS1       |
-| Indexer and integration calls | Calls to indexers (Prowlarr and others), RSS feeds, integrations and webhooks                            | not set   |
-| Web UI and API responses      | What gonzbd serves: the web interface, the native API and the SABnzbd API, on the connections it accepts | not set   |
+| Class                         | Traffic                                                                                                 | Suggested |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- | --------- |
+| Usenet downloads              | Every NNTP connection to a news server, alternative endpoints included                                  | CS1       |
+| Other outbound downloads      | HTTP fetches of NZB files by address, and later the other download sources                              | CS1       |
+| Indexer and integration calls | Calls to indexers (Prowlarr and others), RSS feeds, integrations and webhooks                           | not set   |
+| Web UI and API responses      | What Gonzo serves: the web interface, the native API and the SABnzbd API, on the connections it accepts | not set   |
 
 Each class takes a name (CS0 to CS7, AF11 to AF43, EF, LE) or a number from 0
 to 63. A class left on "Not marked" is not touched. CS1 and LE (RFC 8622) are
@@ -21,18 +21,18 @@ the low-priority code points: CAKE puts both in its Bulk tin.
 
 How it is set:
 
-- On IPv4 gonzbd sets `IP_TOS`, on IPv6 `IPV6_TCLASS`, on the socket when the
+- On IPv4 Gonzo sets `IP_TOS`, on IPv6 `IPV6_TCLASS`, on the socket when the
   connection is made (or accepted, for the web class). The DSCP value sits in
   the upper six bits; the two ECN bits are left as they are.
-- Through a SOCKS5 or HTTP proxy only the socket gonzbd opens, the one to the
+- Through a SOCKS5 or HTTP proxy only the socket Gonzo opens, the one to the
   proxy, is marked. What the proxy sends on to the server is the proxy's own
   traffic.
 - A change applies to **new connections**, without a restart. A connection
   that is already open keeps the value it was made with, so a long NNTP
   connection takes the new value when it is next opened.
-- With marking off, or a class not marked, gonzbd sets no socket option at all.
+- With marking off, or a class not marked, Gonzo sets no socket option at all.
 
-If the platform or the container refuses the socket option, gonzbd logs one
+If the platform or the container refuses the socket option, Gonzo logs one
 warning per class and keeps working unmarked. Diagnostics shows each class: off,
 waiting for a connection, marked (the value was set and read back from the
 socket) or refused by the system, with what the system said. Marking is
@@ -41,12 +41,12 @@ shows as refused.
 
 ## What marking can and cannot do
 
-- It marks **only the packets gonzbd sends**. For Usenet those are the
+- It marks **only the packets Gonzo sends**. For Usenet those are the
   requests, which are small. The articles that make up the download arrive from
   the provider with whatever mark the provider's network gave them, usually
-  none, and gonzbd cannot change that.
+  none, and Gonzo cannot change that.
 - To queue the incoming data by class, the router has to do it: remember the
-  mark on the connection when gonzbd's packet passes through, and put it on
+  mark on the connection when Gonzo's packet passes through, and put it on
   the replies. The recipes below do that. Without it, marking is useful for the
   upload direction (requests, and the web interface served to other devices)
   only.
@@ -57,9 +57,9 @@ shows as refused.
   decide which traffic goes first when the line is full.
 
 If your router cannot do this, the alternative is to match the NAS: give the
-IP address of the machine that runs gonzbd, or the news server's port (563 for
+IP address of the machine that runs Gonzo, or the news server's port (563 for
 TLS, 119 for plain), a low priority in the router. This needs no marking in
-gonzbd. See each recipe.
+Gonzo. See each recipe.
 
 ## Router recipes
 
@@ -87,7 +87,7 @@ config interface wan
 	option nat 1
 ```
 
-With `mode diffserv4`, CAKE puts CS1 and LE in its Bulk tin, so gonzbd's
+With `mode diffserv4`, CAKE puts CS1 and LE in its Bulk tin, so Gonzo's
 requests marked CS1 leave at low priority.
 
 For the incoming data, qosify classifies by the address or port of the other
@@ -103,7 +103,7 @@ tcp:119 bulk
 ```
 
 (A news server address, one line per address, works the same way.) Run
-`/etc/init.d/qosify restart` afterwards. This uses the port, not gonzbd's mark,
+`/etc/init.d/qosify restart` afterwards. This uses the port, not Gonzo's mark,
 so it is the "match the ports" alternative described above. A `+` in front of
 the class (for example `+bulk`) makes qosify set it only when the packet has no
 DSCP yet.
@@ -126,7 +126,7 @@ tc filter add dev eth0 parent ffff: protocol all prio 10 u32 \
 
 `dscp 0xfc000000 0x01000000` means: the DSCP is in the top six bits of the
 connmark (bits 26 to 31) and is restored only when bit 24 of the connmark is
-set. Your firewall must therefore store the DSCP of gonzbd's outgoing packets
+set. Your firewall must therefore store the DSCP of Gonzo's outgoing packets
 in those connmark bits and set bit 24 when the connection is new; the manual
 page shows an iptables version of that conditional marking, and with nftables
 you write the equivalent. That step depends on your firewall setup, so check it
@@ -153,12 +153,12 @@ set [ find comment="defconf: fasttrack" ] connection-mark=no-mark
 
 /ip/firewall/mangle
 add chain=forward dscp=8 connection-mark=no-mark \
-    action=mark-connection new-connection-mark=gonzbd-bulk
-add chain=forward connection-mark=gonzbd-bulk \
-    action=mark-packet new-packet-mark=gonzbd-bulk passthrough=no
+    action=mark-connection new-connection-mark=gonzo-bulk
+add chain=forward connection-mark=gonzo-bulk \
+    action=mark-packet new-packet-mark=gonzo-bulk passthrough=no
 
 /queue/tree
-add name=gonzbd-bulk parent=global packet-mark=gonzbd-bulk max-limit=80M
+add name=gonzo-bulk parent=global packet-mark=gonzo-bulk max-limit=80M
 ```
 
 What the vendor pages say about each part:
@@ -173,22 +173,22 @@ What the vendor pages say about each part:
   mark too. This is the router-side copy of the mark that the incoming data
   needs.
 - "With `parent=global`, the queue limits marked traffic in all directions."
-  `max-limit` is the highest rate the queue allows, here a cap for gonzbd's
+  `max-limit` is the highest rate the queue allows, here a cap for Gonzo's
   traffic.
 - For priority instead of a cap, the vendor's "Give priority to voice traffic"
   example puts child queues under one parent queue: "`priority=1` is the
   highest and `priority=8` is the lowest. When the connection is full, each
   child first gets its `limit-at`, and then the queue with the higher priority
-  gets the rest first." Follow that example with the gonzbd queue as the
+  gets the rest first." Follow that example with the Gonzo queue as the
   `priority=8` child and your other traffic in a better one. Its parent is the
   WAN interface queue and its packet-mark rule sits in the `postrouting` chain
   with `out-interface-list=WAN`, so it orders the upload direction.
 - `/ip/firewall/mangle/print stats` shows whether the rules match; the
   connection list shows marked connections with
-  `/ip/firewall/connection/print where connection-mark=gonzbd-bulk`.
+  `/ip/firewall/connection/print where connection-mark=gonzo-bulk`.
 
 If you prefer not to mark, match the NAS instead: use
-`src-address=<gonzbd address>` or `dst-port=563` in the first mangle rule in
+`src-address=<gonzo address>` or `dst-port=563` in the first mangle rule in
 place of `dscp=8`.
 
 ### OPNsense and pfSense
@@ -210,13 +210,13 @@ pipe of the traffic shaper.
   Netgate states: "pfSense software only matches exact values", "only matches
   the first packet of a connection" and "can only match DiffServ values, it
   does not implement setting or changing values", so a rule matches the mark of
-  gonzbd's first packet only, and a mark that changes later in the connection
+  Gonzo's first packet only, and a mark that changes later in the connection
   is not seen. Check that the incoming data really lands in the queue before
   you rely on it. Shaper assignment is normally done with a Match action rule on
   the Floating tab.
 
 When the router cannot match the mark, use the address or the ports instead:
-a rule for the address of the gonzbd host, or for destination port 563 and
+a rule for the address of the Gonzo host, or for destination port 563 and
 119, with the low-priority queue.
 
 ## Settings and API

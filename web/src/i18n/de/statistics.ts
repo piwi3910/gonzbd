@@ -19,7 +19,7 @@ export const deStatistics = {
   "statistics.page.eyebrow": "Einblicke",
   "statistics.page.title": "Statistiken",
   "statistics.page.sub":
-    "Was gonzbd für Sie getan hat, gemessen aus Auftragsdaten und Serverzählern",
+    "Was Gonzo für Sie getan hat, gemessen aus Auftragsdaten und Serverzählern",
   "statistics.page.range.aria": "Zeitraum",
   "statistics.page.range.all": "Alle",
   "statistics.page.export": "Exportieren",
@@ -115,7 +115,7 @@ export const deStatistics = {
   "statistics.quota.blockTip": "Geringerer Blockverbrauch",
   "statistics.quota.noCost": "Noch keine Kosten",
   "statistics.quota.noCostBody":
-    "gonzbd zeichnet täglich die von jedem Server gelieferten Bytes auf, daher erscheinen die Kosten hier, sobald ein Server einen Preis hat.",
+    "Gonzo zeichnet täglich die von jedem Server gelieferten Bytes auf, daher erscheinen die Kosten hier, sobald ein Server einen Preis hat.",
   "statistics.users.title": "Nutzung pro Benutzer",
   "statistics.users.col.user": "Benutzer",
   "statistics.users.col.bytes": "Heruntergeladen",

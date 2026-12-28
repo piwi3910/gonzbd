@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // seenCap bounds the jobs ObserveJob remembers; past it the memory is reset,

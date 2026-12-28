@@ -1,4 +1,4 @@
-// Package metrics is gonzbd's telemetry: a small registry of counters,
+// Package metrics is Gonzo's telemetry: a small registry of counters,
 // gauges and histograms, the JSON snapshot behind the Diagnostics view, the
 // optional Prometheus text endpoint and the sampler that turns counters into
 // rates once every few seconds.
@@ -377,7 +377,7 @@ func hasLabels(ls []Label, kv []string) bool {
 	return true
 }
 
-// Lookup evaluates a spec such as `gonzbd_articles_total{outcome="missing"}`
+// Lookup evaluates a spec such as `gonzo_articles_total{outcome="missing"}`
 // (a family name with optional label matchers) against fams and returns the
 // summed value of the matching samples (the observation count for
 // histograms), and whether the family exists.

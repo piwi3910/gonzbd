@@ -58,7 +58,7 @@ export const nlQueue = {
     "Voegt elke NZB in een map op de server toe. De bestanden blijven staan waar ze staan, tenzij het de bewaakte map is.",
   "queue.importFolder.folder": "Map op de server",
   "queue.importFolder.folder.hint":
-    "Een absoluut pad dat het gonzbd-proces kan lezen",
+    "Een absoluut pad dat het Gonzo-proces kan lezen",
   "queue.importFolder.import": "Importeren",
   "queue.importFolder.notice":
     "{count, plural, one {# NZB} other {# NZB's}} uit {path} toegevoegd.",

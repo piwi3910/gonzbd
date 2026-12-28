@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/outbound"
+	"github.com/piwi3910/gonzo/internal/outbound"
 )
 
 // TestOutboundProxy covers GONZBD-154 for webhooks.

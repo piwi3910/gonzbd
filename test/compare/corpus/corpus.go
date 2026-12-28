@@ -18,8 +18,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntptest"
-	"github.com/piwi3910/gonzbd/test/compare/results"
+	"github.com/piwi3910/gonzo/internal/nntptest"
+	"github.com/piwi3910/gonzo/test/compare/results"
 )
 
 // Seed is the corpus seed of the published runs.

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // fileRow is one file of a job and how far it is: pos is the number of bytes of it that are on disk in

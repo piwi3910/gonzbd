@@ -21,7 +21,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // Bounds of a source.
@@ -176,7 +176,7 @@ func checkHeaderName(n string) error {
 	}
 	switch strings.ToLower(n) {
 	case "host", "content-length", "transfer-encoding", "connection", "user-agent":
-		return errors.New("this header is set by gonzbd")
+		return errors.New("this header is set by Gonzo")
 	}
 	return nil
 }

@@ -1,4 +1,4 @@
-// Package notify sends gonzbd's notifications (GONZBD-135): ntfy, signed
+// Package notify sends Gonzo's notifications (GONZBD-135): ntfy, signed
 // webhooks, email over SMTP and Apprise API endpoints. Channels are stored in
 // SQLite with the events each one receives. Delivery runs in the main process
 // from a bounded queue with bounded retries and backoff; a delivery that
@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Kinds of channel.
@@ -32,7 +32,7 @@ const (
 // Event keys a channel can subscribe to, as Settings lists them.
 const (
 	EventJobFailed = "job.failed"
-	// EventJobHeld is sent when gonzbd holds a job for a reason (a missing password, a full disk,
+	// EventJobHeld is sent when Gonzo holds a job for a reason (a missing password, a full disk,
 	// an unwanted file, a duplicate, a quota; GONZBD-256), once per hold. A burst of holds is one
 	// summary. A job the user paused is not held.
 	EventJobHeld      = "job.held"

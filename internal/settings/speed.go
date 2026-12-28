@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Speed limits (GONZBD-251, GONZBD-ADR-19). One global download limit (KeyBandwidthLimit) caps

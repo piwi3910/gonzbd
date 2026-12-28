@@ -8,7 +8,7 @@ export const zhCNSettingsB = {
   "settings.importPage.backupMade": "已先创建名为 {name} 的备份。",
   "settings.importPage.cancel": "取消导入",
   "settings.importPage.changeHost":
-    "请将使用 API 的应用中的主机改为此主机，让它们使用 gonzbd。",
+    "请将使用 API 的应用中的主机改为此主机，让它们使用 Gonzo。",
   "settings.importPage.check.connected": "已连接。",
   "settings.importPage.check.failed": "失败。",
   "settings.importPage.check.ok": "正常。",
@@ -116,7 +116,7 @@ export const zhCNSettingsB = {
   "settings.importReview.keys.title": "API 密钥",
   "settings.importReview.notImported.row": "{label}（{count}）",
   "settings.importReview.notImported.sub":
-    "这些 SABnzbd 设置在 gonzbd 中没有对应项，或不在范围内",
+    "这些 SABnzbd 设置在 Gonzo 中没有对应项，或不在范围内",
   "settings.importReview.notImported.title": "未导入",
   "settings.importReview.note.noTls": "无 TLS",
   "settings.importReview.note.priority": "优先级 {n}",
@@ -130,7 +130,7 @@ export const zhCNSettingsB = {
   "settings.importReview.path.placeholder": "选择文件夹",
   "settings.importReview.paths.aria": "要映射的文件夹",
   "settings.importReview.paths.sub":
-    "SABnzbd 的文件夹来自另一台机器或容器。请将每个映射到 gonzbd 可写入的文件夹。",
+    "SABnzbd 的文件夹来自另一台机器或容器。请将每个映射到 Gonzo 可写入的文件夹。",
   "settings.importReview.paths.title": "路径",
   "settings.importReview.scope.main": "完全访问",
   "settings.importReview.scope.nzb": "仅添加",
@@ -161,23 +161,23 @@ export const zhCNSettingsB = {
   "settings.importReview.stat.settings": "项设置",
   "settings.importReview.stat.willImport": "将导入",
   "settings.importReview.stillSab.body":
-    "导入 API 密钥不会移动它们。应用后，请将每个应用中的主机改为此主机，或停止 SABnzbd 并将其端口交给 gonzbd。",
+    "导入 API 密钥不会移动它们。应用后，请将每个应用中的主机改为此主机，或停止 SABnzbd 并将其端口交给 Gonzo。",
   "settings.importReview.stillSab.title": "使用 API 的应用仍指向 SABnzbd",
   "settings.integrationsPane.addFolder": "添加额外文件夹",
   "settings.integrationsPane.addMapping": "添加另一个路径映射",
   "settings.integrationsPane.anotherPath": "另一个路径",
-  "settings.integrationsPane.anotherPath.hint": "匹配最长的 gonzbd 路径优先",
+  "settings.integrationsPane.anotherPath.hint": "匹配最长的 Gonzo 路径优先",
   "settings.integrationsPane.clientsSeen": "已见到的客户端",
   "settings.integrationsPane.clientsSeen.hint":
     "最近 {hours} 小时内调用过 API 的工具",
   "settings.integrationsPane.description":
-    "其他工具通过 {where} 的 API 和下方的密钥访问 gonzbd。",
+    "其他工具通过 {where} 的 API 和下方的密钥访问 Gonzo。",
   "settings.integrationsPane.extraFolder": "额外文件夹",
   "settings.integrationsPane.extraFolder.n": "额外文件夹 {n}",
   "settings.integrationsPane.extraFolders": "API 可从中添加文件的额外文件夹",
   "settings.integrationsPane.extraFolders.hint":
     "除监视、未完成和完成文件夹之外；供按路径添加 NZB 文件的工具使用",
-  "settings.integrationsPane.gonzbdPath.n": "gonzbd 路径 {n}",
+  "settings.integrationsPane.gonzoPath.n": "Gonzo 路径 {n}",
   "settings.integrationsPane.host": "主机 {host}，端口 {port}",
   "settings.integrationsPane.keysFailed": "无法加载 API 密钥",
   "settings.integrationsPane.lastSeen": "最近见到：{list}",
@@ -200,7 +200,7 @@ export const zhCNSettingsB = {
   "settings.kioskDialogs.copyFailed.body": "请选中链接并手动复制。",
   "settings.kioskDialogs.copyLink": "复制链接",
   "settings.kioskDialogs.link.description":
-    "请立即复制。它只显示一次；gonzbd 只保留哈希，无法再次显示。",
+    "请立即复制。它只显示一次；Gonzo 只保留哈希，无法再次显示。",
   "settings.kioskDialogs.link.hint":
     "在显示屏上打开一次。它会以查看者身份登录，然后从地址中移除令牌。",
   "settings.kioskDialogs.link.hintRotated":
@@ -240,10 +240,10 @@ export const zhCNSettingsB = {
   "settings.mcp.tools": "工具：{tools}",
   "settings.qbit.address": "地址",
   "settings.qbit.address.hint":
-    "在应用中用这些值把 gonzbd 添加为 qBittorrent 下载客户端",
+    "在应用中用这些值把 Gonzo 添加为 qBittorrent 下载客户端",
   "settings.qbit.credentials": "登录",
   "settings.qbit.description":
-    "让管理下载的应用把 gonzbd 用作 torrent 的 qBittorrent 下载客户端。它只覆盖这些应用用到的部分，不是完整的 qBittorrent。",
+    "让管理下载的应用把 Gonzo 用作 torrent 的 qBittorrent 下载客户端。它只覆盖这些应用用到的部分，不是完整的 qBittorrent。",
   "settings.qbit.enable": "启用兼容 qBittorrent 的 API",
   "settings.qbit.enable.hint": "默认开启。关闭时，API 返回 404。",
   "settings.qbit.host": "主机",
@@ -298,7 +298,7 @@ export const zhCNSettingsB = {
   "settings.model.priority.low": "低",
   "settings.model.priority.normal": "普通",
   "settings.networkPane.listen": "监听地址",
-  "settings.networkPane.listen.hint": "由 GONZBD_LISTEN 设置；更改后需要重启",
+  "settings.networkPane.listen.hint": "由 GONZO_LISTEN 设置；更改后需要重启",
   "settings.networkPane.news.description":
     "用于连接新闻服务器的 SOCKS5 代理。服务器可在其设置中使用自己的代理，优先于此代理。TLS 保持端到端：服务器证书会按新闻服务器的名称校验",
   "settings.networkPane.news.footerNote": "服务器会立即通过它重新连接",
@@ -311,14 +311,14 @@ export const zhCNSettingsB = {
   "settings.networkPane.proxyAddress": "代理地址",
   "settings.networkPane.publicUrl": "公开 URL",
   "settings.networkPane.publicUrl.hint":
-    "人们访问 gonzbd 所用的地址。位于反向代理之后时，通行密钥需要它。重启后生效",
+    "人们访问 Gonzo 所用的地址。位于反向代理之后时，通行密钥需要它。重启后生效",
   "settings.networkPane.publicUrl.locked":
-    "由 GONZBD_PUBLIC_URL 或配置文件设置；请在那里更改",
+    "由 GONZO_PUBLIC_URL 或配置文件设置；请在那里更改",
   "settings.networkPane.restartBody":
-    "受信任的代理和公开 URL 在 gonzbd 启动时读取。已保存的值与正在使用的不同。",
-  "settings.networkPane.restartTitle": "重启 gonzbd 以应用这些设置",
-  "settings.networkPane.reverse.description": "gonzbd 对其前面的代理的认定",
-  "settings.networkPane.reverse.footerNote": "gonzbd 重启后生效",
+    "受信任的代理和公开 URL 在 Gonzo 启动时读取。已保存的值与正在使用的不同。",
+  "settings.networkPane.restartTitle": "重启 Gonzo 以应用这些设置",
+  "settings.networkPane.reverse.description": "Gonzo 对其前面的代理的认定",
+  "settings.networkPane.reverse.footerNote": "Gonzo 重启后生效",
   "settings.networkPane.reverse.save": "保存反向代理设置",
   "settings.networkPane.reverse.saved": "反向代理设置已保存",
   "settings.networkPane.reverse.title": "反向代理",
@@ -326,7 +326,7 @@ export const zhCNSettingsB = {
   "settings.networkPane.trusted.hint":
     "地址或 CIDR 范围，每行一个，其 X-Forwarded-For 和 X-Forwarded-Proto 会被信任。重启后生效",
   "settings.networkPane.trusted.locked":
-    "由 GONZBD_TRUSTED_PROXIES 或配置文件设置；请在那里更改",
+    "由 GONZO_TRUSTED_PROXIES 或配置文件设置；请在那里更改",
   "settings.networkPane.web.description":
     "用于获取 NZB URL、webhook 和更新检查的代理。Usenet 服务器不通过它访问，请见下方的新闻服务器代理",
   "settings.networkPane.web.footerNote": "立即生效",
@@ -387,11 +387,11 @@ export const zhCNSettingsB = {
   "settings.notificationsSection.configure": "配置",
   "settings.notificationsSection.configure.aria": "配置 {name}",
   "settings.notificationsSection.description":
-    "gonzbd 在任务失败、磁盘空间不足和服务器离线时通知您的方式",
+    "Gonzo 在任务失败、磁盘空间不足和服务器离线时通知您的方式",
   "settings.notificationsSection.documentation": "{type} 文档",
   "settings.notificationsSection.editor.addTitle": "添加 {type} 渠道",
   "settings.notificationsSection.editor.description":
-    "通知由 gonzbd 自己发送。机密信息会被存储，但不再显示。",
+    "通知由 Gonzo 自己发送。机密信息会被存储，但不再显示。",
   "settings.notificationsSection.editor.editTitle": "编辑 {type} 渠道",
   "settings.notificationsSection.editor.saveFailed": "无法保存渠道",
   "settings.notificationsSection.empty":
@@ -472,7 +472,7 @@ export const zhCNSettingsB = {
     "此网站的通知已被阻止。请在浏览器的网站设置中允许，然后重试。",
   "settings.push.needsBrowser": "推送需要浏览器。",
   "settings.push.needsHttps":
-    "推送需要 HTTPS（或 localhost）。请通过 HTTPS 打开 gonzbd 以开启。",
+    "推送需要 HTTPS（或 localhost）。请通过 HTTPS 打开 Gonzo 以开启。",
   "settings.push.unsupported": "此浏览器不支持 Web 推送。",
   "push.action.open": "打开",
   "push.action.remove": "从历史记录中移除",
@@ -482,7 +482,7 @@ export const zhCNSettingsB = {
   "push.result.resume": "下载已恢复。",
   "push.result.resumeJob": "{name} 已恢复。",
   "push.result.retry": "{name} 已重新加入队列。",
-  "push.result.unreachable": "无法连接 gonzbd。请打开应用重试。",
+  "push.result.unreachable": "无法连接 Gonzo。请打开应用重试。",
   "settings.quotaAlerts.alertAt": "提醒阈值",
   "settings.quotaAlerts.alertAt.hint":
     "服务器配额的百分比，用逗号分隔（1 到 100，最多六个）",
@@ -628,7 +628,7 @@ export const zhCNSettingsB = {
   "settings.rssPane.status.items": "{count, plural, other {# 个条目}} · {time}",
   "settings.rssPane.statusError": "错误",
   "settings.rssPane.sub":
-    "gonzbd 按间隔读取每个订阅，并添加其规则接受的条目。没有接受规则取用的条目会被忽略，因此没有规则的订阅不会添加任何内容。订阅的首次获取会将其列出的内容标记为已见。",
+    "Gonzo 按间隔读取每个订阅，并添加其规则接受的条目。没有接受规则取用的条目会被忽略，因此没有规则的订阅不会添加任何内容。订阅的首次获取会将其列出的内容标记为已见。",
   "settings.rssPane.title": "RSS 订阅",
   "settings.rssPane.unavailable": "RSS 订阅不可用",
   "settings.rssPane.unreadable": "无法读取 {name}",

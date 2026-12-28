@@ -1,4 +1,4 @@
--- The requests gonzbd made to each indexer in the last day, so a restart does not reset the
+-- The requests gonzo made to each indexer in the last day, so a restart does not reset the
 -- per-hour and per-day limits of an indexer (GONZBD-201). One row per request (at is unix
 -- seconds); rows older than a day are pruned as new ones are added. Only the main process writes it.
 CREATE TABLE indexer_hits (

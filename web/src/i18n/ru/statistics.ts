@@ -20,7 +20,7 @@ export const ruStatistics = {
   "statistics.page.eyebrow": "Аналитика",
   "statistics.page.title": "Статистика",
   "statistics.page.sub":
-    "Что gonzbd сделал для вас, по записям заданий и счётчикам серверов",
+    "Что Gonzo сделал для вас, по записям заданий и счётчикам серверов",
   "statistics.page.range.aria": "Период",
   "statistics.page.range.all": "Всё",
   "statistics.page.export": "Экспорт",
@@ -113,7 +113,7 @@ export const ruStatistics = {
   "statistics.quota.blockTip": "Меньше расходовать блок",
   "statistics.quota.noCost": "Стоимости пока нет",
   "statistics.quota.noCostBody":
-    "Gonzbd записывает байты, которые каждый сервер отдаёт за день, поэтому стоимость появится здесь, как только у сервера будет цена.",
+    "Gonzo записывает байты, которые каждый сервер отдаёт за день, поэтому стоимость появится здесь, как только у сервера будет цена.",
   "statistics.users.title": "Использование по пользователям",
   "statistics.users.col.user": "Пользователь",
   "statistics.users.col.bytes": "Загружено",

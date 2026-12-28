@@ -36,7 +36,7 @@ type Subscription struct {
 }
 
 // Subject is the VAPID "sub" claim: how a push service can reach the operator.
-const Subject = "https://github.com/piwi3910/gonzbd"
+const Subject = "https://github.com/piwi3910/gonzo"
 
 // MaxPayload is the largest plaintext a push service must accept (RFC 8030
 // requires 4096 bytes of encrypted body; the header, tag and delimiter take the rest).

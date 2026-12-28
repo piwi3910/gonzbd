@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/apikeys"
 )
 
 // credential is who a request is: the API's own login or a key, with the scope that limits it.

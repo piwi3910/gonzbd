@@ -111,7 +111,7 @@ func TestBasePathServesUI(t *testing.T) {
 			http.NotFound(w, r)
 		}
 	})
-	s := New(Options{BaseURL: "/gonzbd/", UI: ui})
+	s := New(Options{BaseURL: "/gonzo/", UI: ui})
 	h := s.Handler()
 	get := func(target string) (int, string) {
 		rec := httptest.NewRecorder()
@@ -119,7 +119,7 @@ func TestBasePathServesUI(t *testing.T) {
 		return rec.Code, rec.Body.String()
 	}
 	for target, want := range map[string]string{
-		"/gonzbd/": "index", "/gonzbd/queue/1": "index", "/gonzbd/assets/app.js": "console.log",
+		"/gonzo/": "index", "/gonzo/queue/1": "index", "/gonzo/assets/app.js": "console.log",
 	} {
 		if code, body := get(target); code != 200 || !strings.Contains(body, want) {
 			t.Errorf("GET %s = %d %q", target, code, body)

@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/auth"
-	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/plugins"
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/auth"
+	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/plugins"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // levelMux registers the routes of the API with the level of a signed-in account on every
@@ -48,7 +48,7 @@ func TestPluginBridgeRoles(t *testing.T) {
 	manifest := `{"id":"roles","name":"Roles","version":"1.0.0","kind":"js","entry":"index.js",
 "capabilities":["kv","log","job.read","ui"],
 "ui":{"pages":[{"id":"main","title":{"en":"Main"},"entry":"index.html"}]}}`
-	for name, body := range map[string]string{"gonzbd-plugin.json": manifest, "index.js": "function onEvent(){}", "ui/index.html": "<p>x</p>"} {
+	for name, body := range map[string]string{"gonzo-plugin.json": manifest, "index.js": "function onEvent(){}", "ui/index.html": "<p>x</p>"} {
 		if err := os.WriteFile(filepath.Join(dir, "roles", filepath.FromSlash(name)), []byte(body), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -68,8 +68,8 @@ func TestPluginBridgeRoles(t *testing.T) {
 	}
 	do := func(who login, method, path, body string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
-		r.Host, r.RemoteAddr = "gonzbd.test", "192.0.2.1:5555"
-		r.Header.Set("Origin", "http://gonzbd.test")
+		r.Host, r.RemoteAddr = "gonzo.test", "192.0.2.1:5555"
+		r.Header.Set("Origin", "http://gonzo.test")
 		switch {
 		case who.bearer != "":
 			r.Header.Set("Authorization", "Bearer "+who.bearer)

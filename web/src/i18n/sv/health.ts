@@ -5,15 +5,15 @@ export const svHealth = {
   "shell.update.title": "Uppdatering tillgänglig",
   "shell.update.reload": "Läs in igen",
   "shell.update.body":
-    "En ny version av gonzbd är redo. Läs in sidan igen för att använda den; nedladdningarna fortsätter.",
+    "En ny version av Gonzo är redo. Läs in sidan igen för att använda den; nedladdningarna fortsätter.",
   "settings.appSection.install.installed":
-    "gonzbd är installerat på den här enheten",
+    "Gonzo är installerat på den här enheten",
   "settings.appSection.install.ios":
     "Tryck på Dela i Safari och välj Lägg till på hemskärmen",
   "settings.appSection.install.prompt":
-    "Lägger till gonzbd bland enhetens appar, med ett eget fönster",
+    "Lägger till Gonzo bland enhetens appar, med ett eget fönster",
   "settings.appSection.installButton": "Installera appen",
-  "settings.appSection.install.started": "gonzbd installeras",
+  "settings.appSection.install.started": "Gonzo installeras",
   "settings.appSection.install.failed": "Kunde inte installera appen",
   "diagnostics.health.title": "Systemhälsa",
   "diagnostics.health.sub":
@@ -83,7 +83,7 @@ export const svHealth = {
   "diagnostics.health.server_few_connections.title":
     "En server tillåter få anslutningar",
   "diagnostics.health.server_few_connections.detail":
-    "{names} {count, plural, one {tillåter} other {tillåter}} färre än {limit} anslutningar. Det stämmer för en liten kvot; med en större kvot bör du höja värdet så att linjen kan utnyttjas fullt. Taket är inget mål: gonzbd bestämmer hur många som används.",
+    "{names} {count, plural, one {tillåter} other {tillåter}} färre än {limit} anslutningar. Det stämmer för en liten kvot; med en större kvot bör du höja värdet så att linjen kan utnyttjas fullt. Taket är inget mål: Gonzo bestämmer hur många som används.",
   "diagnostics.health.server_low_retention.title":
     "En server har kort lagringstid",
   "diagnostics.health.server_low_retention.detail":
@@ -98,7 +98,7 @@ export const svHealth = {
   "diagnostics.health.folder_unwritable.title":
     "Det går inte att skriva till en mapp",
   "diagnostics.health.folder_unwritable.detail":
-    "{items}. Jobb kan inte laddas ned eller publiceras dit. Kontrollera att den finns och att gonzbds användare får skriva till den.",
+    "{items}. Jobb kan inte laddas ned eller publiceras dit. Kontrollera att den finns och att gonzos användare får skriva till den.",
   "diagnostics.health.folder_very_slow.title":
     "{folder} skrivs till mycket långsamt",
   "diagnostics.health.folder_very_slow.detail":
@@ -111,7 +111,7 @@ export const svHealth = {
   "diagnostics.health.folders_split_filesystem.title":
     "Mapparna incomplete och complete ligger på olika filsystem",
   "diagnostics.health.folders_split_filesystem.detail":
-    "Klara jobb kan inte flyttas på plats med en namnändring. gonzbd kopierar dem, kontrollerar kopian och publicerar den sedan, vilket tar extra tid och ungefär ett jobbs ytterligare lediga utrymme. Lägg båda mapparna på ett filsystem för att publicera med en namnändring.",
+    "Klara jobb kan inte flyttas på plats med en namnändring. Gonzo kopierar dem, kontrollerar kopian och publicerar den sedan, vilket tar extra tid och ungefär ett jobbs ytterligare lediga utrymme. Lägg båda mapparna på ett filsystem för att publicera med en namnändring.",
   "diagnostics.health.hardlinks_split_filesystem.title":
     "Hårda länkar är på, men mapparna ligger på olika filsystem",
   "diagnostics.health.hardlinks_split_filesystem.detail":

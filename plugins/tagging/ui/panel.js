@@ -1,6 +1,6 @@
-/* global gonzbdUI */
+/* global gonzoUI */
 // The panel of the tagging plugin in the details of a job. The service answered with the job's tags when
-// the job was added and gonzbd kept them in the plugin's storage under "tags.<job id>"; the panel reads them.
+// the job was added and Gonzo kept them in the plugin's storage under "tags.<job id>"; the panel reads them.
 
 let TEXT = {
   en: {
@@ -34,12 +34,12 @@ function show(root, t, tags) {
   root.appendChild(ul);
 }
 
-gonzbdUI
+gonzoUI
   .ready()
   .then(function (info) {
     let id = info.context && info.context.job;
     if (!id) throw new Error("this panel needs a job");
-    return gonzbdUI
+    return gonzoUI
       .call("storage.get", { key: "tags." + id })
       .then(function (r) {
         let tags = [];
@@ -53,11 +53,11 @@ gonzbdUI
         }
         let render = function (locale) {
           show(document.getElementById("root"), pick(locale), tags);
-          return gonzbdUI.call("resize", {
+          return gonzoUI.call("resize", {
             height: document.documentElement.scrollHeight,
           });
         };
-        gonzbdUI.on("locale", function (d) {
+        gonzoUI.on("locale", function (d) {
           render(d && d.locale);
         });
         return render(info.locale);

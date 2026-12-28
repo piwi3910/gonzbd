@@ -5,10 +5,10 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
-// Cleaner deletes the items gonzbd added at a service once their job is published (completed) or
+// Cleaner deletes the items Gonzo added at a service once their job is published (completed) or
 // cancelled, and only those: the id of every item comes from a job of ours. A failed job keeps its
 // item, so a retry can use it. A deletion that fails (the service is down) is tried again at the next
 // change and at least every hour; the item then stays at the service until it works.

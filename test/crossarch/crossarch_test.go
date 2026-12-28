@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/nntptest"
 )
 
 // archivesDir holds the RAR fixtures, relative to this package.
@@ -32,7 +32,7 @@ func TestCrossArchCore(t *testing.T) {
 
 	arch := imageArch(t, image)
 	t.Logf("image %s: platform %s (test host %s/%s)", image, arch, runtime.GOOS, runtime.GOARCH)
-	if want := os.Getenv("GONZBD_CROSSARCH_ARCH"); want != "" && arch != "linux/"+want {
+	if want := os.Getenv("GONZO_CROSSARCH_ARCH"); want != "" && arch != "linux/"+want {
 		t.Fatalf("image platform %s, want linux/%s", arch, want)
 	}
 	if user := mustDocker(t, "image", "inspect", "--format", "{{.Config.User}}", image); user != "65532:65532" {

@@ -1,6 +1,6 @@
 # Backup and restore
 
-gonzbd keeps everything it persists in one SQLite database, `gonzbd.db` in the
+Gonzo keeps everything it persists in one SQLite database, `gonzo.db` in the
 state directory (`state_dir`, `/config` in the container). A backup is a
 consistent copy of that database. Downloaded files, incomplete files and logs
 are not part of a backup.
@@ -45,9 +45,9 @@ in the list above is in the archive as written.
 
 ### The backup key
 
-gonzbd keeps a **backup key**: 32 random bytes in `backup.key` in the state
+Gonzo keeps a **backup key**: 32 random bytes in `backup.key` in the state
 directory, beside the database and never inside it. It is created on the first
-start (mode 0600), kept across restarts, and never changed by gonzbd. A file
+start (mode 0600), kept across restarts, and never changed by Gonzo. A file
 named `backup.key` that is not 32 bytes stops the start instead of being
 overwritten: replacing it would lose the secrets of every backup made with it.
 
@@ -95,9 +95,9 @@ never stored, never written to a log or a setting, and cannot be recovered:
 - **On the same instance**, a backup sealed with its backup key restores the
   secrets without asking: the restore dialog says so.
 - **On another instance**, paste the backup key (field "Backup key for
-  secrets" in the restore dialog; `GONZBD_BACKUP_KEY` for `gonzbd restore`) or,
+  secrets" in the restore dialog; `GONZO_BACKUP_KEY` for `gonzod restore`) or,
   for a backup sealed with a passphrase, the passphrase (field "Passphrase for
-  secrets"; `GONZBD_BACKUP_PASSPHRASE`). The key is the 64 hexadecimal
+  secrets"; `GONZO_BACKUP_PASSPHRASE`). The key is the 64 hexadecimal
   characters shown in Settings (case and surrounding space do not matter). A
   wrong key or passphrase stops the restore before anything pauses, is backed
   up or replaced, and says so on the field.
@@ -133,7 +133,7 @@ before an import, a restore or an upgrade stay until you delete them.
 Backups are kept in `<state_dir>/backups` unless you choose another folder
 under Settings, Backup and import, Folder (stored; API `folder` in
 `PUT /api/v1/settings/backup`; empty goes back to the default). The folder must
-be an absolute path, writable (gonzbd creates it, mode 0700, and checks by
+be an absolute path, writable (Gonzo creates it, mode 0700, and checks by
 writing a file) and **not the incomplete or complete folder or inside one**
 (symlinks are resolved), so a backup is never mistaken for downloaded data or
 removed with it. A folder that is refused is not stored and changes nothing.
@@ -142,7 +142,7 @@ Backups already made stay in the old folder: the list shows the current folder
 only, and pruning touches only that one. The backup before an upgrade runs
 before the web UI exists; it uses the stored folder if it works and the
 default otherwise. If the stored folder does not work at start-up (an
-unmounted volume), gonzbd logs it and uses the default; the setting is left
+unmounted volume), Gonzo logs it and uses the default; the setting is left
 for you to fix.
 
 ## Remote destinations
@@ -154,7 +154,7 @@ settings, retention and result.
 
 What is uploaded:
 
-- Every backup gonzbd writes: the nightly one, Back up now, the ones before an
+- Every backup Gonzo writes: the nightly one, Back up now, the ones before an
   import and before a restore, and the backup before an upgrade when "Also
   upload the backup made before an upgrade" is on for that destination (off by
   default). A backup written before the destination was added is not sent on
@@ -184,11 +184,11 @@ backup that fails, not at every retry.
 
 Per destination: "Keep the newest" N backups and/or "Keep for" D days (empty is
 no limit). With both set a backup is kept when either rule keeps it. After a
-successful upload gonzbd lists the destination and deletes what falls outside.
+successful upload Gonzo lists the destination and deletes what falls outside.
 
-Only gonzbd's own backup files are ever deleted: names of the form
+Only Gonzo's own backup files are ever deleted: names of the form
 `backup-`, `nightly-`, `pre-import-` or `pre-restore-` followed by the UTC time
-stamp and `.tar.gz`, exactly as gonzbd names them. Anything else in the place (a
+stamp and `.tar.gz`, exactly as Gonzo names them. Anything else in the place (a
 file that looks similar, another tool's file, a folder) is left alone, the
 newest backup is always kept, and the backup made before an upgrade
 (`pre-upgrade-...`) is never deleted by retention, as it is not locally. The
@@ -237,7 +237,7 @@ route to them.
 
 ### NFS and SMB as a mounted folder
 
-gonzbd runs as an unprivileged user in a container with a read-only root file
+Gonzo runs as an unprivileged user in a container with a read-only root file
 system. It cannot mount a file system, so there is no NFS destination of its own
 (no maintained pure Go NFS client exists: the only one found,
 `vmware/go-nfs-client`, was last changed in 2019), and mounting is left to the
@@ -248,22 +248,22 @@ Docker Compose, NFS through a volume (the host needs no mount):
 
 ```yaml
 services:
-  gonzbd:
+  gonzo:
     volumes:
-      - gonzbd-backups:/mnt/backups
+      - gonzo-backups:/mnt/backups
 volumes:
-  gonzbd-backups:
+  gonzo-backups:
     driver: local
     driver_opts:
       type: nfs
       o: addr=nas.lan,nfsvers=4,rw
-      device: ":/volume1/gonzbd-backups"
+      device: ":/volume1/gonzo-backups"
 ```
 
 The same for a share with `type: cifs`, `o: addr=nas.lan,username=...,password=...,uid=1000,gid=1000`
 and `device: "//nas.lan/backups"` (the CIFS password is then in the compose file; prefer
 the SMB destination, which keeps it as a secret). Or mount on the host and
-bind-mount the path. The user gonzbd runs as must be able to write there; see
+bind-mount the path. The user Gonzo runs as must be able to write there; see
 Ownership in the Docker guide.
 
 Kubernetes: a PersistentVolume of the NFS or CSI kind and a claim, mounted in the
@@ -272,19 +272,19 @@ pod as an extra volume:
 ```yaml
 apiVersion: v1
 kind: PersistentVolume
-metadata: { name: gonzbd-backups }
+metadata: { name: gonzo-backups }
 spec:
   capacity: { storage: 20Gi }
   accessModes: [ReadWriteMany]
-  nfs: { server: nas.lan, path: /volume1/gonzbd-backups }
+  nfs: { server: nas.lan, path: /volume1/gonzo-backups }
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: { name: gonzbd-backups }
+metadata: { name: gonzo-backups }
 spec:
   accessModes: [ReadWriteMany]
   storageClassName: ""
-  volumeName: gonzbd-backups
+  volumeName: gonzo-backups
   resources: { requests: { storage: 20Gi } }
 ```
 
@@ -294,7 +294,7 @@ then add the claim to the pod's `volumes` and mount it at `/mnt/backups`. Keep `
 ### Restoring from a destination
 
 The history icon on a destination's row lists the backups on it (only those named
-like gonzbd's backups). Download copies one into the local backup folder, where
+like Gonzo's backups). Download copies one into the local backup folder, where
 it is checked (a gzip archive that begins with a valid manifest) and renamed into
 place, and opens the usual restore dialog on it: the comparison with what runs now,
 and the backup key or passphrase for its secrets (a backup made by this instance
@@ -314,7 +314,7 @@ A `.tar.gz` with these entries:
 | entry           | content                                                                                                                                                                                                                                                                                            |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `manifest.json` | `format`, `format_version` (3), `app_version`, `schema_version`, `created_at`, `contains_secrets` (true only for a format 1 archive), `secrets` (`sealing`: `key` with its `key_id`, or `passphrase` with the key derivation parameters; the cipher and nonce), `db_file`, `db_bytes`, `db_sha256` |
-| `gonzbd.db`     | the database snapshot, secrets blanked                                                                                                                                                                                                                                                             |
+| `gonzo.db`      | the database snapshot, secrets blanked                                                                                                                                                                                                                                                             |
 | `secrets.enc`   | the encrypted secrets                                                                                                                                                                                                                                                                              |
 
 The snapshot comes from SQLite's online backup API (not a file copy), taken
@@ -328,21 +328,21 @@ secrets inside the database) and format 2 archives are still read.
 Against a running instance (works while downloads run):
 
 ```sh
-GONZBD_BACKUP_PASSWORD='admin password' gonzbd backup -url http://localhost:8080 -user admin -o gonzbd-backup.tar.gz
+GONZO_BACKUP_PASSWORD='admin password' gonzod backup -url http://localhost:8080 -user admin -o gonzo-backup.tar.gz
 ```
 
 The password comes from the environment, never from a flag. Under a base path,
-include it (`-url http://host:8080/gonzbd`); the command signs in at the server's
+include it (`-url http://host:8080/gonzo`); the command signs in at the server's
 login route and calls `POST /api/v1/backup`, which can also be used directly
 from a script or the UI (it needs a session and the CSRF token). The archive
 holds the secrets sealed with the backup key; add
-`GONZBD_BACKUP_PASSPHRASE='...'` (also from the environment) to seal them with
+`GONZO_BACKUP_PASSPHRASE='...'` (also from the environment) to seal them with
 that passphrase instead.
 
-Offline, with gonzbd stopped:
+Offline, with Gonzo stopped:
 
 ```sh
-gonzbd backup -o gonzbd-backup.tar.gz          # uses the state dir from the config or GONZBD_STATE_DIR
+gonzod backup -o gonzo-backup.tar.gz          # uses the state dir from the config or GONZO_STATE_DIR
 ```
 
 Offline mode takes the state directory lock; if an instance holds it, the
@@ -350,7 +350,7 @@ command refuses and tells you to use `-url`. It seals the secrets with the
 backup key in that state directory (creating it if there is none).
 
 In a container, run these inside it (`docker compose exec`, and `docker compose
-run --rm --no-deps gonzbd restore ...` for the offline restore); the exact
+run --rm --no-deps gonzod restore ...` for the offline restore); the exact
 commands, tested against the image, are in
 [operations.md](operations.md#6-backup-and-restore). Upgrades and rollback
 limits, which depend on a backup, are in
@@ -359,64 +359,64 @@ limits, which depend on a backup, are in
 ## Before an upgrade
 
 On the first start of a version that differs from the one that last ran
-against the database, gonzbd writes a backup of the database as the old
+against the database, Gonzo writes a backup of the database as the old
 version left it, **before any migration runs**. It is listed as "Before
 upgrade" under Settings, Backup and import, is named `pre-upgrade-<UTC time
 stamp>.tar.gz` in `<state_dir>/backups`, and its manifest names the version
-that made the data. A database from before gonzbd recorded its version counts
+that made the data. A database from before Gonzo recorded its version counts
 as an upgrade (the manifest then says `unknown`). A new database, and a restart
 of the same version, write nothing.
 
-If this backup cannot be written (a full disk, say), gonzbd logs the error and
+If this backup cannot be written (a full disk, say), Gonzo logs the error and
 carries on starting: an upgrade that cannot be backed up still has to come up.
 Pruning removes only nightly backups, so the "Before upgrade" ones stay until
-you delete them. To go back, stop gonzbd, start the old image and restore that
+you delete them. To go back, stop Gonzo, start the old image and restore that
 backup (see Restoring).
 
 ## Restoring
 
-Restore is offline. Stop gonzbd, then:
+Restore is offline. Stop Gonzo, then:
 
 ```sh
-gonzbd restore gonzbd-backup.tar.gz
-# a backup of another instance: GONZBD_BACKUP_KEY='<64 hex characters>' gonzbd restore gonzbd-backup.tar.gz
-# sealed with a passphrase: GONZBD_BACKUP_PASSPHRASE='...' gonzbd restore gonzbd-backup.tar.gz
+gonzod restore gonzo-backup.tar.gz
+# a backup of another instance: GONZO_BACKUP_KEY='<64 hex characters>' gonzod restore gonzo-backup.tar.gz
+# sealed with a passphrase: GONZO_BACKUP_PASSPHRASE='...' gonzod restore gonzo-backup.tar.gz
 ```
 
 A backup made by the instance whose state directory you restore into opens
 with the `backup.key` there; no variable is needed. (The running UI also
-restores a stored backup without stopping gonzbd: Settings, Backup and import,
+restores a stored backup without stopping Gonzo: Settings, Backup and import,
 Restore. See Secrets above for the key and the passphrase.)
 
 Restore:
 
-1. refuses while an instance runs (it holds `<state_dir>/gonzbd.lock`);
+1. refuses while an instance runs (it holds `<state_dir>/gonzo.lock`);
 2. extracts the database next to the target and verifies the manifest, the
    SHA-256 of the database, SQLite's integrity check and the schema version
-   (an archive from a newer gonzbd is refused; an older one is migrated at
+   (an archive from a newer Gonzo is refused; an older one is migrated at
    the next start);
-3. keeps the previous database as `gonzbd.db.pre-restore` (and any leftover
+3. keeps the previous database as `gonzo.db.pre-restore` (and any leftover
    `-wal`/`-shm` files as `.pre-restore-wal`/`.pre-restore-shm`; a stale WAL
    is never replayed onto the restored database);
-4. renames the verified file over `gonzbd.db`;
+4. renames the verified file over `gonzo.db`;
 5. says whether the secrets were restored, kept from the old database, or
    (a format 1 archive) warns that the archive held them in the clear.
 
-Start gonzbd afterwards. At startup it reconciles jobs against the files that
+Start Gonzo afterwards. At startup it reconciles jobs against the files that
 are on disk: a job whose partial files are still in the incomplete directory
 resumes from its checkpoints, one whose files are gone is downloaded again.
 Restore into a fresh container or host works the same way; the downloaded data
 is simply not there and jobs restart.
 
-To undo a restore, stop gonzbd and move `gonzbd.db.pre-restore` back to
-`gonzbd.db`.
+To undo a restore, stop Gonzo and move `gonzo.db.pre-restore` back to
+`gonzo.db`.
 
 ## Graceful shutdown (related)
 
-On SIGTERM gonzbd turns readiness false, refuses new jobs (503 for uploads,
+On SIGTERM Gonzo turns readiness false, refuses new jobs (503 for uploads,
 URL submissions and the SABnzbd add modes; reads keep working), stops the
 watched-folder scan, writes a final checkpoint for every running download,
 cancels worker processes (SIGTERM, then SIGKILL of the whole process group
 after a grace period) and closes the database. `shutdown_timeout` (default
-`30s`, env `GONZBD_SHUTDOWN_TIMEOUT`) bounds the wait; set the container
+`30s`, env `GONZO_SHUTDOWN_TIMEOUT`) bounds the wait; set the container
 `stop_grace_period` above it.

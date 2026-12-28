@@ -52,7 +52,7 @@ var ErrImportPath = errors.New("intake: unusable import folder")
 
 // ValidateImportPath checks a server-side folder an import is asked to read
 // and returns it cleaned: it must be an absolute path without ".." parts, an
-// existing directory gonzbd can list.
+// existing directory Gonzo can list.
 func ValidateImportPath(p string) (string, error) {
 	p = strings.TrimSpace(p)
 	bad := func(format string, a ...any) error {

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/backup/remote"
-	"github.com/piwi3910/gonzbd/internal/remotedl"
+	"github.com/piwi3910/gonzo/internal/backup/remote"
+	"github.com/piwi3910/gonzo/internal/remotedl"
 )
 
 func (a *API) remoteSourceRoutes(h func(string, http.HandlerFunc)) {

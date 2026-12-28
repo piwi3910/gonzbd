@@ -38,11 +38,11 @@ export const svShell = {
   "shell.app.search": "Sök",
   "shell.app.openNavigation": "Öppna navigeringen",
   "shell.app.downloadStatus": "Nedladdningsstatus",
-  "shell.resources.label": "gonzbds resursanvändning",
+  "shell.resources.label": "gonzos resursanvändning",
   "shell.resources.cpu": "CPU {value}",
   "shell.resources.memory": "RAM {value}",
   "shell.resources.cpu.title": "CPU {value} av tillgängliga processorer",
-  "shell.resources.cpu.process": "gonzbd-processen: {cores} kärnor",
+  "shell.resources.cpu.process": "Gonzo-processen: {cores} kärnor",
   "shell.resources.cpu.workers":
     "Reparations- och uppackningsarbetare: {cores} kärnor",
   "shell.resources.cpu.available": "Tillgängliga kärnor: {cores}",
@@ -50,7 +50,7 @@ export const svShell = {
   "shell.resources.memory.title": "Minne {used}",
   "shell.resources.memory.ofLimit": "Minne {used} / {limit}",
   "shell.resources.memory.container": "Container: {value}",
-  "shell.resources.memory.process": "gonzbd-processen: {value}",
+  "shell.resources.memory.process": "Gonzo-processen: {value}",
   "shell.resources.memory.heap": "Go-heap: {value}",
   "shell.app.pausedUntil": "Pausad till {time}",
   "shell.app.paused": "Pausad",
@@ -168,7 +168,7 @@ export const svShell = {
   "states.states.noServersBody":
     "Jobb väntar i kön tills en server har ställts in och klarat sitt test.",
   "states.states.addServer": "Lägg till server",
-  "states.states.reconnecting": "Ansluter till gonzbd igen…",
+  "states.states.reconnecting": "Ansluter till Gonzo igen…",
   "states.states.retryNow": "Försök igen nu",
   "states.states.offlineBodySeconds":
     "Liveuppdateringarna stoppades för {seconds} s sedan. Siffrorna nedan kan vara föråldrade; de uppdateras så fort anslutningen är tillbaka.",
@@ -224,7 +224,7 @@ export const svShell = {
   "ui.pathInput.path": "sökväg",
   "ui.pathInput.browse": "Bläddra bland mappar för {name}",
   "ui.folderPicker.title": "Välj en mapp",
-  "ui.folderPicker.description": "Mappar på servern där gonzbd körs",
+  "ui.folderPicker.description": "Mappar på servern där Gonzo körs",
   "ui.folderPicker.select": "Välj den här mappen",
   "ui.folderPicker.up": "Upp",
   "ui.folderPicker.newFolder": "Ny mapp",
@@ -242,7 +242,7 @@ export const svShell = {
   "ui.folderPicker.truncated":
     "Visar de första {count} mapparna. Skriv sökvägen för att nå andra.",
   "ui.folderPicker.free": "{size} ledigt",
-  "ui.folderPicker.notWritable": "gonzbd kan inte skriva här",
+  "ui.folderPicker.notWritable": "Gonzo kan inte skriva här",
   "customize.customize.added": "{name} har lagts till",
   "customize.customize.moved":
     "{name} flyttades till plats {position} av {total}",

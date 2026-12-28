@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/piwi3910/gonzbd/internal/redact"
+	"github.com/piwi3910/gonzo/internal/redact"
 )
 
 // The tracker list of a torrent (GONZBD-249): tiers of announce URLs. A tracker URL of a private

@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/categories"
-	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // ---- change_cat ----
@@ -22,7 +22,7 @@ import (
 // changeCat serves mode=change_cat: value is one or more nzo ids, value2 the
 // category and the optional value3 an explicit priority. As SABnzbd does, the
 // job takes the category's destination, post-processing level and default
-// priority; an unknown category is the default one. gonzbd has no
+// priority; an unknown category is the default one. Gonzo has no
 // per-category scripts, so there is no script to apply. It answers
 // {"status": true} when a job changed.
 func (a *API) changeCat(w http.ResponseWriter, r *http.Request) {

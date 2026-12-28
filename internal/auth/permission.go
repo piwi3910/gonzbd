@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/apikeys"
 )
 
 // What a token or key may do on the native API (GONZBD-214, GONZBD-ADR-18). A request made with

@@ -9,7 +9,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Quota alert settings (GONZBD-184).

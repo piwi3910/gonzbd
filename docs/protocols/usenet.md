@@ -1,6 +1,6 @@
 # Usenet
 
-Reference for Usenet downloads, the first and original protocol of gonzbd. Source
+Reference for Usenet downloads, the first and original protocol of Gonzo. Source
 kind `nzb`.
 
 ## What it does
@@ -11,7 +11,7 @@ kind `nzb`.
   ([Configuration](../configuration.md)).
 - Decodes yEnc and writes the files as they arrive.
 - Verifies and repairs with PAR2, extracts RAR, ZIP, 7z and tar archives, and
-  renames obfuscated files ([Using gonzbd](../usage.md#post-processing),
+  renames obfuscated files ([Using Gonzo](../usage.md#post-processing),
   [Archive formats](../archive-formats.md)).
 - Tunes connections and pipelining per provider within the ceilings you set, with
   an undo.

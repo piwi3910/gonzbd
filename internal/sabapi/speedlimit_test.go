@@ -9,8 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/piwi3910/gonzbd/internal/apikeys"
-	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzo/internal/apikeys"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // limitControl is a controller that notes the calls a speed limit change makes.
@@ -36,7 +36,7 @@ func (c *limitControl) seen() ([]string, int) {
 // TestSABSpeedLimitIsUsenet covers GONZBD-251: mode=speedlimit sets and queue reports the limit of the
 // Usenet group and nothing else. The global limit, the limits of the other protocols and their
 // alternative values stay as they are, so the limit a client sets cannot hold back a torrent or a
-// web file, and a limit set in gonzbd for them is not undone by it.
+// web file, and a limit set in Gonzo for them is not undone by it.
 // Fails if: the value is stored as the global limit or as another protocol's, the queue reports a
 // different limit than the one stored for Usenet, a percent is not a share of the line speed, a K or
 // M suffix is not read as KiB or MiB per second, a bad value is accepted, the engine is not told, a
@@ -55,7 +55,7 @@ func TestSABSpeedLimitIsUsenet(t *testing.T) {
 	h.srv = httptest.NewServer(mux)
 	t.Cleanup(h.srv.Close)
 
-	// The limits of the other protocols and the global one, set in gonzbd.
+	// The limits of the other protocols and the global one, set in Gonzo.
 	for target, n := range map[string]int64{
 		settings.TargetGlobal: 90_000_000, settings.TargetDirect: 5_000_000, settings.TargetTorrent: 6_000_000, settings.TargetTorrentUp: 700_000,
 	} {

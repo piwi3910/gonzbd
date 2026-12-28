@@ -40,7 +40,7 @@ func TestServiceWorkerServedAtRoot(t *testing.T) {
 }
 
 // TestAppPolicyLimitsFrames fails if the app's pages (the entry point, a client-side route, a
-// file) stop carrying a policy that lets a frame load only gonzbd's own addresses: a plugin page
+// file) stop carrying a policy that lets a frame load only Gonzo's own addresses: a plugin page
 // could then navigate its frame to another site and keep the trust of the bridge.
 func TestAppPolicyLimitsFrames(t *testing.T) {
 	h := handler(fstest.MapFS{

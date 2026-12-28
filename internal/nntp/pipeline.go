@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzo/internal/dl"
 )
 
 // Article request verbs: BODY, or ARTICLE for a server that does not answer BODY.

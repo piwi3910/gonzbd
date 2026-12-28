@@ -4,14 +4,14 @@
 output is published it removes the files your rules name: samples, `.nfo` files, tiny preview
 images, anything you can describe by name, extension and size. It works on the staged output only.
 
-| Plugin       | Value                                                                           |
-| ------------ | ------------------------------------------------------------------------------- |
-| Id           | `cleanup`                                                                       |
-| Kind         | `wasm`                                                                          |
-| Capabilities | `events`, `files`, `kv`, `log`                                                  |
-| Hook         | `postprocess.before_publish`                                                    |
-| Limits       | 5000 ms and 64 MB per call (the manifest raises the default limits)             |
-| Package size | about 1.3 MB (the Go runtime is in the module); it runs in gonzbd's own process |
+| Plugin       | Value                                                                          |
+| ------------ | ------------------------------------------------------------------------------ |
+| Id           | `cleanup`                                                                      |
+| Kind         | `wasm`                                                                         |
+| Capabilities | `events`, `files`, `kv`, `log`                                                 |
+| Hook         | `postprocess.before_publish`                                                   |
+| Limits       | 5000 ms and 64 MB per call (the manifest raises the default limits)            |
+| Package size | about 1.3 MB (the Go runtime is in the module); it runs in Gonzo's own process |
 
 It shows what a plugin can do that a setting cannot: it looks at the files of the finished job and
 decides, by your rules, which of them are published. It uses the [`files` capability](#the-files-capability).
@@ -58,7 +58,7 @@ empty output cannot be published, and a rule that wide is a mistake.
 
 ## Where it works
 
-The plugin sees and changes the **staged output**: the folder gonzbd has built the output in and is
+The plugin sees and changes the **staged output**: the folder Gonzo has built the output in and is
 about to publish. It is made of hard links to the job's downloaded files (copies where linking is
 not possible), so removing a file from it never removes the downloaded file. The source files of the
 job stay until the output is published, and a retry still has everything.
@@ -76,7 +76,7 @@ a remote plugin, which runs elsewhere):
 | `files.remove` | `paths` (1 to 1000) | `{removed, missing, kept}`                                                |
 
 A `path` is relative to the staged output, with `/` between folders. The folder is enforced by
-gonzbd, the way archive extraction guards its paths, and not by the plugin:
+Gonzo, the way archive extraction guards its paths, and not by the plugin:
 
 - A path that is absolute, has `..`, a backslash or a control character, or is not already in its
   plain form (`./a`, `a//b`, `a/`) is refused with `bad_request`, and the **whole call** is refused
@@ -92,13 +92,13 @@ gonzbd, the way archive extraction guards its paths, and not by the plugin:
   nothing.
 
 In Go: `plugin.ListFiles()` and `plugin.RemoveFiles(paths)` of
-`github.com/piwi3910/gonzbd/sdk/go/gonzbdplugin`. In JavaScript: `gonzbd.files.list()` and
-`gonzbd.files.remove(paths)`.
+`github.com/piwi3910/gonzo/sdk/go/gonzoplugin`. In JavaScript: `gonzo.files.list()` and
+`gonzo.files.remove(paths)`.
 
 `TestPluginFilesScope` proves the folder against `..`, absolute paths and links, and `TestPluginCleanup`
 runs this plugin against an output that holds links to files and a folder outside it.
 
 ## Source
 
-The plugin is in [`plugins/cleanup`](https://github.com/piwi3910/gonzbd/tree/main/plugins/cleanup);
+The plugin is in [`plugins/cleanup`](https://github.com/piwi3910/gonzo/tree/main/plugins/cleanup);
 `make plugins` builds the package with `GOOS=wasip1 GOARCH=wasm`.

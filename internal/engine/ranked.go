@@ -1,7 +1,7 @@
 package engine
 
 import (
-	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzo/internal/dl"
 )
 
 // article tells the optional article sink (GONZBD-204) what server id did

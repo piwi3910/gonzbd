@@ -40,7 +40,7 @@ export interface SearchResponse {
   total: number;
 }
 
-/** Where the Search page asks: gonzbd's own indexers, or Prowlarr (GONZBD-245). */
+/** Where the Search page asks: Gonzo's own indexers, or Prowlarr (GONZBD-245). */
 export interface SearchSource {
   mode: "own" | "prowlarr";
   /** The name of the Prowlarr integration. */

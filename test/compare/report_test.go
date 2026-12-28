@@ -8,14 +8,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/piwi3910/gonzbd/test/compare/results"
+	"github.com/piwi3910/gonzo/test/compare/results"
 )
 
 // minRuns is how many repetitions every scenario and client needs.
 const minRuns = 3
 
 // TestBenchmarkReportComplete (GONZBD-97.1, 97.3): the committed raw results
-// cover every section 17 scenario for gonzbd, SABnzbd and NZBGet, each result
+// cover every section 17 scenario for Gonzo, SABnzbd and NZBGet, each result
 // carries its method, hardware and version metadata, and
 // docs/benchmarks/README.md is exactly what the report generator makes of the
 // raw data, so the published tables cannot drift from it.
@@ -162,7 +162,7 @@ func TestSecondarySetsReported(t *testing.T) {
 			t.Errorf("docs/benchmarks/README.md does not link %s", set.Page)
 		}
 		for _, o := range set.Omit {
-			if _, ok := count[o+"/gonzbd"]; ok {
+			if _, ok := count[o+"/gonzo"]; ok {
 				t.Errorf("%s: scenario %s is listed as omitted but has results", dir, o)
 			}
 		}
@@ -209,11 +209,11 @@ func TestMissingResultsAreDetected(t *testing.T) {
 	if got := results.Missing(runs); len(got) != 1 || got[0] != "healthy/nzbget" {
 		t.Fatalf("Missing = %v, want [healthy/nzbget]", got)
 	}
-	if err := (results.Run{Scenario: "healthy", Client: "gonzbd", Run: 1, Schema: results.SchemaVersion, Status: results.StatusOK}).Validate(); err == nil {
+	if err := (results.Run{Scenario: "healthy", Client: "gonzo", Run: 1, Schema: results.SchemaVersion, Status: results.StatusOK}).Validate(); err == nil {
 		t.Fatal("a run without method, hardware and version metadata validated")
 	}
 	good := results.Run{
-		Schema: results.SchemaVersion, Scenario: "healthy", Client: "gonzbd", Run: 1, Status: results.StatusOK,
+		Schema: results.SchemaVersion, Scenario: "healthy", Client: "gonzo", Run: 1, Status: results.StatusOK,
 		Method:     results.Method{Name: "m", Version: "v", Document: "d"},
 		Hardware:   results.Hardware{Host: "h", CPUModel: "c", Cores: 1, RAMBytes: 1, Disk: "d", OS: "o"},
 		Software:   results.Software{Docker: "d", FixturesImage: "f"},
@@ -341,14 +341,14 @@ func TestUnlinkedClaimsScanner(t *testing.T) {
 		name, text string
 		want       int
 	}{
-		{"plain", "gonzbd is faster than the rest.\n", 1},
-		{"linked", "gonzbd is faster in [this run](docs/benchmarks/README.md#healthy).\n", 0},
+		{"plain", "Gonzo is faster than the rest.\n", 1},
+		{"linked", "Gonzo is faster in [this run](docs/benchmarks/README.md#healthy).\n", 0},
 		{"rate", "It reaches 900 MB/s.\n", 1},
 		{"relative link", "It reaches 900 MB/s, see [the report](benchmarks/README.md).\n", 0},
 		{"link in the next line of the same paragraph", "It is 3x faster\nthan before ([report](benchmarks/README.md)).\n", 0},
 		{"other paragraph does not count", "It is slower.\n\nSee [report](benchmarks/README.md).\n", 1},
 		{"list items are separate", "- faster\n- see [report](benchmarks/README.md)\n", 1},
-		{"no claim", "gonzbd extracts RAR archives.\n", 0},
+		{"no claim", "Gonzo extracts RAR archives.\n", 0},
 		{"memory comparison", "Uses less memory than SABnzbd.\n", 1},
 		{"code fence ignored", "```\nfaster\n```\n", 0},
 	}

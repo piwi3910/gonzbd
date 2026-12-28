@@ -46,7 +46,7 @@ export interface PluginInfo {
   capabilities: string[];
   hooks: string[];
   hosts: string[];
-  min_gonzbd?: string;
+  min_gonzo?: string;
   limits: { timeout_ms?: number; memory_mb?: number };
   state: "enabled" | "disabled" | "unusable";
   enabled: boolean;
