@@ -32,7 +32,7 @@ a Usenet server under **Servers** and, for Sonarr/Radarr, follow
 The compose file runs Gonzo as `65532:65532` with a read-only root
 filesystem, all capabilities dropped, two named volumes and a graceful
 shutdown window of 45 seconds. Variables: `GONZO_IMAGE` (default
-`ghcr.io/piwi3910/gonzo:latest`; pin a version tag such as `v0.21.0`, or set
+`ghcr.io/piwi3910/gonzo:latest`; pin a version tag such as `v0.21.1`, or set
 your own build), `GONZO_PORT` (default `8080`), `GONZO_USER` (default
 `65532:65532`). Settings go under `environment:` (see
 [configuration.md](configuration.md)).
