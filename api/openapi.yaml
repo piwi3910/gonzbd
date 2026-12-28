@@ -10054,6 +10054,164 @@ components:
                     pieces that is verified, -1 for a cell without selected pieces. Empty while the
                     torrent only seeds.
                   items: { type: integer, minimum: -1, maximum: 100 }
+        http:
+          type: object
+          description: >
+            Where a web file job downloads from and how it is going (GONZBD-277); only for source kind http. Read only.
+            No credential is in it: the address has no user info and no secret query parameter (the values of
+            parameters such as token, signature, key or password read REDACTED), and the same goes for the mirrors.
+          properties:
+            url:
+              {
+                type: string,
+                description: The address with credentials and secret parameters masked.,
+              }
+            host: { type: string }
+            filename:
+              {
+                type: string,
+                description: The file name the server gave; absent until the first request was answered.,
+              }
+            size:
+              {
+                type: integer,
+                format: int64,
+                description: The size the server stated; 0 while unknown.,
+              }
+            resume:
+              type: boolean
+              nullable: true
+              description: >
+                Whether the server serves byte ranges, so an interrupted download continues instead of starting
+                over; null until the first request was answered.
+            mirrors:
+              type: array
+              description: The mirrors of a Metalink file, best priority first; absent for a plain address.
+              items:
+                type: object
+                properties:
+                  host: { type: string }
+                  url:
+                    {
+                      type: string,
+                      description: The mirror's address,
+                      masked like url.,
+                    }
+                  priority:
+                    {
+                      type: integer,
+                      description: 1 is the best; mirrors of one priority share the load.,
+                    }
+                  state:
+                    type: string
+                    enum: [active, standby, dropped]
+                    description: active is a mirror a request goes to now; a dropped mirror is out of the download.
+                  reason:
+                    {
+                      type: string,
+                      description: Why a mirror was dropped (masked).,
+                    }
+            checksum:
+              type: object
+              description: The checksum the download is verified against; absent when none was given.
+              properties:
+                algorithm: { type: string, enum: [md5, sha1, sha256, sha512] }
+                value: { type: string }
+                state:
+                  type: string
+                  enum: [pending, verifying, verified, mismatch]
+                  description: >
+                    verified once the job completed (nothing is published before the checksum matched); mismatch
+                    when the job failed on it.
+            live:
+              type: object
+              description: The running download; absent while the job does not run.
+              properties:
+                connections: { type: integer, description: Open requests now. }
+                retries:
+                  {
+                    type: integer,
+                    description: Requests of this run that were tried again after a transient error.,
+                  }
+        remote:
+          type: object
+          description: >
+            Where a remote file job downloads from (GONZBD-277); only for source kind remote. Read only; the
+            credentials of the source are never shown.
+          properties:
+            source:
+              {
+                type: string,
+                description: The name of the saved remote source; empty when it was deleted.,
+              }
+            kind: { type: string, enum: [ftp, sftp, webdav, s3] }
+            host:
+              {
+                type: string,
+                description: The server the source names; absent when it has none.,
+              }
+            path:
+              { type: string, description: The file or folder on the source. }
+            delete_remote:
+              {
+                type: boolean,
+                description: The remote copy is deleted once the output is published.,
+              }
+            files:
+              {
+                type: integer,
+                description: Files of the job; 0 until the source was listed.,
+              }
+            files_done: { type: integer, description: Files fetched whole. }
+            bytes: { type: integer, format: int64 }
+            bytes_done: { type: integer, format: int64 }
+        debrid:
+          type: object
+          description: >
+            Where a debrid job gets its files and how far the service is (GONZBD-277); only for source kind debrid.
+            Read only. What was sent to the service (a magnet link, a hoster link, a .torrent file), the account's
+            token and the addresses the service answered with are never shown.
+          properties:
+            service:
+              {
+                type: string,
+                enum: [realdebrid, alldebrid, premiumize, torbox],
+                description: Absent when the account was deleted.,
+              }
+            account:
+              {
+                type: string,
+                description: The name of the account; absent when it was deleted.,
+              }
+            input: { type: string, enum: [magnet, torrent, link] }
+            status:
+              {
+                type: string,
+                enum: [queued, downloading, ready],
+                description: What the service last reported.,
+              }
+            percent:
+              {
+                type: number,
+                description: The service's progress converting the item,
+                0 to 100.,
+              }
+            remote_deleted:
+              { type: boolean, description: The item is gone from the service. }
+            files:
+              type: array
+              description: The links the service produced for the item, as the files it serves.
+              items:
+                type: object
+                properties:
+                  name: { type: string }
+                  size: { type: integer, format: int64 }
+                  done:
+                    {
+                      type: boolean,
+                      description: The file was fetched from the service.,
+                    }
+            files_done: { type: integer }
         direct_unpack:
           type: boolean
           description: >

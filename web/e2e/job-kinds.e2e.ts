@@ -78,3 +78,64 @@ test("job detail / a torrent on a phone shows its peers without the news servers
   await shot(page, "job-torrent-phone");
   await audit(page);
 });
+
+const SOURCE_CARDS: { which: KindId; card: string; texts: string[] }[] = [
+  {
+    which: "http",
+    card: "Web file",
+    texts: [
+      "Yes, an interrupted download continues",
+      "mirror.example.net",
+      "not checked yet",
+      "Dropped",
+    ],
+  },
+  {
+    which: "remote",
+    card: "Remote file",
+    texts: [
+      "Seedbox · SFTP",
+      "incoming/Show.S01E04",
+      "Deleted once the output is published",
+    ],
+  },
+  {
+    which: "debrid",
+    card: "Debrid download",
+    texts: [
+      "Real-Debrid",
+      "Main account",
+      "Magnet link",
+      "Some.Show.S01E01.2160p.mkv",
+    ],
+  },
+];
+
+for (const c of SOURCE_CARDS) {
+  test(`job detail / a ${c.which} job shows its source and no Usenet card`, async ({
+    page,
+  }) => {
+    const asked = await open(page, c.which, 1440);
+    const card = page
+      .getByRole("heading", { name: c.card })
+      .locator("xpath=ancestor::section[1]");
+    await expect(card).toBeVisible();
+    for (const text of c.texts)
+      await expect(card.getByText(text).first()).toBeVisible();
+    for (const gone of [...USENET_ONLY, "Peers and pieces"])
+      await expect(page.getByText(gone)).toHaveCount(0);
+    expect(
+      asked.some((p) => p.endsWith("/articles") || p.endsWith("/servers")),
+    ).toBe(false);
+    await shot(page, `job-${c.which}-desktop`);
+    await audit(page);
+  });
+
+  test(`job detail / a ${c.which} job on a phone`, async ({ page }) => {
+    await open(page, c.which, 390);
+    await expect(page.getByRole("heading", { name: c.card })).toBeVisible();
+    await expect(page.getByText("Par2")).toHaveCount(0);
+    await shot(page, `job-${c.which}-phone`);
+    await audit(page);
+  });
+}

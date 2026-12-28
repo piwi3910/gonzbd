@@ -507,6 +507,11 @@ type jobDetailDTO struct {
 	Progress queueJobDTO `json:"progress"`
 	// Torrent is the files and download order of a torrent job (GONZBD-228); absent for other kinds.
 	Torrent *torrentDTO `json:"torrent,omitempty"`
+	// HTTP, Remote and Debrid are where a web, remote or debrid job gets its files and how it is going
+	// (GONZBD-277); only the part of the job's kind is present.
+	HTTP   *httpDTO      `json:"http,omitempty"`
+	Remote *remoteJobDTO `json:"remote,omitempty"`
+	Debrid *debridDTO    `json:"debrid,omitempty"`
 }
 
 func (a *API) storageDir(role string) string {
@@ -551,6 +556,7 @@ func (a *API) detailOf(ctx context.Context, j job.Job, ts []job.Transition) jobD
 		}
 	}
 	d.Torrent = a.torrentOf(ctx, j)
+	a.sourceDetail(ctx, j, &d)
 	return d
 }
 

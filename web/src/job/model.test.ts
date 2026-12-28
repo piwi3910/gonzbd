@@ -63,8 +63,8 @@ describe("the stage stepper per kind", () => {
     expect(stageIndex("verifying", [], "torrent")).toBe(2);
     expect(stageIndex("extracting", [], "torrent")).toBe(3);
     // A finished torrent that still uploads is at Seed; one that does not is past it.
-    expect(stageIndex("completed", [], "torrent", true)).toBe(4);
-    expect(stageIndex("completed", [], "torrent", false)).toBe(5);
+    expect(stageIndex("completed", [], "torrent", { seeding: true })).toBe(4);
+    expect(stageIndex("completed", [], "torrent")).toBe(5);
     expect(
       stageIndex(
         "failed",
@@ -72,5 +72,38 @@ describe("the stage stepper per kind", () => {
         "torrent",
       ),
     ).toBe(3);
+  });
+
+  it("has download, extract and finalize for a web or remote file, and the service step for debrid", () => {
+    for (const kind of ["http", "remote"] as const)
+      expect(stageKeys(kind)).toEqual([
+        "queued",
+        "downloading",
+        "extract",
+        "finalize",
+      ]);
+    expect(stageKeys("debrid")).toEqual([
+      "queued",
+      "service",
+      "downloading",
+      "extract",
+      "finalize",
+    ]);
+    expect(stageIndex("downloading", [], "http")).toBe(1);
+    expect(stageIndex("extracting", [], "remote")).toBe(2);
+    expect(stageIndex("completed", [], "http")).toBe(4);
+    // A debrid job is at the service until the service has the files.
+    expect(stageIndex("downloading", [], "debrid", { atService: true })).toBe(
+      1,
+    );
+    expect(stageIndex("downloading", [], "debrid")).toBe(2);
+    expect(
+      stageIndex(
+        "failed",
+        [{ from: "downloading", to: "failed", at: "" }],
+        "debrid",
+        { atService: true },
+      ),
+    ).toBe(1);
   });
 });

@@ -100,3 +100,36 @@ func saveProgress(ctx context.Context, st *store.Store, id string, r *fileRow, d
 		return err
 	})
 }
+
+// Files is how far the files of a remote job are, for its page.
+type Files struct {
+	// Planned says the source was listed and the files are known.
+	Planned bool
+	// Total and Done count the files and the ones fetched whole.
+	Total, Done int
+	// Bytes and BytesDone are their sizes and the bytes that are in place.
+	Bytes, BytesDone int64
+}
+
+// JobFiles reads how far the files of job id are.
+func JobFiles(ctx context.Context, st *store.Store, id string) (Files, error) {
+	plan, err := loadPlan(ctx, st, id)
+	if err != nil {
+		return Files{}, err
+	}
+	rows, err := loadFiles(ctx, st, id)
+	if err != nil {
+		return Files{}, err
+	}
+	out := Files{Planned: plan.planned, Total: len(rows)}
+	for _, f := range rows {
+		out.Bytes += f.size
+		if f.complete {
+			out.Done++
+			out.BytesDone += f.size
+		} else {
+			out.BytesDone += min(f.done, f.size)
+		}
+	}
+	return out, nil
+}
