@@ -87,6 +87,12 @@ export interface JobSettings {
   retries: number;
   /** The files and download order of a torrent job (GONZBD-228); absent for other kinds. */
   torrent?: TorrentInfo;
+  /** Where a web file job downloads from and how it is going (GONZBD-277); absent for other kinds. */
+  http?: HttpSourceInfo;
+  /** Where a remote file job downloads from (GONZBD-277); absent for other kinds. */
+  remote?: RemoteSourceInfo;
+  /** Where a debrid job gets its files and how far the service is (GONZBD-277); absent for other kinds. */
+  debrid?: DebridSourceInfo;
   /** Whether the job extracts while it downloads (its own setting, the category's or the default). */
   direct_unpack?: boolean;
   /** The job's own setting; null follows the category and the default. */
@@ -94,6 +100,65 @@ export interface JobSettings {
   /** Whether the SABnzbd history the clients poll lists the job once it is completed. */
   notify_on_completion?: boolean;
   progress: QueueJob;
+}
+
+export interface MirrorInfo {
+  host: string;
+  /** The mirror's address without credentials. */
+  url: string;
+  priority: number;
+  state: "active" | "standby" | "dropped";
+  /** Why a mirror was dropped. */
+  reason?: string;
+}
+
+export type ChecksumState = "pending" | "verifying" | "verified" | "mismatch";
+
+/** The "http" block of a web file job's detail: the address is redacted by the server. */
+export interface HttpSourceInfo {
+  url: string;
+  host: string;
+  filename?: string;
+  /** The size the server stated; 0 while unknown. */
+  size: number;
+  /** Whether the server serves byte ranges; null until the first request was answered. */
+  resume: boolean | null;
+  /** The mirrors of a Metalink file; absent for a plain address. */
+  mirrors?: MirrorInfo[];
+  checksum?: { algorithm: string; value: string; state: ChecksumState };
+  /** The running download; absent while the job does not run. */
+  live?: { connections: number; retries: number };
+}
+
+/** The "remote" block of a remote file job's detail. */
+export interface RemoteSourceInfo {
+  /** The saved source's name; empty when it was deleted. */
+  source: string;
+  kind?: "ftp" | "sftp" | "webdav" | "s3";
+  host?: string;
+  /** The file or folder on the source; empty is the whole source. */
+  path: string;
+  delete_remote: boolean;
+  files: number;
+  files_done: number;
+  bytes: number;
+  bytes_done: number;
+}
+
+/** The "debrid" block of a debrid job's detail. */
+export interface DebridSourceInfo {
+  service?: string;
+  service_label?: string;
+  account?: string;
+  input: "magnet" | "torrent" | "link";
+  /** What the service last reported. */
+  status: "queued" | "downloading" | "ready" | "";
+  /** The service's progress converting the item, 0 to 100. */
+  percent: number;
+  remote_deleted: boolean;
+  /** The links the service produced, as the files it serves. */
+  files: { name: string; size: number; done: boolean }[];
+  files_done: number;
 }
 
 /** One file of a torrent job: its place in the torrent, and the bytes in verified pieces. */

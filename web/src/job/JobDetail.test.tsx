@@ -1219,6 +1219,218 @@ describe("Job detail per kind", () => {
     expect(compact().queryByText("Availability")).toBeNull();
   });
 
+  const noUsenet = (api: { calls: { path: string }[] }) => {
+    for (const gone of [
+      "Article health",
+      "Article map",
+      "Where the bytes came from",
+      "Verify and repair",
+      "NZB hash",
+      "Peers and pieces",
+    ])
+      expect(screen.queryByText(gone)).toBeNull();
+    expect(screen.queryByText(/par2 recovery files/)).toBeNull();
+    expect(paths(api)).not.toContain(GET_ARTICLES);
+    expect(paths(api)).not.toContain(GET_SERVERS);
+  };
+  const stepper = () => within(screen.getByRole("list"));
+  const card = async (name: string) =>
+    within(
+      (await screen.findByRole("heading", { name })).closest(
+        "section",
+      ) as HTMLElement,
+    );
+
+  it("shows where a web file comes from, its mirrors, resume, retries and checksum, and no Usenet card", async () => {
+    const api = setup(
+      "downloading",
+      {},
+      {
+        http: {
+          url: "https://REDACTED@files.example.com/a/disk.iso?token=REDACTED",
+          host: "files.example.com",
+          filename: "disk.iso",
+          size: 4 * 1024 ** 3,
+          resume: true,
+          mirrors: [
+            {
+              host: "m1.example.org",
+              url: "https://m1.example.org/disk.iso",
+              priority: 1,
+              state: "dropped",
+              reason: "served a file that does not match its hashes",
+            },
+            {
+              host: "m2.example.org",
+              url: "https://m2.example.org/disk.iso",
+              priority: 2,
+              state: "active",
+            },
+          ],
+          checksum: {
+            algorithm: "sha256",
+            value: "ab".repeat(32),
+            state: "pending",
+          },
+          live: { connections: 3, retries: 2 },
+        },
+      },
+      "http",
+    );
+    await heading();
+    const src = await card("Web file");
+    expect(
+      src.getByText(/files\.example\.com\/a\/disk\.iso\?token=REDACTED/),
+    ).toBeTruthy();
+    expect(
+      src.getByText("Yes, an interrupted download continues"),
+    ).toBeTruthy();
+    expect(src.getByText("Requests tried again").nextSibling?.textContent).toBe(
+      "2",
+    );
+    expect(src.getByText("Connections").nextSibling?.textContent).toBe("3");
+    expect(src.getByText(/sha256:abab/)).toBeTruthy();
+    expect(src.getByText("not checked yet")).toBeTruthy();
+    const rows = src.getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]!).getByText("Dropped")).toBeTruthy();
+    expect(
+      within(rows[0]!).getByText(/does not match its hashes/),
+    ).toBeTruthy();
+    expect(within(rows[1]!).getByText("In use")).toBeTruthy();
+    noUsenet(api);
+    for (const step of ["Queued", "Downloading", "Extract", "Finalize"])
+      expect(stepper().getByText(step)).toBeTruthy();
+    expect(stepper().getAllByRole("listitem")).toHaveLength(4);
+    // Direct unpack and repair are Usenet's.
+    expect(screen.queryByText("Verify and repair")).toBeNull();
+    expect(screen.queryByText("Direct unpack")).toBeNull();
+  });
+
+  it("shows a checksum that does not match", async () => {
+    setup(
+      "failed",
+      {},
+      {
+        http: {
+          url: "https://files.example.com/a.iso",
+          host: "files.example.com",
+          size: 0,
+          resume: null,
+          checksum: {
+            algorithm: "sha256",
+            value: "cd".repeat(32),
+            state: "mismatch",
+          },
+        },
+      },
+      "http",
+    );
+    await heading();
+    const src = await card("Web file");
+    expect(src.getByText("does not match")).toBeTruthy();
+    // Nothing is known of the server before the first answer.
+    expect(src.getAllByText("Not known yet").length).toBeGreaterThan(0);
+  });
+
+  it("shows the remote source and path of a remote file, and no Usenet card", async () => {
+    const api = setup(
+      "downloading",
+      {},
+      {
+        remote: {
+          source: "Seedbox",
+          kind: "sftp",
+          host: "seedbox.example.net",
+          path: "incoming/a.mkv",
+          delete_remote: true,
+          files: 4,
+          files_done: 1,
+          bytes: 4 * 1024 ** 3,
+          bytes_done: 1024 ** 3,
+        },
+      },
+      "remote",
+    );
+    await heading();
+    const src = await card("Remote file");
+    expect(src.getByText("Seedbox · SFTP")).toBeTruthy();
+    expect(src.getByText("seedbox.example.net")).toBeTruthy();
+    expect(src.getByText("incoming/a.mkv")).toBeTruthy();
+    expect(src.getByText(/1 of 4 · 1\.0 GiB of 4\.0 GiB/)).toBeTruthy();
+    expect(src.getByText("Deleted once the output is published")).toBeTruthy();
+    noUsenet(api);
+    expect(stepper().getAllByRole("listitem")).toHaveLength(4);
+  });
+
+  it("shows the debrid service, account, conversion progress and links, and no Usenet card", async () => {
+    const api = setup(
+      "downloading",
+      {},
+      {
+        debrid: {
+          service: "realdebrid",
+          service_label: "Real-Debrid",
+          account: "Main account",
+          input: "magnet",
+          status: "downloading",
+          percent: 42.5,
+          remote_deleted: false,
+          files: [
+            { name: "Some.Show.S01E01.mkv", size: 700 * 1024 ** 2, done: true },
+            { name: "Some.Show.S01E01.nfo", size: 3000, done: false },
+          ],
+          files_done: 1,
+        },
+      },
+      "debrid",
+    );
+    await heading();
+    const src = await card("Debrid download");
+    expect(src.getByText("Real-Debrid")).toBeTruthy();
+    expect(src.getByText("Main account")).toBeTruthy();
+    expect(src.getByText("Magnet link")).toBeTruthy();
+    expect(src.getByText("Fetching the files")).toBeTruthy();
+    expect(src.getByRole("meter").getAttribute("aria-valuenow")).toBe("43");
+    expect(src.getByText("Some.Show.S01E01.mkv")).toBeTruthy();
+    expect(src.getAllByText("Fetched")).toHaveLength(1);
+    noUsenet(api);
+    // The service is working on it: the stepper is at its Service step.
+    const steps = stepper().getAllByRole("listitem");
+    expect(steps).toHaveLength(5);
+    expect(
+      stepper()
+        .getByText("Service")
+        .closest("li")
+        ?.getAttribute("aria-current"),
+    ).toBe("step");
+    expect(stepper().getByText("43%")).toBeTruthy();
+  });
+
+  it("shows no links yet for a debrid item the service has not finished", async () => {
+    setup(
+      "downloading",
+      {},
+      {
+        debrid: {
+          input: "link",
+          status: "queued",
+          percent: 0,
+          remote_deleted: false,
+          files: [],
+          files_done: 0,
+        },
+      },
+      "debrid",
+    );
+    await heading();
+    const src = await card("Debrid download");
+    expect(
+      src.getByText(/the service has not finished with the item/),
+    ).toBeTruthy();
+    expect(src.getByText("Hoster link")).toBeTruthy();
+  });
+
   it("says a torrent that is not in the client has no peers", async () => {
     setup("paused", {}, torrent(null), "torrent");
     await heading();

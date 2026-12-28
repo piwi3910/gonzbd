@@ -92,6 +92,9 @@ type Options struct {
 	// HTTPSites holds the credentials per site of web file downloads (GONZBD-224); nil serves an empty
 	// list.
 	HTTPSites *httpdl.Sites
+	// HTTP is the web file downloader (GONZBD-224); nil leaves the mirrors and the live numbers of a web job out of
+	// its detail.
+	HTTP HTTPControl
 	// Debrid builds the clients of the debrid accounts (GONZBD-227); nil serves no accounts.
 	Debrid *debrid.Manager
 	// Torrent controls the torrent downloader (GONZBD-228); nil leaves the live file progress and the
@@ -270,6 +273,7 @@ type API struct {
 	intake        *intake.Service
 	httpSites     *httpdl.Sites
 	debrid        *debrid.Manager
+	http          HTTPControl
 	torrent       TorrentControl
 	seeding       SeedingControl                     // GONZBD-229
 	torrentIfaces func() ([]torrentnet.Iface, error) // tests; nil lists the system's interfaces
@@ -370,6 +374,7 @@ func New(o Options) *API {
 	a.intake = o.Intake
 	a.httpSites = o.HTTPSites
 	a.debrid = o.Debrid
+	a.http = o.HTTP
 	a.torrent = o.Torrent
 	a.seeding = o.Seeding
 	a.remoteSources, a.remoteEnv = o.RemoteSources, o.RemoteEnv
