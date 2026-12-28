@@ -2,6 +2,7 @@ package engine
 
 import (
 	"os"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -9,6 +10,33 @@ import (
 	"github.com/piwi3910/gonzo/internal/dl"
 	"github.com/piwi3910/gonzo/internal/nntptest"
 )
+
+// stampedUsage stamps each OK article when the engine reports it. The engine
+// reports an article before it sets the segment's doneAt, so the n-th stamp is
+// never later than the instant the lag of the n-th committed segment starts.
+type stampedUsage struct {
+	usage
+	smu    sync.Mutex
+	okTime []time.Time
+}
+
+func (u *stampedUsage) Record(server string, n int64, o dl.Outcome) {
+	if o == dl.OK {
+		u.smu.Lock()
+		u.okTime = append(u.okTime, time.Now())
+		u.smu.Unlock()
+	}
+	u.usage.Record(server, n, o)
+}
+
+func (u *stampedUsage) finishedAt(n int) (time.Time, bool) {
+	u.smu.Lock()
+	defer u.smu.Unlock()
+	if n < 1 || n > len(u.okTime) {
+		return time.Time{}, false
+	}
+	return u.okTime[n-1], true
+}
 
 func lagRelease(seed int64) nntptest.Release {
 	return nntptest.GenerateRelease(seed, nntptest.ReleaseSpec{
@@ -27,7 +55,7 @@ func TestLaggedCheckpointHoldsSegmentsBack(t *testing.T) {
 	rel := lagRelease(411)
 	oneServer(v, t, rel, nntptest.Options{Latency: 120 * time.Millisecond}, 2)
 	j := v.submit("lag", rel)
-	u := &usage{}
+	u := &stampedUsage{}
 	var syncedOK atomic.Int64 // segments finished when the latest fsync started
 	e := v.engine(func(o *Options) {
 		o.Usage, o.FsyncLag = u, lag
@@ -37,21 +65,20 @@ func TestLaggedCheckpointHoldsSegmentsBack(t *testing.T) {
 		}
 	})
 	v.start(e)
-	finished := map[int]time.Time{} // when n segments were first seen finished
-	committed := map[int]time.Time{}
+	// The engine's own stamp says when the n-th segment finished: exact, and
+	// never after the start of its lag. A poller cannot say that: a poll that
+	// runs late sees a finish late and makes the segment look younger than it
+	// is, which a stalled poller on a loaded runner did (555 ms of 600, with a
+	// tolerance of 30). Only the record is looked at by polling, and a late
+	// poll can make that look older, never younger.
+	committed := map[int]time.Time{} // when n segments were first seen recorded
 	deadline := time.Now().Add(wait)
 	for time.Now().Before(deadline) {
-		now := time.Now()
-		ok := u.count(dl.OK)
-		if ok >= 40 {
+		if u.count(dl.OK) >= 40 {
 			break
 		}
-		for n := 1; n <= ok; n++ {
-			if _, seen := finished[n]; !seen {
-				finished[n] = now
-			}
-		}
 		_, done := checkpointDone(t, v, j.ID)
+		now := time.Now() // after the read: the record is at most this old
 		if sy := int(syncedOK.Load()); done > sy {
 			t.Fatalf("bitmap names %d segments, the latest fsync started with %d finished", done, sy)
 		}
@@ -66,7 +93,11 @@ func TestLaggedCheckpointHoldsSegmentsBack(t *testing.T) {
 		t.Fatal("no segment was recorded in the time given")
 	}
 	for n, c := range committed {
-		if d := c.Sub(finished[n]); d < lag-30*time.Millisecond {
+		f, ok := u.finishedAt(n)
+		if !ok {
+			t.Fatalf("segment %d recorded but fewer finished", n)
+		}
+		if d := c.Sub(f); d < lag {
 			t.Fatalf("segment %d recorded %v after it finished, lag %v", n, d, lag)
 		}
 	}
