@@ -166,10 +166,10 @@ export const frShell = {
   "states.states.emptyQueueBody":
     "Déposez des fichiers .nzb ici, collez une URL avec ⌘V, ou connectez une application à l'API pour qu'elle envoie des tâches d'elle-même.",
   "states.states.addNzb": "Ajouter un téléchargement",
-  "states.states.noServersTitle": "Ajoutez un serveur Usenet pour commencer",
+  "states.states.noServersTitle": "Configurez un protocole pour commencer",
   "states.states.noServersBody":
-    "Les tâches attendent dans la file d'attente tant qu'un serveur n'est pas configuré et n'a pas réussi son test.",
-  "states.states.addServer": "Ajouter un serveur",
+    "Les téléchargements attendent dans la file d'attente tant qu'un protocole n'est pas configuré, par exemple un serveur Usenet qui réussit son test, une route torrent ou un compte debrid.",
+  "states.states.addServer": "Configurer un protocole",
   "states.states.reconnecting": "Reconnexion à Gonzo…",
   "states.states.retryNow": "Réessayer maintenant",
   "states.states.offlineBodySeconds":

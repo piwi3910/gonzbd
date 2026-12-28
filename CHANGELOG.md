@@ -24,6 +24,13 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
   of the history removal; a name that is not a kind is a 400. Both lists answer `kinds`, the protocols
   the filter offers (those with a job, Usenet and those that are set up). The queue and the history have
   a Protocol filter that is kept in the address.
+- First-run setup for every protocol (GONZBD-285): after the account the wizard asks which protocols
+  you will use (Usenet, BitTorrent, Debrid, Remote sources, Web sites) and gives each one chosen a step
+  with the form of its page, so a BitTorrent-only or debrid-only setup is not asked for a Usenet server
+  and can finish. The apps step shows the SABnzbd API values and, with BitTorrent, the qBittorrent API
+  values (host, port, URL base, user name), each with a copy button. `GET /api/v1/setup/state` lists
+  only the steps of the protocols chosen (new steps `protocols`, `torrent`, `debrid`, `remote`, `web`)
+  and answers `protocols`; `PUT /api/v1/setup/state` accepts `protocols` and `confirmed`.
 
 ## [0.20.0] - 2026-12-28
 

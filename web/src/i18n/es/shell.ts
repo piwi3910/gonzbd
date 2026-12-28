@@ -165,10 +165,10 @@ export const esShell = {
   "states.states.emptyQueueBody":
     "Suelte archivos .nzb aquí, pegue una URL con ⌘V o conecte una aplicación a la API para que envíe tareas por sí sola.",
   "states.states.addNzb": "Añadir descarga",
-  "states.states.noServersTitle": "Añada un servidor Usenet para empezar",
+  "states.states.noServersTitle": "Configure un protocolo para empezar",
   "states.states.noServersBody":
-    "Las tareas esperan en la cola hasta que un servidor esté configurado y supere su prueba.",
-  "states.states.addServer": "Añadir servidor",
+    "Las descargas esperan en la cola hasta que se configure un protocolo, por ejemplo un servidor Usenet que supere su prueba, una ruta de torrents o una cuenta debrid.",
+  "states.states.addServer": "Configurar un protocolo",
   "states.states.reconnecting": "Reconectando con Gonzo…",
   "states.states.retryNow": "Reintentar ahora",
   "states.states.offlineBodySeconds":

@@ -170,10 +170,10 @@ export const deShell = {
     "Legen Sie .nzb-Dateien hier ab, fügen Sie eine URL mit ⌘V ein oder verbinden Sie eine App mit der API, damit sie selbst Aufträge sendet.",
   "states.states.addNzb": "Download hinzufügen",
   "states.states.noServersTitle":
-    "Fügen Sie einen Usenet-Server hinzu, um zu starten",
+    "Richten Sie ein Protokoll ein, um zu starten",
   "states.states.noServersBody":
-    "Aufträge warten in der Warteschlange, bis ein Server eingerichtet ist und seinen Test besteht.",
-  "states.states.addServer": "Server hinzufügen",
+    "Downloads warten in der Warteschlange, bis ein Protokoll eingerichtet ist, zum Beispiel ein Usenet-Server, der seinen Test besteht, eine Torrent-Route oder ein Debrid-Konto.",
+  "states.states.addServer": "Protokoll einrichten",
   "states.states.reconnecting": "Verbindung zu Gonzo wird wiederhergestellt…",
   "states.states.retryNow": "Jetzt erneut versuchen",
   "states.states.offlineBodySeconds":

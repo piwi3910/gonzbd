@@ -161,10 +161,10 @@ export const csShell = {
   "states.states.emptyQueueBody":
     "Pusťte sem soubory .nzb, vložte URL pomocí ⌘V nebo připojte aplikaci k API, aby úlohy posílala sama.",
   "states.states.addNzb": "Přidat stahování",
-  "states.states.noServersTitle": "Pro začátek přidejte server Usenet",
+  "states.states.noServersTitle": "Pro začátek nastavte protokol",
   "states.states.noServersBody":
-    "Úlohy čekají ve frontě, dokud není server nastaven a neprojde testem.",
-  "states.states.addServer": "Přidat server",
+    "Stahování čekají ve frontě, dokud není nastaven protokol, například server Usenet, který projde testem, trasa torrentů nebo účet debrid.",
+  "states.states.addServer": "Nastavit protokol",
   "states.states.reconnecting": "Obnovuje se připojení ke Gonzo…",
   "states.states.retryNow": "Zkusit znovu",
   "states.states.offlineBodySeconds":

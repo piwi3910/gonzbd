@@ -164,10 +164,10 @@ export const jaShell = {
   "states.states.emptyQueueBody":
     ".nzb ファイルをここにドロップするか、⌘V で URL を貼り付けるか、API にアプリを接続してジョブを自動で送信させてください。",
   "states.states.addNzb": "ダウンロードを追加",
-  "states.states.noServersTitle": "Usenet サーバーを追加して開始",
+  "states.states.noServersTitle": "プロトコルを設定して開始",
   "states.states.noServersBody":
-    "サーバーが設定されてテストに合格するまで、ジョブはキューで待機します。",
-  "states.states.addServer": "サーバーを追加",
+    "プロトコルが設定されるまで、ダウンロードはキューで待機します。たとえば、テストに合格した Usenet サーバー、トレントの経路、Debrid アカウントなどです。",
+  "states.states.addServer": "プロトコルを設定",
   "states.states.reconnecting": "Gonzo に再接続中…",
   "states.states.retryNow": "今すぐ再試行",
   "states.states.offlineBodySeconds":

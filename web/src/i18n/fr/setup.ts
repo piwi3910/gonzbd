@@ -3,7 +3,6 @@ import type { setup } from "../en/setup.ts";
 // French. Typed against the English keys: a key missing here fails tsc.
 export const frSetup = {
   "setup.pill.account": "Compte",
-  "setup.pill.server": "Serveur",
   "setup.pill.storage": "Stockage",
   "setup.pill.apps": "Applications",
   "setup.pill.done": "Terminé",
@@ -42,7 +41,7 @@ export const frSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "Dossier",
   "setup.apps.lead":
-    "D'autres outils joignent Gonzo via son API. Dans l'outil, ajoutez un client de téléchargement avec cette adresse et votre clé d'API complète (elle se trouve dans le volet Accès à l'API des paramètres). Choisissez SABnzbd comme type de client de téléchargement dans l'autre outil.",
+    "D'autres outils joignent Gonzo via son API. Dans l'outil, ajoutez un client de téléchargement avec les valeurs ci-dessous. Cette page repère seule le premier appel.",
   "setup.apps.hostPort": "Hôte et port",
   "setup.apps.apiKey": "Clé d'API",
   "setup.apps.showKey": "Afficher la clé d'API",
@@ -71,9 +70,51 @@ export const frSetup = {
   "setup.main.firstRun": "Premier lancement",
   "setup.main.heading": "Configurez Gonzo en deux minutes environ",
   "setup.main.intro":
-    "Apportez une configuration SABnzbd et la plupart des champs se remplissent seuls : serveurs, clés, catégories et chemins. Les files d'attente et l'historique ne sont pas importés.",
+    "Choisissez les protocoles que vous utiliserez et Gonzo vous guide dans chacun. Apportez une configuration SABnzbd et serveurs, clés, catégories et chemins se remplissent seuls. Les files d'attente et l'historique ne sont pas importés.",
   "setup.main.stateFolder": "Dossier d'état",
   "setup.main.step": "Étape {step} sur {total}",
   "setup.main.skipSetup": "Passer la configuration",
   "setup.main.loading": "Chargement de la configuration…",
+  "setup.pill.protocols": "Protocoles",
+  "setup.apps.sab.title": "API SABnzbd",
+  "setup.apps.sab.lead":
+    "Pour les téléchargements Usenet. Choisissez SABnzbd comme type de client de téléchargement et utilisez votre clé d'API complète (elle se trouve dans le volet Accès à l'API des paramètres).",
+  "setup.apps.copy": "Copier {what}",
+  "setup.apps.copied": "Copié",
+  "setup.apps.copyFailed": "Copie impossible",
+  "setup.apps.qbit.title": "API qBittorrent",
+  "setup.apps.qbit.lead":
+    "Pour les torrents. Dans l'autre outil, choisissez qBittorrent comme type de client de téléchargement et saisissez ces valeurs.",
+  "setup.apps.qbit.off": "L'API compatible qBittorrent est désactivée.",
+  "setup.apps.qbit.open": "L'activer dans Intégrations",
+  "setup.apps.qbit.password":
+    "Mot de passe : une clé d'API (principale ou par application), ou le mot de passe défini dans Intégrations. Avec une clé, le nom d'utilisateur est ignoré.",
+  "setup.title.protocols": "Choisissez ce que vous allez télécharger",
+  "setup.title.torrent": "Configurer BitTorrent",
+  "setup.title.debrid": "Ajouter un compte debrid",
+  "setup.title.remote": "Ajouter une source distante",
+  "setup.title.web": "Configurer les sites web",
+  "setup.protocols.lead":
+    "Choisissez chaque protocole que vous utiliserez. Chacun a sa propre étape et les autres restent à l'écart. Vous pourrez en configurer un autre plus tard depuis sa page.",
+  "setup.protocols.legend": "Protocoles",
+  "setup.protocols.none":
+    "Choisissez au moins un protocole, ou passez cette étape.",
+  "setup.protocols.hint.nzb":
+    "Fichiers NZB, téléchargés depuis votre fournisseur Usenet.",
+  "setup.protocols.hint.torrent":
+    "Fichiers torrent et liens magnet, avec un VPN ou un proxy en option.",
+  "setup.protocols.hint.debrid":
+    "Un service debrid récupère pour vous les torrents et les liens d'hébergeurs.",
+  "setup.protocols.hint.remote":
+    "Fichiers sur des serveurs FTP, SFTP, WebDAV ou S3.",
+  "setup.protocols.hint.http": "Liens vers des fichiers sur le web.",
+  "setup.protocol.ready": "Cette étape est terminée",
+  "setup.protocol.lead.torrent":
+    "Choisissez par où sort le trafic des torrents. En direct, votre propre adresse est visible des pairs ; une interface VPN ou un proxy SOCKS5 la masque. Les indexeurs et le partage sont sur la page BitTorrent. Continuer garde ce qui est affiché ici.",
+  "setup.protocol.lead.debrid":
+    "Ajoutez le jeton d'API d'un service debrid. Il est stocké comme un secret et vous pouvez le tester avant de continuer.",
+  "setup.protocol.lead.remote":
+    "Ajoutez un emplacement FTP, SFTP, WebDAV ou S3. Gonzo en liste les fichiers et les télécharge.",
+  "setup.protocol.lead.web":
+    "Les fichiers web se téléchargent sans configuration. N'ajoutez un site que s'il exige un cookie de connexion ou un en-tête, ou continuez.",
 } satisfies Record<keyof typeof setup, string>;

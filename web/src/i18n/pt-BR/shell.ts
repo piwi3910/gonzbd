@@ -165,10 +165,10 @@ export const ptBRShell = {
   "states.states.emptyQueueBody":
     "Solte arquivos .nzb aqui, cole uma URL com ⌘V ou conecte um app à API para que ele envie tarefas sozinho.",
   "states.states.addNzb": "Adicionar download",
-  "states.states.noServersTitle": "Adicione um servidor Usenet para começar",
+  "states.states.noServersTitle": "Configure um protocolo para começar",
   "states.states.noServersBody":
-    "As tarefas esperam na fila até que um servidor seja configurado e passe no teste.",
-  "states.states.addServer": "Adicionar servidor",
+    "Os downloads esperam na fila até que um protocolo seja configurado, por exemplo um servidor Usenet que passe no teste, uma rota de torrents ou uma conta debrid.",
+  "states.states.addServer": "Configurar um protocolo",
   "states.states.reconnecting": "Reconectando ao Gonzo…",
   "states.states.retryNow": "Tentar agora",
   "states.states.offlineBodySeconds":

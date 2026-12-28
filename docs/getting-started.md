@@ -26,8 +26,17 @@ Start Gonzo as described in [Docker](install-docker.md) (the shortest path is
 > `docker build -t gonzo:local .` in a clone of the repository.
 
 The first visit shows the **setup wizard**. It asks you to create the admin
-account (the password needs at least 8 characters) and leads you to the first
-settings. Everything the wizard sets can be changed later in **Settings**.
+account (the password needs at least 8 characters), then which protocols you
+will use: Usenet, BitTorrent, Debrid, Remote sources and Web sites. Each one you
+choose gets a step with the same form as its page, so a BitTorrent-only or
+debrid-only setup is never asked for a Usenet server. The wizard then checks the
+download folders, offers categories and ends with the values to paste into
+Sonarr and Radarr: the SABnzbd API, and the qBittorrent API when you chose
+BitTorrent (host, port, URL base and user name, each with a copy button; the
+password is an API key or the one set under **Settings, Integrations**). Coming
+from SABnzbd? Upload `sabnzbd.ini` on the protocol step: it chooses Usenet before it
+opens the import. Everything the wizard sets can be
+changed later in **Settings** or on the page of the protocol.
 
 ## Add a Usenet server
 

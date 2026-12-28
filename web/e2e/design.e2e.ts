@@ -2228,12 +2228,20 @@ for (const theme of ["dark", "light"] as Theme[]) {
   test(`setup / ${theme} / 1440px shows the wizard without the shell and is axe clean`, async ({
     page,
   }) => {
-    // The first-run wizard of the Setup artboard: steps on the left, the server form at step 2.
+    // The first-run wizard of the Setup artboard: steps on the left, the protocols at step 2 and
+    // the server form of Usenet after it.
     await open(page, theme, "#/setup");
+    await expect(
+      page.getByRole("heading", { name: "Choose what you will download" }),
+    ).toBeVisible();
+    await expect(page.getByText("Step 2 of 5")).toBeVisible();
+    // The mock has servers, so Usenet is preselected as after a SABnzbd import.
+    await expect(page.getByRole("checkbox", { name: /^Usenet/ })).toBeChecked();
+    await page.getByRole("button", { name: "Continue" }).click();
     await expect(
       page.getByRole("heading", { name: "Add your first Usenet server" }),
     ).toBeVisible();
-    await expect(page.getByText("Step 2 of 5")).toBeVisible();
+    await expect(page.getByText("Step 3 of 6")).toBeVisible();
     await expect(
       page.getByRole("heading", {
         name: "Set up Gonzo in about two minutes",

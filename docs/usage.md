@@ -950,6 +950,21 @@ A protocol that is not set up stays in the navigation, marked **Not set up**, an
 page starts with a prompt that says what to add. The old addresses of the Servers
 page and of Settings, Indexers open the Usenet page.
 
+### First-run setup
+
+On a fresh install the setup wizard follows the pages above. After the administrator account it asks
+which protocols you will use (Usenet, BitTorrent, Debrid, Remote sources, Web sites; pick any number)
+and then has one step for each protocol you chose, with the form of its page: the first Usenet server
+(tested before it is saved), the BitTorrent network (direct, a VPN interface or a SOCKS5 proxy), a
+debrid account, a remote source, the web sites. A BitTorrent or web step that you leave at its
+defaults counts as done when you press **Continue**, so a setup without Usenet is not asked for a
+server and can finish; skipping a step is always possible. **Upload sabnzbd.ini** on the first of
+these steps chooses Usenet and opens the SABnzbd import. After the folders and categories, the last
+step lists the values for Sonarr and Radarr, each with a copy button: the SABnzbd API (address and
+Full API key) and, when BitTorrent was chosen, the qBittorrent API (host, port, URL base and user
+name; the password is an API key or the one set under **Settings, Integrations**). The wizard is
+shown once: leaving it or finishing it dismisses it.
+
 ## Download settings
 
 **Settings, Downloads** holds what every protocol shares:

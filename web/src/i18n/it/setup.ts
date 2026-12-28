@@ -3,7 +3,6 @@ import type { setup } from "../en/setup.ts";
 // Italian. Typed against the English keys: a key missing here fails tsc.
 export const itSetup = {
   "setup.pill.account": "Account",
-  "setup.pill.server": "Server",
   "setup.pill.storage": "Archiviazione",
   "setup.pill.apps": "App",
   "setup.pill.done": "Fine",
@@ -42,7 +41,7 @@ export const itSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "Cartella",
   "setup.apps.lead":
-    "Altri strumenti raggiungono Gonzo tramite la sua API. Nello strumento, aggiungere un client di download con questo indirizzo e la propria chiave API completa (si trova nel pannello Accesso API delle Impostazioni). Nell’altro strumento scegliere SABnzbd come tipo di client di download.",
+    "Altri strumenti raggiungono Gonzo tramite la sua API. Nello strumento, aggiungere un client di download con i valori seguenti. Questa pagina rileva da sola la prima chiamata.",
   "setup.apps.hostPort": "Host e porta",
   "setup.apps.apiKey": "Chiave API",
   "setup.apps.showKey": "Mostra la chiave API",
@@ -71,9 +70,50 @@ export const itSetup = {
   "setup.main.firstRun": "Primo avvio",
   "setup.main.heading": "Configura Gonzo in circa due minuti",
   "setup.main.intro":
-    "Portando una configurazione SABnzbd, gran parte di questo si compila da sé: server, chiavi, categorie e percorsi. Code e cronologia non vengono importate.",
+    "Scegliere i protocolli che si useranno e Gonzo guida in ciascuno. Portando una configurazione SABnzbd, server, chiavi, categorie e percorsi si compilano da soli. Code e cronologia non vengono importate.",
   "setup.main.stateFolder": "Cartella di stato",
   "setup.main.step": "Passo {step} di {total}",
   "setup.main.skipSetup": "Salta la configurazione",
   "setup.main.loading": "Caricamento della configurazione…",
+  "setup.pill.protocols": "Protocolli",
+  "setup.apps.sab.title": "API SABnzbd",
+  "setup.apps.sab.lead":
+    "Per i download Usenet. Scegliere SABnzbd come tipo di client di download e usare la propria chiave API completa (si trova nel pannello Accesso API delle Impostazioni).",
+  "setup.apps.copy": "Copia {what}",
+  "setup.apps.copied": "Copiato",
+  "setup.apps.copyFailed": "Impossibile copiare",
+  "setup.apps.qbit.title": "API qBittorrent",
+  "setup.apps.qbit.lead":
+    "Per i torrent. Nell'altro strumento scegliere qBittorrent come tipo di client di download e inserire questi valori.",
+  "setup.apps.qbit.off": "L'API compatibile con qBittorrent è disattivata.",
+  "setup.apps.qbit.open": "Attivarla in Integrazioni",
+  "setup.apps.qbit.password":
+    "Password: una chiave API (principale o per app) oppure la password impostata in Integrazioni. Con una chiave il nome utente viene ignorato.",
+  "setup.title.protocols": "Scegliere cosa scaricare",
+  "setup.title.torrent": "Configurare BitTorrent",
+  "setup.title.debrid": "Aggiungere un account debrid",
+  "setup.title.remote": "Aggiungere una fonte remota",
+  "setup.title.web": "Configurare i siti web",
+  "setup.protocols.lead":
+    "Scegliere ogni protocollo che si userà. Ognuno ha un passaggio proprio e gli altri non intralciano. Se ne potrà configurare un altro in seguito dalla sua pagina.",
+  "setup.protocols.legend": "Protocolli",
+  "setup.protocols.none":
+    "Scegliere almeno un protocollo oppure saltare questo passaggio.",
+  "setup.protocols.hint.nzb":
+    "File NZB, scaricati dal proprio provider Usenet.",
+  "setup.protocols.hint.torrent":
+    "File torrent e link magnet, con VPN o proxy facoltativi.",
+  "setup.protocols.hint.debrid":
+    "Un servizio debrid recupera per voi torrent e link degli host.",
+  "setup.protocols.hint.remote": "File su server FTP, SFTP, WebDAV o S3.",
+  "setup.protocols.hint.http": "Link a file sul web.",
+  "setup.protocol.ready": "Questo passaggio è completato",
+  "setup.protocol.lead.torrent":
+    "Scegliere da dove esce il traffico dei torrent. Diretto mostra il proprio indirizzo ai peer; un'interfaccia VPN o un proxy SOCKS5 lo nasconde. Indicizzatori e seeding sono nella pagina BitTorrent. Continua mantiene quanto mostrato qui.",
+  "setup.protocol.lead.debrid":
+    "Aggiungere il token API di un servizio debrid. Viene salvato come segreto e si può provare prima di continuare.",
+  "setup.protocol.lead.remote":
+    "Aggiungere una posizione FTP, SFTP, WebDAV o S3. Gonzo ne elenca i file e li scarica.",
+  "setup.protocol.lead.web":
+    "I file web si scaricano senza configurazione. Aggiungere un sito solo se richiede un cookie di accesso o un'intestazione, oppure continuare.",
 } satisfies Record<keyof typeof setup, string>;

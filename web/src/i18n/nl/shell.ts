@@ -164,10 +164,10 @@ export const nlShell = {
   "states.states.emptyQueueBody":
     "Sleep .nzb-bestanden hierheen, plak een URL met ⌘V, of koppel een app aan de API zodat die zelf taken stuurt.",
   "states.states.addNzb": "Download toevoegen",
-  "states.states.noServersTitle": "Voeg een Usenet-server toe om te beginnen",
+  "states.states.noServersTitle": "Stel een protocol in om te beginnen",
   "states.states.noServersBody":
-    "Taken wachten in de wachtrij tot er een server is ingesteld en de test doorstaat.",
-  "states.states.addServer": "Server toevoegen",
+    "Downloads wachten in de wachtrij tot een protocol is ingesteld, bijvoorbeeld een Usenet-server die de test doorstaat, een torrentroute of een debrid-account.",
+  "states.states.addServer": "Protocol instellen",
   "states.states.reconnecting": "Opnieuw verbinden met Gonzo…",
   "states.states.retryNow": "Nu opnieuw proberen",
   "states.states.offlineBodySeconds":

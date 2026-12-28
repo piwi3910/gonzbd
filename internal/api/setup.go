@@ -21,12 +21,30 @@ const (
 	setupCheckedPre   = "setup.checked."
 	setupSkipped      = "setup.skipped"
 	setupDismissed    = "setup.dismissed"
+	setupProtocols    = "setup.protocols"
+	setupConfirmed    = "setup.confirmed"
 )
+
+// setupProtocolSteps maps each protocol the first step offers to the step that sets it up. Only
+// the steps of the protocols the user chose are part of the wizard, so a torrent-only or
+// debrid-only setup is never asked for a Usenet server.
+var setupProtocolSteps = []struct{ protocol, step string }{
+	{"nzb", "server"},
+	{"torrent", "torrent"},
+	{"debrid", "debrid"},
+	{"remote", "remote"},
+	{"http", "web"},
+}
 
 // setupSteps are the steps in wizard order.
 var setupSteps = []struct{ id, label string }{
 	{"account", "Admin account"},
+	{"protocols", "Protocols chosen"},
 	{"server", "A server added and tested"},
+	{"torrent", "BitTorrent set up"},
+	{"debrid", "A debrid account added"},
+	{"remote", "A remote source added"},
+	{"web", "Web sites set up"},
 	{"storage", "Storage folders checked"},
 	{"categories", "Categories"},
 	{"apps", "An app connected"},
@@ -83,6 +101,9 @@ type setupStateDTO struct {
 	// Show says the wizard belongs on screen: nothing was dismissed or
 	// completed and the install has not been used (no job exists yet).
 	Show bool `json:"show"`
+	// Protocols are the protocols the user chose on the first step (nzb, torrent, debrid, remote,
+	// http); empty until chosen. The steps of the others are left out of Steps.
+	Protocols []string `json:"protocols"`
 }
 
 func (a *API) count(ctx context.Context, query string) (n int) {
@@ -102,9 +123,12 @@ func (a *API) setupState(ctx context.Context) (setupStateDTO, error) {
 		return v
 	}
 	skipped := strings.Split(get(setupSkipped), ",")
+	confirmed := strings.Split(get(setupConfirmed), ",")
+	chosen := splitList(get(setupProtocols))
 	done := map[string]bool{}
 	detail := map[string]string{}
 	done["account"] = a.count(ctx, `SELECT COUNT(*) FROM users WHERE role = 'admin'`) > 0
+	done["protocols"] = len(chosen) > 0
 	nServers := a.count(ctx, `SELECT COUNT(*) FROM servers`)
 	tested := get(setupServerTested) == "1"
 	done["server"] = nServers > 0 && tested
@@ -113,6 +137,28 @@ func (a *API) setupState(ctx context.Context) (setupStateDTO, error) {
 		detail["server"] = "No server added yet"
 	case !tested:
 		detail["server"] = "Added, not tested yet"
+	}
+	// The other protocols: a step is done when its data exists, or when the user confirmed it (the
+	// defaults of BitTorrent and web sites are a valid choice with nothing added).
+	done["torrent"] = a.count(ctx, `SELECT COUNT(*) FROM indexers WHERE type = 'torznab'`) > 0
+	if a.settings != nil {
+		if n, err := a.settings.TorrentNet(ctx); err == nil && n.Mode != "direct" {
+			done["torrent"] = true
+		}
+	}
+	done["debrid"] = a.count(ctx, `SELECT COUNT(*) FROM debrid_accounts`) > 0
+	done["remote"] = a.count(ctx, `SELECT COUNT(*) FROM remote_sources`) > 0
+	done["web"] = a.count(ctx, `SELECT COUNT(*) FROM http_sites`) > 0
+	for _, id := range []string{"torrent", "debrid", "remote", "web"} {
+		if slices.Contains(confirmed, id) {
+			done[id] = true
+		}
+	}
+	wanted := map[string]bool{"account": true, "protocols": true, "storage": true, "categories": true, "apps": true}
+	for _, p := range setupProtocolSteps {
+		if slices.Contains(chosen, p.protocol) {
+			wanted[p.step] = true
+		}
 	}
 	inc, comp := get(setupCheckedPre+"incomplete") == "1", get(setupCheckedPre+"complete") == "1"
 	done["storage"] = inc && comp
@@ -140,6 +186,9 @@ func (a *API) setupState(ctx context.Context) (setupStateDTO, error) {
 	}
 	out := setupStateDTO{Steps: make([]setupStepDTO, 0, len(setupSteps)), Complete: true}
 	for _, s := range setupSteps {
+		if !wanted[s.id] {
+			continue
+		}
 		st := setupStepDTO{ID: s.id, Label: s.label, Done: done[s.id], Skipped: !done[s.id] && slices.Contains(skipped, s.id), Detail: detail[s.id]}
 		out.Steps = append(out.Steps, st)
 		if !st.Done && !st.Skipped {
@@ -149,6 +198,7 @@ func (a *API) setupState(ctx context.Context) (setupStateDTO, error) {
 			}
 		}
 	}
+	out.Protocols = append([]string{}, chosen...)
 	out.Dismissed = get(setupDismissed) == "1"
 	used := a.count(ctx, `SELECT EXISTS(SELECT 1 FROM jobs)`) > 0
 	out.Show = !out.Dismissed && !out.Complete && !used
@@ -165,8 +215,9 @@ func (a *API) getSetupState(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, s)
 }
 
-// putSetupState dismisses the wizard or sets the steps the user skipped. A
-// field left out is unchanged.
+// putSetupState dismisses the wizard, sets the steps the user skipped, the
+// protocols they chose and the steps they confirmed. A field left out is
+// unchanged.
 func (a *API) putSetupState(w http.ResponseWriter, r *http.Request) {
 	if a.settings == nil {
 		writeErr(w, http.StatusNotImplemented, "settings are not available", "")
@@ -175,11 +226,17 @@ func (a *API) putSetupState(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Dismissed *bool     `json:"dismissed"`
 		Skipped   *[]string `json:"skipped"`
+		Protocols *[]string `json:"protocols"`
+		Confirmed *[]string `json:"confirmed"`
 	}
 	if !decodeBody(w, r, &body) {
 		return
 	}
 	ctx := r.Context()
+	get := func(key string) string {
+		v, _, _ := a.settings.Get(ctx, key)
+		return v
+	}
 	if body.Skipped != nil {
 		for _, id := range *body.Skipped {
 			if !slices.ContainsFunc(setupSteps, func(s struct{ id, label string }) bool { return s.id == id }) {
@@ -188,6 +245,41 @@ func (a *API) putSetupState(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if err := a.settings.Set(ctx, setupSkipped, strings.Join(*body.Skipped, ",")); err != nil {
+			a.fail(w, err)
+			return
+		}
+	}
+	if body.Protocols != nil {
+		for _, id := range *body.Protocols {
+			if !slices.ContainsFunc(setupProtocolSteps, func(p struct{ protocol, step string }) bool { return p.protocol == id }) {
+				writeFieldErr(w, "invalid protocols", "unknown protocol "+id, "protocols")
+				return
+			}
+		}
+		if len(*body.Protocols) == 0 {
+			writeFieldErr(w, "invalid protocols", "choose at least one protocol", "protocols")
+			return
+		}
+		if err := a.settings.Set(ctx, setupProtocols, strings.Join(*body.Protocols, ",")); err != nil {
+			a.fail(w, err)
+			return
+		}
+	}
+	if body.Confirmed != nil {
+		for _, id := range *body.Confirmed {
+			if !slices.ContainsFunc(setupProtocolSteps, func(p struct{ protocol, step string }) bool { return p.step == id && id != "server" }) {
+				writeFieldErr(w, "invalid confirmed", "a step that cannot be confirmed: "+id, "confirmed")
+				return
+			}
+		}
+		// Confirming adds to the steps confirmed before.
+		all := splitList(get(setupConfirmed))
+		for _, id := range *body.Confirmed {
+			if !slices.Contains(all, id) {
+				all = append(all, id)
+			}
+		}
+		if err := a.settings.Set(ctx, setupConfirmed, strings.Join(all, ",")); err != nil {
 			a.fail(w, err)
 			return
 		}

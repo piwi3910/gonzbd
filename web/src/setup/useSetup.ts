@@ -1,12 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client.ts";
-import { t, type MessageKey } from "../i18n/index.ts";
+import { t, type PlainKey } from "../i18n/index.ts";
 import { navigate, type Route } from "../router.ts";
 
 // GET/PUT /api/v1/setup/state (GONZBD-140).
 
 export type SetupStepId =
-  "account" | "server" | "storage" | "categories" | "apps";
+  | "account"
+  | "protocols"
+  | "server"
+  | "torrent"
+  | "debrid"
+  | "remote"
+  | "web"
+  | "storage"
+  | "categories"
+  | "apps";
+
+/** A protocol the first step offers, as the API names it. */
+export type SetupProtocol = "nzb" | "torrent" | "debrid" | "remote" | "http";
 
 export interface SetupStep {
   id: SetupStepId;
@@ -24,27 +36,58 @@ export interface SetupState {
   dismissed: boolean;
   /** The wizard belongs on screen: not dismissed, not complete, nothing used yet. */
   show: boolean;
+  /** The protocols chosen on the first step; absent or empty until chosen. */
+  protocols?: SetupProtocol[];
 }
 
-/** The pills of the wizard; storage and categories share one, "Done" has no step. */
-export const PILLS = [
-  { label: "setup.pill.account", steps: ["account"] },
-  { label: "setup.pill.server", steps: ["server"] },
-  { label: "setup.pill.storage", steps: ["storage", "categories"] },
-  { label: "setup.pill.apps", steps: ["apps"] },
-  { label: "setup.pill.done", steps: [] },
+/** The protocols of the first step, each with the step that sets it up and the name of its page. */
+export const SETUP_PROTOCOLS = [
+  { id: "nzb", step: "server", name: "app.route.usenet" },
+  { id: "torrent", step: "torrent", name: "app.route.bittorrent" },
+  { id: "debrid", step: "debrid", name: "app.route.debrid" },
+  { id: "remote", step: "remote", name: "app.route.remoteSources" },
+  { id: "http", step: "web", name: "app.route.webSites" },
 ] as const satisfies readonly {
-  label: MessageKey;
-  steps: readonly SetupStepId[];
+  id: SetupProtocol;
+  step: SetupStepId;
+  name: PlainKey;
 }[];
+
+export interface SetupPill {
+  /** The step the pill opens: the first of its steps, "done" for the last. */
+  id: SetupStepId | "done";
+  label: PlainKey;
+  steps: readonly SetupStepId[];
+}
+
+/**
+ * The pills of the wizard: the account, the choice of protocols, one pill for each protocol chosen,
+ * the storage and categories (one pill), the apps and "Done" (no step).
+ */
+export function pillsFor(s: Pick<SetupState, "protocols"> | null): SetupPill[] {
+  const chosen = s?.protocols ?? [];
+  return [
+    { id: "account", label: "setup.pill.account", steps: ["account"] },
+    { id: "protocols", label: "setup.pill.protocols", steps: ["protocols"] },
+    ...SETUP_PROTOCOLS.filter((p) => chosen.includes(p.id)).map(
+      (p): SetupPill => ({ id: p.step, label: p.name, steps: [p.step] }),
+    ),
+    {
+      id: "storage",
+      label: "setup.pill.storage",
+      steps: ["storage", "categories"],
+    },
+    { id: "apps", label: "setup.pill.apps", steps: ["apps"] },
+    { id: "done", label: "setup.pill.done", steps: [] },
+  ];
+}
 
 /** The pill the wizard resumes at: the one holding the first undone step, else the last. */
 export function resumeIndex(s: SetupState): number {
-  if (!s.current) return PILLS.length - 1;
-  const i = PILLS.findIndex((p) =>
-    (p.steps as readonly SetupStepId[]).includes(s.current as SetupStepId),
-  );
-  return i < 0 ? PILLS.length - 1 : i;
+  const pills = pillsFor(s);
+  if (!s.current) return pills.length - 1;
+  const i = pills.findIndex((p) => p.steps.includes(s.current as SetupStepId));
+  return i < 0 ? pills.length - 1 : i;
 }
 
 export const fetchSetupState = () => api<SetupState>("/api/v1/setup/state");
@@ -52,6 +95,8 @@ export const fetchSetupState = () => api<SetupState>("/api/v1/setup/state");
 export const putSetupState = (body: {
   dismissed?: boolean;
   skipped?: SetupStepId[];
+  protocols?: SetupProtocol[];
+  confirmed?: SetupStepId[];
 }) => api<SetupState>("/api/v1/setup/state", { method: "PUT", body });
 
 /** The setup state, reloaded on demand and, while poll is set, every few seconds. */

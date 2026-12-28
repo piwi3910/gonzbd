@@ -32,19 +32,42 @@ const defaultCards = [
 
 const stepLabels: [string, string][] = [
   ["account", "Admin account"],
+  ["protocols", "Protocols chosen"],
   ["server", "A server added and tested"],
+  ["torrent", "BitTorrent set up"],
+  ["debrid", "A debrid account added"],
+  ["remote", "A remote source added"],
+  ["web", "Web sites set up"],
   ["storage", "Storage folders checked"],
   ["categories", "Categories"],
   ["apps", "An app connected"],
 ];
+const stepOf: Record<string, string> = {
+  nzb: "server",
+  torrent: "torrent",
+  debrid: "debrid",
+  remote: "remote",
+  http: "web",
+};
 
-function setupState(done: string[]) {
-  const steps = stepLabels.map(([id, label]) => ({
-    id,
-    label,
-    done: done.includes(id),
-    skipped: false,
-  }));
+/** Only the steps of the protocols chosen are listed, as the server does. */
+function setupState(done: string[], protocols: string[]) {
+  const wanted = new Set([
+    "account",
+    "protocols",
+    "storage",
+    "categories",
+    "apps",
+    ...protocols.map((p) => stepOf[p]!),
+  ]);
+  const steps = stepLabels
+    .filter(([id]) => wanted.has(id))
+    .map(([id, label]) => ({
+      id,
+      label,
+      done: done.includes(id),
+      skipped: false,
+    }));
   const current = steps.find((s) => !s.done)?.id ?? "";
   // The wizard only opens by itself on a fresh install; the screens that are
   // not the wizard must not be redirected to it.
@@ -54,6 +77,7 @@ function setupState(done: string[]) {
     complete: current === "",
     dismissed: false,
     show: false,
+    protocols,
   };
 }
 
@@ -124,6 +148,7 @@ export function createPrefsMock() {
     dashboard: { cards: defaultCards },
   };
   let done = ["account"];
+  let protocols: string[] = [];
   return (
     method: string,
     path: string,
@@ -137,9 +162,19 @@ export function createPrefsMock() {
         prefs = { ...prefs, ...(JSON.parse(body ?? "{}") as object) };
         return ok(prefs);
       case "GET /api/v1/setup/state":
-        return ok(setupState(done));
-      case "PUT /api/v1/setup/state":
-        return ok(setupState(done));
+        return ok(setupState(done, protocols));
+      case "PUT /api/v1/setup/state": {
+        const b = JSON.parse(body ?? "{}") as {
+          protocols?: string[];
+          confirmed?: string[];
+        };
+        if (b.protocols) {
+          protocols = b.protocols;
+          done = [...new Set([...done, "protocols"])];
+        }
+        if (b.confirmed) done = [...new Set([...done, ...b.confirmed])];
+        return ok(setupState(done, protocols));
+      }
       case "POST /api/v1/servers/test":
         done = [...new Set([...done, "server"])];
         return null; // the shared mock answers the test itself

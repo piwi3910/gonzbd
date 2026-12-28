@@ -164,10 +164,10 @@ export const plShell = {
   "states.states.emptyQueueBody":
     "Upuść tutaj pliki .nzb, wklej adres URL przez ⌘V lub połącz aplikację z API, aby sama wysyłała zadania.",
   "states.states.addNzb": "Dodaj pobieranie",
-  "states.states.noServersTitle": "Dodaj serwer Usenet, aby zacząć",
+  "states.states.noServersTitle": "Skonfiguruj protokół, aby zacząć",
   "states.states.noServersBody":
-    "Zadania czekają w kolejce, dopóki serwer nie zostanie skonfigurowany i nie przejdzie testu.",
-  "states.states.addServer": "Dodaj serwer",
+    "Pobierania czekają w kolejce, dopóki nie zostanie skonfigurowany protokół, na przykład serwer Usenet, który przejdzie test, trasa torrentów lub konto debrid.",
+  "states.states.addServer": "Skonfiguruj protokół",
   "states.states.reconnecting": "Ponowne łączenie z Gonzo…",
   "states.states.retryNow": "Ponów teraz",
   "states.states.offlineBodySeconds":

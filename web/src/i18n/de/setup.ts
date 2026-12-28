@@ -3,7 +3,6 @@ import type { setup } from "../en/setup.ts";
 // German. Typed against the English keys: a key missing here fails tsc.
 export const deSetup = {
   "setup.pill.account": "Konto",
-  "setup.pill.server": "Server",
   "setup.pill.storage": "Speicher",
   "setup.pill.apps": "Apps",
   "setup.pill.done": "Fertig",
@@ -42,7 +41,7 @@ export const deSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "Ordner",
   "setup.apps.lead":
-    "Andere Tools erreichen Gonzo über seine API. Fügen Sie im Tool einen Download-Client mit dieser Adresse und Ihrem vollen API-Schlüssel hinzu (er steht im Bereich „API-Zugriff“ der Einstellungen). Wählen Sie im anderen Tool SABnzbd als Download-Client-Typ.",
+    "Andere Tools erreichen Gonzo über seine API. Fügen Sie im Tool einen Download-Client mit den folgenden Werten hinzu. Diese Seite bemerkt den ersten Aufruf von selbst.",
   "setup.apps.hostPort": "Host und Port",
   "setup.apps.apiKey": "API-Schlüssel",
   "setup.apps.showKey": "Den API-Schlüssel anzeigen",
@@ -72,9 +71,50 @@ export const deSetup = {
   "setup.main.firstRun": "Erster Start",
   "setup.main.heading": "Gonzo in etwa zwei Minuten einrichten",
   "setup.main.intro":
-    "Bringen Sie eine SABnzbd-Konfiguration mit, und das meiste füllt sich von selbst: Server, Schlüssel, Kategorien und Pfade. Warteschlangen und Verlauf werden nicht importiert.",
+    "Wählen Sie die Protokolle, die Sie nutzen, und Gonzo führt Sie durch jedes einzelne. Bringen Sie eine SABnzbd-Konfiguration mit, und Server, Schlüssel, Kategorien und Pfade füllen sich von selbst. Warteschlangen und Verlauf werden nicht importiert.",
   "setup.main.stateFolder": "Statusordner",
   "setup.main.step": "Schritt {step} von {total}",
   "setup.main.skipSetup": "Einrichtung überspringen",
   "setup.main.loading": "Die Einrichtung wird geladen…",
+  "setup.pill.protocols": "Protokolle",
+  "setup.apps.sab.title": "SABnzbd-API",
+  "setup.apps.sab.lead":
+    "Für Usenet-Downloads. Wählen Sie SABnzbd als Download-Client-Typ und verwenden Sie Ihren vollen API-Schlüssel (er steht im Bereich „API-Zugriff“ der Einstellungen).",
+  "setup.apps.copy": "{what} kopieren",
+  "setup.apps.copied": "Kopiert",
+  "setup.apps.copyFailed": "Kopieren nicht möglich",
+  "setup.apps.qbit.title": "qBittorrent-API",
+  "setup.apps.qbit.lead":
+    "Für Torrents. Wählen Sie im anderen Tool qBittorrent als Download-Client-Typ und geben Sie diese Werte ein.",
+  "setup.apps.qbit.off": "Die qBittorrent-kompatible API ist aus.",
+  "setup.apps.qbit.open": "Unter Integrationen einschalten",
+  "setup.apps.qbit.password":
+    "Passwort: ein API-Schlüssel (Hauptschlüssel oder Schlüssel pro App) oder das unter Integrationen gesetzte Passwort. Bei einem Schlüssel wird der Benutzername ignoriert.",
+  "setup.title.protocols": "Wählen Sie, was Sie herunterladen",
+  "setup.title.torrent": "BitTorrent einrichten",
+  "setup.title.debrid": "Ein Debrid-Konto hinzufügen",
+  "setup.title.remote": "Eine Remote-Quelle hinzufügen",
+  "setup.title.web": "Webseiten einrichten",
+  "setup.protocols.lead":
+    "Wählen Sie jedes Protokoll, das Sie nutzen. Jedes bekommt einen eigenen Schritt, die anderen stören nicht. Ein weiteres können Sie später auf seiner Seite einrichten.",
+  "setup.protocols.legend": "Protokolle",
+  "setup.protocols.none":
+    "Wählen Sie mindestens ein Protokoll oder überspringen Sie diesen Schritt.",
+  "setup.protocols.hint.nzb": "NZB-Dateien, geladen von Ihrem Usenet-Anbieter.",
+  "setup.protocols.hint.torrent":
+    "Torrent-Dateien und Magnet-Links, optional mit VPN oder Proxy.",
+  "setup.protocols.hint.debrid":
+    "Ein Debrid-Dienst holt Torrents und Hoster-Links für Sie ab.",
+  "setup.protocols.hint.remote":
+    "Dateien auf FTP-, SFTP-, WebDAV- oder S3-Servern.",
+  "setup.protocols.hint.http": "Links zu Dateien im Web.",
+  "setup.protocol.ready": "Dieser Schritt ist erledigt",
+  "setup.protocol.lead.torrent":
+    "Wählen Sie, wo der Torrent-Verkehr herausgeht. Direkt zeigt Ihre eigene Adresse den Peers; eine VPN-Schnittstelle oder ein SOCKS5-Proxy verbirgt sie. Indexer und Seeding finden Sie auf der Seite BitTorrent. „Weiter“ behält, was hier steht.",
+  "setup.protocol.lead.debrid":
+    "Fügen Sie den API-Token eines Debrid-Dienstes hinzu. Er wird als Geheimnis gespeichert und kann getestet werden, bevor Sie fortfahren.",
+  "setup.protocol.lead.remote":
+    "Fügen Sie einen FTP-, SFTP-, WebDAV- oder S3-Speicherort hinzu. Gonzo listet seine Dateien auf und lädt sie herunter.",
+  "setup.protocol.lead.web":
+    "Web-Dateien werden ohne Einrichtung geladen. Fügen Sie eine Seite nur hinzu, wenn sie einen Login-Cookie oder einen Header braucht, oder fahren Sie fort.",
 } satisfies Record<keyof typeof setup, string>;

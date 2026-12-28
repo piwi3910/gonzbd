@@ -209,15 +209,19 @@ func TestSetupStateResumes(t *testing.T) {
 		t.Fatalf("fresh install: %+v", s)
 	}
 	e.exec(t, `INSERT INTO users(id, username, password_hash, role, created_at, updated_at) VALUES (1, 'admin', 'x', 'admin', 'now', 'now')`)
-	if s = get(); s.Current != "server" || doneIDs(s) != "account" {
+	if s = get(); s.Current != "protocols" || doneIDs(s) != "account" {
 		t.Fatalf("after the admin: %+v", s)
+	}
+	e.json(t, "PUT", "/api/v1/setup/state", `{"protocols":["nzb"]}`, 200, &s)
+	if s.Current != "server" || doneIDs(s) != "account,protocols" || len(s.Steps) != 6 {
+		t.Fatalf("after choosing Usenet: %+v", s)
 	}
 
 	// A server that was added but not tested does not count.
 	if _, err := servers.NewRepo(e.st).Create(context.Background(), servers.Server{Name: "Alpha", Host: "news.example", Port: 563, TLS: true, MaxConns: 10, Enabled: true, Role: servers.RolePrimary}); err != nil {
 		t.Fatal(err)
 	}
-	if s = get(); s.Current != "server" || !strings.Contains(s.Steps[1].Detail, "not tested") {
+	if s = get(); s.Current != "server" || !strings.Contains(s.Steps[2].Detail, "not tested") {
 		t.Fatalf("added, not tested: %+v", s)
 	}
 	NoteServerTested(context.Background(), e.set, false)
@@ -225,14 +229,14 @@ func TestSetupStateResumes(t *testing.T) {
 		t.Fatalf("a failed test must not count: %+v", s)
 	}
 	NoteServerTested(context.Background(), e.set, true)
-	if s = get(); s.Current != "storage" || doneIDs(s) != "account,server" {
+	if s = get(); s.Current != "storage" || doneIDs(s) != "account,protocols,server" {
 		t.Fatalf("after the server test: %+v", s)
 	}
 
 	// Storage: both configured folders must pass the existing check.
 	e.json(t, "POST", "/api/v1/storage/check", `{"path":`+jsonStr(inc)+`}`, 200, nil)
 	e.json(t, "POST", "/api/v1/storage/check", `{"path":`+jsonStr(filepath.Join(inc, "elsewhere"))+`}`, 200, nil)
-	if s = get(); s.Current != "storage" || !strings.Contains(s.Steps[2].Detail, "complete") {
+	if s = get(); s.Current != "storage" || !strings.Contains(s.Steps[3].Detail, "complete") {
 		t.Fatalf("one folder checked: %+v", s)
 	}
 	e.json(t, "POST", "/api/v1/storage/check", `{"path":`+jsonStr(comp)+`}`, 200, nil)
@@ -258,14 +262,14 @@ func TestSetupStateResumes(t *testing.T) {
 	if err := tracker.Flush(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if s = get(); s.Current != "" || !s.Complete || s.Show || doneIDs(s) != "account,server,storage,categories,apps" {
+	if s = get(); s.Current != "" || !s.Complete || s.Show || doneIDs(s) != "account,protocols,server,storage,categories,apps" {
 		t.Fatalf("all done: %+v", s)
 	}
 
 	// Skipped steps pass; dismissal and use hide the wizard.
 	e.exec(t, `DELETE FROM categories`)
 	e.json(t, "PUT", "/api/v1/setup/state", `{"skipped":["categories"]}`, 200, &s)
-	if !s.Complete || !s.Steps[3].Skipped || s.Steps[3].Done {
+	if !s.Complete || !s.Steps[4].Skipped || s.Steps[4].Done {
 		t.Fatalf("skipped: %+v", s)
 	}
 	e.json(t, "PUT", "/api/v1/setup/state", `{"skipped":["bogus"]}`, 400, nil)
@@ -281,6 +285,78 @@ func TestSetupStateResumes(t *testing.T) {
 	e.seed(t, seedJob{id: "j1", name: "First.Job", state: "queued", updated: time.Now()})
 	if s = get(); s.Show {
 		t.Fatalf("an install with jobs is in use: %+v", s)
+	}
+}
+
+// A setup that chose only BitTorrent (or only debrid) is never asked for a Usenet server: it
+// finishes with no server, and finished it is not shown again.
+func TestSetupWithoutUsenetCompletes(t *testing.T) {
+	e, inc, comp := newPanesEnv(t, nil)
+	type state struct {
+		Steps []struct {
+			ID            string
+			Done, Skipped bool
+		}
+		Current                   string
+		Complete, Dismissed, Show bool
+		Protocols                 []string
+	}
+	get := func() state {
+		t.Helper()
+		var s state
+		e.json(t, "GET", "/api/v1/setup/state", "", 200, &s)
+		return s
+	}
+	ids := func(s state) string {
+		var out []string
+		for _, x := range s.Steps {
+			out = append(out, x.ID)
+		}
+		return strings.Join(out, ",")
+	}
+	e.exec(t, `INSERT INTO users(id, username, password_hash, role, created_at, updated_at) VALUES (1, 'admin', 'x', 'admin', 'now', 'now')`)
+	if s := get(); len(s.Protocols) != 0 {
+		t.Fatalf("protocols before the choice = %v, want none (and not null)", s.Protocols)
+	}
+	for _, bad := range []string{`{"protocols":[]}`, `{"protocols":["gopher"]}`, `{"confirmed":["server"]}`, `{"confirmed":["bogus"]}`} {
+		e.json(t, "PUT", "/api/v1/setup/state", bad, 400, nil)
+	}
+
+	var s state
+	e.json(t, "PUT", "/api/v1/setup/state", `{"protocols":["torrent"]}`, 200, &s)
+	if got := ids(s); got != "account,protocols,torrent,storage,categories,apps" {
+		t.Fatalf("steps of a BitTorrent-only setup = %s: there must be no server step", got)
+	}
+	if s.Current != "torrent" || strings.Join(s.Protocols, ",") != "torrent" {
+		t.Fatalf("after choosing BitTorrent: %+v", s)
+	}
+	// Direct is a valid choice with nothing added: the user confirms it.
+	e.json(t, "PUT", "/api/v1/setup/state", `{"confirmed":["torrent"]}`, 200, &s)
+	if s.Current != "storage" {
+		t.Fatalf("after confirming BitTorrent: %+v", s)
+	}
+	e.json(t, "POST", "/api/v1/storage/check", `{"path":`+jsonStr(inc)+`}`, 200, nil)
+	e.json(t, "POST", "/api/v1/storage/check", `{"path":`+jsonStr(comp)+`}`, 200, nil)
+	e.json(t, "PUT", "/api/v1/setup/state", `{"skipped":["categories","apps"]}`, 200, &s)
+	if !s.Complete || s.Current != "" {
+		t.Fatalf("a BitTorrent-only setup must be able to finish: %+v", s)
+	}
+	e.json(t, "PUT", "/api/v1/setup/state", `{"dismissed":true}`, 200, &s)
+	if s.Show || !s.Dismissed || !s.Complete {
+		t.Fatalf("a finished BitTorrent-only setup must not be shown again: %+v", s)
+	}
+
+	// Debrid: the account is the data, no confirmation needed.
+	e.json(t, "PUT", "/api/v1/setup/state", `{"skipped":[],"dismissed":false}`, 200, &s)
+	e.exec(t, `DELETE FROM settings WHERE key = 'setup.confirmed'`)
+	e.json(t, "PUT", "/api/v1/setup/state", `{"protocols":["debrid","http"]}`, 200, &s)
+	if got := ids(s); got != "account,protocols,debrid,web,storage,categories,apps" || s.Current != "debrid" {
+		t.Fatalf("debrid and web steps = %s, current %s", got, s.Current)
+	}
+	e.exec(t, `INSERT INTO http_sites(host, updated_at) VALUES ('example.com', 'now')`)
+	s = get()
+	if s.Current != "debrid" || !s.Steps[3].Done || s.Steps[2].Done {
+		t.Fatalf("a site completes the web step and not the debrid one: %+v", s)
 	}
 }
 

@@ -166,10 +166,10 @@ export const ruShell = {
   "states.states.emptyQueueBody":
     "Бросайте сюда файлы .nzb, вставьте URL через ⌘V или подключите приложение к API, чтобы оно само отправляло задания.",
   "states.states.addNzb": "Добавить загрузку",
-  "states.states.noServersTitle": "Добавьте сервер Usenet, чтобы начать",
+  "states.states.noServersTitle": "Настройте протокол, чтобы начать",
   "states.states.noServersBody":
-    "Задания ждут в очереди, пока сервер не будет настроен и не пройдёт проверку.",
-  "states.states.addServer": "Добавить сервер",
+    "Загрузки ждут в очереди, пока не настроен протокол, например сервер Usenet, прошедший проверку, маршрут торрентов или аккаунт debrid.",
+  "states.states.addServer": "Настроить протокол",
   "states.states.reconnecting": "Переподключение к Gonzo…",
   "states.states.retryNow": "Повторить сейчас",
   "states.states.offlineBodySeconds":

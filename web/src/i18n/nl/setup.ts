@@ -3,7 +3,6 @@ import type { setup } from "../en/setup.ts";
 // Dutch. Typed against the English keys: a key missing here fails tsc.
 export const nlSetup = {
   "setup.pill.account": "Account",
-  "setup.pill.server": "Server",
   "setup.pill.storage": "Opslag",
   "setup.pill.apps": "Apps",
   "setup.pill.done": "Klaar",
@@ -42,7 +41,7 @@ export const nlSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "Map",
   "setup.apps.lead":
-    "Andere tools bereiken Gonzo via de API. Voeg in die tool een downloadclient toe met dit adres en je volledige API-sleutel (die staat op het tabblad API-toegang van de instellingen). Kies in de andere tool SABnzbd als type downloadclient.",
+    "Andere tools bereiken Gonzo via de API. Voeg in die tool een downloadclient toe met de waarden hieronder. Deze pagina merkt de eerste aanroep zelf op.",
   "setup.apps.hostPort": "Host en poort",
   "setup.apps.apiKey": "API-sleutel",
   "setup.apps.showKey": "De API-sleutel tonen",
@@ -71,9 +70,50 @@ export const nlSetup = {
   "setup.main.firstRun": "Eerste start",
   "setup.main.heading": "Stel Gonzo in in ongeveer twee minuten",
   "setup.main.intro":
-    "Neem een SABnzbd-configuratie mee en het grootste deel vult zichzelf in: servers, sleutels, categorieën en paden. Wachtrijen en geschiedenis worden niet geïmporteerd.",
+    "Kies de protocollen die je gaat gebruiken en Gonzo loopt ze één voor één met je door. Neem een SABnzbd-configuratie mee en servers, sleutels, categorieën en paden vullen zichzelf in. Wachtrijen en geschiedenis worden niet geïmporteerd.",
   "setup.main.stateFolder": "Statusmap",
   "setup.main.step": "Stap {step} van {total}",
   "setup.main.skipSetup": "Installatie overslaan",
   "setup.main.loading": "Installatie laden…",
+  "setup.pill.protocols": "Protocollen",
+  "setup.apps.sab.title": "SABnzbd-API",
+  "setup.apps.sab.lead":
+    "Voor Usenet-downloads. Kies SABnzbd als type downloadclient en gebruik je volledige API-sleutel (die staat op het tabblad API-toegang van de instellingen).",
+  "setup.apps.copy": "{what} kopiëren",
+  "setup.apps.copied": "Gekopieerd",
+  "setup.apps.copyFailed": "Kopiëren is niet gelukt",
+  "setup.apps.qbit.title": "qBittorrent-API",
+  "setup.apps.qbit.lead":
+    "Voor torrents. Kies in de andere tool qBittorrent als type downloadclient en vul deze waarden in.",
+  "setup.apps.qbit.off": "De qBittorrent-compatibele API staat uit.",
+  "setup.apps.qbit.open": "Zet hem aan onder Integraties",
+  "setup.apps.qbit.password":
+    "Wachtwoord: een API-sleutel (hoofdsleutel of sleutel per app), of het wachtwoord dat onder Integraties is ingesteld. Bij een sleutel wordt de gebruikersnaam genegeerd.",
+  "setup.title.protocols": "Kies wat je gaat downloaden",
+  "setup.title.torrent": "BitTorrent instellen",
+  "setup.title.debrid": "Een debrid-account toevoegen",
+  "setup.title.remote": "Een externe bron toevoegen",
+  "setup.title.web": "Websites instellen",
+  "setup.protocols.lead":
+    "Kies elk protocol dat je gaat gebruiken. Elk krijgt een eigen stap en de andere blijven uit de weg. Je kunt later een ander instellen vanaf de pagina ervan.",
+  "setup.protocols.legend": "Protocollen",
+  "setup.protocols.none": "Kies minstens één protocol, of sla deze stap over.",
+  "setup.protocols.hint.nzb":
+    "NZB-bestanden, gedownload van je Usenet-provider.",
+  "setup.protocols.hint.torrent":
+    "Torrentbestanden en magneetlinks, met optioneel een vpn of proxy.",
+  "setup.protocols.hint.debrid":
+    "Een debrid-dienst haalt torrents en hosterlinks voor je op.",
+  "setup.protocols.hint.remote":
+    "Bestanden op FTP-, SFTP-, WebDAV- of S3-servers.",
+  "setup.protocols.hint.http": "Links naar bestanden op het web.",
+  "setup.protocol.ready": "Deze stap is klaar",
+  "setup.protocol.lead.torrent":
+    "Kies waar het torrentverkeer vertrekt. Direct toont je eigen adres aan peers; een vpn-interface of een SOCKS5-proxy verbergt het. Indexers en seeden staan op de pagina BitTorrent. Doorgaan behoudt wat hier staat.",
+  "setup.protocol.lead.debrid":
+    "Voeg de API-token van een debrid-dienst toe. Hij wordt als geheim opgeslagen en je kunt hem testen voordat je verdergaat.",
+  "setup.protocol.lead.remote":
+    "Voeg een FTP-, SFTP-, WebDAV- of S3-locatie toe. Gonzo toont de bestanden en downloadt ze.",
+  "setup.protocol.lead.web":
+    "Webbestanden downloaden zonder instelling. Voeg alleen een site toe als die een inlogcookie of een header nodig heeft, of ga verder.",
 } satisfies Record<keyof typeof setup, string>;

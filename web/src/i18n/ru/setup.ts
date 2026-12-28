@@ -3,7 +3,6 @@ import type { setup } from "../en/setup.ts";
 // Russian. Typed against the English keys: a key missing here fails tsc.
 export const ruSetup = {
   "setup.pill.account": "Учётная запись",
-  "setup.pill.server": "Сервер",
   "setup.pill.storage": "Хранилище",
   "setup.pill.apps": "Приложения",
   "setup.pill.done": "Готово",
@@ -42,7 +41,7 @@ export const ruSetup = {
   "setup.storage.category.placeholder": "tv",
   "setup.storage.folder": "Папка",
   "setup.apps.lead":
-    "Другие программы обращаются к Gonzo через его API. В программе добавьте клиент загрузки с этим адресом и вашим полным ключом API (он на панели «Доступ к API» в настройках). В качестве типа клиента загрузки выберите SABnzbd.",
+    "Другие программы обращаются к Gonzo через его API. В программе добавьте клиент загрузки со значениями ниже. Эта страница сама заметит первый вызов.",
   "setup.apps.hostPort": "Хост и порт",
   "setup.apps.apiKey": "Ключ API",
   "setup.apps.showKey": "Показать ключ API",
@@ -71,9 +70,50 @@ export const ruSetup = {
   "setup.main.firstRun": "Первый запуск",
   "setup.main.heading": "Настройка Gonzo примерно за две минуты",
   "setup.main.intro":
-    "Возьмите конфигурацию SABnzbd, и большая часть заполнится сама: серверы, ключи, категории и пути. Очереди и история не импортируются.",
+    "Выберите протоколы, которыми будете пользоваться, и Gonzo проведёт вас по каждому. Возьмите конфигурацию SABnzbd, и серверы, ключи, категории и пути заполнятся сами. Очереди и история не импортируются.",
   "setup.main.stateFolder": "Папка состояния",
   "setup.main.step": "Шаг {step} из {total}",
   "setup.main.skipSetup": "Пропустить настройку",
   "setup.main.loading": "Загрузка мастера настройки…",
+  "setup.pill.protocols": "Протоколы",
+  "setup.apps.sab.title": "API SABnzbd",
+  "setup.apps.sab.lead":
+    "Для загрузок из Usenet. Выберите SABnzbd как тип клиента загрузки и используйте полный ключ API (он на панели «Доступ к API» в настройках).",
+  "setup.apps.copy": "Копировать: {what}",
+  "setup.apps.copied": "Скопировано",
+  "setup.apps.copyFailed": "Не удалось скопировать",
+  "setup.apps.qbit.title": "API qBittorrent",
+  "setup.apps.qbit.lead":
+    "Для торрентов. В другой программе выберите qBittorrent как тип клиента загрузки и введите эти значения.",
+  "setup.apps.qbit.off": "API, совместимый с qBittorrent, выключен.",
+  "setup.apps.qbit.open": "Включите его в разделе «Интеграции»",
+  "setup.apps.qbit.password":
+    "Пароль: ключ API (основной или для приложения) либо пароль, заданный в разделе «Интеграции». При использовании ключа имя пользователя игнорируется.",
+  "setup.title.protocols": "Выберите, что вы будете загружать",
+  "setup.title.torrent": "Настройка BitTorrent",
+  "setup.title.debrid": "Добавление аккаунта debrid",
+  "setup.title.remote": "Добавление удалённого источника",
+  "setup.title.web": "Настройка веб-сайтов",
+  "setup.protocols.lead":
+    "Выберите каждый протокол, которым будете пользоваться. У каждого свой шаг, остальные не мешают. Другой протокол можно настроить позже на его странице.",
+  "setup.protocols.legend": "Протоколы",
+  "setup.protocols.none":
+    "Выберите хотя бы один протокол или пропустите этот шаг.",
+  "setup.protocols.hint.nzb":
+    "Файлы NZB, которые загружаются у вашего провайдера Usenet.",
+  "setup.protocols.hint.torrent":
+    "Торрент-файлы и magnet-ссылки, при желании через VPN или прокси.",
+  "setup.protocols.hint.debrid":
+    "Сервис debrid получает за вас торренты и ссылки файлообменников.",
+  "setup.protocols.hint.remote": "Файлы на серверах FTP, SFTP, WebDAV или S3.",
+  "setup.protocols.hint.http": "Ссылки на файлы в интернете.",
+  "setup.protocol.ready": "Этот шаг выполнен",
+  "setup.protocol.lead.torrent":
+    "Выберите, откуда выходит торрент-трафик. «Напрямую» показывает ваш адрес другим пирам; интерфейс VPN или прокси SOCKS5 его скрывает. Индексаторы и раздача настраиваются на странице BitTorrent. «Продолжить» сохраняет то, что показано здесь.",
+  "setup.protocol.lead.debrid":
+    "Добавьте токен API сервиса debrid. Он хранится как секрет, и его можно проверить перед продолжением.",
+  "setup.protocol.lead.remote":
+    "Добавьте расположение FTP, SFTP, WebDAV или S3. Gonzo покажет его файлы и загрузит их.",
+  "setup.protocol.lead.web":
+    "Веб-файлы загружаются без настройки. Добавляйте сайт, только если ему нужны cookie для входа или заголовок, либо продолжайте.",
 } satisfies Record<keyof typeof setup, string>;
