@@ -353,4 +353,17 @@ export const svShell = {
   "protocols.sub.webSites":
     "Hur webbfiler laddas ned, och vilka rubriker och vilken cookie varje webbplats får",
   "protocols.bittorrent.qbit": "qBittorrent API",
+  "shell.health.aria": "Protokollens status",
+  "shell.health.torrentVpn": "BitTorrent: VPN uppe",
+  "shell.health.torrentProxy": "BitTorrent: proxy uppe",
+  "shell.health.torrentDirect": "BitTorrent: direkt, adressen syns",
+  "shell.health.torrentDown":
+    "BitTorrent: nätverket nere, torrenter hålls tillbaka",
+  "shell.health.debrid": "Debrid: {valid} av {total} giltiga",
+  "shell.health.debridUntested":
+    "Debrid: {valid} av {total} giltiga, {untested} otestade",
+  "shell.health.remote": "Fjärrkällor: {up} av {total} nåbara",
+  "shell.health.remoteUntested":
+    "Fjärrkällor: {up} av {total} nåbara, {untested} otestade",
+  "shell.health.web": "Webbplatser: {count}",
 } satisfies Record<keyof typeof shell, string>;

@@ -3,7 +3,7 @@
 Gonzo installs as an app (Settings, Phone and desktop app). Once it is installed it
 appears in the share sheet, so a link or an NZB file reaches Add download in one tap.
 
-The phone Dashboard shows the same download speed as the desktop top bar and the browser tab, in your speed unit (see [Which speed is which](usage.md#which-speed-is-which)).
+The phone Dashboard shows a line for each protocol in use, the same as the sidebar ([Using Gonzo](usage.md#pages-of-the-protocols)), and the same download speed as the desktop top bar and the browser tab, in your speed unit (see [Which speed is which](usage.md#which-speed-is-which)).
 
 The bottom bar has Home, Queue, History, Usenet and More. More lists the other protocol pages (BitTorrent, Debrid, Remote sources and Web sites), Statistics, the Scheduler, Diagnostics, the Activity log and Settings; a protocol that is not set up is marked there as it is in the desktop sidebar ([Pages of the protocols](usage.md#pages-of-the-protocols)).
 

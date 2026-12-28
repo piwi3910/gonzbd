@@ -356,4 +356,17 @@ export const ruShell = {
   "protocols.sub.webSites":
     "Как скачиваются веб-файлы, а также заголовки и cookie каждого сайта",
   "protocols.bittorrent.qbit": "qBittorrent API",
+  "shell.health.aria": "Состояние протоколов",
+  "shell.health.torrentVpn": "BitTorrent: VPN работает",
+  "shell.health.torrentProxy": "BitTorrent: прокси работает",
+  "shell.health.torrentDirect": "BitTorrent: напрямую, адрес виден",
+  "shell.health.torrentDown":
+    "BitTorrent: сеть недоступна, торренты приостановлены",
+  "shell.health.debrid": "Debrid: действительны {valid} из {total}",
+  "shell.health.debridUntested":
+    "Debrid: действительны {valid} из {total}, не проверено: {untested}",
+  "shell.health.remote": "Удалённые источники: доступны {up} из {total}",
+  "shell.health.remoteUntested":
+    "Удалённые источники: доступны {up} из {total}, не проверено: {untested}",
+  "shell.health.web": "Веб-сайты: {count}",
 } satisfies Record<keyof typeof shell, string>;

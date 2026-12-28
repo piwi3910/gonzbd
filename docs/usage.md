@@ -851,6 +851,15 @@ state of its protocol, so they are one click away:
   default) and the logins per site described under
   [Adding a direct download](#adding-a-direct-download).
 
+The foot of the sidebar, and the phone's Dashboard, show one line for each protocol in
+use: the Usenet servers that are up, the state of the BitTorrent network (VPN or proxy up,
+direct with the address visible, or down with the torrents held back), the debrid accounts
+whose last test was valid, the remote sources whose last test reached them (an account or
+source not tested yet is counted as such, not as failed) and the number of web sites. A line
+in trouble (a server down, the torrent path down, a refused debrid token, an unreachable
+source) is a link to its page. Test an account or a source on its page to fill in its line;
+Gonzo never tests them by itself ([API](api.md#protocol-health)).
+
 A protocol that is not set up stays in the navigation, marked **Not set up**, and its
 page starts with a prompt that says what to add. The old addresses of the Servers
 page and of Settings, Indexers open the Usenet page.

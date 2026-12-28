@@ -299,6 +299,8 @@ type API struct {
 	unimp                      *unimported.Service
 	chownCheck                 func() bool // test seam of privdrop.CanChown
 	hsum                       historySummaryCache
+	probes                     probes     // the last test of each debrid account and remote source (GONZBD-280)
+	inUse                      kindsInUse // which protocols have jobs (GONZBD-280)
 
 	act                 *activity.Service
 	logs                *logring.Ring
@@ -475,16 +477,17 @@ func (a *API) Routes(mux interface {
 	a.quotaAlertRoutes(h)     // GONZBD-184
 	a.pushRoutes(h)
 	a.pushActionRoutes(h)
-	a.queueOrderRoutes(h)    // GONZBD-157
-	a.quotaRoutes(h)         // GONZBD-242
-	a.rssRoutes(h)           // GONZBD-190
-	a.indexerRoutes(h)       // GONZBD-201, GONZBD-202
-	a.healthRoutes(h)        // GONZBD-195
-	a.sorterRoutes(h)        // GONZBD-191
-	a.pluginRoutes(h)        // GONZBD-197
-	a.pluginInstallRoutes(h) // GONZBD-199
-	a.pluginUIRoutes(h)      // GONZBD-198
-	a.forecastRoutes(h)      // GONZBD-203, GONZBD-204
+	a.queueOrderRoutes(h)     // GONZBD-157
+	a.quotaRoutes(h)          // GONZBD-242
+	a.rssRoutes(h)            // GONZBD-190
+	a.indexerRoutes(h)        // GONZBD-201, GONZBD-202
+	a.healthRoutes(h)         // GONZBD-195
+	a.protocolHealthRoutes(h) // GONZBD-280
+	a.sorterRoutes(h)         // GONZBD-191
+	a.pluginRoutes(h)         // GONZBD-197
+	a.pluginInstallRoutes(h)  // GONZBD-199
+	a.pluginUIRoutes(h)       // GONZBD-198
+	a.forecastRoutes(h)       // GONZBD-203, GONZBD-204
 	a.profilingRoutes(h)
 	h("GET /api/v1/queue", a.queueList)
 	h("GET /api/v1/queue/summary", a.queueSummary)

@@ -132,6 +132,7 @@ func (a *API) saveRemoteSource(w http.ResponseWriter, r *http.Request, id string
 		a.remoteFail(w, err)
 		return
 	}
+	a.probes.forget("remote:" + s.ID)
 	a.note(r, "settings.remote_source", "settings", "info", "Remote source "+action, s.Name)
 	got, err := a.remoteSources.Get(r.Context(), s.ID)
 	if err != nil {
@@ -158,6 +159,7 @@ func (a *API) deleteRemoteSource(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		err = a.remoteSources.Delete(r.Context(), id)
 	}
+	a.probes.forget("remote:" + id)
 	if err != nil {
 		a.remoteFail(w, err)
 		return
@@ -205,6 +207,12 @@ func (a *API) testRemoteSource(w http.ResponseWriter, r *http.Request) {
 	ok := len(steps) > 0
 	for _, st := range steps {
 		ok = ok && st.OK
+	}
+	if body.ID != "" {
+		// Only the test of the stored source says anything about it, not one of an edit not yet saved.
+		if stored, err := a.remoteSources.Get(r.Context(), body.ID); err == nil && sameRemote(s, stored) {
+			a.probes.record("remote:"+body.ID, ok)
+		}
 	}
 	hostKeyMatches := s.Config.HostKey == "" || observed[remote.ObservedHostKey] == "" ||
 		strings.TrimPrefix(s.Config.HostKey, "SHA256:") == strings.TrimPrefix(observed[remote.ObservedHostKey], "SHA256:")

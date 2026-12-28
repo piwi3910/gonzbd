@@ -133,6 +133,7 @@ func (a *API) updateDebridAccount(w http.ResponseWriter, r *http.Request) {
 		a.debridFail(w, err)
 		return
 	}
+	a.probes.forget("debrid:" + acc.ID)
 	a.note(r, "settings.debrid_account", "settings", "info", "Debrid account changed", acc.Service.Label()+": "+acc.Name)
 	writeJSON(w, http.StatusOK, toDebridDTO(acc))
 }
@@ -151,6 +152,7 @@ func (a *API) deleteDebridAccount(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
+	a.probes.forget("debrid:" + acc.ID)
 	a.note(r, "settings.debrid_account", "settings", "info", "Debrid account removed", acc.Service.Label()+": "+acc.Name)
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -185,6 +187,8 @@ func (a *API) testDebridAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	acc := debrid.Account{Name: "test", Service: debrid.Service(body.Service), Token: body.Token}
+	// The result is remembered for the stored account only when it is the stored token that was tried.
+	storedToken := false
 	if body.ID != "" {
 		stored, err := store.Get(r.Context(), body.ID)
 		if err != nil {
@@ -196,6 +200,7 @@ func (a *API) testDebridAccount(w http.ResponseWriter, r *http.Request) {
 		}
 		if acc.Token == "" || acc.Token == debrid.Masked {
 			acc.Token = stored.Token
+			storedToken = acc.Service == stored.Service
 		}
 	}
 	acc, err := acc.Check()
@@ -211,6 +216,10 @@ func (a *API) testDebridAccount(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 	info, err := cl.Verify(ctx)
+	if storedToken && (err == nil || errors.Is(err, debrid.ErrAuth)) {
+		// A service that is down says nothing about the token, so only an answer is remembered.
+		a.probes.record("debrid:"+body.ID, err == nil)
+	}
 	if err != nil {
 		msg := err.Error()
 		if errors.Is(err, debrid.ErrAuth) {

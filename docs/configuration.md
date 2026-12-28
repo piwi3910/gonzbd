@@ -255,6 +255,11 @@ Statistics. The settings of a protocol are on its page, not in Settings.
 | Remote sources | FTP, FTPS, SFTP, WebDAV and S3 sources, with their watched folders                                                                                                                                      |
 | Web sites      | The connections per host of web files, and the headers and cookie of each site                                                                                                                          |
 
+The foot of the sidebar and the phone's Dashboard list the protocols in use, one line each,
+from `GET /api/v1/protocols/health` ([API](api.md#protocol-health), [Using Gonzo](usage.md#pages-of-the-protocols)):
+Usenet servers up, the BitTorrent network, debrid accounts and remote sources by the last
+result of their test, and the number of web sites. A line in trouble links to its page.
+
 A protocol that is not set up stays in the navigation, marked "Not set up", and its
 page opens with a prompt that says what to add. It counts as set up when it has a
 server (Usenet), a Torznab indexer or a torrent network bound to an interface or proxy

@@ -355,4 +355,16 @@ export const esShell = {
   "protocols.sub.webSites":
     "Cómo se descargan los archivos web, y las cabeceras y la cookie que recibe cada sitio",
   "protocols.bittorrent.qbit": "qBittorrent API",
+  "shell.health.aria": "Estado de los protocolos",
+  "shell.health.torrentVpn": "BitTorrent: VPN activa",
+  "shell.health.torrentProxy": "BitTorrent: proxy activo",
+  "shell.health.torrentDirect": "BitTorrent: directo, dirección visible",
+  "shell.health.torrentDown": "BitTorrent: red caída, torrents retenidos",
+  "shell.health.debrid": "Debrid: {valid} de {total} válidas",
+  "shell.health.debridUntested":
+    "Debrid: {valid} de {total} válidas, {untested} sin probar",
+  "shell.health.remote": "Fuentes remotas: {up} de {total} accesibles",
+  "shell.health.remoteUntested":
+    "Fuentes remotas: {up} de {total} accesibles, {untested} sin probar",
+  "shell.health.web": "Sitios web: {count}",
 } satisfies Record<keyof typeof shell, string>;

@@ -355,4 +355,17 @@ export const plShell = {
   "protocols.sub.webSites":
     "Jak pobierane są pliki z sieci oraz jakie nagłówki i ciasteczko dostaje każda strona",
   "protocols.bittorrent.qbit": "qBittorrent API",
+  "shell.health.aria": "Stan protokołów",
+  "shell.health.torrentVpn": "BitTorrent: VPN działa",
+  "shell.health.torrentProxy": "BitTorrent: proxy działa",
+  "shell.health.torrentDirect": "BitTorrent: bezpośrednio, adres widoczny",
+  "shell.health.torrentDown":
+    "BitTorrent: sieć nie działa, torrenty wstrzymane",
+  "shell.health.debrid": "Debrid: {valid} z {total} ważnych",
+  "shell.health.debridUntested":
+    "Debrid: {valid} z {total} ważnych, {untested} nieprzetestowanych",
+  "shell.health.remote": "Źródła zdalne: {up} z {total} dostępnych",
+  "shell.health.remoteUntested":
+    "Źródła zdalne: {up} z {total} dostępnych, {untested} nieprzetestowanych",
+  "shell.health.web": "Strony WWW: {count}",
 } satisfies Record<keyof typeof shell, string>;

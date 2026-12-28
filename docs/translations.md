@@ -321,6 +321,11 @@ The Add download dialog and the protocol views keep "download" (the dialog is
 "Download toevoegen"), "torrent", "magnet" and "Usenet" as they are, and say
 "protocol" for the kind of source a download comes from ("per protocol").
 
+The protocol pages and the protocol lines of the sidebar (`shell.health.*`, "Usenet",
+"BitTorrent", "Debrid") keep the protocol names as they are; the words around them
+are translated ("Remote sources" and "Web sites" are, as page names). A line reads
+as a status, "Debrid: 1 of 2 valid", with no noun to inflect, so it needs no plural form.
+
 The pipelining texts of the Usenet page use "pipelining" as the English term
 in Dutch too ("Pipelining: niet ondersteund"), with "diepte" for depth.
 

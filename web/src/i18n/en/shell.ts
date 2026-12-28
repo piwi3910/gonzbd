@@ -346,4 +346,16 @@ export const shell = {
   "protocols.sub.webSites":
     "How web files are downloaded, and the headers and cookie each site gets",
   "protocols.bittorrent.qbit": "qBittorrent API",
+  "shell.health.aria": "Protocol health",
+  "shell.health.torrentVpn": "BitTorrent: VPN up",
+  "shell.health.torrentProxy": "BitTorrent: proxy up",
+  "shell.health.torrentDirect": "BitTorrent: direct, address visible",
+  "shell.health.torrentDown": "BitTorrent: network down, torrents held back",
+  "shell.health.debrid": "Debrid: {valid} of {total} valid",
+  "shell.health.debridUntested":
+    "Debrid: {valid} of {total} valid, {untested} not tested",
+  "shell.health.remote": "Remote sources: {up} of {total} reachable",
+  "shell.health.remoteUntested":
+    "Remote sources: {up} of {total} reachable, {untested} not tested",
+  "shell.health.web": "Web sites: {count}",
 } as const;

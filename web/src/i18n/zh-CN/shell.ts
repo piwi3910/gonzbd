@@ -341,4 +341,16 @@ export const zhCNShell = {
   "protocols.sub.webSites":
     "网页文件如何下载，以及每个网站使用的请求头和 Cookie",
   "protocols.bittorrent.qbit": "qBittorrent API",
+  "shell.health.aria": "协议状态",
+  "shell.health.torrentVpn": "BitTorrent：VPN 正常",
+  "shell.health.torrentProxy": "BitTorrent：代理正常",
+  "shell.health.torrentDirect": "BitTorrent：直连，地址可见",
+  "shell.health.torrentDown": "BitTorrent：网络中断，种子已暂停",
+  "shell.health.debrid": "Debrid：{total} 个中 {valid} 个有效",
+  "shell.health.debridUntested":
+    "Debrid：{total} 个中 {valid} 个有效，{untested} 个未测试",
+  "shell.health.remote": "远程源：{total} 个中 {up} 个可达",
+  "shell.health.remoteUntested":
+    "远程源：{total} 个中 {up} 个可达，{untested} 个未测试",
+  "shell.health.web": "网站：{count}",
 } satisfies Record<keyof typeof shell, string>;
