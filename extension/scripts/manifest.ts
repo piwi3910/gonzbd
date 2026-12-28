@@ -15,7 +15,7 @@ export interface ManifestOptions {
   e2e?: boolean;
 }
 
-export const GECKO_ID = "gonzbd-extension@piwi3910.github.io";
+export const GECKO_ID = "gonzo-extension@piwi3910.github.io";
 
 /**
  * manifestVersion turns a release tag (v0.10.0, v1.2.3-rc1) into what stores
@@ -54,7 +54,7 @@ export function buildManifest(
     // Asked for at run time, when the user switches the feature on.
     optional_permissions: ["downloads", "scripting"],
     // The patterns a request may name; none is granted at install. The address
-    // of gonzbd is requested alone, as https://host:port/*.
+    // of Gonzo is requested alone, as https://host:port/*.
     optional_host_permissions: ["http://*/*", "https://*/*"],
     options_ui: { page: "options.html", open_in_tab: true },
   };
@@ -70,7 +70,7 @@ export function buildManifest(
         id: GECKO_ID,
         strict_min_version: "142.0",
         // Nothing goes to the developer or a third party: links and the key go to
-        // the user's own gonzbd.
+        // the user's own Gonzo.
         data_collection_permissions: { required: ["none"] },
       },
     };

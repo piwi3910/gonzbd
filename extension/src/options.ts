@@ -1,6 +1,6 @@
 // The options page: address, key, the optional catching, and the connection test.
 
-import { ApiError, GonzbdClient, normalizeBase } from "./api.ts";
+import { ApiError, GonzoClient, normalizeBase } from "./api.ts";
 import { api, t } from "./browser.ts";
 import {
   dropHostPermission,
@@ -108,7 +108,7 @@ async function onSubmit(ev: SubmitEvent): Promise<void> {
   }
   let o: Outcome;
   try {
-    const info = await new GonzbdClient(address, key).test();
+    const info = await new GonzoClient(address, key).test();
     o = info.canListCategories
       ? { ok: true, key: "connected", subs: [String(info.categories.length)] }
       : { ok: true, key: "connectedNoCategories", subs: [] };

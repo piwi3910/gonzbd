@@ -1,4 +1,4 @@
-// A stand-in for the parts of gonzbd's API the extension uses, with the key
+// A stand-in for the parts of Gonzo's API the extension uses, with the key
 // scopes of the real server: an add-only key adds and reads, an NZB-only key
 // adds only. It records every call.
 

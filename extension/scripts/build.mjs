@@ -36,7 +36,7 @@ for (const name of entries) {
       lib: {
         entry: join(root, "src", `${name}.ts`),
         formats: ["iife"],
-        name: `gonzbd_${name}`,
+        name: `gonzo_${name}`,
         fileName: () => `${name}.js`,
       },
     },

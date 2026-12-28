@@ -17,7 +17,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("permissions", () => {
   it("names the origin of the address and nothing wider", () => {
-    expect(originPattern("https://g.example/gonzbd/")).toBe(
+    expect(originPattern("https://g.example/gonzo/")).toBe(
       "https://g.example/*",
     );
     expect(originPattern("http://192.168.1.5:8080")).toBe(
@@ -26,7 +26,7 @@ describe("permissions", () => {
     expect(() => originPattern("not an address")).toThrow();
   });
 
-  it("requests the gonzbd origin only, never all URLs", async () => {
+  it("requests the Gonzo origin only, never all URLs", async () => {
     const f = installFakeChrome();
     expect(await requestHostPermission("https://g.example:8443/x")).toBe(true);
     expect(f.fake.permissions.request).toHaveBeenCalledTimes(1);

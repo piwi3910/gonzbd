@@ -1,6 +1,6 @@
-// Sending links to gonzbd and turning the answer into a message for the user.
+// Sending links to Gonzo and turning the answer into a message for the user.
 
-import { ApiError, GonzbdClient, type Fetch, type SendResult } from "./api.ts";
+import { ApiError, GonzoClient, type Fetch, type SendResult } from "./api.ts";
 import { classifyLink } from "./classify.ts";
 import { hasHostPermission } from "./permissions.ts";
 import { isConfigured, type Settings } from "./settings.ts";
@@ -44,7 +44,7 @@ export function fromError(e: unknown): Outcome {
 }
 
 /**
- * submitLinks sends links to gonzbd. Links that are not http(s) or magnet are
+ * submitLinks sends links to Gonzo. Links that are not http(s) or magnet are
  * dropped; nothing else of the page is read or sent.
  */
 export async function submitLinks(
@@ -63,7 +63,7 @@ export async function submitLinks(
     if (!(await hasHostPermission(settings.address))) {
       return { ok: false, key: "noPermission", subs: [] };
     }
-    const client = new GonzbdClient(settings.address, settings.key, fetchImpl);
+    const client = new GonzoClient(settings.address, settings.key, fetchImpl);
     return fromResult(
       await client.send(
         usable.map((c) => c.url),

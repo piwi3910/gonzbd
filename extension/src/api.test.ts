@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, GonzbdClient, normalizeBase } from "./api.ts";
+import { ApiError, GonzoClient, normalizeBase } from "./api.ts";
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -15,7 +15,7 @@ function client(
     handler(String(url), init ?? {}),
   );
   return {
-    c: new GonzbdClient(
+    c: new GonzoClient(
       "https://g.example/",
       "KEY123",
       f as unknown as typeof fetch,
@@ -33,8 +33,8 @@ describe("normalizeBase", () => {
       base: "https://g.example:8080",
       origin: "https://g.example:8080",
     });
-    expect(normalizeBase(" http://g.example/gonzbd/ ")).toEqual({
-      base: "http://g.example/gonzbd",
+    expect(normalizeBase(" http://g.example/gonzo/ ")).toEqual({
+      base: "http://g.example/gonzo",
       origin: "http://g.example",
     });
   });
@@ -50,7 +50,7 @@ describe("normalizeBase", () => {
   });
 });
 
-describe("GonzbdClient", () => {
+describe("GonzoClient", () => {
   it("sends the key in X-Api-Key, never in the URL, and sends no cookies", async () => {
     const { c, f } = client(() => json(200, { categories: [] }));
     await c.listCategories();
@@ -212,13 +212,13 @@ describe("GonzbdClient", () => {
 
   it("works below a path prefix", async () => {
     const f = vi.fn(async (_url: string) => json(200, { categories: [] }));
-    await new GonzbdClient(
-      "https://g.example/gonzbd/",
+    await new GonzoClient(
+      "https://g.example/gonzo/",
       "K",
       f as unknown as typeof fetch,
     ).listCategories();
     expect(f.mock.calls[0]?.[0]).toBe(
-      "https://g.example/gonzbd/api/v1/categories",
+      "https://g.example/gonzo/api/v1/categories",
     );
   });
 });

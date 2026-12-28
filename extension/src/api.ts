@@ -1,4 +1,4 @@
-// The client for gonzbd's native API (/api/v1). It sends the key in the
+// The client for Gonzo's native API (/api/v1). It sends the key in the
 // X-Api-Key header and never in a URL.
 
 import { classifyLink } from "./classify.ts";
@@ -11,7 +11,7 @@ export interface Category {
 
 export type ErrorCode =
   | "address" // the configured address is not usable
-  | "network" // gonzbd could not be reached
+  | "network" // Gonzo could not be reached
   | "unauthorized" // 401: the key is unknown
   | "forbidden" // 403: the key's scope does not allow the call
   | "server" // another HTTP error
@@ -33,10 +33,10 @@ export interface SendResult {
   /** Links that became a job. */
   added: number;
   duplicates: number;
-  /** Links gonzbd cannot take yet (magnet and .torrent). */
+  /** Links Gonzo cannot take yet (magnet and .torrent). */
   unsupported: number;
   invalid: number;
-  /** The first reason gonzbd gave for a link that was not added. */
+  /** The first reason Gonzo gave for a link that was not added. */
   reason: string;
 }
 
@@ -48,7 +48,7 @@ export interface ConnectionInfo {
 
 /**
  * normalizeBase checks the configured address: http or https, no credentials,
- * no query. A path (gonzbd behind a reverse proxy at /gonzbd) is kept; the
+ * no query. A path (Gonzo behind a reverse proxy at /gonzo) is kept; the
  * trailing slash is dropped. Returns the address and its origin.
  */
 export function normalizeBase(input: string): { base: string; origin: string } {
@@ -80,7 +80,7 @@ interface ErrorBody {
   reason?: string;
 }
 
-export class GonzbdClient {
+export class GonzoClient {
   private readonly base: string;
   private readonly key: string;
   private readonly fetchImpl: Fetch;
@@ -108,7 +108,7 @@ export class GonzbdClient {
         redirect: "error",
       });
     } catch {
-      throw new ApiError("network", "gonzbd could not be reached");
+      throw new ApiError("network", "Gonzo could not be reached");
     }
     return res;
   }
@@ -135,12 +135,12 @@ export class GonzbdClient {
    */
   async test(): Promise<ConnectionInfo> {
     const form = new FormData();
-    form.append("url", "https://example.invalid/gonzbd-connection-test.nzb");
+    form.append("url", "https://example.invalid/gonzo-connection-test.nzb");
     const res = await this.call("/api/v1/jobs/check-duplicates", {
       method: "POST",
       body: form,
     });
-    if (!res.ok) throw await GonzbdClient.errorOf(res);
+    if (!res.ok) throw await GonzoClient.errorOf(res);
     try {
       return {
         canListCategories: true,
@@ -157,7 +157,7 @@ export class GonzbdClient {
   /** The category names, without the default category ("*"). */
   async listCategories(): Promise<string[]> {
     const res = await this.call("/api/v1/categories", { method: "GET" });
-    if (!res.ok) throw await GonzbdClient.errorOf(res);
+    if (!res.ok) throw await GonzoClient.errorOf(res);
     const body = (await res.json().catch(() => null)) as {
       categories?: { name?: unknown }[];
     } | null;
@@ -179,7 +179,7 @@ export class GonzbdClient {
     if (category) form.append("category", category);
     const res = await this.call("/api/v1/jobs", { method: "POST", body: form });
     if (res.status === 409) {
-      const e = await GonzbdClient.errorOf(res);
+      const e = await GonzoClient.errorOf(res);
       return {
         added: 0,
         duplicates: 1,
@@ -188,11 +188,11 @@ export class GonzbdClient {
         reason: e.message,
       };
     }
-    if (!res.ok) throw await GonzbdClient.errorOf(res);
+    if (!res.ok) throw await GonzoClient.errorOf(res);
     return { added: 1, duplicates: 0, unsupported: 0, invalid: 0, reason: "" };
   }
 
-  /** Several links (and magnet or .torrent links, which gonzbd answers as unsupported) through POST /jobs/links. */
+  /** Several links (and magnet or .torrent links, which Gonzo answers as unsupported) through POST /jobs/links. */
   async addLinks(links: string[], category?: string): Promise<SendResult> {
     const body: { links: string[]; category?: string } = { links };
     if (category) body.category = category;
@@ -201,7 +201,7 @@ export class GonzbdClient {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    if (!res.ok) throw await GonzbdClient.errorOf(res);
+    if (!res.ok) throw await GonzoClient.errorOf(res);
     const out = (await res.json().catch(() => null)) as {
       items?: { status?: string; reason?: string }[];
       added?: number;

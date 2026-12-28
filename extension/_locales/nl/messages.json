@@ -1,27 +1,27 @@
 {
   "extName": {
-    "message": "Downloaden met gonzbd"
+    "message": "Downloaden met Gonzo"
   },
   "extDescription": {
-    "message": "Stuur NZB-links vanuit het rechtsklikmenu naar je eigen gonzbd-server."
+    "message": "Stuur NZB-links vanuit het rechtsklikmenu naar je eigen Gonzo-server."
   },
   "menuLink": {
-    "message": "Downloaden met gonzbd"
+    "message": "Downloaden met Gonzo"
   },
   "menuSelection": {
-    "message": "Links in selectie downloaden met gonzbd"
+    "message": "Links in selectie downloaden met Gonzo"
   },
   "menuDefaultCategory": {
     "message": "Standaardcategorie"
   },
   "optionsTitle": {
-    "message": "Downloaden met gonzbd"
+    "message": "Downloaden met Gonzo"
   },
   "labelAddress": {
-    "message": "gonzbd-adres"
+    "message": "Gonzo-adres"
   },
   "helpAddress": {
-    "message": "Bijvoorbeeld https://gonzbd.example.org. De browser vraagt toegang tot dit adres en geen enkel ander."
+    "message": "Bijvoorbeeld https://gonzo.example.org. De browser vraagt toegang tot dit adres en geen enkel ander."
   },
   "labelKey": {
     "message": "API-sleutel"
@@ -33,16 +33,16 @@
     "message": "Downloads en klikken onderscheppen (standaard uit)"
   },
   "labelCatchNzb": {
-    "message": "Stuur .nzb-downloads naar gonzbd"
+    "message": "Stuur .nzb-downloads naar Gonzo"
   },
   "labelCatchTorrent": {
-    "message": "Stuur .torrent-downloads naar gonzbd"
+    "message": "Stuur .torrent-downloads naar Gonzo"
   },
   "labelCatchMagnet": {
-    "message": "Stuur klikken op magnetlinks naar gonzbd"
+    "message": "Stuur klikken op magnetlinks naar Gonzo"
   },
   "helpCatch": {
-    "message": "Als je er een aanzet, vraagt de browser om een extra toestemming. Neemt gonzbd een bestand niet aan, dan downloadt de browser het gewoon. gonzbd antwoordt op magnet- en .torrent-links met \"nog niet ondersteund\"."
+    "message": "Als je er een aanzet, vraagt de browser om een extra toestemming. Neemt Gonzo een bestand niet aan, dan downloadt de browser het gewoon. Gonzo antwoordt op magnet- en .torrent-links met \"nog niet ondersteund\"."
   },
   "buttonSave": {
     "message": "Opslaan en verbinding testen"
@@ -51,13 +51,13 @@
     "message": "Verbinding testen..."
   },
   "notifyTitleOk": {
-    "message": "gonzbd"
+    "message": "Gonzo"
   },
   "notifyTitleError": {
-    "message": "gonzbd: niet verstuurd"
+    "message": "Gonzo: niet verstuurd"
   },
   "sent": {
-    "message": "Naar gonzbd gestuurd: $P1$ toegevoegd.",
+    "message": "Naar Gonzo gestuurd: $P1$ toegevoegd.",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -65,13 +65,13 @@
     }
   },
   "unsupported": {
-    "message": "gonzbd ondersteunt dit soort link nog niet (magnet of .torrent)."
+    "message": "Gonzo ondersteunt dit soort link nog niet (magnet of .torrent)."
   },
   "duplicate": {
-    "message": "gonzbd heeft deze download al."
+    "message": "Gonzo heeft deze download al."
   },
   "invalid": {
-    "message": "gonzbd weigerde de link: $P1$",
+    "message": "Gonzo weigerde de link: $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -79,13 +79,13 @@
     }
   },
   "notConfigured": {
-    "message": "Stel eerst het gonzbd-adres en de sleutel in bij de opties van de extensie."
+    "message": "Stel eerst het Gonzo-adres en de sleutel in bij de opties van de extensie."
   },
   "nothingToSend": {
     "message": "Er is geen link om te versturen. Alleen http-, https- en magnetlinks worden verstuurd."
   },
   "noPermission": {
-    "message": "De browser heeft geen toegang tot het gonzbd-adres toegestaan. Sla het adres opnieuw op in de opties en sta het toe."
+    "message": "De browser heeft geen toegang tot het Gonzo-adres toegestaan. Sla het adres opnieuw op in de opties en sta het toe."
   },
   "errAddress": {
     "message": "Het adres is niet bruikbaar: $P1$",
@@ -96,19 +96,19 @@
     }
   },
   "errNetwork": {
-    "message": "gonzbd is niet bereikbaar. Controleer het adres en of gonzbd draait."
+    "message": "Gonzo is niet bereikbaar. Controleer het adres en of Gonzo draait."
   },
   "errUnauthorized": {
-    "message": "gonzbd kent deze sleutel niet."
+    "message": "Gonzo kent deze sleutel niet."
   },
   "errForbidden": {
     "message": "Deze sleutel mag geen downloads toevoegen. Gebruik een alleen-NZB-sleutel of een sleutel met het toevoeg-bereik."
   },
   "errBadResponse": {
-    "message": "Het antwoord komt niet van gonzbd. Controleer het adres."
+    "message": "Het antwoord komt niet van Gonzo. Controleer het adres."
   },
   "errServer": {
-    "message": "gonzbd antwoordde met fout $P1$: $P2$",
+    "message": "Gonzo antwoordde met fout $P1$: $P2$",
     "placeholders": {
       "p1": {
         "content": "$1"

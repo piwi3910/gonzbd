@@ -45,19 +45,17 @@ describe("context menu", () => {
     );
     const { f, bg } = await boot();
     await bg.rebuildMenus();
-    const link = f.created.filter((c) =>
-      String(c.id).startsWith("gonzbd-link"),
-    );
+    const link = f.created.filter((c) => String(c.id).startsWith("gonzo-link"));
     expect(link.map((c) => c.id)).toEqual([
-      "gonzbd-link",
-      "gonzbd-link:",
-      "gonzbd-link:tv",
-      "gonzbd-link:movies",
+      "gonzo-link",
+      "gonzo-link:",
+      "gonzo-link:tv",
+      "gonzo-link:movies",
     ]);
     expect(link[0]?.contexts).toEqual(["link"]);
     expect(
       f.created.some(
-        (c) => c.id === "gonzbd-selection" && c.contexts?.[0] === "selection",
+        (c) => c.id === "gonzo-selection" && c.contexts?.[0] === "selection",
       ),
     ).toBe(true);
   });
@@ -67,12 +65,12 @@ describe("context menu", () => {
     const { f, bg } = await boot();
     await bg.rebuildMenus();
     expect(f.created.map((c) => c.id)).toEqual([
-      "gonzbd-link",
-      "gonzbd-selection",
+      "gonzo-link",
+      "gonzo-selection",
     ]);
   });
 
-  it("is a single entry before setup, and asks gonzbd nothing", async () => {
+  it("is a single entry before setup, and asks Gonzo nothing", async () => {
     const fetchMock = reply(200, {});
     vi.stubGlobal("fetch", fetchMock);
     const { f, bg } = await boot({ settings: { address: "", key: "" } });
@@ -83,20 +81,20 @@ describe("context menu", () => {
 
   it("reads a menu id back into the menu and the category", async () => {
     const { bg } = await boot();
-    expect(bg.parseMenuId("gonzbd-link")).toEqual({
-      menu: "gonzbd-link",
+    expect(bg.parseMenuId("gonzo-link")).toEqual({
+      menu: "gonzo-link",
       category: "",
     });
-    expect(bg.parseMenuId("gonzbd-link:")).toEqual({
-      menu: "gonzbd-link",
+    expect(bg.parseMenuId("gonzo-link:")).toEqual({
+      menu: "gonzo-link",
       category: "",
     });
-    expect(bg.parseMenuId("gonzbd-link:tv:hd")).toEqual({
-      menu: "gonzbd-link",
+    expect(bg.parseMenuId("gonzo-link:tv:hd")).toEqual({
+      menu: "gonzo-link",
       category: "tv:hd",
     });
-    expect(bg.parseMenuId("gonzbd-selection:movies")).toEqual({
-      menu: "gonzbd-selection",
+    expect(bg.parseMenuId("gonzo-selection:movies")).toEqual({
+      menu: "gonzo-selection",
       category: "movies",
     });
     expect(bg.parseMenuId("other")).toBeNull();
@@ -107,7 +105,7 @@ describe("context menu", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { f } = await boot();
     await f.fake.contextMenus.onClicked.emit({
-      menuItemId: "gonzbd-link:tv",
+      menuItemId: "gonzo-link:tv",
       linkUrl: "https://i.example/a.nzb",
     });
     await vi.waitFor(() => expect(f.notifications).toHaveLength(1));
@@ -128,7 +126,7 @@ describe("context menu", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { f } = await boot();
     await f.fake.contextMenus.onClicked.emit({
-      menuItemId: "gonzbd-selection",
+      menuItemId: "gonzo-selection",
       selectionText:
         "a https://i.example/1.nzb and https://i.example/2.nzb done",
     });
@@ -151,7 +149,7 @@ describe("downloads", () => {
     finalUrl: "https://i.example/get/a.nzb",
   };
 
-  it("an .nzb download is cancelled, erased and handed to gonzbd when catching is on", async () => {
+  it("an .nzb download is cancelled, erased and handed to Gonzo when catching is on", async () => {
     vi.stubGlobal("fetch", reply(201, {}));
     const { f } = await boot();
     await f.fake.downloads.onCreated.emit(item);
@@ -187,7 +185,7 @@ describe("downloads", () => {
     expect(f.downloads.cancel).not.toHaveBeenCalled();
   });
 
-  it("gives the file back to the browser when gonzbd does not take it, and does not catch it twice", async () => {
+  it("gives the file back to the browser when Gonzo does not take it, and does not catch it twice", async () => {
     vi.stubGlobal("fetch", reply(401, { error: "unauthorized" }));
     const { f } = await boot();
     await f.fake.downloads.onCreated.emit(item);
@@ -220,11 +218,11 @@ describe("magnet click script", () => {
     expect(f.fake.scripting.registerContentScripts).toHaveBeenCalledTimes(1);
     f.store.catchMagnet = false;
     f.fake.scripting.getRegisteredContentScripts.mockResolvedValue([
-      { id: "gonzbd-magnet" },
+      { id: "gonzo-magnet" },
     ]);
     await bg.syncMagnetScript();
     expect(f.fake.scripting.unregisterContentScripts).toHaveBeenCalledWith({
-      ids: ["gonzbd-magnet"],
+      ids: ["gonzo-magnet"],
     });
   });
 
