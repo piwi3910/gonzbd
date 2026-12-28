@@ -676,7 +676,9 @@ describe("Add download: source kind", () => {
         ),
     });
     vi.stubGlobal("fetch", api.fetch);
-    render(<AddDownload open onClose={() => undefined} onAdded={() => undefined} />);
+    render(
+      <AddDownload open onClose={() => undefined} onAdded={() => undefined} />,
+    );
     fireEvent.drop(window, {
       dataTransfer: {
         files: [new File(["<nzb/>"], "a.nzb")],
