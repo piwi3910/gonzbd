@@ -48,7 +48,7 @@ type flow struct {
 	gonzo     *container
 	gonzoURL  string
 	mainKey   string
-	clientKey string // a per-app key (the qBittorrent path of Sonarr)
+	clientKey string // a per-app key (the qBittorrent path: Sonarr's API key field, Radarr's password)
 
 	arr       *container
 	api       *httpJSON

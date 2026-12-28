@@ -121,9 +121,8 @@ func (e *env) runQbit(t *testing.T, spec appSpec, app *results.App) {
 	f.must(chkEndpoints, f.checkEndpoints())
 }
 
-// qbitPassword is the password Radarr signs in with, set in Gonzo by the test.
-const qbitPassword = "arr-qbit-test-password" //nolint:gosec // a fixture of a throwaway container
-
+// qbitUsername is the user name Radarr signs in with. Gonzo takes any: the password is the API key
+// (GONZBD-290).
 func (f *flow) qbitUsername() string { return f.spec.name }
 
 // startGonzoTorrent starts Gonzo for the torrent path: seeding ends one minute after the publish so the
@@ -158,15 +157,12 @@ func (f *flow) startGonzoTorrent() error {
 	if err := ui.do("PUT", "/api/v1/settings/downloads", map[string]any{"seeding_enabled": true, "seed_ratio_limit": 0, "seed_minutes_limit": 1}, nil); err != nil {
 		return fmt.Errorf("seeding limits: %w", err)
 	}
-	// Sonarr signs in with a per-app key (its API key field); Radarr with the user name and password of
-	// Settings. Both ways are the ones the API offers.
-	if f.spec.name == "radarr" {
-		return ui.do("PUT", "/api/v1/settings/qbittorrent", map[string]any{"username": f.qbitUsername(), "password": qbitPassword}, nil)
-	}
+	// Both applications sign in with a per-app key, the only credential the API takes: Sonarr in its
+	// API key field, Radarr as the password beside any user name.
 	var created struct {
 		Key string `json:"key"`
 	}
-	if err := ui.do("POST", "/api/v1/apikeys", map[string]any{"name": "sonarr", "scope": "full"}, &created); err != nil {
+	if err := ui.do("POST", "/api/v1/apikeys", map[string]any{"name": f.spec.name, "scope": "full"}, &created); err != nil {
 		return fmt.Errorf("per-app key: %w", err)
 	}
 	if created.Key == "" {
@@ -197,7 +193,7 @@ func (f *flow) addQbitClient() error {
 		vals["tvCategory"] = "tv-sonarr"
 	} else {
 		vals["username"] = f.qbitUsername()
-		vals["password"] = qbitPassword
+		vals["password"] = f.clientKey
 		vals["movieCategory"] = "radarr"
 	}
 	it, err := f.schemaItem("/api/v3/downloadclient/schema", "QBittorrent", vals)

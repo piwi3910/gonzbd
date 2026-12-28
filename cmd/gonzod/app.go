@@ -1265,6 +1265,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// GONZBD-231: the qBittorrent-compatible Web API, for Sonarr and Radarr as a torrent client. It
 	// sits at /api/v2 next to the native API, authenticates by its own login or a key, and submits
 	// through intake like the SABnzbd API.
+	if err := actv.removeOldQbitSignIn(ctx, sets); err != nil { // GONZBD-290
+		return nil, err
+	}
 	qbitAccess, err := qbitapi.NewAccess(ctx, sets, cfg.BaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("load the qBittorrent API settings: %w", err)

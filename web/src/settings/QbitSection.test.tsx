@@ -3,7 +3,8 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
-import { QbitSection, type QbitSettings } from "./QbitSection.tsx";
+import { QbitRows, type QbitSettings } from "./QbitSection.tsx";
+import type { KeysState } from "./keys.tsx";
 
 beforeEach(() => setCsrfToken("tok"));
 afterEach(() => {
@@ -11,11 +12,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function setup(role: "admin" | "viewer" = "admin", passwordSet = false) {
+function setup(role: "admin" | "viewer" = "admin") {
   let state: QbitSettings = {
     enabled: true,
-    username: "",
-    password_set: passwordSet,
     path: "/gonzo",
     version: "v5.1.0",
     webapi_version: "2.11.4",
@@ -28,22 +27,22 @@ function setup(role: "admin" | "viewer" = "admin", passwordSet = false) {
       state = {
         ...state,
         ...(b.enabled !== undefined && { enabled: b.enabled }),
-        ...(b.username !== undefined && { username: b.username }),
-        ...(b.password !== undefined && { password_set: b.password !== "" }),
       };
       return state;
     },
   });
   vi.stubGlobal("fetch", api.fetch);
   const push = vi.fn();
-  render(<QbitSection push={push} />);
-  return { api, push };
+  const copy = vi.fn(() => Promise.resolve());
+  const keys = { copy } as unknown as KeysState;
+  render(<QbitRows push={push} keys={keys} />);
+  return { api, push, copy };
 }
 
 const puts = (api: ReturnType<typeof setup>["api"]) =>
   api.calls.filter((c) => c.method === "PUT");
 
-describe("QbitSection", () => {
+describe("QbitRows (the qBittorrent API in the API access section)", () => {
   it("shows what to enter in the arr applications", async () => {
     setup();
     expect((await screen.findByTestId("qbit-host")).textContent).toBe(
@@ -51,6 +50,38 @@ describe("QbitSection", () => {
     );
     expect(screen.getByTestId("qbit-base").textContent).toBe("/gonzo");
     expect(screen.getByTestId("qbit-port").textContent).not.toBe("");
+  });
+
+  it("has the switch, the address and the API key instruction, and no sign-in form", async () => {
+    setup();
+    await screen.findByTestId("qbit-address");
+    expect(
+      screen.getByRole("switch", {
+        name: "Enable the qBittorrent-compatible API",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "User name: anything. Password: an API key (main or per-app; its scope limits what the app may do).",
+      ),
+    ).toBeTruthy();
+    // Not a user name or password field, nor a save button for them.
+    expect(screen.queryByLabelText("User name")).toBeNull();
+    expect(screen.queryByLabelText("Password")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save sign-in" })).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "qBittorrent-compatible API" }),
+    ).toBeNull();
+  });
+
+  it("copies the main key", async () => {
+    const { copy } = setup();
+    const btn = await screen.findByRole("button", {
+      name: "Copy Full API key",
+    });
+    await userEvent.click(btn);
+    expect(copy).toHaveBeenCalledWith("main");
   });
 
   it("switches off and on", async () => {
@@ -72,50 +103,6 @@ describe("QbitSection", () => {
     expect(screen.queryByTestId("qbit-address")).toBeNull();
   });
 
-  it("saves the credentials and never echoes the password", async () => {
-    const { api } = setup();
-    const user = await screen.findByLabelText("User name");
-    await waitFor(() =>
-      expect((user as HTMLInputElement).disabled).toBe(false),
-    );
-    await userEvent.type(user, "arr");
-    await userEvent.type(screen.getByLabelText("Password"), "hunter2hunter2");
-    await userEvent.click(screen.getByRole("button", { name: "Save sign-in" }));
-    await waitFor(() => expect(puts(api)).toHaveLength(1));
-    expect(JSON.parse(String(puts(api)[0].body))).toEqual({
-      username: "arr",
-      password: "hunter2hunter2",
-    });
-    await waitFor(() =>
-      expect(
-        (screen.getByLabelText("Password") as HTMLInputElement).value,
-      ).toBe(""),
-    );
-    expect(document.body.textContent).not.toContain("hunter2");
-    expect(
-      (screen.getByLabelText("Password") as HTMLInputElement).placeholder,
-    ).toBe("A password is set");
-  });
-
-  it("removes the password", async () => {
-    const { api } = setup("admin", true);
-    const btn = await screen.findByRole("button", {
-      name: "Remove the password",
-    });
-    await waitFor(() =>
-      expect((btn as HTMLButtonElement).disabled).toBe(false),
-    );
-    await userEvent.click(btn);
-    await waitFor(() =>
-      expect(JSON.parse(String(puts(api)[0]?.body))).toEqual({ password: "" }),
-    );
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: "Remove the password" }),
-      ).toBeNull(),
-    );
-  });
-
   it("leaves the controls to an admin", async () => {
     setup("viewer");
     const sw = (await screen.findByRole("switch", {
@@ -123,12 +110,8 @@ describe("QbitSection", () => {
     })) as HTMLInputElement;
     await waitFor(() => expect(sw.disabled).toBe(true));
     expect(
-      (
-        screen.getByRole("button", {
-          name: "Save sign-in",
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
+      screen.queryByRole("button", { name: "Copy Full API key" }),
+    ).toBeNull();
   });
 
   it.each([403, 404, 501])("hides itself on HTTP %i", async (status) => {
@@ -138,7 +121,9 @@ describe("QbitSection", () => {
         new Response(JSON.stringify({ error: "no" }), { status }),
     });
     vi.stubGlobal("fetch", api.fetch);
-    const { container } = render(<QbitSection push={vi.fn()} />);
+    const { container } = render(
+      <QbitRows push={vi.fn()} keys={{} as unknown as KeysState} />,
+    );
     await waitFor(() =>
       expect(
         api.calls.some((c) => c.path === "/api/v1/settings/qbittorrent"),

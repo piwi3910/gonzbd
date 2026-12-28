@@ -251,7 +251,7 @@ Statistics. The settings of a protocol are on its page, not in Settings.
 | Page           | Holds                                                                                                                                                                                                   |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Usenet         | The servers, accounts and tuning below, the Newznab indexers ([Indexers](indexers.md)), "Hold back very new posts" (the propagation delay) and "Fail jobs that cannot complete"                         |
-| BitTorrent     | "Torrent network" (route, VPN or proxy, kill switch, port), "Seeding torrents", the Torznab indexers, and a button to the qBittorrent API that Sonarr and Radarr use (Settings, 3rd-party integrations) |
+| BitTorrent     | "Torrent network" (route, VPN or proxy, kill switch, port), "Seeding torrents", the Torznab indexers, and a button to the qBittorrent API that Sonarr and Radarr use (Settings, API access) |
 | Debrid         | The debrid accounts                                                                                                                                                                                     |
 | Remote sources | FTP, FTPS, SFTP, WebDAV and S3 sources, with their watched folders                                                                                                                                      |
 | Web sites      | The connections per host of web files, and the headers and cookie of each site                                                                                                                          |
@@ -440,11 +440,12 @@ limit reached; the job's own folder in the incomplete folder is then removed, an
 the published output never is. See [Usage](usage.md#seeding-finished-torrents). The upload of the seeding
 torrents is limited by the BitTorrent upload limit like the upload of the downloading ones.
 
-The qBittorrent-compatible API (GONZBD-231, `/api/v2`) is on by default and is set under Settings,
-Integrations, "qBittorrent-compatible API", or with `GET` and `PUT /api/v1/settings/qbittorrent`:
-`enabled`, `username` and `password` (8 to 128 characters, stored as an argon2id hash and never
-returned; an empty one removes it). Without a user name and password only a main or per-app API key
-signs in, as the password. The address to enter in Sonarr, Radarr or Prowlarr is the host and port of
+The qBittorrent-compatible API (GONZBD-231, `/api/v2`) is on by default and is switched under Settings,
+API access (next to the SABnzbd API values), or with `GET` and `PUT /api/v1/settings/qbittorrent`:
+`enabled` is the only field. It has no user name and password of its own (GONZBD-290): an application
+signs in with any user name and an API key as the password, the main key or a per-app key, whose scope
+limits what it may do. A user name and password stored by an earlier version are removed at the first
+start, and the activity log says so once. The address to enter in Sonarr, Radarr or Prowlarr is the host and port of
 Gonzo and `GONZO_BASE_URL` as the URL base ([integrations](integrations.md#sonarr-radarr-and-prowlarr-as-torrent-clients)).
 Its requests are limited per credential by `GONZO_API_RATE` and `GONZO_API_BURST`, like the native API. What the
 applications read as limits comes from the seeding settings above and the categories'; the paths it

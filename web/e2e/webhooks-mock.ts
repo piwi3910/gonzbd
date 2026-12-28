@@ -611,8 +611,6 @@ const prowlarrSync = {
 // GONZBD-231: the qBittorrent-compatible API, on by default.
 const initialQbit = {
   enabled: true,
-  username: "",
-  password_set: false,
   path: "",
   version: "v5.1.0",
   webapi_version: "2.11.4",
@@ -651,8 +649,6 @@ export function webhooksRoute(
       qbit = {
         ...qbit,
         ...(b.enabled !== undefined && { enabled: b.enabled }),
-        ...(b.username !== undefined && { username: b.username }),
-        ...(b.password !== undefined && { password_set: b.password !== "" }),
       };
       return ok(qbit);
     }

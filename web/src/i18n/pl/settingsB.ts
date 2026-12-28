@@ -264,31 +264,19 @@ export const plSettingsB = {
   "settings.qbit.address.hint":
     "Dodaj Gonzo jako klienta pobierania qBittorrent w aplikacji z tymi wartościami",
   "settings.qbit.credentials": "Logowanie",
-  "settings.qbit.description":
-    "Pozwala aplikacjom zarządzającym pobieraniami używać Gonzo jako klienta pobierania qBittorrent dla torrentów. Obejmuje to, czego te aplikacje używają, nie całego qBittorrenta.",
   "settings.qbit.enable": "Włącz API zgodne z qBittorrent",
   "settings.qbit.enable.hint":
     "Domyślnie włączone. Gdy jest wyłączone, API odpowiada 404.",
   "settings.qbit.host": "Host",
   "settings.qbit.keys":
-    "Hasłem może być też główny klucz API lub klucz API aplikacji: jego zakres ogranicza, co klient może zrobić, a nazwa użytkownika jest wtedy pomijana.",
+    "Nazwa użytkownika: dowolna. Hasło: klucz API (główny lub dla aplikacji; jego zakres ogranicza, co aplikacja może zrobić).",
   "settings.qbit.loadFailed": "Nie udało się wczytać ustawień API qBittorrent",
   "settings.qbit.off": "API zgodne z qBittorrent jest wyłączone",
   "settings.qbit.on": "API zgodne z qBittorrent jest włączone",
-  "settings.qbit.password": "Hasło",
-  "settings.qbit.password.hint":
-    "Od 8 do 128 znaków. Nie jest już nigdy pokazywane.",
-  "settings.qbit.password.stored": "Hasło jest ustawione",
   "settings.qbit.port": "Port",
-  "settings.qbit.removePassword": "Usuń hasło",
-  "settings.qbit.removed": "Hasło zostało usunięte",
-  "settings.qbit.save": "Zapisz logowanie",
   "settings.qbit.saveFailed": "Nie udało się zapisać ustawień API qBittorrent",
-  "settings.qbit.saved": "Logowanie zostało zapisane",
-  "settings.qbit.title": "API zgodne z qBittorrent",
   "settings.qbit.urlBase": "Baza URL",
   "settings.qbit.urlBase.empty": "(pusta)",
-  "settings.qbit.username": "Nazwa użytkownika",
   "settings.metricsSection.description":
     "Format Prometheus pod /metrics dla Grafana lub dowolnego scrapera",
   "settings.metricsSection.expose": "Udostępnij /metrics",

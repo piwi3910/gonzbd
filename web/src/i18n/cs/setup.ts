@@ -86,8 +86,6 @@ export const csSetup = {
     "Pro torrenty. V druhém nástroji zvolte jako typ klienta pro stahování qBittorrent a zadejte tyto hodnoty.",
   "setup.apps.qbit.off": "API kompatibilní s qBittorrent je vypnuté.",
   "setup.apps.qbit.open": "Zapněte ho v Integracích",
-  "setup.apps.qbit.password":
-    "Heslo: klíč API (hlavní nebo pro aplikaci), nebo heslo nastavené v Integracích. U klíče se uživatelské jméno ignoruje.",
   "setup.title.protocols": "Vyberte, co budete stahovat",
   "setup.title.torrent": "Nastavit BitTorrent",
   "setup.title.debrid": "Přidat účet debrid",

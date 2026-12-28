@@ -1020,7 +1020,7 @@ state of its protocol, so they are one click away:
   stop a job).
 - **BitTorrent**: the torrent network (route, VPN or proxy, kill switch,
   listening port), **Seeding torrents**, the Torznab indexers, and a button to the
-  qBittorrent API under Settings, 3rd-party integrations.
+  qBittorrent API under Settings, API access.
 - **Debrid**: the accounts.
 - **Remote sources**: the servers remote files are downloaded from, with their
   parallel transfers and an optional watched folder ([Adding a remote file or folder](#adding-a-remote-file-or-folder)).
@@ -1052,8 +1052,8 @@ defaults counts as done when you press **Continue**, so a setup without Usenet i
 server and can finish; skipping a step is always possible. **Upload sabnzbd.ini** on the first of
 these steps chooses Usenet and opens the SABnzbd import. After the folders and categories, the last
 step lists the values for Sonarr and Radarr, each with a copy button: the SABnzbd API (address and
-Full API key) and, when BitTorrent was chosen, the qBittorrent API (host, port, URL base and user
-name; the password is an API key or the one set under **Settings, Integrations**). The wizard is
+Full API key) and, when BitTorrent was chosen, the qBittorrent API (host, port and URL base; the
+user name is anything and the password an API key). The wizard is
 shown once: leaving it or finishing it dismisses it.
 
 ## Download settings

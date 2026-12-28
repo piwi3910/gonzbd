@@ -87,8 +87,6 @@ export const ruSetup = {
     "Для торрентов. В другой программе выберите qBittorrent как тип клиента загрузки и введите эти значения.",
   "setup.apps.qbit.off": "API, совместимый с qBittorrent, выключен.",
   "setup.apps.qbit.open": "Включите его в разделе «Интеграции»",
-  "setup.apps.qbit.password":
-    "Пароль: ключ API (основной или для приложения) либо пароль, заданный в разделе «Интеграции». При использовании ключа имя пользователя игнорируется.",
   "setup.title.protocols": "Выберите, что вы будете загружать",
   "setup.title.torrent": "Настройка BitTorrent",
   "setup.title.debrid": "Добавление аккаунта debrid",

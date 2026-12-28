@@ -87,8 +87,6 @@ export const nlSetup = {
     "Voor torrents. Kies in de andere tool qBittorrent als type downloadclient en vul deze waarden in.",
   "setup.apps.qbit.off": "De qBittorrent-compatibele API staat uit.",
   "setup.apps.qbit.open": "Zet hem aan onder Integraties",
-  "setup.apps.qbit.password":
-    "Wachtwoord: een API-sleutel (hoofdsleutel of sleutel per app), of het wachtwoord dat onder Integraties is ingesteld. Bij een sleutel wordt de gebruikersnaam genegeerd.",
   "setup.title.protocols": "Kies wat je gaat downloaden",
   "setup.title.torrent": "BitTorrent instellen",
   "setup.title.debrid": "Een debrid-account toevoegen",

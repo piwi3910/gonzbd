@@ -87,8 +87,6 @@ export const svSetup = {
     "För torrents. Välj qBittorrent som typ av nedladdningsklient i det andra verktyget och ange de här värdena.",
   "setup.apps.qbit.off": "Det qBittorrent-kompatibla API:et är av.",
   "setup.apps.qbit.open": "Slå på det under Integrationer",
-  "setup.apps.qbit.password":
-    "Lösenord: en API-nyckel (huvudnyckel eller nyckel per app) eller lösenordet som angetts under Integrationer. Med en nyckel ignoreras användarnamnet.",
   "setup.title.protocols": "Välj vad du ska ladda ned",
   "setup.title.torrent": "Ställ in BitTorrent",
   "setup.title.debrid": "Lägg till ett debrid-konto",

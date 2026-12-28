@@ -88,8 +88,6 @@ export const deSetup = {
     "Für Torrents. Wählen Sie im anderen Tool qBittorrent als Download-Client-Typ und geben Sie diese Werte ein.",
   "setup.apps.qbit.off": "Die qBittorrent-kompatible API ist aus.",
   "setup.apps.qbit.open": "Unter Integrationen einschalten",
-  "setup.apps.qbit.password":
-    "Passwort: ein API-Schlüssel (Hauptschlüssel oder Schlüssel pro App) oder das unter Integrationen gesetzte Passwort. Bei einem Schlüssel wird der Benutzername ignoriert.",
   "setup.title.protocols": "Wählen Sie, was Sie herunterladen",
   "setup.title.torrent": "BitTorrent einrichten",
   "setup.title.debrid": "Ein Debrid-Konto hinzufügen",

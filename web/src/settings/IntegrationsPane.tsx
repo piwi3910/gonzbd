@@ -26,7 +26,7 @@ import { KeyRow, useKeys } from "./keys.tsx";
 import { ClientKeysBox } from "./ClientKeysBox.tsx";
 import { ApiTokensSection } from "./ApiTokensBox.tsx";
 import { McpSection } from "./McpSection.tsx";
-import { QbitSection } from "./QbitSection.tsx";
+import { QbitRows } from "./QbitSection.tsx";
 import { PathInput } from "../ui/PathInput.tsx";
 
 export interface SeenClient {
@@ -232,6 +232,7 @@ export function SonarrSection({
         {keys.keys?.map((k) => (
           <KeyRow key={k.scope} k={k} state={keys} />
         ))}
+        <QbitRows push={push} keys={keys} />
         {settings.error && (
           <Alert
             tone="bad"
@@ -401,7 +402,6 @@ export function IntegrationsPane({
       <ApiKeysPerApp push={push} />
       <ApiTokensSection push={push} />
       <McpSection push={push} />
-      <QbitSection push={push} />
     </>
   );
 }

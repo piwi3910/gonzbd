@@ -275,33 +275,21 @@ export const deSettingsB = {
   "settings.qbit.address.hint":
     "Trage Gonzo mit diesen Werten als qBittorrent-Download-Client in der App ein",
   "settings.qbit.credentials": "Anmeldung",
-  "settings.qbit.description":
-    "Lässt die Apps, die deine Downloads verwalten, Gonzo als qBittorrent-Download-Client für Torrents verwenden. Es deckt ab, was diese Apps nutzen, nicht ganz qBittorrent.",
   "settings.qbit.enable": "Die qBittorrent-kompatible API aktivieren",
   "settings.qbit.enable.hint":
     "Standardmäßig an. Solange sie aus ist, antwortet die API mit 404.",
   "settings.qbit.host": "Host",
   "settings.qbit.keys":
-    "Das Passwort kann auch ein Haupt- oder App-API-Schlüssel sein: Sein Umfang begrenzt, was der Client darf, und der Benutzername wird dann ignoriert.",
+    "Benutzername: beliebig. Passwort: ein API-Schlüssel (Hauptschlüssel oder pro App; sein Umfang begrenzt, was die App darf).",
   "settings.qbit.loadFailed":
     "Die Einstellungen der qBittorrent-API konnten nicht geladen werden",
   "settings.qbit.off": "Die qBittorrent-kompatible API ist aus",
   "settings.qbit.on": "Die qBittorrent-kompatible API ist an",
-  "settings.qbit.password": "Passwort",
-  "settings.qbit.password.hint":
-    "8 bis 128 Zeichen. Es wird nie wieder angezeigt.",
-  "settings.qbit.password.stored": "Ein Passwort ist gesetzt",
   "settings.qbit.port": "Port",
-  "settings.qbit.removePassword": "Passwort entfernen",
-  "settings.qbit.removed": "Das Passwort wurde entfernt",
-  "settings.qbit.save": "Anmeldung speichern",
   "settings.qbit.saveFailed":
     "Die Einstellungen der qBittorrent-API konnten nicht gespeichert werden",
-  "settings.qbit.saved": "Die Anmeldung wurde gespeichert",
-  "settings.qbit.title": "qBittorrent-kompatible API",
   "settings.qbit.urlBase": "URL-Basis",
   "settings.qbit.urlBase.empty": "(leer)",
-  "settings.qbit.username": "Benutzername",
   "settings.metricsSection.description":
     "Prometheus-Format unter /metrics für Grafana oder einen beliebigen Scraper",
   "settings.metricsSection.expose": "/metrics bereitstellen",

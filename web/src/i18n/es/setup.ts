@@ -87,8 +87,6 @@ export const esSetup = {
     "Para torrents. En la otra herramienta elija qBittorrent como tipo de cliente de descarga e introduzca estos valores.",
   "setup.apps.qbit.off": "La API compatible con qBittorrent está desactivada.",
   "setup.apps.qbit.open": "Actívela en Integraciones",
-  "setup.apps.qbit.password":
-    "Contraseña: una clave de API (principal o por aplicación) o la contraseña definida en Integraciones. Con una clave, el nombre de usuario se ignora.",
   "setup.title.protocols": "Elija qué va a descargar",
   "setup.title.torrent": "Configurar BitTorrent",
   "setup.title.debrid": "Añadir una cuenta debrid",

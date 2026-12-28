@@ -454,8 +454,6 @@ describe("Setup per protocol", () => {
   const qbit = {
     "GET /api/v1/settings/qbittorrent": {
       enabled: true,
-      username: "gonzo",
-      password_set: true,
       path: "/gonzo",
       version: "v5.1.0",
       webapi_version: "2.11.4",
@@ -481,8 +479,11 @@ describe("Setup per protocol", () => {
     );
     expect(screen.getByTestId("setup-qbit-port").textContent).not.toBe("");
     expect(screen.getByText("/gonzo")).toBeTruthy();
+    // Key-only sign-in: no user name value is shown, the instruction says any name and an API key.
+    const list = screen.getByTestId("setup-qbit");
+    expect(within(list).queryByText("User name")).toBeNull();
     expect(
-      within(screen.getByTestId("setup-qbit")).getByText("gonzo"),
+      screen.getByText(/User name: anything\. Password: an API key/),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy Host" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy Port" })).toBeTruthy();
@@ -510,8 +511,6 @@ describe("Setup per protocol", () => {
       {
         "GET /api/v1/settings/qbittorrent": {
           enabled: false,
-          username: "",
-          password_set: false,
           path: "",
         },
       },
