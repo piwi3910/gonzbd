@@ -109,7 +109,7 @@ export const ptBRScheduler = {
   "scheduler.overrides.worker.switch": "Reduzir a prioridade dos workers",
   "scheduler.worker.title": "Editar a prioridade dos workers",
   "scheduler.worker.description":
-    "O reparo par2 e a extração rodam com este valor nice durante estas horas, para que o NAS continue responsivo.",
+    "O reparo e a extração rodam com este valor nice durante estas horas, para que o NAS continue responsivo.",
   "scheduler.worker.nice": "Valor nice",
   "scheduler.worker.nice.hint":
     "1 é quase igual ao normal, {max} é a menor prioridade",
@@ -126,7 +126,7 @@ export const ptBRScheduler = {
   "scheduler.model.when": "{days} · {time}",
   "scheduler.model.ruleName": "Regra {n}",
   "scheduler.model.workerPriority":
-    "nice {nice} para par2 e extração, {from}–{until}",
+    "nice {nice} para reparo e extração, {from}–{until}",
   "scheduler.model.action.limit": "Limitar a {limit}",
   "scheduler.model.action.limit.verb": "limita a {limit}",
   "scheduler.model.action.full": "Velocidade total, sem limite",

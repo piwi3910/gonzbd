@@ -111,7 +111,7 @@ export const itScheduler = {
   "scheduler.overrides.worker.switch": "Abbassa la priorità dei worker",
   "scheduler.worker.title": "Modifica la priorità dei worker",
   "scheduler.worker.description":
-    "La riparazione par2 e l’estrazione girano con questo valore nice in queste ore, così il NAS resta reattivo.",
+    "La riparazione e l’estrazione girano con questo valore nice in queste ore, così il NAS resta reattivo.",
   "scheduler.worker.nice": "Valore nice",
   "scheduler.worker.nice.hint":
     "1 è appena inferiore al normale, {max} è la priorità più bassa",
@@ -128,7 +128,7 @@ export const itScheduler = {
   "scheduler.model.when": "{days} · {time}",
   "scheduler.model.ruleName": "Regola {n}",
   "scheduler.model.workerPriority":
-    "nice {nice} per par2 ed estrazione, {from}–{until}",
+    "nice {nice} per riparazione ed estrazione, {from}–{until}",
   "scheduler.model.action.limit": "Limite {limit}",
   "scheduler.model.action.limit.verb": "limita a {limit}",
   "scheduler.model.action.full": "Piena velocità, nessun limite",

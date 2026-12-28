@@ -200,7 +200,8 @@ export const settingsC = {
     "Each folder is checked for permissions and free space when you save",
   "settings.storageSection.save.aria": "Save storage",
   "settings.storageSection.incomplete": "Incomplete folder",
-  "settings.storageSection.incomplete.hint": "Partial downloads and par2 work",
+  "settings.storageSection.incomplete.hint":
+    "Partial downloads and repair work",
   "settings.storageSection.complete": "Complete folder",
   "settings.storageSection.complete.hint": "Finished downloads",
   "settings.storageSection.pause": "Pause intake below",
@@ -401,7 +402,7 @@ export const settingsC = {
   "settings.unpackingPolicy.unw.mode.aria": "Unwanted extension mode",
   "settings.unpackingPolicy.unw.extensions": "Extensions",
   "settings.unpackingPolicy.unw.extensions.hint":
-    "Without the dot, any case; * and ? are wildcards, such as exe, scr or r??. PAR2 files are never checked",
+    "Without the dot, any case; * and ? are wildcards, such as exe, scr or r??. Recovery files are never checked",
   "settings.unpackingPolicy.unw.extensions.placeholder": "exe, *.scr, r??",
   "settings.unpackingPolicy.unw.when": "When a file is unwanted",
   "settings.unpackingPolicy.unw.when.off":

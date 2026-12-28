@@ -60,7 +60,7 @@ export const svDiagnostics = {
   "diagnostics.pipeline.write.meter": "Skrivkö",
   "diagnostics.process.title": "Process",
   "diagnostics.process.cpu": "CPU · Gonzo",
-  "diagnostics.process.workers": "CPU · arbetare (par2, unrar)",
+  "diagnostics.process.workers": "CPU · arbetare för reparation och uppackning",
   "diagnostics.process.cores": "{used} av {limit} kärnor",
   "diagnostics.process.memoryContainer": "Minne · container",
   "diagnostics.process.memoryProcess": "Minne · process",

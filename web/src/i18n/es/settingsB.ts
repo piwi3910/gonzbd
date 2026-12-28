@@ -378,7 +378,7 @@ export const esSettingsB = {
   "settings.networkPane.trusted.locked":
     "Se define con GONZO_TRUSTED_PROXIES o el archivo de configuración; cámbielos allí",
   "settings.networkPane.web.description":
-    "Un proxy para las descargas de URL de NZB, los webhooks y la comprobación de actualizaciones. Los servidores de Usenet no se alcanzan a través de él; consulte el proxy del servidor de noticias más abajo",
+    "Un proxy para la obtención de enlaces, los webhooks y la comprobación de actualizaciones. Los servidores de Usenet no se alcanzan a través de él; consulte el proxy del servidor de noticias más abajo",
   "settings.networkPane.web.footerNote": "Se aplica de inmediato",
   "settings.networkPane.web.hint":
     "http://, https:// o socks5://, con usuario:contraseña@ cuando pida inicio de sesión. Déjelo vacío para ninguno",
@@ -505,7 +505,7 @@ export const esSettingsB = {
   "settings.postProcessSection.hardlink":
     "Crear enlaces físicos de los archivos terminados durante la descarga",
   "settings.postProcessSection.hardlink.hint":
-    "Un archivo completo y verificado (que no sea un archivo comprimido ni un archivo PAR2) se enlaza en la carpeta de la tarea en Completados en cuanto termina. El resultado final conserva los enlaces; si la tarea falla, se vuelven a quitar. Requiere que Incompletos y Completados estén en el mismo sistema de archivos.",
+    "Un archivo completo y verificado (que no sea un archivo comprimido ni un archivo de recuperación) se enlaza en la carpeta de la tarea en Completados en cuanto termina. El resultado final conserva los enlaces; si la tarea falla, se vuelven a quitar. Requiere que Incompletos y Completados estén en el mismo sistema de archivos.",
   "settings.postProcessSection.hardlink.notPossible":
     "No es posible ahora: {reason}",
   "settings.postProcessSection.health.description":
@@ -593,7 +593,7 @@ export const esSettingsB = {
   "settings.resetSection.clearModal.title": "¿Borrar todo el historial?",
   "settings.resetSection.description": "Estas acciones no se pueden deshacer",
   "settings.resetSection.forgetModal.body":
-    "Esto vacía los gráficos de Estadísticas, pone a cero los contadores de artículos de cada servidor y hace que el ajustador de conexiones aprenda desde cero. Las tareas, el historial, el uso de cuota y los límites manuales de conexiones se conservan. No se puede deshacer.",
+    "Esto vacía los gráficos de Estadísticas, pone a cero los contadores de cada servidor y hace que el ajustador de conexiones aprenda desde cero. Las tareas, el historial, el uso de cuota y los límites manuales de conexiones se conservan. No se puede deshacer.",
   "settings.resetSection.forgetModal.title":
     "¿Olvidar las estadísticas de los servidores?",
   "settings.resetSection.forgetStats": "Olvidar estadísticas de servidores",

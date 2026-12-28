@@ -105,7 +105,7 @@ export const jaScheduler = {
   "scheduler.overrides.worker.switch": "ワーカーの優先度を下げる",
   "scheduler.worker.title": "ワーカー優先度を編集",
   "scheduler.worker.description":
-    "par2 の修復と展開は、これらの時間帯にこの nice 値で実行され、NAS の応答性が保たれます。",
+    "修復と展開は、これらの時間帯にこの nice 値で実行され、NAS の応答性が保たれます。",
   "scheduler.worker.nice": "nice 値",
   "scheduler.worker.nice.hint":
     "1 は通常よりわずかに低く、{max} が最も低い優先度です",
@@ -121,8 +121,7 @@ export const jaScheduler = {
   "scheduler.model.from": "{time} から",
   "scheduler.model.when": "{days} · {time}",
   "scheduler.model.ruleName": "ルール {n}",
-  "scheduler.model.workerPriority":
-    "par2 と展開は nice {nice}、{from}〜{until}",
+  "scheduler.model.workerPriority": "修復と展開は nice {nice}、{from}〜{until}",
   "scheduler.model.action.limit": "{limit} に制限",
   "scheduler.model.action.limit.verb": "{limit} に制限します",
   "scheduler.model.action.full": "全速、制限なし",

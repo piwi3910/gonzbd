@@ -357,7 +357,7 @@ export const jaSettingsB = {
   "settings.networkPane.trusted.locked":
     "GONZO_TRUSTED_PROXIES または設定ファイルで指定されています。変更はそちらで行ってください",
   "settings.networkPane.web.description":
-    "NZB の URL 取得、Webhook、アップデートの確認に使うプロキシです。Usenet サーバーはこれを経由しません。下のニュースサーバー用プロキシを参照してください",
+    "リンクの取得、Webhook、アップデートの確認に使うプロキシです。Usenet サーバーはこれを経由しません。下のニュースサーバー用プロキシを参照してください",
   "settings.networkPane.web.footerNote": "すぐに反映されます",
   "settings.networkPane.web.hint":
     "http://、https://、socks5:// のいずれかの形式です。ログインが必要な場合は user:password@ を付けます。使わない場合は空にします",
@@ -479,7 +479,7 @@ export const jaSettingsB = {
   "settings.postProcessSection.hardlink":
     "完了したファイルをダウンロード中にハードリンク",
   "settings.postProcessSection.hardlink.hint":
-    "完了して検証済みのファイル (アーカイブと PAR2 ファイルを除く) は、完了次第、完了フォルダ内のジョブのフォルダにリンクされます。最終的な出力にもリンクが残り、ジョブが失敗した場合は再び削除されます。未完了フォルダと完了フォルダが同じファイルシステム上にある必要があります。",
+    "完了して検証済みのファイル (アーカイブと復旧ファイルを除く) は、完了次第、完了フォルダ内のジョブのフォルダにリンクされます。最終的な出力にもリンクが残り、ジョブが失敗した場合は再び削除されます。未完了フォルダと完了フォルダが同じファイルシステム上にある必要があります。",
   "settings.postProcessSection.hardlink.notPossible":
     "現在は利用できません: {reason}",
   "settings.postProcessSection.health.description":
@@ -565,7 +565,7 @@ export const jaSettingsB = {
   "settings.resetSection.clearModal.title": "履歴をすべて消去しますか?",
   "settings.resetSection.description": "これらの操作は元に戻せません",
   "settings.resetSection.forgetModal.body":
-    "統計のグラフを空にし、各サーバーの記事カウンターをゼロにして、接続チューナーを最初から学習し直します。ジョブ、履歴、クォータの使用量、手動の接続数制限は保持されます。元に戻せません。",
+    "統計のグラフを空にし、各サーバーのカウンターをゼロにして、接続チューナーを最初から学習し直します。ジョブ、履歴、クォータの使用量、手動の接続数制限は保持されます。元に戻せません。",
   "settings.resetSection.forgetModal.title": "サーバー統計を消去しますか?",
   "settings.resetSection.forgetStats": "サーバー統計を消去",
   "settings.resetSection.forgetStats.hint":

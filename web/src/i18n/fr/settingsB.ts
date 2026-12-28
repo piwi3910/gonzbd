@@ -377,7 +377,7 @@ export const frSettingsB = {
   "settings.networkPane.trusted.locked":
     "Définis avec GONZO_TRUSTED_PROXIES ou le fichier de configuration ; modifiez-les là",
   "settings.networkPane.web.description":
-    "Un proxy pour la récupération des URL de NZB, les webhooks et la recherche de mises à jour. Les serveurs Usenet ne passent pas par lui, voir le proxy des serveurs de news ci-dessous",
+    "Un proxy pour la récupération des liens, les webhooks et la recherche de mises à jour. Les serveurs Usenet ne passent pas par lui, voir le proxy des serveurs de news ci-dessous",
   "settings.networkPane.web.footerNote": "S'applique immédiatement",
   "settings.networkPane.web.hint":
     "http://, https:// ou socks5://, avec user:password@ s'il demande une authentification. Laissez vide pour aucun",
@@ -502,7 +502,7 @@ export const frSettingsB = {
   "settings.postProcessSection.hardlink":
     "Créer des liens physiques des fichiers terminés pendant le téléchargement",
   "settings.postProcessSection.hardlink.hint":
-    "Un fichier complet et vérifié (pas une archive ni un fichier PAR2) est lié dans le dossier de la tâche dans Terminés dès qu'il est prêt. Le résultat final conserve les liens ; si la tâche échoue, ils sont de nouveau supprimés. Nécessite que Incomplets et Terminés soient sur un même système de fichiers.",
+    "Un fichier complet et vérifié (pas une archive ni un fichier de récupération) est lié dans le dossier de la tâche dans Terminés dès qu'il est prêt. Le résultat final conserve les liens ; si la tâche échoue, ils sont de nouveau supprimés. Nécessite que Incomplets et Terminés soient sur un même système de fichiers.",
   "settings.postProcessSection.hardlink.notPossible":
     "Impossible pour l'instant : {reason}",
   "settings.postProcessSection.health.description":
@@ -590,7 +590,7 @@ export const frSettingsB = {
   "settings.resetSection.clearModal.title": "Effacer tout l'historique ?",
   "settings.resetSection.description": "Ces actions sont irréversibles",
   "settings.resetSection.forgetModal.body":
-    "Cela vide les graphiques de Statistiques, remet à zéro les compteurs d'articles de chaque serveur et force l'optimiseur de connexions à réapprendre depuis zéro. Les tâches, l'historique, l'utilisation des quotas et les limites de connexions manuelles sont conservés. Cette action est irréversible.",
+    "Cela vide les graphiques de Statistiques, remet à zéro les compteurs de chaque serveur et force l'optimiseur de connexions à réapprendre depuis zéro. Les tâches, l'historique, l'utilisation des quotas et les limites de connexions manuelles sont conservés. Cette action est irréversible.",
   "settings.resetSection.forgetModal.title":
     "Oublier les statistiques des serveurs ?",
   "settings.resetSection.forgetStats": "Oublier les statistiques des serveurs",

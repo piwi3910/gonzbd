@@ -101,7 +101,7 @@ export const csQueue = {
   "queue.queue.density.comfortable": "Pohodlná",
   "queue.queue.density.compact": "Kompaktní",
   "queue.queue.doneAround": "vše hotovo kolem",
-  "queue.queue.downloadNew": "Stahovat nové články",
+  "queue.queue.downloadNew": "Stahovat nová data",
   "queue.queue.downloadNew.hint": "Pozastavené úlohy si drží své místo",
   "queue.queue.downloadsCount": "Stahování {count}",
   "queue.queue.drop.aria": "Přidat stahování puštěním souborů",

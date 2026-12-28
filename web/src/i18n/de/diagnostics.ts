@@ -63,7 +63,7 @@ export const deDiagnostics = {
   "diagnostics.pipeline.write.meter": "Schreib-Rückstau",
   "diagnostics.process.title": "Prozess",
   "diagnostics.process.cpu": "CPU · Gonzo",
-  "diagnostics.process.workers": "CPU · Worker (par2, unrar)",
+  "diagnostics.process.workers": "CPU · Worker für Reparatur und Entpacken",
   "diagnostics.process.cores": "{used} von {limit} Kernen",
   "diagnostics.process.memoryContainer": "Speicher · Container",
   "diagnostics.process.memoryProcess": "Speicher · Prozess",

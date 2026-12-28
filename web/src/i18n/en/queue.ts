@@ -97,7 +97,7 @@ export const queue = {
   "queue.queue.density.comfortable": "Comfortable",
   "queue.queue.density.compact": "Compact",
   "queue.queue.doneAround": "all done around",
-  "queue.queue.downloadNew": "Download new articles",
+  "queue.queue.downloadNew": "Download new data",
   "queue.queue.downloadNew.hint": "Paused jobs keep their place",
   "queue.queue.downloadsCount": "Downloads {count}",
   "queue.queue.drop.aria": "Add download by dropping files",

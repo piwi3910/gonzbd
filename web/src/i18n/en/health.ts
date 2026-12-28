@@ -127,7 +127,7 @@ export const health = {
     "a server test measured about {rate} per connection",
   "diagnostics.health.clock_unknown.title": "The clock could not be compared",
   "diagnostics.health.clock_unknown.detail":
-    "No news server or web address answered with its time ({error}), so the clock was not checked.",
+    "No server or web address answered with its time ({error}), so the clock was not checked.",
   "diagnostics.health.clock_off.title": "The clock is off",
   "diagnostics.health.clock_far_off.title": "The clock is far off",
   "diagnostics.health.clock.detailAhead":

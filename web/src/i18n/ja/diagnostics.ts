@@ -60,7 +60,7 @@ export const jaDiagnostics = {
   "diagnostics.pipeline.write.meter": "書き込みバックログ",
   "diagnostics.process.title": "プロセス",
   "diagnostics.process.cpu": "CPU · Gonzo",
-  "diagnostics.process.workers": "CPU · ワーカー (par2、unrar)",
+  "diagnostics.process.workers": "CPU · 修復と展開のワーカー",
   "diagnostics.process.cores": "{limit} コア中 {used}",
   "diagnostics.process.memoryContainer": "メモリ · コンテナー",
   "diagnostics.process.memoryProcess": "メモリ · プロセス",

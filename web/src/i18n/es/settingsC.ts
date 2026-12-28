@@ -210,7 +210,7 @@ export const esSettingsC = {
   "settings.storageSection.save.aria": "Guardar almacenamiento",
   "settings.storageSection.incomplete": "Carpeta de incompletas",
   "settings.storageSection.incomplete.hint":
-    "Descargas parciales y trabajo de par2",
+    "Descargas parciales y trabajo de reparación",
   "settings.storageSection.complete": "Carpeta de completas",
   "settings.storageSection.complete.hint": "Descargas terminadas",
   "settings.storageSection.pause": "Pausar la entrada por debajo de",
@@ -423,7 +423,7 @@ export const esSettingsC = {
   "settings.unpackingPolicy.unw.mode.aria": "Modo de extensiones no deseadas",
   "settings.unpackingPolicy.unw.extensions": "Extensiones",
   "settings.unpackingPolicy.unw.extensions.hint":
-    "Sin el punto, sin distinguir mayúsculas; * y ? son comodines, como exe, scr o r??. Los archivos PAR2 nunca se comprueban",
+    "Sin el punto, sin distinguir mayúsculas; * y ? son comodines, como exe, scr o r??. Los archivos de recuperación nunca se comprueban",
   "settings.unpackingPolicy.unw.extensions.placeholder": "exe, *.scr, r??",
   "settings.unpackingPolicy.unw.when": "Cuando un archivo no es deseado",
   "settings.unpackingPolicy.unw.when.off":

@@ -104,7 +104,7 @@ export const scheduler = {
 
   "scheduler.worker.title": "Edit worker priority",
   "scheduler.worker.description":
-    "par2 repair and extraction run at this nice value during these hours, so the NAS stays responsive.",
+    "Repair and extraction run at this nice value during these hours, so the NAS stays responsive.",
   "scheduler.worker.nice": "Nice value",
   "scheduler.worker.nice.hint":
     "1 is barely lower than normal, {max} is the lowest priority",
@@ -120,7 +120,7 @@ export const scheduler = {
   "scheduler.model.when": "{days} · {time}",
   "scheduler.model.ruleName": "Rule {n}",
   "scheduler.model.workerPriority":
-    "nice {nice} for par2 and extraction, {from}–{until}",
+    "nice {nice} for repair and extraction, {from}–{until}",
   "scheduler.model.action.limit": "Limit {limit}",
   "scheduler.model.action.limit.verb": "limits to {limit}",
   "scheduler.model.action.full": "Full speed, no limit",

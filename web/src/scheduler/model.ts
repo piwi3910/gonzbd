@@ -424,7 +424,7 @@ export function dateIn(tz: string, days = 0, from = new Date()): string {
   }).format(base);
 }
 
-/** "nice 15 for par2 and extraction, 08:00–23:00": the line under the worker-priority switch. */
+/** "nice 15 for repair and extraction, 08:00–23:00": the line under the worker-priority switch. */
 export function workerPriorityText(w: {
   nice: number;
   from: string;

@@ -111,7 +111,7 @@ export const zhCNHealth = {
     "服务器测试测得每个连接约 {rate}",
   "diagnostics.health.clock_unknown.title": "无法比较时钟",
   "diagnostics.health.clock_unknown.detail":
-    "没有新闻服务器或网址返回其时间（{error}），因此未检查时钟。",
+    "没有服务器或网址返回其时间（{error}），因此未检查时钟。",
   "diagnostics.health.clock_off.title": "时钟有偏差",
   "diagnostics.health.clock_far_off.title": "时钟偏差很大",
   "diagnostics.health.clock.detailAhead":

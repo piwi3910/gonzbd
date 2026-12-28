@@ -102,7 +102,7 @@ export const ptBRQueue = {
   "queue.queue.density.comfortable": "Confortável",
   "queue.queue.density.compact": "Compacta",
   "queue.queue.doneAround": "tudo concluído por volta de",
-  "queue.queue.downloadNew": "Baixar novos artigos",
+  "queue.queue.downloadNew": "Baixar novos dados",
   "queue.queue.downloadNew.hint": "As tarefas pausadas mantêm o lugar",
   "queue.queue.downloadsCount": "Downloads {count}",
   "queue.queue.drop.aria": "Adicionar um download soltando arquivos",

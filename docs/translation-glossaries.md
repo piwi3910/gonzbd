@@ -12,7 +12,9 @@ In every language "download" in the add dialog is the word of its title "Add dow
 "Download", French "téléchargement", Spanish "descarga", Italian "download", Dutch "download", Brazilian
 Portuguese "download", Polish "pobranie", Swedish "nedladdning", Czech "stahování", Chinese "下载",
 Japanese "ダウンロード", Russian "загрузка"), and never "NZB", which is only said where the row is an NZB
-(GONZBD-284). "Info hash" is the identifier of a torrent and is written "info hash" (German "Info-Hash",
+(GONZBD-284). The texts of the empty states, the scheduler and the settings that are not about Usenet say
+"data", "repair" and "recovery file" in the language's own words (the same as "recovery data" in the
+failure reasons), never "article" or "par2" (GONZBD-286). "Info hash" is the identifier of a torrent and is written "info hash" (German "Info-Hash",
 Dutch "info-hash", Swedish "info-hash") in every language.
 
 In every language "debrid" is the name of a kind of service and stays "debrid"; the service names

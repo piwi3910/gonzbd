@@ -61,7 +61,7 @@ export const itDiagnostics = {
   "diagnostics.pipeline.write.meter": "Backlog di scrittura",
   "diagnostics.process.title": "Processo",
   "diagnostics.process.cpu": "CPU · Gonzo",
-  "diagnostics.process.workers": "CPU · worker (par2, unrar)",
+  "diagnostics.process.workers": "CPU · worker di riparazione ed estrazione",
   "diagnostics.process.cores": "{used} di {limit} core",
   "diagnostics.process.memoryContainer": "Memoria · container",
   "diagnostics.process.memoryProcess": "Memoria · processo",

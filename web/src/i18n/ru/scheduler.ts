@@ -109,7 +109,7 @@ export const ruScheduler = {
   "scheduler.overrides.worker.switch": "Снизить приоритет рабочих процессов",
   "scheduler.worker.title": "Изменить приоритет рабочих процессов",
   "scheduler.worker.description":
-    "В эти часы восстановление par2 и распаковка выполняются с этим значением nice, чтобы NAS оставался отзывчивым.",
+    "В эти часы восстановление и распаковка выполняются с этим значением nice, чтобы NAS оставался отзывчивым.",
   "scheduler.worker.nice": "Значение nice",
   "scheduler.worker.nice.hint":
     "1 — чуть ниже обычного, {max} — самый низкий приоритет",
@@ -126,7 +126,7 @@ export const ruScheduler = {
   "scheduler.model.when": "{days} · {time}",
   "scheduler.model.ruleName": "Правило {n}",
   "scheduler.model.workerPriority":
-    "nice {nice} для par2 и распаковки, {from}–{until}",
+    "nice {nice} для восстановления и распаковки, {from}–{until}",
   "scheduler.model.action.limit": "Лимит {limit}",
   "scheduler.model.action.limit.verb": "ограничивает до {limit}",
   "scheduler.model.action.full": "Полная скорость, без лимита",

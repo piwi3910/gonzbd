@@ -125,7 +125,7 @@ export const ruHealth = {
     "проверка сервера показала около {rate} на соединение",
   "diagnostics.health.clock_unknown.title": "Не удалось сравнить часы",
   "diagnostics.health.clock_unknown.detail":
-    "Ни один сервер новостей и ни один веб-адрес не ответил со своим временем ({error}), поэтому часы не проверялись.",
+    "Ни один сервер и ни один веб-адрес не ответил со своим временем ({error}), поэтому часы не проверялись.",
   "diagnostics.health.clock_off.title": "Часы идут неточно",
   "diagnostics.health.clock_far_off.title": "Часы сильно расходятся",
   "diagnostics.health.clock.detailAhead":

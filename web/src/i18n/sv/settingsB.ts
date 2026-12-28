@@ -364,7 +364,7 @@ export const svSettingsB = {
   "settings.networkPane.trusted.locked":
     "Anges med GONZO_TRUSTED_PROXIES eller konfigurationsfilen; ändra dem där",
   "settings.networkPane.web.description":
-    "En proxy för hämtning av NZB-URL:er, webhooks och uppdateringskontrollen. Usenet-servrar nås inte genom den, se proxyn för nyhetsservrar nedan",
+    "En proxy för hämtning av länkar, webhooks och uppdateringskontrollen. Usenet-servrar nås inte genom den, se proxyn för nyhetsservrar nedan",
   "settings.networkPane.web.footerNote": "Gäller direkt",
   "settings.networkPane.web.hint":
     "http://, https:// eller socks5://, med användare:lösenord@ när den kräver inloggning. Lämna tomt för ingen",
@@ -487,7 +487,7 @@ export const svSettingsB = {
   "settings.postProcessSection.hardlink":
     "Hårdlänka färdiga filer under nedladdningen",
   "settings.postProcessSection.hardlink.hint":
-    "En fil som är komplett och verifierad (inte ett arkiv eller en PAR2-fil) länkas in i jobbets mapp i Färdiga så fort den är klar. Slutresultatet behåller länkarna; om jobbet misslyckas tas de bort igen. Kräver att Ofullständiga och Färdiga ligger på samma filsystem.",
+    "En fil som är komplett och verifierad (inte ett arkiv eller en återställningsfil) länkas in i jobbets mapp i Färdiga så fort den är klar. Slutresultatet behåller länkarna; om jobbet misslyckas tas de bort igen. Kräver att Ofullständiga och Färdiga ligger på samma filsystem.",
   "settings.postProcessSection.hardlink.notPossible":
     "Inte möjligt nu: {reason}",
   "settings.postProcessSection.health.description":
@@ -571,7 +571,7 @@ export const svSettingsB = {
   "settings.resetSection.clearModal.title": "Rensa hela historiken?",
   "settings.resetSection.description": "Det här kan inte ångras",
   "settings.resetSection.forgetModal.body":
-    "Det här tömmer diagrammen under Statistik, nollställer varje servers artikelräknare och gör att anslutningsjusteringen lär sig från början. Jobb, historik, kvotanvändning och manuella anslutningsgränser behålls. Det kan inte ångras.",
+    "Det här tömmer diagrammen under Statistik, nollställer varje servers räknare och gör att anslutningsjusteringen lär sig från början. Jobb, historik, kvotanvändning och manuella anslutningsgränser behålls. Det kan inte ångras.",
   "settings.resetSection.forgetModal.title": "Glöm serverstatistiken?",
   "settings.resetSection.forgetStats": "Glöm serverstatistik",
   "settings.resetSection.forgetStats.hint":

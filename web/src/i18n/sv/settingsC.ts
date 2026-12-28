@@ -205,7 +205,7 @@ export const svSettingsC = {
   "settings.storageSection.save.aria": "Spara lagring",
   "settings.storageSection.incomplete": "Mapp för ofullständiga",
   "settings.storageSection.incomplete.hint":
-    "Delvisa nedladdningar och par2-arbete",
+    "Delvisa nedladdningar och reparationsarbete",
   "settings.storageSection.complete": "Mapp för klara",
   "settings.storageSection.complete.hint": "Färdiga nedladdningar",
   "settings.storageSection.pause": "Pausa mottagning under",
@@ -412,7 +412,7 @@ export const svSettingsC = {
   "settings.unpackingPolicy.unw.mode.aria": "Läge för oönskade filtillägg",
   "settings.unpackingPolicy.unw.extensions": "Filtillägg",
   "settings.unpackingPolicy.unw.extensions.hint":
-    "Utan punkt, oavsett skiftläge; * och ? är jokertecken, som exe, scr eller r??. PAR2-filer kontrolleras aldrig",
+    "Utan punkt, oavsett skiftläge; * och ? är jokertecken, som exe, scr eller r??. Återställningsfiler kontrolleras aldrig",
   "settings.unpackingPolicy.unw.extensions.placeholder": "exe, *.scr, r??",
   "settings.unpackingPolicy.unw.when": "När en fil är oönskad",
   "settings.unpackingPolicy.unw.when.off":

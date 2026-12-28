@@ -57,7 +57,7 @@ export const zhCNDiagnostics = {
   "diagnostics.pipeline.write.meter": "写入积压",
   "diagnostics.process.title": "进程",
   "diagnostics.process.cpu": "CPU · Gonzo",
-  "diagnostics.process.workers": "CPU · 工作进程 (par2, unrar)",
+  "diagnostics.process.workers": "CPU · 修复和解压工作进程",
   "diagnostics.process.cores": "{used} / {limit} 核",
   "diagnostics.process.memoryContainer": "内存 · 容器",
   "diagnostics.process.memoryProcess": "内存 · 进程",

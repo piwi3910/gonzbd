@@ -158,7 +158,7 @@ export const zhCNShell = {
     "调优器在出现错误后已将其减少到 {count, plural, other {# 个连接}}",
   "states.states.emptyQueueTitle": "队列中没有内容",
   "states.states.emptyQueueBody":
-    "在此拖放 NZB、torrent 或 Metalink 文件，用 ⌘V 粘贴链接，或将应用连接到 API，让它自行发送任务。",
+    "在此拖放文件，用 ⌘V 粘贴链接，或将应用连接到 API，让它自行发送任务。",
   "states.states.addNzb": "添加下载",
   "states.states.noServersTitle": "设置一种协议以开始",
   "states.states.noServersBody":

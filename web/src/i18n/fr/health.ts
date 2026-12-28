@@ -129,7 +129,7 @@ export const frHealth = {
   "diagnostics.health.clock_unknown.title":
     "L'horloge n'a pas pu être comparée",
   "diagnostics.health.clock_unknown.detail":
-    "Aucun serveur de news ni adresse web n'a répondu avec son heure ({error}) ; l'horloge n'a donc pas été vérifiée.",
+    "Aucun serveur ni adresse web n'a répondu avec son heure ({error}) ; l'horloge n'a donc pas été vérifiée.",
   "diagnostics.health.clock_off.title": "L'horloge est décalée",
   "diagnostics.health.clock_far_off.title": "L'horloge est très décalée",
   "diagnostics.health.clock.detailAhead":

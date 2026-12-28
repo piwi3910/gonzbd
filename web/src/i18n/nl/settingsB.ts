@@ -372,7 +372,7 @@ export const nlSettingsB = {
   "settings.networkPane.trusted.locked":
     "Ingesteld met GONZO_TRUSTED_PROXIES of het configuratiebestand; pas ze daar aan",
   "settings.networkPane.web.description":
-    "Een proxy voor het ophalen van NZB-URL's, webhooks en de updatecontrole. Usenetservers lopen er niet doorheen, zie de nieuwsserverproxy hieronder",
+    "Een proxy voor het ophalen van links, webhooks en de updatecontrole. Usenetservers lopen er niet doorheen, zie de nieuwsserverproxy hieronder",
   "settings.networkPane.web.footerNote": "Geldt direct",
   "settings.networkPane.web.hint":
     "http://, https:// of socks5://, met gebruiker:wachtwoord@ als er om inloggen wordt gevraagd. Laat leeg voor geen",
@@ -496,7 +496,7 @@ export const nlSettingsB = {
   "settings.postProcessSection.hardlink":
     "Voltooide bestanden hardlinken tijdens het downloaden",
   "settings.postProcessSection.hardlink.hint":
-    "Een bestand dat compleet en gecontroleerd is (geen archief of PAR2-bestand) wordt gelinkt in de map van de taak bij Voltooid zodra het klaar is. De uiteindelijke uitvoer behoudt de links; als de taak mislukt, worden ze weer verwijderd. Vraagt dat Onvolledig en Voltooid op één bestandssysteem staan.",
+    "Een bestand dat compleet en gecontroleerd is (geen archief of herstelbestand) wordt gelinkt in de map van de taak bij Voltooid zodra het klaar is. De uiteindelijke uitvoer behoudt de links; als de taak mislukt, worden ze weer verwijderd. Vraagt dat Onvolledig en Voltooid op één bestandssysteem staan.",
   "settings.postProcessSection.hardlink.notPossible":
     "Nu niet mogelijk: {reason}",
   "settings.postProcessSection.health.description":
@@ -582,7 +582,7 @@ export const nlSettingsB = {
   "settings.resetSection.clearModal.title": "De hele geschiedenis wissen?",
   "settings.resetSection.description": "Dit kan niet ongedaan worden gemaakt",
   "settings.resetSection.forgetModal.body":
-    "Hiermee worden de grafieken bij Statistieken leeggemaakt, de artikeltellers van elke server op nul gezet en begint de verbindingstuner helemaal opnieuw met leren. Taken, geschiedenis, quotagebruik en handmatige verbindingslimieten blijven staan. Dit kan niet ongedaan worden gemaakt.",
+    "Hiermee worden de grafieken bij Statistieken leeggemaakt, de tellers van elke server op nul gezet en begint de verbindingstuner helemaal opnieuw met leren. Taken, geschiedenis, quotagebruik en handmatige verbindingslimieten blijven staan. Dit kan niet ongedaan worden gemaakt.",
   "settings.resetSection.forgetModal.title": "De serverstatistieken vergeten?",
   "settings.resetSection.forgetStats": "Serverstatistieken vergeten",
   "settings.resetSection.forgetStats.hint":

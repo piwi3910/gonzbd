@@ -93,7 +93,7 @@ export const zhCNQueue = {
   "queue.queue.density.comfortable": "舒适",
   "queue.queue.density.compact": "紧凑",
   "queue.queue.doneAround": "预计全部完成于",
-  "queue.queue.downloadNew": "下载新文章",
+  "queue.queue.downloadNew": "下载新数据",
   "queue.queue.downloadNew.hint": "已暂停的任务保留其位置",
   "queue.queue.downloadsCount": "下载 {count}",
   "queue.queue.drop.aria": "拖放文件以添加下载",

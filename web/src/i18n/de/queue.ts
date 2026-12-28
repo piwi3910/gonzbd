@@ -106,7 +106,7 @@ export const deQueue = {
   "queue.queue.density.comfortable": "Großzügig",
   "queue.queue.density.compact": "Kompakt",
   "queue.queue.doneAround": "alles fertig gegen",
-  "queue.queue.downloadNew": "Neue Artikel herunterladen",
+  "queue.queue.downloadNew": "Neue Daten herunterladen",
   "queue.queue.downloadNew.hint": "Pausierte Aufträge behalten ihren Platz",
   "queue.queue.downloadsCount": "Downloads {count}",
   "queue.queue.drop.aria": "Download durch Ablegen von Dateien hinzufügen",

@@ -126,7 +126,7 @@ export const plHealth = {
     "pomiarze, w którym test serwera dał około {rate} na połączenie",
   "diagnostics.health.clock_unknown.title": "Nie udało się porównać zegara",
   "diagnostics.health.clock_unknown.detail":
-    "Żaden serwer newsów ani adres internetowy nie odpowiedział swoim czasem ({error}), więc zegara nie sprawdzono.",
+    "Żaden serwer ani adres internetowy nie odpowiedział swoim czasem ({error}), więc zegara nie sprawdzono.",
   "diagnostics.health.clock_off.title": "Zegar jest przestawiony",
   "diagnostics.health.clock_far_off.title": "Zegar jest bardzo przestawiony",
   "diagnostics.health.clock.detailAhead":

@@ -340,3 +340,231 @@ describe("TestCatalogueComplete: wording rules", () => {
     expect(found).toEqual([]);
   });
 });
+
+// GONZBD-286 (after GONZBD-284): Gonzo is one downloader for every protocol, so a text the user reads
+// does not assume Usenet. The Usenet words below may appear in an English string only where the key is
+// under a Usenet section (USENET_SECTIONS) or the string is listed in USENET_OK with its reason. A new
+// mention elsewhere fails here: say "download", "source", "server" or "service" instead, or argue for it.
+const USENET_WORDS =
+  /\bnzbs?\b|\barticles?\b|\bnews ?servers?\b|\bpar2\b|\busenet\b|\bnewsgroups?\b|\byenc\b/i;
+
+/** The words a string of the catalogue may not say outside a Usenet section. */
+function usenetWords(text: string): string[] {
+  return [...text.matchAll(new RegExp(USENET_WORDS, "gi"))].map((m) =>
+    m[0].toLowerCase(),
+  );
+}
+
+/** Key prefixes of the places that are about Usenet and nothing else, with what makes them so. */
+const USENET_SECTIONS: Record<string, string> = {
+  "servers.": "the Usenet page and the Usenet server forms",
+  "forecast.": "the forecast of a Usenet job: articles sampled on the servers",
+  "job.articleMap.": "the article map of a Usenet job",
+  "job.health.": "the health check of a Usenet job (articles, PAR2 blocks)",
+  "job.sidePanels.": "the side panels of a job, where an NZB shows its source",
+  "dashboard.dashboard.health":
+    "the article health card of the Usenet dashboard section",
+  "dashboard.dashboard.noArticles":
+    "the article health card of the Usenet dashboard section",
+  "dashboard.servers.": "the Usenet servers card of the dashboard",
+  "prefs.cards.health.": "the name of the article health card of the dashboard",
+  "prefs.cards.serverVolume.": "the name of the Usenet server volume card",
+  "statistics.cards.":
+    "the Usenet section of the statistics (repair, articles, fallback)",
+  "statistics.missing.":
+    "the missing articles by server of the Usenet statistics",
+  "statistics.reason.": "the failure reasons the Usenet statistics count",
+  "statistics.protocol.name.nzb": "the name of the Usenet protocol",
+  "history.reason.": "the failure reasons of an NZB or Usenet job",
+  "history.failure.": "the failure reasons of an NZB or Usenet job",
+  "diagnostics.pipeline.":
+    "the Usenet download pipeline (yEnc decode, articles, PAR2)",
+  "diagnostics.speed.": "the speed test of a news server",
+  "diagnostics.benchmark.": "the PAR2 repair benchmark",
+  "diagnostics.health.servers_": "the health checks of the Usenet servers",
+  "dscp.class.usenet": "the traffic class of the news server connections",
+  "settings.downloadsPane.":
+    "the Usenet download settings (health delay, hopeless jobs)",
+  "settings.networkPane.news.": "the news server proxy of the Usenet servers",
+  "app.route.usenet": "the name of the Usenet page",
+  "shell.speed.usenet": "the name of the Usenet protocol",
+};
+
+/** The other strings that say one of the words, each with the reason it has to. */
+const USENET_OK: Record<string, string> = {
+  // The row is an NZB, or an archive of NZBs.
+  "add.dup.byHash": "the match of an NZB is by its content hash",
+  "add.kind.nzb": "the kind of an NZB row",
+  "add.kind.nzbUrl": "the kind of a link fetched as an NZB",
+  "add.row.entries": "an archive of NZBs, one job each",
+  "add.row.entriesIn.aria": "the NZBs of an archive",
+  "add.badge.notNzb": "the check of an NZB row failed",
+  "add.badge.valid": "the check of an NZB row passed (other rows say Ready)",
+  "add.toast.added": "NZBs of an archive refused as duplicates",
+  // NZB options and the difference between an NZB link and a web file.
+  "add.url.webHint": "tells an NZB link from a web file",
+  "add.row.webFile.hint": "the web file switch: not read as an NZB",
+  "add.url.hint":
+    "an NZB link is matched by name only: it is fetched when added",
+  "add.form.password.placeholder": "an NZB can carry its own password",
+  "add.dialog.descriptionEmpty": "lists the protocols the dialog takes",
+  // They name the kinds a drop, a share or a drop panel takes.
+  "add.dropzone.title": "names the kinds the drop zone takes",
+  "add.share.unsupported": "names the kinds a share takes",
+  "add.share.empty": "names the kinds a share takes",
+  "queue.queue.drop.description": "names the kinds a drop takes",
+  "shell.commandMenu.addKeywords":
+    "search words: typing nzb finds Add download",
+  "states.states.noServersBody":
+    "names the protocols as examples of what to set up",
+  // The folder import only takes NZB files (intake.isNZBName), so its rows are NZBs.
+  "queue.importFolder.description":
+    "the import takes NZB files only, and says so",
+  "queue.importFolder.notice": "the import adds NZBs only",
+  "queue.importFolder.noticeFailed": "the import adds NZBs only",
+  "queue.importFolder.result": "the import adds NZBs only",
+  "queue.importFolder.resultFailed": "the import adds NZBs only",
+  "queue.queue.importFolder": "the import takes NZB files only",
+  // The watched folder only takes NZB files (intake.isNZBName), and says so.
+  "settings.watchSection.description":
+    "the folder takes NZB files only, and says so",
+  "settings.watchSection.sub.hint": "an example file of the folder",
+  "settings.integrationsPane.extraFolders.hint":
+    "tools that add NZB files by path",
+  // Rows, states and rules that are about NZBs.
+  "queue.queueTable.dup.sameNzb": "the original is the same NZB",
+  "queue.state.fetching_nzb": "the state of an NZB link being fetched",
+  "history.model.stage.fetch": "the fetch stage of an NZB job",
+  "history.details.cannotRerunBody":
+    "the NZB variant of a text with one per source kind",
+  "settings.unpackingPolicy.unw.description":
+    "checked against the files of an NZB",
+  "settings.unpackingPolicy.dup.description":
+    "one of the ways a download is the same",
+  "settings.keys.nzb.label": "the API key scope that is named the NZB key",
+  "settings.keys.nzb.aria": "the API key scope that is named the NZB key",
+  "settings.pluginMgr.cap.job.read.hint": "what a plugin may read of an NZB",
+  "settings.categoriesCard.deobfuscate.hint":
+    "the NZB subject is one source of the real name",
+  "settings.categoriesCard.deobfuscate.followHint":
+    "the NZB subject is one source of the real name",
+  "settings.postProcessSection.deobfuscate.hint":
+    "the NZB subject is one source of the real name",
+  // Only an NZB has articles, PAR2 blocks and a news server to ask: Usenet job rows and settings.
+  "history.details.shortBlocks":
+    "the PAR2 blocks of a repair that came up short",
+  "queue.queueTable.missingCovered":
+    "a Usenet row: articles missing, covered by PAR2",
+  "queue.queueTable.missingPartly":
+    "a Usenet row: articles missing, covered by PAR2",
+  "job.detail.articleHealth": "the article health of a Usenet job",
+  "job.detail.missingAndBlocks":
+    "the missing articles of a Usenet job and its PAR2 blocks",
+  "job.detail.par2": "the PAR2 of a Usenet job",
+  "job.files.sub": "the files tab of a Usenet job, shown only for one",
+  "settings.postProcessSection.check.hint":
+    "the sample of articles of the health check",
+  "settings.postProcessSection.health.description":
+    "the health check asks each server about articles",
+  "settings.postProcessSection.sampleSize.hint":
+    "the share of a job's articles the health check asks about",
+  "settings.postProcessSection.incomplete.hint":
+    "the repairable threshold is that of PAR2",
+  // Indexers: Newznab is the Usenet kind of indexer, and Prowlarr lists both kinds.
+  "settings.indexerEditor.type.newznab": "the type that searches Usenet",
+  "settings.indexers.sub.newznab":
+    "the Newznab indexers search Usenet; their key is kept like a news server password",
+  "settings.indexers.sub.torznab":
+    "the key is kept like a news server password",
+  "settings.prowlarr.sub": "Prowlarr lists the usenet and torrent indexers",
+  "settings.prowlarr.none": "Prowlarr lists the usenet and torrent indexers",
+  "settings.prowlarr.editor.hint.sync":
+    "Prowlarr lists the usenet and torrent indexers",
+  // Pointers to the Usenet pieces, the SABnzbd API and the traffic class of NZB fetches.
+  "settings.networkPane.web.description":
+    "points to the news server proxy, the one the web proxy is not for",
+  "dscp.class.download.hint":
+    "the only fetch this class marks today is an NZB link",
+  "setup.apps.sab.lead": "the SABnzbd API is for Usenet downloads",
+  "setup.protocols.hint.nzb": "the Usenet card of the first-run setup",
+  "setup.title.server": "the first-run step that adds a Usenet server",
+};
+
+const flagged = Object.entries(en)
+  .filter(([, v]) => usenetWords(v).length > 0)
+  .map(([k]) => k);
+const inSection = (k: string) =>
+  Object.keys(USENET_SECTIONS).some((p) => k.startsWith(p));
+
+describe("TestCatalogueNeutral: no Usenet words outside a Usenet section", () => {
+  it("the check sees every Usenet word and nothing else", () => {
+    for (const w of [
+      "Add an NZB",
+      "3 NZBs",
+      "missing articles",
+      "No news server",
+      "par2 repair",
+      "PAR2",
+      "yEnc decode",
+      "Usenet",
+      "a newsgroup",
+    ])
+      expect(usenetWords(w), w).not.toEqual([]);
+    for (const w of [
+      "Added 3 downloads",
+      "Drop files here",
+      "servers or services",
+      "Newznab indexer",
+      "an art",
+    ])
+      expect(usenetWords(w), w).toEqual([]);
+  });
+
+  it("says a Usenet word only under a Usenet section or with a reason in USENET_OK", () => {
+    const unexplained = flagged.filter(
+      (k) => !inSection(k) && !(k in USENET_OK),
+    );
+    expect(
+      unexplained,
+      "these strings assume Usenet: reword them (download, source, server or service), or add the reason to USENET_OK",
+    ).toEqual([]);
+  });
+
+  it("keeps no reason for a string that no longer says a Usenet word, or that a section covers", () => {
+    const stale = Object.keys(USENET_OK).filter(
+      (k) => !flagged.includes(k) || inSection(k),
+    );
+    expect(stale).toEqual([]);
+  });
+
+  it("keeps no section that holds no such string", () => {
+    const empty = Object.keys(USENET_SECTIONS).filter(
+      (p) => !flagged.some((k) => k.startsWith(p)),
+    );
+    expect(empty).toEqual([]);
+  });
+
+  it("count and name what was added as downloads", () => {
+    const counted = [
+      en["add.dialog.addCount"],
+      en["add.dialog.couldNotAdd"],
+      en["add.advanced.renameMany"],
+      en["add.dialog.descriptionEmpty"],
+      en["add.dropzone.files.aria"],
+      en["add.links.unsupportedHint"],
+    ];
+    for (const text of counted) expect(text).not.toMatch(/nzb/i);
+    expect(en["add.dialog.addCount"]).toContain("download");
+  });
+
+  it("empty states and the page names speak of downloads, not of one protocol", () => {
+    for (const k of [
+      "states.states.emptyQueueBody",
+      "queue.queue.downloadNew",
+      "scheduler.worker.description",
+      "scheduler.model.workerPriority",
+      "diagnostics.process.workers",
+    ] as const)
+      expect(usenetWords(en[k]), k).toEqual([]);
+  });
+});

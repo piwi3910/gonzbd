@@ -328,7 +328,7 @@ export const zhCNSettingsB = {
   "settings.networkPane.trusted.locked":
     "由 GONZO_TRUSTED_PROXIES 或配置文件设置；请在那里更改",
   "settings.networkPane.web.description":
-    "用于获取 NZB URL、webhook 和更新检查的代理。Usenet 服务器不通过它访问，请见下方的新闻服务器代理",
+    "用于获取链接、webhook 和更新检查的代理。Usenet 服务器不通过它访问，请见下方的新闻服务器代理",
   "settings.networkPane.web.footerNote": "立即生效",
   "settings.networkPane.web.hint":
     "http://、https:// 或 socks5://，需要登录时加上 user:password@。留空表示不使用",
@@ -439,7 +439,7 @@ export const zhCNSettingsB = {
   "settings.postProcessSection.failEarly.hint": "立即通过 API 报告失败",
   "settings.postProcessSection.hardlink": "下载时对已完成文件建立硬链接",
   "settings.postProcessSection.hardlink.hint":
-    "已完成并经过校验的文件（不是压缩包或 PAR2 文件）一完成就会链接到“完成”中任务的文件夹。最终输出保留这些链接；任务失败时会再次移除。要求“未完成”和“完成”位于同一文件系统。",
+    "已完成并经过校验的文件（不是压缩包或恢复文件）一完成就会链接到“完成”中任务的文件夹。最终输出保留这些链接；任务失败时会再次移除。要求“未完成”和“完成”位于同一文件系统。",
   "settings.postProcessSection.hardlink.notPossible": "目前无法使用：{reason}",
   "settings.postProcessSection.health.description":
     "在消耗带宽之前，先询问每个服务器抽样文章是否存在",
@@ -512,7 +512,7 @@ export const zhCNSettingsB = {
   "settings.resetSection.clearModal.title": "要清除整个历史记录吗？",
   "settings.resetSection.description": "这些操作无法撤销",
   "settings.resetSection.forgetModal.body":
-    "这会清空“统计”图表，将每个服务器的文章计数器归零，并让连接调优器从头学习。任务、历史记录、配额用量和手动连接限制会保留。无法撤销。",
+    "这会清空“统计”图表，将每个服务器的计数器归零，并让连接调优器从头学习。任务、历史记录、配额用量和手动连接限制会保留。无法撤销。",
   "settings.resetSection.forgetModal.title": "要忘记服务器统计吗？",
   "settings.resetSection.forgetStats": "忘记服务器统计",
   "settings.resetSection.forgetStats.hint": "重置计数器和调优器的学习",

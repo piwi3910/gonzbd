@@ -129,7 +129,7 @@ export const deHealth = {
   "diagnostics.health.clock_unknown.title":
     "Die Uhr konnte nicht verglichen werden",
   "diagnostics.health.clock_unknown.detail":
-    "Kein News-Server und keine Webadresse hat mit seiner Uhrzeit geantwortet ({error}), daher wurde die Uhr nicht geprüft.",
+    "Kein Server und keine Webadresse hat mit seiner Uhrzeit geantwortet ({error}), daher wurde die Uhr nicht geprüft.",
   "diagnostics.health.clock_off.title": "Die Uhr geht falsch",
   "diagnostics.health.clock_far_off.title": "Die Uhr geht stark falsch",
   "diagnostics.health.clock.detailAhead":

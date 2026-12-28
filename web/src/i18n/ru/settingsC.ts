@@ -211,7 +211,7 @@ export const ruSettingsC = {
   "settings.storageSection.save.aria": "Сохранить хранилище",
   "settings.storageSection.incomplete": "Папка незавершённых",
   "settings.storageSection.incomplete.hint":
-    "Частичные загрузки и работа с par2",
+    "Частичные загрузки и работа по восстановлению",
   "settings.storageSection.complete": "Папка завершённых",
   "settings.storageSection.complete.hint": "Готовые загрузки",
   "settings.storageSection.pause": "Приостанавливать приём ниже",
@@ -420,7 +420,7 @@ export const ruSettingsC = {
   "settings.unpackingPolicy.unw.mode.aria": "Режим нежелательных расширений",
   "settings.unpackingPolicy.unw.extensions": "Расширения",
   "settings.unpackingPolicy.unw.extensions.hint":
-    "Без точки, регистр не важен; * и ? — подстановочные знаки, например exe, scr или r??. Файлы PAR2 никогда не проверяются",
+    "Без точки, регистр не важен; * и ? — подстановочные знаки, например exe, scr или r??. Файлы восстановления никогда не проверяются",
   "settings.unpackingPolicy.unw.extensions.placeholder": "exe, *.scr, r??",
   "settings.unpackingPolicy.unw.when": "Если файл нежелателен",
   "settings.unpackingPolicy.unw.when.off": "Не действует, пока список выключен",

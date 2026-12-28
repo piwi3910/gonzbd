@@ -159,7 +159,7 @@ export const shell = {
     "Tuner reduced it to {count, plural, one {# connection} other {# connections}} after errors",
   "states.states.emptyQueueTitle": "Nothing in the queue",
   "states.states.emptyQueueBody":
-    "Drop NZB, torrent or Metalink files here, paste a link with ⌘V, or connect an app to the API so it sends jobs on its own.",
+    "Drop files here, paste a link with ⌘V, or connect an app to the API so it sends jobs on its own.",
   "states.states.addNzb": "Add download",
   "states.states.noServersTitle": "Set up a protocol to start",
   "states.states.noServersBody":

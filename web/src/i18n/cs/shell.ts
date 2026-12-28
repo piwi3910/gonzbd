@@ -160,7 +160,7 @@ export const csShell = {
     "Ladění po chybách snížilo počet na {count, plural, one {# připojení} few {# připojení} many {# připojení} other {# připojení}}",
   "states.states.emptyQueueTitle": "Ve frontě nic není",
   "states.states.emptyQueueBody":
-    "Přetáhněte sem soubory NZB, torrent nebo Metalink, vložte odkaz pomocí ⌘V, nebo připojte aplikaci k API, aby posílala úlohy sama.",
+    "Přetáhněte sem soubory, vložte odkaz pomocí ⌘V, nebo připojte aplikaci k API, aby posílala úlohy sama.",
   "states.states.addNzb": "Přidat stahování",
   "states.states.noServersTitle": "Pro začátek nastavte protokol",
   "states.states.noServersBody":

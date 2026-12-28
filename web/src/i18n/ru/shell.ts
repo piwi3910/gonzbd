@@ -164,7 +164,7 @@ export const ruShell = {
     "Настройщик снизил число соединений до {count, plural, one {# соединения} few {# соединений} many {# соединений} other {# соединения}} после ошибок",
   "states.states.emptyQueueTitle": "В очереди ничего нет",
   "states.states.emptyQueueBody":
-    "Перетащите сюда файлы NZB, torrent или Metalink, вставьте ссылку через ⌘V или подключите приложение к API, чтобы оно само отправляло задания.",
+    "Перетащите сюда файлы, вставьте ссылку через ⌘V или подключите приложение к API, чтобы оно само отправляло задания.",
   "states.states.addNzb": "Добавить загрузку",
   "states.states.noServersTitle": "Настройте протокол, чтобы начать",
   "states.states.noServersBody":

@@ -208,7 +208,7 @@ export const csSettingsC = {
   "settings.storageSection.save.aria": "Uložit úložiště",
   "settings.storageSection.incomplete": "Složka nedokončených",
   "settings.storageSection.incomplete.hint":
-    "Částečná stahování a práce s par2",
+    "Částečná stahování a práce s opravou",
   "settings.storageSection.complete": "Složka dokončených",
   "settings.storageSection.complete.hint": "Dokončená stahování",
   "settings.storageSection.pause": "Pozastavit příjem pod",
@@ -411,7 +411,7 @@ export const csSettingsC = {
   "settings.unpackingPolicy.unw.mode.aria": "Režim nežádoucích přípon",
   "settings.unpackingPolicy.unw.extensions": "Přípony",
   "settings.unpackingPolicy.unw.extensions.hint":
-    "Bez tečky, na velikosti písmen nezáleží; * a ? jsou zástupné znaky, například exe, scr nebo r??. Soubory PAR2 se nikdy nekontrolují",
+    "Bez tečky, na velikosti písmen nezáleží; * a ? jsou zástupné znaky, například exe, scr nebo r??. Soubory pro obnovu se nikdy nekontrolují",
   "settings.unpackingPolicy.unw.extensions.placeholder": "exe, *.scr, r??",
   "settings.unpackingPolicy.unw.when": "Když je soubor nežádoucí",
   "settings.unpackingPolicy.unw.when.off":

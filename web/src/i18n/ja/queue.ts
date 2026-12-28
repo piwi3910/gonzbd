@@ -100,7 +100,7 @@ export const jaQueue = {
   "queue.queue.density.comfortable": "ゆったり",
   "queue.queue.density.compact": "コンパクト",
   "queue.queue.doneAround": "完了予定",
-  "queue.queue.downloadNew": "新しい記事をダウンロード",
+  "queue.queue.downloadNew": "新しいデータをダウンロード",
   "queue.queue.downloadNew.hint": "一時停止中のジョブは順番を保ちます",
   "queue.queue.downloadsCount": "ダウンロード {count}",
   "queue.queue.drop.aria": "ファイルをドロップしてダウンロードを追加",

@@ -770,7 +770,7 @@ export const itSettingsA = {
     "Job scaricati contemporaneamente salvati",
   "settings.downloadsPane.jobs.title": "Job scaricati contemporaneamente",
   "settings.downloadsPane.jobs.description":
-    "Quanti job vengono scaricati contemporaneamente, nell’ordine della coda. Contano solo i job che usano connessioni: un job che da alcuni secondi non ha preso alcun articolo è bloccato e smette di contare finché non riprende, così ci sono sempre fino a questo numero di job produttivi. Qualunque sia il numero, il job successivo parte anche da solo quando le connessioni di un server restano inattive per alcuni secondi perché i job in corso non hanno più nulla da richiedergli, così un job lento o bloccato non blocca mai la coda. I limiti di connessioni dei server valgono per tutti i job insieme, e il job più avanti in coda ottiene le connessioni per primo.",
+    "Quanti job vengono scaricati contemporaneamente, nell’ordine della coda. Contano solo i job che usano connessioni: un job che da alcuni secondi non ha ricevuto alcun dato è bloccato e smette di contare finché non riprende, così ci sono sempre fino a questo numero di job produttivi. Qualunque sia il numero, il job successivo parte anche da solo quando le connessioni di un server restano inattive per alcuni secondi perché i job in corso non hanno più nulla da richiedergli, così un job lento o bloccato non blocca mai la coda. I limiti di connessioni dei server valgono per tutti i job insieme, e il job più avanti in coda ottiene le connessioni per primo.",
   "settings.downloadsPane.jobs.save": "Salva i job contemporanei",
   "settings.downloadsPane.jobs": "Job scaricati contemporaneamente",
   "settings.downloadsPane.jobs.hint": "Da 1 a 8; 1 è il valore predefinito",

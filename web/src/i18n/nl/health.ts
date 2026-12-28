@@ -132,7 +132,7 @@ export const nlHealth = {
   "diagnostics.health.clock_unknown.title":
     "De klok kon niet worden vergeleken",
   "diagnostics.health.clock_unknown.detail":
-    "Geen enkele nieuwsserver of webadres gaf zijn tijd door ({error}), dus de klok is niet gecontroleerd.",
+    "Geen enkele server of webadres gaf zijn tijd door ({error}), dus de klok is niet gecontroleerd.",
   "diagnostics.health.clock_off.title": "De klok loopt niet goed",
   "diagnostics.health.clock_far_off.title": "De klok loopt ver af",
   "diagnostics.health.clock.detailAhead":

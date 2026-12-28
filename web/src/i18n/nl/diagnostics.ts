@@ -64,7 +64,7 @@ export const nlDiagnostics = {
 
   "diagnostics.process.title": "Proces",
   "diagnostics.process.cpu": "CPU · Gonzo",
-  "diagnostics.process.workers": "CPU · workers (par2, unrar)",
+  "diagnostics.process.workers": "CPU · workers voor herstel en uitpakken",
   "diagnostics.process.cores": "{used} van {limit} kernen",
   "diagnostics.process.memoryContainer": "Geheugen · container",
   "diagnostics.process.memoryProcess": "Geheugen · proces",

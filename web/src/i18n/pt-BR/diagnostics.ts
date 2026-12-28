@@ -60,7 +60,7 @@ export const ptBRDiagnostics = {
   "diagnostics.pipeline.write.meter": "Atraso de gravação",
   "diagnostics.process.title": "Processo",
   "diagnostics.process.cpu": "CPU · Gonzo",
-  "diagnostics.process.workers": "CPU · workers (par2, unrar)",
+  "diagnostics.process.workers": "CPU · workers de reparo e extração",
   "diagnostics.process.cores": "{used} de {limit} núcleos",
   "diagnostics.process.memoryContainer": "Memória · contêiner",
   "diagnostics.process.memoryProcess": "Memória · processo",

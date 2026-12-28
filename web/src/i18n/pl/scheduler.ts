@@ -110,7 +110,7 @@ export const plScheduler = {
   "scheduler.overrides.worker.switch": "Obniż priorytet procesów roboczych",
   "scheduler.worker.title": "Edytuj priorytet procesów roboczych",
   "scheduler.worker.description":
-    "Naprawa par2 i rozpakowywanie działają z tą wartością nice w tych godzinach, aby NAS pozostał responsywny.",
+    "Naprawa i rozpakowywanie działają z tą wartością nice w tych godzinach, aby NAS pozostał responsywny.",
   "scheduler.worker.nice": "Wartość nice",
   "scheduler.worker.nice.hint":
     "1 to ledwie mniej niż zwykle, {max} to najniższy priorytet",
@@ -125,7 +125,7 @@ export const plScheduler = {
   "scheduler.model.when": "{days} · {time}",
   "scheduler.model.ruleName": "Reguła {n}",
   "scheduler.model.workerPriority":
-    "nice {nice} dla par2 i rozpakowywania, {from}–{until}",
+    "nice {nice} dla naprawy i rozpakowywania, {from}–{until}",
   "scheduler.model.action.limit": "Limit {limit}",
   "scheduler.model.action.limit.verb": "ogranicza prędkość do {limit}",
   "scheduler.model.action.full": "Pełna prędkość, bez limitu",

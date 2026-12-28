@@ -212,7 +212,7 @@ export const ptBRSettingsC = {
   "settings.storageSection.save.aria": "Salvar armazenamento",
   "settings.storageSection.incomplete": "Pasta de incompletos",
   "settings.storageSection.incomplete.hint":
-    "Downloads parciais e trabalho do par2",
+    "Downloads parciais e trabalho de reparo",
   "settings.storageSection.complete": "Pasta de concluídos",
   "settings.storageSection.complete.hint": "Downloads concluídos",
   "settings.storageSection.pause": "Pausar a entrada abaixo de",
@@ -422,7 +422,7 @@ export const ptBRSettingsC = {
   "settings.unpackingPolicy.unw.mode.aria": "Modo de extensões indesejadas",
   "settings.unpackingPolicy.unw.extensions": "Extensões",
   "settings.unpackingPolicy.unw.extensions.hint":
-    "Sem o ponto, qualquer caixa; * e ? são curingas, como exe, scr ou r??. Os arquivos PAR2 nunca são verificados",
+    "Sem o ponto, qualquer caixa; * e ? são curingas, como exe, scr ou r??. Os arquivos de recuperação nunca são verificados",
   "settings.unpackingPolicy.unw.extensions.placeholder": "exe, *.scr, r??",
   "settings.unpackingPolicy.unw.when": "Quando um arquivo é indesejado",
   "settings.unpackingPolicy.unw.when.off":

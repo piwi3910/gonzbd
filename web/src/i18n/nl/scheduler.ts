@@ -114,7 +114,7 @@ export const nlScheduler = {
 
   "scheduler.worker.title": "Workerprioriteit bewerken",
   "scheduler.worker.description":
-    "par2-herstel en uitpakken draaien in deze uren met deze nice-waarde, zodat de NAS responsief blijft.",
+    "Herstel en uitpakken draaien in deze uren met deze nice-waarde, zodat de NAS responsief blijft.",
   "scheduler.worker.nice": "Nice-waarde",
   "scheduler.worker.nice.hint":
     "1 is nauwelijks lager dan normaal, {max} is de laagste prioriteit",
@@ -132,7 +132,7 @@ export const nlScheduler = {
   "scheduler.model.when": "{days} · {time}",
   "scheduler.model.ruleName": "Regel {n}",
   "scheduler.model.workerPriority":
-    "nice {nice} voor par2 en uitpakken, {from}–{until}",
+    "nice {nice} voor herstel en uitpakken, {from}–{until}",
   "scheduler.model.action.limit": "Limiet {limit}",
   "scheduler.model.action.limit.verb": "beperkt tot {limit}",
   "scheduler.model.action.full": "Volle snelheid, geen limiet",

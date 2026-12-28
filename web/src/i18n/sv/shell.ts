@@ -162,7 +162,7 @@ export const svShell = {
     "Justeraren minskade till {count, plural, one {# anslutning} other {# anslutningar}} efter fel",
   "states.states.emptyQueueTitle": "Inget i kön",
   "states.states.emptyQueueBody":
-    "Släpp NZB-, torrent- eller Metalink-filer här, klistra in en länk med ⌘V eller anslut en app till API:et så att den skickar jobb på egen hand.",
+    "Släpp filer här, klistra in en länk med ⌘V eller anslut en app till API:et så att den skickar jobb på egen hand.",
   "states.states.addNzb": "Lägg till nedladdning",
   "states.states.noServersTitle": "Ställ in ett protokoll för att börja",
   "states.states.noServersBody":

@@ -127,7 +127,7 @@ export const esHealth = {
     "una prueba de servidor midió unos {rate} por conexión",
   "diagnostics.health.clock_unknown.title": "No se pudo comparar el reloj",
   "diagnostics.health.clock_unknown.detail":
-    "Ningún servidor de noticias ni dirección web respondió con su hora ({error}), así que no se comprobó el reloj.",
+    "Ningún servidor ni dirección web respondió con su hora ({error}), así que no se comprobó el reloj.",
   "diagnostics.health.clock_off.title": "El reloj está desajustado",
   "diagnostics.health.clock_far_off.title": "El reloj está muy desajustado",
   "diagnostics.health.clock.detailAhead":

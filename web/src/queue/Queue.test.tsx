@@ -882,7 +882,7 @@ describe("Timed pause", () => {
   it("the Pause menu pauses everything and the switches follow the status", async () => {
     const { calls } = setup();
     const sw = await screen.findByRole("switch", {
-      name: /Download new articles/,
+      name: /Download new data/,
     });
     await waitFor(() => expect((sw as HTMLInputElement).checked).toBe(true));
     await userEvent.click(screen.getAllByRole("button", { name: "Pause" })[0]!);

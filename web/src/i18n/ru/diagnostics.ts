@@ -60,7 +60,7 @@ export const ruDiagnostics = {
   "diagnostics.pipeline.write.meter": "Отставание записи",
   "diagnostics.process.title": "Процесс",
   "diagnostics.process.cpu": "ЦП · Gonzo",
-  "diagnostics.process.workers": "ЦП · обработчики (par2, unrar)",
+  "diagnostics.process.workers": "ЦП · обработчики восстановления и распаковки",
   "diagnostics.process.cores": "{used} из {limit} ядер",
   "diagnostics.process.memoryContainer": "Память · контейнер",
   "diagnostics.process.memoryProcess": "Память · процесс",

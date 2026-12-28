@@ -60,7 +60,7 @@ export const csDiagnostics = {
   "diagnostics.pipeline.write.meter": "Nahromadění zápisů",
   "diagnostics.process.title": "Proces",
   "diagnostics.process.cpu": "CPU · Gonzo",
-  "diagnostics.process.workers": "CPU · pracovní procesy (par2, unrar)",
+  "diagnostics.process.workers": "CPU · pracovní procesy opravy a rozbalování",
   "diagnostics.process.cores": "{used} z {limit} jader",
   "diagnostics.process.memoryContainer": "Paměť · kontejner",
   "diagnostics.process.memoryProcess": "Paměť · proces",

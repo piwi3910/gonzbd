@@ -23,11 +23,7 @@ describe("states", () => {
       screen.getByRole("heading", { name: "Nothing in the queue" }),
     ).toBeTruthy();
     expect(container.querySelector(".az-empty i.icon-inbox")).toBeTruthy();
-    expect(
-      screen.getByText(
-        /Drop NZB, torrent or Metalink files here, paste a link with/,
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(/Drop files here, paste a link with/)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Add download" }));
     expect(onAdd).toHaveBeenCalledOnce();
   });
