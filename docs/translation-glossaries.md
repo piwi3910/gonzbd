@@ -17,6 +17,11 @@ Japanese "ダウンロード", Russian "загрузка"), and never "NZB", whi
 failure reasons), never "article" or "par2" (GONZBD-286). "Info hash" is the identifier of a torrent and is written "info hash" (German "Info-Hash",
 Dutch "info-hash", Swedish "info-hash") in every language.
 
+The qBittorrent API has no sign-in of its own (GONZBD-290): in every language the one text that says how
+to sign in (`settings.qbit.keys`, also shown on the setup apps step) names the user name as "anything" and
+the password as an API key, main or per-app, whose scope limits what the app may do, and the apps are
+"apps", never "clients" of Gonzo.
+
 In every language "debrid" is the name of a kind of service and stays "debrid"; the service names
 (Real-Debrid, AllDebrid, Premiumize, TorBox) come from the services themselves and are never translated.
 
