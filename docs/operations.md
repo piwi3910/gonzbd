@@ -446,6 +446,8 @@ Docker's default of 10 seconds is shorter than the default shutdown timeout.
    before migrations run (see [backup.md](backup.md#before-an-upgrade)), but
    a copy you took and stored elsewhere is the one that survives a lost volume.
 2. Read the release notes for the new version.
+   When Gonzo starts, an instance name still at the old pre-rename default is changed
+   to `Gonzo` (see [upgrading-to-gonzo.md](upgrading-to-gonzo.md)); a name you chose is kept.
 3. Pull or build the new image, then `docker compose up -d --wait`. Compose
    stops the old container gracefully (section 8) and starts the new one.
 4. On start Gonzo applies any pending schema migrations, each in its own

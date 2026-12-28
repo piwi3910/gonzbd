@@ -102,7 +102,8 @@ minutes. The Sonarr, Radarr and qBittorrent client settings do not change (see s
 
 6. **Start Gonzo and check the log.** Sign in again: the session cookie has a new name, so
    every browser signs in once, and each browser starts with the default theme and language.
-   Your users, servers, categories, queue and history are there. Then make a backup
+   Your users, servers, categories, queue and history are there. An instance name that is still
+   the old default (`gonzbd`) is renamed to `Gonzo` at startup; a name you chose stays. Then make a backup
    (see [Backup and restore](backup.md)): Gonzo restores only backups that it made (format `gonzo-backup`, database
    `gonzo.db`), so backups of 0.19.0 and earlier can be restored only with the old image.
    Keep the old image and the copy from step 2 until a new backup exists.
