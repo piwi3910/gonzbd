@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
+import { formatFixed, formatNumber, formatPercent } from "../format.ts";
 import { Shell } from "../shell/Shell.tsx";
 import { idleStatus, queueList, queueSummary } from "../test/fixtures.ts";
 import { FakeEventSource, mockApi, session } from "../test/helpers.ts";
@@ -292,13 +293,137 @@ describe("Statistics screen", () => {
       within(card("Jobs finished")).getByText("98.2% succeeded"),
     ).toBeTruthy();
     expect(within(card("Average speed")).getByText("68.1")).toBeTruthy();
-    expect(within(card("Saved by repair")).getByText("117")).toBeTruthy();
+  });
+
+  // GONZBD-282: the cards of the page count every protocol; repair, fallback, the missing articles per
+  // server and the block quota are Usenet's and sit in the Usenet section.
+  // Fails if a Usenet-only card is drawn outside the Usenet section, or without Usenet.
+  it("shows the Usenet-only cards in the Usenet section and nowhere else", async () => {
+    setup({
+      "GET /api/v1/protocols/health": {
+        usenet: { total: 2, enabled: 2, up: 2 },
+        bittorrent: { mode: "direct", state: "direct", indexers: 0 },
+      },
+    });
+    const usenet = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>("[data-section=usenet]");
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    expect(
+      within(usenet).getByRole("link", { name: "Usenet" }).getAttribute("href"),
+    ).toBe("#/usenet");
+    expect(
+      within(
+        within(usenet)
+          .getByText("Saved by repair")
+          .closest(".az-stat") as HTMLElement,
+      ).getByText("117"),
+    ).toBeTruthy();
     expect(within(card("Fallback used")).getByText("0.41")).toBeTruthy();
     expect(
       within(card("Fallback used")).getByText(
         /38\.0 GiB from fallback servers/,
       ),
     ).toBeTruthy();
+    for (const name of [
+      "Saved by repair",
+      "Fallback used",
+      "Missing articles by server",
+      "Quota forecast",
+    ]) {
+      const el = screen.getByText(name, { selector: "span, h2" });
+      expect(el.closest("[data-section=usenet]"), name).toBeTruthy();
+    }
+    // The cards of every protocol stay outside it.
+    for (const name of ["Downloaded", "Jobs finished", "Average speed"])
+      expect(card(name).closest("[data-section=usenet]"), name).toBeNull();
+    expect(section("By protocol").closest("[data-section=usenet]")).toBeNull();
+    expect(section("Daily volume").closest("[data-section=usenet]")).toBeNull();
+  });
+
+  it("has no Usenet section and no split by server without Usenet", async () => {
+    setup({
+      "GET /api/v1/protocols/health": {
+        bittorrent: { mode: "direct", state: "direct", indexers: 0 },
+      },
+      "GET /api/v1/stats/protocols": protocols("both"),
+    });
+    const vol = await waitFor(() => section("Daily volume"));
+    await within(section("By protocol")).findByText("BitTorrent");
+    expect(document.querySelector("[data-section=usenet]")).toBeNull();
+    for (const name of [
+      "Saved by repair",
+      "Fallback used",
+      "Missing articles by server",
+      "Quota forecast",
+    ])
+      expect(screen.queryByText(name)).toBeNull();
+    expect(within(vol).queryByRole("radio", { name: "Server" })).toBeNull();
+    expect(within(vol).getByRole("radio", { name: "Protocol" })).toBeTruthy();
+  });
+
+  // Volume, jobs and success rate of every protocol, for each range of the picker.
+  // Fails if a range does not ask for its own days or the table keeps the figures of another range.
+  it("shows volume, jobs and success rate per protocol for every range", async () => {
+    const per = (from: string) => {
+      const n = Number(from.slice(-2)) + Number(from.slice(5, 7));
+      return {
+        from,
+        to: "2026-12-11",
+        protocols: [
+          {
+            protocol: "nzb",
+            bytes: n * GIB,
+            jobs: n,
+            succeeded: n - 1,
+            failed: 1,
+            success_rate: (n - 1) / n,
+          },
+          {
+            protocol: "torrent",
+            bytes: 2 * n * GIB,
+            jobs: 2 * n,
+            succeeded: 2 * n,
+            failed: 0,
+            success_rate: 1,
+          },
+        ],
+      };
+    };
+    const api = setup({
+      "GET /api/v1/stats/protocols": ({ url }: { url: URL }) =>
+        per(url.searchParams.get("from")!),
+    });
+    await within(await waitFor(() => section("By protocol"))).findByText(
+      "BitTorrent",
+    );
+    for (const range of ["7d", "30d", "90d", "1y", "All"] as const) {
+      await userEvent.click(screen.getByRole("radio", { name: range }));
+      const { from, to } = rangeBounds(range);
+      await waitFor(() =>
+        expect(
+          api.calls.some(
+            (c) =>
+              c.path === "/api/v1/stats/protocols" &&
+              c.search === `?from=${from}&to=${to}`,
+          ),
+        ).toBe(true),
+      );
+      const n = Number(from.slice(-2)) + Number(from.slice(5, 7));
+      await waitFor(() => {
+        const t = section("By protocol");
+        const nzb = within(t).getByText("Usenet").closest("tr")!;
+        const tor = within(t).getByText("BitTorrent").closest("tr")!;
+        expect(within(nzb).getByText(`${n}.0 GiB`)).toBeTruthy();
+        expect(within(nzb).getByText(formatNumber(n))).toBeTruthy();
+        expect(
+          within(nzb).getByText(`${formatFixed(((n - 1) / n) * 100, 1)}%`),
+        ).toBeTruthy();
+        expect(within(tor).getByText(formatPercent(1, 1))).toBeTruthy();
+        expect(within(tor).getByText(formatNumber(2 * n))).toBeTruthy();
+      });
+    }
   });
 
   it("asks for the chosen range and bucket when the range picker changes", async () => {
@@ -337,7 +462,14 @@ describe("Statistics screen", () => {
   it("stacks the volume by server with a legend and splits it by category on request", async () => {
     // Fails if the legend loses a server or the category split does not ask the API for it.
     const api = setup();
-    const vol = await waitFor(() => section("Daily volume"));
+    // The split starts by protocol; the Usenet servers are one choice of the picker.
+    const first = await waitFor(() => section("Daily volume"));
+    await userEvent.click(within(first).getByRole("radio", { name: "Server" }));
+    const vol = await waitFor(() => {
+      const v = section("Daily volume");
+      expect(within(v).getByText("Alpha EU")).toBeTruthy();
+      return v;
+    });
     expect(within(vol).getByText("Alpha EU")).toBeTruthy();
     expect(within(vol).getByText("Charlie block")).toBeTruthy();
     expect(within(vol).getByText("Volume per day, by server")).toBeTruthy();
@@ -625,11 +757,12 @@ describe("Statistics screen", () => {
   it("explains empty panels instead of drawing nothing", async () => {
     // Fails if a fresh install shows blank charts with no hint why.
     setup({
-      "GET /api/v1/stats/volume": {
+      "GET /api/v1/stats/volume": ({ url }: { url: URL }) => ({
         ...volume(),
+        by: url.searchParams.get("by"),
         totals: [0, 0, 0, 0],
         series: [],
-      },
+      }),
       "GET /api/v1/stats/heatmap": {
         cells: heat,
         max_mbps: 0,

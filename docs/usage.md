@@ -722,10 +722,18 @@ a failed job into a completed one by hand; its files stay as they are), delete
 entries (optionally with their files) and export to CSV. Retention can be set so
 history does not grow without bound, and an **Archive** view holds finished
 jobs older than the age you set under Settings, Downloads. Statistics (volume per day, per server, category and protocol, durations,
-failures, a heat map) are on the **Statistics** screen. A **By protocol** table
-there, and the **By protocol** speed and volume table under the Dashboard
-chart, split the bytes, the speed and the job outcomes by the source kind of the jobs
-(every protocol with a downloader has data).
+failures, a heat map) are on the **Statistics** screen. The screen counts every
+protocol first: the headline cards (downloaded, jobs finished, average speed), the daily volume,
+which starts split by protocol (category and, while Usenet is in use, server are the other
+choices), and a **By protocol** table with the volume, share, jobs and success rate of each
+protocol for the range you pick (7d, 30d, 90d, 1y or All; every protocol with a downloader has
+data). What only Usenet has sits in a **Usenet** section at the end of the screen, which
+is shown while Usenet is in use: jobs saved by repair, the share of articles a fallback server
+delivered, the missing articles per server, the quota forecast and the provider detail. The
+Dashboard's **By protocol** speed and volume table splits the speed and the bytes by the source
+kind of the jobs too, for the shorter ranges of the Dashboard.
+
+![Statistics: the cards and the volume by protocol first, the Usenet section last](assets/statistics-protocols.png)
 
 ### Output nobody imported
 

@@ -75,20 +75,33 @@ export function statsRoute(url: URL): unknown | undefined {
                 bs.reduce((a, _, i) => a + total(i) * s.share, 0),
               ),
             }))
-          : [
-              ["movies", 0.62],
-              ["tv", 0.21],
-              ["software", 0.09],
-              ["audio", 0.05],
-              ["documentary", 0.03],
-            ].map(([k, f]) => ({
-              key: k as string,
-              label: k as string,
-              values: bs.map((_, i) => Math.round(total(i) * (f as number))),
-              total: Math.round(
-                bs.reduce((a, _, i) => a + total(i) * (f as number), 0),
-              ),
-            }));
+          : by === "protocol"
+            ? [
+                ["nzb", 0.78],
+                ["torrent", 0.15],
+                ["debrid", 0.07],
+              ].map(([k, f]) => ({
+                key: k as string,
+                label: k as string,
+                values: bs.map((_, i) => Math.round(total(i) * (f as number))),
+                total: Math.round(
+                  bs.reduce((a, _, i) => a + total(i) * (f as number), 0),
+                ),
+              }))
+            : [
+                ["movies", 0.62],
+                ["tv", 0.21],
+                ["software", 0.09],
+                ["audio", 0.05],
+                ["documentary", 0.03],
+              ].map(([k, f]) => ({
+                key: k as string,
+                label: k as string,
+                values: bs.map((_, i) => Math.round(total(i) * (f as number))),
+                total: Math.round(
+                  bs.reduce((a, _, i) => a + total(i) * (f as number), 0),
+                ),
+              }));
       return {
         from,
         to,
@@ -99,6 +112,24 @@ export function statsRoute(url: URL): unknown | undefined {
         series,
       };
     }
+    // GONZBD-282: bytes, jobs and success rate per protocol, the same for every range in this mock.
+    case "/api/v1/stats/protocols":
+      return {
+        from,
+        to,
+        protocols: [
+          ["nzb", 6.9, 1190, 1170],
+          ["torrent", 1.2, 64, 60],
+          ["debrid", 0.4, 30, 30],
+        ].map(([protocol, tib, jobs, ok]) => ({
+          protocol,
+          bytes: Math.round((tib as number) * 1024 * GIB),
+          jobs,
+          succeeded: ok,
+          failed: (jobs as number) - (ok as number),
+          success_rate: (ok as number) / (jobs as number),
+        })),
+      };
     case "/api/v1/stats/heatmap":
       return {
         from,
