@@ -500,6 +500,9 @@ func (d *Downloader) runOnce(ctx context.Context, req Request) (Result, error) {
 	lt := d.register(req.JobID, t, sess, src.UpLimit, src.MaxPeers)
 	r := &run{d: d, req: req, t: t, js: js, comp: comp, statePath: statePath, src: src, sess: sess, lt: lt}
 	r.sequential.Store(src.Sequential)
+	// The limits hold from the first byte: the loop of the download applies them at its first tick,
+	// which comes after the files were selected and the library began to fetch.
+	r.applyLimits()
 	d.mu.Lock()
 	d.live[req.JobID] = r
 	d.mu.Unlock()
