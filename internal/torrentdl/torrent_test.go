@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -372,6 +373,41 @@ func TestTorrentFileSelection(t *testing.T) {
 
 // TestTorrentLimits: the torrent limits slow a download down, the limit of all torrents and the limit
 // of the job both apply, and the upload limit is the client's.
+// TestTorrentLimitsHoldFromTheFirstByte: the limits of a job are applied before the torrent can
+// receive anything, not at the first tick of the download loop. The loop's first tick comes after the
+// files were selected, so a download that is fast (a seeder on the same host) could receive the
+// first part of the file, or all of it, without a limit; on a slow, busy machine
+// TestTorrentLimits/this_job saw a 384 KiB download limited to 128 KiB/s finish in 518 ms. Here the
+// first read of the limits takes a second, which is the time a busy machine can take between the
+// selection of the files and the first tick: nothing may arrive in it.
+// Fails if the limits are first applied once the files are selected.
+func TestTorrentLimitsHoldFromTheFirstByte(t *testing.T) {
+	files := content{"l.bin": payload(384<<10, 21)}
+	tr := newTracker(t)
+	seedDir := t.TempDir()
+	raw, _ := writeTree(t, seedDir, "lim", files, 32<<10, tr.announceURL())
+	sd := startSeeder(t, seedDir, raw, seedOpts{})
+	tr.setPeers(sd.addr())
+	e := newEnv(t)
+	d := e.downloader(nil)
+	j := e.newJob(job.TorrentSource{Input: job.TorrentFile, Torrent: raw})
+	req := e.request(j)
+	var first sync.Once
+	req.Limits = func() Limits {
+		first.Do(func() { time.Sleep(time.Second) })
+		return Limits{Down: 128 << 10}
+	}
+	start := time.Now()
+	if _, err := d.Run(context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	// 1 s of waiting for the limits, then (384-128) KiB at 128 KiB/s: about 3 s. Unlimited during the wait
+	// it would be about 1 s.
+	if el := time.Since(start); el < 2*time.Second {
+		t.Fatalf("a 384 KiB download limited to 128 KiB/s took %s: the limit was not in force from the first byte", el)
+	}
+}
+
 func TestTorrentLimits(t *testing.T) {
 	files := content{"l.bin": payload(384<<10, 21)}
 	tr := newTracker(t)
