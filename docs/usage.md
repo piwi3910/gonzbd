@@ -1190,7 +1190,7 @@ memory either.
 
 The header has a speed limit menu with presets for the global limit. Below them
 it lists the limit of each protocol group (Usenet; web files, remote files and
-debrid; BitTorrent download; BitTorrent upload) with what applies now, lets you
+debrid together; BitTorrent download; BitTorrent upload) with what applies now, lets you
 change one, and holds the switch of the alternative speeds. The **Scheduler**
 applies rules by day and time: pause, limit speed (the global limit or one of
 the protocol limits), switch the alternative speeds on, or restrict categories,
@@ -1201,15 +1201,18 @@ with temporary overrides. Quotas per server can be forecast. See
 
 One **global limit** caps every download together, and under it each group of
 protocols has a limit of its own: **Usenet**, **Direct** (web files, remote
-files and debrid together) and **BitTorrent download**, plus a **BitTorrent
-upload** limit. A protocol limit never exceeds the global limit in force, and a
-group without a limit is limited by it. The global limit is one budget for all
+files and debrid together, a ceiling) and **BitTorrent download**, plus a
+**BitTorrent upload** limit. Web files, remote files and debrid also have a limit
+of their own under Settings, Downloads: each is held to its own limit while the
+others run at theirs, and all three together to the direct limit. A protocol
+limit never exceeds the global limit in force, and a group without a limit is
+limited by it. The global limit is one budget for all
 of them, torrents included: the torrents take what the others leave of it, and
 always at least half of it, so a busy Usenet queue cannot starve them and they
 cannot stop it. Each limit has an **alternative** value for times when you want
 less (or more) speed: switch **Alternative speeds** on in the speed menu or in
 Settings, Downloads, or let a Scheduler rule do it, and every limit that has an
-alternative value uses it. Settings, Downloads shows the five limits and their
+alternative value uses it. Settings, Downloads shows the limits and their
 alternative values in your speed unit. The statistics and the **Volume by protocol**
 card of the Dashboard show the speed of each protocol next to these limits.
 The SABnzbd API's speed limit is the Usenet limit; see

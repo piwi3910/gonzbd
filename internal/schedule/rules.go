@@ -85,7 +85,7 @@ type Rule struct {
 	// Percent is the bandwidth limit as a share (1 to 100) of the measured line
 	// speed, instead of Value. It does nothing until a line speed is measured.
 	Percent *int
-	// Target names the limit a bandwidth rule sets (GONZBD-251): usenet, direct, torrent or
+	// Target names the limit a bandwidth rule sets (GONZBD-251, GONZBD-306): usenet, direct, http, remote, debrid, torrent or
 	// torrent_up. Empty is the global limit, as before; the rule then may also give a percent.
 	Target string
 	// Servers are the server IDs the disable_server action turns off.

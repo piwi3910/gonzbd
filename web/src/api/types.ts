@@ -703,8 +703,12 @@ export interface Retention {
 export interface SpeedValues {
   global: number;
   usenet: number;
-  /** Web files, remote files and debrid together. */
+  /** Web files, remote files and debrid together: a ceiling over the next three. */
   direct: number;
+  /** Web files alone (GONZBD-306). */
+  http: number;
+  remote: number;
+  debrid: number;
   torrent: number;
   torrent_up: number;
 }
@@ -719,6 +723,8 @@ export interface SpeedLimits {
   alt_active: boolean;
   /** What applies now: the alternative values while they are on, no protocol limit above the global one. */
   effective: SpeedValues;
+  /** Where each effective limit comes from: manual, rule, alt or none (GONZBD-306). */
+  effective_source?: Record<SpeedTarget, "manual" | "rule" | "alt" | "none">;
 }
 
 export interface Status {

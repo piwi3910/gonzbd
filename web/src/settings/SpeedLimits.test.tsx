@@ -13,7 +13,16 @@ import { Settings } from "./Settings.tsx";
 import { baseRoutes } from "./testFixtures.ts";
 
 const MIB = 1024 * 1024;
-const zero = { global: 0, usenet: 0, direct: 0, torrent: 0, torrent_up: 0 };
+const zero = {
+  global: 0,
+  usenet: 0,
+  direct: 0,
+  http: 0,
+  remote: 0,
+  debrid: 0,
+  torrent: 0,
+  torrent_up: 0,
+};
 const doc = {
   limits: { ...zero, global: 50 * MIB, usenet: 20 * MIB, torrent: 8 * MIB },
   alt: { ...zero, global: 5 * MIB },
@@ -85,6 +94,9 @@ describe("Limits per protocol in the Downloads pane", () => {
       limits: {
         usenet: 20 * MIB,
         direct: 0,
+        http: 0,
+        remote: 0,
+        debrid: 0,
         torrent: 8 * MIB,
         torrent_up: 1.5 * MIB,
       },
@@ -92,6 +104,9 @@ describe("Limits per protocol in the Downloads pane", () => {
         global: 5 * MIB,
         usenet: 0,
         direct: 0,
+        http: 0,
+        remote: 0,
+        debrid: 0,
         torrent: 2 * MIB,
         torrent_up: 0,
       },

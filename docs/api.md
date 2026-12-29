@@ -543,12 +543,16 @@ jobs only.
 
 ### Speed limits
 
-`GET /api/v1/settings/speed-limits` answers `{limits, alt, alt_active, effective}` (GONZBD-251). `limits`
-and `alt` hold `global`, `usenet`, `direct` (web files, remote files and debrid), `torrent` (the BitTorrent
-download) and `torrent_up` (its upload) in bytes per second, 0 for none; `alt` are the alternative values
+`GET /api/v1/settings/speed-limits` answers `{limits, alt, alt_active, effective, effective_source}`
+(GONZBD-251, GONZBD-306). `limits` and `alt` hold `global`, `usenet`, `direct` (web files, remote files
+and debrid together, a ceiling over the next three), `http`, `remote`, `debrid`, `torrent` (the BitTorrent
+download) and `torrent_up` (its upload) in bytes per second, 0 for none; a limit of `http`, `remote` or
+`debrid` above `direct` is brought down to it, a protocol without a limit shares the `direct` one; `alt` are the alternative values
 and `alt_active` says the alternative speeds are on; `effective` is what applies now: the alternative values
 while they are on, and no download limit above the global one (a protocol without a limit gets the global
-one; the upload is not capped by it). `PUT` takes `limits`, `alt` and `alt_active`, any of them and any
+one; the upload is not capped by it); `effective_source` says where each effective limit comes from:
+`manual`, `rule` (a schedule rule), `alt` (the alternative value) or `none`, and for a limit brought down
+to the one over it, the source of that one. `PUT` takes `limits`, `alt` and `alt_active`, any of them and any
 field of the first two, and keeps what it does not name; a negative value, an unknown field or an empty
 body is a 400. The change reaches running downloads within a second. `GET /api/v1/status` carries the same
 document as `speed`, and a change arrives on the `status` event topic. A schedule rule names the limit it

@@ -354,15 +354,19 @@ The speed unit applies to every speed in the app. Each quantity (download speed,
 #### Speed limits
 
 There is one **global limit** over everything that downloads (`bandwidth_limit`, the one in the top bar,
-the Queue page and the Scheduler), and under it a limit for each of three groups of protocols and one
-for the BitTorrent upload (GONZBD-251, GONZBD-ADR-19). All are in bytes per second, 0 is no limit, and
-all are set under Settings, Downloads and in the speed menu of the top bar:
+the Queue page and the Scheduler), and under it a limit for each protocol and one for the BitTorrent
+upload (GONZBD-251, GONZBD-306, GONZBD-ADR-19). All are in bytes per second, 0 is no limit, and
+all are set under Settings, Downloads (the speed menu of the top bar has the global, Usenet, direct and
+BitTorrent ones):
 
 | Limit               | Key                          | Applies to                                                                                                                                 |
 | ------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Global              | `bandwidth_limit`            | every download of every protocol together                                                                                                  |
 | Usenet              | `bandwidth_limit.usenet`     | NZB jobs (source kind `nzb`)                                                                                                               |
-| Direct              | `bandwidth_limit.direct`     | web files, remote files (FTP, FTPS, SFTP, WebDAV, S3) and debrid downloads together, one budget for the three (`http`, `remote`, `debrid`) |
+| Direct              | `bandwidth_limit.direct`     | web files, remote files and debrid downloads together: a ceiling over the next three, one budget for all of them                           |
+| Web files           | `bandwidth_limit.http`       | web file downloads (source kind `http`)                                                                                                    |
+| Remote files        | `bandwidth_limit.remote`     | remote file downloads (FTP, FTPS, SFTP, WebDAV, S3; source kind `remote`)                                                                  |
+| Debrid              | `bandwidth_limit.debrid`     | debrid downloads (source kind `debrid`)                                                                                                    |
 | BitTorrent download | `bandwidth_limit.torrent`    | all torrents together                                                                                                                      |
 | BitTorrent upload   | `bandwidth_limit.torrent_up` | all torrents together, seeding included; the global limit does not cap it, it is a download limit                                          |
 
@@ -370,8 +374,13 @@ How they combine, for a download:
 
 - The **global limit is one budget shared by every protocol**. Usenet, web, remote and debrid reads take
   from it directly. A protocol limit sits under it and can never exceed it: a protocol limit above the
-  global limit in force is brought down to it, and a protocol without a limit is limited by it.
-  `effective` in `/api/v1/settings/speed-limits` shows what applies; the stored values stay as set.
+  global limit in force is brought down to it, and a protocol without a limit is limited by it. The
+  `PUT` does not refuse such a value; it is kept as set and `effective` shows what applies.
+- Web files, remote files and debrid each have a limit of their own, and **Direct stays a ceiling over
+  the three**: their traffic is held to its own protocol's limit and, together with the other two, to the
+  direct limit. A limit of one of the three above the direct limit is brought down to it, and one without
+  a limit is limited by it. The limit of one protocol does not slow another down. `effective` shows the
+  limit of each protocol in force, and `effective_source` where it comes from.
 - The torrent library moves the bytes itself and cannot take from the shared budget, so the torrents
   get a share of it that is worked out a few times a second: what the other protocols leave of the
   global limit, never less than half of it. What the torrents receive is also booked on the shared
@@ -380,7 +389,7 @@ How they combine, for a download:
   an exact split: the torrent client's rates are set a few times a second.
 - A job's own limit, its category's limit and a schedule rule for categories apply on top, as before:
   the lowest holds.
-- Each of the five limits has an **alternative value** (`alt`). While the **alternative speeds** are on
+- Each of the limits has an **alternative value** (`alt`). While the **alternative speeds** are on
   (`alt_active`, the switch in the speed menu and in Settings, Downloads, or an `alt_speed` rule of
   the Scheduler), a limit with an alternative value above 0 uses it instead of its normal value; a limit
   without one keeps its normal value. The alternative global value takes the place of the global limit,
@@ -388,11 +397,15 @@ How they combine, for a download:
 - A change by hand holds against the rule of the Scheduler for that limit until the rule's next start
   or end, like a change of the global limit does.
 
-`GET` and `PUT /api/v1/settings/speed-limits` carry the limits, the alternative values, `alt_active` and
-`effective`; `GET /api/v1/status` carries the same document as `speed`. `bandwidth_limit` in the status
+`GET` and `PUT /api/v1/settings/speed-limits` carry the limits, the alternative values, `alt_active`,
+`effective` and `effective_source`; `GET /api/v1/status` carries the same document as `speed`. `bandwidth_limit` in the status
 stays the stored global limit (which can be a percent of the line speed, and a timed limit).
 
-**Upgrading.** The earlier separate limits are merged by a migration, so every download stays within the limit it
+**Upgrading to separate web, remote and debrid limits (GONZBD-306).** Nothing is migrated: the three new
+limits start at 0 (none), so web files, remote files and debrid downloads still share the stored direct
+limit and behave as before. Set one to hold that protocol under the direct limit.
+
+**Upgrading from the earlier limits (GONZBD-251).** The earlier separate limits are merged by a migration, so every download stays within the limit it
 had. `bandwidth_limit.http`, `.remote` and `.debrid` become the one direct limit: the lowest
 of those that were set (a value of 0 is unlimited and does not count), which also applies to a protocol
 that had no limit of its own. `bandwidth_limit.torrent`, which held for the download and the upload,
@@ -711,17 +724,18 @@ was not running is not made up for (the sources also refresh on their own
 interval). In the API it is the action `refresh_passwords`.
 
 A bandwidth rule sets the global limit, or with a **target** (GONZBD-251) one of the other limits of the
-[speed limits](#speed-limits): `usenet`, `direct` (web files, remote files, debrid), `torrent` (the
-BitTorrent download) or `torrent_up` (the BitTorrent upload), each in bytes per second. A rule for a target
+[speed limits](#speed-limits): `usenet`, `direct` (web files, remote files and debrid together), `http` (web files), `remote`
+(remote files), `debrid`, `torrent` (the BitTorrent download) or `torrent_up` (the BitTorrent upload), each
+in bytes per second. A rule for a target
 takes no percent and no categories, never changes another limit, and the limit goes back to none when the
-window of its last rule ends. Each target is a setting of its own (`bandwidth.usenet`, `bandwidth.direct`,
-`bandwidth.torrent`, `bandwidth.torrent_up` in `overrides`), so a manual change of one does not end the
+window of its last rule ends. Each target is a setting of its own (`bandwidth.usenet`, `bandwidth.direct`, `bandwidth.http`,
+`bandwidth.remote`, `bandwidth.debrid`, `bandwidth.torrent`, `bandwidth.torrent_up` in `overrides`), so a manual change of one does not end the
 rule of another. The action **Alternative speeds** (`alt_speed`) switches the alternative speeds on for its
 window and off when no such rule holds any more; it takes no value, percent or categories, and the
 alternative value of each limit is set under Settings, Downloads. The week grid shows the global limit; the
 rules for a target and for the alternative speeds are in the rule list. Vacation mode turns them back to no
-limit and the alternative speeds off, but only where one of these rules has held them. Test:
-`TestScheduleProtocolLimit`.
+limit and the alternative speeds off, but only where one of these rules has held them. Tests:
+`TestScheduleProtocolLimit`, `TestScheduleBandwidthTargetNewProtocols`.
 
 What holds a setting, highest first:
 

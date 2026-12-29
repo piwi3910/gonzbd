@@ -22,8 +22,8 @@ func TestProtocolLimits(t *testing.T) {
 	st := open(t, path)
 
 	for kind, want := range map[job.Kind]string{
-		job.KindNZB: TargetUsenet, job.KindHTTP: TargetDirect, job.KindRemote: TargetDirect,
-		job.KindDebrid: TargetDirect, job.KindTorrent: TargetTorrent,
+		job.KindNZB: TargetUsenet, job.KindHTTP: TargetHTTP, job.KindRemote: TargetRemote,
+		job.KindDebrid: TargetDebrid, job.KindTorrent: TargetTorrent,
 	} {
 		if got := KindTarget(kind); got != want {
 			t.Errorf("KindTarget(%s) = %q, want %q", kind, got, want)
@@ -49,7 +49,7 @@ func TestProtocolLimits(t *testing.T) {
 		t.Errorf("setting the groups changed the global limit to %d", n)
 	}
 	s, _ = st.SpeedState(ctx)
-	if got, want := s.Effective(), (SpeedLimits{Usenet: 8000, Direct: 3000, Torrent: 2000, TorrentUp: 900}); got != want {
+	if got, want := s.Effective(), (SpeedLimits{Usenet: 8000, Direct: 3000, HTTP: 3000, Remote: 3000, Debrid: 3000, Torrent: 2000, TorrentUp: 900}); got != want {
 		t.Errorf("effective without a global limit = %+v, want %+v", got, want)
 	}
 
@@ -58,7 +58,7 @@ func TestProtocolLimits(t *testing.T) {
 	set(TargetGlobal, 5000)
 	set(TargetDirect, 0)
 	s, _ = st.SpeedState(ctx)
-	if got, want := s.Effective(), (SpeedLimits{Global: 5000, Usenet: 5000, Direct: 5000, Torrent: 2000, TorrentUp: 900}); got != want {
+	if got, want := s.Effective(), (SpeedLimits{Global: 5000, Usenet: 5000, Direct: 5000, HTTP: 5000, Remote: 5000, Debrid: 5000, Torrent: 2000, TorrentUp: 900}); got != want {
 		t.Errorf("effective under a global limit = %+v, want %+v", got, want)
 	}
 	if n, _ := st.TargetLimit(ctx, TargetUsenet); n != 8000 {
@@ -83,7 +83,7 @@ func TestProtocolLimits(t *testing.T) {
 		t.Fatal(err)
 	}
 	s, _ = st.SpeedState(ctx)
-	if got, want := s.Effective(), (SpeedLimits{Global: 4000, Usenet: 4000, Direct: 4000, Torrent: 500, TorrentUp: 100}); got != want {
+	if got, want := s.Effective(), (SpeedLimits{Global: 4000, Usenet: 4000, Direct: 4000, HTTP: 4000, Remote: 4000, Debrid: 4000, Torrent: 500, TorrentUp: 100}); got != want {
 		t.Errorf("effective in the alternative mode = %+v, want %+v", got, want)
 	}
 	if !s.AltActive {
@@ -100,12 +100,15 @@ func TestProtocolLimits(t *testing.T) {
 		t.Error("a negative alternative limit was accepted")
 	}
 
-	// A source kind reads and writes the limit of its group.
+	// A source kind reads and writes the limit of its own protocol.
 	if err := st.SetProtocolBandwidthLimit(ctx, job.KindRemote, 1234); err != nil {
 		t.Fatal(err)
 	}
-	if n, _ := st.ProtocolBandwidthLimit(ctx, job.KindDebrid); n != 1234 {
-		t.Errorf("debrid limit = %d, want the direct group's 1234", n)
+	if n, _ := st.ProtocolBandwidthLimit(ctx, job.KindDebrid); n != 0 {
+		t.Errorf("debrid limit = %d, want its own (none): setting the remote limit must not touch it", n)
+	}
+	if n, _ := st.TargetLimit(ctx, TargetRemote); n != 1234 {
+		t.Errorf("remote limit = %d, want 1234", n)
 	}
 
 	s, _ = open(t, path).SpeedState(ctx)
