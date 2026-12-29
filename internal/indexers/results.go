@@ -374,6 +374,9 @@ const (
 	SortTitle = "title"
 	// SortSeeders puts the largest swarm first; a result without seeders (every usenet result) comes last.
 	SortSeeders = "seeders"
+	// SortPopularity puts the most wanted first, NZBs by grabs and torrents by seeders in one list (GONZBD-316);
+	// a result that reports neither comes last, whichever the order.
+	SortPopularity = "popularity"
 )
 
 // Sort orders hits. by is SortAge (newest first), SortSize and SortGrabs
@@ -388,12 +391,21 @@ func Sort(hits []Hit, by string, asc bool) {
 			return cmp64(int64(b.Grabs), int64(a.Grabs))
 		case SortSeeders:
 			return cmp64(seedersOf(b), seedersOf(a))
+		case SortPopularity:
+			return cmp64(popularityValue(b), popularityValue(a))
 		case SortTitle:
 			return strings.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title))
 		}
 		return cmp64(b.Published.Unix(), a.Published.Unix())
 	}
 	sort.SliceStable(hits, func(i, j int) bool {
+		// A release with no date or no popularity is last in both orders: it is not the oldest or the least wanted.
+		if by == SortAge || by == SortPopularity {
+			ki, kj := unknownKey(hits[i], by), unknownKey(hits[j], by)
+			if ki != kj {
+				return kj
+			}
+		}
 		c := less(hits[i], hits[j])
 		if c == 0 {
 			return strings.ToLower(hits[i].Title) < strings.ToLower(hits[j].Title)
@@ -403,6 +415,21 @@ func Sort(hits []Hit, by string, asc bool) {
 		}
 		return c < 0
 	})
+}
+
+// unknownKey says the key a sort by is not known for the hit.
+func unknownKey(h Hit, by string) bool {
+	if by == SortAge {
+		return h.Published.IsZero()
+	}
+	return popularityOf(h.Release) == nil
+}
+
+func popularityValue(h Hit) int64 {
+	if p := popularityOf(h.Release); p != nil {
+		return int64(p.Value)
+	}
+	return 0
 }
 
 // seedersOf is the key of SortSeeders: a usenet result has no swarm and comes after a torrent whose swarm is unknown.
