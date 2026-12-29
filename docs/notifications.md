@@ -126,7 +126,9 @@ on-screen message stays here.
 A channel receives the events you tick: **Job failed**, **Job held**, **Job
 completed**, **Disk below threshold**, **Server down**, **Server quota**,
 **Queue finished**, **Queue paused**, **Queue resumed**, **Update available**,
-**Backup upload failed** (a backup could not be copied to a remote
+**Debrid premium ending** (`debrid.premium_expiring`: a debrid account's premium ends
+within 7 days or has ended, see [Debrid services](usage.md#debrid-services); sent once for
+each end date), **Backup upload failed** (a backup could not be copied to a remote
 destination, see [Remote destinations](backup.md#remote-destinations); sent once
 for each backup) and **Output not imported** (`job.not_imported`: a finished job's
 folder is still in the complete folder after the time you set and no app picked it

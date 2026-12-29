@@ -49,9 +49,17 @@ type Fake struct {
 	Added   []string
 	Deleted []string
 	// Auth is every Authorization header received.
-	Auth  []string
-	polls map[string]int
-	next  int
+	Auth []string
+	// Expiry is the end of the premium the account reports (2030-01-01 when zero); Free makes the
+	// account report no premium at all. Set them with SetPlan.
+	Expiry time.Time
+	Free   bool
+	// fault answers every request with an HTTP status instead of serving it (SetFault).
+	fault      int
+	retryAfter int
+	dlStatus   int
+	polls      map[string]int
+	next       int
 }
 
 // New starts a fake of svc; it stops with the test.
@@ -107,6 +115,36 @@ func (f *Fake) SetQueuedPolls(n int) {
 	f.QueuedPolls = n
 }
 
+// SetDownloadStatus makes the file downloads (the /dl/ addresses the service hands out) answer with
+// an HTTP status instead of the file; 0 serves them normally again.
+func (f *Fake) SetDownloadStatus(status int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.dlStatus = status
+}
+
+// SetPlan changes the premium the account reports: its end, and whether it has none.
+func (f *Fake) SetPlan(expiry time.Time, free bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.Expiry, f.Free = expiry, free
+}
+
+// SetFault makes every request answer with HTTP status (429, 503 ...) and a Retry-After of
+// retryAfter seconds when positive; status 0 serves normally again.
+func (f *Fake) SetFault(status, retryAfter int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.fault, f.retryAfter = status, retryAfter
+}
+
+func (f *Fake) expiry() time.Time {
+	if f.Expiry.IsZero() {
+		return time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
+	}
+	return f.Expiry
+}
+
 // Snapshot returns copies of what was added and deleted.
 func (f *Fake) Snapshot() (added, deleted []string) {
 	f.mu.Lock()
@@ -157,6 +195,10 @@ func (f *Fake) serve(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if strings.HasPrefix(r.URL.Path, "/dl/") { // the files: a plain, public address
+		if f.dlStatus != 0 {
+			http.Error(w, "unavailable", f.dlStatus)
+			return
+		}
 		name, _ := url.PathUnescape(strings.TrimPrefix(r.URL.Path, "/dl/"))
 		data, ok := f.Files[name]
 		if !ok {
@@ -168,6 +210,13 @@ func (f *Fake) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f.Calls = append(f.Calls, r.Method+" "+r.URL.Path)
+	if f.fault != 0 {
+		if f.retryAfter > 0 {
+			w.Header().Set("Retry-After", strconv.Itoa(f.retryAfter))
+		}
+		writeJSON(w, f.fault, map[string]any{"error": "unavailable"})
+		return
+	}
 	f.Auth = append(f.Auth, r.Header.Get("Authorization"))
 	_ = r.ParseForm()
 	if r.URL.Query().Get("token") == Token {
@@ -240,7 +289,11 @@ func (f *Fake) realDebrid(w http.ResponseWriter, r *http.Request) {
 	p := strings.TrimPrefix(r.URL.Path, "/rest/1.0")
 	switch {
 	case p == "/user":
-		writeJSON(w, 200, map[string]any{"id": 1, "username": "alice", "type": "premium", "premium": 86400, "expiration": "2030-01-01T00:00:00.000Z"})
+		typ := "premium"
+		if f.Free {
+			typ = "free"
+		}
+		writeJSON(w, 200, map[string]any{"id": 1, "username": "alice", "type": typ, "premium": 86400, "expiration": f.expiry().UTC().Format("2006-01-02T15:04:05.000Z")})
 	case p == "/torrents/addMagnet":
 		f.Added = append(f.Added, r.PostFormValue("magnet"))
 		writeJSON(w, 201, map[string]any{"id": f.newID("RD"), "uri": "https://api.real-debrid.com/rest/1.0/torrents/info/x"})
@@ -300,7 +353,7 @@ func adOK(w http.ResponseWriter, data any) {
 func (f *Fake) allDebrid(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/v4/user":
-		adOK(w, map[string]any{"user": map[string]any{"username": "alice", "isPremium": true, "premiumUntil": 1893456000}})
+		adOK(w, map[string]any{"user": map[string]any{"username": "alice", "isPremium": !f.Free, "premiumUntil": f.expiry().Unix()}})
 	case "/v4/magnet/upload":
 		m := r.PostForm["magnets[]"]
 		f.Added = append(f.Added, m...)
@@ -354,7 +407,7 @@ func (f *Fake) allDebrid(w http.ResponseWriter, r *http.Request) {
 func (f *Fake) premiumize(w http.ResponseWriter, r *http.Request) {
 	switch strings.TrimPrefix(r.URL.Path, "/api") {
 	case "/account/info":
-		writeJSON(w, 200, map[string]any{"status": "success", "customer_id": "314159", "premium_until": 1893456000, "limit_used": 0.1})
+		writeJSON(w, 200, map[string]any{"status": "success", "customer_id": "314159", "premium_until": f.expiry().Unix(), "limit_used": 0.1})
 	case "/transfer/create":
 		if b := f.formFile(r, "src"); b != nil {
 			f.addedTorrent(b)
@@ -457,7 +510,11 @@ func (f *Fake) torBox(w http.ResponseWriter, r *http.Request) {
 	}
 	switch p {
 	case "/user/me":
-		tbOK(w, map[string]any{"id": 1, "email": "alice@example.org", "plan": 2, "premium_expires_at": "2030-01-01T00:00:00Z"})
+		plan := 2
+		if f.Free {
+			plan = 0
+		}
+		tbOK(w, map[string]any{"id": 1, "email": "alice@example.org", "plan": plan, "premium_expires_at": f.expiry().UTC().Format(time.RFC3339)})
 	case "/torrents/createtorrent":
 		if b := f.formFile(r, "file"); b != nil {
 			f.addedTorrent(b)

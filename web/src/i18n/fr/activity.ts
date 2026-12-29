@@ -87,4 +87,5 @@ export const frActivity = {
   "activity.bell.list.aria": "Dernières entrées",
   "activity.bell.open": "Ouvrir le journal d'activité",
   "activity.bell.view": "Voir l'activité",
+  "activity.event.debridPremium": "Fin prochaine du premium debrid",
 } satisfies Record<keyof typeof activity, string>;

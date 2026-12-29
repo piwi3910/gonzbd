@@ -946,4 +946,32 @@ export const settingsA = {
   "settings.downloadsPane.seeding.saved": "Seeding settings saved",
   "settings.downloadsPane.seeding.ratioError": "Enter a ratio from 0 to 1000",
   "settings.downloadsPane.seeding.minutesError": "Enter whole minutes",
+  "settings.debrid.state.ok": "Working",
+  "settings.debrid.state.unknown": "Not checked yet",
+  "settings.debrid.state.refused": "Token refused",
+  "settings.debrid.state.expired": "No premium",
+  "settings.debrid.state.down": "Service failing",
+  "settings.debrid.state.rateLimited": "Rate limited",
+  "settings.debrid.state.full": "All slots in use",
+  "settings.debrid.premiumUntil":
+    "Premium until {date}: {days, plural, one {# day} other {# days}} left.",
+  "settings.debrid.premiumEnded": "Premium ended on {date}.",
+  "settings.debrid.premiumNone": "No active premium.",
+  "settings.debrid.premiumSoon": "Premium ends soon",
+  "settings.debrid.slotsUsed": "{used} of {slots} slots in use",
+  "settings.debrid.slotsRunning":
+    "{used, plural, one {# job} other {# jobs}} running at this account",
+  "settings.debrid.backoff": "Gonzo tries this account again at {time}.",
+  "settings.debrid.errors": "Recent errors",
+  "settings.debrid.slots": "Slots",
+  "settings.debrid.slots.hint":
+    "How many jobs may run at this account at once; 0 sets no limit of Gonzo's. A full account is skipped when a category with several accounts picks one.",
+  "settings.debrid.slotsAria": "Slots of the debrid account {name}",
+  "settings.debrid.slotsError": "Enter a whole number from 0 to 1000.",
+  "settings.categoriesCard.debrid.fallback": "Fallback account {n}",
+  "settings.categoriesCard.debrid.fallback.hint":
+    "A job goes to the first account that is working and has a free slot. If an account fails before the download starts, the job moves on to the next one.",
+  "settings.categoriesCard.debrid.fallback.remove": "Remove this fallback",
+  "settings.categoriesCard.debrid.fallback.add": "Add a fallback account",
+  "settings.categoriesCard.debrid.fallback.pick": "Choose an account",
 } as const;

@@ -384,4 +384,8 @@ export const svShell = {
   "shell.health.remoteUntested":
     "Fjärrkällor: {up} av {total} nåbara, {untested} otestade",
   "shell.health.web": "Webbplatser: {count}",
+  "shell.health.debridUnavailable":
+    "{count, plural, one {# konto otillgängligt} other {# konton otillgängliga}}",
+  "shell.health.debridExpiring":
+    "{count, plural, one {# premium upphör snart} other {# premium upphör snart}}",
 } satisfies Record<keyof typeof shell, string>;

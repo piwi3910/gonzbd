@@ -158,6 +158,8 @@ export interface DebridSourceInfo {
   service?: string;
   service_label?: string;
   account?: string;
+  /** The accounts the job left because they failed before its transfer started (GONZBD-295). */
+  moved_from?: string[];
   input: "magnet" | "torrent" | "link";
   /** What the service last reported. */
   status: "queued" | "downloading" | "ready" | "";
@@ -434,6 +436,11 @@ export interface Category {
    */
   torbox_usenet?: "" | "off" | "fallback" | "always";
   torbox_account?: string;
+   * The group of debrid accounts in priority order (GONZBD-295): a new job goes to the first healthy
+   * account with a free slot, and a job whose account fails before its transfer starts moves to the
+   * next one. A single account is a group of one; debrid_account is its first member.
+   */
+  debrid_accounts?: string[];
   /**
    * The ordered routes tried for a torrent of the category that goes to a debrid account, and for one the
    * cache check cannot place; empty follows the default list (GONZBD-293).
@@ -477,7 +484,27 @@ export interface DebridAccount {
   name: string;
   service: string;
   token: string;
+  /** How many jobs may run at the account at once; 0 sets no limit of Gonzo's. */
+  slots?: number;
   created_at: string;
+  health?: DebridHealth;
+}
+
+/** What is known of a debrid account right now (GONZBD-295). */
+export interface DebridHealth {
+  state:
+    "ok" | "unknown" | "refused" | "expired" | "down" | "rate_limited" | "full";
+  token: "valid" | "refused" | "unknown";
+  username?: string;
+  premium?: boolean;
+  premium_expires_at?: string;
+  premium_days_left?: number;
+  premium_expiring: boolean;
+  slots_in_use: number;
+  slots: number;
+  backoff_until?: string;
+  checked_at?: string;
+  recent_errors: { at: string; message: string }[];
 }
 
 export interface StageLog {

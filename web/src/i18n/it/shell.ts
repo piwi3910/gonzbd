@@ -387,4 +387,8 @@ export const itShell = {
   "shell.health.remoteUntested":
     "Fonti remote: {up} su {total} raggiungibili, {untested} non verificate",
   "shell.health.web": "Siti web: {count}",
+  "shell.health.debridUnavailable":
+    "{count, plural, one {# account non disponibile} other {# account non disponibili}}",
+  "shell.health.debridExpiring":
+    "{count, plural, one {# premium scade presto} other {# premium scadono presto}}",
 } satisfies Record<keyof typeof shell, string>;

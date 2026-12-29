@@ -110,7 +110,7 @@ func (s *Service) planRoutes(ctx context.Context, subs []Submission) []error {
 		if rt.ID == "" {
 			continue
 		}
-		subs[i].Debrid = rt.ID
+		subs[i].Debrid, subs[i].DebridGroup = rt.ID, rt.Group
 		if DetectKind(subs[i]) != job.KindTorrent {
 			continue // a hoster link: nothing to route
 		}

@@ -533,6 +533,18 @@ paths:
                     The debrid account (GONZBD-227) the category's torrents and
                     magnet links go to: an account id, "" to follow the default
                     category, "none" for no account. An unknown id is refused with 400.
+                    It is the first member of debrid_accounts; a request that sends only
+                    this names a group of one.
+                debrid_accounts:
+                  type: array
+                  maxItems: 20
+                  items: { type: string }
+                  description: >
+                    The group of debrid accounts in priority order (GONZBD-295): a new
+                    job goes to the first healthy account with a free slot, and a job
+                    whose account fails before its transfer starts moves to the next
+                    one. An unknown id is refused with 400. When sent, it wins over
+                    debrid_account.
                 torbox_usenet:
                   type: string
                   enum: ["", "off", fallback, always]
@@ -6702,7 +6714,8 @@ paths:
         the servers the engine is not routing around. BitTorrent reports the
         state of the torrent network (`direct`: the address is exposed, `up`,
         or `down`: the kill switch holds the torrents back, with the reason).
-        Debrid accounts and remote sources are counted by the last known
+        Debrid accounts are counted by what their calls and the check Gonzo
+        makes about every 30 minutes found, remote sources by the last known
         result of their connection test (the test the user ran, or the last
         check of a watched folder); one not tested since Gonzo started is
         `untested`, never counted as valid or failed, and a restart forgets
@@ -10400,6 +10413,12 @@ components:
                 type: string,
                 description: The name of the account; absent when it was deleted.,
               }
+            moved_from:
+              {
+                type: array,
+                items: { type: string },
+                description: "The accounts the job left because they failed before its transfer started (GONZBD-295); the reason of each move is in the activity log.",
+              }
             input: { type: string, enum: [magnet, torrent, link] }
             status:
               {
@@ -10545,7 +10564,17 @@ components:
                 description: Last test was refused by the service.,
               }
             untested:
-              { type: integer, description: Not tested since Gonzo started. }
+              { type: integer, description: Not checked since Gonzo started. }
+            unavailable:
+              {
+                type: integer,
+                description: "Accounts skipped for now (no premium, the service failing or rate-limiting; GONZBD-295).",
+              }
+            expiring:
+              {
+                type: integer,
+                description: "Accounts whose premium ends within 7 days (GONZBD-295).",
+              }
         remote_sources:
           type: object
           required: [total, reachable, unreachable, untested]
@@ -12004,7 +12033,14 @@ components:
             The debrid account (GONZBD-227) the category's torrents and magnet
             links go to instead of being refused: an account id, "" to follow
             the default category (on the default category: none), "none" for no
-            account.
+            account. The first member of debrid_accounts.
+        debrid_accounts:
+          type: array
+          items: { type: string }
+          description: >
+            The group of debrid accounts in priority order (GONZBD-295). A single
+            account is a group of one; empty follows the default category or, with
+            debrid_account "none", sends nothing to debrid.
         torbox_usenet:
           type: string
           enum: ["", "off", fallback, always]
@@ -12978,7 +13014,52 @@ components:
         service:
           { type: string, enum: [realdebrid, alldebrid, premiumize, torbox] }
         token: { type: string, description: Always ********. }
+        slots:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          description: >
+            How many jobs may run at the account at once (GONZBD-295); 0 sets no
+            limit of Gonzo's. An account whose slots are all in use is skipped when
+            a job picks an account from a group.
         created_at: { type: string, format: date-time }
+        health: { $ref: "#/components/schemas/DebridAccountHealth" }
+    DebridAccountHealth:
+      type: object
+      description: >
+        What Gonzo knows of the account now (GONZBD-295), from its calls and a
+        check about every 30 minutes. It is kept in memory: after a restart the
+        state is unknown until the next check. Only the list has it.
+      required:
+        [state, token, slots_in_use, slots, premium_expiring, recent_errors]
+      properties:
+        state:
+          type: string
+          enum: [ok, unknown, refused, expired, down, rate_limited, full]
+          description: A job is sent only to an account that is ok or unknown.
+        token: { type: string, enum: [valid, refused, unknown] }
+        username: { type: string }
+        premium: { type: boolean }
+        premium_expires_at: { type: string, format: date-time }
+        premium_days_left:
+          { type: integer, description: Negative once the premium ended. }
+        premium_expiring:
+          { type: boolean, description: The premium ends within 7 days. }
+        slots_in_use: { type: integer }
+        slots: { type: integer }
+        backoff_until:
+          type: string
+          format: date-time
+          description: When a failing or rate-limited service is tried again.
+        checked_at: { type: string, format: date-time }
+        recent_errors:
+          type: array
+          description: The last failed calls, newest last; never holds the token.
+          items:
+            type: object
+            properties:
+              at: { type: string, format: date-time }
+              message: { type: string }
     DebridAccountInput:
       type: object
       required: [name, service, token]
@@ -12990,6 +13071,13 @@ components:
           {
             type: string,
             description: The service's API token; ******** keeps the stored one when replacing.,
+          }
+        slots:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 1000,
+            description: "Jobs that may run at the account at once (0: no limit of Gonzo's); left out keeps the stored value when replacing.",
           }
     HTTPSite:
       type: object
@@ -14624,6 +14712,7 @@ components:
                 update.available,
                 backup.upload_failed,
                 job.not_imported,
+                debrid.premium_expiring,
               ]
         config:
           type: object
@@ -16468,6 +16557,7 @@ components:
                   update.available,
                   backup.upload_failed,
                   job.not_imported,
+                  debrid.premium_expiring,
                 ],
             }
         categories: { type: array, items: { type: string } }

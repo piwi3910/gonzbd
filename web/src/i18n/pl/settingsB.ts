@@ -774,4 +774,5 @@ export const plSettingsB = {
   "settings.settings.sub":
     "Zmiany obowiązują po zapisaniu; każda sekcja pokazuje, na co wpływa",
   "settings.settings.title": "Ustawienia",
+  "settings.notifLog.event.debridPremium": "Wygasanie premium debrid",
 } satisfies Record<keyof typeof settingsB, string>;

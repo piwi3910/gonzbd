@@ -797,4 +797,5 @@ export const esSettingsB = {
   "settings.settings.sub":
     "Los cambios se aplican al guardar; cada sección muestra qué afecta",
   "settings.settings.title": "Configuración",
+  "settings.notifLog.event.debridPremium": "El premium de debrid termina",
 } satisfies Record<keyof typeof settingsB, string>;

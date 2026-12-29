@@ -260,6 +260,9 @@ type Options struct {
 	// OnTorboxFallback is called after a job whose own servers lacked articles was handed to TorBox
 	// Usenet and put back in the queue, so work tied to the failed attempt (direct unpack) can stop.
 	OnTorboxFallback func(id string)
+	// OnDebridFailover runs when a debrid job whose account failed before its transfer started moves
+	// to the next account of its group (GONZBD-295): the activity log records it with the reason.
+	OnDebridFailover func(j job.Job, from, to, reason string)
 
 	// DisableStats turns the telemetry counters (Engine.Stats) into no-ops.
 	// It exists to measure the cost of collection; production leaves it off.

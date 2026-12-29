@@ -121,6 +121,7 @@ export function fullCategory(c: Category): Required<Category> {
     torbox_account: c.torbox_account ?? "",
     debrid_routes: c.debrid_routes ?? [],
     debrid_unknown_routes: c.debrid_unknown_routes ?? [],
+    debrid_accounts: c.debrid_accounts ?? [],
     seed_ratio: c.seed_ratio ?? null,
     seed_minutes: c.seed_minutes ?? null,
   };

@@ -979,4 +979,32 @@ export const plSettingsA = {
   "settings.downloadsPane.seeding.ratioError":
     "Podaj współczynnik od 0 do 1000",
   "settings.downloadsPane.seeding.minutesError": "Podaj pełne minuty",
+  "settings.debrid.state.ok": "Działa",
+  "settings.debrid.state.unknown": "Jeszcze nie sprawdzono",
+  "settings.debrid.state.refused": "Token odrzucony",
+  "settings.debrid.state.expired": "Brak premium",
+  "settings.debrid.state.down": "Usługa zawodzi",
+  "settings.debrid.state.rateLimited": "Limit żądań",
+  "settings.debrid.state.full": "Wszystkie sloty zajęte",
+  "settings.debrid.premiumUntil":
+    "Premium do {date}: {days, plural, one {został # dzień} few {zostały # dni} many {zostało # dni} other {zostało # dnia}}.",
+  "settings.debrid.premiumEnded": "Premium wygasło {date}.",
+  "settings.debrid.premiumNone": "Brak aktywnego premium.",
+  "settings.debrid.premiumSoon": "Premium wkrótce wygaśnie",
+  "settings.debrid.slotsUsed": "Zajęte sloty: {used} z {slots}",
+  "settings.debrid.slotsRunning":
+    "{used, plural, one {# zadanie działa} few {# zadania działają} many {# zadań działa} other {# zadania działa}} na tym koncie",
+  "settings.debrid.backoff": "Gonzo spróbuje tego konta ponownie o {time}.",
+  "settings.debrid.errors": "Ostatnie błędy",
+  "settings.debrid.slots": "Sloty",
+  "settings.debrid.slots.hint":
+    "Ile zadań może działać jednocześnie na tym koncie; 0 oznacza brak limitu po stronie Gonzo. Pełne konto jest pomijane, gdy kategoria z wieloma kontami wybiera jedno.",
+  "settings.debrid.slotsAria": "Sloty konta debrid {name}",
+  "settings.debrid.slotsError": "Wpisz liczbę całkowitą od 0 do 1000.",
+  "settings.categoriesCard.debrid.fallback": "Konto zapasowe {n}",
+  "settings.categoriesCard.debrid.fallback.hint":
+    "Zadanie trafia na pierwsze konto, które działa i ma wolny slot. Jeśli konto zawiedzie przed rozpoczęciem pobierania, zadanie przechodzi na następne.",
+  "settings.categoriesCard.debrid.fallback.remove": "Usuń to konto zapasowe",
+  "settings.categoriesCard.debrid.fallback.add": "Dodaj konto zapasowe",
+  "settings.categoriesCard.debrid.fallback.pick": "Wybierz konto",
 } satisfies Record<keyof typeof settingsA, string>;

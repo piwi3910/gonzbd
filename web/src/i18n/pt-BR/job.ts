@@ -360,4 +360,5 @@ export const ptBRJob = {
     "Os valores vêm do cliente torrent enquanto o torrent está em execução.",
   "job.torrentLive.title": "Pares e peças",
   "job.torrentLive.up": "Velocidade de upload",
+  "job.source.debrid.movedFrom": "Movido de",
 } satisfies Record<keyof typeof job, string>;

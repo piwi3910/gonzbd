@@ -1009,4 +1009,33 @@ export const deSettingsA = {
   "settings.downloadsPane.seeding.ratioError":
     "Gib eine Ratio von 0 bis 1000 ein",
   "settings.downloadsPane.seeding.minutesError": "Gib ganze Minuten ein",
+  "settings.debrid.state.ok": "Funktioniert",
+  "settings.debrid.state.unknown": "Noch nicht geprüft",
+  "settings.debrid.state.refused": "Token abgelehnt",
+  "settings.debrid.state.expired": "Kein Premium",
+  "settings.debrid.state.down": "Dienst fehlerhaft",
+  "settings.debrid.state.rateLimited": "Ratenbegrenzt",
+  "settings.debrid.state.full": "Alle Slots belegt",
+  "settings.debrid.premiumUntil":
+    "Premium bis {date}: noch {days, plural, one {# Tag} other {# Tage}}.",
+  "settings.debrid.premiumEnded": "Premium endete am {date}.",
+  "settings.debrid.premiumNone": "Kein aktives Premium.",
+  "settings.debrid.premiumSoon": "Premium endet bald",
+  "settings.debrid.slotsUsed": "{used} von {slots} Slots belegt",
+  "settings.debrid.slotsRunning":
+    "{used, plural, one {# Auftrag läuft} other {# Aufträge laufen}} auf diesem Konto",
+  "settings.debrid.backoff": "Gonzo versucht dieses Konto um {time} erneut.",
+  "settings.debrid.errors": "Letzte Fehler",
+  "settings.debrid.slots": "Slots",
+  "settings.debrid.slots.hint":
+    "Wie viele Aufträge gleichzeitig auf diesem Konto laufen dürfen; 0 setzt kein Limit von Gonzo. Ein volles Konto wird übersprungen, wenn eine Kategorie mit mehreren Konten eines auswählt.",
+  "settings.debrid.slotsAria": "Slots des Debrid-Kontos {name}",
+  "settings.debrid.slotsError": "Gib eine ganze Zahl von 0 bis 1000 ein.",
+  "settings.categoriesCard.debrid.fallback": "Ausweichkonto {n}",
+  "settings.categoriesCard.debrid.fallback.hint":
+    "Ein Auftrag geht an das erste Konto, das funktioniert und einen freien Slot hat. Fällt ein Konto aus, bevor der Download beginnt, wechselt der Auftrag zum nächsten.",
+  "settings.categoriesCard.debrid.fallback.remove":
+    "Dieses Ausweichkonto entfernen",
+  "settings.categoriesCard.debrid.fallback.add": "Ausweichkonto hinzufügen",
+  "settings.categoriesCard.debrid.fallback.pick": "Konto wählen",
 } satisfies Record<keyof typeof settingsA, string>;

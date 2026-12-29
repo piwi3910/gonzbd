@@ -717,4 +717,5 @@ export const svSettingsC = {
   "settings.quota.lift": "Häv hållningen för {name}",
   "settings.quota.restore": "Återställ hållningen för {name}",
   "settings.quota.remove": "Ta bort gränser för {name}",
+  "settings.webhooks.event.debridPremium": "Debrid-premium upphör",
 } satisfies Record<keyof typeof settingsC, string>;

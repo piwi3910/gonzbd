@@ -703,4 +703,5 @@ export const zhCNSettingsB = {
   "settings.settings.notBuilt": "此面板尚未构建。",
   "settings.settings.sub": "更改在保存时生效；每个部分都会显示它影响的内容",
   "settings.settings.title": "设置",
+  "settings.notifLog.event.debridPremium": "debrid 会员即将到期",
 } satisfies Record<keyof typeof settingsB, string>;

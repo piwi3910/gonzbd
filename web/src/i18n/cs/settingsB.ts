@@ -763,4 +763,5 @@ export const csSettingsB = {
   "settings.settings.sub":
     "Změny se projeví po uložení; každá sekce ukazuje, čeho se týká",
   "settings.settings.title": "Nastavení",
+  "settings.notifLog.event.debridPremium": "Brzy končí debrid premium",
 } satisfies Record<keyof typeof settingsB, string>;

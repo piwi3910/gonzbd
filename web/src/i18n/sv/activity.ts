@@ -85,4 +85,5 @@ export const svActivity = {
   "activity.bell.list.aria": "Senaste posterna",
   "activity.bell.open": "Öppna aktivitetsloggen",
   "activity.bell.view": "Visa aktivitet",
+  "activity.event.debridPremium": "Debrid-premium upphör",
 } satisfies Record<keyof typeof activity, string>;

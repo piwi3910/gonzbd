@@ -357,4 +357,5 @@ export const plJob = {
     "Wartości pochodzą z klienta torrent, dopóki torrent działa.",
   "job.torrentLive.title": "Peery i fragmenty",
   "job.torrentLive.up": "Szybkość wysyłania",
+  "job.source.debrid.movedFrom": "Przeniesione z",
 } satisfies Record<keyof typeof job, string>;

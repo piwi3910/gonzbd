@@ -337,4 +337,5 @@ export const zhCNJob = {
   "job.torrentLive.subIdle": "种子运行期间，这些数值来自种子客户端。",
   "job.torrentLive.title": "连接数与分块",
   "job.torrentLive.up": "上传速度",
+  "job.source.debrid.movedFrom": "已从以下账户转出",
 } satisfies Record<keyof typeof job, string>;

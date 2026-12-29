@@ -392,4 +392,8 @@ export const deShell = {
   "shell.health.remoteUntested":
     "Remote-Quellen: {up} von {total} erreichbar, {untested} ungetestet",
   "shell.health.web": "Webseiten: {count}",
+  "shell.health.debridUnavailable":
+    "{count, plural, one {# Konto nicht verfügbar} other {# Konten nicht verfügbar}}",
+  "shell.health.debridExpiring":
+    "{count, plural, one {# Premium endet bald} other {# Premium-Zugänge enden bald}}",
 } satisfies Record<keyof typeof shell, string>;

@@ -14,6 +14,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/activity"
 	"github.com/piwi3910/gonzo/internal/apikeys"
 	"github.com/piwi3910/gonzo/internal/auth"
+	"github.com/piwi3910/gonzo/internal/debrid"
 	"github.com/piwi3910/gonzo/internal/events"
 	"github.com/piwi3910/gonzo/internal/intake"
 	"github.com/piwi3910/gonzo/internal/integrations"
@@ -344,5 +345,40 @@ func routeActivity(svc *activity.Service) func(context.Context, intake.RouteEven
 			ev.TargetType, ev.TargetID = "job", e.JobID
 		}
 		svc.Emit(ev)
+	}
+}
+
+// debridPremiumNotice records the notice of a debrid premium that ends within seven days or ended
+// (GONZBD-295): one activity entry for each end date, which reaches the bell and the notification
+// channels that subscribe to debrid.premium_expiring.
+func debridPremiumNotice(svc *activity.Service) func(debrid.Notice) {
+	return func(n debrid.Notice) {
+		title := n.Account.Name + ": the premium ends in " + plural(n.DaysLeft, "day")
+		level := activity.LevelWarn
+		switch {
+		case n.DaysLeft < 0:
+			title, level = n.Account.Name+": the premium has ended", activity.LevelError
+		case n.DaysLeft == 0:
+			title = n.Account.Name + ": the premium ends today"
+		}
+		svc.Emit(activity.Event{Type: "debrid.premium_expiring", Source: activity.SourceSettings, Level: level, Title: title,
+			Detail:     n.Account.Service.Label() + " account " + n.Account.Name + ", premium until " + n.Expires.UTC().Format("2006-01-02") + ". Renew it to keep downloads going through this account.",
+			TargetType: "debrid_account", TargetID: n.Account.ID})
+	}
+}
+
+func plural(n int, unit string) string {
+	if n == 1 {
+		return "1 " + unit
+	}
+	return strconv.Itoa(n) + " " + unit + "s"
+}
+
+// debridFailoverNote records a debrid job moving to the next account of its group, with the reason.
+func debridFailoverNote(svc *activity.Service) func(job.Job, string, string, string) {
+	return func(j job.Job, from, to, reason string) {
+		svc.Emit(activity.Event{Type: "debrid.failover", Source: activity.SourceJob, Level: activity.LevelWarn,
+			Title: j.Name + " moved to the debrid account " + to, Detail: "Account " + from + " failed before the transfer started: " + reason,
+			TargetType: "job", TargetID: j.ID})
 	}
 }

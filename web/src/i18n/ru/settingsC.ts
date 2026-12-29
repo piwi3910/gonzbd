@@ -726,4 +726,5 @@ export const ruSettingsC = {
   "settings.quota.lift": "Снять удержание {name}",
   "settings.quota.restore": "Восстановить удержание {name}",
   "settings.quota.remove": "Убрать ограничения {name}",
+  "settings.webhooks.event.debridPremium": "Премиум debrid заканчивается",
 } satisfies Record<keyof typeof settingsC, string>;

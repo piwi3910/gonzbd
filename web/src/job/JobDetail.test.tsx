@@ -1372,6 +1372,7 @@ describe("Job detail per kind", () => {
           service: "realdebrid",
           service_label: "Real-Debrid",
           account: "Main account",
+          moved_from: ["Spare", "Old"],
           input: "magnet",
           status: "downloading",
           percent: 42.5,
@@ -1389,6 +1390,8 @@ describe("Job detail per kind", () => {
     const src = await card("Debrid download");
     expect(src.getByText("Real-Debrid")).toBeTruthy();
     expect(src.getByText("Main account")).toBeTruthy();
+    // GONZBD-295: the accounts the job moved on from are named.
+    expect(src.getByText("Spare, Old")).toBeTruthy();
     expect(src.getByText("Magnet link")).toBeTruthy();
     expect(src.getByText("Fetching the files")).toBeTruthy();
     expect(src.getByRole("meter").getAttribute("aria-valuenow")).toBe("43");

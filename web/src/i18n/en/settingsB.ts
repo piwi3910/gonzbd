@@ -751,4 +751,5 @@ export const settingsB = {
   "settings.settings.sub":
     "Changes apply when saved; each section shows what it affects",
   "settings.settings.title": "Settings",
+  "settings.notifLog.event.debridPremium": "Debrid premium ending",
 } as const;

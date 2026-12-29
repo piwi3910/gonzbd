@@ -85,4 +85,5 @@ export const ruActivity = {
   "activity.bell.list.aria": "Последние записи",
   "activity.bell.open": "Открыть журнал активности",
   "activity.bell.view": "Показать активность",
+  "activity.event.debridPremium": "Премиум debrid заканчивается",
 } satisfies Record<keyof typeof activity, string>;

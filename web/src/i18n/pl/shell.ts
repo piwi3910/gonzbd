@@ -386,4 +386,8 @@ export const plShell = {
   "shell.health.remoteUntested":
     "Źródła zdalne: {up} z {total} dostępnych, {untested} nieprzetestowanych",
   "shell.health.web": "Strony WWW: {count}",
+  "shell.health.debridUnavailable":
+    "{count, plural, one {# konto niedostępne} few {# konta niedostępne} many {# kont niedostępnych} other {# konta niedostępnego}}",
+  "shell.health.debridExpiring":
+    "{count, plural, one {# premium wkrótce wygaśnie} few {# premium wkrótce wygasną} many {# premium wkrótce wygaśnie} other {# premium wkrótce wygaśnie}}",
 } satisfies Record<keyof typeof shell, string>;

@@ -82,4 +82,5 @@ export const zhCNActivity = {
   "activity.bell.list.aria": "最新条目",
   "activity.bell.open": "打开活动日志",
   "activity.bell.view": "查看活动",
+  "activity.event.debridPremium": "debrid 会员即将到期",
 } satisfies Record<keyof typeof activity, string>;

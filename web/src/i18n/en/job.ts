@@ -348,4 +348,5 @@ export const job = {
     "The numbers come from the torrent client while the torrent runs.",
   "job.torrentLive.title": "Peers and pieces",
   "job.torrentLive.up": "Upload rate",
+  "job.source.debrid.movedFrom": "Moved on from",
 } as const;

@@ -102,6 +102,9 @@ type Submission struct {
 	// a magnet link, a .torrent file or an http(s) link to a hoster. A torrent or magnet link without
 	// it goes to the account its category names, if any.
 	Debrid string
+	// DebridGroup is the accounts the job may fail over to, in priority order, with Debrid chosen
+	// from it; the intake fills it in from the category (GONZBD-295).
+	DebridGroup []string
 	// Files, for a torrent (GONZBD-228), are the indexes of the files to download in the torrent's own
 	// file list; nil is every file.
 	Files []int
@@ -281,6 +284,9 @@ type Options struct {
 	// OnRoute is told, after a torrent was recorded or refused, which route it took and why
 	// (the activity log). It must not block.
 	OnRoute func(ctx context.Context, e RouteEvent)
+	// DebridPicker chooses the account of a group for a new job (debrid.Manager); nil takes the
+	// first account that exists (GONZBD-295).
+	DebridPicker DebridPicker
 	// Torrents says this installation has a torrent downloader (GONZBD-228): a torrent or magnet link
 	// that is not routed to debrid becomes a job instead of being refused. Without it, as in a build
 	// without the engine, it is refused with kind_not_supported.
@@ -293,6 +299,11 @@ type Options struct {
 	// TorrentMeta returns the metainfo that was fetched for a magnet link before it was submitted
 	// (info hash in lower-case hex), so the job needs no second fetch from the swarm. Nil has none.
 	TorrentMeta func(infoHash string) ([]byte, bool)
+}
+
+// DebridPicker chooses the debrid account of a group: the first healthy one with a free slot.
+type DebridPicker interface {
+	PickAccount(ctx context.Context, group []string, exclude ...string) (debrid.Account, string, error)
 }
 
 // Service turns submissions into jobs.

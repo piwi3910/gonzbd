@@ -48,6 +48,13 @@ type DebridSource struct {
 	// service.
 	FileIdx       int
 	RemoteDeleted bool
+	// Group is the accounts the job may use, in priority order (GONZBD-295), AccountID being the one
+	// it is on; Tried lists the accounts it already moved on from. Started says the transfer began
+	// (the first file's address went to the downloader): from then on the job does not change
+	// account, the usual retry and resume rules apply.
+	Group   []string
+	Tried   []string
+	Started bool
 }
 
 // DebridHash identifies what a debrid job fetches, for duplicate detection.
@@ -79,10 +86,26 @@ func MagnetHash(magnet string) string {
 	return ""
 }
 
+func encodeIDs(ids []string) string {
+	if ids == nil {
+		ids = []string{}
+	}
+	b, _ := json.Marshal(ids)
+	return string(b)
+}
+
+func decodeIDs(s string) []string {
+	var out []string
+	if s == "" || json.Unmarshal([]byte(s), &out) != nil {
+		return nil
+	}
+	return out
+}
+
 func insertDebridTx(ctx context.Context, tx *sql.Tx, id string, src DebridSource, now time.Time) error {
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO job_debrid(job_id, account_id, input, source, torrent, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
-		id, src.AccountID, src.Input, src.Magnet, base64.StdEncoding.EncodeToString(src.Torrent), ts(now)); err != nil {
+		`INSERT INTO job_debrid(job_id, account_id, input, source, torrent, group_ids, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		id, src.AccountID, src.Input, src.Magnet, base64.StdEncoding.EncodeToString(src.Torrent), encodeIDs(src.Group), ts(now)); err != nil {
 		return err
 	}
 	_, err := tx.ExecContext(ctx, `UPDATE jobs SET nzb_hash = ? WHERE id = ? AND nzb_hash = ''`, DebridHash(src), id)
@@ -98,11 +121,11 @@ func (r *Repo) DebridSource(ctx context.Context, id string) (DebridSource, error
 		return DebridSource{}, err
 	}
 	var s DebridSource
-	var torrent, files string
-	var deleted int
+	var torrent, files, group, tried string
+	var deleted, started int
 	err := r.s.Read().QueryRowContext(ctx,
-		`SELECT account_id, input, source, torrent, remote_id, remote_status, percent, files, file_idx, remote_deleted FROM job_debrid WHERE job_id = ?`, id).
-		Scan(&s.AccountID, &s.Input, &s.Magnet, &torrent, &s.RemoteID, &s.RemoteStatus, &s.Percent, &files, &s.FileIdx, &deleted)
+		`SELECT account_id, input, source, torrent, remote_id, remote_status, percent, files, file_idx, remote_deleted, group_ids, tried, started FROM job_debrid WHERE job_id = ?`, id).
+		Scan(&s.AccountID, &s.Input, &s.Magnet, &torrent, &s.RemoteID, &s.RemoteStatus, &s.Percent, &files, &s.FileIdx, &deleted, &group, &tried, &started)
 	if errors.Is(err, sql.ErrNoRows) {
 		return DebridSource{}, ErrNoDebridSource
 	}
@@ -119,8 +142,57 @@ func (r *Repo) DebridSource(ctx context.Context, id string) (DebridSource, error
 			return DebridSource{}, fmt.Errorf("job: debrid files of %s: %w", id, err)
 		}
 	}
-	s.RemoteDeleted = deleted != 0
+	s.RemoteDeleted, s.Started = deleted != 0, started != 0
+	s.Group, s.Tried = decodeIDs(group), decodeIDs(tried)
 	return s, nil
+}
+
+// SetDebridAccount moves job id to another account of its group (GONZBD-295): the account and the
+// list of accounts it left are recorded, and what was learned at the old service (the item, its
+// files, its progress) is forgotten so that the job adds its item at the new one. A job whose
+// transfer started is not moved.
+func (r *Repo) SetDebridAccount(ctx context.Context, id, accountID string, tried []string) error {
+	moved := false
+	err := r.s.TxGroup(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx,
+			`UPDATE job_debrid SET account_id = ?, tried = ?, remote_id = '', remote_status = '', percent = 0, files = '[]', file_idx = 0, remote_deleted = 0, updated_at = ? WHERE job_id = ? AND started = 0`,
+			accountID, encodeIDs(tried), ts(r.now()), id)
+		if err != nil {
+			return err
+		}
+		n, _ := res.RowsAffected()
+		moved = n > 0
+		return nil
+	})
+	if err == nil && !moved {
+		return ErrDebridStarted
+	}
+	return err
+}
+
+// ErrDebridStarted means the transfer of the debrid job began, so it stays on its account.
+var ErrDebridStarted = errors.New("job: the debrid transfer has started")
+
+// DebridSlotsInUse returns, per account id, how many debrid jobs are running at that account's
+// service: the jobs that are neither finished, failed nor cancelled (paused jobs keep their item at
+// the service, so they count).
+func (r *Repo) DebridSlotsInUse(ctx context.Context) (map[string]int, error) {
+	rows, err := r.s.Read().QueryContext(ctx,
+		`SELECT d.account_id, COUNT(*) FROM job_debrid d JOIN jobs j ON j.id = d.job_id WHERE j.state NOT IN ('completed', 'failed', 'cancelled') GROUP BY d.account_id`)
+	if err != nil {
+		return nil, fmt.Errorf("job: debrid slots in use: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[string]int{}
+	for rows.Next() {
+		var id string
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, err
+		}
+		out[id] = n
+	}
+	return out, rows.Err()
 }
 
 // SetDebridRemote records the id of the item at the service, durably: it is written before the
@@ -180,10 +252,13 @@ func (r *Repo) SetDebridFileIdx(ctx context.Context, id string, n int) error {
 }
 
 // SetDebridFileURL points the job's web file download at the address of the next file. The address
-// is a secret (the backup blanks it like any web file's). The progress of an earlier file is
+// is a secret (the backup blanks it like any web file's). It also marks the transfer as started. The progress of an earlier file is
 // forgotten by the caller (httpdl.ClearProgress).
 func (r *Repo) SetDebridFileURL(ctx context.Context, id, addr string) error {
 	return r.s.TxGroup(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `UPDATE job_debrid SET started = 1 WHERE job_id = ? AND started = 0`, id); err != nil {
+			return err
+		}
 		res, err := tx.ExecContext(ctx, `UPDATE job_http SET url = ?, host = ? WHERE job_id = ?`, addr, HostOf(addr), id)
 		if err != nil {
 			return err

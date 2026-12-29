@@ -362,11 +362,23 @@ the `host_key` to pin and for TLS the `certificate` to pin. `kind` is `ftp`
 ### Debrid accounts
 
 `GET /api/v1/settings/debrid-accounts` lists the accounts (`id`, `name`,
-`service`, `created_at` and `token`, which is always `"********"`) and the
-services (`realdebrid`, `alldebrid`, `premiumize`, `torbox`). `POST` creates one
-(`{"name", "service", "token"}`, 201), `PUT /api/v1/settings/debrid-accounts/{id}`
-replaces it (a `token` of `"********"` keeps the stored one) and `DELETE` removes
-it and every category's route to it. `POST /api/v1/settings/debrid-accounts/test`
+`service`, `slots`, `created_at`, `token`, which is always `"********"`, and `health`)
+and the services (`realdebrid`, `alldebrid`, `premiumize`, `torbox`). `POST` creates one
+(`{"name", "service", "token", "slots"}`, 201), `PUT /api/v1/settings/debrid-accounts/{id}`
+replaces it (a `token` of `"********"` keeps the stored one; a body without `slots` keeps
+the stored value) and `DELETE` removes it and takes it out of every category's group.
+`slots` (0 to 1000) is how many jobs may run at the account at once; 0 sets no limit of
+Gonzo's (GONZBD-295).
+
+`health` is what Gonzo knows of the account now, from its calls and a check about every
+30 minutes, kept in memory (absent data reads as `unknown` after a restart): `state`
+(`ok`, `unknown`, `refused`, `expired`, `down`, `rate_limited` or `full`), `token`
+(`valid`, `refused`, `unknown`), `username`, `premium`, `premium_expires_at`,
+`premium_days_left` (negative once it ended), `premium_expiring` (the end is within 7
+days), `slots_in_use`, `slots`, `backoff_until` (when a failing or rate-limited service is
+tried again), `checked_at` and `recent_errors` (the last five: `at` and `message`; a
+message never holds the token). A job is sent only to an account whose state is `ok` or
+`unknown`. `POST /api/v1/settings/debrid-accounts/test`
 takes `{"id"}` (a stored account) or `{"service", "token"}` (a form not saved yet)
 and answers `{"ok": true, "username", "premium", "expires_at"}`, or `{"ok": false,
 "error"}` when the service refused the token or could not be reached; it makes one
@@ -377,10 +389,14 @@ as a form field for the whole request or in an entry of `items`: for a magnet li
 (`url`), a `.torrent` file (`nzb`) or link, or an `http` or `https` link to a hoster.
 The job has `source_kind` `debrid`; the answer never repeats the link. An NZB file
 cannot be sent to debrid (400), nor an unknown account. Without `debrid`, a torrent
-or magnet link goes to the account its category names (`debrid_account` of
-`PUT /api/v1/categories/{name}`: an account id, `""` to follow the default
-category, `"none"`), and is downloaded by Gonzo as a [torrent](#torrents) when
-there is none; `POST /api/v1/jobs/links` follows the same routing.
+or magnet link goes to the account its category names. A category names a group in
+priority order: `debrid_accounts` of `PUT /api/v1/categories/{name}` is a list of
+account ids, and the job goes to the first account that is healthy and has a free
+slot (GONZBD-295); `debrid_account` is the single account of before (an account id,
+`""` to follow the default category, `"none"`), kept as the first member of the group
+and still accepted: a request that sends only it names a group of one. The category's
+answer has both. When the group is empty the torrent is downloaded by Gonzo as a
+[torrent](#torrents); `POST /api/v1/jobs/links` follows the same routing.
 
 The routing of torrents that go to an account is an ordered list of routes
 (GONZBD-293), tried in turn: `debrid_cached` (the service has it cached),
@@ -501,10 +517,12 @@ once, where the default layout has them, when it is read, and a card removed aft
 one the sidebar and the phone's dashboard show. Each key is present only for a protocol that is configured or
 has jobs: `usenet` (`total`, `enabled`, `up`: servers the engine is not routing around), `bittorrent` (`mode`,
 `state` of `direct`, `up` or `down` for the kill switch, `reason`, `indexers`), `debrid` (`total`, `valid`,
-`invalid`, `untested`), `remote_sources` (`total`, `reachable`, `unreachable`, `untested`) and `web_sites`
-(`sites`). The call connects to nothing: debrid accounts and remote sources are counted by the last result of
-their connection test (the test you ran, or the last check of a watched folder), kept in memory, so after a
-restart they are `untested` until tested again. The test of an edit that is not saved says nothing about the
+`invalid`, `untested`, `unavailable`: accounts skipped for now, `expiring`: premiums ending
+within 7 days), `remote_sources` (`total`, `reachable`, `unreachable`, `untested`) and `web_sites`
+(`sites`). The call connects to nothing: debrid accounts are counted by what their calls and the check Gonzo makes
+about every 30 minutes found, and remote sources by the last result of their connection test (the test you
+ran, or the last check of a watched folder), kept in memory, so after a restart they are `untested` until
+checked again. The test of an edit that is not saved says nothing about the
 stored account or source and is not kept.
 
 ### First-run setup

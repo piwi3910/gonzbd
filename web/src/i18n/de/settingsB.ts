@@ -804,4 +804,5 @@ export const deSettingsB = {
   "settings.settings.sub":
     "Änderungen gelten beim Speichern; jeder Abschnitt zeigt, was er betrifft",
   "settings.settings.title": "Einstellungen",
+  "settings.notifLog.event.debridPremium": "Debrid-Premium läuft aus",
 } satisfies Record<keyof typeof settingsB, string>;

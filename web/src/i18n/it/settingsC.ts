@@ -738,4 +738,5 @@ export const itSettingsC = {
   "settings.quota.lift": "Togli il blocco di {name}",
   "settings.quota.restore": "Ripristina il blocco di {name}",
   "settings.quota.remove": "Rimuovi i limiti di {name}",
+  "settings.webhooks.event.debridPremium": "Premium debrid in scadenza",
 } satisfies Record<keyof typeof settingsC, string>;

@@ -1009,4 +1009,33 @@ export const frSettingsA = {
   "settings.downloadsPane.seeding.ratioError": "Saisissez un ratio de 0 à 1000",
   "settings.downloadsPane.seeding.minutesError":
     "Saisissez un nombre entier de minutes",
+  "settings.debrid.state.ok": "Fonctionne",
+  "settings.debrid.state.unknown": "Pas encore vérifié",
+  "settings.debrid.state.refused": "Jeton refusé",
+  "settings.debrid.state.expired": "Pas de premium",
+  "settings.debrid.state.down": "Service en échec",
+  "settings.debrid.state.rateLimited": "Limite de débit atteinte",
+  "settings.debrid.state.full": "Tous les emplacements utilisés",
+  "settings.debrid.premiumUntil":
+    "Premium jusqu'au {date} : {days, plural, one {# jour restant} other {# jours restants}}.",
+  "settings.debrid.premiumEnded": "Premium terminé le {date}.",
+  "settings.debrid.premiumNone": "Aucun premium actif.",
+  "settings.debrid.premiumSoon": "Le premium se termine bientôt",
+  "settings.debrid.slotsUsed": "{used} emplacements sur {slots} utilisés",
+  "settings.debrid.slotsRunning":
+    "{used, plural, one {# tâche en cours} other {# tâches en cours}} sur ce compte",
+  "settings.debrid.backoff": "Gonzo réessaiera ce compte à {time}.",
+  "settings.debrid.errors": "Erreurs récentes",
+  "settings.debrid.slots": "Emplacements",
+  "settings.debrid.slots.hint":
+    "Nombre de tâches pouvant s'exécuter en même temps sur ce compte ; 0 ne fixe aucune limite côté Gonzo. Un compte plein est ignoré quand une catégorie à plusieurs comptes en choisit un.",
+  "settings.debrid.slotsAria": "Emplacements du compte debrid {name}",
+  "settings.debrid.slotsError": "Saisissez un nombre entier de 0 à 1000.",
+  "settings.categoriesCard.debrid.fallback": "Compte de secours {n}",
+  "settings.categoriesCard.debrid.fallback.hint":
+    "Une tâche va au premier compte qui fonctionne et dispose d'un emplacement libre. Si un compte échoue avant le début du téléchargement, la tâche passe au suivant.",
+  "settings.categoriesCard.debrid.fallback.remove":
+    "Retirer ce compte de secours",
+  "settings.categoriesCard.debrid.fallback.add": "Ajouter un compte de secours",
+  "settings.categoriesCard.debrid.fallback.pick": "Choisir un compte",
 } satisfies Record<keyof typeof settingsA, string>;

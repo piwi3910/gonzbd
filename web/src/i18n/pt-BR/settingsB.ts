@@ -787,4 +787,5 @@ export const ptBRSettingsB = {
   "settings.settings.sub":
     "As alterações valem quando salvas; cada seção mostra o que ela afeta",
   "settings.settings.title": "Configurações",
+  "settings.notifLog.event.debridPremium": "Premium do debrid terminando",
 } satisfies Record<keyof typeof settingsB, string>;

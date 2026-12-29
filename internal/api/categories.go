@@ -117,6 +117,7 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		TorboxAccount    *string              `json:"torbox_account"`
 		DebridRoutes     *[]string            `json:"debrid_routes"`
 		DebridUnknown    *[]string            `json:"debrid_unknown_routes"`
+		DebridAccounts   *[]string            `json:"debrid_accounts"`
 		SeedRatio        nullableNum[float64] `json:"seed_ratio"`
 		SeedMinutes      nullableNum[int]     `json:"seed_minutes"`
 	}
@@ -132,7 +133,7 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 	if old, err := repo.Get(r.Context(), c.Name); err == nil {
 		c.SpeedCap, c.DirectUnpack, c.MatchPatterns, c.StartBeforeLower = old.SpeedCap, old.DirectUnpack, old.MatchPatterns, old.StartBeforeLower
 		c.Deobfuscate, c.RemoveSamples, c.HardLink = old.Deobfuscate, old.RemoveSamples, old.HardLink
-		c.EncryptedAction, c.DuplicateAction, c.DebridAccount = old.EncryptedAction, old.DuplicateAction, old.DebridAccount
+		c.EncryptedAction, c.DuplicateAction, c.DebridAccount, c.DebridAccounts = old.EncryptedAction, old.DuplicateAction, old.DebridAccount, old.DebridAccounts
 		c.Aliases = old.Aliases
 		c.TorboxUsenet, c.TorboxAccount = old.TorboxUsenet, old.TorboxAccount
 		c.DebridRoutes, c.DebridUnknownRoutes = old.DebridRoutes, old.DebridUnknownRoutes
@@ -177,8 +178,25 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 	if body.DuplicateAction != nil {
 		c.DuplicateAction = *body.DuplicateAction
 	}
-	if body.DebridAccount != nil {
-		c.DebridAccount = *body.DebridAccount
+	// debrid_accounts (GONZBD-295) is the group in priority order and wins over debrid_account, which
+	// older clients send: it names one account, "" or "none".
+	switch {
+	case body.DebridAccounts != nil:
+		c.DebridAccounts = *body.DebridAccounts
+		if len(c.DebridAccounts) == 0 && body.DebridAccount == nil {
+			c.DebridAccount = ""
+		}
+		for _, id := range c.DebridAccounts {
+			if err := a.checkDebridRoute(r.Context(), id); err != nil {
+				writeFieldErr(w, "unknown debrid account", err.Error(), "debrid_accounts")
+				return
+			}
+		}
+		if body.DebridAccount != nil && len(c.DebridAccounts) == 0 {
+			c.DebridAccount = *body.DebridAccount
+		}
+	case body.DebridAccount != nil:
+		c.DebridAccount, c.DebridAccounts = *body.DebridAccount, nil
 		if err := a.checkDebridRoute(r.Context(), c.DebridAccount); err != nil {
 			writeFieldErr(w, "unknown debrid account", err.Error(), "debrid_account")
 			return

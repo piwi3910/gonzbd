@@ -382,4 +382,8 @@ export const csShell = {
   "shell.health.remoteUntested":
     "Vzdálené zdroje: dostupných {up} z {total}, {untested} neotestovaných",
   "shell.health.web": "Webové stránky: {count}",
+  "shell.health.debridUnavailable":
+    "{count, plural, one {# účet není dostupný} few {# účty nejsou dostupné} many {# účtu není dostupných} other {# účtů není dostupných}}",
+  "shell.health.debridExpiring":
+    "{count, plural, one {# premium brzy skončí} few {# premium brzy skončí} many {# premium brzy skončí} other {# premium brzy skončí}}",
 } satisfies Record<keyof typeof shell, string>;

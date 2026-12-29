@@ -351,4 +351,5 @@ export const ruJob = {
     "Значения берутся из торрент-клиента, пока торрент работает.",
   "job.torrentLive.title": "Пиры и части",
   "job.torrentLive.up": "Скорость отдачи",
+  "job.source.debrid.movedFrom": "Переведено с",
 } satisfies Record<keyof typeof job, string>;

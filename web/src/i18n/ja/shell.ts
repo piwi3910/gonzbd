@@ -382,4 +382,8 @@ export const jaShell = {
   "shell.health.remoteUntested":
     "リモートソース: {total} 件中 {up} 件に接続可能、{untested} 件は未テスト",
   "shell.health.web": "Web サイト: {count}",
+  "shell.health.debridUnavailable":
+    "{count, plural, other {利用できないアカウント：#件}}",
+  "shell.health.debridExpiring":
+    "{count, plural, other {まもなく終了するプレミアム：#件}}",
 } satisfies Record<keyof typeof shell, string>;

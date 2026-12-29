@@ -86,4 +86,5 @@ export const ptBRActivity = {
   "activity.bell.list.aria": "Entradas mais recentes",
   "activity.bell.open": "Abrir o registro de atividades",
   "activity.bell.view": "Ver atividade",
+  "activity.event.debridPremium": "Premium do debrid terminando",
 } satisfies Record<keyof typeof activity, string>;

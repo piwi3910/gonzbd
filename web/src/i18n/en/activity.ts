@@ -83,4 +83,5 @@ export const activity = {
   "activity.bell.list.aria": "Latest entries",
   "activity.bell.open": "Open the activity log",
   "activity.bell.view": "View activity",
+  "activity.event.debridPremium": "Debrid premium ending",
 } as const;

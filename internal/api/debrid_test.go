@@ -33,7 +33,7 @@ func debridEnv(t *testing.T) (*env, *debridtest.Fake) {
 	cats := categories.NewRepo(e.st)
 	e.api = New(Options{
 		Jobs: e.jobs, Control: e.ctl, Settings: e.set, Debrid: mgr,
-		Intake: intake.New(intake.Options{Jobs: e.jobs, Categories: cats, DebridAccounts: acc}),
+		Intake: intake.New(intake.Options{Jobs: e.jobs, Categories: cats, DebridAccounts: acc, DebridPicker: mgr}),
 	})
 	e.mux = http.NewServeMux()
 	e.api.Routes(e.mux)
@@ -300,5 +300,104 @@ func TestRoutingSettings(t *testing.T) {
 	}
 	if own != "debrid_cached" || strings.Join(got.Routes, ",") != "debrid_cached,torrent,debrid_uncached" {
 		t.Errorf("a category's own list: %q, default %v", own, got.Routes)
+	}
+}
+
+// TestDebridGroupRoute: a category names a group of accounts in priority order (GONZBD-295); a new
+// torrent goes to the first account that is healthy, the job remembers the group for failover, an
+// older client that sends a single account still works (a group of one), the list shows each
+// account's health and slots, and removing an account takes it out of the groups.
+func TestDebridGroupRoute(t *testing.T) {
+	e, _ := debridEnv(t)
+	ctx := context.Background()
+	var bad struct{ ID string }
+	e.json(t, http.MethodPost, "/api/v1/settings/debrid-accounts", `{"name":"bad","service":"realdebrid","token":"wrong-token","slots":3}`, http.StatusCreated, &bad)
+	good := e.createAccount(t, "good")
+
+	// The test of the bad account finds the token refused, which the group walk then skips.
+	var test struct {
+		OK bool `json:"ok"`
+	}
+	e.json(t, http.MethodPost, "/api/v1/settings/debrid-accounts/test", `{"id":"`+bad.ID+`"}`, http.StatusOK, &test)
+	if test.OK {
+		t.Fatal("the wrong token was accepted")
+	}
+
+	e.json(t, http.MethodPut, "/api/v1/categories/tv", `{"dir":"","priority":0,"debrid_accounts":["`+bad.ID+`","`+good+`"]}`, http.StatusOK, nil)
+	var cat categories.Category
+	e.json(t, http.MethodGet, "/api/v1/categories/tv", "", http.StatusOK, &cat)
+	if len(cat.DebridAccounts) != 2 || cat.DebridAccounts[0] != bad.ID || cat.DebridAccount != bad.ID {
+		t.Fatalf("the group of the category: %+v", cat)
+	}
+	e.json(t, http.MethodPut, "/api/v1/categories/tv", `{"dir":"","priority":0,"debrid_accounts":["`+good+`","deb_nope"]}`, http.StatusBadRequest, nil)
+	e.json(t, http.MethodPut, "/api/v1/categories/tv", `{"dir":"","priority":0,"debrid_accounts":["`+bad.ID+`","`+good+`"]}`, http.StatusOK, nil)
+
+	r := e.addTorrent(t, "tv", true)
+	if r.code != http.StatusAccepted && r.code != http.StatusOK && r.code != http.StatusCreated {
+		t.Fatalf("add: %d %s", r.code, r.body)
+	}
+	var out struct {
+		IDs []string `json:"ids"`
+	}
+	if err := json.Unmarshal([]byte(r.body), &out); err != nil || len(out.IDs) != 1 {
+		t.Fatalf("add answer %s: %v", r.body, err)
+	}
+	src, err := e.jobs.DebridSource(ctx, out.IDs[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if src.AccountID != good || len(src.Group) != 2 || src.Group[0] != bad.ID {
+		t.Errorf("the job went to %s with group %v, want %s with [%s %s]", src.AccountID, src.Group, good, bad.ID, good)
+	}
+
+	// A client that sends the single account of before gets a group of one.
+	e.json(t, http.MethodPut, "/api/v1/categories/old", `{"dir":"","priority":0,"debrid_account":"`+good+`"}`, http.StatusOK, nil)
+	e.json(t, http.MethodGet, "/api/v1/categories/old", "", http.StatusOK, &cat)
+	if len(cat.DebridAccounts) != 1 || cat.DebridAccounts[0] != good {
+		t.Errorf("a single account: %+v", cat)
+	}
+
+	// The list carries the health and the slots.
+	var list struct {
+		Accounts []struct {
+			ID     string `json:"id"`
+			Slots  int    `json:"slots"`
+			Health *struct {
+				State  string `json:"state"`
+				Token  string `json:"token"`
+				Errors []struct {
+					Message string `json:"message"`
+				} `json:"recent_errors"`
+			} `json:"health"`
+		} `json:"accounts"`
+	}
+	e.json(t, http.MethodGet, "/api/v1/settings/debrid-accounts", "", http.StatusOK, &list)
+	seen := 0
+	for _, a := range list.Accounts {
+		if a.Health == nil {
+			t.Fatalf("no health for %s", a.ID)
+		}
+		switch a.ID {
+		case bad.ID:
+			seen++
+			if a.Slots != 3 || a.Health.State != "refused" || a.Health.Token != "refused" || len(a.Health.Errors) == 0 {
+				t.Errorf("the refused account: %+v", a)
+			}
+			if strings.Contains(a.Health.Errors[0].Message, "wrong-token") {
+				t.Errorf("an error shows the token: %s", a.Health.Errors[0].Message)
+			}
+		case good:
+			seen++
+		}
+	}
+	if seen != 2 {
+		t.Errorf("accounts listed: %+v", list.Accounts)
+	}
+
+	// Removing an account takes it out of the groups; the first member follows.
+	e.json(t, http.MethodDelete, "/api/v1/settings/debrid-accounts/"+bad.ID, "", http.StatusNoContent, nil)
+	e.json(t, http.MethodGet, "/api/v1/categories/tv", "", http.StatusOK, &cat)
+	if len(cat.DebridAccounts) != 1 || cat.DebridAccounts[0] != good || cat.DebridAccount != good {
+		t.Errorf("after removing an account: %+v", cat)
 	}
 }

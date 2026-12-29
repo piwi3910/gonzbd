@@ -625,13 +625,17 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// BEGIN debrid services (GONZBD-227): the calls to a service go through the same proxy and address
 	// policy; its files are downloaded by httpDL above.
 	debridOpts := debrid.Options{
-		Accounts: debrid.NewAccounts(st),
-		HTTP:     debrid.NewHTTPClient(webGuard, nil),
+		Accounts:   debrid.NewAccounts(st),
+		HTTP:       debrid.NewHTTPClient(webGuard, nil),
+		SlotsInUse: jobs.DebridSlotsInUse, // GONZBD-295: an account whose slots are all taken is skipped
 	}
 	if debridOptionsHook != nil {
 		debridOptionsHook(&debridOpts)
 	}
 	debridMgr := debrid.NewManager(debridOpts)
+	// GONZBD-295: the accounts are checked now and then (token, premium days left); a premium that
+	// ends within seven days raises one notice.
+	debridMonitor := debrid.NewMonitor(debrid.MonitorOptions{Manager: debridMgr, Logger: logger, Notify: debridPremiumNotice(actv.svc)})
 	debridCleaner := debrid.NewCleaner(jobs, debridMgr, logger)
 	jobs.OnChange(debridCleaner.Observe)
 	usenetCleaner := debrid.NewUsenetCleaner(jobs, debridMgr, logger) // GONZBD-296: NZBs sent to TorBox Usenet
@@ -728,7 +732,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Torrent: torrentDL, Limits: speedLimits, SeedKeeps: seedMgr.Keeps,
 		// A torrent job whose network path is down stays queued instead of taking a slot (GONZBD-230).
 		Admitters: []engine.Admitter{engine.NetworkAdmitter(torrentDL.PathDown)},
-		HTTP:      httpDL, Debrid: debridMgr, Remote: remoteDL,
+		HTTP:      httpDL, Debrid: debridMgr, Remote: remoteDL, OnDebridFailover: debridFailoverNote(actv.svc),
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Articles: providers, Ranking: providers, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
@@ -970,6 +974,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		DebridAccounts: debridMgr.Accounts(),    // GONZBD-227
 		DebridCache:    debridMgr,               // GONZBD-293: ask the service whether a torrent is cached
 		OnRoute:        routeActivity(actv.svc), // GONZBD-293
+		DebridPicker:   debridMgr,               // GONZBD-295
 		Remote:         remoteSources,           // GONZBD-226: pasted remote addresses map onto saved sources
 		Torrents:       true,                    // GONZBD-228
 		// GONZBD-250: a torrent that comes without a choice of files leaves out what the unwanted-extension
@@ -1407,6 +1412,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "unimported", func() error { unimp.Run(ctx); return nil })                // GONZBD-261
 	a.goRun(logger, "debrid-cleanup", func() error { debridCleaner.Run(ctx); return nil })    // GONZBD-227
 	a.goRun(logger, "usenet-cleanup", func() error { usenetCleaner.Run(ctx); return nil })    // GONZBD-296
+	a.goRun(logger, "debrid-monitor", func() error { debridMonitor.Run(ctx); return nil })    // GONZBD-295
 	engCtx, engStop := context.WithCancel(ctx)
 	a.engStop = engStop
 	a.goRun(logger, "engine", func() error { defer close(a.engDone); return eng.Run(engCtx) })

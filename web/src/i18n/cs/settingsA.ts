@@ -961,4 +961,33 @@ export const csSettingsA = {
   "settings.downloadsPane.seeding.saved": "Nastavení seedování uloženo",
   "settings.downloadsPane.seeding.ratioError": "Zadejte poměr od 0 do 1000",
   "settings.downloadsPane.seeding.minutesError": "Zadejte celé minuty",
+  "settings.debrid.state.ok": "Funguje",
+  "settings.debrid.state.unknown": "Zatím nezkontrolováno",
+  "settings.debrid.state.refused": "Token odmítnut",
+  "settings.debrid.state.expired": "Bez premium",
+  "settings.debrid.state.down": "Služba selhává",
+  "settings.debrid.state.rateLimited": "Omezeno limitem požadavků",
+  "settings.debrid.state.full": "Všechny sloty jsou obsazené",
+  "settings.debrid.premiumUntil":
+    "Premium do {date}: {days, plural, one {zbývá # den} few {zbývají # dny} many {zbývá # dne} other {zbývá # dní}}.",
+  "settings.debrid.premiumEnded": "Premium skončilo {date}.",
+  "settings.debrid.premiumNone": "Žádné aktivní premium.",
+  "settings.debrid.premiumSoon": "Premium brzy skončí",
+  "settings.debrid.slotsUsed": "Obsazeno {used} ze {slots} slotů",
+  "settings.debrid.slotsRunning":
+    "{used, plural, one {# úloha běží} few {# úlohy běží} many {# úlohy běží} other {# úloh běží}} na tomto účtu",
+  "settings.debrid.backoff": "Gonzo zkusí tento účet znovu v {time}.",
+  "settings.debrid.errors": "Nedávné chyby",
+  "settings.debrid.slots": "Sloty",
+  "settings.debrid.slots.hint":
+    "Kolik úloh může na tomto účtu běžet současně; 0 neurčuje žádný limit na straně Gonzo. Plný účet se přeskočí, když kategorie s více účty vybírá jeden.",
+  "settings.debrid.slotsAria": "Sloty debrid účtu {name}",
+  "settings.debrid.slotsError": "Zadejte celé číslo od 0 do 1000.",
+  "settings.categoriesCard.debrid.fallback": "Záložní účet {n}",
+  "settings.categoriesCard.debrid.fallback.hint":
+    "Úloha jde na první účet, který funguje a má volný slot. Pokud účet selže dřív, než stahování začne, úloha přejde na další.",
+  "settings.categoriesCard.debrid.fallback.remove":
+    "Odebrat tento záložní účet",
+  "settings.categoriesCard.debrid.fallback.add": "Přidat záložní účet",
+  "settings.categoriesCard.debrid.fallback.pick": "Vyberte účet",
 } satisfies Record<keyof typeof settingsA, string>;

@@ -317,6 +317,53 @@ describe("Categories", () => {
     );
   });
 
+  // GONZBD-295: a category names a group of accounts in priority order.
+  it("sends a group of debrid accounts in the order they were chosen", async () => {
+    // Fails if the fallbacks are not offered after the first account, an account can be chosen twice,
+    // or the group is not sent in order (with the first account also as debrid_account).
+    const acct = (id: string, name: string) => ({
+      id,
+      name,
+      service: "realdebrid",
+      token: "********",
+      created_at: "",
+    });
+    const api = setup({
+      "PUT /api/v1/categories/software": {},
+      "GET /api/v1/settings/debrid-accounts": {
+        accounts: [
+          acct("deb_1", "Main"),
+          acct("deb_2", "Spare"),
+          acct("deb_3", "Third"),
+        ],
+        services: [],
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit category software" }),
+    );
+    expect(screen.queryByLabelText("Add a fallback account")).toBeNull();
+    await userEvent.selectOptions(
+      await screen.findByLabelText("Send torrents to debrid"),
+      "deb_2",
+    );
+    const add = await screen.findByLabelText("Add a fallback account");
+    expect(within(add).queryByRole("option", { name: "Spare" })).toBeNull();
+    await userEvent.selectOptions(add, "deb_3");
+    await userEvent.selectOptions(
+      await screen.findByLabelText("Add a fallback account"),
+      "deb_1",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save category" }),
+    );
+    await waitFor(() => {
+      const body = sent(api, "PUT", "/api/v1/categories/software");
+      expect(body?.debrid_accounts).toEqual(["deb_2", "deb_3", "deb_1"]);
+      expect(body?.debrid_account).toBe("deb_2");
+    });
+  });
+
   // GONZBD-296: a category hands its NZBs to TorBox Usenet; the choice appears only with a TorBox account.
   it("sends the TorBox Usenet route of a category to the server, and hides it without a TorBox account", async () => {
     // Fails if the route shows without a TorBox account (a Real-Debrid one has no Usenet downloader), or

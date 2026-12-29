@@ -52,6 +52,8 @@ var exemptMethods = map[string]string{
 	"SetTorboxFiles":          "see SetTorboxFileIdx",
 	"SetTorboxProgress":       "see SetTorboxFileIdx",
 	"SetTorboxRemote":         "see SetTorboxFileIdx",
+	"SetDebridAccount":        "see SetDebridFileIdx: the engine moves the job it runs to the next account of its group",
+	"DebridSlotsInUse":        "an account's slots count the jobs of every user: the accounts are the admin's and shared",
 	"OwnerOf":                 "the ownership lookup itself, for the event stream and push",
 	"Prune":                   "retention, run by the system",
 	"ReassignCategory":        "renaming a category is an admin call",

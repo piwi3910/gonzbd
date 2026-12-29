@@ -718,4 +718,5 @@ export const csSettingsC = {
   "settings.quota.lift": "Zrušit podržení uživatele {name}",
   "settings.quota.restore": "Obnovit podržení uživatele {name}",
   "settings.quota.remove": "Odebrat omezení uživatele {name}",
+  "settings.webhooks.event.debridPremium": "Brzy končí debrid premium",
 } satisfies Record<keyof typeof settingsC, string>;

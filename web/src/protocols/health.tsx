@@ -19,7 +19,16 @@ export interface ProtocolHealth {
     reason?: string;
     indexers: number;
   };
-  debrid?: { total: number; valid: number; invalid: number; untested: number };
+  debrid?: {
+    total: number;
+    valid: number;
+    invalid: number;
+    untested: number;
+    /** Accounts skipped for now: no premium, the service failing or rate-limiting. */
+    unavailable?: number;
+    /** Accounts whose premium ends within seven days. */
+    expiring?: number;
+  };
   remote_sources?: {
     total: number;
     reachable: number;
@@ -70,20 +79,29 @@ export function healthLines(h: ProtocolHealth | null): HealthLine[] {
       trouble: b.state === "down",
     });
   const d = h.debrid;
-  if (d)
+  if (d) {
+    // The accounts that are skipped for now and the premiums that end soon follow the count (GONZBD-295).
+    const extra = [
+      d.unavailable
+        ? t("shell.health.debridUnavailable", { count: d.unavailable })
+        : "",
+      d.expiring ? t("shell.health.debridExpiring", { count: d.expiring }) : "",
+    ].filter(Boolean);
+    const base =
+      d.untested > 0
+        ? t("shell.health.debridUntested", {
+            valid: d.valid,
+            total: d.total,
+            untested: d.untested,
+          })
+        : t("shell.health.debrid", { valid: d.valid, total: d.total });
     out.push({
       id: "debrid",
       tab: "debrid",
-      text:
-        d.untested > 0
-          ? t("shell.health.debridUntested", {
-              valid: d.valid,
-              total: d.total,
-              untested: d.untested,
-            })
-          : t("shell.health.debrid", { valid: d.valid, total: d.total }),
-      trouble: d.invalid > 0,
+      text: [base, ...extra].join(", "),
+      trouble: d.invalid > 0 || extra.length > 0,
     });
+  }
   const r = h.remote_sources;
   if (r)
     out.push({
