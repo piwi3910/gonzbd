@@ -86,6 +86,8 @@ type Tracker struct {
 	mu    sync.Mutex
 	m     map[string]*entry
 	stage map[string]*stageEntry
+	// torrents says per job id whether it is a torrent job, as far as its changes have told.
+	torrents sync.Map
 
 	dirty atomic.Bool
 
@@ -146,8 +148,17 @@ func (t *Tracker) withUpload(p engine.Progress) engine.Progress {
 	if t.o.Upload == nil || t.o.Jobs == nil {
 		return p
 	}
+	// The kind of a job is known from its changes, so a Usenet job's progress, the common case and the
+	// most frequent event, costs a map lookup and no database read.
+	if v, ok := t.torrents.Load(p.JobID); ok && !v.(bool) {
+		return p
+	}
 	j, err := t.o.Jobs.Get(context.Background(), p.JobID)
-	if err != nil || j.Kind != job.KindTorrent {
+	if err != nil {
+		return p
+	}
+	t.torrents.Store(p.JobID, j.Kind == job.KindTorrent)
+	if j.Kind != job.KindTorrent {
 		return p
 	}
 	p.Upload = t.o.Upload(j)
@@ -202,9 +213,11 @@ func (t *Tracker) onChange(j job.Job) {
 	}
 	switch j.State {
 	case job.Completed, job.Failed, job.Cancelled:
+		t.torrents.Delete(j.ID)
 		delete(t.m, j.ID)
 		delete(t.stage, j.ID)
 	default:
+		t.torrents.Store(j.ID, j.Kind == job.KindTorrent)
 		if e := t.m[j.ID]; e != nil {
 			e.state, e.jobBytes = j.State, j.Bytes
 			e.owner, e.haveOwner = j.OwnerID, true
@@ -321,6 +334,7 @@ func (t *Tracker) Forget(id string) {
 	delete(t.m, id)
 	delete(t.stage, id)
 	t.mu.Unlock()
+	t.torrents.Delete(id)
 }
 
 // Published counts the queue.summary events sent, for tests.
