@@ -824,4 +824,5 @@ export const frSettingsB = {
   "settings.notifLog.event.debridPremium": "Fin prochaine du premium debrid",
   "settings.notifLog.event.seedingGoal": "Objectif de partage atteint",
   "settings.notifLog.event.killSwitch": "Coupe-circuit torrent",
+  "settings.notifLog.event.sourceDown": "Source hors service ou rétablie",
 } satisfies Record<keyof typeof settingsB, string>;

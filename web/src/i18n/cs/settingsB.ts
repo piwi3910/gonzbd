@@ -788,4 +788,5 @@ export const csSettingsB = {
   "settings.notifLog.event.debridPremium": "Brzy končí debrid premium",
   "settings.notifLog.event.seedingGoal": "Dosaženo cíle seedování",
   "settings.notifLog.event.killSwitch": "Nouzový vypínač torrentů",
+  "settings.notifLog.event.sourceDown": "Zdroj nefunguje nebo je zpět",
 } satisfies Record<keyof typeof settingsB, string>;

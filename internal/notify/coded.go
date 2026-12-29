@@ -34,6 +34,12 @@ const (
 	DebridEnded    = "ended"
 )
 
+// Types of the source events (GONZBD-329); Message.Code is the type.
+const (
+	TypeSourceDown = "source.down"
+	TypeSourceUp   = "source.up"
+)
+
 // codedText words a coded event in English for the channels that need words: the title and the
 // detail. The keys are the codes, which are the activity types.
 var codedText = map[string]func(p map[string]any) (title, detail string){
@@ -59,12 +65,41 @@ var codedText = map[string]func(p map[string]any) (title, detail string){
 		}
 		return title, serviceLabel(str(p, "service")) + " account " + name + ", premium until " + end + ". Renew it to keep downloads going through this account."
 	},
+	TypeSourceDown: func(p map[string]any) (string, string) {
+		return sourceName(p) + " is down", sourceReasonText(str(p, "reason"))
+	},
+	TypeSourceUp: func(p map[string]any) (string, string) {
+		return sourceName(p) + " works again", ""
+	},
 	EventKillSwitch: func(p map[string]any) (string, string) {
 		if str(p, "state") != KillSwitchDown {
 			return "Torrent network is back: torrents continue", ""
 		}
 		return "Torrent network down: torrents are paused", killSwitchReason(p)
 	},
+}
+
+func sourceName(p map[string]any) string {
+	kind := map[string]string{"debrid": "Debrid account", "remote": "Remote source", "http": "Site"}[str(p, "kind")]
+	if kind == "" {
+		kind = "Source"
+	}
+	return kind + " " + str(p, "name")
+}
+
+// sourceReasonText is the English wording of a state reason code of the sources list.
+func sourceReasonText(code string) string {
+	switch code {
+	case "token_refused":
+		return "The service refused the API token."
+	case "premium_expired":
+		return "The premium has ended."
+	case "service_down":
+		return "The service is failing."
+	case "unreachable":
+		return "The source cannot be reached."
+	}
+	return "It is not working."
 }
 
 // serviceLabel is the name of a debrid service as its own page writes it.
@@ -160,6 +195,19 @@ func DebridPremiumEvent(accountID, name, service string, expires time.Time, days
 		TargetType: "debrid_account", TargetID: accountID,
 		Params: map[string]any{"account_id": accountID, "name": name, "service": service, "expires_at": expires.UTC().Format(time.RFC3339), "days_left": daysLeft, "state": state},
 	}
+}
+
+// SourceEvent is the activity entry of a source going down (reason is the code of its state reason) or
+// working again. kind is the protocol as jobs name it (debrid, remote, http), id the id of the sources
+// list and name what the user calls it.
+func SourceEvent(down bool, kind, id, name, reason string) activity.Event {
+	p := map[string]any{"kind": kind, "id": id, "name": name}
+	e := activity.Event{Type: TypeSourceUp, Source: activity.SourceServer, Level: activity.LevelSuccess, TargetType: "source", TargetID: id, Params: p}
+	if down {
+		e.Type, e.Level = TypeSourceDown, activity.LevelWarn
+		p["reason"] = reason
+	}
+	return e
 }
 
 // MessageOf is the notification of an activity entry: for a coded event it carries the code and the

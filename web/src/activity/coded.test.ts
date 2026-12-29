@@ -100,3 +100,34 @@ describe("debrid premium entries (GONZBD-328)", () => {
     expect(eventDetail(old)).toBe("old");
   });
 });
+
+describe("source entries (GONZBD-329)", () => {
+  const params = {
+    kind: "debrid",
+    id: "debrid:deb_1",
+    name: "main",
+    reason: "token_refused",
+  };
+
+  it("words a source going down with its reason, and coming back", () => {
+    const down = ev({ type: "source.down", level: "warn", params });
+    expect(eventTitle(down)).toBe("Debrid account main is down");
+    expect(eventDetail(down)).toBe("The service refused the API token.");
+    expect(lookOf(down).tone).toBe("bad");
+    const up = ev({
+      type: "source.up",
+      params: { kind: "remote", id: "remote:r1", name: "nas" },
+    });
+    expect(eventTitle(up)).toBe("Remote source nas works again");
+    expect(eventDetail(up)).toBeUndefined();
+    expect(lookOf(up).tone).toBe("good");
+  });
+
+  it("falls back to a general reason for a code it does not know", () => {
+    const e = codedText("source.down", {
+      ...params,
+      reason: "from_the_future",
+    });
+    expect(e?.detail).toBe("It is not working.");
+  });
+});

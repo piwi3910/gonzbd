@@ -829,4 +829,5 @@ export const deSettingsB = {
   "settings.notifLog.event.debridPremium": "Debrid-Premium läuft aus",
   "settings.notifLog.event.seedingGoal": "Seeding-Ziel erreicht",
   "settings.notifLog.event.killSwitch": "Torrent-Kill-Switch",
+  "settings.notifLog.event.sourceDown": "Quelle ausgefallen oder wieder da",
 } satisfies Record<keyof typeof settingsB, string>;

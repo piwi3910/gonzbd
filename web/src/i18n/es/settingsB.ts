@@ -823,4 +823,5 @@ export const esSettingsB = {
   "settings.notifLog.event.debridPremium": "El premium de debrid termina",
   "settings.notifLog.event.seedingGoal": "Objetivo de siembra alcanzado",
   "settings.notifLog.event.killSwitch": "Interruptor de seguridad de torrents",
+  "settings.notifLog.event.sourceDown": "Fuente caída o recuperada",
 } satisfies Record<keyof typeof settingsB, string>;

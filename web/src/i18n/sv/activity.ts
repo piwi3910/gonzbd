@@ -141,4 +141,14 @@ export const svActivity = {
   "activity.coded.debridPremium.ended": "{name}: premiumen har upphört",
   "activity.coded.debridPremium.detail":
     "{service}-konto {name}, premium till {date}. Förnya det så att nedladdningarna fortsätter via kontot.",
+  "activity.coded.source.down":
+    "{kind, select, debrid {Debrid-konto} remote {Fjärrkälla} http {Webbplats} other {Källa}} {name} är nere",
+  "activity.coded.source.up":
+    "{kind, select, debrid {Debrid-konto} remote {Fjärrkälla} http {Webbplats} other {Källa}} {name} fungerar igen",
+  "activity.coded.source.reason.tokenRefused": "Tjänsten avvisade API-token.",
+  "activity.coded.source.reason.premiumExpired": "Premiumen har upphört.",
+  "activity.coded.source.reason.serviceDown": "Tjänsten fungerar inte.",
+  "activity.coded.source.reason.unreachable": "Källan kan inte nås.",
+  "activity.coded.source.reason.unknown": "Den fungerar inte.",
+  "activity.event.sourceDown": "Källa nere eller tillbaka",
 } satisfies Record<keyof typeof activity, string>;

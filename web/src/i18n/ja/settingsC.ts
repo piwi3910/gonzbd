@@ -723,4 +723,5 @@ export const jaSettingsC = {
   "settings.webhooks.event.debridPremium": "debridのプレミアムが終了間近",
   "settings.webhooks.event.seedingGoal": "シード目標に到達しました",
   "settings.webhooks.event.killSwitch": "トレントのキルスイッチ",
+  "settings.webhooks.event.sourceDown": "ソースの停止・復旧",
 } satisfies Record<keyof typeof settingsC, string>;

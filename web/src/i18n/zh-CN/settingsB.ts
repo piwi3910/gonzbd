@@ -728,4 +728,5 @@ export const zhCNSettingsB = {
   "settings.notifLog.event.debridPremium": "debrid 会员即将到期",
   "settings.notifLog.event.seedingGoal": "已达到做种目标",
   "settings.notifLog.event.killSwitch": "种子终止开关",
+  "settings.notifLog.event.sourceDown": "来源故障或恢复",
 } satisfies Record<keyof typeof settingsB, string>;

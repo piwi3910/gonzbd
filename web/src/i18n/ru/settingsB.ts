@@ -796,4 +796,5 @@ export const ruSettingsB = {
   "settings.notifLog.event.debridPremium": "Премиум debrid заканчивается",
   "settings.notifLog.event.seedingGoal": "Цель раздачи достигнута",
   "settings.notifLog.event.killSwitch": "Аварийный выключатель торрентов",
+  "settings.notifLog.event.sourceDown": "Источник не работает или восстановлен",
 } satisfies Record<keyof typeof settingsB, string>;

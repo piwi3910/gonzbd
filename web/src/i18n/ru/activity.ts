@@ -140,4 +140,14 @@ export const ruActivity = {
   "activity.coded.debridPremium.ended": "{name}: премиум закончился",
   "activity.coded.debridPremium.detail":
     "Аккаунт {service} {name}, премиум до {date}. Продлите его, чтобы загрузки продолжали идти через этот аккаунт.",
+  "activity.coded.source.down":
+    "{kind, select, debrid {Аккаунт debrid} remote {Удалённый источник} http {Сайт} other {Источник}} {name}: не работает",
+  "activity.coded.source.up":
+    "{kind, select, debrid {Аккаунт debrid} remote {Удалённый источник} http {Сайт} other {Источник}} {name}: снова работает",
+  "activity.coded.source.reason.tokenRefused": "Сервис отклонил API-токен.",
+  "activity.coded.source.reason.premiumExpired": "Премиум закончился.",
+  "activity.coded.source.reason.serviceDown": "Сервис работает со сбоями.",
+  "activity.coded.source.reason.unreachable": "Источник недоступен.",
+  "activity.coded.source.reason.unknown": "Не работает.",
+  "activity.event.sourceDown": "Источник не работает или восстановлен",
 } satisfies Record<keyof typeof activity, string>;

@@ -721,4 +721,5 @@ export const csSettingsC = {
   "settings.webhooks.event.debridPremium": "Brzy končí debrid premium",
   "settings.webhooks.event.seedingGoal": "Dosaženo cíle seedování",
   "settings.webhooks.event.killSwitch": "Nouzový vypínač torrentů",
+  "settings.webhooks.event.sourceDown": "Zdroj nefunguje nebo je zpět",
 } satisfies Record<keyof typeof settingsC, string>;

@@ -736,4 +736,5 @@ export const ptBRSettingsC = {
   "settings.webhooks.event.debridPremium": "Premium do debrid terminando",
   "settings.webhooks.event.seedingGoal": "Meta de semeadura atingida",
   "settings.webhooks.event.killSwitch": "Kill switch de torrents",
+  "settings.webhooks.event.sourceDown": "Fonte fora do ar ou recuperada",
 } satisfies Record<keyof typeof settingsC, string>;

@@ -1561,15 +1561,16 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "events", func() error { bus.Run(ctx); return nil })
 	a.goRun(logger, "metrics", func() error { tele.sampler.Run(ctx); return nil }) // GONZBD-81
 	a.goRun(logger, "metrics-history", func() error { tele.series.Run(ctx, tele.sampler.Series); return nil })
-	a.goRun(logger, "statistics", func() error { return statsSvc.Run(ctx) })                  // GONZBD-133
-	a.goRun(logger, "stage-counts", func() error { return stageCounts.Run(ctx) })             // GONZBD-159
-	a.goRun(logger, "providers", func() error { return providers.Run(ctx) })                  // GONZBD-204
-	a.goRun(logger, "forecasts", func() error { return forecasts.Run(ctx) })                  // GONZBD-203
-	a.goRun(logger, "storage", func() error { nativeAPI.RunStorageMonitor(ctx); return nil }) // GONZBD-127
-	a.goRun(logger, "unimported", func() error { unimp.Run(ctx); return nil })                // GONZBD-261
-	a.goRun(logger, "debrid-cleanup", func() error { debridCleaner.Run(ctx); return nil })    // GONZBD-227
-	a.goRun(logger, "usenet-cleanup", func() error { usenetCleaner.Run(ctx); return nil })    // GONZBD-296
-	a.goRun(logger, "debrid-monitor", func() error { debridMonitor.Run(ctx); return nil })    // GONZBD-295
+	a.goRun(logger, "statistics", func() error { return statsSvc.Run(ctx) })                    // GONZBD-133
+	a.goRun(logger, "stage-counts", func() error { return stageCounts.Run(ctx) })               // GONZBD-159
+	a.goRun(logger, "providers", func() error { return providers.Run(ctx) })                    // GONZBD-204
+	a.goRun(logger, "forecasts", func() error { return forecasts.Run(ctx) })                    // GONZBD-203
+	a.goRun(logger, "storage", func() error { nativeAPI.RunStorageMonitor(ctx); return nil })   // GONZBD-127
+	a.goRun(logger, "source-watch", func() error { nativeAPI.RunSourceWatch(ctx); return nil }) // GONZBD-329
+	a.goRun(logger, "unimported", func() error { unimp.Run(ctx); return nil })                  // GONZBD-261
+	a.goRun(logger, "debrid-cleanup", func() error { debridCleaner.Run(ctx); return nil })      // GONZBD-227
+	a.goRun(logger, "usenet-cleanup", func() error { usenetCleaner.Run(ctx); return nil })      // GONZBD-296
+	a.goRun(logger, "debrid-monitor", func() error { debridMonitor.Run(ctx); return nil })      // GONZBD-295
 	engCtx, engStop := context.WithCancel(ctx)
 	a.engStop = engStop
 	a.goRun(logger, "engine", func() error { defer close(a.engDone); return eng.Run(engCtx) })

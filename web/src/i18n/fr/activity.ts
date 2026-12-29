@@ -149,4 +149,15 @@ export const frActivity = {
   "activity.coded.debridPremium.ended": "{name} : le premium est terminé",
   "activity.coded.debridPremium.detail":
     "Compte {service} {name}, premium jusqu'au {date}. Renouvelez-le pour que les téléchargements continuent de passer par ce compte.",
+  "activity.coded.source.down":
+    "{kind, select, debrid {Compte debrid} remote {Source distante} http {Site} other {Source}} {name} est hors service",
+  "activity.coded.source.up":
+    "{kind, select, debrid {Compte debrid} remote {Source distante} http {Site} other {Source}} {name} fonctionne de nouveau",
+  "activity.coded.source.reason.tokenRefused":
+    "Le service a refusé le jeton d'API.",
+  "activity.coded.source.reason.premiumExpired": "Le premium est terminé.",
+  "activity.coded.source.reason.serviceDown": "Le service est en panne.",
+  "activity.coded.source.reason.unreachable": "La source est injoignable.",
+  "activity.coded.source.reason.unknown": "Elle ne fonctionne pas.",
+  "activity.event.sourceDown": "Source hors service ou rétablie",
 } satisfies Record<keyof typeof activity, string>;

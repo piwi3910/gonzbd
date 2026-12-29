@@ -705,4 +705,5 @@ export const settingsC = {
   "settings.webhooks.event.debridPremium": "Debrid premium ending",
   "settings.webhooks.event.seedingGoal": "Seeding goal reached",
   "settings.webhooks.event.killSwitch": "Torrent kill switch",
+  "settings.webhooks.event.sourceDown": "Source down or back",
 } as const;

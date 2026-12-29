@@ -283,7 +283,7 @@ func TestExistingEventPayloadsUnchanged(t *testing.T) {
 		t.Fatalf("golden has %d lines", n)
 	}
 	for _, e := range WebhookEvents {
-		if e == EventSeedingGoal || e == EventKillSwitch || e == EventDebridPremium { // coded since GONZBD-327/328
+		if e == EventSeedingGoal || e == EventKillSwitch || e == EventDebridPremium || e == EventSourceDown { // coded since GONZBD-327/328
 			continue
 		}
 		m, j := SampleMessage(e, codedNow)

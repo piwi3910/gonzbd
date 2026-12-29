@@ -137,4 +137,14 @@ export const csActivity = {
   "activity.coded.debridPremium.ended": "{name}: premium skončilo",
   "activity.coded.debridPremium.detail":
     "Účet {service} {name}, premium do {date}. Obnovte ho, aby stahování přes tento účet pokračovalo.",
+  "activity.coded.source.down":
+    "{kind, select, debrid {Debrid účet} remote {Vzdálený zdroj} http {Web} other {Zdroj}} {name}: nefunguje",
+  "activity.coded.source.up":
+    "{kind, select, debrid {Debrid účet} remote {Vzdálený zdroj} http {Web} other {Zdroj}} {name}: opět funguje",
+  "activity.coded.source.reason.tokenRefused": "Služba odmítla API token.",
+  "activity.coded.source.reason.premiumExpired": "Premium skončilo.",
+  "activity.coded.source.reason.serviceDown": "Služba selhává.",
+  "activity.coded.source.reason.unreachable": "Zdroj není dostupný.",
+  "activity.coded.source.reason.unknown": "Nefunguje.",
+  "activity.event.sourceDown": "Zdroj nefunguje nebo je zpět",
 } satisfies Record<keyof typeof activity, string>;

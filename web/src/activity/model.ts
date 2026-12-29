@@ -123,6 +123,8 @@ export function lookOf(
       icon: "triangle-alert",
       tone: e.params?.state === "down" ? "warn" : "good",
     };
+  if (ty === "source.down") return { icon: "server", tone: "bad" };
+  if (ty === "source.up") return { icon: "server", tone: "good" };
   if (ty === "debrid.premium_expiring")
     return { icon: "triangle-alert", tone: "warn" };
   if (ty === "debrid.failover") return { icon: "shuffle", tone: "warn" };
@@ -376,6 +378,13 @@ const KILL_SWITCH_REASONS = {
   proxy_unreachable: "activity.coded.killSwitch.reason.proxyUnreachable",
 } as const;
 
+const SOURCE_REASONS = {
+  token_refused: "activity.coded.source.reason.tokenRefused",
+  premium_expired: "activity.coded.source.reason.premiumExpired",
+  service_down: "activity.coded.source.reason.serviceDown",
+  unreachable: "activity.coded.source.reason.unreachable",
+} as const;
+
 const text = (v: unknown): string => (typeof v === "string" ? v : "");
 const count = (v: unknown): number => (typeof v === "number" ? v : 0);
 
@@ -433,6 +442,21 @@ export function codedText(
       detail: retryReason(text(p.code)),
       keepDetail: true,
     };
+  if (type === "source.down" || type === "source.up") {
+    const kind = text(p.kind);
+    const name = text(p.name);
+    if (type === "source.up")
+      return { title: t("activity.coded.source.up", { kind, name }) };
+    const reason = text(p.reason);
+    const key =
+      reason in SOURCE_REASONS
+        ? SOURCE_REASONS[reason as keyof typeof SOURCE_REASONS]
+        : "activity.coded.source.reason.unknown";
+    return {
+      title: t("activity.coded.source.down", { kind, name }),
+      detail: t(key),
+    };
+  }
   // An entry from before GONZBD-328 holds a sentence and no params: it keeps its text.
   if (type === "debrid.premium_expiring" && text(p.account_id)) {
     const name = text(p.name);
@@ -495,6 +519,8 @@ const EVENT_KEYS = {
   "backup.upload_failed": "activity.event.backupUploadFailed",
   "seeding.goal_reached": "activity.event.seedingGoal",
   "torrent.killswitch": "activity.event.killSwitch",
+  "source.down": "activity.event.sourceDown",
+  "source.up": "activity.event.sourceDown",
 } as const;
 
 /**

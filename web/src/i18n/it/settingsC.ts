@@ -741,4 +741,6 @@ export const itSettingsC = {
   "settings.webhooks.event.debridPremium": "Premium debrid in scadenza",
   "settings.webhooks.event.seedingGoal": "Obiettivo di seeding raggiunto",
   "settings.webhooks.event.killSwitch": "Kill switch dei torrent",
+  "settings.webhooks.event.sourceDown":
+    "Sorgente non funzionante o ripristinata",
 } satisfies Record<keyof typeof settingsC, string>;

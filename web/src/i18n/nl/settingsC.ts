@@ -741,4 +741,5 @@ export const nlSettingsC = {
   "settings.webhooks.event.debridPremium": "Debrid-premium loopt af",
   "settings.webhooks.event.seedingGoal": "Seeddoel bereikt",
   "settings.webhooks.event.killSwitch": "Torrent-killswitch",
+  "settings.webhooks.event.sourceDown": "Bron uitgevallen of hersteld",
 } satisfies Record<keyof typeof settingsC, string>;

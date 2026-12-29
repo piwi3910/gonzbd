@@ -145,4 +145,16 @@ export const itActivity = {
   "activity.coded.debridPremium.ended": "{name}: il premium è terminato",
   "activity.coded.debridPremium.detail":
     "Account {service} {name}, premium fino al {date}. Rinnovalo per far continuare i download su questo account.",
+  "activity.coded.source.down":
+    "{kind, select, debrid {Account debrid} remote {Sorgente remota} http {Sito} other {Sorgente}} {name}: non funziona",
+  "activity.coded.source.up":
+    "{kind, select, debrid {Account debrid} remote {Sorgente remota} http {Sito} other {Sorgente}} {name}: funziona di nuovo",
+  "activity.coded.source.reason.tokenRefused":
+    "Il servizio ha rifiutato il token API.",
+  "activity.coded.source.reason.premiumExpired": "Il premium è terminato.",
+  "activity.coded.source.reason.serviceDown": "Il servizio ha problemi.",
+  "activity.coded.source.reason.unreachable":
+    "La sorgente non è raggiungibile.",
+  "activity.coded.source.reason.unknown": "Non funziona.",
+  "activity.event.sourceDown": "Sorgente non funzionante o ripristinata",
 } satisfies Record<keyof typeof activity, string>;
