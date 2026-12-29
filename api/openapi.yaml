@@ -6450,7 +6450,11 @@ paths:
         `uploaded_bytes` is what the protocol uploaded (0 for all but torrent) and
         `avg_ratio` the mean ratio of the seeds that ended in the range; seeds
         without a recorded ratio are left out of the mean, and it is null when
-        none has one (GONZBD-323).
+        none has one (GONZBD-323). `goal_met_count` is the seeds that ended in the
+        range because the ratio or the time limit was reached, and
+        `avg_seed_seconds` the mean time the seeds that ended in the range
+        actually seeded, without the time they were held or Gonzo was stopped;
+        null when none ended (GONZBD-324).
         The answer also holds the debrid cache hit rate of the range (GONZBD-325):
         every torrent or magnet that was checked against a debrid account records
         whether the service had it (`cached`), had not (`not_cached`) or gave no
@@ -6509,6 +6513,8 @@ paths:
                         success_rate: { type: number, nullable: true }
                         uploaded_bytes: { type: integer, format: int64 }
                         avg_ratio: { type: number, nullable: true }
+                        goal_met_count: { type: integer }
+                        avg_seed_seconds: { type: number, nullable: true }
         "400": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/stats/categories:
@@ -16048,6 +16054,13 @@ components:
           type: integer
           format: int64
           description: Time seeded, from the publish until now or until it stopped.
+        seed_seconds:
+          type: integer
+          format: int64
+          description: >
+            The time it actually seeded, without the time it was held (the torrent
+            network path was down) or Gonzo was stopped. While it seeds it lags by
+            up to 30 seconds (GONZBD-324).
         started_at: { type: string, format: date-time }
         ended_at: { type: string, format: date-time, nullable: true }
         peers: { type: integer }

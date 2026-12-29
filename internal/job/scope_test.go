@@ -41,6 +41,7 @@ var exemptMethods = map[string]string{
 	"EndSeed":                 "see StartSeed",
 	"SetSeedUploaded":         "see StartSeed",
 	"SetSeedPaused":           "see StartSeed",
+	"AddSeedSeconds":          "see StartSeed",
 	"IsSeeding":               "read by start-up reconciliation of the system",
 	"SetBytes":                "written by the downloader of the job, which knows its size",
 	"SetTorrentMeta":          "written by the torrent downloader for the job it runs, once the metadata is known",

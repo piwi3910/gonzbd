@@ -211,3 +211,39 @@ func TestUploadStatsSurviveRestartAndReset(t *testing.T) {
 		t.Errorf("summary after a reset: %d bytes", sum.UploadedBytes)
 	}
 }
+
+// TestStatsSeedTimeAndGoalMet fails if /stats/protocols does not count the seeds that ended on the
+// ratio or the time limit (and no other reason) as goals met, if the mean seed seconds is not taken
+// over all seeds that ended in the range, if a day outside the range counts, if another protocol gets
+// any, or if the counts are lost in a restart or kept by a reset.
+func TestStatsSeedTimeAndGoalMet(t *testing.T) {
+	ctx := context.Background()
+	e := newEnv(t)
+	end := func(reason string, secs int64, at time.Time) {
+		e.svc.ObserveSeedEnd(job.SeedEnd{JobID: reason, Uploaded: 10, Reason: reason, Seconds: secs, At: at})
+	}
+	end(job.SeedReasonRatio, 1000, e.now)
+	end(job.SeedReasonTime, 3000, e.now)
+	end(job.SeedReasonUser, 500, e.now)
+	end(job.SeedReasonRemoved, 1500, e.now)
+	end(job.SeedReasonRatio, 9000, e.now.AddDate(0, 0, 5)) // outside the range below
+	e.flush()
+
+	r := protocolRow(t, e, "2026-12-12", "2026-12-12", "torrent")
+	if r.GoalMetCount != 2 || r.AvgSeedSeconds == nil || *r.AvgSeedSeconds != 1500 {
+		t.Errorf("torrent row = %+v, want 2 goals met and a mean of 1500 s", r)
+	}
+	if n := protocolRow(t, e, "2026-12-12", "2026-12-12", "nzb"); n.GoalMetCount != 0 || n.AvgSeedSeconds != nil {
+		t.Errorf("nzb row = %+v, want none", n)
+	}
+	e.svc = New(Options{Store: e.st, Now: func() time.Time { return e.now }}) // a restart
+	if r := protocolRow(t, e, "2026-12-12", "2026-12-17", "torrent"); r.GoalMetCount != 3 || r.AvgSeedSeconds == nil || *r.AvgSeedSeconds != 3000 {
+		t.Errorf("after a restart, over both days: %+v, want 3 goals met and a mean of 3000 s", r)
+	}
+	if err := e.svc.Reset(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if n := e.count("stats_day_protocol"); n != 0 {
+		t.Errorf("after a reset the protocol rollup has %d rows", n)
+	}
+}

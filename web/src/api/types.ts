@@ -271,6 +271,8 @@ export interface Seeding {
   ratio: number;
   /** Seconds since the publish, or until it ended. */
   seconds: number;
+  /** The time it actually seeded, without the time it was held or Gonzo was stopped. */
+  seed_seconds: number;
   started_at: string;
   ended_at: string | null;
   peers: number;
@@ -1467,6 +1469,10 @@ export interface StatsProtocol {
   uploaded_bytes: number;
   /** Mean ratio of the seeds that ended in the range; null without one. */
   avg_ratio: number | null;
+  /** Seeds that ended in the range because the ratio or the time limit was reached. */
+  goal_met_count: number;
+  /** Mean time the seeds that ended in the range actually seeded; null without one. */
+  avg_seed_seconds: number | null;
 }
 
 export interface StatsProtocols {

@@ -41,19 +41,22 @@ type Seed struct {
 	StartedAt     time.Time
 	EndedAt       time.Time // zero while seeding
 	Reason        string    // why it ended; "" while seeding
+	// SeedSeconds is the time it actually seeded, as of the last record: the time it was held (the
+	// network path was down), paused by the user or Gonzo was stopped is not part of it (GONZBD-324).
+	SeedSeconds int64
 }
 
 // ErrNoSeed means the job has no seeding record.
 var ErrNoSeed = errors.New("job: no seeding record")
 
-const seedCols = `job_id, state, dir, size, uploaded, started_at, ended_at, reason, paused_seconds`
+const seedCols = `job_id, state, dir, size, uploaded, started_at, ended_at, reason, paused_seconds, seed_seconds`
 
 type rowScanner interface{ Scan(...any) error }
 
 func scanSeed(sc rowScanner) (Seed, error) {
 	var s Seed
 	var started, ended string
-	if err := sc.Scan(&s.JobID, &s.State, &s.Dir, &s.Size, &s.Uploaded, &started, &ended, &s.Reason, &s.PausedSeconds); err != nil {
+	if err := sc.Scan(&s.JobID, &s.State, &s.Dir, &s.Size, &s.Uploaded, &started, &ended, &s.Reason, &s.PausedSeconds, &s.SeedSeconds); err != nil {
 		return Seed{}, err
 	}
 	s.StartedAt, _ = time.Parse(timeFmt, started)
@@ -135,6 +138,18 @@ func (r *Repo) SetSeedPaused(ctx context.Context, id string, seconds int64) erro
 	})
 }
 
+// AddSeedSeconds adds seconds of seeding time to a job that still seeds. The caller counts only the
+// time the torrent was really seeding (GONZBD-324).
+func (r *Repo) AddSeedSeconds(ctx context.Context, id string, seconds int64) error {
+	if seconds <= 0 {
+		return nil
+	}
+	return r.s.TxGroup(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `UPDATE job_seed SET seed_seconds = seed_seconds + ? WHERE job_id = ? AND state = 'seeding'`, seconds, id)
+		return err
+	})
+}
+
 // SeedEnd is what a seed that just ended leaves in the history (GONZBD-323).
 type SeedEnd struct {
 	JobID string
@@ -143,6 +158,9 @@ type SeedEnd struct {
 	// Ratio is Uploaded / the bytes of the selected files; nil when the size is not known.
 	Ratio *float64
 	At    time.Time
+	// Reason is why the seed ended (the SeedReason codes); Seconds is the time it actually seeded.
+	Reason  string
+	Seconds int64
 }
 
 // OnSeedEnd registers f to run after a seed ended and its record is durable. f must be cheap and
@@ -168,11 +186,11 @@ func (r *Repo) EndSeed(ctx context.Context, id string, uploaded int64, reason st
 		if n, _ := res.RowsAffected(); n == 0 {
 			return nil
 		}
-		var up, size int64
-		if err := tx.QueryRowContext(ctx, `SELECT uploaded, size FROM job_seed WHERE job_id = ?`, id).Scan(&up, &size); err != nil {
+		var up, size, secs int64
+		if err := tx.QueryRowContext(ctx, `SELECT uploaded, size, seed_seconds FROM job_seed WHERE job_id = ?`, id).Scan(&up, &size, &secs); err != nil {
 			return err
 		}
-		e := SeedEnd{JobID: id, Uploaded: up, At: at}
+		e := SeedEnd{JobID: id, Uploaded: up, At: at, Reason: reason, Seconds: secs}
 		var ratio any
 		if size > 0 {
 			v := float64(up) / float64(size)

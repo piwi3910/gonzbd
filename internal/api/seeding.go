@@ -37,10 +37,13 @@ type seedingDTO struct {
 	SizeBytes     int64   `json:"size_bytes"`
 	Ratio         float64 `json:"ratio"`
 	// Seconds is how long it has seeded: from the publish until now, or until it stopped.
-	Seconds   int64      `json:"seconds"`
-	StartedAt time.Time  `json:"started_at"`
-	EndedAt   *time.Time `json:"ended_at"`
-	Peers     int        `json:"peers"`
+	Seconds int64 `json:"seconds"`
+	// SeedSeconds is the time it actually seeded: Seconds without the time it was held or Gonzo was
+	// stopped (GONZBD-324). While it seeds it lags by up to half a minute.
+	SeedSeconds int64      `json:"seed_seconds"`
+	StartedAt   time.Time  `json:"started_at"`
+	EndedAt     *time.Time `json:"ended_at"`
+	Peers       int        `json:"peers"`
 	// RatioLimit and MinutesLimit are the limits that apply now (0 is none); zero for a job that is done.
 	RatioLimit   float64 `json:"ratio_limit"`
 	MinutesLimit int     `json:"minutes_limit"`
@@ -65,6 +68,7 @@ func (a *API) toSeedingDTO(ctx context.Context, j job.Job, rec job.Seed) *seedin
 		e := rec.EndedAt
 		d.EndedAt = &e
 	}
+	d.SeedSeconds = rec.SeedSeconds
 	d.Seconds = max(int64(end.Sub(rec.StartedAt)/time.Second), 0)
 	if rec.State == job.SeedSeeding && a.seeding != nil {
 		if l, ok := a.seeding.Live(j.ID); ok {

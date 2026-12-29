@@ -645,6 +645,16 @@ those jobs downloaded. A job counts once, on the day it finished, even when it w
 again; a job whose repair failed does not count. They survive a restart, a statistics reset clears
 them, and a user-role token counts its own jobs. `repaired` is unchanged.
 
+Seed time and goals are counted the same way (GONZBD-324): a finished seed keeps
+`seed_seconds`, the time it really seeded, and why it ended (`reason`: `ratio`,
+`time`, `user`, `removed` or `missing`), both in `GET /api/v1/jobs/{id}` under
+`seeding`. Time the torrent was held (the network path was down) or Gonzo was
+stopped is not part of it. The `torrent` row of `GET /api/v1/stats/protocols` has
+`goal_met_count`, the seeds that ended in the range because the ratio or the time
+limit was reached, and `avg_seed_seconds`, the mean `seed_seconds` of all seeds that
+ended in the range (`null` when none did). Seeds that ended before this version have
+the whole time between their start and end as seed time.
+
 ### Speed limits
 
 `GET /api/v1/settings/speed-limits` answers `{limits, alt, alt_active, effective, effective_source}`

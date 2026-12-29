@@ -272,6 +272,7 @@ func (s *Service) ObserveSeedEnd(e job.SeedEnd) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.pend.seedEnded(s.day(e.At), e.Ratio)
+	s.pend.seedTime(s.day(e.At), e.Seconds, e.Reason == job.SeedReasonRatio || e.Reason == job.SeedReasonTime)
 }
 
 // delta is the growth of a cumulative counter; a counter that went down was
