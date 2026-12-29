@@ -95,6 +95,15 @@ export const ruSettingsA = {
   "settings.aboutPane.buildDate": "Дата сборки",
   "settings.aboutPane.goVersion": "Версия Go",
   "settings.aboutPane.platform": "Платформа",
+  "settings.aboutPane.data.title": "Источники данных",
+  "settings.aboutPane.data.description":
+    "Данные, поставляемые с Gonzo, и указание авторства, которого требует их лицензия.",
+  "settings.aboutPane.geoCredit": "Геолокация IP от {source}",
+  "settings.aboutPane.geo": "IP в страну",
+  "settings.aboutPane.geo.hint":
+    "Определяет страну торрент-пиров без запросов к внешнему сервису. Лицензия CC BY 4.0.",
+  "settings.aboutPane.geoBuilt": "База за {month}",
+  "settings.aboutPane.geoMissing": "Отсутствует в этой сборке",
   "settings.aboutPane.updates.title": "Обновления",
   "settings.aboutPane.updates.description":
     "Узнавайте, когда выходит новый релиз",

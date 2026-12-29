@@ -224,6 +224,32 @@ export function AboutPane({ push }: { push: Push }) {
           <Found u={data.updates} version={data.version} />
         </SettingsRow>
       </SettingsSection>
+      <SettingsSection
+        title={t("settings.aboutPane.data.title")}
+        description={t("settings.aboutPane.data.description")}
+      >
+        <SettingsRow
+          label={t("settings.aboutPane.geo")}
+          description={t("settings.aboutPane.geo.hint")}
+        >
+          <span className="gz-set-update">
+            <a
+              href={data.geo.source_url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("settings.aboutPane.geoCredit", { source: data.geo.source })}
+            </a>
+            <small>
+              {data.geo.available
+                ? t("settings.aboutPane.geoBuilt", {
+                    month: data.geo.built ?? "",
+                  })
+                : t("settings.aboutPane.geoMissing")}
+            </small>
+          </span>
+        </SettingsRow>
+      </SettingsSection>
     </>
   );
 }

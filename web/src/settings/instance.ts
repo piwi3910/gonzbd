@@ -58,6 +58,14 @@ export interface About {
   arch: string;
   licences: { name: string; licence: string; note?: string }[];
   updates: UpdateStatus;
+  /** The bundled IP-to-country database and the credit its CC BY 4.0 licence asks for. */
+  geo: {
+    available: boolean;
+    source: string;
+    source_url: string;
+    licence: string;
+    built?: string;
+  };
 }
 
 /** The IANA zones the browser knows, with the current one added when it is not among them. */

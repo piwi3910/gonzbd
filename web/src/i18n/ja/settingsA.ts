@@ -95,6 +95,15 @@ export const jaSettingsA = {
   "settings.aboutPane.buildDate": "ビルド日",
   "settings.aboutPane.goVersion": "Go のバージョン",
   "settings.aboutPane.platform": "プラットフォーム",
+  "settings.aboutPane.data.title": "データのクレジット",
+  "settings.aboutPane.data.description":
+    "Gonzo に同梱されるデータと、そのライセンスが求める表示です。",
+  "settings.aboutPane.geoCredit": "IP ジオロケーション提供: {source}",
+  "settings.aboutPane.geo": "IP から国へ",
+  "settings.aboutPane.geo.hint":
+    "外部サービスに問い合わせずに、torrent のピアを国に割り当てます。ライセンスは CC BY 4.0 です。",
+  "settings.aboutPane.geoBuilt": "{month} 版のデータベース",
+  "settings.aboutPane.geoMissing": "このビルドには含まれていません",
   "settings.aboutPane.updates.title": "アップデート",
   "settings.aboutPane.updates.description":
     "新しいリリースが公開されたら確認します",

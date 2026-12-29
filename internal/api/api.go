@@ -25,6 +25,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/engine"
 	"github.com/piwi3910/gonzo/internal/events"
 	"github.com/piwi3910/gonzo/internal/forecast"
+	"github.com/piwi3910/gonzo/internal/geo"
 	"github.com/piwi3910/gonzo/internal/httpdl"
 	"github.com/piwi3910/gonzo/internal/indexers"
 	"github.com/piwi3910/gonzo/internal/intake"
@@ -233,6 +234,9 @@ type Options struct {
 	// Updates is the release check About reports on and wakes when it is
 	// turned on; nil reports it as off.
 	Updates *update.Checker
+	// Geo is the IP-to-country database (GONZBD-332); nil when the build has
+	// none. About reports it; later features place peers in a country with it.
+	Geo *geo.DB
 
 	// GONZBD-155: StatsResetters forget the statistics held outside Stats on
 	// POST /api/v1/stats/reset (server counters, tuner learning), in order.
@@ -343,6 +347,7 @@ type API struct {
 	dns                 *netdns.Set
 	dscp                *dscp.Marker
 	updates             *update.Checker
+	geo                 *geo.DB
 	resetters           []StatsResetter
 	queuePolicy         *queuepolicy.Repo
 	quota               *quota.Tracker
@@ -427,7 +432,7 @@ func New(o Options) *API {
 	a.runner = o.Integrations
 	a.stream, a.streamSigner = o.Stream, o.StreamSigner
 	a.pushActions = o.PushActions
-	a.runtime, a.proxy, a.updates = o.Runtime, o.OutboundProxy, o.Updates
+	a.runtime, a.proxy, a.updates, a.geo = o.Runtime, o.OutboundProxy, o.Updates, o.Geo
 	a.newsProxy, a.onNewsProxy = o.NewsProxy, o.OnNewsProxy
 	a.dns = o.DNS
 	a.dscp = o.DSCP

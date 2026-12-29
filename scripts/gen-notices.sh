@@ -50,6 +50,8 @@ printf '```\n'
 
 printf '\n## ParPar GF(2^16) kernels (third_party/parpar)\n\nLicence: public domain, or CC0 1.0 where public domain is not recognised.\n'
 
+printf '\n## IP Geolocation by DB-IP (IP to Country Lite database)\n\nLicence: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/\n\n```text\nIP Geolocation by DB-IP, https://db-ip.com\n\nThe container image carries the DB-IP IP to Country Lite database, copyright DB-IP.com,\nat /usr/share/gonzo/geo/dbip-country-lite.mmdb. DB-IP publishes it under the Creative\nCommons Attribution 4.0 International licence (CC BY 4.0). Gonzo uses it to place\ntorrent peers in a country. The file is unmodified (the downloaded .mmdb.gz is only\ndecompressed). It is provided as is, without warranties of any kind, and its accuracy\nis limited: it is the free lite edition of the database.\n```\n'
+
 block "UnRAR (third_party/unrar)" "UnRAR licence (freeware)" third_party/unrar/license.txt
 
 for p in react react-dom scheduler @dnd-kit/core @dnd-kit/accessibility @dnd-kit/utilities; do

@@ -93,6 +93,15 @@ export const ptBRSettingsA = {
   "settings.aboutPane.buildDate": "Data da build",
   "settings.aboutPane.goVersion": "Versão do Go",
   "settings.aboutPane.platform": "Plataforma",
+  "settings.aboutPane.data.title": "Créditos dos dados",
+  "settings.aboutPane.data.description":
+    "Dados que acompanham o Gonzo, com o crédito que a licença deles exige.",
+  "settings.aboutPane.geoCredit": "Geolocalização de IP por {source}",
+  "settings.aboutPane.geo": "IP para país",
+  "settings.aboutPane.geo.hint":
+    "Situa os pares de torrent em um país sem consultar um serviço externo. Licença CC BY 4.0.",
+  "settings.aboutPane.geoBuilt": "Banco de dados de {month}",
+  "settings.aboutPane.geoMissing": "Não incluído nesta versão",
   "settings.aboutPane.updates.title": "Atualizações",
   "settings.aboutPane.updates.description":
     "Saiba quando um novo lançamento é publicado",

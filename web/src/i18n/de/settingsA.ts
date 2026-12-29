@@ -95,6 +95,15 @@ export const deSettingsA = {
   "settings.aboutPane.buildDate": "Build-Datum",
   "settings.aboutPane.goVersion": "Go-Version",
   "settings.aboutPane.platform": "Plattform",
+  "settings.aboutPane.data.title": "Datenquellen",
+  "settings.aboutPane.data.description":
+    "Daten, die mit Gonzo ausgeliefert werden, mit der Namensnennung, die ihre Lizenz verlangt.",
+  "settings.aboutPane.geoCredit": "IP-Geolokalisierung von {source}",
+  "settings.aboutPane.geo": "IP zu Land",
+  "settings.aboutPane.geo.hint":
+    "Ordnet Torrent-Peers einem Land zu, ohne einen externen Dienst zu fragen. Lizenz: CC BY 4.0.",
+  "settings.aboutPane.geoBuilt": "Datenbank von {month}",
+  "settings.aboutPane.geoMissing": "In diesem Build nicht enthalten",
   "settings.aboutPane.updates.title": "Updates",
   "settings.aboutPane.updates.description":
     "Erfahren Sie, wenn ein neues Release veröffentlicht wird",

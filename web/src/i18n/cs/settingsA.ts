@@ -94,6 +94,15 @@ export const csSettingsA = {
   "settings.aboutPane.buildDate": "Datum sestavení",
   "settings.aboutPane.goVersion": "Verze Go",
   "settings.aboutPane.platform": "Platforma",
+  "settings.aboutPane.data.title": "Zdroje dat",
+  "settings.aboutPane.data.description":
+    "Data dodávaná s Gonzem a uvedení autora, které vyžaduje jejich licence.",
+  "settings.aboutPane.geoCredit": "Geolokace IP od {source}",
+  "settings.aboutPane.geo": "IP na zemi",
+  "settings.aboutPane.geo.hint":
+    "Zařadí torrentové peery do země bez dotazu na externí službu. Licence CC BY 4.0.",
+  "settings.aboutPane.geoBuilt": "Databáze z {month}",
+  "settings.aboutPane.geoMissing": "V tomto sestavení není",
   "settings.aboutPane.updates.title": "Aktualizace",
   "settings.aboutPane.updates.description": "Zjistěte, kdy vyjde nové vydání",
   "settings.aboutPane.check": "Kontrolovat nová vydání",

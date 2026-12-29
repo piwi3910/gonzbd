@@ -500,6 +500,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	})
 	// END activity log
+	geoDB := openGeo(cfg.GeoDB, logger) // GONZBD-332
 	a := &app{bus: bus, servers: mgr, ctx: ctx, logger: logger, jobs: jobs, inc: cfg.IncompleteDir, folders: folders,
 		watchStop: func() {}, engStop: func() {}, engDone: make(chan struct{}), srv: srv}
 	var sched *schedule.Scheduler // created below; the closures read it once the app runs
@@ -1298,7 +1299,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		// GONZBD-154: the General, Network and About panes.
 		Runtime: api.Runtime{Listen: cfg.Listen, BaseURL: cfg.BaseURL, PublicURL: cfg.PublicURL,
 			TrustedProxies: cfg.TrustedProxies, Provisioned: cfg.Provisioned},
-		OutboundProxy: outProxy, Updates: updates,
+		OutboundProxy: outProxy, Updates: updates, Geo: geoDB,
 		NewsProxy: newsProxy, OnNewsProxy: mgr.Reload, // GONZBD-183
 		DNS:         netdns.Default,                // GONZBD-343
 		DSCP:        marker,                        // GONZBD-258

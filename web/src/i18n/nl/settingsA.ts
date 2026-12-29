@@ -96,6 +96,15 @@ export const nlSettingsA = {
   "settings.aboutPane.buildDate": "Builddatum",
   "settings.aboutPane.goVersion": "Go-versie",
   "settings.aboutPane.platform": "Platform",
+  "settings.aboutPane.data.title": "Gegevensbronnen",
+  "settings.aboutPane.data.description":
+    "Gegevens die met Gonzo meekomen, met de bronvermelding die hun licentie vraagt.",
+  "settings.aboutPane.geoCredit": "IP-geolocatie door {source}",
+  "settings.aboutPane.geo": "IP naar land",
+  "settings.aboutPane.geo.hint":
+    "Plaatst torrent-peers in een land zonder een externe dienst te vragen. Licentie CC BY 4.0.",
+  "settings.aboutPane.geoBuilt": "Database van {month}",
+  "settings.aboutPane.geoMissing": "Niet in deze build",
   "settings.aboutPane.updates.title": "Updates",
   "settings.aboutPane.updates.description":
     "Laat weten wanneer er een nieuwe release verschijnt",

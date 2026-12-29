@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 
@@ -161,4 +162,42 @@ func TestAboutUpdates(t *testing.T) {
 		t.Fatal("the switch did not persist")
 	}
 	e.json(t, "PUT", "/api/v1/settings/updates", `{}`, 400, nil)
+}
+
+// TestAboutListsDBIPAttribution covers GONZBD-332: the DB-IP data is CC BY 4.0
+// and its attribution is mandatory wherever the data is used: the About API
+// (which the About page renders), the third-party notices the image carries,
+// and the docs pages that list the licences.
+// Fails if: any of them stops naming DB-IP, the licence or db-ip.com, or the
+// About API reports the lookup as available without a database.
+func TestAboutListsDBIPAttribution(t *testing.T) {
+	e, _, _ := instanceEnv(t, Runtime{})
+	var a aboutDTO
+	e.json(t, "GET", "/api/v1/about", "", 200, &a)
+	if a.Geo.Source != "DB-IP" || a.Geo.Licence != "CC BY 4.0" || a.Geo.SourceURL != "https://db-ip.com" {
+		t.Fatalf("geo credit = %+v", a.Geo)
+	}
+	if a.Geo.Available || a.Geo.Built != "" {
+		t.Fatalf("no database loaded, yet geo = %+v", a.Geo)
+	}
+	listed := false
+	for _, l := range a.Licences {
+		if strings.Contains(l.Name, "DB-IP") && l.Licence == "CC BY 4.0" && strings.Contains(l.Note, "db-ip.com") {
+			listed = true
+		}
+	}
+	if !listed {
+		t.Errorf("the licence list does not credit DB-IP: %+v", a.Licences)
+	}
+	for _, f := range []string{"THIRD_PARTY_NOTICES.md", "docs/container.md", "docs/index.md", "README.md"} {
+		b, err := os.ReadFile("../../" + f) //nolint:gosec // a file of this repository
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{"DB-IP", "CC BY 4.0", "https://db-ip.com"} {
+			if !strings.Contains(string(b), want) {
+				t.Errorf("%s does not contain %q", f, want)
+			}
+		}
+	}
 }

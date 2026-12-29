@@ -266,6 +266,10 @@ rules:
         docs/container.md,
       ]
 
+  - name: country database
+    code: [internal/geo/**, .github/workflows/geo-data.yml]
+    docs: [docs/container.md]
+
   - name: benchmarks
     code: [test/compare/**]
     docs:

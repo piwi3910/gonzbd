@@ -17,6 +17,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/buildinfo"
 	"github.com/piwi3910/gonzo/internal/config"
 	"github.com/piwi3910/gonzo/internal/crossretry"
+	"github.com/piwi3910/gonzo/internal/geo"
 	"github.com/piwi3910/gonzo/internal/netdns"
 	"github.com/piwi3910/gonzo/internal/nntp"
 	"github.com/piwi3910/gonzo/internal/outbound"
@@ -514,6 +515,27 @@ type aboutDTO struct {
 	buildinfo.Info
 	Licences []buildinfo.Licence `json:"licences"`
 	Updates  update.Status       `json:"updates"`
+	Geo      geoDTO              `json:"geo"`
+}
+
+// geoDTO says whether the bundled IP-to-country database is loaded, and names
+// its source and licence: the attribution CC BY 4.0 asks for.
+type geoDTO struct {
+	Available bool   `json:"available"`
+	Source    string `json:"source"`
+	SourceURL string `json:"source_url"`
+	Licence   string `json:"licence"`
+	// Built is the month of the DB-IP release (YYYY-MM); empty when unavailable.
+	Built string `json:"built,omitempty"`
+}
+
+// geoCredit is the credit line for the data DB-IP publishes under CC BY 4.0.
+func geoCredit(d *geo.DB) geoDTO {
+	g := geoDTO{Available: d.Available(), Source: "DB-IP", SourceURL: "https://db-ip.com", Licence: "CC BY 4.0"}
+	if g.Available {
+		g.Built = d.Built().UTC().Format("2006-01")
+	}
+	return g
 }
 
 func (a *API) updateStatus(ctx context.Context) (update.Status, error) {
@@ -535,7 +557,7 @@ func (a *API) getAbout(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, aboutDTO{Info: buildinfo.Get(), Licences: buildinfo.Licences(), Updates: st})
+	writeJSON(w, http.StatusOK, aboutDTO{Info: buildinfo.Get(), Licences: buildinfo.Licences(), Updates: st, Geo: geoCredit(a.geo)})
 }
 
 func (a *API) putUpdates(w http.ResponseWriter, r *http.Request) {

@@ -880,6 +880,10 @@ they are. The SABnzbd `fail_message` ends with the code in brackets. A code is o
 added, never renamed or removed. Every code, what it means and what to do about it is
 on the [troubleshooting page](troubleshooting.md).
 
+### About and the country database
+
+`GET /api/v1/about` (read scope) answers the build (`version`, `commit`, `build_date`, `go_version`, `os`, `arch`), the `licences` of bundled components, the `updates` state and `geo`: whether the IP-to-country database of the image is loaded (`available`), its `source` (`DB-IP`), `source_url` (`https://db-ip.com`), `licence` (`CC BY 4.0`) and `built`, the month of the DB-IP release (`YYYY-MM`, absent when unavailable). The data is the free DB-IP IP to Country Lite database; CC BY 4.0 requires the credit, which the web app shows on Settings, About. A build without the file reports `available: false` and otherwise works as usual. See [the image](container.md#ip-to-country-database).
+
 ### Authentication
 
 Three kinds of credential work on `/api/v1`, and a plugin's own key (`gzp_...`,

@@ -1,0 +1,69 @@
+name: geo-data
+
+# GONZBD-332: DB-IP publishes a new "IP to Country Lite" file every month. This job looks for the
+# file of the current month and, when it is newer than the pin in the Dockerfile, opens a pull
+# request that moves GEO_MONTH and GEO_SHA256. It never commits to main: the pull request goes
+# through the normal checks (the image build verifies the checksum) and a review, and the new month
+# reaches users with the next release.
+#
+# A pull request opened with the workflow token does not start other workflows: close and reopen
+# it to run the checks, or set a GEO_DATA_TOKEN secret (a token that may open pull requests).
+
+on:
+  schedule:
+    - cron: "37 5 3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: geo-data
+  cancel-in-progress: false
+
+jobs:
+  pin:
+    name: pin the newest month
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Look for the month's file
+        id: find
+        run: |
+          set -euo pipefail
+          current=$(sed -n 's/^ARG GEO_MONTH=//p' Dockerfile)
+          month=$(date -u +%Y-%m)
+          echo "pinned $current, looking for $month"
+          if [[ ! "$current" < "$month" ]]; then
+            echo "nothing newer to pin"
+            exit 0
+          fi
+          url="https://download.db-ip.com/free/dbip-country-lite-${month}.mmdb.gz"
+          if ! curl --fail --silent --show-error --location --retry 3 --output geo.mmdb.gz "$url"; then
+            echo "${month} is not published yet; the next run looks again"
+            exit 0
+          fi
+          gzip -t geo.mmdb.gz
+          sum=$(sha256sum geo.mmdb.gz | cut -d' ' -f1)
+          sed -i "s/^ARG GEO_MONTH=.*/ARG GEO_MONTH=${month}/; s/^ARG GEO_SHA256=.*/ARG GEO_SHA256=${sum}/" Dockerfile
+          echo "month=${month}" >> "$GITHUB_OUTPUT"
+      - name: Open the pull request
+        if: steps.find.outputs.month != ''
+        env:
+          GH_TOKEN: ${{ secrets.GEO_DATA_TOKEN || github.token }}
+          MONTH: ${{ steps.find.outputs.month }}
+        run: |
+          set -euo pipefail
+          branch="geo-data-${MONTH}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "Pin the DB-IP country database of ${MONTH}"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Pin the DB-IP country database of ${MONTH}" \
+            --body "Moves GEO_MONTH and GEO_SHA256 in the Dockerfile to the DB-IP IP to Country Lite file of ${MONTH} (CC BY 4.0). The image build checks the checksum.
+
+          Docs: none — a monthly data pin, the pages describe the mechanism"

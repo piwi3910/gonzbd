@@ -8184,6 +8184,29 @@ THE SOFTWARE.
 
 ```
 
+## github.com/oschwald/maxminddb-golang/v2 v2.10.1
+
+Licence: as stated in its LICENSE file, quoted here
+
+```text
+ISC License
+
+Copyright (c) 2015, Gregory J. Oschwald <oschwald@gmail.com>
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
+
+```
+
 ## github.com/pierrec/lz4/v4 v4.1.35
 
 Licence: as stated in its LICENSE file, quoted here
@@ -10757,6 +10780,21 @@ freely, subject to the following restrictions:
 ## ParPar GF(2^16) kernels (third_party/parpar)
 
 Licence: public domain, or CC0 1.0 where public domain is not recognised.
+
+## IP Geolocation by DB-IP (IP to Country Lite database)
+
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+
+```text
+IP Geolocation by DB-IP, https://db-ip.com
+
+The container image carries the DB-IP IP to Country Lite database, copyright DB-IP.com,
+at /usr/share/gonzo/geo/dbip-country-lite.mmdb. DB-IP publishes it under the Creative
+Commons Attribution 4.0 International licence (CC BY 4.0). Gonzo uses it to place
+torrent peers in a country. The file is unmodified (the downloaded .mmdb.gz is only
+decompressed). It is provided as is, without warranties of any kind, and its accuracy
+is limited: it is the free lite edition of the database.
+```
 
 ## UnRAR (third_party/unrar)
 
