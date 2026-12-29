@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -68,6 +69,10 @@ type generalDTO struct {
 	// it cannot be changed here.
 	BaseURLProvisioned bool `json:"base_url_provisioned"`
 	RestartRequired    bool `json:"restart_required"`
+	// StartPausedDefault records a new download paused when its request does not say (the web app,
+	// the browser extension and the native API); an explicit start_paused wins. The SABnzbd and
+	// qBittorrent APIs, RSS and the watched folder are not affected.
+	StartPausedDefault bool `json:"start_paused_default"`
 }
 
 func (a *API) general(ctx context.Context) (generalDTO, error) {
@@ -80,6 +85,9 @@ func (a *API) general(ctx context.Context) (generalDTO, error) {
 		return d, err
 	}
 	if d.BaseURL, err = a.settings.String(ctx, settings.KeyBaseURL, ""); err != nil {
+		return d, err
+	}
+	if d.StartPausedDefault, err = a.settings.StartPausedDefault(ctx); err != nil {
 		return d, err
 	}
 	d.BaseURLRunning, d.BaseURLProvisioned = a.runtime.BaseURL, a.runtime.Provisioned["base_url"]
@@ -129,6 +137,7 @@ func (a *API) putGeneral(w http.ResponseWriter, r *http.Request) {
 		TimeZone     *string `json:"time_zone"`
 		UseHost      *bool   `json:"use_host"`
 		BaseURL      *string `json:"base_url"`
+		StartPaused  *bool   `json:"start_paused_default"`
 	}
 	if !decodeBody(w, r, &body) {
 		return
@@ -183,6 +192,12 @@ func (a *API) putGeneral(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.BaseURL != nil {
 		if err := a.settings.Set(ctx, settings.KeyBaseURL, base); err != nil {
+			a.fail(w, err)
+			return
+		}
+	}
+	if body.StartPaused != nil {
+		if err := a.settings.Set(ctx, settings.KeyStartPausedDefault, strconv.FormatBool(*body.StartPaused)); err != nil {
 			a.fail(w, err)
 			return
 		}

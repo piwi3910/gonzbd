@@ -24,6 +24,9 @@ export const plSettingsA = {
   "settings.general.useHost": "Użyj strefy czasowej hosta kontenera",
   "settings.general.useHost.hint":
     "Podążaj za strefą hosta lub kontenera (zmienna TZ, w przeciwnym razie /etc/localtime) zamiast wybierać ją ręcznie. Teraz to {zone}",
+  "settings.general.startPaused": "Rozpoczynaj nowe pobierania w pauzie",
+  "settings.general.startPaused.hint":
+    "Pobierania dodane z aplikacji webowej, rozszerzenia przeglądarki lub natywnego API czekają w kolejce, aż je wznowisz, chyba że żądanie stanowi inaczej. Pobierania dodane przez API zgodne z SABnzbd i qBittorrent, kanały RSS i obserwowany folder nadal startują od razu",
   "settings.general.baseUrl": "Bazowy adres URL",
   "settings.general.baseUrl.provisioned":
     "Ustawiony przez GONZO_BASE_URL lub plik konfiguracji; zmień go tam",

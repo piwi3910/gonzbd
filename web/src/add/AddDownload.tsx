@@ -253,6 +253,20 @@ export function AddDownload({
     [],
   );
   const { prefs, loaded: prefsLoaded } = usePrefs();
+  // The instance default for "Start paused" (GONZBD-313) is the box's starting state at each opening.
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    api<{ start_paused_default?: boolean }>("/api/v1/settings/general").then(
+      (g) => {
+        if (live) setPaused(g.start_paused_default ?? false);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [open]);
   useEffect(() => () => healthAbort.current?.abort(), []);
   useEffect(() => {
     if (open) return;

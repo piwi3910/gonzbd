@@ -24,6 +24,9 @@ export const itSettingsA = {
   "settings.general.useHost": "Usa il fuso orario dell’host del container",
   "settings.general.useHost.hint":
     "Segue il fuso dell’host o del container (la variabile TZ, altrimenti /etc/localtime) invece di sceglierne uno. Ora è {zone}",
+  "settings.general.startPaused": "Avvia i nuovi download in pausa",
+  "settings.general.startPaused.hint":
+    "I download aggiunti dall'app web, dall'estensione del browser o dall'API nativa restano in coda finché non li riprendi, a meno che la richiesta non indichi altro. I download aggiunti tramite le API compatibili con SABnzbd e qBittorrent, i feed RSS e la cartella monitorata partono comunque subito",
   "settings.general.baseUrl": "URL di base",
   "settings.general.baseUrl.provisioned":
     "Impostato con GONZO_BASE_URL o con il file di configurazione; modificarlo lì",

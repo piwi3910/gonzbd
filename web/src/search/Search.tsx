@@ -201,7 +201,8 @@ export function Search() {
           body: {
             category: addCategory,
             priority: addPriority === "" ? null : Number(addPriority),
-            paused,
+            // Left out when not asked for, so the instance default applies (GONZBD-313).
+            paused: paused ? true : undefined,
             allow_duplicate: allow,
           },
         },

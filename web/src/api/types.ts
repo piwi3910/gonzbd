@@ -26,6 +26,8 @@ export interface Job {
   speed_limit?: number;
   state: JobState;
   explanation?: string;
+  /** Why a job Gonzo recorded as paused at intake is paused: start_paused (GONZBD-313). Absent otherwise. */
+  paused_reason?: "start_paused";
   bytes: number;
   created_at: string;
   updated_at: string;

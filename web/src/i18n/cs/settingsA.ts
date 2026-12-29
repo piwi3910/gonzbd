@@ -23,6 +23,9 @@ export const csSettingsA = {
   "settings.general.useHost": "Použít časové pásmo hostitele kontejneru",
   "settings.general.useHost.hint":
     "Řídit se pásmem hostitele nebo kontejneru (proměnná TZ, jinak /etc/localtime) místo ručního výběru. Nyní je to {zone}",
+  "settings.general.startPaused": "Spouštět nová stahování pozastavená",
+  "settings.general.startPaused.hint":
+    "Stahování přidaná z webové aplikace, rozšíření prohlížeče nebo nativního API čekají ve frontě, dokud je neobnovíte, pokud požadavek neurčí jinak. Stahování přidaná přes API kompatibilní se SABnzbd a qBittorrent, kanály RSS a sledovaná složka se stále spouštějí okamžitě",
   "settings.general.baseUrl": "Základní URL",
   "settings.general.baseUrl.provisioned":
     "Nastaveno pomocí GONZO_BASE_URL nebo konfiguračního souboru; měňte ji tam",

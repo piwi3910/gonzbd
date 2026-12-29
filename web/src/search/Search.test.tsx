@@ -287,7 +287,6 @@ describe("Search page", () => {
     ).toEqual({
       category: "tv",
       priority: 1,
-      paused: false,
       allow_duplicate: false,
     });
     expect(

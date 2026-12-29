@@ -24,6 +24,9 @@ export const jaSettingsA = {
   "settings.general.useHost": "コンテナのホストのタイムゾーンを使用",
   "settings.general.useHost.hint":
     "選択する代わりに、ホストまたはコンテナのタイムゾーン (TZ 変数、なければ /etc/localtime) に従います。現在は {zone} です",
+  "settings.general.startPaused": "新しいダウンロードを一時停止で開始",
+  "settings.general.startPaused.hint":
+    "Web アプリ、ブラウザ拡張機能、ネイティブ API から追加したダウンロードは、リクエストで別の指定がない限り、再開するまでキューで待機します。SABnzbd 互換および qBittorrent 互換 API 経由で追加したダウンロード、RSS フィード、監視フォルダーは従来どおりすぐに開始します",
   "settings.general.baseUrl": "ベース URL",
   "settings.general.baseUrl.provisioned":
     "GONZO_BASE_URL または設定ファイルで指定されています。変更はそちらで行ってください",

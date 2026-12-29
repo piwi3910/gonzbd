@@ -14,6 +14,8 @@ export interface GeneralSettings {
   base_url_running: string;
   base_url_provisioned: boolean;
   restart_required: boolean;
+  /** New downloads from the web app, the extension and the native API start paused unless the request says otherwise. */
+  start_paused_default?: boolean;
 }
 
 export interface NetworkSettings {

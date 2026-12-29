@@ -262,6 +262,7 @@ export const svQueue = {
   "queue.queue.order.between": "Mellan användare",
   "queue.queue.order.betweenHint":
     "Ett jobb per användare, sedan nästa användare; vikterna kommer från varje användares kvotinställningar. Tvinga och prioriteten Tvinga går fortfarande först.",
+  "queue.queueTable.startPaused": "Tillagd pausad: återuppta för att starta",
   "queue.queueTable.heldNetwork": "Pausad: VPN eller proxy nere ({reason})",
   "queue.queue.tab.seeding": "Seedning",
   "queue.seeding.none": "Ingen torrent seedas.",

@@ -138,7 +138,7 @@ describe("Add download: link list", () => {
     expect(sent.category).toBe("tv");
     expect(sent.priority).toBe(1);
     expect(sent.text).toContain("magnet:");
-    expect(sent.start_paused).toBeUndefined();
+    expect(sent.start_paused).toBe(false);
 
     const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(5);

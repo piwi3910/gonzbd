@@ -33,6 +33,7 @@ export function GeneralPane({ push }: { push: Push }) {
   const [zone, setZone] = useState("");
   const [useHost, setUseHost] = useState(false);
   const [base, setBase] = useState("");
+  const [startPaused, setStartPaused] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const { prefs, save: savePrefs } = usePrefs();
@@ -76,6 +77,7 @@ export function GeneralPane({ push }: { push: Push }) {
     setZone(data.chosen_time_zone ?? data.time_zone);
     setUseHost(data.use_host ?? false);
     setBase(data.base_url);
+    setStartPaused(data.start_paused_default ?? false);
   }, [data]);
   const zones = useMemo(
     () => timeZones(data?.chosen_time_zone ?? data?.time_zone ?? ""),
@@ -103,6 +105,7 @@ export function GeneralPane({ push }: { push: Push }) {
           instance_name: name,
           time_zone: zone,
           use_host: useHost,
+          start_paused_default: startPaused,
           ...(data!.base_url_provisioned ? {} : { base_url: base.trim() }),
         },
       });
@@ -206,6 +209,19 @@ export function GeneralPane({ push }: { push: Push }) {
             onChange={(e) => {
               edited.current = true;
               setUseHost(e.target.checked);
+            }}
+          />
+        </SettingsRow>
+        <SettingsRow
+          label={t("settings.general.startPaused")}
+          description={t("settings.general.startPaused.hint")}
+        >
+          <Switch
+            aria-label={t("settings.general.startPaused")}
+            checked={startPaused}
+            onChange={(e) => {
+              edited.current = true;
+              setStartPaused(e.target.checked);
             }}
           />
         </SettingsRow>

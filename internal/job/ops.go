@@ -112,6 +112,7 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 			hist := [][2]string{{"", string(Submitted)}, {string(Submitted), string(Queued)}}
 			if n.StartPaused {
 				j.State = Paused
+				j.Reason = Reason{Code: ReasonStartPaused}
 				hist = append(hist, [2]string{string(Queued), string(Paused)})
 			}
 			pos, err := placeTx(ctx, tx, mode, n.Priority, n.Bytes, "")

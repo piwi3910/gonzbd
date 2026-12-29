@@ -60,6 +60,19 @@ const (
 	ReasonCancelled ReasonCode = "user.cancelled"
 )
 
+// ReasonStartPaused is not a failure: it is recorded on a job added paused (the submission or the
+// instance default asked for it) for as long as it stays paused, and any transition clears it. It is
+// outside Reasons.
+const ReasonStartPaused ReasonCode = "start_paused"
+
+// startPausedCode is the reason_code a job recorded as paused at intake carries.
+func startPausedCode(startPaused bool) string {
+	if startPaused {
+		return string(ReasonStartPaused)
+	}
+	return ""
+}
+
 // diskFullSab is the one message Sonarr and Radarr compare for equality: a
 // failed history item with exactly this message is shown as a warning and is
 // neither blocklisted nor searched again. Every disk-full reason sends it as

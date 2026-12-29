@@ -265,6 +265,7 @@ export const nlQueue = {
   "queue.queue.order.between": "Tussen gebruikers",
   "queue.queue.order.betweenHint":
     "Eén download per gebruiker, dan de volgende gebruiker; de gewichten komen uit de instellingen van elke gebruiker. Forceren en de prioriteit Forceren gaan nog steeds voorop.",
+  "queue.queueTable.startPaused": "Gepauzeerd toegevoegd: hervat om te starten",
   "queue.queueTable.heldNetwork": "Gepauzeerd: VPN of proxy uit ({reason})",
   "queue.queue.tab.seeding": "Seeden",
   "queue.seeding.none": "Geen torrent is aan het seeden.",

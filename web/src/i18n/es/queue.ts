@@ -264,6 +264,7 @@ export const esQueue = {
   "queue.queue.order.between": "Entre usuarios",
   "queue.queue.order.betweenHint":
     "Una tarea por usuario y luego el siguiente usuario; los pesos provienen de los ajustes de cuota de cada usuario. Forzar y la prioridad Forzar siguen yendo primero.",
+  "queue.queueTable.startPaused": "Añadida en pausa: reanuda para empezar",
   "queue.queueTable.heldNetwork": "En pausa: VPN o proxy caído ({reason})",
   "queue.queue.tab.seeding": "Siembra",
   "queue.seeding.none": "Ningún torrent se está sembrando.",

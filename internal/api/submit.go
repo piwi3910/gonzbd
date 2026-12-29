@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -95,6 +96,16 @@ func optBool(r *http.Request, names ...string) (bool, string, error) {
 		}
 	}
 	return false, "", nil
+}
+
+// startPausedDefault is the instance default for a native API add whose request leaves start_paused
+// out (GONZBD-313). A read that fails counts as off: an add must not fail for a setting.
+func (a *API) startPausedDefault(ctx context.Context) bool {
+	if a.settings == nil {
+		return false
+	}
+	v, err := a.settings.StartPausedDefault(ctx)
+	return err == nil && v
 }
 
 // validName rejects job names that are too long or hold control characters.
@@ -217,6 +228,9 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeFieldErr(w, "invalid start_paused", "use true or false", "start_paused")
 		return
+	}
+	if r.FormValue("start_paused") == "" {
+		startPaused = a.startPausedDefault(r.Context())
 	}
 	items, bad := parseItems(r, total)
 	if bad != "" {

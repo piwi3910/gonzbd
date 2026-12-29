@@ -60,6 +60,7 @@ function setup(
       status: 201,
     }),
   duplicateActions: Record<string, string> = {},
+  extra: Record<string, unknown> = {},
 ) {
   const onAdded = vi.fn();
   const onClose = vi.fn();
@@ -86,6 +87,7 @@ function setup(
     },
     "POST /api/v1/jobs": ({ init }: { init: RequestInit | undefined }) =>
       submit(init?.body as Form),
+    ...extra,
   });
   vi.stubGlobal("fetch", api.fetch);
   render(<AddDownload open onClose={onClose} onAdded={onAdded} />);
@@ -309,7 +311,7 @@ describe("Add download dialog", () => {
       { category: "movies" },
       { category: "tv", priority: 2 },
     ]);
-    expect(form!.get("start_paused")).toBeNull();
+    expect(form!.get("start_paused")).toBe("false");
     expect(form!.get("post_process")).toBeNull();
   });
 
@@ -386,6 +388,31 @@ describe("Add download dialog", () => {
     expect(JSON.parse(String(form!.get("items")))).toEqual([
       { category: "tv", priority: 1, name: "Pretty Name" },
     ]);
+  });
+
+  // GONZBD-313: the instance default is the box's starting state, and the request always says which.
+  // Fails if the box ignores the default, or unticking it still sends true (the server would then
+  // apply the default).
+  it("starts the paused box from the instance default and sends the choice", async () => {
+    const { calls, onAdded } = setup(
+      {},
+      undefined,
+      {},
+      { "GET /api/v1/settings/general": { start_paused_default: true } },
+    );
+    await drop([nzb("one.nzb")]);
+    await screen.findByText(/no category guess/);
+    await userEvent.click(screen.getByRole("button", { name: /Advanced/ }));
+    const box = screen.getByRole("switch", {
+      name: /Start paused/,
+    }) as HTMLInputElement;
+    await waitFor(() => expect(box.checked).toBe(true));
+    await userEvent.click(box);
+    await userEvent.click(
+      screen.getByRole("button", { name: /^Add 1 download/ }),
+    );
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(1, false));
+    expect(submits(calls)[0]!.get("start_paused")).toBe("false");
   });
 
   it("adds URLs and a pasted NZB document to the same list", async () => {

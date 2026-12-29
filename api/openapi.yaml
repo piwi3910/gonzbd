@@ -69,7 +69,11 @@ paths:
         name and password. Names and categories are validated (a name has at
         most 200 characters and no control characters; a category name has no
         slashes or control characters; priority is -1 to 2). With start_paused
-        the jobs are stored paused in the same transaction. A file may be a
+        the jobs are stored paused in the same transaction; a request that
+        leaves start_paused out takes the instance default
+        (start_paused_default of /settings/general), and an explicit false
+        starts the jobs even while the default is on. A job added paused has
+        paused_reason start_paused until it is resumed. A file may be a
         zip, 7z or rar that holds several NZBs: each NZB becomes its own job,
         named after its file, with the request's category and options (the
         items array and name apply to a file that is one NZB only), and the
@@ -200,8 +204,10 @@ paths:
                     magnet link goes to the account its category names.
                 start_paused:
                   type: boolean
-                  default: false
-                  description: Record the jobs as paused; resume them to start the download.
+                  description: >
+                    Record the jobs as paused; resume them to start the download.
+                    Left out, the instance default decides (start_paused_default
+                    of /settings/general, off until set); an explicit false wins.
                 output_dir:
                   type: string
                   description: >
@@ -343,7 +349,12 @@ paths:
                 priority: { type: integer, minimum: -1, maximum: 2 }
                 post_process: { type: integer, minimum: 0, maximum: 3 }
                 password: { type: string }
-                start_paused: { type: boolean, default: false }
+                start_paused:
+                  type: boolean
+                  description: >
+                    Record the jobs as paused. Left out, the instance default
+                    decides (start_paused_default of /settings/general); an
+                    explicit false wins.
                 allow_duplicate:
                   type: boolean
                   default: false
@@ -2465,6 +2476,12 @@ paths:
         restart_required is true while the stored value differs from
         base_url_running. When GONZO_BASE_URL or the config file sets it,
         base_url_provisioned is true and it cannot be changed here.
+        start_paused_default (off until set) records a new download paused
+        when its request leaves start_paused out: the web app, the browser
+        extension and the native API (POST /jobs, POST /jobs/links, search
+        result add). The SABnzbd and qBittorrent compatible APIs, RSS feeds
+        and the watched folder never read it, because the apps behind them
+        expect a download to start.
       responses:
         "200":
           description: The settings.
@@ -2499,6 +2516,11 @@ paths:
                   {
                     type: string,
                     description: "Empty, or /path without a trailing /.",
+                  }
+                start_paused_default:
+                  {
+                    type: boolean,
+                    description: "Record new downloads of the native API paused when the request does not say. Applies at once.",
                   }
       responses:
         "200":
@@ -4040,7 +4062,11 @@ paths:
                 category: { type: string }
                 priority:
                   { type: integer, minimum: -1, maximum: 2, nullable: true }
-                paused: { type: boolean, description: Add it paused. }
+                paused:
+                  {
+                    type: boolean,
+                    description: "Add it paused. Left out, the instance default decides (start_paused_default of /settings/general); an explicit false wins.",
+                  }
                 allow_duplicate: { type: boolean }
                 name:
                   {
@@ -12727,6 +12753,15 @@ components:
               cancelled,
             ]
         explanation: { type: string }
+        paused_reason:
+          type: string
+          enum: [start_paused]
+          description: >
+            Why a paused job is paused when Gonzo recorded it paused at intake
+            (GONZBD-313): start_paused, because the request or the instance
+            default asked for it. Absent for a job paused by hand, a held job
+            and every other state; the job's resume clears it. The web interface
+            translates the code.
         bytes: { type: integer, format: int64 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
@@ -13191,6 +13226,11 @@ components:
         base_url_running: { type: string }
         base_url_provisioned: { type: boolean }
         restart_required: { type: boolean }
+        start_paused_default:
+          {
+            type: boolean,
+            description: "New downloads from the web app, the extension and the native API start paused unless the request says otherwise (GONZBD-313). Off until set.",
+          }
     DscpSettings:
       type: object
       required: [enabled, classes]

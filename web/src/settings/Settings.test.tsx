@@ -207,6 +207,37 @@ const refusal = (field: string, detail: string) => () =>
   });
 
 describe("General pane", () => {
+  // GONZBD-313: the switch shows the stored default and saves a change.
+  // Fails if the switch ignores the stored value or the save leaves the field out.
+  it("shows and saves the start paused default", async () => {
+    const api = setup(
+      { route: "settings", param: "general" },
+      {
+        "GET /api/v1/settings/general": {
+          ...general,
+          start_paused_default: true,
+        },
+        "PUT /api/v1/settings/general": {
+          ...general,
+          start_paused_default: false,
+        },
+      },
+    );
+    const sw = (await screen.findByLabelText(
+      "Start new downloads paused",
+    )) as HTMLInputElement;
+    await waitFor(() => expect(sw.checked).toBe(true));
+    await userEvent.click(sw);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save general settings" }),
+    );
+    await waitFor(() =>
+      expect(
+        body(api, "PUT", "/api/v1/settings/general").start_paused_default,
+      ).toBe(false),
+    );
+  });
+
   // The time zone is the scheduler's own; the General endpoint owns it for the pane.
   it("saves the instance name, time zone and base URL", async () => {
     const api = setup(
@@ -240,6 +271,7 @@ describe("General pane", () => {
         instance_name: "Basement",
         time_zone: "Asia/Tokyo",
         use_host: false,
+        start_paused_default: false,
         base_url: "/gonzo",
       }),
     );

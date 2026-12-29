@@ -28,7 +28,7 @@ type linkListRequest struct {
 	Priority       *int    `json:"priority"`
 	PostProcess    *int    `json:"post_process"`
 	Password       string  `json:"password"`
-	StartPaused    bool    `json:"start_paused"`
+	StartPaused    *bool   `json:"start_paused"`
 	AllowDuplicate bool    `json:"allow_duplicate"`
 	OutputDir      *string `json:"output_dir"`
 }
@@ -130,9 +130,13 @@ func (a *API) addLinkList(w http.ResponseWriter, r *http.Request) {
 		writeFieldErr(w, "invalid category", "a category name is at most 100 characters and has no slashes or control characters", "category")
 		return
 	}
+	startPaused := a.startPausedDefault(r.Context())
+	if req.StartPaused != nil {
+		startPaused = *req.StartPaused
+	}
 	base := intake.Submission{
 		Category: req.Category, Password: req.Password, Priority: req.Priority, PostProcess: req.PostProcess,
-		AllowDuplicate: req.AllowDuplicate, StartPaused: req.StartPaused, ViaAPI: viaAPIKey(r),
+		AllowDuplicate: req.AllowDuplicate, StartPaused: startPaused, ViaAPI: viaAPIKey(r),
 	}
 	if req.OutputDir != nil && *req.OutputDir != "" {
 		dir, err := a.intake.CategoryDir(*req.OutputDir)
