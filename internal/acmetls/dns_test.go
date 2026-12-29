@@ -2,6 +2,7 @@ package acmetls_test
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -210,7 +211,12 @@ func TestACMEDNSSolverWithoutProvider(t *testing.T) {
 // ---- RFC 2136 ----
 
 const tsigKeyName = "gonzo-key."
-const tsigSecret = "c2VjcmV0LXRzaWcta2V5LWZvci10ZXN0cw==" //nolint:gosec // obviously fake
+
+// the TSIG secrets are made here, so no literal looks like a credential
+var (
+	tsigSecret  = base64.StdEncoding.EncodeToString([]byte("fake tsig key for the tests"))
+	wrongSecret = base64.StdEncoding.EncodeToString([]byte("another fake key, not the right one"))
+)
 
 // fakeNS is a name server that takes TSIG-signed updates for one zone.
 type fakeNS struct {
@@ -313,7 +319,7 @@ func TestACMERFC2136(t *testing.T) {
 	}
 
 	// a wrong secret is refused, without the secret in the error
-	wrong := "d3Jvbmctc2VjcmV0LXdyb25nLXNlY3JldC13cm9uZw=="
+	wrong := wrongSecret
 	err := acmetls.NewDNS01(prov(wrong), 0).Present(ctx, a)
 	var pe *acmetls.ProviderError
 	if err == nil || !errorsAs(err, &pe) || pe.Provider != "rfc2136" {

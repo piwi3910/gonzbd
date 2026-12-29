@@ -2932,8 +2932,16 @@ paths:
                 dns_zone: { type: string }
                 dns_server: { type: string }
                 dns_key_name: { type: string }
-                dns_key_algorithm: { type: string, enum: ["", hmac-sha256, hmac-sha384, hmac-sha512] }
-                dns_secret: { type: string, description: "The provider credential; the mask ******** keeps the stored one, empty removes it." }
+                dns_key_algorithm:
+                  {
+                    type: string,
+                    enum: ["", hmac-sha256, hmac-sha384, hmac-sha512],
+                  }
+                dns_secret:
+                  {
+                    type: string,
+                    description: "The provider credential; the mask ******** keeps the stored one, empty removes it.",
+                  }
       responses:
         "200":
           description: The setting now stored.
@@ -14494,35 +14502,118 @@ components:
           { type: boolean, description: "A job added through the SABnzbd or qBittorrent compatible API is eligible too. Off by default: Sonarr and Radarr run their own retry." }
     AcmeSettings:
       type: object
-      required: [enabled, domains, email, directory, accept_terms, https_listen, challenge_listen, challenge, dns_provider, dns_zone, dns_server, dns_key_name, dns_key_algorithm, dns_secret, directory_url, status]
+      required:
+        [
+          enabled,
+          domains,
+          email,
+          directory,
+          accept_terms,
+          https_listen,
+          challenge_listen,
+          challenge,
+          dns_provider,
+          dns_zone,
+          dns_server,
+          dns_key_name,
+          dns_key_algorithm,
+          dns_secret,
+          directory_url,
+          status,
+        ]
       properties:
         enabled: { type: boolean, description: Off by default. }
-        domains: { type: array, items: { type: string }, description: The names on the one certificate. }
-        email: { type: string, description: Where the authority sends expiry notices; optional. }
+        domains:
+          {
+            type: array,
+            items: { type: string },
+            description: The names on the one certificate.,
+          }
+        email:
+          {
+            type: string,
+            description: Where the authority sends expiry notices; optional.,
+          }
         directory:
-          { type: string, description: "production, staging or an ACME directory URL." }
+          {
+            type: string,
+            description: "production, staging or an ACME directory URL.",
+          }
         accept_terms: { type: boolean }
         https_listen:
           { type: string, description: "Where HTTPS is served; default :8443." }
         challenge_listen:
-          { type: string, description: "An extra address that answers the HTTP-01 challenge; empty answers it on the main listener only." }
-        challenge: { type: string, enum: [http-01, dns-01], description: "How the names are proved; http-01 by default." }
-        dns_provider: { type: string, enum: ["", cloudflare, rfc2136], description: "Who edits the DNS zone for dns-01." }
-        dns_zone: { type: string, description: "The zone the challenge records go into; Cloudflare finds it when empty, RFC 2136 needs it." }
-        dns_server: { type: string, description: "RFC 2136: the name server that takes updates, host or host:port (default port 53)." }
-        dns_key_name: { type: string, description: "RFC 2136: the TSIG key name." }
-        dns_key_algorithm: { type: string, enum: ["", hmac-sha256, hmac-sha384, hmac-sha512], description: "RFC 2136: the TSIG algorithm; hmac-sha256 by default." }
-        dns_secret: { type: string, description: "A secret: never the value. The mask ******** while one is stored, empty when not." }
-        directory_url: { type: string, description: The ACME directory the setting resolves to. }
+          {
+            type: string,
+            description: "An extra address that answers the HTTP-01 challenge; empty answers it on the main listener only.",
+          }
+        challenge:
+          {
+            type: string,
+            enum: [http-01, dns-01],
+            description: "How the names are proved; http-01 by default.",
+          }
+        dns_provider:
+          {
+            type: string,
+            enum: ["", cloudflare, rfc2136],
+            description: "Who edits the DNS zone for dns-01.",
+          }
+        dns_zone:
+          {
+            type: string,
+            description: "The zone the challenge records go into; Cloudflare finds it when empty, RFC 2136 needs it.",
+          }
+        dns_server:
+          {
+            type: string,
+            description: "RFC 2136: the name server that takes updates, host or host:port (default port 53).",
+          }
+        dns_key_name:
+          { type: string, description: "RFC 2136: the TSIG key name." }
+        dns_key_algorithm:
+          {
+            type: string,
+            enum: ["", hmac-sha256, hmac-sha384, hmac-sha512],
+            description: "RFC 2136: the TSIG algorithm; hmac-sha256 by default.",
+          }
+        dns_secret:
+          {
+            type: string,
+            description: "A secret: never the value. The mask ******** while one is stored, empty when not.",
+          }
+        directory_url:
+          {
+            type: string,
+            description: The ACME directory the setting resolves to.,
+          }
         status:
           type: object
-          required: [state, domains, not_after, renew_at, next_attempt, failures]
+          required:
+            [state, domains, not_after, renew_at, next_attempt, failures]
           properties:
-            state: { type: string, enum: [off, pending, issuing, ready, failed] }
+            state:
+              { type: string, enum: [off, pending, issuing, ready, failed] }
             domains: { type: array, items: { type: string } }
-            not_after: { type: string, format: date-time, description: When the certificate in use expires; the zero time without one. }
-            renew_at: { type: string, format: date-time, description: When renewal starts, 30 days before expiry. }
-            next_attempt: { type: string, format: date-time, description: The earliest next attempt after a failure. }
+            not_after:
+              {
+                type: string,
+                format: date-time,
+                description: When the certificate in use expires; the zero time without one.,
+              }
+            renew_at:
+              {
+                type: string,
+                format: date-time,
+                description: When renewal starts,
+                30 days before expiry.,
+              }
+            next_attempt:
+              {
+                type: string,
+                format: date-time,
+                description: The earliest next attempt after a failure.,
+              }
             failures: { type: integer, description: Failed attempts in a row. }
             last_error:
               type: object
