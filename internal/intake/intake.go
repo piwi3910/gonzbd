@@ -107,6 +107,12 @@ type Submission struct {
 	Files []int
 	// Sequential downloads a torrent's pieces in order, for streaming.
 	Sequential bool
+
+	// route is the route a torrent took and why (GONZBD-293), set by planRoutes and recorded with the
+	// job; display is the source a job shows when the submission was an address whose .torrent file
+	// planRoutes already fetched.
+	route   *job.Route
+	display string
 }
 
 // RemoteRef names what a remote download pulls: a saved source and a path inside it.
@@ -266,6 +272,15 @@ type Options struct {
 	Marker *dscp.Marker
 	// DebridAccounts holds the debrid accounts (GONZBD-227); nil sends nothing to debrid.
 	DebridAccounts *debrid.Accounts
+	// DebridCache asks a debrid account's service whether it has torrents cached (GONZBD-293); the
+	// debrid Manager does. Nil makes every check fail, so a category's "unknown" policy applies.
+	DebridCache DebridCache
+	// CacheTimeout bounds a cache check; the default is 15 seconds. A check that is not answered in
+	// time counts as failed, so a submission never waits for a service that is slow.
+	CacheTimeout time.Duration
+	// OnRoute is told, after a torrent was recorded or refused, which route it took and why
+	// (the activity log). It must not block.
+	OnRoute func(ctx context.Context, e RouteEvent)
 	// Torrents says this installation has a torrent downloader (GONZBD-228): a torrent or magnet link
 	// that is not routed to debrid becomes a job instead of being refused. Without it, as in a build
 	// without the engine, it is refused with kind_not_supported.
@@ -524,6 +539,7 @@ func (s *Service) SubmitReport(ctx context.Context, subs []Submission) (BatchRes
 				continue
 			}
 			out[sl.idx] = jobs[i]
+			s.announceRoute(ctx, jobs[i], subs[sl.idx].route)
 			if s.o.OnStored != nil {
 				s.o.OnStored(jobs[i])
 			}

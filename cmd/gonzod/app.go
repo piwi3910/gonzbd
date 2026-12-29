@@ -968,6 +968,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Jobs: jobs, Categories: catRepo, CompleteDir: cfg.CompleteDir, Folders: folders, Logger: logger, Context: ctx,
 		Owners:         owner.NewCategories(st), // GONZBD-241: the categories each user may use
 		DebridAccounts: debridMgr.Accounts(),    // GONZBD-227
+		DebridCache:    debridMgr,               // GONZBD-293: ask the service whether a torrent is cached
+		OnRoute:        routeActivity(actv.svc), // GONZBD-293
 		Remote:         remoteSources,           // GONZBD-226: pasted remote addresses map onto saved sources
 		Torrents:       true,                    // GONZBD-228
 		// GONZBD-250: a torrent that comes without a choice of files leaves out what the unwanted-extension

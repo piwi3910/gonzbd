@@ -385,6 +385,19 @@ export const itSettingsA = {
   "settings.categoriesCard.torbox.always": "Sempre",
   "settings.categoriesCard.torboxAccount": "Account TorBox",
   "settings.categoriesCard.torboxAccount.auto": "Automatico",
+  "settings.categoriesCard.debridUncached": "Se non è in cache",
+  "settings.categoriesCard.debridUncached.hint":
+    "Cosa succede a un torrent di questa categoria quando il servizio debrid non lo ha in cache.",
+  "settings.categoriesCard.debridUnknown": "Se il servizio non sa dirlo",
+  "settings.categoriesCard.debridUnknown.hint":
+    "Lo stesso quando il servizio non ha un controllo della cache (Real-Debrid, AllDebrid), il controllo fallisce o il torrent non ha un hash informativo. Non trattiene mai il download.",
+  "settings.categoriesCard.debridPolicy.debrid": "Invia comunque a debrid",
+  "settings.categoriesCard.debridPolicy.torrent":
+    "Scarica con il client BitTorrent",
+  "settings.categoriesCard.debridPolicy.refuse": "Rifiuta",
+  "settings.categoriesCard.debridPolicy.asUncached": "Tratta come non in cache",
+  "settings.categoriesCard.debridPolicy.custom":
+    "Ordine personalizzato (impostato tramite l'API)",
   "settings.categoriesCard.matchNames": "Nomi corrispondenti",
   "settings.categoriesCard.matchNames.hint":
     "Usati quando un job arriva senza categoria",

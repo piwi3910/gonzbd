@@ -384,6 +384,20 @@ export const nlSettingsA = {
   "settings.categoriesCard.torbox.always": "Altijd",
   "settings.categoriesCard.torboxAccount": "TorBox-account",
   "settings.categoriesCard.torboxAccount.auto": "Automatisch",
+  "settings.categoriesCard.debridUncached": "Als het niet in de cache staat",
+  "settings.categoriesCard.debridUncached.hint":
+    "Wat er gebeurt met een torrent van deze categorie als de debrid-dienst hem niet in de cache heeft.",
+  "settings.categoriesCard.debridUnknown": "Als de dienst het niet kan zeggen",
+  "settings.categoriesCard.debridUnknown.hint":
+    "Hetzelfde als de dienst geen cachecontrole heeft (Real-Debrid, AllDebrid), de controle mislukt of de torrent geen infohash heeft. De download wordt er nooit door vastgehouden.",
+  "settings.categoriesCard.debridPolicy.debrid": "Toch naar debrid sturen",
+  "settings.categoriesCard.debridPolicy.torrent":
+    "Downloaden met de BitTorrent-client",
+  "settings.categoriesCard.debridPolicy.refuse": "Weigeren",
+  "settings.categoriesCard.debridPolicy.asUncached":
+    "Behandelen als niet in de cache",
+  "settings.categoriesCard.debridPolicy.custom":
+    "Eigen volgorde (via de API ingesteld)",
   "settings.categoriesCard.matchNames": "Namen om op te herkennen",
   "settings.categoriesCard.matchNames.hint":
     "Wordt gebruikt als een taak zonder categorie binnenkomt",

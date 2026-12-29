@@ -512,6 +512,58 @@ use debrid** opts one out. The same applies to torrents arriving through the API
 and the link list. A torrent nothing routes anywhere is downloaded by Gonzo
 itself ([Torrents](#torrents)).
 
+**Only when it is cached.** A service that has a torrent cached has it ready at
+once, at full speed; one it does not have can leave it waiting for hours. The
+routing of torrents that go to a debrid account is therefore an **ordered list of
+routes**, tried in turn until one applies:
+
+| Route             | Applies when                                                             |
+| ----------------- | ------------------------------------------------------------------------ |
+| `debrid_cached`   | the service has the torrent cached: it goes there                        |
+| `torrent`         | always: Gonzo's own BitTorrent client downloads it                       |
+| `debrid_uncached` | the service does not have it: it goes there anyway and fetches it itself |
+| `refuse`          | always: the torrent is not added. A list that is used up refuses as well |
+
+The built-in list is `debrid_cached, debrid_uncached`: every torrent goes to the
+service, as before. `debrid_cached, torrent, debrid_uncached` takes cached items at
+full debrid speed, downloads the others itself, and uses the service only if the
+BitTorrent client may not be used. There is one global default list and one per
+category (an empty list follows the default), and a second list for a torrent the
+check cannot place: the service has no cache check, the check failed or took more
+than 15 seconds, or the torrent has no readable info hash. Without that second list
+such a torrent is treated as **not cached**. A list in which a cached, an uncached
+and an unplaced torrent all go to the service asks the service nothing.
+
+In Settings, Categories, the choices **If it is not cached** and **If the service
+cannot say** offer the usual orders (_Send to debrid anyway_, _Download with the
+BitTorrent client_, _Refuse_); any other order, set through the API
+(`GET` and `PUT /api/v1/settings/routing`, `debrid_routes` of a category), shows as
+_Custom order_. The `torrent` route makes an ordinary [torrent](#torrents) job: the
+torrent network settings and the kill switch apply to it like to any torrent. It is
+only taken when the route may start a BitTorrent download (the web interface, the
+native API, the qBittorrent-compatible API and the link list; not a feed or the
+SABnzbd API, and not a build without the client); otherwise the torrent goes to the
+service and the job says so. _Refuse_ adds nothing: the web interface and the API
+answer with the reason, and the activity log has an entry. The check never holds a
+job: it is one request that is given up after 15 seconds, and the answer is a route
+at once.
+
+Which services can be asked is the service's choice, not Gonzo's: **Premiumize**
+(`cache/check`) and **TorBox** (`torrents/checkcached`) have a documented cache
+call and Gonzo uses it. **Real-Debrid** removed `instantAvailability` from its API
+and **AllDebrid** documents no such call, so their torrents are always "cannot
+say" and follow that setting. A download that names its account itself (the
+**Debrid account** choice of Add download, or `debrid` in the API) goes to that
+account without a check.
+
+Every torrent that went through this decision records the route and the reason:
+the job's details and the history show **Route** (_Sent to Premiumize_ or
+_BitTorrent client_) and **Why** (for example _Not cached at TorBox_), and the
+activity log has an entry. Sonarr and Radarr, adding the torrent through the
+[qBittorrent-compatible API](compatibility.md#75-torrentsadd), see it accepted
+whichever route it takes, and a refused one answered with `Fails.` and the reason in
+the log.
+
 **What the queue shows.** A debrid job is downloading from the moment it starts.
 While the service works its bar is the service's own progress: _Waiting at the
 debrid service_ while the item is queued there, _At the debrid service 42%_ while

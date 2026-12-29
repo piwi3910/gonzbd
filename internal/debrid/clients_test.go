@@ -2,6 +2,7 @@ package debrid_test
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -137,6 +138,46 @@ func TestDebridClients(t *testing.T) {
 			}
 			if st.State != debrid.StateFailed || st.Message == "" {
 				t.Errorf("failed item: %+v", st)
+			}
+		})
+	}
+}
+
+// Each client asks the service's own cache call, as its documentation describes, and tells a cached
+// torrent from an uncached one; Real-Debrid and AllDebrid have no cache check and say so.
+func TestDebridClientsCached(t *testing.T) {
+	const have, miss = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+	for _, svc := range debrid.Services {
+		t.Run(string(svc), func(t *testing.T) {
+			acc, _ := openAccounts(t)
+			fake := debridtest.New(t, svc)
+			fake.SetCached(have)
+			m := managerFor(t, acc, fake)
+			ctx := context.Background()
+			cl, err := m.For(debrid.Account{Name: "x", Service: svc, Token: debridtest.Token})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := cl.Cached(ctx, []string{strings.ToUpper(have), miss, have})
+			if !svc.CacheCheck() {
+				if !errors.Is(err, debrid.ErrNoCacheCheck) || len(fake.CallList()) != 0 {
+					t.Errorf("a service without a check: %v, %d calls", err, len(fake.CallList()))
+				}
+				return
+			}
+			if err != nil || len(got) != 2 || got[have] != debrid.CacheCached || got[miss] != debrid.CacheNotCached {
+				t.Fatalf("cached: %v %v", got, err)
+			}
+			if calls := fake.CallList(); len(calls) != 1 {
+				t.Errorf("one request for a batch, got %v", calls)
+			}
+			fake.SetCacheFail(true)
+			if _, err := cl.Cached(ctx, []string{have}); err == nil {
+				t.Error("a failing cache check is not an error")
+			}
+			bad, _ := m.For(debrid.Account{Name: "x", Service: svc, Token: "wrong"})
+			if _, err := bad.Cached(ctx, []string{have}); !errors.Is(err, debrid.ErrAuth) {
+				t.Errorf("a wrong token: %v", err)
 			}
 		})
 	}

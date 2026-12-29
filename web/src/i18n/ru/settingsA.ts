@@ -379,6 +379,20 @@ export const ruSettingsA = {
   "settings.categoriesCard.torbox.always": "Всегда",
   "settings.categoriesCard.torboxAccount": "Аккаунт TorBox",
   "settings.categoriesCard.torboxAccount.auto": "Автоматически",
+  "settings.categoriesCard.debridUncached": "Если его нет в кэше",
+  "settings.categoriesCard.debridUncached.hint":
+    "Что происходит с торрентом этой категории, когда у сервиса debrid его нет в кэше.",
+  "settings.categoriesCard.debridUnknown": "Если сервис не может ответить",
+  "settings.categoriesCard.debridUnknown.hint":
+    "То же, когда у сервиса нет проверки кэша (Real-Debrid, AllDebrid), проверка не удалась или у торрента нет инфо-хэша. Загрузку это никогда не задерживает.",
+  "settings.categoriesCard.debridPolicy.debrid": "Всё равно отправить в debrid",
+  "settings.categoriesCard.debridPolicy.torrent":
+    "Загрузить клиентом BitTorrent",
+  "settings.categoriesCard.debridPolicy.refuse": "Отклонить",
+  "settings.categoriesCard.debridPolicy.asUncached":
+    "Считать, что его нет в кэше",
+  "settings.categoriesCard.debridPolicy.custom":
+    "Свой порядок (задан через API)",
   "settings.categoriesCard.matchNames": "Сопоставлять названия",
   "settings.categoriesCard.matchNames.hint":
     "Используется, если задание пришло без категории",

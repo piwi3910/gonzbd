@@ -194,3 +194,111 @@ func TestDebridAccountTest(t *testing.T) {
 	}
 	e.json(t, http.MethodPost, "/api/v1/settings/debrid-accounts", `{"name":"x","service":"nope","token":"t"}`, http.StatusBadRequest, nil)
 }
+
+// TestDebridCachePolicyAPI (GONZBD-293): the category stores the policies for a torrent that is not
+// cached and for one the service cannot say anything about, refuses a value that is none of the three,
+// and keeps them when a later save leaves them out; the route a job took is in its detail and in the
+// history, and the service list says which services can be asked.
+func TestDebridCachePolicyAPI(t *testing.T) {
+	e, _ := debridEnv(t)
+	acct := e.createAccount(t, "main")
+	e.json(t, http.MethodPut, "/api/v1/categories/tv", `{"dir":"","priority":0,"debrid_account":"`+acct+`","debrid_routes":["debrid_cached","torrent"],"debrid_unknown_routes":["refuse"]}`, http.StatusOK, nil)
+	e.json(t, http.MethodPut, "/api/v1/categories/bad", `{"dir":"","priority":0,"debrid_routes":["always"]}`, http.StatusBadRequest, nil)
+	e.json(t, http.MethodPut, "/api/v1/categories/tv", `{"dir":"","priority":1}`, http.StatusOK, nil)
+	var cats struct {
+		Categories []categories.Category `json:"categories"`
+	}
+	e.json(t, http.MethodGet, "/api/v1/categories", "", http.StatusOK, &cats)
+	found := false
+	for _, c := range cats.Categories {
+		if c.Name == "tv" {
+			found = true
+			if strings.Join(c.DebridRoutes, ",") != "debrid_cached,torrent" || strings.Join(c.DebridUnknownRoutes, ",") != "refuse" {
+				t.Errorf("the policies after a save that leaves them out: %+v", c)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("no category tv")
+	}
+
+	// Real-Debrid has no cache check: with "unknown" set to debrid the torrent goes there, says so, and
+	// the route is in the job's detail and in the history.
+	e.json(t, http.MethodPut, "/api/v1/categories/tv", `{"dir":"","priority":1,"debrid_unknown_routes":["debrid_uncached"]}`, http.StatusOK, nil)
+	body, ct := form(t, map[string]string{"category": "tv"}, []string{"magnet:?xt=urn:btih:" + strings.Repeat("ab", 20) + "&dn=Some+Show"})
+	rec := e.do(http.MethodPost, "/api/v1/jobs", body, ct)
+	r := &httpResult{code: rec.Code, body: rec.Body.String()}
+	var resp struct {
+		IDs []string `json:"ids"`
+	}
+	if r.code != http.StatusCreated || json.Unmarshal([]byte(r.body), &resp) != nil || len(resp.IDs) != 1 {
+		t.Fatalf("add: %d %s", r.code, r.body)
+	}
+	var got1 struct {
+		Detail struct {
+			Route *routeDTO `json:"route"`
+		} `json:"detail"`
+	}
+	e.json(t, http.MethodGet, "/api/v1/jobs/"+resp.IDs[0], "", http.StatusOK, &got1)
+	if rt := got1.Detail.Route; rt == nil || rt.Route != "debrid" || rt.Cache != "unknown" || rt.ReasonCode != "no_check" || rt.Service != "Real-Debrid" {
+		t.Errorf("the detail: %+v", rt)
+	}
+	var svcs debridAccountsResponse
+	e.json(t, http.MethodGet, "/api/v1/settings/debrid-accounts", "", http.StatusOK, &svcs)
+	got := map[string]bool{}
+	for _, s := range svcs.Services {
+		got[s.ID] = s.CacheCheck
+	}
+	if got["realdebrid"] || got["alldebrid"] || !got["premiumize"] || !got["torbox"] {
+		t.Errorf("which services can be asked: %v", got)
+	}
+	ctx := context.Background()
+	if err := e.jobs.Transition(ctx, resp.IDs[0], job.Downloading, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.jobs.Transition(ctx, resp.IDs[0], job.Failed, "test"); err != nil {
+		t.Fatal(err)
+	}
+	var hist struct {
+		Jobs []struct {
+			Route *struct {
+				Route      string `json:"route"`
+				ReasonCode string `json:"reason_code"`
+			} `json:"route"`
+		} `json:"jobs"`
+	}
+	e.json(t, http.MethodGet, "/api/v1/history", "", http.StatusOK, &hist)
+	if len(hist.Jobs) != 1 || hist.Jobs[0].Route == nil || hist.Jobs[0].Route.ReasonCode != "no_check" {
+		t.Errorf("the history: %+v", hist)
+	}
+}
+
+// TestRoutingSettings (GONZBD-293): the routing of torrents is an ordered list of routes, a global
+// default and one per category; /settings/routing reads and sets the default, a list with a step that
+// does not exist is refused, and the category's own list wins over the default.
+func TestRoutingSettings(t *testing.T) {
+	e, _ := debridEnv(t)
+	acct := e.createAccount(t, "main")
+	e.category(t, "tv", acct, http.StatusOK)
+	var got routingDTO
+	e.json(t, http.MethodGet, "/api/v1/settings/routing", "", http.StatusOK, &got)
+	if len(got.Routes) != 0 || len(got.Steps) != 4 {
+		t.Errorf("before: %+v", got)
+	}
+	e.json(t, http.MethodPut, "/api/v1/settings/routing", `{"routes":["debrid_cached","nope"]}`, http.StatusBadRequest, nil)
+	e.json(t, http.MethodPut, "/api/v1/settings/routing", `{"routes":["debrid_cached","torrent","debrid_uncached"],"unknown_routes":["debrid_uncached"]}`, http.StatusOK, &got)
+	if strings.Join(got.Routes, ",") != "debrid_cached,torrent,debrid_uncached" || strings.Join(got.UnknownRoutes, ",") != "debrid_uncached" {
+		t.Errorf("after: %+v", got)
+	}
+	e.json(t, http.MethodPut, "/api/v1/categories/tv", `{"dir":"","priority":0,"debrid_routes":["debrid_cached"]}`, http.StatusOK, nil)
+	e.json(t, http.MethodGet, "/api/v1/settings/routing", "", http.StatusOK, &got)
+	own := ""
+	for _, c := range got.Categories {
+		if c.Name == "tv" {
+			own = strings.Join(c.Routes, ",")
+		}
+	}
+	if own != "debrid_cached" || strings.Join(got.Routes, ",") != "debrid_cached,torrent,debrid_uncached" {
+		t.Errorf("a category's own list: %q, default %v", own, got.Routes)
+	}
+}

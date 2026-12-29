@@ -32,6 +32,11 @@ Sempre" (Italian), "Uit / Terugval / Altijd" (Dutch), "Desligado / Fallback / Se
 "Wyłączone / Zapasowo / Zawsze" (Polish), "Av / Reserv / Alltid" (Swedish), "Vypnuto / Záloha / Vždy" (Czech),
 "关闭 / 后备 / 始终" (Chinese), "オフ / フォールバック / 常に" (Japanese) and "Выкл. / Резервный / Всегда" (Russian); the
 servers the fallback comes after are the user's "own servers", never "TorBox's".
+The cache check before debrid (GONZBD-293) uses the word each language has for a cache (German, Italian,
+Dutch, Swedish, French and Portuguese "cache", Spanish "caché", Czech "mezipaměť", Polish "pamięć podręczna",
+Russian "кэш", Japanese "キャッシュ", Chinese "缓存"), so "not cached" is the plain negation of "cached". The
+route is the way a torrent went ("Weg", "Voie", "Ruta", "Percorso", "Route"), and "BitTorrent client" is the
+client of the BitTorrent family, not the "downloader" other texts name.
 
 In every language "torrent" and "magnet" are the loanwords the BitTorrent clients of that language use
 (so a magnet link stays a "magnet" link), and a "piece" of a torrent is the part whose hash is checked

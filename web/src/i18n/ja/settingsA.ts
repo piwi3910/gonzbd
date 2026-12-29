@@ -379,6 +379,19 @@ export const jaSettingsA = {
   "settings.categoriesCard.torbox.always": "常に",
   "settings.categoriesCard.torboxAccount": "TorBox アカウント",
   "settings.categoriesCard.torboxAccount.auto": "自動",
+  "settings.categoriesCard.debridUncached": "キャッシュにない場合",
+  "settings.categoriesCard.debridUncached.hint":
+    "debrid サービスがキャッシュに持っていない場合、このカテゴリの torrent をどうするか。",
+  "settings.categoriesCard.debridUnknown": "サービスが判断できない場合",
+  "settings.categoriesCard.debridUnknown.hint":
+    "サービスにキャッシュ確認がない(Real-Debrid、AllDebrid)、確認に失敗した、または torrent に情報ハッシュがない場合も同じです。ダウンロードが止められることはありません。",
+  "settings.categoriesCard.debridPolicy.debrid": "それでも debrid に送る",
+  "settings.categoriesCard.debridPolicy.torrent":
+    "BitTorrent クライアントでダウンロードする",
+  "settings.categoriesCard.debridPolicy.refuse": "拒否する",
+  "settings.categoriesCard.debridPolicy.asUncached":
+    "キャッシュにないものとして扱う",
+  "settings.categoriesCard.debridPolicy.custom": "カスタムの順序(API で設定)",
   "settings.categoriesCard.matchNames": "一致する名前",
   "settings.categoriesCard.matchNames.hint":
     "カテゴリなしで届いたジョブに使われます",

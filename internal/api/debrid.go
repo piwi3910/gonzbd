@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/piwi3910/gonzo/internal/categories"
 	"github.com/piwi3910/gonzo/internal/debrid"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // Debrid accounts (GONZBD-227): the API token of a debrid service. The API shows the token masked
@@ -21,6 +23,8 @@ func (a *API) debridRoutes(h func(string, http.HandlerFunc)) {
 	h("POST /api/v1/settings/debrid-accounts/test", a.testDebridAccount)
 	h("PUT /api/v1/settings/debrid-accounts/{id}", a.updateDebridAccount)
 	h("DELETE /api/v1/settings/debrid-accounts/{id}", a.deleteDebridAccount)
+	h("GET /api/v1/settings/routing", a.getRouting)
+	h("PUT /api/v1/settings/routing", a.putRouting)
 }
 
 type debridAccountDTO struct {
@@ -34,6 +38,9 @@ type debridAccountDTO struct {
 type debridServiceDTO struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
+	// CacheCheck says Gonzo can ask the service whether a torrent is cached (GONZBD-293); a service
+	// without it counts as "unknown" for the category's policy.
+	CacheCheck bool `json:"cache_check"`
 }
 
 type debridAccountsResponse struct {
@@ -56,7 +63,7 @@ func (a *API) debridStore(w http.ResponseWriter) *debrid.Accounts {
 func (a *API) listDebridAccounts(w http.ResponseWriter, r *http.Request) {
 	resp := debridAccountsResponse{Accounts: []debridAccountDTO{}, Services: []debridServiceDTO{}}
 	for _, s := range debrid.Services {
-		resp.Services = append(resp.Services, debridServiceDTO{ID: string(s), Label: s.Label()})
+		resp.Services = append(resp.Services, debridServiceDTO{ID: string(s), Label: s.Label(), CacheCheck: s.CacheCheck()})
 	}
 	if a.debrid != nil {
 		list, err := a.debrid.Accounts().List(r.Context())
@@ -268,4 +275,127 @@ func (a *API) checkTorboxAccount(ctx context.Context, id string) error {
 		return errors.New("only a TorBox account has a Usenet downloader")
 	}
 	return nil
+}
+
+// routeDTO is the route a torrent took and why (GONZBD-293): the cache check of a debrid service
+// and the policy of the category decided it.
+type routeDTO struct {
+	// Route is "debrid" (the service fetches it) or "torrent" (Gonzo's BitTorrent client does).
+	Route string `json:"route"`
+	// Cache is what the check said: cached, not_cached or unknown; absent when none was made.
+	Cache string `json:"cache,omitempty"`
+	// ReasonCode is a stable code: cache_off, chosen, cached, not_cached, no_check, check_failed,
+	// no_hash or torrent_unavailable. Reason is the same in English.
+	ReasonCode string `json:"reason_code,omitempty"`
+	Reason     string `json:"reason,omitempty"`
+	// Service is the debrid service's name.
+	Service string `json:"service,omitempty"`
+}
+
+func toRouteDTO(r *job.Route) *routeDTO {
+	if r == nil {
+		return nil
+	}
+	return &routeDTO{Route: r.Route, Cache: r.Cache, ReasonCode: r.Code, Reason: r.Reason, Service: r.Service}
+}
+
+// routingDTO is the routing of torrents that go to a debrid account (GONZBD-293): the ordered list of
+// routes tried for a torrent, as a global default (the default category's) and per category. Routing
+// rules (GONZBD-294) add matching on top of the same lists.
+type routingDTO struct {
+	// Default is the list a category without its own follows; Routes empty means the built-in
+	// [debrid_cached, debrid_uncached]. UnknownRoutes is the list for a torrent the cache check cannot
+	// place; empty treats it as not cached.
+	Routes        []string `json:"routes"`
+	UnknownRoutes []string `json:"unknown_routes"`
+	// Categories lists the categories' own lists; an empty list follows the default.
+	Categories []routingCategoryDTO `json:"categories"`
+	// Steps are the values a list may hold.
+	Steps []string `json:"steps"`
+}
+
+type routingCategoryDTO struct {
+	Name          string   `json:"name"`
+	Routes        []string `json:"routes"`
+	UnknownRoutes []string `json:"unknown_routes"`
+}
+
+func (a *API) routingRepo(w http.ResponseWriter) *categories.Repo {
+	if a.intake == nil || a.intake.Categories() == nil {
+		writeErr(w, http.StatusNotImplemented, "categories are not available", "")
+		return nil
+	}
+	return a.intake.Categories()
+}
+
+func (a *API) getRouting(w http.ResponseWriter, r *http.Request) {
+	repo := a.routingRepo(w)
+	if repo == nil {
+		return
+	}
+	list, err := repo.List(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	out := routingDTO{Routes: []string{}, UnknownRoutes: []string{}, Categories: []routingCategoryDTO{}, Steps: []string{"debrid_cached", "torrent", "debrid_uncached", "refuse"}}
+	for _, c := range list {
+		if c.Name == categories.Default {
+			out.Routes, out.UnknownRoutes = nonNil(c.DebridRoutes), nonNil(c.DebridUnknownRoutes)
+			continue
+		}
+		out.Categories = append(out.Categories, routingCategoryDTO{Name: c.Name, Routes: nonNil(c.DebridRoutes), UnknownRoutes: nonNil(c.DebridUnknownRoutes)})
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func nonNil(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
+}
+
+// putRouting replaces the global default lists; a category's own lists are set with PUT
+// /api/v1/categories/{name} (debrid_routes, debrid_unknown_routes).
+func (a *API) putRouting(w http.ResponseWriter, r *http.Request) {
+	repo := a.routingRepo(w)
+	if repo == nil {
+		return
+	}
+	var body struct {
+		Routes        *[]string `json:"routes"`
+		UnknownRoutes *[]string `json:"unknown_routes"`
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<14))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON body", err.Error())
+		return
+	}
+	def, err := repo.Get(r.Context(), categories.Default)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	if body.Routes != nil {
+		def.DebridRoutes = *body.Routes
+	}
+	if body.UnknownRoutes != nil {
+		def.DebridUnknownRoutes = *body.UnknownRoutes
+	}
+	if !categories.ValidRoutes(def.DebridRoutes) {
+		writeFieldErr(w, "invalid routes", "use debrid_cached, torrent, debrid_uncached or refuse, at most 8", "routes")
+		return
+	}
+	if !categories.ValidRoutes(def.DebridUnknownRoutes) {
+		writeFieldErr(w, "invalid routes", "use debrid_cached, torrent, debrid_uncached or refuse, at most 8", "unknown_routes")
+		return
+	}
+	if err := repo.Put(r.Context(), def); err != nil {
+		a.fail(w, err)
+		return
+	}
+	a.note(r, "settings.routing", "settings", "info", "Routing of torrents changed", strings.Join(def.DebridRoutes, ", "))
+	a.getRouting(w, r)
 }

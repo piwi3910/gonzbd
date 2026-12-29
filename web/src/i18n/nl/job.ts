@@ -176,6 +176,21 @@ export const nlJob = {
   "job.source.checksum.pending": "nog niet gecontroleerd",
   "job.source.checksum.verified": "komt overeen",
   "job.source.checksum.verifying": "wordt gecontroleerd",
+  "job.route.title": "Route",
+  "job.route.why": "Reden",
+  "job.route.debrid": "Naar {service} gestuurd",
+  "job.route.torrent": "BitTorrent-client",
+  "job.route.reason.cache_off":
+    "De categorie vraagt niet of het in de cache staat",
+  "job.route.reason.chosen": "De download noemt dit account",
+  "job.route.reason.cached": "In de cache van {service}",
+  "job.route.reason.not_cached": "Niet in de cache van {service}",
+  "job.route.reason.no_check": "{service} heeft geen cachecontrole",
+  "job.route.reason.check_failed": "De cachecontrole bij {service} is mislukt",
+  "job.route.reason.no_hash":
+    "De torrent heeft geen infohash om te controleren",
+  "job.route.reason.torrent_unavailable":
+    "Deze download mag de BitTorrent-client niet gebruiken en ging daarom naar {service}",
   "job.source.debrid.account": "Account",
   "job.source.debrid.deleted": "Van de dienst verwijderd",
   "job.source.debrid.fetched": "Opgehaald",

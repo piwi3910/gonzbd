@@ -176,6 +176,21 @@ export const itJob = {
   "job.source.checksum.pending": "non ancora verificato",
   "job.source.checksum.verified": "corrisponde",
   "job.source.checksum.verifying": "verifica in corso",
+  "job.route.title": "Percorso",
+  "job.route.why": "Motivo",
+  "job.route.debrid": "Inviato a {service}",
+  "job.route.torrent": "Client BitTorrent",
+  "job.route.reason.cache_off": "La categoria non chiede se è in cache",
+  "job.route.reason.chosen": "Il download indica questo account",
+  "job.route.reason.cached": "In cache su {service}",
+  "job.route.reason.not_cached": "Non in cache su {service}",
+  "job.route.reason.no_check": "{service} non ha un controllo della cache",
+  "job.route.reason.check_failed":
+    "Il controllo della cache su {service} è fallito",
+  "job.route.reason.no_hash":
+    "Il torrent non ha un hash informativo da controllare",
+  "job.route.reason.torrent_unavailable":
+    "Questo download non può usare il client BitTorrent, quindi è andato a {service}",
   "job.source.debrid.account": "Account",
   "job.source.debrid.deleted": "Rimosso dal servizio",
   "job.source.debrid.fetched": "Scaricato",

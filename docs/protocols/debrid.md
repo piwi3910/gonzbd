@@ -22,6 +22,11 @@ only passes your request on and downloads the result.
   always) and downloads the result the same way. The NZB and its name are sent to
   TorBox. The job stays one job with one history entry that shows both attempts
   ([TorBox Usenet](../usage.md#torbox-usenet)).
+- Can **ask the service whether a torrent is cached** before sending it, and
+  follow an ordered list of routes (cached at the service, the BitTorrent client,
+  uncached at the service, refuse) globally and per category. Premiumize and TorBox have a cache check;
+  Real-Debrid and AllDebrid do not, so theirs follow the "cannot say" setting.
+  The job records the route and why.
 - Deletes the item at the service after the files are published, but only items
   Gonzo added. A failed job keeps its item so a retry can use it.
 

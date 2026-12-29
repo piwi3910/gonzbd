@@ -247,7 +247,9 @@ paths:
             or remote, or when remote downloads are unavailable), or a remote
             address that cannot become a job (see the description). reason is
             kind_not_supported, remote_credentials_in_url, remote_source_unknown,
-            remote_outside_source or remote_source_ambiguous. Nothing in the
+            remote_outside_source or remote_source_ambiguous. A torrent that the
+            category's cache policy refuses (GONZBD-293) is also 422, with reason
+            debrid_cache_refused and the cause in detail. Nothing in the
             request is stored.
           content:
             application/json:
@@ -544,6 +546,20 @@ paths:
                   description: >
                     The TorBox account that fetches the NZBs; "" takes the category's own TorBox debrid account,
                     else the first TorBox account. An unknown account, or one of another service, is refused with 400.
+                debrid_routes:
+                  type: array
+                  maxItems: 8
+                  items: { $ref: "#/components/schemas/RouteStep" }
+                  description: >
+                    The ordered list of routes tried (GONZBD-293) for a torrent of the category that
+                    goes to a debrid account; see /settings/routing. Empty follows the default list.
+                debrid_unknown_routes:
+                  type: array
+                  maxItems: 8
+                  items: { $ref: "#/components/schemas/RouteStep" }
+                  description: >
+                    The list for a torrent the check cannot place (the service has no cache check, the
+                    check failed or timed out, no readable info hash). Empty treats it as not cached.
                 seed_ratio:
                   type: number
                   nullable: true
@@ -2061,6 +2077,52 @@ paths:
                   inbound_seen: { type: integer, format: int64 }
                   external: { type: string, enum: [not_checked] }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/routing:
+    get:
+      x-required-scope: admin
+      summary: The routing of torrents that go to a debrid account
+      description: >
+        The ordered list of routes tried for a torrent (GONZBD-293), as a global default and per
+        category. Steps: debrid_cached (the service has it cached), torrent (Gonzo's own BitTorrent
+        client, under the torrent network settings and the kill switch), debrid_uncached (the service
+        does not have it and fetches it itself) and refuse; a list that is used up refuses. An empty
+        default is [debrid_cached, debrid_uncached], how torrents went before. unknown_routes is the
+        list for a torrent the cache check cannot place; empty treats it as not cached. A list with
+        no step that depends on the cache asks the service nothing.
+      responses:
+        "200":
+          description: The default lists and each category's own.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Routing" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      x-required-scope: admin
+      summary: Set the default routing
+      description: A category's own list is set with PUT /api/v1/categories/{name} (debrid_routes).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                routes:
+                  type: array
+                  maxItems: 8
+                  items: { $ref: "#/components/schemas/RouteStep" }
+                unknown_routes:
+                  type: array
+                  maxItems: 8
+                  items: { $ref: "#/components/schemas/RouteStep" }
+      responses:
+        "200":
+          description: The routing after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Routing" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/settings/debrid-accounts:
     get:
       x-required-scope: read
@@ -2093,6 +2155,12 @@ paths:
                             enum: [realdebrid, alldebrid, premiumize, torbox],
                           }
                         label: { type: string }
+                        cache_check:
+                          type: boolean
+                          description: >
+                            Gonzo can ask the service whether a torrent is cached (GONZBD-293):
+                            true for Premiumize and TorBox. Real-Debrid and AllDebrid have no such
+                            call, so their torrents count as "unknown" for the category's policy.
     post:
       x-required-scope: admin
       summary: Add a debrid account
@@ -10098,6 +10166,8 @@ components:
       type: object
       description: The settings and live numbers the job detail screen shows next to the job.
       properties:
+        route:
+          $ref: "#/components/schemas/JobRoute"
         output_dir: { type: string }
         post_process: { type: integer, minimum: 0, maximum: 3 }
         has_password: { type: boolean }
@@ -11944,6 +12014,16 @@ components:
         torbox_account:
           type: string
           description: The TorBox account that fetches the category's NZBs; "" picks one (see PUT /categories/{name}).
+        debrid_routes:
+          type: array
+          items: { $ref: "#/components/schemas/RouteStep" }
+          description: >
+            The category's own ordered route list for torrents that go to a debrid account
+            (GONZBD-293); empty follows the default list of /settings/routing.
+        debrid_unknown_routes:
+          type: array
+          items: { $ref: "#/components/schemas/RouteStep" }
+          description: The list for a torrent the cache check cannot place; empty treats it as not cached.
         seed_ratio:
           type: number
           nullable: true
@@ -12021,6 +12101,8 @@ components:
             reported_to:
               type: string
               description: The SABnzbd-API client that added the job (from its User-Agent); empty when unknown.
+            route:
+              $ref: "#/components/schemas/JobRoute"
             cost:
               type: number
               nullable: true
@@ -12821,6 +12903,72 @@ components:
             reason: { type: string }
             route: { type: string }
             running: { type: boolean }
+    RouteStep:
+      type: string
+      enum: [debrid_cached, torrent, debrid_uncached, refuse]
+    Routing:
+      type: object
+      required: [routes, unknown_routes, categories, steps]
+      properties:
+        routes:
+          { type: array, items: { $ref: "#/components/schemas/RouteStep" } }
+        unknown_routes:
+          { type: array, items: { $ref: "#/components/schemas/RouteStep" } }
+        categories:
+          type: array
+          items:
+            type: object
+            required: [name, routes, unknown_routes]
+            properties:
+              name: { type: string }
+              routes:
+                {
+                  type: array,
+                  items: { $ref: "#/components/schemas/RouteStep" },
+                }
+              unknown_routes:
+                {
+                  type: array,
+                  items: { $ref: "#/components/schemas/RouteStep" },
+                }
+        steps: { type: array, items: { type: string } }
+    JobRoute:
+      type: object
+      required: [route]
+      description: >
+        The route a torrent took and why (GONZBD-293): the cache check of a debrid service and the
+        policy of the job's category decided it. Absent for a job that went through no route
+        decision (anything but a torrent whose category sends torrents to a debrid account, or
+        that names the account).
+      properties:
+        route:
+          type: string
+          enum: [debrid, torrent]
+          description: debrid is fetched by the service, torrent by Gonzo's own BitTorrent client.
+        cache:
+          type: string
+          enum: [cached, not_cached, unknown]
+          description: What the cache check said; absent when none was made.
+        reason_code:
+          type: string
+          enum:
+            [
+              cache_off,
+              chosen,
+              cached,
+              not_cached,
+              no_check,
+              check_failed,
+              no_hash,
+              torrent_unavailable,
+            ]
+          description: >
+            Why: cache_off (the category asks nothing), chosen (the download named the account),
+            cached, not_cached, no_check (the service has no cache check), check_failed (the check
+            failed or timed out), no_hash (no readable info hash) or torrent_unavailable (the
+            policy says torrent but this route may not use the BitTorrent client).
+        reason: { type: string, description: The reason in English. }
+        service: { type: string, description: The debrid service's name. }
     DebridAccount:
       type: object
       required: [id, name, service, token]

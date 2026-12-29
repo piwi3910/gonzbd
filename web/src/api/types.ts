@@ -95,6 +95,8 @@ export interface JobSettings {
   debrid?: DebridSourceInfo;
   /** An NZB job that went to TorBox's Usenet downloader (GONZBD-296): the route, why the own servers did not complete it and how far TorBox is. */
   torbox?: TorboxInfo;
+  /** The route a torrent took and why (GONZBD-293); absent when there was no route decision. */
+  route?: JobRoute;
   /** Whether the job extracts while it downloads (its own setting, the category's or the default). */
   direct_unpack?: boolean;
   /** The job's own setting; null follows the category and the default. */
@@ -433,11 +435,40 @@ export interface Category {
   torbox_usenet?: "" | "off" | "fallback" | "always";
   torbox_account?: string;
   /**
+   * The ordered routes tried for a torrent of the category that goes to a debrid account, and for one the
+   * cache check cannot place; empty follows the default list (GONZBD-293).
+   */
+  debrid_routes?: RouteStep[];
+  debrid_unknown_routes?: RouteStep[];
+  /**
    * The ratio and the minutes after the publish at which the category's finished torrents stop seeding
    * (GONZBD-229). null follows the global setting; 0 is no limit of that kind.
    */
   seed_ratio?: number | null;
   seed_minutes?: number | null;
+}
+
+/** One step of the ordered route list of a torrent that goes to a debrid account (GONZBD-293). */
+export type RouteStep =
+  "debrid_cached" | "torrent" | "debrid_uncached" | "refuse";
+
+/** The route a torrent took and why (GONZBD-293), in the job's detail and the history. */
+export interface JobRoute {
+  route: "debrid" | "torrent";
+  cache?: "cached" | "not_cached" | "unknown";
+  reason_code?:
+    | "cache_off"
+    | "chosen"
+    | "cached"
+    | "not_cached"
+    | "no_check"
+    | "check_failed"
+    | "no_hash"
+    | "torrent_unavailable";
+  /** The reason in English. */
+  reason?: string;
+  /** The debrid service's name. */
+  service?: string;
 }
 
 /** A debrid account (GONZBD-227); the token is always the mask. */
@@ -516,6 +547,8 @@ export interface HistoryJob extends Job {
   failure: HistoryFailure | null;
   /** The SABnzbd-API client that added the job; empty when unknown. */
   reported_to: string;
+  /** The route a torrent took and why (GONZBD-293); absent when there was no route decision. */
+  route?: JobRoute;
   /** What the job's bytes cost on servers with a block price; null without one. */
   cost: number | null;
   currency?: string;

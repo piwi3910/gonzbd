@@ -159,6 +159,8 @@ type NewJob struct {
 	// Torrent is what a job of kind torrent downloads (GONZBD-228); it is recorded in the same
 	// transaction as the job.
 	Torrent *TorrentSource
+	// Route records the route a torrent took and why (GONZBD-293), in the same transaction as the job.
+	Route *Route
 	// ViaAPI records that another tool added the job through an API.
 	ViaAPI bool
 	// Client names the tool that added the job, as the history shows it

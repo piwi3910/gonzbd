@@ -381,6 +381,21 @@ export const plSettingsA = {
   "settings.categoriesCard.torbox.always": "Zawsze",
   "settings.categoriesCard.torboxAccount": "Konto TorBox",
   "settings.categoriesCard.torboxAccount.auto": "Automatycznie",
+  "settings.categoriesCard.debridUncached":
+    "Jeśli nie ma go w pamięci podręcznej",
+  "settings.categoriesCard.debridUncached.hint":
+    "Co dzieje się z torrentem tej kategorii, gdy usługa debrid nie ma go w pamięci podręcznej.",
+  "settings.categoriesCard.debridUnknown":
+    "Jeśli usługa nie potrafi tego określić",
+  "settings.categoriesCard.debridUnknown.hint":
+    "To samo, gdy usługa nie ma sprawdzania pamięci podręcznej (Real-Debrid, AllDebrid), sprawdzenie się nie powiedzie albo torrent nie ma skrótu informacyjnego. Nigdy nie wstrzymuje pobierania.",
+  "settings.categoriesCard.debridPolicy.debrid": "Mimo to wyślij do debrid",
+  "settings.categoriesCard.debridPolicy.torrent": "Pobierz klientem BitTorrent",
+  "settings.categoriesCard.debridPolicy.refuse": "Odrzuć",
+  "settings.categoriesCard.debridPolicy.asUncached":
+    "Traktuj jak brak w pamięci podręcznej",
+  "settings.categoriesCard.debridPolicy.custom":
+    "Własna kolejność (ustawiona przez API)",
   "settings.categoriesCard.matchNames": "Dopasuj nazwy",
   "settings.categoriesCard.matchNames.hint":
     "Używane, gdy zadanie przychodzi bez kategorii",

@@ -33,6 +33,7 @@ import {
   tookText,
 } from "./model.ts";
 import { kindRows } from "./kindRows.tsx";
+import { routeRows } from "../job/sourceText.ts";
 
 const message = (e: unknown) =>
   e instanceof Error ? e.message : t("common.somethingWentWrong");
@@ -190,6 +191,7 @@ export function Details({
     { label: t("history.details.added"), value: formatDate(job.created_at) },
     { label: t("history.details.finished"), value: formatDate(job.updated_at) },
     ...kindRows(kind, detail?.detail),
+    ...routeRows(detail?.detail?.route ?? job.route),
     ...(job.archived
       ? [
           {

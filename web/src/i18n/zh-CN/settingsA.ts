@@ -347,6 +347,17 @@ export const zhCNSettingsA = {
   "settings.categoriesCard.torbox.always": "始终",
   "settings.categoriesCard.torboxAccount": "TorBox 账户",
   "settings.categoriesCard.torboxAccount.auto": "自动",
+  "settings.categoriesCard.debridUncached": "如果不在缓存中",
+  "settings.categoriesCard.debridUncached.hint":
+    "当 debrid 服务的缓存中没有该种子时，此分类的种子如何处理。",
+  "settings.categoriesCard.debridUnknown": "如果服务无法判断",
+  "settings.categoriesCard.debridUnknown.hint":
+    "服务没有缓存检查(Real-Debrid、AllDebrid)、检查失败或种子没有信息哈希时同样适用。它不会让下载一直等待。",
+  "settings.categoriesCard.debridPolicy.debrid": "仍然发送到 debrid",
+  "settings.categoriesCard.debridPolicy.torrent": "用 BitTorrent 客户端下载",
+  "settings.categoriesCard.debridPolicy.refuse": "拒绝",
+  "settings.categoriesCard.debridPolicy.asUncached": "视为不在缓存中",
+  "settings.categoriesCard.debridPolicy.custom": "自定义顺序(通过 API 设置)",
   "settings.categoriesCard.matchNames": "匹配名称",
   "settings.categoriesCard.matchNames.hint": "在任务到达时没有分类时使用",
   "settings.categoriesCard.aliasesLabel": "别名",

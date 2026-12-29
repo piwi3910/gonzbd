@@ -13,6 +13,7 @@ import { formatBytes, formatNumber, formatPercent } from "../format.ts";
 import {
   checksumState,
   debridInput,
+  routeRows,
   debridStatus,
   mirrorState,
   torboxRows,
@@ -261,14 +262,17 @@ export function JobSourceCard({
   const rem = kind === "remote" ? settings?.remote : undefined;
   const deb = kind === "debrid" ? settings?.debrid : undefined;
   const tor = kind === "nzb" ? settings?.torbox : undefined;
-  if (!web && !rem && !deb && !tor) return null;
+  const route = routeRows(settings?.route);
+  if (!web && !rem && !deb && !tor && route.length === 0) return null;
   const title = web
     ? t("job.source.web.title")
     : rem
       ? t("job.source.remote.title")
       : tor
         ? t("job.source.torbox.title")
-        : t("job.source.debrid.title");
+        : deb
+          ? t("job.source.debrid.title")
+          : t("job.route.title");
   return (
     <section className="az-card gz-panel" aria-labelledby="job-source">
       <div className="gz-panel__head">
@@ -277,15 +281,18 @@ export function JobSourceCard({
         </h2>
       </div>
       <PropertyList
-        items={
-          web
+        items={[
+          ...(web
             ? webRows(web)
             : rem
               ? remoteRows(rem)
               : tor
                 ? torboxRows(tor)
-                : debridRows(deb!)
-        }
+                : deb
+                  ? debridRows(deb)
+                  : []),
+          ...route,
+        ]}
       />
       {web?.mirrors && web.mirrors.length > 0 && (
         <Mirrors mirrors={web.mirrors} />

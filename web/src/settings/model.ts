@@ -119,6 +119,8 @@ export function fullCategory(c: Category): Required<Category> {
     debrid_account: c.debrid_account ?? "",
     torbox_usenet: c.torbox_usenet ?? "",
     torbox_account: c.torbox_account ?? "",
+    debrid_routes: c.debrid_routes ?? [],
+    debrid_unknown_routes: c.debrid_unknown_routes ?? [],
     seed_ratio: c.seed_ratio ?? null,
     seed_minutes: c.seed_minutes ?? null,
   };

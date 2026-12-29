@@ -176,6 +176,23 @@ export const plJob = {
   "job.source.checksum.pending": "jeszcze nie sprawdzono",
   "job.source.checksum.verified": "zgadza się",
   "job.source.checksum.verifying": "sprawdzanie",
+  "job.route.title": "Droga",
+  "job.route.why": "Powód",
+  "job.route.debrid": "Wysłano do {service}",
+  "job.route.torrent": "Klient BitTorrent",
+  "job.route.reason.cache_off":
+    "Kategoria nie sprawdza, czy jest w pamięci podręcznej",
+  "job.route.reason.chosen": "Pobieranie wskazuje to konto",
+  "job.route.reason.cached": "W pamięci podręcznej {service}",
+  "job.route.reason.not_cached": "Brak w pamięci podręcznej {service}",
+  "job.route.reason.no_check":
+    "{service} nie ma sprawdzania pamięci podręcznej",
+  "job.route.reason.check_failed":
+    "Sprawdzenie pamięci podręcznej w {service} nie powiodło się",
+  "job.route.reason.no_hash":
+    "Torrent nie ma skrótu informacyjnego do sprawdzenia",
+  "job.route.reason.torrent_unavailable":
+    "To pobieranie nie może używać klienta BitTorrent, więc trafiło do {service}",
   "job.source.debrid.account": "Konto",
   "job.source.debrid.deleted": "Usunięte z usługi",
   "job.source.debrid.fetched": "Pobrano",

@@ -175,6 +175,21 @@ export const deJob = {
   "job.source.checksum.pending": "noch nicht geprüft",
   "job.source.checksum.verified": "stimmt überein",
   "job.source.checksum.verifying": "wird geprüft",
+  "job.route.title": "Weg",
+  "job.route.why": "Grund",
+  "job.route.debrid": "An {service} gesendet",
+  "job.route.torrent": "BitTorrent-Client",
+  "job.route.reason.cache_off":
+    "Die Kategorie fragt nicht, ob er im Cache liegt",
+  "job.route.reason.chosen": "Der Download nennt dieses Konto",
+  "job.route.reason.cached": "Im Cache von {service}",
+  "job.route.reason.not_cached": "Nicht im Cache von {service}",
+  "job.route.reason.no_check": "{service} hat keine Cache-Abfrage",
+  "job.route.reason.check_failed":
+    "Die Cache-Abfrage bei {service} ist fehlgeschlagen",
+  "job.route.reason.no_hash": "Der Torrent hat keinen Info-Hash zum Prüfen",
+  "job.route.reason.torrent_unavailable":
+    "Dieser Download darf den BitTorrent-Client nicht verwenden und ging deshalb an {service}",
   "job.source.debrid.account": "Konto",
   "job.source.debrid.deleted": "Beim Dienst entfernt",
   "job.source.debrid.fetched": "Geladen",

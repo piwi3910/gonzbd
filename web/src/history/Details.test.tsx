@@ -206,6 +206,27 @@ describe("History details per kind", () => {
     expect(within(dlg).queryByText("Downloaded from")).toBeNull();
   });
 
+  // GONZBD-293: a torrent that went through the cache check says which way it went and why.
+  it("shows the route and the reason of a torrent that took the BitTorrent client", async () => {
+    // Fails if the route or its reason is missing from the details.
+    open(
+      job("torrent"),
+      settings({
+        route: {
+          route: "torrent",
+          cache: "not_cached",
+          reason_code: "not_cached",
+          reason:
+            "not cached at TorBox: downloading it with the BitTorrent client",
+          service: "TorBox",
+        },
+      }),
+    );
+    const dlg = dialog();
+    expect(await within(dlg).findByText("BitTorrent client")).toBeTruthy();
+    expect(within(dlg).getByText("Not cached at TorBox")).toBeTruthy();
+  });
+
   it("shows the service and account of a debrid job", async () => {
     open(
       job("debrid"),
