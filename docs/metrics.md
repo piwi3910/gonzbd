@@ -105,7 +105,7 @@ database writes and announced to open pages once that write has committed, up to
 50 ms after the event. If the write fails, a `WARN` line says `activity: record failed, not announced`.
 
 An activity entry can carry `params`, a JSON object of the values behind its `type` (for example `enabled`
-for `audit.source.enabled`, or `from` and `to` for `audit.source.renamed`), so a client words it in the
+for `audit.source.enabled`, `from` and `to` for `audit.source.renamed`, `granted` for `audit.plugin.network`, or `allowed` for `audit.plugin.allow_unsigned`), so a client words it in the
 user's language. Entries without a code to word have none; the column is `activity.params` (migration 0585).
 
 ## Metric reference
