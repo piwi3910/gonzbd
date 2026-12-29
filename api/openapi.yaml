@@ -2079,7 +2079,7 @@ paths:
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/settings/routing:
     get:
-      x-required-scope: admin
+      x-required-scope: read
       summary: The routing of torrents that go to a debrid account
       description: >
         The ordered list of routes tried for a torrent (GONZBD-293), as a global default and per
