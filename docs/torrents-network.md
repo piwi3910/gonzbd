@@ -255,6 +255,38 @@ at a time, gives each 8 seconds and looks at most 64 hosts (`unchecked` counts t
 kept: a new check within 30 seconds of the last one that sent something answers the kept result with
 `cached` true, so pressing the button repeatedly does not call the trackers repeatedly.
 
+## Checking the torrent path for a DNS leak
+
+`GET /api/v1/diagnostics/dns-leak` (read scope) answers whether the name lookups of the torrent client
+leave the way its other traffic does. It is a local check: Gonzo reads the resolver list of the machine
+(`/etc/resolv.conf`) and asks the kernel through which interface a packet to each resolver would leave
+(the question `ip route get <resolver> from <address>` answers, routing rules included). Nothing is sent
+to the resolvers, and no outside service is contacted, so there is no button to confirm and no address
+to name. A test that asks an outside service what resolver it saw is a different thing; Gonzo's only
+such test is the [port test](#test-from-the-internet), and it needs your confirmation.
+
+- **Direct** mode has no torrent path to leak from: the state is `not_applicable`, not `ok`.
+- **Interface** mode lists each resolver twice, for the two ways the client looks names up: `bound` (the
+  names of HTTP trackers and of the DHT bootstrap nodes, asked from the interface's address) and
+  `system` (the names of UDP trackers, asked by the system resolver, which Gonzo cannot bind). A resolver
+  whose packets leave by the torrent interface is `ok` (`on_interface`); one reached by another
+  interface is a `leak` (`other_interface`, with `via` naming that interface). It is `unknown` where
+  it cannot be told from here: a resolver on this machine (`loopback_stub`, as systemd-resolved or
+  dnsmasq: where the stub asks is its own business), a resolver with no route (`no_route`), one of the
+  other IP family than the bound address (`family_mismatch`), or a platform that cannot answer the
+  routing question (`unsupported`; only Linux can). The state of the whole is the worst of them.
+- **SOCKS5** mode: the proxy resolves every name, so no resolver of the machine is asked (`proxy`,
+  `ok`). A proxy named by a name, not an address, has that name looked up by the system resolver
+  (`proxy_name`, `unknown`).
+- While the path is down (the kill switch holds) the state is `unknown` with the reason `path_down`
+  and the `mode` of the path, and nothing is looked at.
+
+The names are looked up by the resolvers of the machine. A custom DNS server set for Gonzo's own
+connections does not apply to torrent lookups: the torrent client keeps to the route you chose and does
+not use it. The result is not kept: every call looks again, and it is cheap. Every state, reason and
+use is a code (the web app words them); the only free values are the resolver addresses and interface
+names.
+
 ## Running Gonzo behind a VPN
 
 The strongest set-up is to give Gonzo the **network namespace of a VPN

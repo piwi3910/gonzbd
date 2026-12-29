@@ -8014,6 +8014,30 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/TrackerCheck" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/diagnostics/dns-leak:
+    get:
+      x-required-scope: read
+      summary: Check the name lookups of the torrent client for a DNS leak
+      description: >
+        Local only (GONZBD-348): reads the resolver list of the machine and asks the kernel which
+        interface a packet to each resolver would leave by; it opens no connection and contacts no
+        outside service. In direct mode the state is not_applicable. In interface mode every resolver is
+        listed twice: for the lookups the client sends from the interface's address (use bound: HTTP
+        tracker and DHT bootstrap names) and for the lookups of the system resolver, which cannot be
+        bound (use system: UDP tracker names). A resolver reached by the torrent interface is ok, one
+        reached by another interface is a leak (params.via names it), and one that cannot be judged (a
+        stub on this machine, no route, a family the bound address cannot reach, a platform without the
+        routing question) is unknown. In SOCKS5 mode the proxy resolves and the entry is ok; a proxy
+        named by a name is looked up by the system resolver (use proxy_name, unknown). While the kill
+        switch holds the state is unknown with reason path_down. Everything is a code for the client to
+        word.
+      responses:
+        "200":
+          description: The result.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DNSLeak" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/diagnostics/bundle:
     get:
       x-required-scope: read
@@ -16274,6 +16298,53 @@ components:
               path: { type: string }
               reason: { type: string }
         errors: { type: array, items: { type: string } }
+    DNSLeak:
+      type: object
+      required: [state, resolvers]
+      properties:
+        state: { type: string, enum: [ok, leak, unknown, not_applicable] }
+        reason:
+          type: string
+          enum: [path_down]
+          description: Set while the kill switch holds; params holds the mode of the path.
+        params:
+          type: object
+          additionalProperties: { type: string }
+        mode: { type: string, enum: [direct, interface, socks5] }
+        interface:
+          type: string
+          description: The interface of the torrent path in interface mode.
+        resolvers:
+          type: array
+          items:
+            type: object
+            required: [use, state, reason]
+            properties:
+              address:
+                type: string
+                description: The resolver's IP address; left out where the proxy resolves.
+              use:
+                type: string
+                enum: [bound, system, proxy, proxy_name]
+              state: { type: string, enum: [ok, leak, unknown] }
+              reason:
+                type: string
+                enum:
+                  [
+                    on_interface,
+                    other_interface,
+                    loopback_stub,
+                    no_route,
+                    family_mismatch,
+                    lookup_failed,
+                    unsupported,
+                    proxy_resolves,
+                    system_resolver,
+                  ]
+              params:
+                type: object
+                additionalProperties: { type: string }
+                description: via is the interface the packets leave by (other_interface).
     TrackerCheck:
       type: object
       required: [state, cached, torrents, unchecked, summary, hosts]

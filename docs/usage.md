@@ -418,6 +418,9 @@ simply not downloaded.
   native API (`/api/v1/diagnostics/trackers`); it goes over the torrent network path, sends
   nothing while the kill switch holds and shows hosts only, see [Torrent
   network](torrents-network.md#checking-the-trackers-of-your-torrents).
+  The DNS leak check (`/api/v1/diagnostics/dns-leak`) tells whether the name lookups of torrents
+  leave through the torrent interface or proxy; it is local and contacts no outside service, see
+  [Torrent network](torrents-network.md#checking-the-torrent-path-for-a-dns-leak).
 - **Limits.** A torrent can have its own download limit (the job's speed limit, as for any
   job), its own upload limit and a maximum of peers. They apply at once. A limit never lets a
   torrent run above the limits over it: the global limit, the limit of the BitTorrent

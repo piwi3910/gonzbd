@@ -359,6 +359,15 @@ the torrent network path, tries at most 8 hosts at a time, and a check within 30
 one answers the kept result with `cached` true and `next_check_at`. All texts are codes for the client
 to word. See [Torrent network](torrents-network.md#checking-the-trackers-of-your-torrents).
 
+`GET /api/v1/diagnostics/dns-leak` (read scope, GONZBD-348) checks the name lookups of the torrent client for a
+leak, locally: it reads the resolver list of the machine and asks the kernel for the route to each, and
+contacts no outside service. `state` is `ok`, `leak`, `unknown` or `not_applicable` (direct mode); `reason`
+`path_down` with `params.mode` while the kill switch holds. `resolvers` lists `address` (not for the proxy),
+`use` (`bound`, `system`, `proxy` or `proxy_name`), `state`, `reason` (`on_interface`, `other_interface` with
+`params.via`, `loopback_stub`, `no_route`, `family_mismatch`, `lookup_failed`, `unsupported`,
+`proxy_resolves`, `system_resolver`). All texts are codes for the client to word. See [Torrent
+network](torrents-network.md#checking-the-torrent-path-for-a-dns-leak).
+
 #### Torrents from indexers and feeds
 
 `GET /api/v1/indexers/search` (GONZBD-232) lists usenet and torrent results in one

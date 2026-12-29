@@ -175,21 +175,22 @@ type Downloader struct {
 
 	inbound atomic.Int64 // peers that connected to us, since start
 
-	mu       sync.Mutex
-	sess     *session
-	down, up *rate.Limiter // the limits of every torrent together
-	live     map[string]*run
-	tors     map[string]*liveTorrent // the torrents in the client, downloading or seeding (GONZBD-249)
-	defPeers int                     // the library's maximum of peers per torrent, as configured
-	trackMu  sync.Mutex              // serialises the edits of a tracker list
-	ann      *announceLog            // what the library says of its announces (announcelog.go)
-	meta     metaCache               // file lists fetched before a job exists (GONZBD-250)
-	pathDown string                  // why the path is down, "" while it is up or not known to be down
-	pathAt   time.Time
-	tc       trackerChecker // the check of all trackers (trackercheck.go)
-	watching bool
-	watchCtx context.Context
-	stop     context.CancelFunc
+	mu        sync.Mutex
+	sess      *session
+	down, up  *rate.Limiter // the limits of every torrent together
+	live      map[string]*run
+	tors      map[string]*liveTorrent // the torrents in the client, downloading or seeding (GONZBD-249)
+	defPeers  int                     // the library's maximum of peers per torrent, as configured
+	trackMu   sync.Mutex              // serialises the edits of a tracker list
+	ann       *announceLog            // what the library says of its announces (announcelog.go)
+	meta      metaCache               // file lists fetched before a job exists (GONZBD-250)
+	pathDown  string                  // why the path is down, "" while it is up or not known to be down
+	pathAt    time.Time
+	tc        trackerChecker       // the check of all trackers (trackercheck.go)
+	dnsInputs torrentnet.DNSInputs // seams of the DNS leak check (dnsleak.go); the zero value reads the machine
+	watching  bool
+	watchCtx  context.Context
+	stop      context.CancelFunc
 }
 
 // New returns a Downloader. It does no I/O and opens no socket.
