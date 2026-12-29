@@ -55,7 +55,7 @@ func (s *Service) Apply(cfg Config) {
 	s.Manager.SetConfig(cfg)
 	on := cfg.Enabled && cfg.Validate() == nil
 	if s.Mount != nil {
-		if on {
+		if on && !cfg.DNS01() { // DNS-01 answers nothing over HTTP
 			s.Mount(s.HTTP01)
 		} else {
 			s.Mount(nil)
@@ -74,7 +74,7 @@ func (s *Service) Apply(cfg Config) {
 		s.Manager.Run(ctx)
 	}()
 	s.listenHTTPS(ctx, cfg.HTTPSListen)
-	if cfg.ChallengeListen != "" {
+	if cfg.ChallengeListen != "" && !cfg.DNS01() {
 		s.listenChallenge(ctx, cfg.ChallengeListen)
 	}
 }

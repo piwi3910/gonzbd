@@ -41,6 +41,7 @@ const (
 	CodeStore       = "store_failed"          // the certificate could not be stored
 	CodeRateLimited = "rate_limited"          // the authority asked to come back later
 	CodeNoSolver    = "no_solver"             // no solver answers a challenge the authority offers
+	CodeDNSProvider = "dns_provider_failed"   // the DNS provider refused or could not be reached (GONZBD-351)
 )
 
 // Event codes.
@@ -90,8 +91,11 @@ type Status struct {
 
 // Options configure a Manager.
 type Options struct {
-	Store  *Store
+	Store *Store
+	// Solver answers HTTP-01.
 	Solver Solver
+	// DNS builds the solver for DNS-01 from the setting (GONZBD-351); nil means DNS-01 is not available.
+	DNS func(Config) (Solver, error)
 	// HTTPClient talks to the authority; nil is a client with sane timeouts. Tests pass one that
 	// trusts their fake authority.
 	HTTPClient *http.Client
@@ -175,10 +179,12 @@ func (m *Manager) GetCertificate(*tls.ClientHelloInfo) (*tls.Certificate, error)
 	return cur.TLS(), nil
 }
 
+// fingerprint names the setting a retry state belongs to: a change of names, authority or DNS access (the
+// credential included, as part of a hash) ends a backoff, so a corrected token is tried at once.
 func fingerprint(c Config, dirURL string) string {
 	d := slices.Clone(c.Domains)
 	slices.Sort(d)
-	sum := sha256.Sum256([]byte(dirURL + "|" + strings.Join(d, ",") + "|" + c.Email))
+	sum := sha256.Sum256([]byte(dirURL + "|" + strings.Join(d, ",") + "|" + c.Email + "|" + c.Challenge + "|" + c.DNSProvider + "|" + c.DNSServer + "|" + c.DNSZone + "|" + c.DNSKeyName + "|" + c.DNSSecret))
 	return hex.EncodeToString(sum[:8])
 }
 
@@ -279,7 +285,7 @@ func (m *Manager) Step(ctx context.Context) time.Time {
 	m.mu.Lock()
 	cfg := m.cfg
 	m.mu.Unlock()
-	if !cfg.Enabled || cfg.Validate() != nil || m.o.Store == nil || m.o.Solver == nil {
+	if !cfg.Enabled || cfg.Validate() != nil || m.o.Store == nil {
 		return time.Time{}
 	}
 	dir := cfg.DirectoryURL()
@@ -306,6 +312,20 @@ func later(a, b time.Time) time.Time {
 		return a
 	}
 	return b
+}
+
+// solver returns the solver for the setting's challenge.
+func (m *Manager) solver(cfg Config) (Solver, error) {
+	if cfg.DNS01() {
+		if m.o.DNS == nil {
+			return nil, errors.New("DNS-01 is not available")
+		}
+		return m.o.DNS(cfg)
+	}
+	if m.o.Solver == nil {
+		return nil, errors.New("no solver")
+	}
+	return m.o.Solver, nil
 }
 
 func (m *Manager) attempt(ctx context.Context, cfg Config, dir string, rs RetryState, renewal bool) time.Time {
@@ -402,6 +422,15 @@ func classify(err error) (string, map[string]any) {
 			}
 		}
 	}
+	var pe *ProviderError
+	if errors.As(err, &pe) {
+		params["provider"], params["op"] = pe.Provider, pe.Op
+		if pe.Status != "" {
+			params["status"] = pe.Status
+		}
+		params["detail"] = pe.Detail
+		return code, params
+	}
 	params["detail"] = detail(err)
 	return code, params
 }
@@ -418,8 +447,9 @@ func detail(err error) string {
 // issue gets a new certificate for cfg. On a failure to store it, the certificate is returned with the error.
 func (m *Manager) issue(ctx context.Context, cfg Config, dir string) (*Issued, error) {
 	st := func(code string, err error) error { return &stageError{code, err} }
-	if m.o.Solver == nil {
-		return nil, st(CodeNoSolver, errors.New("no solver"))
+	solver, err := m.solver(cfg)
+	if err != nil {
+		return nil, st(CodeNoSolver, err)
 	}
 	key, err := m.o.Store.AccountKey(dir)
 	if err != nil {
@@ -449,7 +479,7 @@ func (m *Manager) issue(ctx context.Context, cfg Config, dir string) (*Issued, e
 	}
 	if order.Status == acme.StatusPending {
 		for _, zurl := range order.AuthzURLs {
-			if err := m.authorize(ctx, client, zurl); err != nil {
+			if err := m.authorize(ctx, client, solver, zurl); err != nil {
 				return nil, err
 			}
 		}
@@ -485,7 +515,7 @@ func (m *Manager) issue(ctx context.Context, cfg Config, dir string) (*Issued, e
 }
 
 // authorize proves one name through the solver.
-func (m *Manager) authorize(ctx context.Context, client *acme.Client, zurl string) error {
+func (m *Manager) authorize(ctx context.Context, client *acme.Client, solver Solver, zurl string) error {
 	z, err := client.GetAuthorization(ctx, zurl)
 	if err != nil {
 		return &stageError{CodeOrder, err}
@@ -495,12 +525,12 @@ func (m *Manager) authorize(ctx context.Context, client *acme.Client, zurl strin
 	}
 	var chal *acme.Challenge
 	for _, c := range z.Challenges {
-		if c.Type == m.o.Solver.Type() {
+		if c.Type == solver.Type() {
 			chal = c
 		}
 	}
 	if chal == nil {
-		return &stageError{CodeNoSolver, fmt.Errorf("the authority offers no %s challenge for %s", m.o.Solver.Type(), z.Identifier.Value)}
+		return &stageError{CodeNoSolver, fmt.Errorf("the authority offers no %s challenge for %s", solver.Type(), z.Identifier.Value)}
 	}
 	var value string
 	switch chal.Type {
@@ -515,10 +545,14 @@ func (m *Manager) authorize(ctx context.Context, client *acme.Client, zurl strin
 		return &stageError{CodeNoSolver, err}
 	}
 	c := Challenge{Type: chal.Type, Domain: z.Identifier.Value, Token: chal.Token, Value: value}
-	if err := m.o.Solver.Present(ctx, c); err != nil {
-		return &stageError{CodeChallenge, err}
+	if err := solver.Present(ctx, c); err != nil {
+		return &stageError{presentCode(err), err}
 	}
-	defer func() { _ = m.o.Solver.CleanUp(context.WithoutCancel(ctx), c) }()
+	defer func() {
+		if err := solver.CleanUp(context.WithoutCancel(ctx), c); err != nil {
+			m.o.Logger.Warn("the challenge record could not be removed", "domain", c.Domain, "err", err)
+		}
+	}()
 	if _, err := client.Accept(ctx, chal); err != nil {
 		return &stageError{CodeChallenge, err}
 	}
@@ -526,6 +560,15 @@ func (m *Manager) authorize(ctx context.Context, client *acme.Client, zurl strin
 		return &stageError{CodeChallenge, err}
 	}
 	return nil
+}
+
+// presentCode is the failure code of a solver that could not publish its answer.
+func presentCode(err error) string {
+	var pe *ProviderError
+	if errors.As(err, &pe) {
+		return CodeDNSProvider
+	}
+	return CodeChallenge
 }
 
 // ListenError is a bind failure, as a Problem for the status.

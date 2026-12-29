@@ -135,6 +135,7 @@ var secretSpecs = []secretSpec{
 	{table: "notification_channels", pk: "id", col: "config", blank: "{}"},
 	{table: "backup_destinations", pk: "id", col: "secret"}, // GONZBD-213: SFTP/FTP/SMB/WebDAV passwords, SSH key, S3 secret key
 	{table: "settings", pk: "key", col: "value", where: "key = 'outbound_proxy'"},
+	{table: "settings", pk: "key", col: "value", where: "key = 'acme_dns_secret'"},       // GONZBD-351: the DNS provider token or TSIG secret of the HTTPS certificate
 	{table: "settings", pk: "key", col: "value", where: "key = 'postprocess_passwords'"}, // the password list (GONZBD-174)
 	// The password list sources (GONZBD-235): the address (its query string often carries a token), the
 	// header value and the last good copy of the list; and the passwords that opened an archive.
@@ -285,22 +286,38 @@ func applySecrets(ctx context.Context, path string, items []secretItem) error {
 		return err
 	}
 	defer func() { _ = db.Close() }()
-	specs := map[string]secretSpec{}
+	// Several specs can share a table and column (the settings rows): an item may land on any of them.
+	specs := map[string][]secretSpec{}
 	for _, s := range secretSpecs {
-		specs[s.table+"."+s.col] = s
+		specs[s.table+"."+s.col] = append(specs[s.table+"."+s.col], s)
 	}
 	for _, it := range items {
-		s, ok := specs[it.Table+"."+it.Column]
+		group, ok := specs[it.Table+"."+it.Column]
 		if !ok {
 			return fmt.Errorf("backup: the secrets entry names an unknown column %s.%s", it.Table, it.Column)
 		}
+		s := group[0]
 		if present, err := s.present(ctx, db); err != nil {
 			return err
 		} else if !present {
 			continue
 		}
+		where := ""
+		for _, g := range group {
+			if g.where == "" {
+				where = ""
+				break
+			}
+			if where != "" {
+				where += " OR "
+			}
+			where += "(" + g.where + ")"
+		}
+		if where != "" {
+			where = " AND (" + where + ")"
+		}
 		//nolint:gosec // identifiers come from the static secretSpecs list
-		if _, err := db.ExecContext(ctx, `UPDATE `+s.table+` SET `+s.col+` = ? WHERE CAST(`+s.pk+` AS TEXT) = ? `+s.whereClause(), it.Value, it.Key); err != nil {
+		if _, err := db.ExecContext(ctx, `UPDATE `+s.table+` SET `+s.col+` = ? WHERE CAST(`+s.pk+` AS TEXT) = ? `+where, it.Value, it.Key); err != nil {
 			return fmt.Errorf("backup: restoring secrets of %s: %w", s.table, err)
 		}
 	}

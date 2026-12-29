@@ -81,9 +81,10 @@ is reachable beyond a trusted network, and:
   when the proxy is listed in `GONZO_TRUSTED_PROXIES`.
 
 See [Reverse proxy](reverse-proxy.md). Without a proxy Gonzo can serve HTTPS
-itself with a Let's Encrypt certificate (off by default, HTTP-01); its keys are
+itself with a Let's Encrypt certificate (off by default, HTTP-01 or DNS-01); its keys are
 owner-only files under the state directory, left out of backups and masked in
-logs (see [Gonzo's own HTTPS](reverse-proxy.md#gonzos-own-https-lets-encrypt)).
+logs, and the DNS provider token is a secret like the other credentials (masked,
+redacted, in a backup only in the encrypted entry) (see [Gonzo's own HTTPS](reverse-proxy.md#gonzos-own-https-lets-encrypt)).
 
 Names that Gonzo looks up itself (news servers, indexers, debrid, web downloads,
 webhooks, push services, e-mail, the update check) are resolved at the DNS servers set in Settings, Network (`dns_servers`) when there are any, else the system resolver. The
