@@ -6650,7 +6650,9 @@ paths:
         and limit_until needs a bandwidth_limit above 0. paused_protocols
         pauses single protocols (GONZBD-311) and protocol_pause_until gives
         each a time; they are separate from downloads_paused, which stays the
-        global pause and wins over them.
+        global pause and wins over them. seeding_paused pauses uploading
+        (GONZBD-312): no torrent sends data while it is true, downloads go on,
+        and the time of the pause does not count toward a seed time goal.
       requestBody:
         required: true
         content:
@@ -15913,6 +15915,13 @@ components:
             When the timed pause of each paused protocol ends. A protocol
             paused without an end is not in it; the object is absent while no
             protocol has one.
+        seeding_paused:
+          type: boolean
+          description: >
+            True while uploading is paused (GONZBD-312): no torrent uploads, the
+            ones that seed and the ones that download, and a torrent that
+            starts seeding does not upload either. Downloads, and
+            downloads_paused, are not affected.
     QueueOrder:
       type: object
       properties:
@@ -16058,6 +16067,12 @@ components:
             pause of that protocol one without an end. A protocol named here
             that is not paused is paused until then; with paused_protocols it
             must be in the list.
+        seeding_paused:
+          type: boolean
+          description: >
+            Pause (true) or resume (false) uploading of all torrents
+            (GONZBD-312). Seeding goals do not count the paused time, and the
+            flag survives a restart. Absent: unchanged.
     SabImportPreview:
       type: object
       properties:

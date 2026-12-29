@@ -140,6 +140,7 @@ func (d *Downloader) seedOnce(ctx context.Context, req SeedRequest) (res SeedRes
 	}
 	lt := d.register(req.JobID, t, sess, src.UpLimit, src.MaxPeers)
 	defer func() { d.unregister(lt); d.ann.forget(t.InfoHash().HexString()); t.Drop() }()
+	lt.applyUploadPause(d.uploadPaused()) // a seed that starts while uploads are paused never uploads
 	select {
 	case <-t.GotInfo():
 	case err := <-js.failed:
@@ -179,6 +180,7 @@ func (d *Downloader) seedOnce(ctx context.Context, req SeedRequest) (res SeedRes
 			l = req.Limits()
 		}
 		lt.apply(l)
+		lt.applyUploadPause(d.uploadPaused())
 		d.applyClientLimits(l.ClientDown, l.ClientUp)
 		account()
 		if time.Since(lastTick) >= every {

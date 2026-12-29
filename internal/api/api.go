@@ -885,6 +885,10 @@ type statusDTO struct {
 	// ProtocolPauseUntil is when the timed pause of each paused protocol ends by itself; a protocol
 	// without an end is not in it, and the object is absent while no protocol has one.
 	ProtocolPauseUntil map[string]time.Time `json:"protocol_pause_until,omitempty"`
+	// SeedingPaused is true while uploading is paused (GONZBD-312): no torrent sends data, downloads
+	// go on, and the time of the pause does not count toward a seed time goal. It is separate from
+	// downloads_paused.
+	SeedingPaused bool `json:"seeding_paused"`
 }
 
 func (a *API) readStatus(ctx context.Context) (statusDTO, error) {
@@ -933,6 +937,9 @@ func readStatus(ctx context.Context, st *settings.Store) (statusDTO, error) {
 	if s.LimitSource, err = st.LimitSource(ctx); err != nil {
 		return s, err
 	}
+	if s.SeedingPaused, err = st.SeedingPaused(ctx); err != nil {
+		return s, err
+	}
 	pp, err := st.ProtocolsPaused(ctx)
 	if err != nil {
 		return s, err
@@ -967,6 +974,7 @@ func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 		BandwidthPercent     *int       `json:"bandwidth_percent"`
 		PauseUntil           *time.Time `json:"pause_until"`
 		LimitUntil           *time.Time `json:"limit_until"`
+		SeedingPaused        *bool      `json:"seeding_paused"`
 		protocolPauseRequest
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
@@ -1052,6 +1060,12 @@ func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 		}
 		if a.control != nil {
 			a.control.PauseDownloads(*body.DownloadsPaused)
+		}
+	}
+	if v := body.SeedingPaused; v != nil {
+		if err := a.settings.SetSeedingPaused(ctx, *v); err != nil { // the torrent client reads it at its next tick
+			a.fail(w, err)
+			return
 		}
 	}
 	if v := body.PostProcessingPaused; v != nil {

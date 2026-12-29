@@ -751,6 +751,8 @@ export interface Status {
   paused_protocols?: ("nzb" | "http" | "remote" | "debrid" | "torrent")[];
   /** When the timed pause of a protocol ends; a protocol without an end is absent. */
   protocol_pause_until?: Record<string, string>;
+  /** True while uploading is paused (GONZBD-312); the global pause is downloads_paused. */
+  seeding_paused?: boolean;
 }
 
 export type QueueStage =

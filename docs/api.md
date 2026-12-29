@@ -756,6 +756,24 @@ event of the live stream and in `queue.summary`, which the browser tab status is
   and `next`, `protocols` in the cells of the grid) and lists in `shadowed` the rules of the same switch that lose to the
   rule in force.
 
+#### Pausing seeding
+
+`PUT /api/v1/status` (write scope) takes `seeding_paused` (GONZBD-312), and `GET /api/v1/status` and the `status` event
+of the live stream carry it (`false` when not paused). While it is `true` no torrent uploads: the torrents that seed stop
+sending, a torrent that starts seeding does not send either, and a torrent that is still downloading keeps receiving but
+sends nothing back. A peer that connects during the pause may be turned away and has to try again. Downloads are not
+touched, and neither is `downloads_paused`, the global pause of downloading: neither setting changes the other.
+
+```json
+{"seeding_paused": true}
+```
+
+- The time of the pause does not count toward the seed time goal of a job (the time since it was published, less the
+  time seeding was paused, in whole seconds, kept across restarts). The ratio goal needs no such rule: nothing is
+  uploaded. A goal that was reached before the pause still ends the seed.
+- The flag is one stored setting, kept in backups, and survives a restart. The torrent client reads it a few times a
+  second, so a change takes effect within about a quarter of a second.
+
 #### Changing a source
 
 `PATCH /api/v1/sources/{id}` (GONZBD-305, admin scope) switches a source on or off and renames it with one call, so a

@@ -65,6 +65,7 @@ type liveTorrent struct {
 	jobUp    int64
 	jobPeers int
 	applied  Applied
+	upOff    bool    // uploading to peers is switched off for this torrent
 	rates    sampler // the rates of the live numbers (live.go)
 }
 
@@ -112,6 +113,25 @@ func (lt *liveTorrent) apply(l Limits) {
 		lt.t.SetMaxEstablishedConns(a.Peers)
 	}
 }
+
+// applyUploadPause switches the torrent's uploading to the pause flag of the downloader (GONZBD-312).
+// The torrent keeps its peers and goes on receiving; only the data it would send is refused.
+func (lt *liveTorrent) applyUploadPause(paused bool) {
+	lt.mu.Lock()
+	changed := lt.upOff != paused
+	lt.upOff = paused
+	lt.mu.Unlock()
+	if !changed {
+		return
+	}
+	if paused {
+		lt.t.DisallowDataUpload()
+	} else {
+		lt.t.AllowDataUpload()
+	}
+}
+
+func (d *Downloader) uploadPaused() bool { return d.o.UploadPaused != nil && d.o.UploadPaused() }
 
 // Applied returns what holds for the running torrent of job id; false when it is not in the client.
 func (d *Downloader) Applied(id string) (Applied, bool) {

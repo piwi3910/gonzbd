@@ -82,6 +82,10 @@ type Options struct {
 	// (GONZBD-327), after the end is recorded, so a restart never tells it twice. A seed the user
 	// stopped, a deleted job or missing files is not a goal reached.
 	OnGoal func(Goal)
+	// Paused reports that uploading is paused (GONZBD-312). Nothing is stopped here, the torrent client
+	// does not upload while it holds (torrentdl.Options.UploadPaused); the manager only leaves the
+	// time of the pause out of the seed time. Nil is never paused.
+	Paused func() bool
 	// Interval is how often the limits are checked (default 10s).
 	Interval time.Duration
 	// RecordEvery is how often the uploaded total is written to the database (default 30s); it is
@@ -109,6 +113,8 @@ type Live struct {
 	Size     int64
 	Peers    int
 	Checking bool
+	// Paused is true while uploading is paused.
+	Paused bool
 }
 
 // Manager runs the seeding of the finished torrents. Create it with New.
@@ -228,15 +234,24 @@ type ending struct{ reason string }
 func (m *Manager) run(ctx context.Context, s *seed, rec job.Seed) {
 	var end ending
 	lastRecord := m.o.Now()
+	// The time seeding was paused since the publish; it does not count toward the seed time. An
+	// interval counts as paused when uploading was paused at either end of it, so a goal is never
+	// reached early by a pause that began or ended between two checks.
+	pausedFor := time.Duration(rec.PausedSeconds) * time.Second
+	lastCheck, wasPaused := m.o.Now(), false
 	tick := func(st torrentdl.SeedStats) bool {
+		now := m.o.Now()
+		paused := m.o.Paused != nil && m.o.Paused()
+		if d := now.Sub(lastCheck); (paused || wasPaused) && d > 0 {
+			pausedFor += d
+		}
+		lastCheck, wasPaused = now, paused
 		s.mu.Lock()
-		s.live = Live{Uploaded: st.Uploaded, Size: rec.Size, Peers: st.Peers, Checking: st.Checking}
+		s.live = Live{Uploaded: st.Uploaded, Size: rec.Size, Peers: st.Peers, Checking: st.Checking, Paused: paused}
 		s.mu.Unlock()
-		if m.o.Now().Sub(lastRecord) >= m.o.RecordEvery {
-			lastRecord = m.o.Now()
-			if err := m.o.Jobs.SetSeedUploaded(context.WithoutCancel(ctx), rec.JobID, st.Uploaded); err != nil {
-				m.log.Warn("seeding: recording the upload", "job", rec.JobID, "err", err)
-			}
+		if now.Sub(lastRecord) >= m.o.RecordEvery {
+			lastRecord = now
+			m.record(ctx, rec.JobID, st.Uploaded, pausedFor)
 		}
 		j, err := m.o.Jobs.Get(ctx, rec.JobID)
 		if errors.Is(err, job.ErrNotFound) {
@@ -249,7 +264,7 @@ func (m *Manager) run(ctx context.Context, s *seed, rec job.Seed) {
 		if m.o.OnTick != nil {
 			m.o.OnTick(j)
 		}
-		return m.limitReached(ctx, j, rec, st, &end)
+		return m.limitReached(ctx, j, rec, st, pausedFor, &end)
 	}
 	res, err := m.o.Torrents.Seed(ctx, torrentdl.SeedRequest{
 		JobID: rec.JobID, Dir: rec.Dir, Uploaded: rec.Uploaded, Limits: m.o.Limits, Interval: m.o.Interval, Tick: tick,
@@ -264,9 +279,7 @@ func (m *Manager) run(ctx context.Context, s *seed, rec job.Seed) {
 		m.finish(bg, rec, res.Uploaded, job.SeedReasonUser, user.remove)
 	case ctx.Err() != nil:
 		// Gonzo is stopping: the job keeps seeding after the next start.
-		if err := m.o.Jobs.SetSeedUploaded(bg, rec.JobID, res.Uploaded); err != nil {
-			m.log.Warn("seeding: recording the upload", "job", rec.JobID, "err", err)
-		}
+		m.record(bg, rec.JobID, res.Uploaded, pausedFor)
 	case errors.As(err, &fe):
 		m.log.Warn("seeding: the files cannot be seeded; ending", "job", rec.JobID, "err", fe)
 		m.finish(bg, rec, res.Uploaded, job.SeedReasonMissing, false)
@@ -278,8 +291,20 @@ func (m *Manager) run(ctx context.Context, s *seed, rec job.Seed) {
 	}
 }
 
-// limitReached reports whether the policy of j says this seed is over, and sets why.
-func (m *Manager) limitReached(ctx context.Context, j job.Job, rec job.Seed, st torrentdl.SeedStats, end *ending) bool {
+// record writes the upload total and the paused time of a seed.
+func (m *Manager) record(ctx context.Context, id string, uploaded int64, pausedFor time.Duration) {
+	ctx = context.WithoutCancel(ctx)
+	if err := m.o.Jobs.SetSeedUploaded(ctx, id, uploaded); err != nil {
+		m.log.Warn("seeding: recording the upload", "job", id, "err", err)
+	}
+	if err := m.o.Jobs.SetSeedPaused(ctx, id, int64(pausedFor/time.Second)); err != nil {
+		m.log.Warn("seeding: recording the paused time", "job", id, "err", err)
+	}
+}
+
+// limitReached reports whether the policy of j says this seed is over, and sets why. The seed time is
+// the time since the publish less pausedFor.
+func (m *Manager) limitReached(ctx context.Context, j job.Job, rec job.Seed, st torrentdl.SeedStats, pausedFor time.Duration, end *ending) bool {
 	if _, err := os.Lstat(rec.Dir); errors.Is(err, fs.ErrNotExist) {
 		end.reason = job.SeedReasonMissing // someone removed the folder: nothing is left to upload
 		return true
@@ -292,7 +317,7 @@ func (m *Manager) limitReached(ctx context.Context, j job.Job, rec job.Seed, st 
 		end.reason = job.SeedReasonRatio
 		return true
 	}
-	if p.Minutes > 0 && m.o.Now().Sub(rec.StartedAt) >= time.Duration(p.Minutes)*time.Minute {
+	if p.Minutes > 0 && m.o.Now().Sub(rec.StartedAt)-pausedFor >= time.Duration(p.Minutes)*time.Minute {
 		end.reason = job.SeedReasonTime
 		return true
 	}
