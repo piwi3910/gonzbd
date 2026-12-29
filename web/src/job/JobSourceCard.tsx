@@ -136,6 +136,14 @@ function debridRows(d: DebridSourceInfo) {
       label: t("job.source.debrid.account"),
       value: d.account || t("job.source.debrid.gone"),
     },
+    ...(d.moved_from?.length
+      ? [
+          {
+            label: t("job.source.debrid.movedFrom"),
+            value: d.moved_from.join(", "),
+          },
+        ]
+      : []),
     { label: t("job.source.debrid.input"), value: debridInput(d.input) },
     {
       label: t("job.source.debrid.status"),

@@ -720,4 +720,5 @@ export const jaSettingsC = {
   "settings.quota.lift": "{name} の保留を解除",
   "settings.quota.restore": "{name} の保留を元に戻す",
   "settings.quota.remove": "{name} の制限を削除",
+  "settings.webhooks.event.debridPremium": "debridのプレミアムが終了間近",
 } satisfies Record<keyof typeof settingsC, string>;

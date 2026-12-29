@@ -372,4 +372,6 @@ export const zhCNShell = {
   "shell.health.remoteUntested":
     "远程源：{total} 个中 {up} 个可达，{untested} 个未测试",
   "shell.health.web": "网站：{count}",
+  "shell.health.debridUnavailable": "{count, plural, other {# 个账户不可用}}",
+  "shell.health.debridExpiring": "{count, plural, other {# 个会员即将到期}}",
 } satisfies Record<keyof typeof shell, string>;

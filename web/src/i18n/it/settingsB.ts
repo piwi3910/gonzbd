@@ -790,4 +790,5 @@ export const itSettingsB = {
   "settings.settings.sub":
     "Le modifiche si applicano al salvataggio; ogni sezione mostra cosa riguarda",
   "settings.settings.title": "Impostazioni",
+  "settings.notifLog.event.debridPremium": "Premium debrid in scadenza",
 } satisfies Record<keyof typeof settingsB, string>;

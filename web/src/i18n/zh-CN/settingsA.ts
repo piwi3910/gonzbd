@@ -889,4 +889,32 @@ export const zhCNSettingsA = {
   "settings.downloadsPane.seeding.saved": "做种设置已保存",
   "settings.downloadsPane.seeding.ratioError": "请输入 0 到 1000 之间的分享率",
   "settings.downloadsPane.seeding.minutesError": "请输入整数分钟",
+  "settings.debrid.state.ok": "正常",
+  "settings.debrid.state.unknown": "尚未检查",
+  "settings.debrid.state.refused": "令牌被拒绝",
+  "settings.debrid.state.expired": "没有会员",
+  "settings.debrid.state.down": "服务出错",
+  "settings.debrid.state.rateLimited": "已被限速",
+  "settings.debrid.state.full": "所有名额已占用",
+  "settings.debrid.premiumUntil":
+    "会员有效期至 {date}：{days, plural, other {还剩 # 天}}。",
+  "settings.debrid.premiumEnded": "会员已于 {date} 到期。",
+  "settings.debrid.premiumNone": "没有有效的会员。",
+  "settings.debrid.premiumSoon": "会员即将到期",
+  "settings.debrid.slotsUsed": "已使用 {used}/{slots} 个名额",
+  "settings.debrid.slotsRunning":
+    "此账户上正在运行 {used, plural, other {# 个任务}}",
+  "settings.debrid.backoff": "Gonzo 将在 {time} 再次尝试此账户。",
+  "settings.debrid.errors": "最近的错误",
+  "settings.debrid.slots": "名额",
+  "settings.debrid.slots.hint":
+    "此账户上可同时运行的任务数；0 表示 Gonzo 不设上限。当包含多个账户的分类选择账户时，已满的账户会被跳过。",
+  "settings.debrid.slotsAria": "debrid 账户 {name} 的名额",
+  "settings.debrid.slotsError": "请输入 0 到 1000 之间的整数。",
+  "settings.categoriesCard.debrid.fallback": "备用账户 {n}",
+  "settings.categoriesCard.debrid.fallback.hint":
+    "任务会交给第一个正常且有空闲名额的账户。如果账户在下载开始前失败，任务会转到下一个账户。",
+  "settings.categoriesCard.debrid.fallback.remove": "移除此备用账户",
+  "settings.categoriesCard.debrid.fallback.add": "添加备用账户",
+  "settings.categoriesCard.debrid.fallback.pick": "选择账户",
 } satisfies Record<keyof typeof settingsA, string>;

@@ -75,6 +75,7 @@ export const EVENT_LABELS: Record<string, string> = lazyLabels({
   "job.failed": "settings.webhooks.event.jobFailed",
   "job.held": "settings.webhooks.event.jobHeld",
   "job.not_imported": "settings.webhooks.event.jobNotImported",
+  "debrid.premium_expiring": "settings.webhooks.event.debridPremium",
   "disk.low": "settings.webhooks.event.diskLow",
   "server.down": "settings.webhooks.event.serverDown",
   "quota.low": "settings.webhooks.event.quotaLow",

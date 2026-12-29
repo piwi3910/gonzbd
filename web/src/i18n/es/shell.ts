@@ -384,4 +384,8 @@ export const esShell = {
   "shell.health.remoteUntested":
     "Fuentes remotas: {up} de {total} accesibles, {untested} sin probar",
   "shell.health.web": "Sitios web: {count}",
+  "shell.health.debridUnavailable":
+    "{count, plural, one {# cuenta no disponible} other {# cuentas no disponibles}}",
+  "shell.health.debridExpiring":
+    "{count, plural, one {# premium termina pronto} other {# premium terminan pronto}}",
 } satisfies Record<keyof typeof shell, string>;

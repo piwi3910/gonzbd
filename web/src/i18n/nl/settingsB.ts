@@ -786,4 +786,5 @@ export const nlSettingsB = {
   "settings.settings.sub":
     "Wijzigingen gelden zodra je ze opslaat; elk onderdeel laat zien waar het invloed op heeft",
   "settings.settings.title": "Instellingen",
+  "settings.notifLog.event.debridPremium": "Debrid-premium loopt af",
 } satisfies Record<keyof typeof settingsB, string>;

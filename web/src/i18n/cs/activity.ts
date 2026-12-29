@@ -84,4 +84,5 @@ export const csActivity = {
   "activity.bell.list.aria": "Poslední záznamy",
   "activity.bell.open": "Otevřít protokol aktivity",
   "activity.bell.view": "Zobrazit aktivitu",
+  "activity.event.debridPremium": "Brzy končí debrid premium",
 } satisfies Record<keyof typeof activity, string>;

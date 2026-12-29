@@ -667,4 +667,5 @@ export const zhCNSettingsC = {
   "settings.quota.lift": "解除 {name} 的暂缓",
   "settings.quota.restore": "恢复 {name} 的暂缓",
   "settings.quota.remove": "移除 {name} 的限制",
+  "settings.webhooks.event.debridPremium": "debrid 会员即将到期",
 } satisfies Record<keyof typeof settingsC, string>;

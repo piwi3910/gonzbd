@@ -798,4 +798,5 @@ export const frSettingsB = {
   "settings.settings.sub":
     "Les modifications s'appliquent à l'enregistrement ; chaque section indique ce qu'elle affecte",
   "settings.settings.title": "Paramètres",
+  "settings.notifLog.event.debridPremium": "Fin prochaine du premium debrid",
 } satisfies Record<keyof typeof settingsB, string>;

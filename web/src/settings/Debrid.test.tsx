@@ -105,6 +105,7 @@ describe("Debrid accounts on its page", () => {
           name: "Spare",
           service: "torbox",
           token: "secret-token",
+          slots: 0,
         }),
       ),
     );

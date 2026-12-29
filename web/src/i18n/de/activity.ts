@@ -88,4 +88,5 @@ export const deActivity = {
   "activity.bell.list.aria": "Letzte Einträge",
   "activity.bell.open": "Aktivitätsprotokoll öffnen",
   "activity.bell.view": "Aktivität anzeigen",
+  "activity.event.debridPremium": "Debrid-Premium läuft aus",
 } satisfies Record<keyof typeof activity, string>;

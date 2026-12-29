@@ -733,4 +733,5 @@ export const ptBRSettingsC = {
   "settings.quota.lift": "Liberar a retenção de {name}",
   "settings.quota.restore": "Restaurar a retenção de {name}",
   "settings.quota.remove": "Remover os limites de {name}",
+  "settings.webhooks.event.debridPremium": "Premium do debrid terminando",
 } satisfies Record<keyof typeof settingsC, string>;

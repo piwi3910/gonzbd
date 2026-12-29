@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
-import type { DebridAccount } from "../api/types.ts";
+import type { DebridAccount, DebridHealth } from "../api/types.ts";
 import {
+  Badge,
   Button,
   Input,
   Select,
@@ -12,6 +13,10 @@ import { formatDate } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import type { Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
+
+/** Slots are a whole number from 0 (no limit of Gonzo's) to 1000. */
+const validSlots = (v: string): boolean =>
+  /^\d{1,4}$/.test(v.trim()) && Number(v) <= 1000;
 
 interface Service {
   id: string;
@@ -26,9 +31,94 @@ interface TestResult {
   error?: string;
 }
 
+const STATE_TONE: Record<DebridHealth["state"], string> = {
+  ok: "good",
+  unknown: "neutral",
+  refused: "bad",
+  expired: "bad",
+  down: "warn",
+  rate_limited: "warn",
+  full: "info",
+};
+
+/** The text of an account's health state, in the page's language. */
+function stateLabel(state: DebridHealth["state"]): string {
+  switch (state) {
+    case "ok":
+      return t("settings.debrid.state.ok");
+    case "refused":
+      return t("settings.debrid.state.refused");
+    case "expired":
+      return t("settings.debrid.state.expired");
+    case "down":
+      return t("settings.debrid.state.down");
+    case "rate_limited":
+      return t("settings.debrid.state.rateLimited");
+    case "full":
+      return t("settings.debrid.state.full");
+    default:
+      return t("settings.debrid.state.unknown");
+  }
+}
+
+/**
+ * What is known of an account (GONZBD-295): the state, the premium and its days left, the slots in
+ * use, when a rate-limited or failing service is tried again and the recent errors.
+ */
+function HealthDetails({ a }: { a: DebridAccount }) {
+  const h = a.health;
+  if (!h) return null;
+  const lines: string[] = [];
+  if (h.premium_expires_at) {
+    const days = h.premium_days_left ?? 0;
+    lines.push(
+      days < 0
+        ? t("settings.debrid.premiumEnded", {
+            date: formatDate(h.premium_expires_at),
+          })
+        : t("settings.debrid.premiumUntil", {
+            date: formatDate(h.premium_expires_at),
+            days,
+          }),
+    );
+  } else if (h.premium === false) {
+    lines.push(t("settings.debrid.premiumNone"));
+  }
+  if (h.slots > 0)
+    lines.push(
+      t("settings.debrid.slotsUsed", { used: h.slots_in_use, slots: h.slots }),
+    );
+  else if (h.slots_in_use > 0)
+    lines.push(t("settings.debrid.slotsRunning", { used: h.slots_in_use }));
+  if (h.backoff_until)
+    lines.push(
+      t("settings.debrid.backoff", { time: formatDate(h.backoff_until) }),
+    );
+  return (
+    <div className="gz-set-note" data-testid={`debrid-health-${a.id}`}>
+      {lines.map((l) => (
+        <div key={l}>{l}</div>
+      ))}
+      {h.recent_errors.length > 0 && (
+        <div>
+          {t("settings.debrid.errors")}
+          <ul>
+            {h.recent_errors.slice(-3).map((e) => (
+              <li key={e.at + e.message}>
+                {formatDate(e.at)}: {e.message}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * The debrid accounts (GONZBD-227): the API token of a service, saved as a secret and shown masked,
- * with a test that asks the service who the token belongs to.
+ * with a test that asks the service who the token belongs to. Each account shows its health
+ * (GONZBD-295) and how many jobs may run at it at once.
  */
 export function DebridSection({ push }: { push: Push }) {
   const [accounts, setAccounts] = useState<DebridAccount[] | null>(null);
@@ -36,6 +126,7 @@ export function DebridSection({ push }: { push: Push }) {
   const [name, setName] = useState("");
   const [service, setService] = useState("");
   const [token, setToken] = useState("");
+  const [slots, setSlots] = useState("0");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [unavailable, setUnavailable] = useState(false);
 
@@ -114,26 +205,59 @@ export function DebridSection({ push }: { push: Push }) {
     const errs: Record<string, string> = {};
     if (!name.trim()) errs.name = t("settings.debrid.nameError");
     if (!token.trim()) errs.token = t("settings.debrid.tokenError");
+    if (!validSlots(slots)) errs.slots = t("settings.debrid.slotsError");
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
     try {
       await api("/api/v1/settings/debrid-accounts", {
         method: "POST",
-        body: { name: name.trim(), service, token: token.trim() },
+        body: {
+          name: name.trim(),
+          service,
+          token: token.trim(),
+          slots: Number(slots),
+        },
       });
       setName("");
       setToken("");
+      setSlots("0");
       push({ tone: "good", title: t("settings.debrid.saved") });
       await load();
     } catch (e) {
       const f = errorField(e);
-      if (f === "name" || f === "token") setErrors({ [f]: errorText(e) });
+      if (f === "name" || f === "token" || f === "slots")
+        setErrors({ [f]: errorText(e) });
       else
         push({
           tone: "bad",
           title: t("common.couldNotSave"),
           body: errorText(e),
         });
+    }
+  }
+
+  async function changeSlots(a: DebridAccount, value: string) {
+    if (!validSlots(value) || Number(value) === (a.slots ?? 0)) return;
+    try {
+      await api(
+        `/api/v1/settings/debrid-accounts/${encodeURIComponent(a.id)}`,
+        {
+          method: "PUT",
+          body: {
+            name: a.name,
+            service: a.service,
+            token: a.token,
+            slots: Number(value),
+          },
+        },
+      );
+      await load();
+    } catch (e) {
+      push({
+        tone: "bad",
+        title: t("common.couldNotSave"),
+        body: errorText(e),
+      });
     }
   }
 
@@ -182,24 +306,48 @@ export function DebridSection({ push }: { push: Push }) {
         <p className="gz-set-note">{t("settings.debrid.none")}</p>
       )}
       {(accounts ?? []).map((a) => (
-        <SettingsRow key={a.id} label={a.name} description={label(a.service)}>
-          <Button
-            size="sm"
-            variant="secondary"
-            aria-label={t("settings.debrid.testAria", { name: a.name })}
-            onClick={() => void test({ id: a.id })}
-          >
-            {t("settings.debrid.test")}
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            aria-label={t("settings.debrid.removeAria", { name: a.name })}
-            onClick={() => void remove(a)}
-          >
-            {t("settings.debrid.remove")}
-          </Button>
-        </SettingsRow>
+        <div key={a.id}>
+          <SettingsRow label={a.name} description={label(a.service)}>
+            {a.health && (
+              <Badge tone={STATE_TONE[a.health.state]} dot>
+                {stateLabel(a.health.state)}
+              </Badge>
+            )}
+            {a.health?.premium_expiring && a.health.state !== "expired" && (
+              <Badge tone="warn" icon="triangle-alert">
+                {t("settings.debrid.premiumSoon")}
+              </Badge>
+            )}
+            <input
+              className="az-input"
+              type="number"
+              min={0}
+              max={1000}
+              style={{ width: 80 }}
+              aria-label={t("settings.debrid.slotsAria", { name: a.name })}
+              defaultValue={a.slots ?? 0}
+              key={`${a.id}-${a.slots ?? 0}`}
+              onBlur={(e) => void changeSlots(a, e.target.value)}
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              aria-label={t("settings.debrid.testAria", { name: a.name })}
+              onClick={() => void test({ id: a.id })}
+            >
+              {t("settings.debrid.test")}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              aria-label={t("settings.debrid.removeAria", { name: a.name })}
+              onClick={() => void remove(a)}
+            >
+              {t("settings.debrid.remove")}
+            </Button>
+          </SettingsRow>
+          <HealthDetails a={a} />
+        </div>
       ))}
       <div
         className="gz-set-grid"
@@ -227,6 +375,15 @@ export function DebridSection({ push }: { push: Push }) {
           error={errors.token}
           hint={errors.token ? undefined : t("settings.debrid.token.hint")}
           onChange={(e) => setToken(e.target.value)}
+        />
+        <Input
+          label={t("settings.debrid.slots")}
+          mono
+          inputMode="numeric"
+          value={slots}
+          error={errors.slots}
+          hint={errors.slots ? undefined : t("settings.debrid.slots.hint")}
+          onChange={(e) => setSlots(e.target.value)}
         />
       </div>
     </SettingsSection>

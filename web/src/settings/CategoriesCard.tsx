@@ -97,6 +97,8 @@ interface Draft {
   /** What happens to a torrent the debrid service has not cached, or cannot say about (GONZBD-293). */
   debridUncached: string[];
   debridUnknown: string[];
+  /** The accounts after the first, in order: where a job goes when the first fails (GONZBD-295). */
+  debridMore: string[];
   /** The seeding limits as typed; empty follows the global setting. */
   seedRatio: string;
   seedMinutes: string;
@@ -164,9 +166,14 @@ const emptyDraft: Draft = {
   torboxAccount: "",
   debridUncached: [],
   debridUnknown: [],
+  debridMore: [],
   seedRatio: "",
   seedMinutes: "",
 };
+
+/** The group a category sends to: the first account and its fallbacks; none for "", "none" or no account. */
+const debridGroup = (first: string, more: string[]): string[] =>
+  first === "" || first === "none" ? [] : [first, ...more];
 
 const toDraft = (c: Category, mode: SpeedMode): Draft => {
   const f = fullCategory(c);
@@ -186,7 +193,8 @@ const toDraft = (c: Category, mode: SpeedMode): Draft => {
     sbl: f.start_before_lower,
     encrypted: f.encrypted_action,
     duplicate: f.duplicate_action,
-    debrid: f.debrid_account,
+    debrid: f.debrid_accounts[0] ?? f.debrid_account,
+    debridMore: f.debrid_accounts.slice(1),
     torbox: f.torbox_usenet,
     torboxAccount: f.torbox_account,
     debridUncached: f.debrid_routes,
@@ -456,6 +464,12 @@ export function CategoriesCard({ push }: { push: Push }) {
           start_before_lower: draft.sbl,
           encrypted_action: draft.encrypted,
           duplicate_action: draft.duplicate,
+          ...(debrids.length > 0
+            ? {
+                debrid_account: draft.debrid,
+                debrid_accounts: debridGroup(draft.debrid, draft.debridMore),
+              }
+            : {}),
           ...(torboxAccounts.length > 0
             ? {
                 torbox_usenet: draft.torbox,
@@ -464,7 +478,6 @@ export function CategoriesCard({ push }: { push: Push }) {
             : {}),
           ...(debrids.length > 0
             ? {
-                debrid_account: draft.debrid,
                 debrid_routes: draft.debridUncached,
                 debrid_unknown_routes: draft.debridUnknown,
               }
@@ -901,6 +914,52 @@ export function CategoriesCard({ push }: { push: Push }) {
                   onChange={(e) => set({ debrid: e.target.value })}
                 />
               )}
+              {debrids.length > 1 &&
+                debrids.some((d) => d.id === draft.debrid) &&
+                [...draft.debridMore, ""].map((id, i) => {
+                  const taken = [draft.debrid, ...draft.debridMore];
+                  const free = debrids.filter(
+                    (d) => d.id === id || !taken.includes(d.id),
+                  );
+                  if (id === "" && free.length === 0) return null;
+                  const adding = id === "";
+                  return (
+                    <Select
+                      key={adding ? "add" : id}
+                      label={
+                        adding
+                          ? t("settings.categoriesCard.debrid.fallback.add")
+                          : t("settings.categoriesCard.debrid.fallback", {
+                              n: i + 1,
+                            })
+                      }
+                      hint={
+                        i === 0
+                          ? t("settings.categoriesCard.debrid.fallback.hint")
+                          : undefined
+                      }
+                      options={[
+                        {
+                          value: "",
+                          label: adding
+                            ? t("settings.categoriesCard.debrid.fallback.pick")
+                            : t(
+                                "settings.categoriesCard.debrid.fallback.remove",
+                              ),
+                        },
+                        ...free.map((d) => ({ value: d.id, label: d.name })),
+                      ]}
+                      value={id}
+                      onChange={(e) => {
+                        const more = [...draft.debridMore];
+                        if (adding) more.push(e.target.value);
+                        else if (e.target.value === "") more.splice(i, 1);
+                        else more[i] = e.target.value;
+                        set({ debridMore: more.filter((m) => m !== "") });
+                      }}
+                    />
+                  );
+                })}
               {torboxAccounts.length > 0 && (
                 <Select
                   label={t("settings.categoriesCard.torbox")}

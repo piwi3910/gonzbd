@@ -349,4 +349,5 @@ export const svJob = {
     "Värdena kommer från torrentklienten medan torrenten körs.",
   "job.torrentLive.title": "Peers och bitar",
   "job.torrentLive.up": "Uppladdningshastighet",
+  "job.source.debrid.movedFrom": "Flyttad från",
 } satisfies Record<keyof typeof job, string>;

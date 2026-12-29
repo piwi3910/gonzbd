@@ -978,4 +978,33 @@ export const ptBRSettingsA = {
   "settings.downloadsPane.seeding.saved": "Configurações de semeadura salvas",
   "settings.downloadsPane.seeding.ratioError": "Informe uma razão de 0 a 1000",
   "settings.downloadsPane.seeding.minutesError": "Informe minutos inteiros",
+  "settings.debrid.state.ok": "Funcionando",
+  "settings.debrid.state.unknown": "Ainda não verificado",
+  "settings.debrid.state.refused": "Token recusado",
+  "settings.debrid.state.expired": "Sem premium",
+  "settings.debrid.state.down": "Serviço com falhas",
+  "settings.debrid.state.rateLimited": "Limite de requisições",
+  "settings.debrid.state.full": "Todos os slots em uso",
+  "settings.debrid.premiumUntil":
+    "Premium até {date}: {days, plural, one {falta # dia} other {faltam # dias}}.",
+  "settings.debrid.premiumEnded": "O premium terminou em {date}.",
+  "settings.debrid.premiumNone": "Nenhum premium ativo.",
+  "settings.debrid.premiumSoon": "O premium termina em breve",
+  "settings.debrid.slotsUsed": "{used} de {slots} slots em uso",
+  "settings.debrid.slotsRunning":
+    "{used, plural, one {# tarefa em andamento} other {# tarefas em andamento}} nesta conta",
+  "settings.debrid.backoff": "O Gonzo tentará esta conta de novo às {time}.",
+  "settings.debrid.errors": "Erros recentes",
+  "settings.debrid.slots": "Slots",
+  "settings.debrid.slots.hint":
+    "Quantas tarefas podem rodar ao mesmo tempo nesta conta; 0 não define limite do Gonzo. Uma conta cheia é ignorada quando uma categoria com várias contas escolhe uma.",
+  "settings.debrid.slotsAria": "Slots da conta debrid {name}",
+  "settings.debrid.slotsError": "Digite um número inteiro de 0 a 1000.",
+  "settings.categoriesCard.debrid.fallback": "Conta reserva {n}",
+  "settings.categoriesCard.debrid.fallback.hint":
+    "Uma tarefa vai para a primeira conta que funciona e tem um slot livre. Se uma conta falhar antes de o download começar, a tarefa passa para a próxima.",
+  "settings.categoriesCard.debrid.fallback.remove":
+    "Remover esta conta reserva",
+  "settings.categoriesCard.debrid.fallback.add": "Adicionar uma conta reserva",
+  "settings.categoriesCard.debrid.fallback.pick": "Escolha uma conta",
 } satisfies Record<keyof typeof settingsA, string>;

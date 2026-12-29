@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/piwi3910/gonzo/internal/debrid"
@@ -111,6 +112,10 @@ func (e *Engine) runDebrid(ctx, bg context.Context, j job.Job) {
 	}
 	cl, err := e.o.Debrid.Client(ctx, src.AccountID)
 	if err != nil {
+		if e.debridFailover(ctx, bg, j, src, nil, err) {
+			e.runDebrid(ctx, bg, j)
+			return
+		}
 		if errors.Is(err, debrid.ErrAccountNotFound) {
 			fail(err, "the debrid account of this job was removed; add it again and retry the job")
 		} else {
@@ -125,6 +130,10 @@ func (e *Engine) runDebrid(ctx, bg context.Context, j job.Job) {
 	// The service works: add the item once, then poll it until its files are ready.
 	if len(src.Files) == 0 {
 		if err := e.debridAwait(ctx, bg, j, cl, &src, link, wait, r); err != nil {
+			if ctx.Err() == nil && e.debridFailover(ctx, bg, j, src, cl, err) {
+				e.runDebrid(ctx, bg, j)
+				return
+			}
 			fail(err, e.debridFailMsg(err))
 			return
 		}
@@ -149,6 +158,10 @@ func (e *Engine) runDebrid(ctx, bg context.Context, j job.Job) {
 			return err
 		})
 		if err != nil {
+			if ctx.Err() == nil && e.debridFailover(ctx, bg, j, src, cl, err) {
+				e.runDebrid(ctx, bg, j)
+				return
+			}
 			fail(err, e.debridFailMsg(err))
 			return
 		}
@@ -244,6 +257,41 @@ func (e *Engine) runDebrid(ctx, bg context.Context, j job.Job) {
 		e.log.Error("engine: publish failed", "job", j.ID, "err", err)
 		e.failJob(bg, j.ID, errReason(err, "publish", job.CodePublishFailed), "publishing output failed: "+err.Error())
 	}
+}
+
+// debridFailover moves a job whose account failed before its transfer started to the next account of
+// its group (GONZBD-295): once for each failure, never back to an account it already left, never after
+// the first file's address went to the downloader (then the usual retry and resume rules apply). The
+// item at the failed account is deleted, the move and its reason go to the activity log, and the
+// caller runs the job again on the new account. cl is nil when the client of the account could not be
+// built. It reports whether the job moved.
+func (e *Engine) debridFailover(ctx, bg context.Context, j job.Job, src job.DebridSource, cl debrid.Client, cause error) bool {
+	if src.Started || len(src.Group) < 2 || e.o.Debrid == nil {
+		return false
+	}
+	tried := append(slices.Clone(src.Tried), src.AccountID)
+	next, _, err := e.o.Debrid.PickAccount(ctx, src.Group, tried...)
+	if err != nil {
+		e.log.Info("engine: no other debrid account to move to", "job", j.ID, "err", err)
+		return false
+	}
+	if cl != nil && src.RemoteID != "" {
+		e.forgetRemote(bg, j.ID, cl, src.RemoteID, src.Input == job.DebridLink)
+	}
+	if err := e.o.Jobs.SetDebridAccount(bg, j.ID, next.ID, tried); err != nil {
+		e.log.Warn("engine: cannot move the job to the next debrid account", "job", j.ID, "err", err)
+		return false
+	}
+	from := "a removed account"
+	if a, err := e.o.Debrid.Accounts().Get(ctx, src.AccountID); err == nil {
+		from = a.Name
+	}
+	reason := e.debridFailMsg(cause)
+	e.log.Info("engine: debrid job moved to the next account", "job", j.ID, "from", from, "to", next.Name)
+	if e.o.OnDebridFailover != nil {
+		e.o.OnDebridFailover(j, from, next.Name, reason)
+	}
+	return true
 }
 
 // debridAwait adds the item at the service when it is not there yet and polls it until its files are

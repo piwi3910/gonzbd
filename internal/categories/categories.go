@@ -92,6 +92,12 @@ type Category struct {
 	// check, the check failed, no info hash); empty treats it as not cached.
 	DebridRoutes        []string `json:"debrid_routes"`
 	DebridUnknownRoutes []string `json:"debrid_unknown_routes"`
+	// DebridAccounts is the group of accounts (GONZBD-295) in priority order: a new job goes to the
+	// first healthy account with a free slot, and a job whose account fails before its transfer
+	// starts moves to the next one. A single account is a group of one. DebridAccount always holds
+	// the first member (or "" and DebridNone as before) so that older clients keep reading it; when
+	// both are set, the group wins. See NormalizeDebrid.
+	DebridAccounts []string `json:"debrid_accounts"`
 	// SeedRatio and SeedMinutes override, for the category's torrents (GONZBD-229), the global limits
 	// of their seeding: the ratio (uploaded / size) and the minutes after the publish at which a
 	// finished torrent stops seeding and its seeding copy is removed. nil follows the global
@@ -117,6 +123,33 @@ func ValidRoutes(list []string) bool {
 
 // DebridNone is the value of Category.DebridAccount that sends torrents to no debrid account.
 const DebridNone = "none"
+
+// maxDebridGroup bounds the accounts of one group.
+const maxDebridGroup = 20
+
+// NormalizeDebrid makes DebridAccount and DebridAccounts agree: a group names DebridAccount as its
+// first member, and a single account is a group of one. Blank members and repeats are dropped; with
+// no group the single value stays ("" follows the default, DebridNone sends nowhere).
+func (c Category) NormalizeDebrid() Category {
+	seen := map[string]bool{}
+	group := make([]string, 0, len(c.DebridAccounts)+1)
+	for _, id := range c.DebridAccounts {
+		id = strings.TrimSpace(id)
+		if id == "" || id == DebridNone || seen[id] {
+			continue
+		}
+		seen[id] = true
+		group = append(group, id)
+	}
+	if len(group) == 0 && c.DebridAccount != "" && c.DebridAccount != DebridNone {
+		group = append(group, c.DebridAccount)
+	}
+	if len(group) > 0 {
+		c.DebridAccount = group[0]
+	}
+	c.DebridAccounts = group
+	return c
+}
 
 // ValidDuplicateAction reports whether a is a duplicate action a category or
 // the global default can carry: "refuse" is the classic behaviour, a clear
@@ -191,6 +224,14 @@ func validate(c Category) error {
 	}
 	if !ValidRoutes(c.DebridUnknownRoutes) {
 		return fmt.Errorf("%w: debrid_unknown_routes (use debrid_cached, torrent, debrid_uncached or refuse, at most 8)", ErrInvalid)
+	}
+	if len(c.DebridAccounts) > maxDebridGroup {
+		return fmt.Errorf("%w: debrid_accounts: at most %d accounts", ErrInvalid, maxDebridGroup)
+	}
+	for _, id := range c.DebridAccounts {
+		if len(id) > 100 || strings.ContainsAny(id, "\x00\r\n") {
+			return fmt.Errorf("%w: debrid_accounts", ErrInvalid)
+		}
 	}
 	if c.SeedRatio != nil && (*c.SeedRatio != *c.SeedRatio || *c.SeedRatio < 0 || *c.SeedRatio > 1000) {
 		return fmt.Errorf("%w: seed_ratio", ErrInvalid)
@@ -267,25 +308,27 @@ func directFromInt(n int) *bool {
 
 // selectCols are the columns scan reads.
 const selectCols = `name, dir, priority, post_process, position, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples` +
-	`, encrypted_action, duplicate_action, aliases, hardlink, debrid_account, seed_ratio, seed_minutes, torbox_usenet, torbox_account, debrid_routes, debrid_unknown_routes`
+	`, encrypted_action, duplicate_action, aliases, hardlink, debrid_account, seed_ratio, seed_minutes, torbox_usenet, torbox_account, debrid_routes, debrid_unknown_routes, debrid_accounts`
 
 type scanner interface{ Scan(...any) error }
 
 func scan(sc scanner) (Category, error) {
 	var c Category
 	var du, deob, samples, hl int
-	var pat, aliases string
+	var pat, aliases, group string
 	var ratio sql.NullFloat64
 	var minutes sql.NullInt64
 	var routes, unknownRoutes string
 	if err := sc.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Order, &c.SpeedCap, &du, &pat, &c.StartBeforeLower, &deob, &samples,
-		&c.EncryptedAction, &c.DuplicateAction, &aliases, &hl, &c.DebridAccount, &ratio, &minutes, &c.TorboxUsenet, &c.TorboxAccount, &routes, &unknownRoutes); err != nil {
+		&c.EncryptedAction, &c.DuplicateAction, &aliases, &hl, &c.DebridAccount, &ratio, &minutes, &c.TorboxUsenet, &c.TorboxAccount, &routes, &unknownRoutes, &group); err != nil {
 		return Category{}, err
 	}
+	c.DebridAccounts = decodePatterns(group)
 	c.DirectUnpack, c.MatchPatterns, c.Aliases = directFromInt(du), decodePatterns(pat), decodePatterns(aliases)
 	c.Deobfuscate, c.RemoveSamples = directFromInt(deob), directFromInt(samples)
 	c.HardLink = directFromInt(hl)
 	c.DebridRoutes, c.DebridUnknownRoutes = decodePatterns(routes), decodePatterns(unknownRoutes)
+	c = c.NormalizeDebrid()
 	if ratio.Valid {
 		c.SeedRatio = &ratio.Float64
 	}
@@ -341,6 +384,7 @@ func (r *Repo) Get(ctx context.Context, name string) (Category, error) {
 // Default changes the default options. The order of an existing category is
 // kept (see Reorder); a new one goes last.
 func (r *Repo) Put(ctx context.Context, c Category) error {
+	c = c.NormalizeDebrid()
 	if err := validate(c); err != nil {
 		return err
 	}
@@ -368,8 +412,8 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FRO
 }
 
 func setPolicyColumns(ctx context.Context, tx *sql.Tx, c Category) error {
-	_, err := tx.ExecContext(ctx, `UPDATE categories SET encrypted_action = ?, duplicate_action = ?, aliases = ?, hardlink = ?, debrid_account = ?, seed_ratio = ?, seed_minutes = ?, torbox_usenet = ?, torbox_account = ?, debrid_routes = ?, debrid_unknown_routes = ? WHERE name = ? COLLATE NOCASE`,
-		c.EncryptedAction, c.DuplicateAction, encodeAliases(c.Aliases), directToInt(c.HardLink), c.DebridAccount, c.SeedRatio, c.SeedMinutes, c.TorboxUsenet, c.TorboxAccount, encodePatterns(c.DebridRoutes), encodePatterns(c.DebridUnknownRoutes), c.Name)
+	_, err := tx.ExecContext(ctx, `UPDATE categories SET encrypted_action = ?, duplicate_action = ?, aliases = ?, hardlink = ?, debrid_account = ?, seed_ratio = ?, seed_minutes = ?, torbox_usenet = ?, torbox_account = ?, debrid_routes = ?, debrid_unknown_routes = ?, debrid_accounts = ? WHERE name = ? COLLATE NOCASE`,
+		c.EncryptedAction, c.DuplicateAction, encodeAliases(c.Aliases), directToInt(c.HardLink), c.DebridAccount, c.SeedRatio, c.SeedMinutes, c.TorboxUsenet, c.TorboxAccount, encodePatterns(c.DebridRoutes), encodePatterns(c.DebridUnknownRoutes), encodePatterns(c.DebridAccounts), c.Name)
 	return err
 }
 

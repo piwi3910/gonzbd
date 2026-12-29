@@ -702,4 +702,5 @@ export const settingsC = {
   "settings.quota.lift": "Lift hold of {name}",
   "settings.quota.restore": "Restore hold of {name}",
   "settings.quota.remove": "Remove limits of {name}",
+  "settings.webhooks.event.debridPremium": "Debrid premium ending",
 } as const;

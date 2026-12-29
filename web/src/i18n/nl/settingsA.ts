@@ -986,4 +986,34 @@ export const nlSettingsA = {
   "settings.downloadsPane.seeding.ratioError":
     "Voer een ratio van 0 tot 1000 in",
   "settings.downloadsPane.seeding.minutesError": "Voer hele minuten in",
+  "settings.debrid.state.ok": "Werkt",
+  "settings.debrid.state.unknown": "Nog niet gecontroleerd",
+  "settings.debrid.state.refused": "Token geweigerd",
+  "settings.debrid.state.expired": "Geen premium",
+  "settings.debrid.state.down": "Dienst faalt",
+  "settings.debrid.state.rateLimited": "Beperkt door limiet",
+  "settings.debrid.state.full": "Alle slots in gebruik",
+  "settings.debrid.premiumUntil":
+    "Premium tot {date}: nog {days, plural, one {# dag} other {# dagen}}.",
+  "settings.debrid.premiumEnded": "Premium verlopen op {date}.",
+  "settings.debrid.premiumNone": "Geen actieve premium.",
+  "settings.debrid.premiumSoon": "Premium loopt binnenkort af",
+  "settings.debrid.slotsUsed": "{used} van {slots} slots in gebruik",
+  "settings.debrid.slotsRunning":
+    "{used, plural, one {# taak} other {# taken}} actief op dit account",
+  "settings.debrid.backoff": "Gonzo probeert dit account opnieuw om {time}.",
+  "settings.debrid.errors": "Recente fouten",
+  "settings.debrid.slots": "Slots",
+  "settings.debrid.slots.hint":
+    "Hoeveel taken tegelijk op dit account mogen lopen; 0 stelt geen limiet van Gonzo in. Een vol account wordt overgeslagen wanneer een categorie met meerdere accounts er een kiest.",
+  "settings.debrid.slotsAria": "Slots van het debrid-account {name}",
+  "settings.debrid.slotsError": "Voer een geheel getal van 0 tot 1000 in.",
+  "settings.categoriesCard.debrid.fallback": "Terugvalaccount {n}",
+  "settings.categoriesCard.debrid.fallback.hint":
+    "Een taak gaat naar het eerste account dat werkt en een vrij slot heeft. Faalt een account voordat de download begint, dan gaat de taak door naar het volgende.",
+  "settings.categoriesCard.debrid.fallback.remove":
+    "Dit terugvalaccount verwijderen",
+  "settings.categoriesCard.debrid.fallback.add":
+    "Een terugvalaccount toevoegen",
+  "settings.categoriesCard.debrid.fallback.pick": "Kies een account",
 } satisfies Record<keyof typeof settingsA, string>;

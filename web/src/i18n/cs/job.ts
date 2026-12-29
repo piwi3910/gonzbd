@@ -351,4 +351,5 @@ export const csJob = {
     "Čísla pocházejí z torrentového klienta, dokud torrent běží.",
   "job.torrentLive.title": "Peeři a části",
   "job.torrentLive.up": "Rychlost odesílání",
+  "job.source.debrid.movedFrom": "Přesunuto z",
 } satisfies Record<keyof typeof job, string>;

@@ -323,6 +323,8 @@ func SampleMessage(event string, now time.Time) (Message, *JobInfo) {
 		job.State, job.OutputPath = "paused", ""
 	case EventJobNotImported:
 		m.Title, m.Detail, m.Level = job.Name+" was not imported", "movies, 24.1 GB, in "+job.OutputPath+". No app picked up this download.", "warn"
+	case EventDebridPremium:
+		m.Source, m.Level, m.Title, m.Detail, m.TargetType, m.TargetID, job = "settings", "warn", "main: the premium ends in 3 days", "Real-Debrid account main, premium until 2030-01-01. Renew it to keep downloads going through this account.", "debrid_account", "deb_0123456789ab", nil
 	case EventDiskLow:
 		m.Source, m.Level, m.Title, m.Detail, m.TargetType, m.TargetID, job = "storage", "warn", "Intake paused: downloads is low on space", "12.0 GB free", "volume", "downloads", nil
 	case EventServerDown:

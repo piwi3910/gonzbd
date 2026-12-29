@@ -38,6 +38,9 @@ type debridRoute struct {
 	// debrid.DefaultRoutes); Unknown is the list for a torrent the check cannot place, empty to treat it
 	// as not cached.
 	Routes, Unknown []debrid.Step
+	// Group is the accounts the category names in priority order, ID being the one chosen from them
+	// (GONZBD-295); a job fails over within it.
+	Group []string
 }
 
 // debridTarget returns the account sub goes to, "" when it goes to none. A submission that names an
@@ -63,7 +66,7 @@ func (s *Service) debridTarget(ctx context.Context, sub Submission) (debridRoute
 		if !debridable(sub) {
 			return debridRoute{}, &InputError{Title: "not for a debrid service", Detail: "only a torrent, a magnet link or an http(s) link to a hoster can be sent to a debrid account"}
 		}
-		return debridRoute{ID: id, Chosen: true}, nil
+		return debridRoute{ID: id, Chosen: true, Group: []string{id}}, nil
 	}
 	if DetectKind(sub) != job.KindTorrent {
 		return debridRoute{}, nil
@@ -72,11 +75,11 @@ func (s *Service) debridTarget(ctx context.Context, sub Submission) (debridRoute
 	if err != nil {
 		return debridRoute{}, err
 	}
-	id, routes, unknown := cat.DebridAccount, cat.DebridRoutes, cat.DebridUnknownRoutes
+	id, routes, unknown, group := cat.DebridAccount, cat.DebridRoutes, cat.DebridUnknownRoutes, cat.DebridAccounts
 	if cat.Name != categories.Default && s.o.Categories != nil {
 		if def, derr := s.o.Categories.Get(ctx, ""); derr == nil {
 			if id == "" {
-				id = def.DebridAccount
+				id, group = def.DebridAccount, def.DebridAccounts
 			}
 			if len(routes) == 0 {
 				routes = def.DebridRoutes
@@ -89,13 +92,35 @@ func (s *Service) debridTarget(ctx context.Context, sub Submission) (debridRoute
 	if id == "" || id == categories.DebridNone {
 		return debridRoute{}, nil
 	}
-	if _, err := s.o.DebridAccounts.Get(ctx, id); err != nil {
-		if errors.Is(err, debrid.ErrAccountNotFound) {
-			return debridRoute{}, nil // the account was removed: the route is gone
-		}
-		return debridRoute{}, err
+	if len(group) == 0 {
+		group = []string{id}
 	}
-	return debridRoute{ID: id, Routes: debrid.Steps(routes), Unknown: debrid.Steps(unknown)}, nil
+	id, err = s.pickDebrid(ctx, group)
+	if err != nil || id == "" {
+		return debridRoute{}, err // an empty id: every account of the group was removed, the route is gone
+	}
+	return debridRoute{ID: id, Group: group, Routes: debrid.Steps(routes), Unknown: debrid.Steps(unknown)}, nil
+}
+
+// pickDebrid chooses the account of a group for a new job: the first healthy one with a free slot
+// (GONZBD-295); when none is, the first that still exists, where the job waits or fails over. "" when
+// none of the accounts exists.
+func (s *Service) pickDebrid(ctx context.Context, group []string) (string, error) {
+	if s.o.DebridPicker != nil {
+		if a, _, err := s.o.DebridPicker.PickAccount(ctx, group); err == nil {
+			return a.ID, nil
+		} else if !errors.Is(err, debrid.ErrNoAccount) {
+			return "", err
+		}
+	}
+	for _, id := range group {
+		if _, err := s.o.DebridAccounts.Get(ctx, id); err == nil {
+			return id, nil
+		} else if !errors.Is(err, debrid.ErrAccountNotFound) {
+			return "", err
+		}
+	}
+	return "", nil
 }
 
 // debridable reports whether a submission is something a debrid service takes.
@@ -135,7 +160,7 @@ func (s *Service) checkKinds(ctx context.Context, subs []Submission) error {
 // the job shows a redacted source.
 func (s *Service) prepareDebrid(ctx context.Context, sub Submission, acct string) (job.NewJob, error) {
 	raw := strings.TrimSpace(sub.URL)
-	src := job.DebridSource{AccountID: acct}
+	src := job.DebridSource{AccountID: acct, Group: sub.DebridGroup}
 	display, name := "", ""
 	switch {
 	case len(sub.NZB) > 0:

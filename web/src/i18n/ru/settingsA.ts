@@ -975,4 +975,34 @@ export const ruSettingsA = {
   "settings.downloadsPane.seeding.saved": "Настройки раздачи сохранены",
   "settings.downloadsPane.seeding.ratioError": "Введите рейтинг от 0 до 1000",
   "settings.downloadsPane.seeding.minutesError": "Введите целое число минут",
+  "settings.debrid.state.ok": "Работает",
+  "settings.debrid.state.unknown": "Ещё не проверен",
+  "settings.debrid.state.refused": "Токен отклонён",
+  "settings.debrid.state.expired": "Нет премиума",
+  "settings.debrid.state.down": "Сервис сбоит",
+  "settings.debrid.state.rateLimited": "Превышен лимит запросов",
+  "settings.debrid.state.full": "Все слоты заняты",
+  "settings.debrid.premiumUntil":
+    "Премиум до {date}: {days, plural, one {остался # день} few {осталось # дня} many {осталось # дней} other {осталось # дня}}.",
+  "settings.debrid.premiumEnded": "Премиум закончился {date}.",
+  "settings.debrid.premiumNone": "Нет активного премиума.",
+  "settings.debrid.premiumSoon": "Премиум скоро закончится",
+  "settings.debrid.slotsUsed": "Занято слотов: {used} из {slots}",
+  "settings.debrid.slotsRunning":
+    "{used, plural, one {# задание выполняется} few {# задания выполняются} many {# заданий выполняется} other {# задания выполняется}} на этом аккаунте",
+  "settings.debrid.backoff":
+    "Gonzo повторит попытку с этим аккаунтом в {time}.",
+  "settings.debrid.errors": "Недавние ошибки",
+  "settings.debrid.slots": "Слоты",
+  "settings.debrid.slots.hint":
+    "Сколько заданий может выполняться на этом аккаунте одновременно; 0 означает, что Gonzo лимит не задаёт. Заполненный аккаунт пропускается, когда категория с несколькими аккаунтами выбирает один из них.",
+  "settings.debrid.slotsAria": "Слоты debrid-аккаунта {name}",
+  "settings.debrid.slotsError": "Введите целое число от 0 до 1000.",
+  "settings.categoriesCard.debrid.fallback": "Резервный аккаунт {n}",
+  "settings.categoriesCard.debrid.fallback.hint":
+    "Задание идёт на первый аккаунт, который работает и имеет свободный слот. Если аккаунт откажет до начала загрузки, задание перейдёт на следующий.",
+  "settings.categoriesCard.debrid.fallback.remove":
+    "Убрать этот резервный аккаунт",
+  "settings.categoriesCard.debrid.fallback.add": "Добавить резервный аккаунт",
+  "settings.categoriesCard.debrid.fallback.pick": "Выберите аккаунт",
 } satisfies Record<keyof typeof settingsA, string>;

@@ -974,4 +974,32 @@ export const jaSettingsA = {
   "settings.downloadsPane.seeding.ratioError":
     "0 から 1000 の共有率を入力してください",
   "settings.downloadsPane.seeding.minutesError": "整数の分を入力してください",
+  "settings.debrid.state.ok": "正常",
+  "settings.debrid.state.unknown": "未確認",
+  "settings.debrid.state.refused": "トークンが拒否されました",
+  "settings.debrid.state.expired": "プレミアムなし",
+  "settings.debrid.state.down": "サービス障害",
+  "settings.debrid.state.rateLimited": "レート制限中",
+  "settings.debrid.state.full": "すべてのスロットが使用中",
+  "settings.debrid.premiumUntil":
+    "プレミアムは{date}まで（{days, plural, other {残り#日}}）。",
+  "settings.debrid.premiumEnded": "プレミアムは{date}に終了しました。",
+  "settings.debrid.premiumNone": "有効なプレミアムはありません。",
+  "settings.debrid.premiumSoon": "プレミアムがまもなく終了します",
+  "settings.debrid.slotsUsed": "{slots}スロット中{used}を使用中",
+  "settings.debrid.slotsRunning":
+    "このアカウントで実行中のジョブ：{used, plural, other {#件}}",
+  "settings.debrid.backoff": "Gonzoは{time}にこのアカウントを再試行します。",
+  "settings.debrid.errors": "最近のエラー",
+  "settings.debrid.slots": "スロット",
+  "settings.debrid.slots.hint":
+    "このアカウントで同時に実行できるジョブ数です。0にするとGonzo側の上限はありません。満杯のアカウントは、複数アカウントのカテゴリがアカウントを選ぶときにスキップされます。",
+  "settings.debrid.slotsAria": "debridアカウント{name}のスロット",
+  "settings.debrid.slotsError": "0から1000までの整数を入力してください。",
+  "settings.categoriesCard.debrid.fallback": "予備アカウント{n}",
+  "settings.categoriesCard.debrid.fallback.hint":
+    "ジョブは、正常に動作していて空きスロットがある最初のアカウントに送られます。ダウンロード開始前にアカウントが失敗すると、ジョブは次のアカウントに移ります。",
+  "settings.categoriesCard.debrid.fallback.remove": "この予備アカウントを削除",
+  "settings.categoriesCard.debrid.fallback.add": "予備アカウントを追加",
+  "settings.categoriesCard.debrid.fallback.pick": "アカウントを選択",
 } satisfies Record<keyof typeof settingsA, string>;

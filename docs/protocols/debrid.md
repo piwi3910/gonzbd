@@ -27,6 +27,11 @@ only passes your request on and downloads the result.
   uncached at the service, refuse) globally and per category. Premiumize and TorBox have a cache check;
   Real-Debrid and AllDebrid do not, so theirs follow the "cannot say" setting.
   The job records the route and why.
+- Can name a **group of accounts** per category, in priority order: a job goes to the
+  first healthy account with a free slot, and a job whose account fails before its
+  transfer starts moves to the next one. The Debrid tab shows each account's health
+  (token, premium days left, slots, errors, back-off) and a premium that ends within 7
+  days raises one notification.
 - Deletes the item at the service after the files are published, but only items
   Gonzo added. A failed job keeps its item so a retry can use it.
 
@@ -37,8 +42,8 @@ logs and diagnostics, sent to that service's host only, and sealed in backups.
 
 | Topic                                | Page                                           |
 | ------------------------------------ | ---------------------------------------------- |
-| Accounts, sending, routing, failures | [Debrid services](../usage.md#debrid-services) |
 | TorBox Usenet for NZBs               | [TorBox Usenet](../usage.md#torbox-usenet)     |
+| Accounts, sending, routing, groups, failover | [Debrid services](../usage.md#debrid-services) |
 | Accounts                             | **Debrid** tab of Sources                      |
 | API                                  | [API](../api.md#debrid-accounts)               |
 | Tokens and what a service sees       | [Security](../security.md)                     |

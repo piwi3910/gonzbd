@@ -386,4 +386,8 @@ export const ruShell = {
   "shell.health.remoteUntested":
     "Удалённые источники: доступны {up} из {total}, не проверено: {untested}",
   "shell.health.web": "Веб-сайты: {count}",
+  "shell.health.debridUnavailable":
+    "{count, plural, one {# аккаунт недоступен} few {# аккаунта недоступны} many {# аккаунтов недоступны} other {# аккаунта недоступны}}",
+  "shell.health.debridExpiring":
+    "{count, plural, one {# премиум скоро закончится} few {# премиума скоро закончатся} many {# премиумов скоро закончатся} other {# премиума скоро закончатся}}",
 } satisfies Record<keyof typeof shell, string>;

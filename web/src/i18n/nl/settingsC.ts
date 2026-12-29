@@ -738,4 +738,5 @@ export const nlSettingsC = {
   "settings.quota.lift": "Vasthouden van {name} opheffen",
   "settings.quota.restore": "Vasthouden van {name} herstellen",
   "settings.quota.remove": "Limieten van {name} verwijderen",
+  "settings.webhooks.event.debridPremium": "Debrid-premium loopt af",
 } satisfies Record<keyof typeof settingsC, string>;

@@ -353,4 +353,5 @@ export const jaJob = {
     "数値はトレントの実行中、トレントクライアントから取得されます。",
   "job.torrentLive.title": "ピアとピース",
   "job.torrentLive.up": "アップロード速度",
+  "job.source.debrid.movedFrom": "移行元",
 } satisfies Record<keyof typeof job, string>;

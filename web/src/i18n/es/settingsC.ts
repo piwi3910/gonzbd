@@ -735,4 +735,5 @@ export const esSettingsC = {
   "settings.quota.lift": "Levantar la retención de {name}",
   "settings.quota.restore": "Restablecer la retención de {name}",
   "settings.quota.remove": "Quitar los límites de {name}",
+  "settings.webhooks.event.debridPremium": "El premium de debrid termina",
 } satisfies Record<keyof typeof settingsC, string>;

@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/piwi3910/gonzo/internal/debrid"
 	"github.com/piwi3910/gonzo/internal/indexers"
 	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/remotedl"
@@ -44,13 +45,17 @@ type bittorrentHealth struct {
 	Indexers int `json:"indexers"`
 }
 
-// accountsHealth counts debrid accounts by the last known result of their test: valid, refused, and
-// not tested yet since Gonzo started.
+// accountsHealth counts debrid accounts by what is known of them: valid, refused, and not tested yet
+// since Gonzo started. Unavailable counts the accounts that are skipped for now (no premium, the
+// service failing or rate-limiting), Expiring those whose premium ends within seven days
+// (GONZBD-295).
 type accountsHealth struct {
-	Total    int `json:"total"`
-	Valid    int `json:"valid"`
-	Invalid  int `json:"invalid"`
-	Untested int `json:"untested"`
+	Total       int `json:"total"`
+	Valid       int `json:"valid"`
+	Invalid     int `json:"invalid"`
+	Untested    int `json:"untested"`
+	Unavailable int `json:"unavailable"`
+	Expiring    int `json:"expiring"`
 }
 
 // remoteHealth counts remote sources by their last known test (or watched-folder check).
@@ -198,16 +203,31 @@ func (a *API) debridHealth(ctx context.Context) *accountsHealth {
 	d := &accountsHealth{}
 	if a.debrid != nil {
 		list, err := a.debrid.Accounts().List(ctx)
+		status, _ := a.debrid.Statuses(ctx)
 		if err == nil {
 			for _, acc := range list {
 				d.Total++
+				st := status[acc.ID]
+				// What the calls and the checks found counts first; a test of the account since Gonzo
+				// started is the next best.
 				switch r, ok := a.probes.get("debrid:" + acc.ID); {
+				case st.Token == "valid":
+					d.Valid++
+				case st.Token == "refused":
+					d.Invalid++
 				case !ok:
 					d.Untested++
 				case r.ok:
 					d.Valid++
 				default:
 					d.Invalid++
+				}
+				switch st.State {
+				case debrid.StateExpired, debrid.StateDown, debrid.StateRateLimited:
+					d.Unavailable++
+				}
+				if st.PremiumKnown && st.Premium && !st.Expires.IsZero() && time.Until(st.Expires) <= debrid.ExpiryWarning {
+					d.Expiring++
 				}
 			}
 		}

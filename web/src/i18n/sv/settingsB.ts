@@ -774,4 +774,5 @@ export const svSettingsB = {
   "settings.settings.sub":
     "Ändringar gäller när de sparas; varje avsnitt visar vad det påverkar",
   "settings.settings.title": "Inställningar",
+  "settings.notifLog.event.debridPremium": "Debrid-premium upphör",
 } satisfies Record<keyof typeof settingsB, string>;

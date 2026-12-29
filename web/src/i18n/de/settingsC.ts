@@ -748,4 +748,5 @@ export const deSettingsC = {
   "settings.quota.lift": "Sperre von {name} aufheben",
   "settings.quota.restore": "Sperre von {name} wiederherstellen",
   "settings.quota.remove": "Limits von {name} entfernen",
+  "settings.webhooks.event.debridPremium": "Debrid-Premium läuft aus",
 } satisfies Record<keyof typeof settingsC, string>;

@@ -383,4 +383,8 @@ export const ptBRShell = {
   "shell.health.remoteUntested":
     "Fontes remotas: {up} de {total} acessíveis, {untested} não testadas",
   "shell.health.web": "Sites da web: {count}",
+  "shell.health.debridUnavailable":
+    "{count, plural, one {# conta indisponível} other {# contas indisponíveis}}",
+  "shell.health.debridExpiring":
+    "{count, plural, one {# premium termina em breve} other {# premiums terminam em breve}}",
 } satisfies Record<keyof typeof shell, string>;

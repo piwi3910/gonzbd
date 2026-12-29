@@ -364,4 +364,5 @@ export const deJob = {
     "Die Werte kommen vom Torrent-Client, solange der Torrent läuft.",
   "job.torrentLive.title": "Peers und Teile",
   "job.torrentLive.up": "Upload-Rate",
+  "job.source.debrid.movedFrom": "Gewechselt von",
 } satisfies Record<keyof typeof job, string>;

@@ -87,4 +87,5 @@ export const esActivity = {
   "activity.bell.list.aria": "Últimas entradas",
   "activity.bell.open": "Abrir el registro de actividad",
   "activity.bell.view": "Ver actividad",
+  "activity.event.debridPremium": "El premium de debrid termina",
 } satisfies Record<keyof typeof activity, string>;

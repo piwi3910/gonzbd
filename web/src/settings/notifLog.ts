@@ -108,6 +108,9 @@ export const LOG_EVENT_LABELS: Record<string, string> = {
   get "job.not_imported"() {
     return t("settings.notifLog.event.jobNotImported");
   },
+  get "debrid.premium_expiring"() {
+    return t("settings.notifLog.event.debridPremium");
+  },
   get "job.held"() {
     return t("settings.notifLog.event.jobHeld");
   },

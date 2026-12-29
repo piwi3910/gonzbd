@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -250,4 +251,182 @@ func TestDebridServiceErrorFailsClearly(t *testing.T) {
 	if d2.State != job.Failed || !strings.Contains(d2.Explanation, "not supported") {
 		t.Errorf("unsupported link: %s %q", d2.State, d2.Explanation)
 	}
+}
+
+type failoverLog struct {
+	mu     sync.Mutex
+	events []string
+}
+
+func (l *failoverLog) record(_ job.Job, from, to, reason string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.events = append(l.events, from+" -> "+to+": "+reason)
+}
+
+func (l *failoverLog) list() []string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return append([]string(nil), l.events...)
+}
+
+// TestDebridFailover: a job whose account fails before its transfer starts (the token is refused, the
+// service fails the item) moves to the next account of its group, with the reason reported, and
+// finishes there; every account is tried once, so a group that fails everywhere fails the job. A job
+// whose transfer already started stays on its account: it fails (or resumes) by the usual rules, and
+// a job without a group never moves.
+func TestDebridFailover(t *testing.T) {
+	data := httpData(120_000, 7)
+	magnet := "magnet:?xt=urn:btih:0123456789abcdef"
+	setup := func(t *testing.T, mainToken string, mainFake, backupFake *debridtest.Fake) (*env, *debrid.Manager, []string, *failoverLog) {
+		t.Helper()
+		v := newEnv(t)
+		acc := debrid.NewAccounts(v.st)
+		urls := map[debrid.Service]string{mainFake.Svc: mainFake.BaseURL(), backupFake.Svc: backupFake.BaseURL()}
+		var ids []string
+		for _, a := range []debrid.Account{
+			{Name: "main", Service: mainFake.Svc, Token: mainToken},
+			{Name: "backup", Service: backupFake.Svc, Token: debridtest.Token},
+		} {
+			got, err := acc.Create(context.Background(), a)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ids = append(ids, got.ID)
+		}
+		m := debrid.NewManager(debrid.Options{
+			Accounts: acc,
+			HTTP:     debrid.NewHTTPClient(outbound.Guard{AllowPrivate: func(context.Context) bool { return true }}, nil),
+			BaseURL:  func(s debrid.Service) string { return urls[s] },
+		})
+		return v, m, ids, &failoverLog{}
+	}
+	run := func(v *env, m *debrid.Manager, fl *failoverLog) {
+		v.start(v.engine(func(o *Options) {
+			v.debridOptions(m, nil)(o)
+			o.OnDebridFailover = fl.record
+		}))
+	}
+
+	t.Run("refused token", func(t *testing.T) {
+		rd, ad := debridtest.New(t, debrid.RealDebrid), debridtest.New(t, debrid.AllDebrid)
+		ad.Files["a.bin"] = data
+		v, m, ids, fl := setup(t, "wrong-token", rd, ad)
+		j := v.submitDebrid("Moves", job.DebridSource{AccountID: ids[0], Group: ids, Input: job.DebridMagnet, Magnet: magnet})
+		run(v, m, fl)
+		done := v.waitState(j.ID, wait, job.Completed, job.Failed)
+		if done.State != job.Completed {
+			t.Fatalf("state %s: %s", done.State, done.Explanation)
+		}
+		got, err := os.ReadFile(filepath.Join(v.comp, "Moves", "a.bin")) //nolint:gosec // test path
+		if err != nil || string(got) != string(data) {
+			t.Errorf("the file at the second account: %v", err)
+		}
+		ev := fl.list()
+		if len(ev) != 1 || !strings.Contains(ev[0], "main -> backup") || !strings.Contains(ev[0], "refused the API token") {
+			t.Errorf("failover events = %v", ev)
+		}
+		if added, _ := ad.Snapshot(); len(added) != 1 {
+			t.Errorf("the second account was given the item %d times", len(added))
+		}
+		if added, _ := rd.Snapshot(); len(added) != 0 {
+			t.Errorf("the refused account was given the item: %v", added)
+		}
+		src, _ := v.repo.DebridSource(context.Background(), j.ID)
+		if src.AccountID != ids[1] || len(src.Tried) != 1 || src.Tried[0] != ids[0] {
+			t.Errorf("recorded account %s tried %v, want %s after %s", src.AccountID, src.Tried, ids[1], ids[0])
+		}
+	})
+
+	t.Run("item failed at the service", func(t *testing.T) {
+		rd, ad := debridtest.New(t, debrid.RealDebrid), debridtest.New(t, debrid.AllDebrid)
+		rd.FailItems = true
+		ad.Files["a.bin"] = data
+		v, m, ids, fl := setup(t, debridtest.Token, rd, ad)
+		j := v.submitDebrid("Dead there", job.DebridSource{AccountID: ids[0], Group: ids, Input: job.DebridMagnet, Magnet: magnet})
+		run(v, m, fl)
+		if done := v.waitState(j.ID, wait, job.Completed, job.Failed); done.State != job.Completed {
+			t.Fatalf("state %s: %s", done.State, done.Explanation)
+		}
+		if ev := fl.list(); len(ev) != 1 {
+			t.Errorf("failover events = %v", ev)
+		}
+		if _, deleted := rd.Snapshot(); len(deleted) != 1 {
+			t.Errorf("the failed item was not deleted at the first service: %v", deleted)
+		}
+	})
+
+	t.Run("every account fails", func(t *testing.T) {
+		rd, ad := debridtest.New(t, debrid.RealDebrid), debridtest.New(t, debrid.AllDebrid)
+		rd.FailItems, ad.FailItems = true, true
+		v, m, ids, fl := setup(t, debridtest.Token, rd, ad)
+		j := v.submitDebrid("Nowhere", job.DebridSource{AccountID: ids[0], Group: ids, Input: job.DebridMagnet, Magnet: magnet})
+		run(v, m, fl)
+		done := v.waitState(j.ID, wait, job.Completed, job.Failed)
+		if done.State != job.Failed {
+			t.Fatalf("state %s", done.State)
+		}
+		if ev := fl.list(); len(ev) != 1 {
+			t.Errorf("each account is tried once, so one move: %v", ev)
+		}
+	})
+
+	t.Run("no group", func(t *testing.T) {
+		rd, ad := debridtest.New(t, debrid.RealDebrid), debridtest.New(t, debrid.AllDebrid)
+		ad.Files["a.bin"] = data
+		v, m, ids, fl := setup(t, "wrong-token", rd, ad)
+		j := v.submitDebrid("Alone", job.DebridSource{AccountID: ids[0], Input: job.DebridMagnet, Magnet: magnet})
+		run(v, m, fl)
+		if done := v.waitState(j.ID, wait, job.Completed, job.Failed); done.State != job.Failed {
+			t.Fatalf("state %s", done.State)
+		}
+		if ev := fl.list(); len(ev) != 0 {
+			t.Errorf("a job without a group moved: %v", ev)
+		}
+	})
+
+	t.Run("started before a restart", func(t *testing.T) {
+		// The transfer began in an earlier run (the first file's address was handed to the downloader);
+		// when the account fails now the job does not move: the usual retry rules apply.
+		rd, ad := debridtest.New(t, debrid.RealDebrid), debridtest.New(t, debrid.AllDebrid)
+		ad.Files["a.bin"] = data
+		v, m, ids, fl := setup(t, "wrong-token", rd, ad)
+		j := v.submitDebrid("Began", job.DebridSource{AccountID: ids[0], Group: ids, Input: job.DebridMagnet, Magnet: magnet})
+		if err := v.repo.SetDebridFileURL(context.Background(), j.ID, "https://files.example/a.bin"); err != nil {
+			t.Fatal(err)
+		}
+		run(v, m, fl)
+		if done := v.waitState(j.ID, wait, job.Completed, job.Failed); done.State != job.Failed {
+			t.Fatalf("state %s", done.State)
+		}
+		if ev := fl.list(); len(ev) != 0 {
+			t.Errorf("a started job moved: %v", ev)
+		}
+	})
+
+	t.Run("mid-transfer", func(t *testing.T) {
+		rd, ad := debridtest.New(t, debrid.RealDebrid), debridtest.New(t, debrid.AllDebrid)
+		rd.Files["a.bin"], ad.Files["a.bin"] = data, data
+		rd.SetDownloadStatus(404) // the files cannot be fetched once the service hands out the addresses
+		v, m, ids, fl := setup(t, debridtest.Token, rd, ad)
+		j := v.submitDebrid("Stays", job.DebridSource{AccountID: ids[0], Group: ids, Input: job.DebridMagnet, Magnet: magnet})
+		run(v, m, fl)
+		done := v.waitState(j.ID, wait, job.Completed, job.Failed)
+		if done.State != job.Failed {
+			t.Fatalf("state %s: %s", done.State, done.Explanation)
+		}
+		if ev := fl.list(); len(ev) != 0 {
+			t.Errorf("a job moved after its transfer started: %v", ev)
+		}
+		if added, _ := ad.Snapshot(); len(added) != 0 {
+			t.Errorf("the second account was used: %v", added)
+		}
+		src, _ := v.repo.DebridSource(context.Background(), j.ID)
+		if !src.Started || src.AccountID != ids[0] {
+			t.Errorf("started %v on %s, want started on %s", src.Started, src.AccountID, ids[0])
+		}
+		if err := v.repo.SetDebridAccount(context.Background(), j.ID, ids[1], nil); !errors.Is(err, job.ErrDebridStarted) {
+			t.Errorf("moving a started job: %v", err)
+		}
+	})
 }

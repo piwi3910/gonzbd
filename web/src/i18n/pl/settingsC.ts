@@ -728,4 +728,5 @@ export const plSettingsC = {
   "settings.quota.lift": "Zdejmij wstrzymanie: {name}",
   "settings.quota.restore": "Przywróć wstrzymanie: {name}",
   "settings.quota.remove": "Usuń limity: {name}",
+  "settings.webhooks.event.debridPremium": "Wygasanie premium debrid",
 } satisfies Record<keyof typeof settingsC, string>;

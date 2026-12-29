@@ -356,4 +356,5 @@ export const esJob = {
     "Los valores vienen del cliente torrent mientras el torrent está en marcha.",
   "job.torrentLive.title": "Pares y piezas",
   "job.torrentLive.up": "Velocidad de subida",
+  "job.source.debrid.movedFrom": "Cambiado desde",
 } satisfies Record<keyof typeof job, string>;

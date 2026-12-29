@@ -564,6 +564,37 @@ activity log has an entry. Sonarr and Radarr, adding the torrent through the
 whichever route it takes, and a refused one answered with `Fails.` and the reason in
 the log.
 
+**Several accounts, with failover.** A category can name a **group** of accounts in
+priority order: pick the first account in **Send torrents to debrid** and add
+**fallback accounts** below it. A new job goes to the first account that is
+working and has a free slot. An account is skipped when its token was refused, its
+premium ended, its service is failing or rate-limiting (until its back-off is over,
+which follows the service's `Retry-After`), or all its **slots** are in use (the
+number of jobs that may run at the account at once, set on its row on the Debrid
+tab; 0 sets no limit of Gonzo's). A single account is a group of one, so a setup
+from before keeps working. When no account of the group fits, the job goes to the
+first one that still exists and waits or fails over there.
+
+A job whose account fails **before its transfer starts** (the token is refused, the
+service fails or rejects the item, its files cannot be listed or their first address
+cannot be had) moves on to the next account of its group. Each account is tried once
+for a job; the item left at the failed account is deleted, and the move and its
+reason appear in the activity log (type `debrid.failover`) and as
+**Moved on from** on the job's source card. A job whose transfer already started stays
+on its account: it resumes or retries by the usual rules above.
+
+**Account health.** Each account on the Debrid tab shows its state (working, token
+refused, no premium, service failing, rate limited, all slots in use), the premium's end
+and the days left, the slots in use, when a failing or rate-limited service is tried
+again and its last errors. Gonzo learns this from the calls it makes and from a check of
+each account about every 30 minutes (one call to the service's account endpoint); the
+health is kept in memory, so after a restart an account reads as not checked until the
+next check. A premium that ends within 7 days, or has ended, raises one notification for
+that end date: the activity entry `debrid.premium_expiring`, which the event **Debrid
+premium ending** of notification channels, webhooks and push devices carries
+([Notifications](notifications.md#events)). The sidebar's debrid line adds the accounts
+that are skipped and the premiums that end soon.
+
 **What the queue shows.** A debrid job is downloading from the moment it starts.
 While the service works its bar is the service's own progress: _Waiting at the
 debrid service_ while the item is queued there, _At the debrid service 42%_ while
@@ -1162,11 +1193,13 @@ phone the row of tabs scrolls sideways.
 The foot of the sidebar, and the phone's Dashboard, show one line for each protocol in
 use: the Usenet servers that are up, the state of the BitTorrent network (VPN or proxy up,
 direct with the address visible, or down with the torrents held back), the debrid accounts
-whose last test was valid, the remote sources whose last test reached them (an account or
-source not tested yet is counted as such, not as failed) and the number of web sites. A line
-in trouble (a server down, the torrent path down, a refused debrid token, an unreachable
-source) is a link to its tab. Test an account or a source on its tab to fill in its line;
-Gonzo never tests them by itself ([API](api.md#protocol-health)).
+whose token was last found valid (by a test, a call or the check Gonzo makes about every 30
+minutes), with the accounts that are skipped for now and the premiums that end within 7
+days, the remote sources whose last test reached them (a source not tested yet is counted as
+such, not as failed) and the number of web sites. A line in trouble (a server down, the
+torrent path down, a refused debrid token, a debrid account skipped or whose premium ends
+soon, an unreachable source) is a link to its tab. Test a remote source on its tab to fill in
+its line; Gonzo does not test remote sources by itself ([API](api.md#protocol-health)).
 
 A protocol that is not set up keeps its tab, marked **Not set up**, and its tab starts
 with a prompt that says what to add. The Sources item in the menu has one warning mark,

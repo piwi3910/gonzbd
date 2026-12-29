@@ -86,4 +86,5 @@ export const plActivity = {
   "activity.bell.list.aria": "Ostatnie wpisy",
   "activity.bell.open": "Otwórz dziennik aktywności",
   "activity.bell.view": "Zobacz aktywność",
+  "activity.event.debridPremium": "Wygasanie premium debrid",
 } satisfies Record<keyof typeof activity, string>;

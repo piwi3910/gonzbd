@@ -85,4 +85,5 @@ export const jaActivity = {
   "activity.bell.list.aria": "最新のエントリ",
   "activity.bell.open": "アクティビティログを開く",
   "activity.bell.view": "アクティビティを表示",
+  "activity.event.debridPremium": "debridのプレミアムが終了間近",
 } satisfies Record<keyof typeof activity, string>;

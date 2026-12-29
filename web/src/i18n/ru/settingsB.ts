@@ -771,4 +771,5 @@ export const ruSettingsB = {
   "settings.settings.sub":
     "Изменения применяются при сохранении; каждый раздел показывает, на что он влияет",
   "settings.settings.title": "Настройки",
+  "settings.notifLog.event.debridPremium": "Премиум debrid заканчивается",
 } satisfies Record<keyof typeof settingsB, string>;

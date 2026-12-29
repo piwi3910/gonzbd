@@ -32,7 +32,59 @@ type debridAccountDTO struct {
 	Name      string `json:"name"`
 	Service   string `json:"service"`
 	Token     string `json:"token"` // always the mask
+	Slots     int    `json:"slots"`
 	CreatedAt string `json:"created_at"`
+	// Health is what is known of the account right now (GONZBD-295); only the list has it.
+	Health *debridHealthDTO `json:"health,omitempty"`
+}
+
+// debridHealthDTO is an account's health: the token, the premium, the slots, the recent errors and
+// the back-off of a rate-limited or failing service.
+type debridHealthDTO struct {
+	// State: ok, unknown, refused, expired, down, rate_limited or full.
+	State string `json:"state"`
+	// Token: valid, refused or unknown.
+	Token         string                 `json:"token"`
+	Username      string                 `json:"username,omitempty"`
+	Premium       *bool                  `json:"premium,omitempty"`
+	PremiumEndsAt *string                `json:"premium_expires_at,omitempty"`
+	PremiumDays   *int                   `json:"premium_days_left,omitempty"`
+	SlotsInUse    int                    `json:"slots_in_use"`
+	Slots         int                    `json:"slots"`
+	BackoffUntil  *string                `json:"backoff_until,omitempty"`
+	CheckedAt     *string                `json:"checked_at,omitempty"`
+	RecentErrors  []debridHealthErrorDTO `json:"recent_errors"`
+	ExpiringSoon  bool                   `json:"premium_expiring"`
+}
+
+type debridHealthErrorDTO struct {
+	At      string `json:"at"`
+	Message string `json:"message"`
+}
+
+func toHealthDTO(st debrid.AccountStatus) *debridHealthDTO {
+	h := &debridHealthDTO{State: st.State, Token: st.Token, Username: st.Username, SlotsInUse: st.SlotsUsed, Slots: st.Slots, RecentErrors: []debridHealthErrorDTO{}}
+	if st.PremiumKnown {
+		p := st.Premium
+		h.Premium = &p
+		if !st.Expires.IsZero() {
+			e, d := st.Expires.UTC().Format(time.RFC3339), st.DaysLeft
+			h.PremiumEndsAt, h.PremiumDays = &e, &d
+			h.ExpiringSoon = time.Until(st.Expires) <= debrid.ExpiryWarning
+		}
+	}
+	if !st.BackoffUntil.IsZero() {
+		b := st.BackoffUntil.UTC().Format(time.RFC3339)
+		h.BackoffUntil = &b
+	}
+	if !st.CheckedAt.IsZero() {
+		c := st.CheckedAt.UTC().Format(time.RFC3339)
+		h.CheckedAt = &c
+	}
+	for _, e := range st.Errors {
+		h.RecentErrors = append(h.RecentErrors, debridHealthErrorDTO{At: e.At.UTC().Format(time.RFC3339), Message: e.Message})
+	}
+	return h
 }
 
 type debridServiceDTO struct {
@@ -49,7 +101,7 @@ type debridAccountsResponse struct {
 }
 
 func toDebridDTO(acc debrid.Account) debridAccountDTO {
-	return debridAccountDTO{ID: acc.ID, Name: acc.Name, Service: string(acc.Service), Token: debrid.Masked, CreatedAt: acc.CreatedAt.UTC().Format(time.RFC3339)}
+	return debridAccountDTO{ID: acc.ID, Name: acc.Name, Service: string(acc.Service), Token: debrid.Masked, Slots: acc.Slots, CreatedAt: acc.CreatedAt.UTC().Format(time.RFC3339)}
 }
 
 func (a *API) debridStore(w http.ResponseWriter) *debrid.Accounts {
@@ -71,8 +123,17 @@ func (a *API) listDebridAccounts(w http.ResponseWriter, r *http.Request) {
 			a.fail(w, err)
 			return
 		}
+		status, err := a.debrid.Statuses(r.Context())
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
 		for _, acc := range list {
-			resp.Accounts = append(resp.Accounts, toDebridDTO(acc))
+			dto := toDebridDTO(acc)
+			if st, ok := status[acc.ID]; ok {
+				dto.Health = toHealthDTO(st)
+			}
+			resp.Accounts = append(resp.Accounts, dto)
 		}
 	}
 	writeJSON(w, http.StatusOK, resp)
@@ -82,6 +143,9 @@ type debridAccountBody struct {
 	Name    string `json:"name"`
 	Service string `json:"service"`
 	Token   string `json:"token"`
+	// Slots is how many jobs may run at the account at once (0: no limit of Gonzo's); a body that
+	// leaves it out keeps the stored value of an account and means 0 for a new one.
+	Slots *int `json:"slots"`
 }
 
 func (a *API) readDebridBody(w http.ResponseWriter, r *http.Request) (debridAccountBody, bool) {
@@ -93,6 +157,13 @@ func (a *API) readDebridBody(w http.ResponseWriter, r *http.Request) (debridAcco
 		return body, false
 	}
 	return body, true
+}
+
+func derefInt(p *int) int {
+	if p == nil {
+		return 0
+	}
+	return *p
 }
 
 func (a *API) debridFail(w http.ResponseWriter, err error) {
@@ -117,7 +188,7 @@ func (a *API) createDebridAccount(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	acc, err := store.Create(r.Context(), debrid.Account{Name: body.Name, Service: debrid.Service(body.Service), Token: body.Token})
+	acc, err := store.Create(r.Context(), debrid.Account{Name: body.Name, Service: debrid.Service(body.Service), Token: body.Token, Slots: derefInt(body.Slots)})
 	if err != nil {
 		a.debridFail(w, err)
 		return
@@ -135,7 +206,16 @@ func (a *API) updateDebridAccount(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	acc, err := store.Update(r.Context(), r.PathValue("id"), debrid.Account{Name: body.Name, Service: debrid.Service(body.Service), Token: body.Token})
+	slots := body.Slots
+	if slots == nil {
+		old, err := store.Get(r.Context(), r.PathValue("id"))
+		if err != nil {
+			a.debridFail(w, err)
+			return
+		}
+		slots = &old.Slots
+	}
+	acc, err := store.Update(r.Context(), r.PathValue("id"), debrid.Account{Name: body.Name, Service: debrid.Service(body.Service), Token: body.Token, Slots: *slots})
 	if err != nil {
 		a.debridFail(w, err)
 		return
@@ -215,7 +295,13 @@ func (a *API) testDebridAccount(w http.ResponseWriter, r *http.Request) {
 		a.debridFail(w, err)
 		return
 	}
-	cl, err := a.debrid.For(acc)
+	// The stored account's own client reports what the test finds to its health (GONZBD-295).
+	var cl debrid.Client
+	if storedToken {
+		cl, err = a.debrid.Client(r.Context(), body.ID)
+	} else {
+		cl, err = a.debrid.For(acc)
+	}
 	if err != nil {
 		a.debridFail(w, err)
 		return

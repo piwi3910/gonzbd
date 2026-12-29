@@ -376,4 +376,8 @@ export const shell = {
   "shell.health.remoteUntested":
     "Remote sources: {up} of {total} reachable, {untested} not tested",
   "shell.health.web": "Web sites: {count}",
+  "shell.health.debridUnavailable":
+    "{count, plural, one {# account unavailable} other {# accounts unavailable}}",
+  "shell.health.debridExpiring":
+    "{count, plural, one {# premium ends soon} other {# premiums end soon}}",
 } as const;

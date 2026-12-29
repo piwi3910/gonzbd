@@ -384,4 +384,8 @@ export const nlShell = {
   "shell.health.remoteUntested":
     "Externe bronnen: {up} van {total} bereikbaar, {untested} niet getest",
   "shell.health.web": "Websites: {count}",
+  "shell.health.debridUnavailable":
+    "{count, plural, one {# account niet beschikbaar} other {# accounts niet beschikbaar}}",
+  "shell.health.debridExpiring":
+    "{count, plural, one {# premium loopt binnenkort af} other {# premiums lopen binnenkort af}}",
 } satisfies Record<keyof typeof shell, string>;

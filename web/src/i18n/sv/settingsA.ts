@@ -973,4 +973,33 @@ export const svSettingsA = {
   "settings.downloadsPane.seeding.saved": "Seedningsinställningarna sparades",
   "settings.downloadsPane.seeding.ratioError": "Ange en kvot från 0 till 1000",
   "settings.downloadsPane.seeding.minutesError": "Ange hela minuter",
+  "settings.debrid.state.ok": "Fungerar",
+  "settings.debrid.state.unknown": "Inte kontrollerad ännu",
+  "settings.debrid.state.refused": "Token nekad",
+  "settings.debrid.state.expired": "Ingen premium",
+  "settings.debrid.state.down": "Tjänsten fungerar inte",
+  "settings.debrid.state.rateLimited": "Hastighetsbegränsad",
+  "settings.debrid.state.full": "Alla platser används",
+  "settings.debrid.premiumUntil":
+    "Premium till {date}: {days, plural, one {# dag} other {# dagar}} kvar.",
+  "settings.debrid.premiumEnded": "Premium upphörde {date}.",
+  "settings.debrid.premiumNone": "Ingen aktiv premium.",
+  "settings.debrid.premiumSoon": "Premium upphör snart",
+  "settings.debrid.slotsUsed": "{used} av {slots} platser används",
+  "settings.debrid.slotsRunning":
+    "{used, plural, one {# jobb körs} other {# jobb körs}} på det här kontot",
+  "settings.debrid.backoff": "Gonzo provar det här kontot igen kl. {time}.",
+  "settings.debrid.errors": "Senaste fel",
+  "settings.debrid.slots": "Platser",
+  "settings.debrid.slots.hint":
+    "Hur många jobb som får köras samtidigt på det här kontot; 0 anger ingen gräns från Gonzo. Ett fullt konto hoppas över när en kategori med flera konton väljer ett.",
+  "settings.debrid.slotsAria": "Platser för debrid-kontot {name}",
+  "settings.debrid.slotsError": "Ange ett heltal från 0 till 1000.",
+  "settings.categoriesCard.debrid.fallback": "Reservkonto {n}",
+  "settings.categoriesCard.debrid.fallback.hint":
+    "Ett jobb går till det första konto som fungerar och har en ledig plats. Om ett konto misslyckas innan nedladdningen börjar går jobbet vidare till nästa.",
+  "settings.categoriesCard.debrid.fallback.remove":
+    "Ta bort det här reservkontot",
+  "settings.categoriesCard.debrid.fallback.add": "Lägg till ett reservkonto",
+  "settings.categoriesCard.debrid.fallback.pick": "Välj ett konto",
 } satisfies Record<keyof typeof settingsA, string>;

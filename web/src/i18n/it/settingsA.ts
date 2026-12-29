@@ -991,4 +991,34 @@ export const itSettingsA = {
   "settings.downloadsPane.seeding.ratioError":
     "Inserisci un rapporto da 0 a 1000",
   "settings.downloadsPane.seeding.minutesError": "Inserisci minuti interi",
+  "settings.debrid.state.ok": "Funziona",
+  "settings.debrid.state.unknown": "Non ancora verificato",
+  "settings.debrid.state.refused": "Token rifiutato",
+  "settings.debrid.state.expired": "Nessun premium",
+  "settings.debrid.state.down": "Servizio in errore",
+  "settings.debrid.state.rateLimited": "Limite di richieste",
+  "settings.debrid.state.full": "Tutti gli slot in uso",
+  "settings.debrid.premiumUntil":
+    "Premium fino al {date}: {days, plural, one {manca # giorno} other {mancano # giorni}}.",
+  "settings.debrid.premiumEnded": "Premium scaduto il {date}.",
+  "settings.debrid.premiumNone": "Nessun premium attivo.",
+  "settings.debrid.premiumSoon": "Il premium scade presto",
+  "settings.debrid.slotsUsed": "{used} slot su {slots} in uso",
+  "settings.debrid.slotsRunning":
+    "{used, plural, one {# attività in corso} other {# attività in corso}} su questo account",
+  "settings.debrid.backoff": "Gonzo riproverà questo account alle {time}.",
+  "settings.debrid.errors": "Errori recenti",
+  "settings.debrid.slots": "Slot",
+  "settings.debrid.slots.hint":
+    "Quante attività possono girare contemporaneamente su questo account; 0 non imposta alcun limite di Gonzo. Un account pieno viene saltato quando una categoria con più account ne sceglie uno.",
+  "settings.debrid.slotsAria": "Slot dell'account debrid {name}",
+  "settings.debrid.slotsError": "Inserisci un numero intero da 0 a 1000.",
+  "settings.categoriesCard.debrid.fallback": "Account di riserva {n}",
+  "settings.categoriesCard.debrid.fallback.hint":
+    "Un'attività va al primo account che funziona e ha uno slot libero. Se un account fallisce prima dell'inizio del download, l'attività passa al successivo.",
+  "settings.categoriesCard.debrid.fallback.remove":
+    "Rimuovi questo account di riserva",
+  "settings.categoriesCard.debrid.fallback.add":
+    "Aggiungi un account di riserva",
+  "settings.categoriesCard.debrid.fallback.pick": "Scegli un account",
 } satisfies Record<keyof typeof settingsA, string>;

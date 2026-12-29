@@ -92,6 +92,9 @@ type debridDTO struct {
 	Service      string `json:"service,omitempty"`
 	ServiceLabel string `json:"service_label,omitempty"`
 	Account      string `json:"account,omitempty"`
+	// MovedFrom names the accounts the job left because they failed before its transfer started
+	// (GONZBD-295); the reason of each move is in the activity log.
+	MovedFrom []string `json:"moved_from,omitempty"`
 	// Input is what was sent to the service: magnet, torrent or link.
 	Input string `json:"input"`
 	// Status is what the service last reported: queued, downloading or ready; Percent is its progress converting
@@ -238,6 +241,13 @@ func (a *API) debridOf(ctx context.Context, j job.Job) *debridDTO {
 			out.Service, out.ServiceLabel, out.Account = string(acc.Service), acc.Service.Label(), acc.Name
 		} else if !errors.Is(err, debrid.ErrAccountNotFound) {
 			a.log.Debug("api: reading the debrid account of a job", "job", j.ID, "err", err)
+		}
+	}
+	if a.debrid != nil {
+		for _, id := range src.Tried {
+			if acc, err := a.debrid.Accounts().Get(ctx, id); err == nil {
+				out.MovedFrom = append(out.MovedFrom, acc.Name)
+			}
 		}
 	}
 	for i, f := range src.Files {

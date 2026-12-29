@@ -360,4 +360,5 @@ export const nlJob = {
     "De waarden komen van de torrentclient zolang de torrent loopt.",
   "job.torrentLive.title": "Peers en stukken",
   "job.torrentLive.up": "Uploadsnelheid",
+  "job.source.debrid.movedFrom": "Doorgegaan vanaf",
 } satisfies Record<keyof typeof job, string>;
