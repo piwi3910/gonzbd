@@ -44,6 +44,10 @@ export const zhCNImportMessages = {
     "此处正在使用另一个值（{current}）；导入将替换它。",
   "importMsg.too_many_items": "文件包含的设置超过 {limit} 项。",
   "importMsg.torrents_not_imported": "不会导入种子，无论是否带有续传数据。",
+  "importMsg.encrypted_not_imported":
+    "JDownloader 以加密方式保存这些内容。它们不会被解密，请在此处手动输入。",
+  "importMsg.value_clamped":
+    "{name} 的值 {from} 超出此处允许的范围，将使用 {to}。",
   "importMsg.unknown_client": "无法导入此客户端的设置。",
   "importMsg.unknown_item": "该项不在预览中。",
   "importMsg.unknown_token": "预览已过期或未知。请重新上传文件。",

@@ -53,6 +53,10 @@ export const plImportMessages = {
   "importMsg.too_many_items": "Plik zawiera więcej niż {limit} ustawień.",
   "importMsg.torrents_not_imported":
     "Torrenty, z danymi wznowienia lub bez, nie są importowane.",
+  "importMsg.encrypted_not_imported":
+    "JDownloader przechowuje to w postaci zaszyfrowanej. Nigdy nie jest odszyfrowywane, więc wpisz to tutaj ręcznie.",
+  "importMsg.value_clamped":
+    "Wartość {from} dla {name} jest wyższa, niż tu dozwolono; użyta zostanie wartość {to}.",
   "importMsg.unknown_client": "Ustawień tego klienta nie można importować.",
   "importMsg.unknown_item": "Tego elementu nie ma w podglądzie.",
   "importMsg.unknown_token":

@@ -52,6 +52,10 @@ export const importMessages = {
   "importMsg.too_many_items": "The file holds more than {limit} settings.",
   "importMsg.torrents_not_imported":
     "Torrents, with or without resume data, are not imported.",
+  "importMsg.encrypted_not_imported":
+    "JDownloader stores this encrypted. It is never decrypted, so enter it here by hand.",
+  "importMsg.value_clamped":
+    "The value {from} of {name} is more than is allowed here; {to} is used.",
   "importMsg.unknown_client": "Settings cannot be imported from this client.",
   "importMsg.unknown_item": "That item is not in the preview.",
   "importMsg.unknown_token":

@@ -53,6 +53,10 @@ export const ptBRImportMessages = {
   "importMsg.too_many_items": "O arquivo contém mais de {limit} configurações.",
   "importMsg.torrents_not_imported":
     "Torrents, com ou sem dados de retomada, não são importados.",
+  "importMsg.encrypted_not_imported":
+    "O JDownloader guarda isto criptografado. Nunca é descriptografado, então digite-o aqui manualmente.",
+  "importMsg.value_clamped":
+    "O valor {from} de {name} é maior que o permitido aqui; {to} será usado.",
   "importMsg.unknown_client":
     "Não é possível importar configurações deste cliente.",
   "importMsg.unknown_item": "Esse item não está na prévia.",

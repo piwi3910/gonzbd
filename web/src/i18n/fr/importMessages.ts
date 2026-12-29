@@ -54,6 +54,10 @@ export const frImportMessages = {
   "importMsg.too_many_items": "Le fichier contient plus de {limit} réglages.",
   "importMsg.torrents_not_imported":
     "Les torrents, avec ou sans données de reprise, ne sont pas importés.",
+  "importMsg.encrypted_not_imported":
+    "JDownloader le stocke chiffré. Il n'est jamais déchiffré : saisissez-le ici à la main.",
+  "importMsg.value_clamped":
+    "La valeur {from} de {name} dépasse ce qui est autorisé ici ; {to} est utilisé.",
   "importMsg.unknown_client":
     "Les réglages de ce client ne peuvent pas être importés.",
   "importMsg.unknown_item": "Cet élément ne figure pas dans l'aperçu.",

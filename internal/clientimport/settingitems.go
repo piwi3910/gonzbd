@@ -3,9 +3,12 @@ package clientimport
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 
+	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/settings"
 )
 
@@ -23,6 +26,42 @@ type settingSpec struct {
 	def string
 	// extra rows written with it (who set a limit).
 	extra map[string]string
+	// merge, when set, builds the row to write from the row as it is (empty
+	// when absent): the setting is one entry of a row that holds several.
+	merge func(old string, s Setting) string
+}
+
+// activeJobsSpec is the cap of one protocol inside the max_active_jobs_by_protocol row.
+func activeJobsSpec(kind job.Kind) settingSpec {
+	key := settings.KeyMaxActiveJobsByProtocol
+	read := func(row string) map[string]int {
+		var m map[string]int
+		if json.Unmarshal([]byte(row), &m) != nil || m == nil {
+			m = map[string]int{}
+		}
+		return m
+	}
+	return settingSpec{
+		def:   "0",
+		keys:  []string{key},
+		value: func(s Setting) string { return strconv.FormatInt(s.Int, 10) },
+		valid: func(s Setting) bool {
+			return s.Int == 0 || (s.Int >= settings.MinActiveJobs && s.Int <= settings.MaxActiveJobs)
+		},
+		current: func(rows map[string]string) string {
+			return strconv.Itoa(read(rows[key])[string(kind)])
+		},
+		merge: func(old string, s Setting) string {
+			m := read(old)
+			if s.Int == 0 {
+				delete(m, string(kind))
+			} else {
+				m[string(kind)] = int(s.Int)
+			}
+			b, _ := json.Marshal(m) // sorted keys
+			return string(b)
+		},
+	}
 }
 
 func speedSpec(target string, alt bool) settingSpec {
@@ -51,6 +90,8 @@ func speedSpec(target string, alt bool) settingSpec {
 func settingSpecs() map[string]settingSpec {
 	return map[string]settingSpec{
 		SettingSpeedUsenet:       speedSpec(settings.TargetUsenet, false),
+		SettingSpeedHTTP:         speedSpec(settings.TargetHTTP, false),
+		SettingActiveJobsHTTP:    activeJobsSpec(job.KindHTTP),
 		SettingSpeedTorrent:      speedSpec(settings.TargetTorrent, false),
 		SettingSpeedTorrentUp:    speedSpec(settings.TargetTorrentUp, false),
 		SettingAltSpeedTorrent:   speedSpec(settings.TargetTorrent, true),
@@ -175,7 +216,16 @@ func applySetting(ctx context.Context, tx *sql.Tx, it Item, pi PreviewItem) (App
 	for k, v := range sp.extra {
 		rows[k] = v
 	}
-	rows[sp.keys[len(sp.keys)-1]] = sp.value(*it.Setting)
+	last := sp.keys[len(sp.keys)-1]
+	rows[last] = sp.value(*it.Setting)
+	if sp.merge != nil {
+		var old string
+		err := tx.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, last).Scan(&old)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return ai, err
+		}
+		rows[last] = sp.merge(old, *it.Setting)
+	}
 	now := nowStr()
 	for k, v := range rows {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?)

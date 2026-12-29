@@ -52,6 +52,10 @@ export const svImportMessages = {
   "importMsg.too_many_items": "Filen innehåller fler än {limit} inställningar.",
   "importMsg.torrents_not_imported":
     "Torrents, med eller utan återupptagningsdata, importeras inte.",
+  "importMsg.encrypted_not_imported":
+    "JDownloader lagrar detta krypterat. Det dekrypteras aldrig, så ange det här för hand.",
+  "importMsg.value_clamped":
+    "Värdet {from} för {name} är högre än vad som tillåts här; {to} används.",
   "importMsg.unknown_client":
     "Inställningar från den här klienten kan inte importeras.",
   "importMsg.unknown_item": "Det objektet finns inte i förhandsgranskningen.",

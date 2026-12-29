@@ -51,6 +51,10 @@ export const csImportMessages = {
   "importMsg.too_many_items": "Soubor obsahuje více než {limit} nastavení.",
   "importMsg.torrents_not_imported":
     "Torrenty, s daty pro obnovení i bez nich, se neimportují.",
+  "importMsg.encrypted_not_imported":
+    "JDownloader to ukládá zašifrované. Nikdy se nedešifruje, proto to zadejte zde ručně.",
+  "importMsg.value_clamped":
+    "Hodnota {from} u {name} je vyšší, než je zde povoleno; použije se {to}.",
   "importMsg.unknown_client": "Nastavení tohoto klienta nelze importovat.",
   "importMsg.unknown_item": "Tato položka není v náhledu.",
   "importMsg.unknown_token":

@@ -52,6 +52,10 @@ export const ruImportMessages = {
   "importMsg.too_many_items": "В файле больше {limit} настроек.",
   "importMsg.torrents_not_imported":
     "Торренты, с данными для возобновления или без них, не импортируются.",
+  "importMsg.encrypted_not_imported":
+    "JDownloader хранит это в зашифрованном виде. Оно никогда не расшифровывается, поэтому введите его здесь вручную.",
+  "importMsg.value_clamped":
+    "Значение {from} для {name} больше допустимого здесь; будет использовано {to}.",
   "importMsg.unknown_client": "Настройки этого клиента импортировать нельзя.",
   "importMsg.unknown_item": "Этого элемента нет в предпросмотре.",
   "importMsg.unknown_token":
