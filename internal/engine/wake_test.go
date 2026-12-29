@@ -68,7 +68,7 @@ func TestCheckpointSyncsFilesTogether(t *testing.T) {
 	rel := nntptest.GenerateRelease(77, nntptest.ReleaseSpec{Name: "many", Files: specs, ArticleSize: 1000})
 	oneServer(v, t, rel, nntptest.Options{}, 8)
 	j := v.submit("many", rel)
-	var inFlight, peak atomic.Int32
+	var inFlight, peak, calls atomic.Int32
 	e := v.engine(func(o *Options) {
 		o.CheckpointInterval = time.Hour
 		o.SyncFile = func(f *os.File) error {
@@ -77,16 +77,19 @@ func TestCheckpointSyncsFilesTogether(t *testing.T) {
 			for p := peak.Load(); n > p && !peak.CompareAndSwap(p, n); p = peak.Load() {
 			}
 			time.Sleep(20 * time.Millisecond) // one log commit
+			calls.Add(1)
 			return f.Sync()
 		}
 	})
-	start := time.Now()
 	v.start(e)
 	v.waitState(j.ID, 20*time.Second, job.Completed)
-	if took := time.Since(start); took > 1500*time.Millisecond {
-		t.Fatalf("the job took %v: its 100 files were fsynced in turn (peak %d at once)", took, peak.Load())
+	// How many fsyncs were in flight at once says whether they ran in turn; the job's time does
+	// not: it holds the download and the publish too, and a loaded runner took 1.5 s to 2 s for
+	// it (peak 16 at the time) while the fsyncs overlapped as they should.
+	if n := calls.Load(); n < 100 {
+		t.Fatalf("%d fsyncs for 100 files", n)
 	}
-	if peak.Load() < 2 {
-		t.Fatalf("at most %d fsync at once", peak.Load())
+	if peak.Load() < 4 {
+		t.Fatalf("the files were fsynced in turn: at most %d at once", peak.Load())
 	}
 }
