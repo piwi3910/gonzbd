@@ -641,6 +641,31 @@ gave the end of its premium.
 sites, then the torrent network. Debrid accounts and remote sources have no switch of their own, so they are always
 `enabled`. A key that can only add NZBs, stream or show the widget gets 403.
 
+#### Changing a source
+
+`PATCH /api/v1/sources/{id}` (GONZBD-305, admin scope) switches a source on or off and renames it with one call, so a
+table can toggle any row without knowing the endpoint of its kind. `id` is the id of the list; the body has `enabled`
+and/or `name` and the answer is the source as the list now shows it.
+
+| Kind                                | `enabled` | `name`                  |
+| ----------------------------------- | --------- | ----------------------- |
+| Usenet server (`server:`)           | yes       | yes                     |
+| Debrid account (`debrid:`)          | no        | yes                     |
+| Remote source (`remote:`)           | no        | yes                     |
+| Site (`site:`)                      | no        | no (a site is its host) |
+| Torrent network (`torrent:network`) | no        | no                      |
+
+Switching a Usenet server off is the same change as `enabled: false` in `PUT /api/v1/servers/{id}`: it leaves the servers
+the engine fetches from at once and its connections are let go. A field the kind does not have, or a field that is not
+`enabled` or `name`, answers 400 with `reason` `source_field_unsupported` and `params` `field` and `kind`; an empty body
+answers `source_no_change`, a blank or too long name `source_name_invalid`. A refused call changes nothing, and an
+unknown id answers 404. Debrid accounts and remote sources stay always `enabled` in the list.
+
+Each change is one audit entry and one entry of the Activity log (also in the Audit tab): `type` `audit.source.enabled`
+(`params.enabled`) or `audit.source.renamed` (`params.from`, `params.to`), `target_type` the kind (`nzb`, `debrid`,
+`remote`) and `target_id` the source id. A call that sets what the source already has records nothing. Activity events
+have an optional `params` object for the entries a client words itself.
+
 ### Start paused by default
 
 `start_paused_default` of `GET`/`PUT /api/v1/settings/general` (off until set) records a new

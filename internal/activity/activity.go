@@ -8,6 +8,7 @@ package activity
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -66,7 +67,10 @@ type Event struct {
 	TargetType string    `json:"target_type,omitempty"`
 	TargetID   string    `json:"target_id,omitempty"`
 	Actor      string    `json:"actor,omitempty"`
-	Read       bool      `json:"read"`
+	// Params are the values a client puts in the text of Type (never a sentence); absent when the
+	// entry has none.
+	Params map[string]any `json:"params,omitempty"`
+	Read   bool           `json:"read"`
 }
 
 // Publisher receives the aggregated live events (events.Bus).
@@ -142,11 +146,17 @@ func (s *Service) Record(ctx context.Context, e Event) (Event, error) {
 	e.At = s.now().UTC()
 	e.Read = false
 	rec := e // what the writer and the announcement read; e is returned to the caller
+	params := ""
+	if len(rec.Params) > 0 {
+		if b, err := json.Marshal(rec.Params); err == nil {
+			params = redact.String(string(b))
+		}
+	}
 	id, err := s.st.TxAsyncID(ctx, "activity", func(tx *sql.Tx, id int64) error {
 		ctx := context.WithoutCancel(ctx) // runs on the store's writer: a cancelled statement would roll the whole batch back
 		_, err := tx.ExecContext(ctx,
-			`INSERT INTO activity(id, at, type, source, level, title, detail, target_type, target_id, actor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, rec.At.Format(time.RFC3339Nano), rec.Type, rec.Source, rec.Level, rec.Title, rec.Detail, rec.TargetType, rec.TargetID, rec.Actor)
+			`INSERT INTO activity(id, at, type, source, level, title, detail, target_type, target_id, actor, params) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, rec.At.Format(time.RFC3339Nano), rec.Type, rec.Source, rec.Level, rec.Title, rec.Detail, rec.TargetType, rec.TargetID, rec.Actor, params)
 		return err
 	}, func(id int64, err error) {
 		if err != nil {
@@ -204,12 +214,15 @@ func (s *Service) Emit(e Event) {
 func (s *Service) FromAudit(e audit.Entry) {
 	title, level := auditTitle(e)
 	detail := e.Detail
+	if len(e.Params) > 0 {
+		detail = e.TargetID // the change itself is in Params; the detail names what it was done to
+	}
 	if e.Actor != "" && e.Actor != "user" {
 		detail = strings.TrimSpace(e.Actor + " " + detail)
 	}
 	s.Note(context.Background(), Event{
 		Type: "audit." + e.Action, Source: SourceAudit, Level: level, Title: title, Detail: detail,
-		TargetType: e.TargetType, TargetID: e.TargetID, Actor: e.Actor,
+		TargetType: e.TargetType, TargetID: e.TargetID, Actor: e.Actor, Params: e.Params,
 	})
 }
 
@@ -231,6 +244,13 @@ func auditTitle(e audit.Entry) (string, string) {
 		return "Job removed from the history from a notification", LevelInfo
 	case "push.resume":
 		return "Downloads resumed from a notification", LevelInfo
+	case "source.enabled":
+		if on, _ := e.Params["enabled"].(bool); on {
+			return "Source switched on", LevelInfo
+		}
+		return "Source switched off", LevelInfo
+	case "source.renamed":
+		return "Source renamed", LevelInfo
 	case "push.refused":
 		return "Notification action refused", LevelWarn
 	}
@@ -356,7 +376,7 @@ func (s *Service) List(ctx context.Context, f Filter) (Page, error) {
 		args = append(args, f.Before)
 	}
 	rows, err := s.st.Read().QueryContext(ctx,
-		`SELECT id, at, type, source, level, title, detail, target_type, target_id, actor, read FROM activity`+where+` ORDER BY id DESC LIMIT ?`,
+		`SELECT id, at, type, source, level, title, detail, target_type, target_id, actor, params, read FROM activity`+where+` ORDER BY id DESC LIMIT ?`,
 		append(args, limit+1)...)
 	if err != nil {
 		return Page{}, fmt.Errorf("activity: list: %w", err)
@@ -367,8 +387,12 @@ func (s *Service) List(ctx context.Context, f Filter) (Page, error) {
 		var e Event
 		var at string
 		var read int
-		if err := rows.Scan(&e.ID, &at, &e.Type, &e.Source, &e.Level, &e.Title, &e.Detail, &e.TargetType, &e.TargetID, &e.Actor, &read); err != nil {
+		var params string
+		if err := rows.Scan(&e.ID, &at, &e.Type, &e.Source, &e.Level, &e.Title, &e.Detail, &e.TargetType, &e.TargetID, &e.Actor, &params, &read); err != nil {
 			return Page{}, err
+		}
+		if params != "" {
+			_ = json.Unmarshal([]byte(params), &e.Params)
 		}
 		e.At, _ = time.Parse(time.RFC3339Nano, at)
 		e.Read = read != 0

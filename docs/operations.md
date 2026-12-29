@@ -466,6 +466,9 @@ database become `nzb`, and the daily byte and job counts of the statistics are
 copied into the new per-protocol rollup as `nzb`. An older version does not
 read the new column and ignores the new table.
 
+Schema 0585 adds `activity.params` (the values of an activity entry that a client words itself, empty for the
+entries that have none); an older version does not read the column.
+
 ### Rollback limits
 
 - **Downgrading is not supported after a migration ran.** Migrations only go

@@ -7231,6 +7231,67 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Sources" }
+  /api/v1/sources/{id}:
+    patch:
+      x-required-scope: admin
+      summary: Switch a source on or off and rename it (GONZBD-305)
+      description: >
+        Changes `enabled` and/or `name` of one source of `GET /api/v1/sources`,
+        whatever its kind, with one call. `id` is the id that list gives
+        (`server:<id>`, `debrid:<id>`, `remote:<id>`, `site:<host>` or
+        `torrent:network`). Only a Usenet server has a switch: switching it off
+        takes it out of the servers the engine fetches from the way the switch
+        of `PUT /api/v1/servers/{id}` does, and its connections are let go.
+        A Usenet server, a debrid account and a remote source have a name; a
+        site is its host and the torrent network has none.
+
+
+        A field the kind does not have is refused with 400, reason
+        `source_field_unsupported` and the params `field` and `kind`; a field
+        that is not `enabled` or `name` is refused the same way, and a body
+        with neither answers `source_no_change`. A refused call changes
+        nothing. A name that is blank or too long answers `source_name_invalid`.
+        An unknown id answers 404.
+
+
+        Each change (a switch, a rename) is one audit entry and one Activity
+        entry: type `audit.source.enabled` (params `enabled`) or
+        `audit.source.renamed` (params `from`, `to`), `target_type` the kind
+        (`nzb`, `debrid`, `remote`), `target_id` the source id. A call that
+        sets what the source already has records nothing.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "server:3"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                enabled: { type: boolean }
+                name: { type: string, maxLength: 100 }
+      responses:
+        "200":
+          description: The source as the list now shows it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Source" }
+        "400":
+          description: A field the kind does not have, an unknown field, an empty body or an unusable name; `reason` and `params` say which.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: No such source.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /api/v1/health/refresh:
     post:
       x-required-scope: admin
@@ -12589,8 +12650,16 @@ components:
           type: string
           enum: [file, link, text]
         filename: { type: string, description: The name of an uploaded file. }
-        url: { type: string, description: The link, with secrets in its query string redacted. }
-        line: { type: integer, description: The 1-based line of a link of the pasted text. }
+        url:
+          {
+            type: string,
+            description: "The link, with secrets in its query string redacted.",
+          }
+        line:
+          {
+            type: integer,
+            description: "The 1-based line of a link of the pasted text.",
+          }
         status:
           type: string
           enum: [ok, pending, metadata_pending, refused, error]
@@ -12603,7 +12672,11 @@ components:
           type: integer
           format: int64
           description: Bytes; absent when not known (a magnet link without its metadata, a remote path, a web file whose server gave no length).
-        info_hash: { type: string, description: Of a torrent or magnet link, lower case. }
+        info_hash:
+          {
+            type: string,
+            description: "Of a torrent or magnet link, lower case.",
+          }
         metadata:
           type: string
           enum: [not_requested, fetched, pending, unavailable]
@@ -13979,9 +14052,27 @@ components:
           format: int64
           minimum: 0
           description: Web files, remote files and debrid together; a ceiling over http, remote and debrid.
-        http: { type: integer, format: int64, minimum: 0, description: Web files alone. }
-        remote: { type: integer, format: int64, minimum: 0, description: Remote files alone. }
-        debrid: { type: integer, format: int64, minimum: 0, description: Debrid downloads alone. }
+        http:
+          {
+            type: integer,
+            format: int64,
+            minimum: 0,
+            description: "Web files alone.",
+          }
+        remote:
+          {
+            type: integer,
+            format: int64,
+            minimum: 0,
+            description: "Remote files alone.",
+          }
+        debrid:
+          {
+            type: integer,
+            format: int64,
+            minimum: 0,
+            description: "Debrid downloads alone.",
+          }
         torrent: { type: integer, format: int64, minimum: 0 }
         torrent_up: { type: integer, format: int64, minimum: 0 }
     SpeedSources:
@@ -15546,7 +15637,11 @@ components:
                 description: server, category, api_key or folder for a setting; anything else is listed unsupported and never imported.
               name: { type: string }
               status: { type: string, enum: [supported, unsupported, changed] }
-              selected: { type: boolean, description: Whether the default selection imports it. }
+              selected:
+                {
+                  type: boolean,
+                  description: "Whether the default selection imports it.",
+                }
               conflict:
                 allOf: [{ $ref: "#/components/schemas/ClientImportMessage" }]
                 description: For a changed item, what differs here (field names, never values).
@@ -15639,6 +15734,10 @@ components:
         target_type: { type: string }
         target_id: { type: string }
         actor: { type: string }
+        params:
+          type: object
+          additionalProperties: true
+          description: The values a client puts in the text of `type`, for the entries that have a code to word (for example `audit.source.enabled`); absent otherwise.
         read: { type: boolean }
     ActivityPage:
       type: object

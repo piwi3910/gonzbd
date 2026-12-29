@@ -20,6 +20,7 @@ import (
 
 func (a *API) sourcesRoutes(h func(string, http.HandlerFunc)) {
 	h("GET /api/v1/sources", a.getSources)
+	h("PATCH /api/v1/sources/{id}", a.patchSource) // GONZBD-305
 }
 
 // The id of a source is its type and the key the type already has, joined by a colon: server:<id>,

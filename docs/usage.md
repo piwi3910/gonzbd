@@ -1268,6 +1268,8 @@ phone the row of tabs scrolls sideways.
   missing articles exceed what its recovery data can repair is stopped at once
   with the reason `download.cannot_complete`; up to 5 missing articles never
   stop a job).
+  A server's switch and name, like a debrid account's or a remote source's name, are also one call of the
+  native API ([Changing a source](api.md#changing-a-source)); each change is an entry in the activity log (Audit).
 - **BitTorrent**: the torrent network (route, VPN or proxy, kill switch,
   listening port), **Seeding torrents**, the Torznab indexers, and a button to the
   qBittorrent API under Settings, API access.

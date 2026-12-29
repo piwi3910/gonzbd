@@ -302,3 +302,27 @@ func (m *Manager) handleStats(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, st)
 }
+
+// Patch changes the switch and the name of one server and nothing else (GONZBD-305): the same Update and
+// Reload as PUT /api/v1/servers/{id}, so a server that is switched off leaves Eligible at once and the
+// engine lets its connections go the way the existing toggle does. A nil field is left as it is.
+func (m *Manager) Patch(ctx context.Context, id string, enabled *bool, name *string) (Server, error) {
+	cur, err := m.repo.Get(ctx, id)
+	if err != nil {
+		return Server{}, err
+	}
+	if enabled != nil {
+		cur.Enabled = *enabled
+	}
+	if name != nil {
+		cur.Name = *name
+	}
+	s, err := m.repo.Update(ctx, cur)
+	if err == nil {
+		err = m.Reload(ctx)
+	}
+	if err == nil && m.tuner != nil {
+		m.tuner.ServerEdited(context.WithoutCancel(ctx), s.ID) // ends a pin that Undo set
+	}
+	return s, err
+}
