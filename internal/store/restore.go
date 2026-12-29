@@ -31,7 +31,7 @@ func (s *Store) RestoreFrom(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
-	src, err := sql.Open("sqlite3", dsn(path, url.Values{"mode": {"ro"}, "_busy_timeout": {"5000"}}))
+	src, err := sql.Open(DriverName, dsn(path, url.Values{"mode": {"ro"}, "_busy_timeout": {"5000"}}))
 	if err != nil {
 		return fmt.Errorf("store: restore: %w", err)
 	}

@@ -13,8 +13,28 @@ import (
 	"strings"
 	"sync/atomic"
 
-	_ "github.com/mattn/go-sqlite3" // the one allowed driver
+	sqlite3 "github.com/mattn/go-sqlite3" // the one allowed driver
 )
+
+// DriverName is the database/sql driver every SQLite connection of Gonzo is opened with. It is
+// the SQLite driver plus PRAGMA temp_store = MEMORY on each new connection.
+//
+// SQLite opens a temporary file whenever a statement needs scratch space it keeps outside the
+// database: a statement journal (an INSERT ... SELECT, an upsert, a multi-row UPDATE), a sorter,
+// a temporary table or index. It looks for the file in SQLITE_TMPDIR, TMPDIR, /var/tmp,
+// /usr/tmp, /tmp and the working directory. The image runs with a read-only root filesystem and
+// no tmpfs, where none of those can be written, so the statement failed with "disk I/O error:
+// permission denied" (a torrent submitted with its client, once its row grew past a page).
+// Keeping that scratch space in memory means no write of SQLite depends on the container's
+// temporary directories; only /config (and the download directories) have to be writable.
+const DriverName = "sqlite3_gonzo"
+
+func init() {
+	sql.Register(DriverName, &sqlite3.SQLiteDriver{ConnectHook: func(c *sqlite3.SQLiteConn) error {
+		_, err := c.Exec(`PRAGMA temp_store = MEMORY`, nil)
+		return err
+	}})
+}
 
 // Store is a handle on the Gonzo database.
 type Store struct {
@@ -102,7 +122,7 @@ func openRead(ctx context.Context, path string) (*sql.DB, error) {
 	rq.Set("mode", "ro")
 	rq.Set("_foreign_keys", "on")
 	rq.Set("_busy_timeout", "5000")
-	r, err := sql.Open("sqlite3", dsn(path, rq))
+	r, err := sql.Open(DriverName, dsn(path, rq))
 	if err != nil {
 		return nil, fmt.Errorf("store: open %q read-only: %w", path, err)
 	}
@@ -138,7 +158,7 @@ func openHook(ctx context.Context, path string, migs []migration, mode string, b
 	wq.Set("_journal_mode", "WAL")
 	wq.Set("_synchronous", mode)
 	wq.Set("_txlock", "immediate")
-	w, err := sql.Open("sqlite3", dsn(path, wq))
+	w, err := sql.Open(DriverName, dsn(path, wq))
 	if err != nil {
 		return nil, fmt.Errorf("store: open %q: %w", path, err)
 	}

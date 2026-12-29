@@ -13,6 +13,8 @@ import (
 	"net/url"
 
 	"golang.org/x/crypto/argon2"
+
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 // Secrets in a backup (GONZBD-156, GONZBD-161).
@@ -181,7 +183,7 @@ func openFile(path string, rw bool) (*sql.DB, error) {
 		q.Set("mode", "ro")
 	}
 	u := url.URL{Scheme: "file", Path: path, RawQuery: q.Encode()}
-	db, err := sql.Open("sqlite3", u.String())
+	db, err := sql.Open(store.DriverName, u.String())
 	if err != nil {
 		return nil, fmt.Errorf("backup: %w", err)
 	}

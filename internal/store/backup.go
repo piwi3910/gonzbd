@@ -33,7 +33,7 @@ func (s *Store) Snapshot(ctx context.Context, destPath string) error {
 	if _, err := os.Stat(destPath); err == nil {
 		return fmt.Errorf("store: snapshot %q: already exists", destPath)
 	}
-	dst, err := sql.Open("sqlite3", dsn(destPath, url.Values{"_journal_mode": {"DELETE"}, "_busy_timeout": {"5000"}}))
+	dst, err := sql.Open(DriverName, dsn(destPath, url.Values{"_journal_mode": {"DELETE"}, "_busy_timeout": {"5000"}}))
 	if err != nil {
 		return fmt.Errorf("store: snapshot: %w", err)
 	}
@@ -89,7 +89,7 @@ func (s *Store) Snapshot(ctx context.Context, destPath string) error {
 // SQLite's integrity check or whose schema is newer than the binary's. The
 // file is opened read-only and not modified.
 func VerifyFile(ctx context.Context, path string) (int, error) {
-	db, err := sql.Open("sqlite3", dsn(path, url.Values{"mode": {"ro"}, "_busy_timeout": {"5000"}}))
+	db, err := sql.Open(DriverName, dsn(path, url.Values{"mode": {"ro"}, "_busy_timeout": {"5000"}}))
 	if err != nil {
 		return 0, fmt.Errorf("store: verify: %w", err)
 	}

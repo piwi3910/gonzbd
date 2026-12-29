@@ -317,3 +317,43 @@ func TestTxLazy(t *testing.T) {
 		t.Fatalf("commits total=%d lazy=%d, want lazy 2 (the failed one does not count)", total, lazy)
 	}
 }
+
+// TestEveryConnectionKeepsTempFilesInMemory: SQLite opens a temporary file for a statement journal,
+// a sorter or a temporary table, in SQLITE_TMPDIR, TMPDIR, /var/tmp, /usr/tmp, /tmp or the working
+// directory. The image runs with a read-only root filesystem and no tmpfs (see the Dockerfile), so
+// none of them can be written and the statement failed with "disk I/O error: permission denied".
+// Fails if a connection of the writer or the read pool does not have temp_store = MEMORY, which
+// keeps that scratch space off the disk.
+func TestEveryConnectionKeepsTempFilesInMemory(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(ctx, filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	const memory = 2 // PRAGMA temp_store: 0 default, 1 file, 2 memory
+	check := func(what string, db *sql.DB, n int) {
+		t.Helper()
+		// Hold several connections at once so the pool opens more than one.
+		var conns []*sql.Conn
+		for range n {
+			c, err := db.Conn(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			conns = append(conns, c)
+		}
+		for i, c := range conns {
+			var got int
+			if err := c.QueryRowContext(ctx, `PRAGMA temp_store`).Scan(&got); err != nil {
+				t.Fatal(err)
+			}
+			if got != memory {
+				t.Errorf("%s connection %d: temp_store = %d, want %d (memory)", what, i, got, memory)
+			}
+			_ = c.Close()
+		}
+	}
+	check("read", s.Read(), 4)
+	check("write", s.write, 1) // the writer is one connection
+}

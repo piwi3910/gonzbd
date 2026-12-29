@@ -31,7 +31,7 @@ func (s *Store) Summarize(ctx context.Context) (Summary, error) { return summari
 // SummarizeFile reads the summary of the database file at path, read-only.
 // The file should have passed VerifyFile.
 func SummarizeFile(ctx context.Context, path string) (Summary, error) {
-	db, err := sql.Open("sqlite3", dsn(path, url.Values{"mode": {"ro"}, "_busy_timeout": {"5000"}}))
+	db, err := sql.Open(DriverName, dsn(path, url.Values{"mode": {"ro"}, "_busy_timeout": {"5000"}}))
 	if err != nil {
 		return Summary{}, fmt.Errorf("store: summarize: %w", err)
 	}
