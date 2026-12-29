@@ -82,6 +82,10 @@ export const jaSettingsA = {
   "settings.aboutPane.checkTurnedOff": "アップデートの確認をオフにしました",
   "settings.aboutPane.alertTitle": "Gonzo {latest} が利用可能です",
   "settings.aboutPane.alertBody": "現在のバージョンは {version} です。",
+  "settings.aboutPane.backUpNow": "今すぐバックアップ",
+  "settings.aboutPane.backUpPassphrase": "パスフレーズでバックアップ",
+  "settings.aboutPane.installsNothing":
+    "Gonzo は自分では何もインストールしません。先にバックアップを取り、新しいイメージはご自身で再デプロイしてください。",
   "settings.aboutPane.version.title": "バージョン",
   "settings.aboutPane.version.description": "現在実行中のビルド",
   "settings.aboutPane.commit": "コミット",

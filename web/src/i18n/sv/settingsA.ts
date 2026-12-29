@@ -81,6 +81,10 @@ export const svSettingsA = {
   "settings.aboutPane.checkTurnedOff": "Uppdateringskontrollen är av",
   "settings.aboutPane.alertTitle": "Gonzo {latest} är tillgänglig",
   "settings.aboutPane.alertBody": "Du kör {version}.",
+  "settings.aboutPane.backUpNow": "Säkerhetskopiera nu",
+  "settings.aboutPane.backUpPassphrase": "Säkerhetskopiera med lösenfras",
+  "settings.aboutPane.installsNothing":
+    "Gonzo installerar ingenting själv. Ta en säkerhetskopia först och distribuera sedan den nya avbilden själv.",
   "settings.aboutPane.version.title": "Version",
   "settings.aboutPane.version.description": "Bygget som körs nu",
   "settings.aboutPane.commit": "Commit",

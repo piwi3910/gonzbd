@@ -81,6 +81,10 @@ export const csSettingsA = {
   "settings.aboutPane.checkTurnedOff": "Kontrola aktualizací vypnuta",
   "settings.aboutPane.alertTitle": "K dispozici je Gonzo {latest}",
   "settings.aboutPane.alertBody": "Používáte verzi {version}.",
+  "settings.aboutPane.backUpNow": "Zálohovat nyní",
+  "settings.aboutPane.backUpPassphrase": "Zálohovat s heslem",
+  "settings.aboutPane.installsNothing":
+    "Gonzo si nic samo neinstaluje. Nejdřív zálohujte a pak nový obraz nasaďte sami.",
   "settings.aboutPane.version.title": "Verze",
   "settings.aboutPane.version.description": "Právě spuštěné sestavení",
   "settings.aboutPane.commit": "Commit",

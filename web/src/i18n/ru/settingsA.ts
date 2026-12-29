@@ -82,6 +82,10 @@ export const ruSettingsA = {
   "settings.aboutPane.checkTurnedOff": "Проверка обновлений выключена",
   "settings.aboutPane.alertTitle": "Доступен Gonzo {latest}",
   "settings.aboutPane.alertBody": "Сейчас у вас версия {version}.",
+  "settings.aboutPane.backUpNow": "Создать копию сейчас",
+  "settings.aboutPane.backUpPassphrase": "Копия с парольной фразой",
+  "settings.aboutPane.installsNothing":
+    "Gonzo ничего не устанавливает сам. Сначала сделайте резервную копию, затем сами разверните новый образ.",
   "settings.aboutPane.version.title": "Версия",
   "settings.aboutPane.version.description": "Сборка, которая работает сейчас",
   "settings.aboutPane.commit": "Коммит",

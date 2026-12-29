@@ -82,6 +82,10 @@ export const deSettingsA = {
   "settings.aboutPane.checkTurnedOff": "Update-Prüfung ausgeschaltet",
   "settings.aboutPane.alertTitle": "Gonzo {latest} ist verfügbar",
   "settings.aboutPane.alertBody": "Sie verwenden {version}.",
+  "settings.aboutPane.backUpNow": "Jetzt sichern",
+  "settings.aboutPane.backUpPassphrase": "Mit Passphrase sichern",
+  "settings.aboutPane.installsNothing":
+    "Gonzo installiert selbst nichts. Sichern Sie zuerst und stellen Sie dann das neue Image selbst bereit.",
   "settings.aboutPane.version.title": "Version",
   "settings.aboutPane.version.description": "Der aktuell laufende Build",
   "settings.aboutPane.commit": "Commit",

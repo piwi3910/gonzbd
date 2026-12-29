@@ -30,6 +30,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/piwi3910/gonzo/internal/lazyre"
 	"github.com/piwi3910/gonzo/internal/store"
 )
 
@@ -69,6 +70,9 @@ type Manifest struct {
 	CreatedAt     time.Time `json:"created_at"`
 	// ContainsSecrets means secrets in the clear: only format 1 archives.
 	ContainsSecrets bool `json:"contains_secrets"`
+	// Label is the short name the admin gave a manual backup (GONZBD-341);
+	// empty for an unlabelled one.
+	Label string `json:"label,omitempty"`
 	// Secrets describes secrets.enc; nil when the archive holds no secrets.
 	Secrets *SecretsInfo `json:"secrets,omitempty"`
 	// Plugins describes the plugin files in the archive (plugins/<id>/...); nil
@@ -98,6 +102,20 @@ type Options struct {
 	// PluginsDir is the folder the plugins live in; the archive carries their
 	// files. Empty leaves them out.
 	PluginsDir string
+	// Label is recorded in the manifest. The caller has validated it.
+	Label string
+}
+
+// MaxLabel is the longest label a backup can carry.
+const MaxLabel = 40
+
+var labelRE = lazyre.New(`^[A-Za-z0-9_-]+$`)
+
+// ValidLabel reports whether s can label a backup: at most MaxLabel
+// characters, only letters, digits, dash and underscore. The empty label is
+// valid and means none.
+func ValidLabel(s string) bool {
+	return s == "" || (len(s) <= MaxLabel && labelRE.MatchString(s))
 }
 
 // SecretsState reports what the archive holds in the way of secrets.
@@ -144,7 +162,7 @@ func Write(ctx context.Context, st *store.Store, w io.Writer, o Options) (Manife
 	}
 	m := Manifest{
 		Format: Format, FormatVersion: FormatVersion, AppVersion: o.AppVersion, SchemaVersion: version,
-		CreatedAt: o.Now().UTC(), DBFile: dbName, DBBytes: size, DBSHA256: sum,
+		CreatedAt: o.Now().UTC(), Label: o.Label, DBFile: dbName, DBBytes: size, DBSHA256: sum,
 	}
 	var pfiles []pluginFile
 	if o.PluginsDir != "" {

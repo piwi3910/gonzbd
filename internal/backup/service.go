@@ -51,8 +51,10 @@ var ErrNotFound = errors.New("backup: no such backup")
 
 // Item is one stored backup.
 type Item struct {
-	Name          string    `json:"name"`
-	Kind          Kind      `json:"kind"`
+	Name string `json:"name"`
+	Kind Kind   `json:"kind"`
+	// Label is what the admin called a manual backup; omitted when none.
+	Label         string    `json:"label,omitempty"`
 	Size          int64     `json:"size"`
 	CreatedAt     time.Time `json:"created_at"`
 	AppVersion    string    `json:"app_version"`
@@ -66,7 +68,7 @@ type Item struct {
 }
 
 func itemOf(name string, size int64, m Manifest) Item {
-	it := Item{Name: name, Kind: kindOf(name), Size: size, CreatedAt: m.CreatedAt, AppVersion: m.AppVersion, SchemaVersion: m.SchemaVersion, Secrets: m.SecretsState()}
+	it := Item{Name: name, Kind: kindOf(name), Label: m.Label, Size: size, CreatedAt: m.CreatedAt, AppVersion: m.AppVersion, SchemaVersion: m.SchemaVersion, Secrets: m.SecretsState()}
 	if m.Secrets != nil {
 		it.Sealing, it.KeyID = m.Secrets.sealing(), m.Secrets.KeyID
 	}
@@ -184,6 +186,8 @@ type CreateOptions struct {
 	// Passphrase seals the secrets with it instead of the instance backup
 	// key. It is used for this call only and never stored or logged.
 	Passphrase string
+	// Label is stored with the backup (see ValidLabel); empty for none.
+	Label string
 }
 
 // KeyID names the instance backup key; empty when the service has none.
@@ -215,6 +219,9 @@ func (s *Service) createLocked(ctx context.Context, kind Kind, co CreateOptions)
 	if !ok {
 		return Item{}, fmt.Errorf("backup: unknown kind %q", kind)
 	}
+	if !ValidLabel(co.Label) {
+		return Item{}, fmt.Errorf("backup: invalid label")
+	}
 	now := s.o.Now().UTC()
 	stamp := now.Format("20060102T150405Z")
 	name := prefix + "-" + stamp + ".tar.gz"
@@ -224,7 +231,7 @@ func (s *Service) createLocked(ctx context.Context, kind Kind, co CreateOptions)
 		}
 		name = prefix + "-" + stamp + "-" + strconv.Itoa(i) + ".tar.gz"
 	}
-	m, err := WriteFile(ctx, s.o.Store, filepath.Join(s.Dir(), name), Options{AppVersion: s.o.AppVersion, TempDir: s.o.TempDir, Now: func() time.Time { return now }, Key: s.o.Key, Passphrase: co.Passphrase, PluginsDir: s.o.PluginsDir})
+	m, err := WriteFile(ctx, s.o.Store, filepath.Join(s.Dir(), name), Options{AppVersion: s.o.AppVersion, TempDir: s.o.TempDir, Now: func() time.Time { return now }, Key: s.o.Key, Passphrase: co.Passphrase, Label: co.Label, PluginsDir: s.o.PluginsDir})
 	if err != nil {
 		return Item{}, err
 	}

@@ -1,13 +1,25 @@
 import { t } from "../i18n/index.ts";
 import { useState } from "react";
 import { api } from "../api/client.ts";
-import { Alert, SettingsRow, SettingsSection, Switch } from "../ds/index.ts";
+import {
+  Alert,
+  Button,
+  SettingsRow,
+  SettingsSection,
+  Switch,
+} from "../ds/index.ts";
 import { formatDate } from "../format.ts";
 import { LoadState, type Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
 import type { About, UpdateStatus } from "./instance.ts";
+import type { BackupItem } from "./backup.ts";
+import { PassphraseDialog } from "./PassphraseDialog.tsx";
 import "./instance.css";
+
+/** The label of a backup made before upgrading: before-0_23_0 (labels take no dots). */
+export const upgradeLabel = (latest: string) =>
+  `before-${latest}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 40);
 
 const dash = (s: string) => s || "—";
 
@@ -35,11 +47,6 @@ function Found({ u, version }: { u: UpdateStatus; version: string }) {
       ) : (
         <span>{t("settings.aboutPane.noInfo")}</span>
       )}
-      {u.newer && u.url && (
-        <a href={u.url} target="_blank" rel="noopener noreferrer">
-          {t("settings.aboutPane.releaseNotes")}
-        </a>
-      )}
       <small>
         {u.ok
           ? t("settings.aboutPane.lastChecked", {
@@ -57,6 +64,7 @@ function Found({ u, version }: { u: UpdateStatus; version: string }) {
 export function AboutPane({ push }: { push: Push }) {
   const a = useLoad<About>("/api/v1/about");
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   const data = a.data;
   if (!data) {
     return (
@@ -94,18 +102,86 @@ export function AboutPane({ push }: { push: Push }) {
     }
   }
 
+  /** Back up now, before the admin redeploys: the same call as the Backup pane, labelled with the new version. */
+  async function backUp(passphrase?: string) {
+    setBusy(true);
+    try {
+      const b = await api<BackupItem>("/api/v1/backups", {
+        method: "POST",
+        body: {
+          label: upgradeLabel(data!.updates.latest ?? ""),
+          ...(passphrase ? { passphrase } : {}),
+        },
+      });
+      push({
+        tone: "good",
+        title: t("settings.backupPane.made"),
+        body: passphrase
+          ? t("settings.backupPane.madeSealed", { name: b.name })
+          : b.name,
+      });
+    } catch (e) {
+      push({
+        tone: "bad",
+        title: t("settings.backupPane.failed"),
+        body: errorText(e),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const u = data.updates;
   return (
     <>
-      {data.updates.newer && (
+      {u.newer && (
         <Alert
           tone="info"
           icon="download"
-          title={t("settings.aboutPane.alertTitle", {
-            latest: data.updates.latest ?? "",
-          })}
+          title={t("settings.aboutPane.alertTitle", { latest: u.latest ?? "" })}
         >
-          {t("settings.aboutPane.alertBody", { version: data.version })}
+          <p>{t("settings.aboutPane.alertBody", { version: data.version })}</p>
+          <p>
+            {u.url && (
+              <>
+                <a href={u.url} target="_blank" rel="noopener noreferrer">
+                  {t("settings.aboutPane.releaseNotes")}
+                </a>
+                {" · "}
+              </>
+            )}
+            {u.checked_at &&
+              t("settings.aboutPane.lastChecked", {
+                when: formatDate(u.checked_at),
+              })}
+          </p>
+          <p>{t("settings.aboutPane.installsNothing")}</p>
+          <p>
+            <Button
+              icon="archive"
+              disabled={busy}
+              onClick={() => void backUp()}
+            >
+              {t("settings.aboutPane.backUpNow")}
+            </Button>{" "}
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => setAsking(true)}
+            >
+              {t("settings.aboutPane.backUpPassphrase")}
+            </Button>
+          </p>
         </Alert>
+      )}
+      {asking && (
+        <PassphraseDialog
+          onCancel={() => setAsking(false)}
+          onConfirm={(p) => {
+            setAsking(false);
+            void backUp(p);
+          }}
+        />
       )}
       <SettingsSection
         title={t("settings.aboutPane.version.title")}

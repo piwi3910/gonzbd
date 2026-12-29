@@ -223,6 +223,15 @@ is shown in the pane and recorded once as an activity entry of type
 subscribe to as the event "Update available". Pre-releases and drafts are
 ignored.
 
+When a newer release is found, About shows its version, a link to the release
+notes, the time of the last check and **Back up now**, which makes the same
+backup as the Backup pane (with the same option to seal the secrets with a
+passphrase) and labels it `before-<version>`. That is all Gonzo does: it never
+downloads, installs or starts a new version, so the read-only, one-image
+container stays as it is. You redeploy the new image yourself (see
+[operations.md](operations.md#9-upgrades)). With the check off, About shows none
+of this.
+
 ## Go runtime memory limit
 
 With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limits.memory`), `serve` sets the Go soft memory limit (`GOMEMLIMIT`) to nine tenths of that limit. Set `GOMEMLIMIT` yourself to override.

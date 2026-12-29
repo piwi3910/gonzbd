@@ -79,6 +79,10 @@ export const settingsA = {
   "settings.aboutPane.checkTurnedOff": "Update check turned off",
   "settings.aboutPane.alertTitle": "Gonzo {latest} is available",
   "settings.aboutPane.alertBody": "You are running {version}.",
+  "settings.aboutPane.backUpNow": "Back up now",
+  "settings.aboutPane.backUpPassphrase": "Back up with a passphrase",
+  "settings.aboutPane.installsNothing":
+    "Gonzo installs nothing itself. Back up first, then redeploy the new image yourself.",
   "settings.aboutPane.version.title": "Version",
   "settings.aboutPane.version.description": "The build running now",
   "settings.aboutPane.commit": "Commit",

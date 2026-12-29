@@ -81,6 +81,15 @@ instance's own disk, which holds the same secrets in the database. And if the
 key and the state directory are lost together, the secrets in every backup not
 sealed with a passphrase are lost; everything else in them still restores.
 
+### Labels
+
+A backup made on request can carry a **label** of at most 40 characters
+(letters, digits, dash and underscore), for example `before-0_23`. It is kept
+in the manifest, shown in the backup list and returned as `label` by
+`GET /api/v1/backups`; `POST /api/v1/backups` takes it as `label`. A label does
+not change the kind: the backup stays "manual". About offers Back up now when a
+newer release was found and labels the backup `before-<version>`.
+
 ### Sealing with a passphrase instead
 
 Back up now has "Seal with a passphrase instead" (twice, at least 8
@@ -313,11 +322,11 @@ one, `POST /api/v1/backup-destinations/test`, `POST .../{id}/upload`,
 
 A `.tar.gz` with these entries:
 
-| entry           | content                                                                                                                                                                                                                                                                                            |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `manifest.json` | `format`, `format_version` (3), `app_version`, `schema_version`, `created_at`, `contains_secrets` (true only for a format 1 archive), `secrets` (`sealing`: `key` with its `key_id`, or `passphrase` with the key derivation parameters; the cipher and nonce), `db_file`, `db_bytes`, `db_sha256` |
-| `gonzo.db`      | the database snapshot, secrets blanked                                                                                                                                                                                                                                                             |
-| `secrets.enc`   | the encrypted secrets                                                                                                                                                                                                                                                                              |
+| entry           | content                                                                                                                                                                                                                                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifest.json` | `format`, `format_version` (3), `app_version`, `schema_version`, `created_at`, `label` (only when one was given), `contains_secrets` (true only for a format 1 archive), `secrets` (`sealing`: `key` with its `key_id`, or `passphrase` with the key derivation parameters; the cipher and nonce), `db_file`, `db_bytes`, `db_sha256` |
+| `gonzo.db`      | the database snapshot, secrets blanked                                                                                                                                                                                                                                                                                                |
+| `secrets.enc`   | the encrypted secrets                                                                                                                                                                                                                                                                                                                 |
 
 The snapshot comes from SQLite's online backup API (not a file copy), taken
 through one read transaction: it is the committed state at one instant, WAL

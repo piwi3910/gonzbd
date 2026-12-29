@@ -86,6 +86,10 @@ export const frSettingsA = {
     "Vérification des mises à jour désactivée",
   "settings.aboutPane.alertTitle": "Gonzo {latest} est disponible",
   "settings.aboutPane.alertBody": "Vous utilisez la version {version}.",
+  "settings.aboutPane.backUpNow": "Sauvegarder maintenant",
+  "settings.aboutPane.backUpPassphrase": "Sauvegarder avec une phrase secrète",
+  "settings.aboutPane.installsNothing":
+    "Gonzo n'installe rien lui-même. Sauvegardez d'abord, puis redéployez vous-même la nouvelle image.",
   "settings.aboutPane.version.title": "Version",
   "settings.aboutPane.version.description": "La version en cours d'exécution",
   "settings.aboutPane.commit": "Commit",

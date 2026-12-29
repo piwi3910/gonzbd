@@ -688,6 +688,16 @@ watched folder never read it, because Sonarr and Radarr expect a download to sta
 paused at intake has `paused_reason` `start_paused` in the job and queue answers until it is
 resumed; a job paused by hand has none.
 
+### Labelled backups
+
+`POST /api/v1/backups` (admin scope) takes an optional `label`: at most 40
+characters, letters, digits, dash and underscore (anything else answers 400
+for the field `label`). It is stored in the backup and returned as `label` by
+`GET /api/v1/backups`; the `kind` stays `manual`. The web app uses it for the
+Back up now action of About, which offers itself when the update check found a
+newer release (`GET /api/v1/about`, `updates.newer`). Gonzo never downloads or
+installs a release itself.
+
 ### Settings import
 
 One flow imports the settings of another download client: preview, apply with a rollback copy, rollback. SABnzbd is the first client on it (`/api/v1/import/sabnzbd/*`, see [Moving from SABnzbd](sabnzbd-migration.md)); the other clients plug in with one parser each and answer the same calls under `/api/v1/import/{client}/...`. `GET /api/v1/import/clients` lists the clients that can be imported from. All of it needs the admin scope.
