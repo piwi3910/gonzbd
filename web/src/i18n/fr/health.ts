@@ -200,4 +200,62 @@ export const frHealth = {
   "diagnostics.speed.kv.transferredCapped":
     "{size} en {seconds} (arrêté à la limite)",
   "diagnostics.speed.seconds": "{seconds} s",
+  "diagnostics.speed.running.http": "Récupération de l'adresse…",
+  "diagnostics.speed.running.httpPaused":
+    "Récupération de l'adresse (téléchargements en pause)…",
+  "diagnostics.speed.running.remote": "Lecture depuis la source distante…",
+  "diagnostics.speed.running.remotePaused":
+    "Lecture depuis la source distante (téléchargements en pause)…",
+  "diagnostics.speed.http.title": "Adresse web",
+  "diagnostics.speed.http.note":
+    "Récupère l'adresse saisie comme le fait un téléchargement web : via son proxy, ses règles d'adresses et les identifiants enregistrés. Elle lit 64 MB au plus en 15 secondes, n'écrit rien et n'est pas comptée dans les statistiques. Aucune adresse n'est choisie à votre place.",
+  "diagnostics.speed.http.url": "Adresse à récupérer",
+  "diagnostics.speed.http.test": "Tester l'adresse",
+  "diagnostics.speed.remote.title": "Source distante",
+  "diagnostics.speed.remote.note":
+    "Lit le plus gros fichier du dossier de la source, 64 MB au plus en 15 secondes, avec l'un des transferts de la source. Rien n'est écrit et rien n'est compté dans les statistiques.",
+  "diagnostics.speed.remote.none": "Aucune source distante n'est configurée.",
+  "diagnostics.speed.remote.pick": "Source distante",
+  "diagnostics.speed.remote.test": "Tester la source",
+  "diagnostics.speed.unsupported":
+    "Les services debrid et BitTorrent n'ont pas de test de débit : un chiffre honnête exige un fichier ou un essaim que vous choisissez vous-même.",
+  "diagnostics.speed.kv.target": "Testé",
+  "diagnostics.speed.note.no_articles":
+    "Aucun article à télécharger n'était disponible ; seule la connexion a été chronométrée.",
+  "diagnostics.speed.note.no_job":
+    "Aucun travail avec des articles n'est encore dans l'historique : seule la connexion a été chronométrée. Ajoutez un travail et relancez le test.",
+  "diagnostics.speed.code.not_supported":
+    "Il n'y a pas de test de débit pour {protocol}.",
+  "diagnostics.speed.code.target_required": "Choisissez ce qu'il faut tester.",
+  "diagnostics.speed.code.target_invalid":
+    "L'adresse doit être une adresse http ou https.",
+  "diagnostics.speed.code.no_such_target":
+    "Ce serveur ou cette source n'existe plus.",
+  "diagnostics.speed.code.invalid": "La demande ne peut pas être exécutée.",
+  "diagnostics.speed.code.busy":
+    "Un test de débit est déjà en cours. Attendez qu'il se termine ou annulez-le.",
+  "diagnostics.speed.code.slots_busy":
+    "Les téléchargements utilisent toutes les connexions que ce protocole autorise : le test n'a pas été lancé. Réessayez quand ils seront terminés.",
+  "diagnostics.speed.code.unavailable": "Ce test n'est pas disponible.",
+  "diagnostics.speed.code.connect_failed": "Connexion impossible : {reason}.",
+  "diagnostics.speed.code.no_articles":
+    "Aucun article n'a pu être téléchargé : {reason}.",
+  "diagnostics.speed.code.fetch_failed": "La récupération a échoué : {reason}.",
+  "diagnostics.speed.code.http_status": "Le serveur a répondu {status}.",
+  "diagnostics.speed.code.empty": "Rien n'a été reçu.",
+  "diagnostics.speed.code.no_file":
+    "La source distante ne contient aucun fichier à lire.",
+  "diagnostics.speed.code.failed": "Le test a échoué.",
+  "diagnostics.speed.reason.timeout": "la connexion a expiré",
+  "diagnostics.speed.reason.dns_failed": "le nom d'hôte est introuvable",
+  "diagnostics.speed.reason.connection_refused": "la connexion a été refusée",
+  "diagnostics.speed.reason.tls_failed": "la connexion sécurisée a échoué",
+  "diagnostics.speed.reason.connection_lost": "la connexion a été perdue",
+  "diagnostics.speed.reason.auth_failed":
+    "la connexion au compte a été refusée",
+  "diagnostics.speed.reason.blocked_address":
+    "les adresses privées sont bloquées (voir les réglages des téléchargements web)",
+  "diagnostics.speed.reason.articles_missing":
+    "le serveur n'a plus les articles",
+  "diagnostics.speed.reason.failed": "une erreur s'est produite",
 } satisfies Record<keyof typeof health, string>;

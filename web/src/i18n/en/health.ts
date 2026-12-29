@@ -196,4 +196,60 @@ export const health = {
   "diagnostics.speed.kv.transferredCapped":
     "{size} in {seconds} (stopped at the limit)",
   "diagnostics.speed.seconds": "{seconds} s",
+  "diagnostics.speed.running.http": "Fetching the address…",
+  "diagnostics.speed.running.httpPaused":
+    "Fetching the address (downloads paused)…",
+  "diagnostics.speed.running.remote": "Reading from the remote source…",
+  "diagnostics.speed.running.remotePaused":
+    "Reading from the remote source (downloads paused)…",
+  "diagnostics.speed.http.title": "Web address",
+  "diagnostics.speed.http.note":
+    "Fetches the address you enter the way a web download does: through its proxy, address rules and saved logins. It reads at most 64 MB in 15 seconds, writes nothing and is not counted in the statistics. No address is chosen for you.",
+  "diagnostics.speed.http.url": "Address to fetch",
+  "diagnostics.speed.http.test": "Test address",
+  "diagnostics.speed.remote.title": "Remote source",
+  "diagnostics.speed.remote.note":
+    "Reads the largest file in the source's folder, at most 64 MB in 15 seconds, using one of the source's transfers. Nothing is written, and nothing is counted in the statistics.",
+  "diagnostics.speed.remote.none": "No remote source is set up.",
+  "diagnostics.speed.remote.pick": "Remote source",
+  "diagnostics.speed.remote.test": "Test source",
+  "diagnostics.speed.unsupported":
+    "Debrid services and BitTorrent have no speed test: an honest figure needs a file or a swarm you choose yourself.",
+  "diagnostics.speed.kv.target": "Tested",
+  "diagnostics.speed.note.no_articles":
+    "No articles were available to download; only the connection was timed.",
+  "diagnostics.speed.note.no_job":
+    "No job with articles is in the history yet, so only the connection was timed. Add a job and run the test again.",
+  "diagnostics.speed.code.not_supported":
+    "There is no speed test for {protocol}.",
+  "diagnostics.speed.code.target_required": "Choose what to test.",
+  "diagnostics.speed.code.target_invalid":
+    "The address must be an http or https address.",
+  "diagnostics.speed.code.no_such_target":
+    "That server or source no longer exists.",
+  "diagnostics.speed.code.invalid": "The request cannot be run.",
+  "diagnostics.speed.code.busy":
+    "A speed test is already running. Wait for it to end or cancel it.",
+  "diagnostics.speed.code.slots_busy":
+    "Downloads are using every connection this protocol allows, so the test did not run. Try again when they have finished.",
+  "diagnostics.speed.code.unavailable": "This test is not available.",
+  "diagnostics.speed.code.connect_failed": "Could not connect: {reason}.",
+  "diagnostics.speed.code.no_articles":
+    "No article could be downloaded: {reason}.",
+  "diagnostics.speed.code.fetch_failed": "The fetch failed: {reason}.",
+  "diagnostics.speed.code.http_status": "The server answered {status}.",
+  "diagnostics.speed.code.empty": "Nothing was received.",
+  "diagnostics.speed.code.no_file": "The remote source holds no file to read.",
+  "diagnostics.speed.code.failed": "The test failed.",
+  "diagnostics.speed.reason.timeout": "the connection timed out",
+  "diagnostics.speed.reason.dns_failed": "the host name was not found",
+  "diagnostics.speed.reason.connection_refused": "the connection was refused",
+  "diagnostics.speed.reason.tls_failed": "the secure connection failed",
+  "diagnostics.speed.reason.connection_lost": "the connection was lost",
+  "diagnostics.speed.reason.auth_failed": "the login was refused",
+  "diagnostics.speed.reason.blocked_address":
+    "private addresses are blocked (see the web download settings)",
+  "diagnostics.speed.reason.articles_missing":
+    "the server no longer has the articles",
+  "diagnostics.speed.reason.failed": "an error occurred",
 } as const;

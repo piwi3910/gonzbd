@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/piwi3910/gonzo/internal/servers"
 	"github.com/piwi3910/gonzo/internal/syshealth"
@@ -82,5 +83,90 @@ func TestHealthAPI(t *testing.T) {
 		if rec := bare.do(r[0], r[1], nil, "application/json"); rec.Code != 501 {
 			t.Errorf("%s %s: %d", r[0], r[1], rec.Code)
 		}
+	}
+}
+
+// speedEnv is an API whose speed tests have probes that answer a fixed figure.
+func speedEnv(t *testing.T) (*env, *syshealth.Tests) {
+	t.Helper()
+	e := newEnv(t, 0)
+	tests := syshealth.NewTests(syshealth.TestDeps{
+		HTTPProbe: func(_ context.Context, raw string, _ int64, _ time.Duration) (syshealth.ProbeFigure, error) {
+			return syshealth.ProbeFigure{Target: raw, Bytes: 6 << 20, Seconds: 3}, nil
+		},
+		RemoteProbe: func(context.Context, string, int64, time.Duration) (syshealth.ProbeFigure, error) {
+			return syshealth.ProbeFigure{}, syshealth.ErrNoSuchTarget
+		},
+	})
+	e.mux = http.NewServeMux()
+	e.api = New(Options{Jobs: e.jobs, Control: e.ctl, Settings: e.set, Store: e.st, SpeedTests: tests})
+	e.api.Routes(e.mux)
+	return e, tests
+}
+
+type codedBody struct {
+	Error  string            `json:"error"`
+	Code   string            `json:"code"`
+	Params map[string]string `json:"params"`
+}
+
+// TestSpeedTestUnsupportedProtocol: debrid and torrent have no honest test and answer 400 with the code
+// speedtest_not_supported and the protocol as its parameter; a request with a missing or unusable target
+// answers a code too.
+func TestSpeedTestUnsupportedProtocol(t *testing.T) {
+	e, _ := speedEnv(t)
+	for _, p := range []string{"debrid", "torrent"} {
+		var b codedBody
+		e.json(t, "POST", "/api/v1/speedtests", `{"protocol":"`+p+`","target":"x"}`, 400, &b)
+		if b.Code != "speedtest_not_supported" || b.Params["protocol"] != p || b.Error == "" {
+			t.Fatalf("%s: %+v", p, b)
+		}
+	}
+	for body, code := range map[string]string{
+		`{"protocol":"http"}`:                           "speedtest_target_required",
+		`{"protocol":"http","target":"ftp://x/f"}`:      "speedtest_target_invalid",
+		`{"protocol":"remote"}`:                         "speedtest_target_required",
+		`{"protocol":"usenet"}`:                         "speedtest_target_required",
+		`{"protocol":"gopher","target":"x"}`:            "speedtest_not_supported",
+		`{"kind":"http","target":"file:///etc/passwd"}`: "speedtest_target_invalid",
+	} {
+		var b codedBody
+		e.json(t, "POST", "/api/v1/speedtests", body, 400, &b)
+		if b.Code != code {
+			t.Fatalf("%s: %+v", body, b)
+		}
+	}
+	var none struct {
+		Current *syshealth.Result `json:"current"`
+	}
+	e.json(t, "GET", "/api/v1/speedtests", "", 200, &none)
+	if none.Current != nil {
+		t.Fatalf("a refused request started a run: %+v", none.Current)
+	}
+}
+
+// TestSpeedTestPerProtocolAPI: an http test is started with a protocol and a target and the result has
+// bytes, seconds and speed; a second request while one runs is a 409 with its code.
+func TestSpeedTestPerProtocolAPI(t *testing.T) {
+	e, tests := speedEnv(t)
+	var started syshealth.Result
+	e.json(t, "POST", "/api/v1/speedtests", `{"protocol":"http","target":"https://files.example/big.bin"}`, 202, &started)
+	if started.Protocol != "http" || started.Kind != "http" {
+		t.Fatalf("started: %+v", started)
+	}
+	tests.Wait()
+	var st struct {
+		HTTP    *syshealth.Result  `json:"http"`
+		Remotes []syshealth.Result `json:"remotes"`
+	}
+	e.json(t, "GET", "/api/v1/speedtests", "", 200, &st)
+	if st.HTTP == nil || st.HTTP.State != syshealth.StateDone || st.HTTP.Bytes != 6<<20 || st.HTTP.Seconds != 3 || st.HTTP.BytesPerSec != float64(2<<20) {
+		t.Fatalf("got %+v", st.HTTP)
+	}
+	e.json(t, "POST", "/api/v1/speedtests", `{"protocol":"remote","target":"rs_gone"}`, 202, nil)
+	tests.Wait()
+	e.json(t, "GET", "/api/v1/speedtests", "", 200, &st)
+	if len(st.Remotes) != 1 || st.Remotes[0].ErrorCode != "speedtest_no_such_target" || st.Remotes[0].Error != "" {
+		t.Fatalf("got %+v", st.Remotes)
 	}
 }

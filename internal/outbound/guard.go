@@ -2,6 +2,7 @@ package outbound
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -35,9 +36,12 @@ func (g Guard) ViaProxy() bool {
 	return err == nil && u != nil
 }
 
+// ErrBlocked is what a refusal of a private address wraps.
+var ErrBlocked = errors.New("connections to private, loopback and link-local addresses are blocked")
+
 // Blocked is the refusal of a private address.
 func Blocked(ip netip.Addr) error {
-	return fmt.Errorf("connections to private, loopback and link-local addresses are blocked (%s); enable url_fetch_allow_private to allow them", ip.Unmap())
+	return fmt.Errorf("%w (%s); enable url_fetch_allow_private to allow them", ErrBlocked, ip.Unmap())
 }
 
 // Control is a net.Dialer ControlContext: it refuses a connection to a private address.

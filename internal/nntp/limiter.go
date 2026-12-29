@@ -122,6 +122,14 @@ func (l *AccountLimiter) tryAcquire() bool {
 	return true
 }
 
+// TryTake takes one connection slot if one is free and never waits: a caller
+// that must not compete with downloads (the speed test) uses it and gives the
+// slot back with Give.
+func (l *AccountLimiter) TryTake() bool { return l.tryAcquire() }
+
+// Give returns a slot taken with TryTake.
+func (l *AccountLimiter) Give() { l.release() }
+
 func (l *AccountLimiter) release() {
 	l.mu.Lock()
 	l.used--

@@ -194,4 +194,62 @@ export const svHealth = {
   "diagnostics.speed.kv.transferredCapped":
     "{size} på {seconds} (stoppades vid gränsen)",
   "diagnostics.speed.seconds": "{seconds} s",
+  "diagnostics.speed.running.http": "Hämtar adressen…",
+  "diagnostics.speed.running.httpPaused":
+    "Hämtar adressen (nedladdningar pausade)…",
+  "diagnostics.speed.running.remote": "Läser från fjärrkällan…",
+  "diagnostics.speed.running.remotePaused":
+    "Läser från fjärrkällan (nedladdningar pausade)…",
+  "diagnostics.speed.http.title": "Webbadress",
+  "diagnostics.speed.http.note":
+    "Hämtar adressen du anger på samma sätt som en webbnedladdning: via dess proxy, adressregler och sparade inloggningar. Högst 64 MB läses på 15 sekunder, inget skrivs och det räknas inte i statistiken. Ingen adress väljs åt dig.",
+  "diagnostics.speed.http.url": "Adress att hämta",
+  "diagnostics.speed.http.test": "Testa adress",
+  "diagnostics.speed.remote.title": "Fjärrkälla",
+  "diagnostics.speed.remote.note":
+    "Läser den största filen i källans mapp, högst 64 MB på 15 sekunder, med en av källans överföringar. Inget skrivs och inget räknas i statistiken.",
+  "diagnostics.speed.remote.none": "Ingen fjärrkälla är inställd.",
+  "diagnostics.speed.remote.pick": "Fjärrkälla",
+  "diagnostics.speed.remote.test": "Testa källa",
+  "diagnostics.speed.unsupported":
+    "Debrid-tjänster och BitTorrent har inget hastighetstest: ett ärligt värde kräver en fil eller en svärm som du själv väljer.",
+  "diagnostics.speed.kv.target": "Testat",
+  "diagnostics.speed.note.no_articles":
+    "Det fanns inga artiklar att ladda ned; bara anslutningen mättes.",
+  "diagnostics.speed.note.no_job":
+    "Det finns ännu inget jobb med artiklar i historiken, så bara anslutningen mättes. Lägg till ett jobb och kör testet igen.",
+  "diagnostics.speed.code.not_supported":
+    "Det finns inget hastighetstest för {protocol}.",
+  "diagnostics.speed.code.target_required": "Välj vad som ska testas.",
+  "diagnostics.speed.code.target_invalid":
+    "Adressen måste vara en http- eller https-adress.",
+  "diagnostics.speed.code.no_such_target":
+    "Servern eller källan finns inte längre.",
+  "diagnostics.speed.code.invalid": "Begäran kan inte köras.",
+  "diagnostics.speed.code.busy":
+    "Ett hastighetstest pågår redan. Vänta tills det är klart eller avbryt det.",
+  "diagnostics.speed.code.slots_busy":
+    "Nedladdningar använder alla anslutningar som protokollet tillåter, så testet kördes inte. Försök igen när de är klara.",
+  "diagnostics.speed.code.unavailable": "Det här testet är inte tillgängligt.",
+  "diagnostics.speed.code.connect_failed":
+    "Det gick inte att ansluta: {reason}.",
+  "diagnostics.speed.code.no_articles":
+    "Ingen artikel kunde laddas ned: {reason}.",
+  "diagnostics.speed.code.fetch_failed": "Hämtningen misslyckades: {reason}.",
+  "diagnostics.speed.code.http_status": "Servern svarade {status}.",
+  "diagnostics.speed.code.empty": "Ingenting togs emot.",
+  "diagnostics.speed.code.no_file":
+    "Fjärrkällan innehåller ingen fil att läsa.",
+  "diagnostics.speed.code.failed": "Testet misslyckades.",
+  "diagnostics.speed.reason.timeout": "anslutningen gick ut",
+  "diagnostics.speed.reason.dns_failed": "värdnamnet hittades inte",
+  "diagnostics.speed.reason.connection_refused": "anslutningen nekades",
+  "diagnostics.speed.reason.tls_failed": "den säkra anslutningen misslyckades",
+  "diagnostics.speed.reason.connection_lost": "anslutningen bröts",
+  "diagnostics.speed.reason.auth_failed": "inloggningen nekades",
+  "diagnostics.speed.reason.blocked_address":
+    "privata adresser är blockerade (se inställningarna för webbnedladdningar)",
+  "diagnostics.speed.reason.articles_missing":
+    "servern har inte artiklarna kvar",
+  "diagnostics.speed.reason.failed": "ett fel uppstod",
 } satisfies Record<keyof typeof health, string>;

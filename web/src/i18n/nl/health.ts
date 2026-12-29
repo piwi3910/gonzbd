@@ -201,4 +201,61 @@ export const nlHealth = {
   "diagnostics.speed.kv.transferredCapped":
     "{size} in {seconds} (gestopt bij de limiet)",
   "diagnostics.speed.seconds": "{seconds} s",
+  "diagnostics.speed.running.http": "Het adres ophalen…",
+  "diagnostics.speed.running.httpPaused":
+    "Het adres ophalen (downloads gepauzeerd)…",
+  "diagnostics.speed.running.remote": "Lezen van de externe bron…",
+  "diagnostics.speed.running.remotePaused":
+    "Lezen van de externe bron (downloads gepauzeerd)…",
+  "diagnostics.speed.http.title": "Webadres",
+  "diagnostics.speed.http.note":
+    "Haalt het ingevoerde adres op zoals een webdownload dat doet: via de proxy, de adresregels en de opgeslagen logins daarvan. Er wordt maximaal 64 MB in 15 seconden gelezen, er wordt niets geschreven en het telt niet mee in de statistieken. Er wordt geen adres voor u gekozen.",
+  "diagnostics.speed.http.url": "Op te halen adres",
+  "diagnostics.speed.http.test": "Adres testen",
+  "diagnostics.speed.remote.title": "Externe bron",
+  "diagnostics.speed.remote.note":
+    "Leest het grootste bestand in de map van de bron, maximaal 64 MB in 15 seconden, via één van de overdrachten van de bron. Er wordt niets geschreven en niets meegeteld in de statistieken.",
+  "diagnostics.speed.remote.none": "Er is geen externe bron ingesteld.",
+  "diagnostics.speed.remote.pick": "Externe bron",
+  "diagnostics.speed.remote.test": "Bron testen",
+  "diagnostics.speed.unsupported":
+    "Voor debrid-diensten en BitTorrent bestaat geen snelheidstest: een eerlijk cijfer vraagt om een bestand of swarm die u zelf kiest.",
+  "diagnostics.speed.kv.target": "Getest",
+  "diagnostics.speed.note.no_articles":
+    "Er waren geen artikelen om te downloaden; alleen de verbinding is gemeten.",
+  "diagnostics.speed.note.no_job":
+    "Er staat nog geen taak met artikelen in de geschiedenis, dus alleen de verbinding is gemeten. Voeg een taak toe en voer de test opnieuw uit.",
+  "diagnostics.speed.code.not_supported":
+    "Voor {protocol} bestaat geen snelheidstest.",
+  "diagnostics.speed.code.target_required": "Kies wat u wilt testen.",
+  "diagnostics.speed.code.target_invalid":
+    "Het adres moet een http- of https-adres zijn.",
+  "diagnostics.speed.code.no_such_target":
+    "Die server of bron bestaat niet meer.",
+  "diagnostics.speed.code.invalid": "Het verzoek kan niet worden uitgevoerd.",
+  "diagnostics.speed.code.busy":
+    "Er loopt al een snelheidstest. Wacht tot die klaar is of annuleer hem.",
+  "diagnostics.speed.code.slots_busy":
+    "Downloads gebruiken alle verbindingen die dit protocol toestaat, dus de test is niet uitgevoerd. Probeer het opnieuw als ze klaar zijn.",
+  "diagnostics.speed.code.unavailable": "Deze test is niet beschikbaar.",
+  "diagnostics.speed.code.connect_failed": "Verbinden mislukt: {reason}.",
+  "diagnostics.speed.code.no_articles":
+    "Er kon geen artikel worden gedownload: {reason}.",
+  "diagnostics.speed.code.fetch_failed": "Ophalen mislukt: {reason}.",
+  "diagnostics.speed.code.http_status": "De server antwoordde met {status}.",
+  "diagnostics.speed.code.empty": "Er is niets ontvangen.",
+  "diagnostics.speed.code.no_file":
+    "De externe bron bevat geen bestand om te lezen.",
+  "diagnostics.speed.code.failed": "De test is mislukt.",
+  "diagnostics.speed.reason.timeout": "de verbinding is verlopen",
+  "diagnostics.speed.reason.dns_failed": "de hostnaam is niet gevonden",
+  "diagnostics.speed.reason.connection_refused": "de verbinding is geweigerd",
+  "diagnostics.speed.reason.tls_failed": "de beveiligde verbinding is mislukt",
+  "diagnostics.speed.reason.connection_lost": "de verbinding is verbroken",
+  "diagnostics.speed.reason.auth_failed": "de login is geweigerd",
+  "diagnostics.speed.reason.blocked_address":
+    "privéadressen zijn geblokkeerd (zie de instellingen voor webdownloads)",
+  "diagnostics.speed.reason.articles_missing":
+    "de server heeft de artikelen niet meer",
+  "diagnostics.speed.reason.failed": "er is een fout opgetreden",
 } satisfies Record<keyof typeof health, string>;

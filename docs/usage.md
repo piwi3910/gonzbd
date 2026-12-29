@@ -1486,7 +1486,49 @@ written or write slowly, the incomplete and complete folders on different
 filesystems, too few connections for the measured line, a clock that differs
 from a news server) with a plain explanation and a link to the setting, and the
 dashboard shows a badge while a check is at warning or error. **Speed tests**
-for one server, the disks and the network run on request, one at a time and
-cancellable. Logs are
+for one server, the disks, the network, a web address and a remote source run
+on request, one at a time and cancellable (see [Speed tests](#speed-tests)).
+Logs are
 available live in the UI and as JSON lines on stderr. Prometheus metrics and a
 Grafana dashboard are described in [Metrics and logs](metrics.md).
+
+### Speed tests
+
+A test asked for by protocol takes a `protocol` and a `target` (`POST
+/api/v1/speedtests`; the Diagnostics screen does it for you):
+
+| Protocol | Target                | What it measures                                                                           |
+| -------- | --------------------- | ------------------------------------------------------------------------------------------ |
+| `usenet` | a server id           | the connection time, then articles of a recent job over up to four connections             |
+| `http`   | an address you type   | one fetch of that address, at most 64 MB in 15 seconds                                     |
+| `remote` | a remote source id    | one read of the largest file in the source's folder, at most 64 MB in 15 seconds           |
+| `debrid`, `torrent` | -          | not supported: they answer 400 with the code `speedtest_not_supported`                     |
+
+Debrid and BitTorrent have no honest test without a file or a swarm you choose
+yourself, so Gonzo does not invent one. Nothing is fetched from an outside
+service unless you type its address: the address field of the web address test
+starts empty. (The older network test still has its own optional test file, set
+in the same card; it is the only test with a default address, a public 100 Mbit
+file, and you can empty the field to turn it off.)
+
+How a test treats limits:
+
+- The web address test goes through the same client as web downloads: only
+  `http` and `https` addresses, the outbound proxy, the address policy (a
+  private, loopback or link-local address is refused unless web downloads may
+  reach one), the login saved for the host (sent to that host only, also after a
+  redirect) and the checks on a redirect. Credentials and secret query values
+  are never shown in a result.
+- A test takes only connections the protocol's own limit has free and never
+  waits for one: one connection of the host (the per-host limit of web
+  downloads), one transfer of the remote source, or up to four connections of
+  the server's account. When downloads hold them all, the test ends as failed
+  with `speedtest_slots_busy` and downloads are never held back for it. Tick
+  **Pause downloads during the test** to free them.
+- A test writes nothing to disk. Its bytes are not counted in the statistics, the
+  quotas, the history or the speed graph, and the speed limits do not slow it:
+  the figure is what the line gives, not what the limit allows.
+- A result has `bytes`, `seconds` and `bytes_per_sec` (numbers; the web app shows
+  the speed in bytes or bits per second as set in your preferences). Failures and
+  notes are a code with parameters (`error_code`, `error_params`, `note_code`),
+  which the web app words in your language.

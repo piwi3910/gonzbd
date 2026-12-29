@@ -7677,7 +7677,7 @@ paths:
       summary: Running and last speed test results
       responses:
         "200":
-          description: The run in progress (null when none), the last result of each server tested, of the disk test and of the network test, and the network test file address.
+          description: The run in progress (null when none), the last result of each server tested, of the disk test, of the network test, of the http test and of each remote source tested, and the network test file address.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SpeedTests" }
@@ -7701,15 +7701,47 @@ paths:
         (8 seconds each) and deletes it. network downloads the test file (at
         most 64 MiB, 15 seconds) through the outbound proxy; without a file
         address the run ends as skipped.
+
+
+        A test can also be asked for by protocol with `protocol` and `target`
+        (GONZBD-349). usenet is the server test (target is a server id). http
+        fetches the address in target through the client of web downloads, so
+        only http and https addresses, the address policy of web downloads
+        (a private address is refused unless they may reach one), the
+        credentials saved for the host and the checks on a redirect apply; no
+        address is ever chosen for you. remote reads the largest file of the
+        remote source in target (its folder and the folders directly in it).
+        http and remote read at most 64 MiB for at most 15 seconds, write
+        nothing, and their bytes are not counted in the statistics, the quotas
+        or the history; the speed limits do not slow them, so the figure is
+        the line. Each takes only what the protocol's own limit has free and
+        never waits for it: one connection of the host (the per-host limit of
+        web downloads), one transfer of the source, or up to four connections
+        of the server's account. When jobs hold them all the run ends as
+        failed with code speedtest_slots_busy. debrid and torrent have no
+        honest test without a file or a swarm the user chose and answer 400
+        with code speedtest_not_supported. A test asked for by protocol
+        answers with codes and parameters only (error_code, note_code), never
+        with text.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [kind]
               properties:
-                kind: { type: string, enum: [server, disk, network] }
+                kind:
+                  type: string
+                  enum: [server, disk, network, http, remote]
+                  description: The older way to ask; ignored when protocol is set.
+                protocol:
+                  type: string
+                  enum: [usenet, http, remote, debrid, torrent]
+                target:
+                  type: string
+                  description: >
+                    The server id (usenet), the address (http) or the remote
+                    source id (remote). Required for those protocols.
                 server_id:
                   { type: string, description: Required for kind server. }
                 articles:
@@ -7731,9 +7763,16 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SpeedTestResult" }
-        "400": { $ref: "#/components/responses/Error" }
+        "400":
+          description: >
+            The request cannot run. code is one of speedtest_not_supported
+            (params.protocol), speedtest_target_required,
+            speedtest_target_invalid or speedtest_invalid.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
         "409":
-          description: A speed test is already running.
+          description: A speed test is already running (code speedtest_busy).
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -11730,19 +11769,67 @@ components:
       required: [id, kind, state, started_at, paused_downloads]
       properties:
         id: { type: string }
-        kind: { type: string, enum: [server, disk, network] }
+        kind: { type: string, enum: [server, disk, network, http, remote] }
+        protocol:
+          type: string
+          enum: [usenet, http, remote]
+          description: Set for the test of one protocol.
+        target:
+          type: string
+          description: The id of the server or remote source tested. An address is never echoed, it may carry a secret.
+        bytes:
+          type: integer
+          format: int64
+          description: Bytes the run measured, whatever its kind; 0 until it ended.
+        seconds: { type: number }
+        bytes_per_sec:
+          type: number
+          description: Bytes per second, a number; the web app shows it in the user's unit.
         state:
           { type: string, enum: [running, done, failed, cancelled, skipped] }
         started_at: { type: string, format: date-time }
         finished_at: { type: string, format: date-time }
         paused_downloads: { type: boolean }
-        error: { type: string }
+        error:
+          type: string
+          description: English text of why a run failed; empty for a test asked for by protocol.
+        error_code:
+          type: string
+          description: >
+            Why a run failed, as a code the web app renders: speedtest_slots_busy,
+            speedtest_no_such_target, speedtest_connect_failed,
+            speedtest_no_articles_downloaded, speedtest_fetch_failed,
+            speedtest_http_status, speedtest_empty, speedtest_no_file,
+            speedtest_target_invalid, speedtest_unavailable or speedtest_failed.
+        error_params:
+          type: object
+          additionalProperties: true
+          description: The values of the code, for example reason, status or protocol.
         note:
           {
             type: string,
             description: A plain remark,
             for example why a test was skipped.,
           }
+        note_code:
+          type: string
+          description: speedtest_note_no_articles, speedtest_note_no_job or speedtest_note_no_url.
+        note_params:
+          type: object
+          additionalProperties: true
+        probe:
+          type: object
+          description: What the http and the remote test measured.
+          properties:
+            target:
+              type: string
+              description: The address without credentials or secret query values, or the name of the remote source.
+            proxy: { type: string }
+            bytes: { type: integer, format: int64 }
+            first_byte_ms: { type: integer, format: int64 }
+            seconds: { type: number }
+            bytes_per_sec: { type: number }
+            capped: { type: boolean }
         server:
           type: object
           properties:
@@ -11816,6 +11903,14 @@ components:
         network:
           nullable: true
           allOf: [{ $ref: "#/components/schemas/SpeedTestResult" }]
+        http:
+          nullable: true
+          description: The last http test.
+          allOf: [{ $ref: "#/components/schemas/SpeedTestResult" }]
+        remotes:
+          type: array
+          description: The last test of each remote source.
+          items: { $ref: "#/components/schemas/SpeedTestResult" }
         settings: { $ref: "#/components/schemas/SpeedTestSettings" }
     DiagnosticsBenchmark:
       type: object
@@ -13067,7 +13162,7 @@ components:
           description: A stable machine code for a refusal, for example on 409 from /jobs/{id}/force.
         code:
           type: string
-          description: On an import error, the code the web app renders in the user's language (with params, whose values there can also be numbers or lists); error stays the English text.
+          description: On an import error or a speed test refusal, the code the web app renders in the user's language (with params, whose values there can also be numbers or lists); error stays the English text.
         params:
           type: object
           additionalProperties: { type: string }

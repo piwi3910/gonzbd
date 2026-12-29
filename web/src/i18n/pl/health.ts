@@ -194,4 +194,64 @@ export const plHealth = {
   "diagnostics.speed.kv.transferredCapped":
     "{size} w {seconds} (zatrzymano na limicie)",
   "diagnostics.speed.seconds": "{seconds} s",
+  "diagnostics.speed.running.http": "Pobieranie adresu…",
+  "diagnostics.speed.running.httpPaused":
+    "Pobieranie adresu (pobieranie wstrzymane)…",
+  "diagnostics.speed.running.remote": "Odczyt ze źródła zdalnego…",
+  "diagnostics.speed.running.remotePaused":
+    "Odczyt ze źródła zdalnego (pobieranie wstrzymane)…",
+  "diagnostics.speed.http.title": "Adres internetowy",
+  "diagnostics.speed.http.note":
+    "Pobiera wpisany adres tak jak pobieranie z sieci: przez jego proxy, reguły adresów i zapisane dane logowania. Odczytuje najwyżej 64 MB w 15 sekund, niczego nie zapisuje i nie jest wliczane do statystyk. Żaden adres nie jest wybierany za Ciebie.",
+  "diagnostics.speed.http.url": "Adres do pobrania",
+  "diagnostics.speed.http.test": "Testuj adres",
+  "diagnostics.speed.remote.title": "Źródło zdalne",
+  "diagnostics.speed.remote.note":
+    "Odczytuje największy plik w folderze źródła, najwyżej 64 MB w 15 sekund, używając jednego z transferów źródła. Niczego nie zapisuje i nie wlicza do statystyk.",
+  "diagnostics.speed.remote.none":
+    "Nie skonfigurowano żadnego źródła zdalnego.",
+  "diagnostics.speed.remote.pick": "Źródło zdalne",
+  "diagnostics.speed.remote.test": "Testuj źródło",
+  "diagnostics.speed.unsupported":
+    "Usługi debrid i BitTorrent nie mają testu prędkości: rzetelny wynik wymaga pliku lub roju wybranego przez Ciebie.",
+  "diagnostics.speed.kv.target": "Testowano",
+  "diagnostics.speed.note.no_articles":
+    "Brak artykułów do pobrania; zmierzono tylko połączenie.",
+  "diagnostics.speed.note.no_job":
+    "W historii nie ma jeszcze zadania z artykułami, więc zmierzono tylko połączenie. Dodaj zadanie i uruchom test ponownie.",
+  "diagnostics.speed.code.not_supported":
+    "Dla {protocol} nie ma testu prędkości.",
+  "diagnostics.speed.code.target_required": "Wybierz, co testować.",
+  "diagnostics.speed.code.target_invalid":
+    "Adres musi być adresem http lub https.",
+  "diagnostics.speed.code.no_such_target":
+    "Ten serwer lub źródło już nie istnieje.",
+  "diagnostics.speed.code.invalid": "Nie można wykonać tego żądania.",
+  "diagnostics.speed.code.busy":
+    "Test prędkości już trwa. Poczekaj na jego koniec lub go anuluj.",
+  "diagnostics.speed.code.slots_busy":
+    "Pobieranie zajmuje wszystkie połączenia dozwolone dla tego protokołu, więc test się nie uruchomił. Spróbuj ponownie po ich zakończeniu.",
+  "diagnostics.speed.code.unavailable": "Ten test jest niedostępny.",
+  "diagnostics.speed.code.connect_failed": "Nie udało się połączyć: {reason}.",
+  "diagnostics.speed.code.no_articles":
+    "Nie udało się pobrać żadnego artykułu: {reason}.",
+  "diagnostics.speed.code.fetch_failed":
+    "Pobieranie się nie powiodło: {reason}.",
+  "diagnostics.speed.code.http_status": "Serwer odpowiedział kodem {status}.",
+  "diagnostics.speed.code.empty": "Nic nie zostało odebrane.",
+  "diagnostics.speed.code.no_file":
+    "Źródło zdalne nie zawiera pliku do odczytu.",
+  "diagnostics.speed.code.failed": "Test się nie powiódł.",
+  "diagnostics.speed.reason.timeout": "upłynął limit czasu połączenia",
+  "diagnostics.speed.reason.dns_failed": "nie znaleziono nazwy hosta",
+  "diagnostics.speed.reason.connection_refused": "połączenie zostało odrzucone",
+  "diagnostics.speed.reason.tls_failed":
+    "połączenie szyfrowane nie powiodło się",
+  "diagnostics.speed.reason.connection_lost": "połączenie zostało zerwane",
+  "diagnostics.speed.reason.auth_failed": "logowanie zostało odrzucone",
+  "diagnostics.speed.reason.blocked_address":
+    "adresy prywatne są zablokowane (zob. ustawienia pobierania z sieci)",
+  "diagnostics.speed.reason.articles_missing":
+    "serwer nie ma już tych artykułów",
+  "diagnostics.speed.reason.failed": "wystąpił błąd",
 } satisfies Record<keyof typeof health, string>;

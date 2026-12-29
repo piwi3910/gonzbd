@@ -195,4 +195,61 @@ export const esHealth = {
   "diagnostics.speed.kv.transferredCapped":
     "{size} en {seconds} (detenido en el límite)",
   "diagnostics.speed.seconds": "{seconds} s",
+  "diagnostics.speed.running.http": "Descargando la dirección…",
+  "diagnostics.speed.running.httpPaused":
+    "Descargando la dirección (descargas en pausa)…",
+  "diagnostics.speed.running.remote": "Leyendo de la fuente remota…",
+  "diagnostics.speed.running.remotePaused":
+    "Leyendo de la fuente remota (descargas en pausa)…",
+  "diagnostics.speed.http.title": "Dirección web",
+  "diagnostics.speed.http.note":
+    "Descarga la dirección que escriba como lo hace una descarga web: con su proxy, sus reglas de direcciones y los inicios de sesión guardados. Lee como máximo 64 MB en 15 segundos, no escribe nada y no cuenta en las estadísticas. No se elige ninguna dirección por usted.",
+  "diagnostics.speed.http.url": "Dirección a descargar",
+  "diagnostics.speed.http.test": "Probar dirección",
+  "diagnostics.speed.remote.title": "Fuente remota",
+  "diagnostics.speed.remote.note":
+    "Lee el archivo más grande de la carpeta de la fuente, como máximo 64 MB en 15 segundos, con una de las transferencias de la fuente. No se escribe nada y no cuenta en las estadísticas.",
+  "diagnostics.speed.remote.none": "No hay ninguna fuente remota configurada.",
+  "diagnostics.speed.remote.pick": "Fuente remota",
+  "diagnostics.speed.remote.test": "Probar fuente",
+  "diagnostics.speed.unsupported":
+    "Los servicios debrid y BitTorrent no tienen prueba de velocidad: una cifra honesta necesita un archivo o un enjambre que elija usted mismo.",
+  "diagnostics.speed.kv.target": "Probado",
+  "diagnostics.speed.note.no_articles":
+    "No había artículos que descargar; solo se midió la conexión.",
+  "diagnostics.speed.note.no_job":
+    "Aún no hay en el historial ningún trabajo con artículos, así que solo se midió la conexión. Añada un trabajo y repita la prueba.",
+  "diagnostics.speed.code.not_supported":
+    "No hay prueba de velocidad para {protocol}.",
+  "diagnostics.speed.code.target_required": "Elija qué probar.",
+  "diagnostics.speed.code.target_invalid":
+    "La dirección debe ser http o https.",
+  "diagnostics.speed.code.no_such_target":
+    "Ese servidor o esa fuente ya no existe.",
+  "diagnostics.speed.code.invalid": "La solicitud no se puede ejecutar.",
+  "diagnostics.speed.code.busy":
+    "Ya hay una prueba de velocidad en curso. Espere a que termine o cancélela.",
+  "diagnostics.speed.code.slots_busy":
+    "Las descargas usan todas las conexiones que permite este protocolo, así que la prueba no se ejecutó. Inténtelo de nuevo cuando terminen.",
+  "diagnostics.speed.code.unavailable": "Esta prueba no está disponible.",
+  "diagnostics.speed.code.connect_failed": "No se pudo conectar: {reason}.",
+  "diagnostics.speed.code.no_articles":
+    "No se pudo descargar ningún artículo: {reason}.",
+  "diagnostics.speed.code.fetch_failed": "La descarga falló: {reason}.",
+  "diagnostics.speed.code.http_status": "El servidor respondió {status}.",
+  "diagnostics.speed.code.empty": "No se recibió nada.",
+  "diagnostics.speed.code.no_file":
+    "La fuente remota no contiene ningún archivo que leer.",
+  "diagnostics.speed.code.failed": "La prueba falló.",
+  "diagnostics.speed.reason.timeout": "se agotó el tiempo de la conexión",
+  "diagnostics.speed.reason.dns_failed": "no se encontró el nombre del host",
+  "diagnostics.speed.reason.connection_refused": "se rechazó la conexión",
+  "diagnostics.speed.reason.tls_failed": "falló la conexión segura",
+  "diagnostics.speed.reason.connection_lost": "se perdió la conexión",
+  "diagnostics.speed.reason.auth_failed": "se rechazó el inicio de sesión",
+  "diagnostics.speed.reason.blocked_address":
+    "las direcciones privadas están bloqueadas (vea los ajustes de descargas web)",
+  "diagnostics.speed.reason.articles_missing":
+    "el servidor ya no tiene los artículos",
+  "diagnostics.speed.reason.failed": "se produjo un error",
 } satisfies Record<keyof typeof health, string>;

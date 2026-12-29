@@ -29,6 +29,9 @@ export class ApiError extends Error {
   readonly detail: string;
   /** Machine-readable cause of a refusal (a 409 of /jobs/{id}/force), when given. */
   readonly reason: string;
+  /** The code of a refusal the app words itself (the speed tests), with its parameters. */
+  code = "";
+  params: Record<string, string> = {};
   /** True when a sign-in was refused only because a two-factor code is needed. */
   totpRequired = false;
   constructor(
@@ -115,6 +118,9 @@ export async function api<T = unknown>(
       typeof obj.detail === "string" ? obj.detail : "",
       typeof obj.reason === "string" ? obj.reason : "",
     );
+    if (typeof obj.code === "string") err.code = obj.code;
+    if (obj.params && typeof obj.params === "object")
+      err.params = obj.params as Record<string, string>;
     err.totpRequired = obj.totpRequired === true;
     throw err;
   }

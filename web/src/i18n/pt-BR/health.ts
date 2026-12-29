@@ -194,4 +194,61 @@ export const ptBRHealth = {
   "diagnostics.speed.kv.transferredCapped":
     "{size} em {seconds} (parou no limite)",
   "diagnostics.speed.seconds": "{seconds} s",
+  "diagnostics.speed.running.http": "Buscando o endereço…",
+  "diagnostics.speed.running.httpPaused":
+    "Buscando o endereço (downloads pausados)…",
+  "diagnostics.speed.running.remote": "Lendo da fonte remota…",
+  "diagnostics.speed.running.remotePaused":
+    "Lendo da fonte remota (downloads pausados)…",
+  "diagnostics.speed.http.title": "Endereço web",
+  "diagnostics.speed.http.note":
+    "Busca o endereço informado como um download web faz: pelo proxy, pelas regras de endereço e pelos logins salvos dele. Lê no máximo 64 MB em 15 segundos, não grava nada e não entra nas estatísticas. Nenhum endereço é escolhido por você.",
+  "diagnostics.speed.http.url": "Endereço a buscar",
+  "diagnostics.speed.http.test": "Testar endereço",
+  "diagnostics.speed.remote.title": "Fonte remota",
+  "diagnostics.speed.remote.note":
+    "Lê o maior arquivo da pasta da fonte, no máximo 64 MB em 15 segundos, usando uma das transferências da fonte. Nada é gravado e nada entra nas estatísticas.",
+  "diagnostics.speed.remote.none": "Nenhuma fonte remota configurada.",
+  "diagnostics.speed.remote.pick": "Fonte remota",
+  "diagnostics.speed.remote.test": "Testar fonte",
+  "diagnostics.speed.unsupported":
+    "Serviços debrid e BitTorrent não têm teste de velocidade: um número honesto exige um arquivo ou um enxame que você mesmo escolha.",
+  "diagnostics.speed.kv.target": "Testado",
+  "diagnostics.speed.note.no_articles":
+    "Não havia artigos para baixar; só a conexão foi medida.",
+  "diagnostics.speed.note.no_job":
+    "Ainda não há no histórico nenhuma tarefa com artigos, então só a conexão foi medida. Adicione uma tarefa e execute o teste de novo.",
+  "diagnostics.speed.code.not_supported":
+    "Não há teste de velocidade para {protocol}.",
+  "diagnostics.speed.code.target_required": "Escolha o que testar.",
+  "diagnostics.speed.code.target_invalid": "O endereço deve ser http ou https.",
+  "diagnostics.speed.code.no_such_target":
+    "Esse servidor ou essa fonte não existe mais.",
+  "diagnostics.speed.code.invalid": "A solicitação não pode ser executada.",
+  "diagnostics.speed.code.busy":
+    "Um teste de velocidade já está em andamento. Espere terminar ou cancele-o.",
+  "diagnostics.speed.code.slots_busy":
+    "Os downloads estão usando todas as conexões que este protocolo permite, então o teste não foi executado. Tente de novo quando terminarem.",
+  "diagnostics.speed.code.unavailable": "Este teste não está disponível.",
+  "diagnostics.speed.code.connect_failed":
+    "Não foi possível conectar: {reason}.",
+  "diagnostics.speed.code.no_articles":
+    "Nenhum artigo pôde ser baixado: {reason}.",
+  "diagnostics.speed.code.fetch_failed": "A busca falhou: {reason}.",
+  "diagnostics.speed.code.http_status": "O servidor respondeu {status}.",
+  "diagnostics.speed.code.empty": "Nada foi recebido.",
+  "diagnostics.speed.code.no_file":
+    "A fonte remota não tem nenhum arquivo para ler.",
+  "diagnostics.speed.code.failed": "O teste falhou.",
+  "diagnostics.speed.reason.timeout": "a conexão expirou",
+  "diagnostics.speed.reason.dns_failed": "o nome do host não foi encontrado",
+  "diagnostics.speed.reason.connection_refused": "a conexão foi recusada",
+  "diagnostics.speed.reason.tls_failed": "a conexão segura falhou",
+  "diagnostics.speed.reason.connection_lost": "a conexão foi perdida",
+  "diagnostics.speed.reason.auth_failed": "o login foi recusado",
+  "diagnostics.speed.reason.blocked_address":
+    "endereços privados estão bloqueados (veja os ajustes de downloads web)",
+  "diagnostics.speed.reason.articles_missing":
+    "o servidor não tem mais os artigos",
+  "diagnostics.speed.reason.failed": "ocorreu um erro",
 } satisfies Record<keyof typeof health, string>;

@@ -40,6 +40,14 @@ extraction of an archive, sorting, plugins, integrations, notifications, history
 and statistics like any other job. Bytes appear as protocol `http` in the
 statistics.
 
+## Speed test
+
+Diagnostics can fetch an address you type, once, for at most 64 MB in 15 seconds,
+to show what the line to that host gives. It uses the same client, proxy, address
+policy and saved logins as downloads, takes one connection of the host's limit
+(and gives up when jobs hold them all), writes nothing and is not counted in the
+statistics. See [Speed tests](../usage.md#speed-tests).
+
 ## Measurements
 
 There are no benchmark results for HTTP(S) downloads.

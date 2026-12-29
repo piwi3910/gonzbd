@@ -1267,7 +1267,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		return nil, fmt.Errorf("load provider hours: %w", err)
 	}
 	// END provider hours
-	health, speedTests := newSysHealth(ctx, cfg, folders, mgr, sets, catRepo, destRepo, lineSpeed, jobs, eng, outProxy) // GONZBD-195
+	health, speedTests := newSysHealth(ctx, cfg, folders, mgr, sets, catRepo, destRepo, lineSpeed, jobs, eng, outProxy, limiters, httpDL, remoteDL) // GONZBD-195, GONZBD-349
 	a.health = health
 	streamSvc := stream.New(stream.Options{
 		Live: eng, Jobs: jobs, Store: st, Logger: logger, // GONZBD-205

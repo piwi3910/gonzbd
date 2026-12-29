@@ -191,4 +191,60 @@ export const csHealth = {
   "diagnostics.speed.kv.transferredCapped":
     "{size} za {seconds} (zastaveno na limitu)",
   "diagnostics.speed.seconds": "{seconds} s",
+  "diagnostics.speed.running.http": "Stahuje se adresa…",
+  "diagnostics.speed.running.httpPaused":
+    "Stahuje se adresa (stahování pozastavena)…",
+  "diagnostics.speed.running.remote": "Čte se ze vzdáleného zdroje…",
+  "diagnostics.speed.running.remotePaused":
+    "Čte se ze vzdáleného zdroje (stahování pozastavena)…",
+  "diagnostics.speed.http.title": "Webová adresa",
+  "diagnostics.speed.http.note":
+    "Stáhne zadanou adresu stejně jako webové stahování: přes jeho proxy, pravidla adres a uložená přihlášení. Přečte nejvýše 64 MB za 15 sekund, nic nezapisuje a do statistik se nezapočítává. Žádná adresa se nevolí za vás.",
+  "diagnostics.speed.http.url": "Adresa ke stažení",
+  "diagnostics.speed.http.test": "Otestovat adresu",
+  "diagnostics.speed.remote.title": "Vzdálený zdroj",
+  "diagnostics.speed.remote.note":
+    "Přečte největší soubor ve složce zdroje, nejvýše 64 MB za 15 sekund, a použije jeden z přenosů zdroje. Nic se nezapisuje a nic se nezapočítává do statistik.",
+  "diagnostics.speed.remote.none": "Není nastaven žádný vzdálený zdroj.",
+  "diagnostics.speed.remote.pick": "Vzdálený zdroj",
+  "diagnostics.speed.remote.test": "Otestovat zdroj",
+  "diagnostics.speed.unsupported":
+    "Debridové služby a BitTorrent nemají test rychlosti: věrohodné číslo vyžaduje soubor nebo swarm, který si vyberete sami.",
+  "diagnostics.speed.kv.target": "Testováno",
+  "diagnostics.speed.note.no_articles":
+    "Nebyly k dispozici žádné články ke stažení; změřilo se jen připojení.",
+  "diagnostics.speed.note.no_job":
+    "V historii zatím není žádná úloha s články, proto se změřilo jen připojení. Přidejte úlohu a test zopakujte.",
+  "diagnostics.speed.code.not_supported":
+    "Pro {protocol} neexistuje test rychlosti.",
+  "diagnostics.speed.code.target_required": "Vyberte, co testovat.",
+  "diagnostics.speed.code.target_invalid":
+    "Adresa musí být adresa http nebo https.",
+  "diagnostics.speed.code.no_such_target":
+    "Tento server nebo zdroj už neexistuje.",
+  "diagnostics.speed.code.invalid": "Požadavek nelze provést.",
+  "diagnostics.speed.code.busy":
+    "Test rychlosti už běží. Počkejte, až skončí, nebo ho zrušte.",
+  "diagnostics.speed.code.slots_busy":
+    "Stahování využívají všechna připojení, která tento protokol povoluje, proto se test nespustil. Zkuste to znovu, až skončí.",
+  "diagnostics.speed.code.unavailable": "Tento test není k dispozici.",
+  "diagnostics.speed.code.connect_failed": "Nepodařilo se připojit: {reason}.",
+  "diagnostics.speed.code.no_articles":
+    "Nepodařilo se stáhnout žádný článek: {reason}.",
+  "diagnostics.speed.code.fetch_failed": "Stažení se nezdařilo: {reason}.",
+  "diagnostics.speed.code.http_status": "Server odpověděl stavem {status}.",
+  "diagnostics.speed.code.empty": "Nic se nepřijalo.",
+  "diagnostics.speed.code.no_file":
+    "Vzdálený zdroj neobsahuje žádný soubor ke čtení.",
+  "diagnostics.speed.code.failed": "Test se nezdařil.",
+  "diagnostics.speed.reason.timeout": "vypršel časový limit připojení",
+  "diagnostics.speed.reason.dns_failed": "název hostitele nebyl nalezen",
+  "diagnostics.speed.reason.connection_refused": "připojení bylo odmítnuto",
+  "diagnostics.speed.reason.tls_failed": "zabezpečené připojení selhalo",
+  "diagnostics.speed.reason.connection_lost": "připojení se přerušilo",
+  "diagnostics.speed.reason.auth_failed": "přihlášení bylo odmítnuto",
+  "diagnostics.speed.reason.blocked_address":
+    "soukromé adresy jsou blokovány (viz nastavení webového stahování)",
+  "diagnostics.speed.reason.articles_missing": "server už články nemá",
+  "diagnostics.speed.reason.failed": "došlo k chybě",
 } satisfies Record<keyof typeof health, string>;
