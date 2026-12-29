@@ -116,12 +116,12 @@ const (
 	// ReasonNoHash: the torrent's info hash is not known, so there was nothing to ask about.
 	ReasonNoHash = "no_hash"
 	// ReasonTorrentUnavailable: the policy says to download it directly but this submission may not
-	// start a BitTorrent download (a feed or the SABnzbd API, or a build without the client), so it
-	// goes to the service as before.
+	// start a BitTorrent download (a feed or the SABnzbd API, or a build without the client), so the step
+	// was skipped; a list with no later step that takes it refuses the download.
 	ReasonTorrentUnavailable = "torrent_unavailable"
 	// ReasonTorrentPathDown (GONZBD-294): the list has a torrent step but the torrent network path is down
 	// (the kill switch holds torrents back), so the step was skipped and the next one was tried; when the
-	// list had no other step the torrent goes to the service, as for ReasonTorrentUnavailable.
+	// list had no other step that takes it the torrent is refused, as for ReasonTorrentUnavailable.
 	ReasonTorrentPathDown = "torrent_path_down"
 	// ReasonRuleDirect: a routing rule sends the download to no debrid account.
 	ReasonRuleDirect = "rule_direct"
@@ -248,15 +248,16 @@ func Decide(in RouteInput) Decision {
 		d.Route, d.Reason = RouteDebrid, what+": sent to "+svc+" anyway"
 	default:
 		if skipped {
+			// The torrent step was skipped and no listed step after it takes the download: only the steps of
+			// the list are used, so it is refused, with the reason the step was skipped.
+			d.Route = RouteRefuse
 			if pathDown {
-				d.Route, d.Code = RouteDebrid, ReasonTorrentPathDown
-				d.Reason = what + ": the torrent network path is down, sent to " + svc + " instead"
-				break
+				d.Code = ReasonTorrentPathDown
+				d.Reason = what + ": the torrent network path is down and no later step of the list takes it, so it was refused"
+			} else {
+				d.Code = ReasonTorrentUnavailable
+				d.Reason = what + ": this download may not use the BitTorrent client and no later step of the list takes it, so it was refused"
 			}
-			// The list wanted the BitTorrent client and this download may not use it: the service takes it
-			// as before, rather than the torrent being lost.
-			d.Route, d.Code = RouteDebrid, ReasonTorrentUnavailable
-			d.Reason = what + ": this download may not use the BitTorrent client, sent to " + svc + " instead"
 			break
 		}
 		d.Route, d.Reason = RouteRefuse, what+": no route of the list takes it, so it was refused"

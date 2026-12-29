@@ -410,7 +410,7 @@ category's. An empty list follows the default, whose empty list is
 `["debrid_cached", "debrid_uncached"]` (every torrent goes to the service, and the
 service is not asked). `unknown_routes` is the list for a torrent the check cannot
 place (no cache check, the check failed or timed out, no readable info hash);
-empty treats it as not cached. A refused torrent is **422** with the error reason
+empty treats it as not cached. A `torrent` step that cannot be taken (the torrent network path is down, or the route may not use the BitTorrent client) is skipped and the next listed step is tried; when that is `refuse` or the list ends, the torrent is refused. A torrent goes to the service only if a debrid step is in its list. A refused torrent is **422** with the error reason
 `debrid_cache_refused` and the cause in `detail`; nothing is stored. The `services`
 of the accounts list say which can be asked (`cache_check`: Premiumize and TorBox;
 Real-Debrid and AllDebrid cannot).

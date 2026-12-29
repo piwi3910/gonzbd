@@ -13233,7 +13233,8 @@ components:
             Why: cache_off (the category asks nothing), chosen (the download named the account),
             cached, not_cached, no_check (the service has no cache check), check_failed (the check
             failed or timed out), no_hash (no readable info hash) or torrent_unavailable (the
-            policy says torrent but this route may not use the BitTorrent client), torrent_path_down
+            torrent step was skipped because this route may not use the BitTorrent client and no later step
+            took it; such a download is refused, so this code is in the refusal), torrent_path_down
             (the torrent step was skipped because the torrent network path is down), rule_direct (a
             routing rule sends it to no account), rule (a routing rule sent a link to an account) or
             uncached_wait_expired (the service did not have the item and was not ready within the

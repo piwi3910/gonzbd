@@ -2,6 +2,7 @@ package intake
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -208,8 +209,8 @@ func TestDebridRuleOnlyWhenCached(t *testing.T) {
 // TestTorrentStepSkippedWhileKillSwitchDown (GONZBD-294): while the torrent network path is down (the
 // kill switch holds torrents back) the torrent step of a route list is skipped, the next step is tried
 // and the reason is recorded; with the path up the same list takes the torrent step. A cached torrent
-// is not affected, and a list that has nothing after the torrent step sends the torrent to the service,
-// as an unavailable BitTorrent client does (torrent_unavailable).
+// is not affected, and a list with no step after it that takes the torrent (or an explicit refuse)
+// refuses it with the reason, as an unavailable BitTorrent client does (torrent_unavailable).
 // Fails if the list sends the torrent to the client while its path is down, loses the torrent, or does
 // not say why the step was skipped.
 func TestTorrentStepSkippedWhileKillSwitchDown(t *testing.T) {
@@ -235,9 +236,14 @@ func TestTorrentStepSkippedWhileKillSwitchDown(t *testing.T) {
 		t.Errorf("path down, cached: kind %s route %+v", j.Kind, rt)
 	}
 	put("debrid_cached", "torrent")
-	j, rt = re.send(t, Submission{URL: cacheMagnet(hashUncached), Category: "tv"})
-	if j.Kind != job.KindDebrid || rt.Code != debrid.ReasonTorrentPathDown {
-		t.Errorf("path down, nothing after the torrent step: kind %s route %+v", j.Kind, rt)
+	_, err := re.svc.Submit(ctx, Submission{URL: cacheMagnet(hashUncached), Category: "tv", Kind: SubmitTorrent, AllowDuplicate: true})
+	var in *InputError
+	if !errors.As(err, &in) || in.Code != CodeDebridRefused || !strings.Contains(in.Detail, "path is down") {
+		t.Errorf("path down, nothing after the torrent step is refused with the reason: %v", err)
+	}
+	put("torrent", "refuse", "debrid_uncached")
+	if _, err = re.svc.Submit(ctx, Submission{URL: cacheMagnet(hashUncached), Category: "tv", Kind: SubmitTorrent, AllowDuplicate: true}); !errors.As(err, &in) || in.Code != CodeDebridRefused {
+		t.Errorf("path down, an explicit refuse after the torrent step: %v", err)
 	}
 	// A rule's list behaves the same.
 	re.put(t, debrid.RuleSet{Rules: []debrid.Rule{{Name: "vpn", Enabled: true, Routes: []string{"torrent", "debrid_uncached"}}}})

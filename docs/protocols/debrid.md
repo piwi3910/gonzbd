@@ -32,7 +32,7 @@ only passes your request on and downloads the result.
   account group, to none, or only when the service has it cached; the first match wins and
   the category stays the fallback. A job that waits too long for an uncached item moves
   to the BitTorrent client or fails, and a torrent step is skipped while the torrent
-  network path is down. The job shows the rule that picked its route.
+  network path is down, and then the next listed step is tried or the download is refused. The job shows the rule that picked its route.
 - Can name a **group of accounts** per category, in priority order: a job goes to the
   first healthy account with a free slot, and a job whose account fails before its
   transfer starts moves to the next one. The Debrid tab shows each account's health

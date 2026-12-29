@@ -542,8 +542,12 @@ _Custom order_. The `torrent` route makes an ordinary [torrent](#torrents) job: 
 torrent network settings and the kill switch apply to it like to any torrent. It is
 only taken when the route may start a BitTorrent download (the web interface, the
 native API, the qBittorrent-compatible API and the link list; not a feed or the
-SABnzbd API, and not a build without the client); otherwise the torrent goes to the
-service and the job says so. _Refuse_ adds nothing: the web interface and the API
+SABnzbd API, and not a build without the client). Only the steps of the list are
+used: where the `torrent` step cannot be taken it is skipped and the **next listed
+step** is tried, and if that is `refuse` or the list ends, the torrent is refused with
+the reason (_this download may not use the BitTorrent client_). A torrent goes to the
+service only if a debrid step is in its list; the built-in list has them, so a setup
+that never changed it behaves as before. _Refuse_ adds nothing: the web interface and the API
 answer with the reason, and the activity log has an entry. The check never holds a
 job: it is one request that is given up after 15 seconds, and the answer is a route
 at once.
@@ -620,9 +624,9 @@ then the default category:
 - **Only when cached**: the rule's list is `debrid_cached` followed by a fallback, which
   is the rule's own steps or else the category's without their debrid steps, or else the
   BitTorrent client. The cache check is the one above (one request, never holding a job),
-  and an item the service cannot place counts as not cached. A rule never loses a
-  download: when the fallback is the BitTorrent client and it cannot be used (see
-  below), the download goes to the service and the job says so.
+  and an item the service cannot place counts as not cached. When the fallback is the
+  BitTorrent client and it cannot be used (see below), the download is refused with
+  the reason: a rule's list has no debrid step after it.
 - **Longest wait for an uncached item**, see below.
 
 A link to a file hoster goes to a debrid account **only when a rule says so** (kind
@@ -642,8 +646,8 @@ service and the wait.
 While the **torrent network path is down** (the kill switch holds torrents back) a
 `torrent` step is skipped and the next step is tried; the route then reads _The torrent
 network path is down, so the torrent step was skipped and it went to {service}_. A list
-that has no other step takes the torrent to the service rather than losing it, as it
-does when a submission may not use the BitTorrent client at all.
+with no later step that takes the torrent, or with `refuse` next, refuses it with the
+reason, exactly as for a submission that may not use the BitTorrent client at all.
 
 **Test a sample download** under the rules: give a category, a size, an indexer, a
 tracker and a kind, and the screen says which rule matches (or that the category's
