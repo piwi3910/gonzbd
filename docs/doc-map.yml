@@ -80,6 +80,10 @@ rules:
       - web/src/settings/importMessage.ts
     docs: [docs/api.md, docs/sabnzbd-migration.md]
 
+  - name: qBittorrent import
+    code: [internal/qbitimport/**]
+    docs: [docs/qbittorrent-migration.md, docs/api.md]
+
   - name: download engine
     code:
       - internal/engine/**

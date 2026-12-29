@@ -231,13 +231,77 @@ func ReadUpload(w http.ResponseWriter, r *http.Request, max int64) ([]byte, erro
 	}
 }
 
+// MultiFile is implemented by an engine whose settings are in more than one
+// file (a client's configuration and its categories): every "file" part of the
+// upload is read and the parts are joined with a newline, within MaxFile in
+// all.
+type MultiFile interface {
+	MultiFile() bool
+}
+
+// ReadUploads is ReadUpload for every "file" part of the request; the total
+// is at most max bytes.
+func ReadUploads(w http.ResponseWriter, r *http.Request, max int64) ([]byte, error) {
+	limit := fmt.Sprintf("%d MiB", max>>20)
+	if max < 1<<20 {
+		limit = fmt.Sprintf("%d KiB", max>>10)
+	}
+	bad := func(code, msg string) error {
+		return NewProblem(http.StatusBadRequest, code, msg, map[string]any{"limit": limit})
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, max+uploadSlack)
+	mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || mt != "multipart/form-data" {
+		return nil, bad("import.upload_format", "send the file as multipart/form-data in the field \"file\"")
+	}
+	mr, err := r.MultipartReader()
+	if err != nil {
+		return nil, bad("import.upload_invalid", "the upload is not valid multipart/form-data")
+	}
+	tooBig := func() error {
+		return bad("import.upload_unreadable", "the upload could not be read (is it larger than "+limit+"?)")
+	}
+	var all []byte
+	n := 0
+	for {
+		part, err := mr.NextPart()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return nil, tooBig()
+		}
+		if part.FormName() != "file" {
+			_ = part.Close()
+			continue
+		}
+		data, err := io.ReadAll(io.LimitReader(part, max+1-int64(len(all))))
+		if err != nil || int64(len(all)+len(data)) > max {
+			return nil, tooBig()
+		}
+		if n > 0 {
+			all = append(all, '\n')
+		}
+		all = append(all, data...)
+		n++
+	}
+	if n == 0 {
+		return nil, bad("import.upload_no_file", "the upload has no \"file\" field")
+	}
+	return all, nil
+}
+
 func (h *Hub) handlePreview(w http.ResponseWriter, r *http.Request, client string) {
 	e, id, ok := h.engine(client)
 	if !ok {
 		h.unknown(w)
 		return
 	}
-	data, err := ReadUpload(w, r, e.MaxFile())
+	read := ReadUpload
+	if m, ok := e.(MultiFile); ok && m.MultiFile() {
+		read = ReadUploads
+	}
+	data, err := read(w, r, e.MaxFile())
 	if err != nil {
 		h.fail(w, e, id, err)
 		return

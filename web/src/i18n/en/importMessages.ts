@@ -43,6 +43,12 @@ export const importMessages = {
     "A server {existing} with this address and user differs in {fields}; importing replaces those settings.",
   "importMsg.setting_not_supported":
     "{name} has no equivalent here and is not imported.",
+  "importMsg.new_key_needed":
+    "The web login password of {user} cannot be imported. Create a new API key here for the apps that used it.",
+  "importMsg.port_fixed":
+    "The listening port is fixed by the environment of this server, so it is not changed.",
+  "importMsg.setting_differs":
+    "A different value ({current}) is in use here; importing replaces it.",
   "importMsg.too_many_items": "The file holds more than {limit} settings.",
   "importMsg.torrents_not_imported":
     "Torrents, with or without resume data, are not imported.",

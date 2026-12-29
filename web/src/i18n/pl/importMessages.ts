@@ -44,6 +44,12 @@ export const plImportMessages = {
     "Serwer {existing} z tym adresem i użytkownikiem różni się w: {fields}; import zastępuje te ustawienia.",
   "importMsg.setting_not_supported":
     "{name} nie ma tu odpowiednika i nie jest importowany.",
+  "importMsg.new_key_needed":
+    "Hasła logowania do interfejsu WWW użytkownika {user} nie można zaimportować. Utwórz tutaj nowy klucz API dla aplikacji, które z niego korzystały.",
+  "importMsg.port_fixed":
+    "Port nasłuchu jest ustalony przez środowisko tego serwera, więc nie zostanie zmieniony.",
+  "importMsg.setting_differs":
+    "Tutaj używana jest inna wartość ({current}); import ją zastąpi.",
   "importMsg.too_many_items": "Plik zawiera więcej niż {limit} ustawień.",
   "importMsg.torrents_not_imported":
     "Torrenty, z danymi wznowienia lub bez, nie są importowane.",

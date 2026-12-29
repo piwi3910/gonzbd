@@ -105,7 +105,7 @@ func (f *Flow) Apply(ctx context.Context, body json.RawMessage) (any, error) {
 		}
 		repo := servers.NewRepo(f.o.Store)
 		// Folders last: a failure before them leaves nothing to undo.
-		for _, kind := range []string{KindServer, KindCategory, KindAPIKey, KindFolder} {
+		for _, kind := range []string{KindServer, KindCategory, KindAPIKey, KindSetting, KindFolder} {
 			for i, it := range h.items {
 				if it.Kind != kind {
 					continue
@@ -131,6 +131,8 @@ func (f *Flow) Apply(ctx context.Context, body json.RawMessage) (any, error) {
 					ai, err = applyCategory(ctx, tx, it, pi)
 				case KindAPIKey:
 					ai, err = applyKey(ctx, tx, it, pi)
+				case KindSetting:
+					ai, err = applySetting(ctx, tx, it, pi)
 				case KindFolder:
 					ai, err = f.applyFolder(ctx, tx, it, pi, &next, &snap)
 				}
@@ -241,6 +243,16 @@ func applyCategory(ctx context.Context, tx *sql.Tx, it Item, pi PreviewItem) (Ap
 	c := *it.Category
 	ai := AppliedItem{Key: pi.Key, Kind: pi.Kind, Name: pi.Name}
 	now := nowStr()
+	if c.DirOnly {
+		r, err := tx.ExecContext(ctx, `UPDATE categories SET dir = ?, updated_at = ? WHERE name = ? COLLATE NOCASE`, c.Dir, now, c.Name)
+		if err != nil {
+			return ai, err
+		}
+		if n, _ := r.RowsAffected(); n > 0 {
+			ai.Action = "updated"
+			return ai, nil
+		}
+	}
 	r, err := tx.ExecContext(ctx, `UPDATE categories SET dir = ?, priority = ?, post_process = ?, updated_at = ? WHERE name = ? COLLATE NOCASE`,
 		c.Dir, c.Priority, c.PostProcess, now, c.Name)
 	if err != nil {

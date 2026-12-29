@@ -43,6 +43,12 @@ export const esImportMessages = {
     "Un servidor {existing} con esta dirección y usuario difiere en {fields}; la importación sustituye esos ajustes.",
   "importMsg.setting_not_supported":
     "{name} no tiene equivalente aquí y no se importa.",
+  "importMsg.new_key_needed":
+    "La contraseña del acceso web de {user} no se puede importar. Cree aquí una nueva clave de API para las aplicaciones que la usaban.",
+  "importMsg.port_fixed":
+    "El puerto de escucha lo fija el entorno de este servidor, por lo que no se cambia.",
+  "importMsg.setting_differs":
+    "Aquí se usa otro valor ({current}); la importación lo sustituye.",
   "importMsg.too_many_items": "El archivo contiene más de {limit} ajustes.",
   "importMsg.torrents_not_imported":
     "Los torrents, con o sin datos de reanudación, no se importan.",

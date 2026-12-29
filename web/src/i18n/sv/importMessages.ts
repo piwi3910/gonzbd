@@ -43,6 +43,12 @@ export const svImportMessages = {
     "En server {existing} med den här adressen och användaren skiljer sig i {fields}; importen ersätter de inställningarna.",
   "importMsg.setting_not_supported":
     "{name} har ingen motsvarighet här och importeras inte.",
+  "importMsg.new_key_needed":
+    "Lösenordet för webbinloggningen för {user} kan inte importeras. Skapa en ny API-nyckel här för de appar som använde det.",
+  "importMsg.port_fixed":
+    "Lyssningsporten är fast satt av den här serverns miljö och ändras därför inte.",
+  "importMsg.setting_differs":
+    "Här används ett annat värde ({current}); importen ersätter det.",
   "importMsg.too_many_items": "Filen innehåller fler än {limit} inställningar.",
   "importMsg.torrents_not_imported":
     "Torrents, med eller utan återupptagningsdata, importeras inte.",
