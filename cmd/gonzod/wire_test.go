@@ -18,7 +18,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/piwi3910/gonzo/internal/backup"
+	"github.com/piwi3910/gonzo/internal/buildinfo"
 	"github.com/piwi3910/gonzo/internal/nntptest"
+	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/store"
 )
 
 type running struct {
@@ -46,6 +50,64 @@ func (s *syncBuffer) String() string {
 	return s.b.String()
 }
 
+// A fresh database costs about 126 fsyncs to create: 106 migrations, each its own
+// synchronous=FULL commit, plus the first settings. On a disk that other test
+// binaries share, a start that takes 100 ms here took over 10 s once fsync took
+// 100 ms, and "timed out waiting for ready" followed with nothing wrong in the
+// server (strace -e inject=fsync:delay_enter=100000 reproduces it). So the serve
+// tests start from a database that already has its migrations, made once per test
+// process, which leaves the start with a few commits. Tests of the migrations
+// themselves use the store package, not this helper.
+var migratedDB struct {
+	once sync.Once
+	dir  string
+	err  error
+}
+
+// seedMigratedDB copies the migrated template into a state directory.
+func seedMigratedDB(t *testing.T, stateDir string) {
+	t.Helper()
+	migratedDB.once.Do(func() {
+		migratedDB.dir, migratedDB.err = os.MkdirTemp("", "gonzo-migrated-db")
+		if migratedDB.err != nil {
+			return
+		}
+		ctx := context.Background()
+		st, err := store.Open(ctx, filepath.Join(migratedDB.dir, backup.DBFile))
+		if err != nil {
+			migratedDB.err = err
+			return
+		}
+		// What the first start records, so the next one is no upgrade and writes no backup.
+		if err := settings.New(st).Set(ctx, settings.KeyLastVersion, buildinfo.Version); err != nil {
+			migratedDB.err = err
+		}
+		if err := st.Close(); err != nil && migratedDB.err == nil {
+			migratedDB.err = err
+		}
+	})
+	if migratedDB.err != nil {
+		t.Fatalf("migrated database template: %v", migratedDB.err)
+	}
+	b, err := os.ReadFile(filepath.Join(migratedDB.dir, backup.DBFile)) //nolint:gosec // the template this process made
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(stateDir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(stateDir, backup.DBFile), b, 0o600); err != nil { //nolint:gosec // stateDir is the test's own temp dir
+		t.Fatal(err)
+	}
+}
+
+// removeMigratedDB deletes the template when the test binary ends.
+func removeMigratedDB() {
+	if migratedDB.dir != "" {
+		_ = os.RemoveAll(migratedDB.dir)
+	}
+}
+
 func startServe(t *testing.T, extraEnv ...string) *running {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -55,6 +117,7 @@ func startServe(t *testing.T, extraEnv ...string) *running {
 	addr := ln.Addr().String()
 	_ = ln.Close()
 	dir := t.TempDir()
+	seedMigratedDB(t, dir+"/state")
 	env := []string{
 		"GONZO_LISTEN=" + addr,
 		"GONZO_STATE_DIR=" + dir + "/state",
