@@ -14,7 +14,7 @@ func TestDebridGroupsMigration(t *testing.T) {
 	ctx := context.Background()
 	var before []migration
 	for _, m := range builtinMigrations {
-		if m.version < 560 {
+		if m.version < 570 {
 			before = append(before, m)
 		}
 	}
