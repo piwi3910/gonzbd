@@ -417,6 +417,9 @@ func tbOK(w http.ResponseWriter, data any) {
 
 func (f *Fake) torBox(w http.ResponseWriter, r *http.Request) {
 	p := strings.TrimPrefix(r.URL.Path, "/v1/api")
+	if f.torBoxUsenet(w, r, p) {
+		return
+	}
 	switch p {
 	case "/user/me":
 		tbOK(w, map[string]any{"id": 1, "email": "alice@example.org", "plan": 2, "premium_expires_at": "2030-01-01T00:00:00Z"})

@@ -253,6 +253,13 @@ type Options struct {
 	// DebridPoll is the first pause between two polls of an item at the service (default 5s); it
 	// doubles while nothing changes, up to twelve times that and at most a minute.
 	DebridPoll time.Duration
+	// TorboxUsenet says how a job's category uses TorBox's Usenet downloader (GONZBD-296): off, as a
+	// fallback when the own servers lack articles or none is available, or always. Nil is off. It
+	// needs Debrid and HTTP.
+	TorboxUsenet func(ctx context.Context, j job.Job) TorboxPolicy
+	// OnTorboxFallback is called after a job whose own servers lacked articles was handed to TorBox
+	// Usenet and put back in the queue, so work tied to the failed attempt (direct unpack) can stop.
+	OnTorboxFallback func(id string)
 
 	// DisableStats turns the telemetry counters (Engine.Stats) into no-ops.
 	// It exists to measure the cost of collection; production leaves it off.

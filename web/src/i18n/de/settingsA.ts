@@ -384,6 +384,14 @@ export const deSettingsA = {
   "settings.categoriesCard.debrid.none": "Debrid nicht verwenden",
   "settings.categoriesCard.debrid.hint":
     "Torrents und Magnet-Links dieser Kategorie gehen an dieses Debrid-Konto, statt abgelehnt zu werden.",
+  "settings.categoriesCard.torbox": "TorBox Usenet",
+  "settings.categoriesCard.torbox.hint":
+    "Sendet die NZB und ihren Namen an TorBox, das sie abruft und die Dateien über HTTPS bereitstellt. Der Fallback tut das nur, wenn die eigenen Server den Auftrag nicht abschließen können oder keiner eingerichtet ist.",
+  "settings.categoriesCard.torbox.off": "Aus",
+  "settings.categoriesCard.torbox.fallback": "Fallback",
+  "settings.categoriesCard.torbox.always": "Immer",
+  "settings.categoriesCard.torboxAccount": "TorBox-Konto",
+  "settings.categoriesCard.torboxAccount.auto": "Automatisch",
   "settings.categoriesCard.matchNames": "Namen abgleichen",
   "settings.categoriesCard.matchNames.hint":
     "Wird verwendet, wenn ein Auftrag ohne Kategorie eintrifft",

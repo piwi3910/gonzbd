@@ -139,8 +139,8 @@ BitTorrent, Debrid, HTTP, Remote files), whether or not a job of it exists.
 
 The `detail` block of `GET /api/v1/jobs/{id}` has the part of the job's kind (GONZBD-277),
 read only: `detail.http` for `source_kind` `http`, `detail.remote` for `remote` and
-`detail.debrid` for `debrid` (`detail.torrent` is the torrent's, below). None of them has a
-credential.
+`detail.debrid` for `debrid` (`detail.torrent` is the torrent's, below), and `detail.torbox`
+on an NZB job that went to TorBox's Usenet downloader. None of them has a credential.
 
 - `detail.http`: `url` and `host` (the address with user info and the values of secret
   query parameters such as `token`, `signature`, `key` or `password` replaced by
@@ -155,6 +155,13 @@ credential.
   requests of this run that were tried again; absent while the job does not run).
 - `detail.remote`: `source` (the saved source's name, empty when it was deleted), `kind`,
   `host`, `path`, `delete_remote`, and `files`, `files_done`, `bytes`, `bytes_done`.
+- `detail.torbox` (GONZBD-296; an NZB job that went to TorBox's Usenet downloader, else
+  absent): `route` (`fallback` or `always`), `account` (its name), `own_failure` and
+  `own_reason` (why the own servers could not complete the job and the reason code, for
+  example `download.articles_missing`; absent for `always`), `status` (`queued`,
+  `downloading` or `ready`), `percent`, `remote_deleted` and `files` with `files_done`. The
+  job is one job of `source_kind` `nzb` whose state never passes through `failed` between the
+  attempts.
 - `detail.debrid`: `service` and `service_label`, `account` (its name, never its token),
   `input` (`magnet`, `torrent` or `link`), `status` (`queued`, `downloading` or `ready`),
   `percent` (the service's progress), `remote_deleted` and `files`, the links the service
@@ -377,6 +384,15 @@ there is none; `POST /api/v1/jobs/links` follows the same routing. On the queue,
 debrid job reports `remote` (`queued`, `downloading`, `ready`) and
 `remote_percent` while the service works, in the queue list and in the `job`
 events.
+
+**TorBox Usenet.** `PUT /api/v1/categories/{name}` takes `torbox_usenet` (`""` to follow the
+default category, `off`, `fallback` or `always`) and `torbox_account` (the id of a TorBox
+account, `""` for the category's TorBox debrid account, else the first TorBox account); both
+are returned by `GET /api/v1/categories` and kept when a `PUT` leaves them out. An unknown
+value, an unknown account and an account of another service answer 400. With `fallback` an
+NZB job whose own servers lack articles, or that starts with no Usenet server available, is
+sent to TorBox and downloaded from there; with `always` it goes straight to TorBox. The NZB
+and the job's name are sent to TorBox. Usage: [TorBox Usenet](usage.md#torbox-usenet).
 
 What an `http` or `https` URL is depends on the `kind` field of the request
 (or of its entry in `items`):

@@ -91,6 +91,9 @@ interface Draft {
   encrypted: string;
   duplicate: string;
   debrid: string;
+  /** TorBox Usenet (GONZBD-296): "" follows the default, else off, fallback or always; and the account. */
+  torbox: string;
+  torboxAccount: string;
   /** The seeding limits as typed; empty follows the global setting. */
   seedRatio: string;
   seedMinutes: string;
@@ -114,6 +117,8 @@ const emptyDraft: Draft = {
   encrypted: "",
   duplicate: "",
   debrid: "",
+  torbox: "",
+  torboxAccount: "",
   seedRatio: "",
   seedMinutes: "",
 };
@@ -137,6 +142,8 @@ const toDraft = (c: Category, mode: SpeedMode): Draft => {
     encrypted: f.encrypted_action,
     duplicate: f.duplicate_action,
     debrid: f.debrid_account,
+    torbox: f.torbox_usenet,
+    torboxAccount: f.torbox_account,
     seedRatio: f.seed_ratio === null ? "" : String(f.seed_ratio),
     seedMinutes: f.seed_minutes === null ? "" : String(f.seed_minutes),
   };
@@ -240,6 +247,21 @@ export function CategoriesCard({ push }: { push: Push }) {
   const debridDefault =
     debrids.find((d) => d.id === defaultDebrid)?.name ??
     t("settings.categoriesCard.debrid.none").toLowerCase();
+
+  // TorBox Usenet (GONZBD-296) is offered once a TorBox account exists.
+  const torboxAccounts = debrids.filter((d) => d.service === "torbox");
+  const torboxModes = [
+    { value: "off", label: t("settings.categoriesCard.torbox.off") },
+    { value: "fallback", label: t("settings.categoriesCard.torbox.fallback") },
+    { value: "always", label: t("settings.categoriesCard.torbox.always") },
+  ];
+  const torboxDefault = (
+    torboxModes.find(
+      (m) =>
+        m.value ===
+        list.find((c) => c.name === DEFAULT_CATEGORY)?.torbox_usenet,
+    ) ?? torboxModes[0]!
+  ).label.toLowerCase();
 
   // The folder hint: is it writable, how much room, on which disk.
   const dirNow = draft?.dir;
@@ -350,6 +372,12 @@ export function CategoriesCard({ push }: { push: Push }) {
           encrypted_action: draft.encrypted,
           duplicate_action: draft.duplicate,
           ...(debrids.length > 0 ? { debrid_account: draft.debrid } : {}),
+          ...(torboxAccounts.length > 0
+            ? {
+                torbox_usenet: draft.torbox,
+                torbox_account: draft.torboxAccount,
+              }
+            : {}),
           seed_ratio: seedRatio === "" ? null : Number(seedRatio),
           seed_minutes: seedMinutes === "" ? null : Number(seedMinutes),
         },
@@ -780,6 +808,44 @@ export function CategoriesCard({ push }: { push: Push }) {
                   ]}
                   value={draft.debrid}
                   onChange={(e) => set({ debrid: e.target.value })}
+                />
+              )}
+              {torboxAccounts.length > 0 && (
+                <Select
+                  label={t("settings.categoriesCard.torbox")}
+                  hint={t("settings.categoriesCard.torbox.hint")}
+                  options={[
+                    draft.name === DEFAULT_CATEGORY
+                      ? torboxModes[0]!
+                      : {
+                          value: "",
+                          label: t("settings.categoriesCard.followDefault", {
+                            value: torboxDefault,
+                          }),
+                        },
+                    ...(draft.name === DEFAULT_CATEGORY
+                      ? torboxModes.slice(1)
+                      : torboxModes),
+                  ]}
+                  value={draft.torbox}
+                  onChange={(e) => set({ torbox: e.target.value })}
+                />
+              )}
+              {torboxAccounts.length > 1 && (
+                <Select
+                  label={t("settings.categoriesCard.torboxAccount")}
+                  options={[
+                    {
+                      value: "",
+                      label: t("settings.categoriesCard.torboxAccount.auto"),
+                    },
+                    ...torboxAccounts.map((d) => ({
+                      value: d.id,
+                      label: d.name,
+                    })),
+                  ]}
+                  value={draft.torboxAccount}
+                  onChange={(e) => set({ torboxAccount: e.target.value })}
                 />
               )}
               <Input

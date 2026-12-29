@@ -53,7 +53,11 @@ Details: [Users and API keys](users.md).
   a tracker passkey or a token and is handled the same way; the job shows only the
   info hash of a magnet link. TorBox documents its download-address call with the
   token as a query parameter; that request address is never logged or put into an
-  error. What a debrid service is asked for, and what you download through it, is
+  error. A category's TorBox Usenet route (GONZBD-296) sends the NZB and the job's
+  name to TorBox, and nothing else of the job; an NZB names newsgroups and article
+  ids and often what the release contains, so the route is off unless a category
+  turns it on ([TorBox Usenet](usage.md#torbox-usenet)). What a debrid service is
+  asked for, and what you download through it, is
   your responsibility and subject to the service's terms. The addresses of web
   file downloads (they may carry a login or a token) and the headers and cookies
   stored per site for them are treated as keys. Web file downloads go through the

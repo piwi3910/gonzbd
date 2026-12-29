@@ -371,6 +371,14 @@ export const ptBRSettingsA = {
   "settings.categoriesCard.debrid.none": "Não usar debrid",
   "settings.categoriesCard.debrid.hint":
     "Os torrents e links magnet desta categoria vão para esta conta debrid em vez de serem recusados.",
+  "settings.categoriesCard.torbox": "TorBox Usenet",
+  "settings.categoriesCard.torbox.hint":
+    "Envia o NZB e o nome dele para o TorBox, que o busca e disponibiliza os arquivos por HTTPS. O fallback só faz isso quando os seus servidores não conseguem concluir o trabalho ou nenhum está configurado.",
+  "settings.categoriesCard.torbox.off": "Desligado",
+  "settings.categoriesCard.torbox.fallback": "Fallback",
+  "settings.categoriesCard.torbox.always": "Sempre",
+  "settings.categoriesCard.torboxAccount": "Conta TorBox",
+  "settings.categoriesCard.torboxAccount.auto": "Automática",
   "settings.categoriesCard.matchNames": "Corresponder nomes",
   "settings.categoriesCard.matchNames.hint":
     "Usado quando uma tarefa chega sem categoria",

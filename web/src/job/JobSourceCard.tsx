@@ -15,6 +15,7 @@ import {
   debridInput,
   debridStatus,
   mirrorState,
+  torboxRows,
   unknown,
 } from "./sourceText.ts";
 
@@ -184,7 +185,7 @@ function Mirrors({ mirrors }: { mirrors: MirrorInfo[] }) {
   );
 }
 
-function Links({ d }: { d: DebridSourceInfo }) {
+function Links({ d }: { d: Pick<DebridSourceInfo, "percent" | "files"> }) {
   return (
     <>
       <Meter
@@ -246,7 +247,7 @@ function Links({ d }: { d: DebridSourceInfo }) {
 /**
  * Where a web, remote or debrid job gets its files and how it is going: the
  * address and its mirrors, the remote source and path, or the debrid service
- * and the links it produced. Credentials never reach it: the server masks the
+ * and the links it produced; for an NZB job, the TorBox Usenet route it took. Credentials never reach it: the server masks the
  * address and does not send tokens.
  */
 export function JobSourceCard({
@@ -259,12 +260,15 @@ export function JobSourceCard({
   const web = kind === "http" ? settings?.http : undefined;
   const rem = kind === "remote" ? settings?.remote : undefined;
   const deb = kind === "debrid" ? settings?.debrid : undefined;
-  if (!web && !rem && !deb) return null;
+  const tor = kind === "nzb" ? settings?.torbox : undefined;
+  if (!web && !rem && !deb && !tor) return null;
   const title = web
     ? t("job.source.web.title")
     : rem
       ? t("job.source.remote.title")
-      : t("job.source.debrid.title");
+      : tor
+        ? t("job.source.torbox.title")
+        : t("job.source.debrid.title");
   return (
     <section className="az-card gz-panel" aria-labelledby="job-source">
       <div className="gz-panel__head">
@@ -273,12 +277,20 @@ export function JobSourceCard({
         </h2>
       </div>
       <PropertyList
-        items={web ? webRows(web) : rem ? remoteRows(rem) : debridRows(deb!)}
+        items={
+          web
+            ? webRows(web)
+            : rem
+              ? remoteRows(rem)
+              : tor
+                ? torboxRows(tor)
+                : debridRows(deb!)
+        }
       />
       {web?.mirrors && web.mirrors.length > 0 && (
         <Mirrors mirrors={web.mirrors} />
       )}
-      {deb && <Links d={deb} />}
+      {(deb ?? tor) && <Links d={(deb ?? tor)!} />}
     </section>
   );
 }

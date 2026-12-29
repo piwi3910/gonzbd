@@ -364,6 +364,14 @@ export const csSettingsA = {
   "settings.categoriesCard.debrid.none": "Nepoužívat debrid",
   "settings.categoriesCard.debrid.hint":
     "Torrenty a magnetické odkazy této kategorie jdou na tento účet debrid místo odmítnutí.",
+  "settings.categoriesCard.torbox": "TorBox Usenet",
+  "settings.categoriesCard.torbox.hint":
+    "Odešle NZB a jeho název do TorBoxu, který ho stáhne a soubory poskytne přes HTTPS. Záloha to udělá jen tehdy, když vlastní servery úlohu nedokážou dokončit nebo žádný není nastaven.",
+  "settings.categoriesCard.torbox.off": "Vypnuto",
+  "settings.categoriesCard.torbox.fallback": "Záloha",
+  "settings.categoriesCard.torbox.always": "Vždy",
+  "settings.categoriesCard.torboxAccount": "Účet TorBox",
+  "settings.categoriesCard.torboxAccount.auto": "Automaticky",
   "settings.categoriesCard.matchNames": "Odpovídající názvy",
   "settings.categoriesCard.matchNames.hint":
     "Použije se, když úloha přijde bez kategorie",

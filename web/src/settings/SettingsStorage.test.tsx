@@ -317,6 +317,72 @@ describe("Categories", () => {
     );
   });
 
+  // GONZBD-296: a category hands its NZBs to TorBox Usenet; the choice appears only with a TorBox account.
+  it("sends the TorBox Usenet route of a category to the server, and hides it without a TorBox account", async () => {
+    // Fails if the route shows without a TorBox account (a Real-Debrid one has no Usenet downloader), or
+    // the chosen route is not saved with the category.
+    const api = setup({
+      "PUT /api/v1/categories/software": {},
+      "GET /api/v1/settings/debrid-accounts": {
+        accounts: [
+          {
+            id: "deb_rd",
+            name: "RD",
+            service: "realdebrid",
+            token: "********",
+            created_at: "",
+          },
+          {
+            id: "deb_tb",
+            name: "TB",
+            service: "torbox",
+            token: "********",
+            created_at: "",
+          },
+        ],
+        services: [],
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit category software" }),
+    );
+    const pick = await screen.findByLabelText("TorBox Usenet");
+    // One TorBox account: no account choice.
+    expect(screen.queryByLabelText("TorBox account")).toBeNull();
+    await userEvent.selectOptions(pick, "fallback");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save category" }),
+    );
+    await waitFor(() =>
+      expect(
+        sent(api, "PUT", "/api/v1/categories/software")?.torbox_usenet,
+      ).toBe("fallback"),
+    );
+  });
+
+  it("has no TorBox Usenet choice without a TorBox account", async () => {
+    // Fails if the choice shows although no TorBox account exists.
+    setup({
+      "GET /api/v1/settings/debrid-accounts": {
+        accounts: [
+          {
+            id: "deb_rd",
+            name: "RD",
+            service: "realdebrid",
+            token: "********",
+            created_at: "",
+          },
+        ],
+        services: [],
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit category software" }),
+    );
+    await screen.findByLabelText("Send torrents to debrid");
+    expect(screen.queryByLabelText("TorBox Usenet")).toBeNull();
+  });
+
   it("has no debrid choice without a debrid account", async () => {
     // Fails if the choice shows although no account exists.
     setup();

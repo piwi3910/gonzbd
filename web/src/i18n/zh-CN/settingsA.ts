@@ -339,6 +339,14 @@ export const zhCNSettingsA = {
   "settings.categoriesCard.debrid.none": "不使用 debrid",
   "settings.categoriesCard.debrid.hint":
     "此分类的种子和磁力链接会发送到此 debrid 账户，而不是被拒绝。",
+  "settings.categoriesCard.torbox": "TorBox Usenet",
+  "settings.categoriesCard.torbox.hint":
+    "将 NZB 及其名称发送给 TorBox，由它获取并通过 HTTPS 提供文件。后备模式仅在自有服务器无法完成任务或未设置任何服务器时才这样做。",
+  "settings.categoriesCard.torbox.off": "关闭",
+  "settings.categoriesCard.torbox.fallback": "后备",
+  "settings.categoriesCard.torbox.always": "始终",
+  "settings.categoriesCard.torboxAccount": "TorBox 账户",
+  "settings.categoriesCard.torboxAccount.auto": "自动",
   "settings.categoriesCard.matchNames": "匹配名称",
   "settings.categoriesCard.matchNames.hint": "在任务到达时没有分类时使用",
   "settings.categoriesCard.aliasesLabel": "别名",

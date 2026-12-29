@@ -195,7 +195,8 @@ features:
     readme: true
   - name: "Debrid services"
     doc: docs/protocols/debrid.md
-    keywords: [debrid, Real-Debrid, AllDebrid, Premiumize, TorBox]
+    keywords:
+      [debrid, Real-Debrid, AllDebrid, Premiumize, TorBox, TorBox Usenet]
     mention: "debrid services"
     readme: true
 

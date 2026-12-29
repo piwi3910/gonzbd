@@ -3,6 +3,7 @@ import type {
   ChecksumState,
   DebridSourceInfo,
   MirrorInfo,
+  TorboxInfo,
 } from "../api/types.ts";
 
 export const unknown = () => t("job.source.web.unknown");
@@ -55,3 +56,29 @@ export const debridStatus = (s: DebridSourceInfo["status"]) => {
       return unknown();
   }
 };
+
+/** How a job went to TorBox's Usenet downloader (GONZBD-296). */
+export const torboxRoute = (r: TorboxInfo["route"]) =>
+  r === "always"
+    ? t("job.source.torbox.route.always")
+    : t("job.source.torbox.route.fallback");
+
+/** An NZB job that went to TorBox: the route, what the own servers lacked, and how far TorBox is. */
+export function torboxRows(d: TorboxInfo) {
+  return [
+    { label: t("job.source.torbox.route"), value: torboxRoute(d.route) },
+    ...(d.own_failure
+      ? [{ label: t("job.source.torbox.own"), value: d.own_failure }]
+      : []),
+    {
+      label: t("job.source.debrid.account"),
+      value: d.account || t("job.source.debrid.gone"),
+    },
+    {
+      label: t("job.source.debrid.status"),
+      value: d.remote_deleted
+        ? t("job.source.debrid.deleted")
+        : debridStatus(d.status),
+    },
+  ];
+}

@@ -93,6 +93,8 @@ export interface JobSettings {
   remote?: RemoteSourceInfo;
   /** Where a debrid job gets its files and how far the service is (GONZBD-277); absent for other kinds. */
   debrid?: DebridSourceInfo;
+  /** An NZB job that went to TorBox's Usenet downloader (GONZBD-296): the route, why the own servers did not complete it and how far TorBox is. */
+  torbox?: TorboxInfo;
   /** Whether the job extracts while it downloads (its own setting, the category's or the default). */
   direct_unpack?: boolean;
   /** The job's own setting; null follows the category and the default. */
@@ -161,6 +163,22 @@ export interface DebridSourceInfo {
   percent: number;
   remote_deleted: boolean;
   /** The links the service produced, as the files it serves. */
+  files: { name: string; size: number; done: boolean }[];
+  files_done: number;
+}
+
+/** The "torbox" block of an NZB job's detail (GONZBD-296). */
+export interface TorboxInfo {
+  /** fallback is the own servers first, always is TorBox only. */
+  route: "fallback" | "always";
+  account?: string;
+  /** Why the own servers could not complete the job; absent for always. */
+  own_failure?: string;
+  own_reason?: string;
+  /** What TorBox last reported. */
+  status: "queued" | "downloading" | "ready" | "";
+  percent: number;
+  remote_deleted: boolean;
   files: { name: string; size: number; done: boolean }[];
   files_done: number;
 }
@@ -407,6 +425,13 @@ export interface Category {
    * default category's choice, "none" for no account (GONZBD-227).
    */
   debrid_account?: string;
+  /**
+   * How the category's NZBs use TorBox's Usenet downloader (GONZBD-296): "" follows the default category
+   * (off on the default), else off, fallback (when the own servers cannot complete a job, or none is set
+   * up) or always. torbox_account is the TorBox account, "" for the category's own or the first one.
+   */
+  torbox_usenet?: "" | "off" | "fallback" | "always";
+  torbox_account?: string;
   /**
    * The ratio and the minutes after the publish at which the category's finished torrents stop seeding
    * (GONZBD-229). null follows the global setting; 0 is no limit of that kind.

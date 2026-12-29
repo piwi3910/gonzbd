@@ -113,6 +113,8 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		EncryptedAction  *string              `json:"encrypted_action"`
 		DuplicateAction  *string              `json:"duplicate_action"`
 		DebridAccount    *string              `json:"debrid_account"`
+		TorboxUsenet     *string              `json:"torbox_usenet"`
+		TorboxAccount    *string              `json:"torbox_account"`
 		SeedRatio        nullableNum[float64] `json:"seed_ratio"`
 		SeedMinutes      nullableNum[int]     `json:"seed_minutes"`
 	}
@@ -130,6 +132,7 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		c.Deobfuscate, c.RemoveSamples, c.HardLink = old.Deobfuscate, old.RemoveSamples, old.HardLink
 		c.EncryptedAction, c.DuplicateAction, c.DebridAccount = old.EncryptedAction, old.DuplicateAction, old.DebridAccount
 		c.Aliases = old.Aliases
+		c.TorboxUsenet, c.TorboxAccount = old.TorboxUsenet, old.TorboxAccount
 		c.SeedRatio, c.SeedMinutes = old.SeedRatio, old.SeedMinutes
 	}
 	if body.SeedRatio.set {
@@ -175,6 +178,16 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		c.DebridAccount = *body.DebridAccount
 		if err := a.checkDebridRoute(r.Context(), c.DebridAccount); err != nil {
 			writeFieldErr(w, "unknown debrid account", err.Error(), "debrid_account")
+			return
+		}
+	}
+	if body.TorboxUsenet != nil {
+		c.TorboxUsenet = *body.TorboxUsenet
+	}
+	if body.TorboxAccount != nil {
+		c.TorboxAccount = *body.TorboxAccount
+		if err := a.checkTorboxAccount(r.Context(), c.TorboxAccount); err != nil {
+			writeFieldErr(w, "unknown TorBox account", err.Error(), "torbox_account")
 			return
 		}
 	}

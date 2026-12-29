@@ -17,6 +17,11 @@ only passes your request on and downloads the result.
   address.
 - Can **route torrents per category** to a debrid account instead of the
   BitTorrent client; a category that says nothing follows the default category.
+- Hands an **NZB** to **TorBox's Usenet downloader** per category (off, as a
+  fallback when your own servers cannot complete the job or none is set up, or
+  always) and downloads the result the same way. The NZB and its name are sent to
+  TorBox. The job stays one job with one history entry that shows both attempts
+  ([TorBox Usenet](../usage.md#torbox-usenet)).
 - Deletes the item at the service after the files are published, but only items
   Gonzo added. A failed job keeps its item so a retry can use it.
 
@@ -28,6 +33,7 @@ logs and diagnostics, sent to that service's host only, and sealed in backups.
 | Topic                                | Page                                           |
 | ------------------------------------ | ---------------------------------------------- |
 | Accounts, sending, routing, failures | [Debrid services](../usage.md#debrid-services) |
+| TorBox Usenet for NZBs               | [TorBox Usenet](../usage.md#torbox-usenet)     |
 | Accounts                             | **Debrid** tab of Sources                      |
 | API                                  | [API](../api.md#debrid-accounts)               |
 | Tokens and what a service sees       | [Security](../security.md)                     |

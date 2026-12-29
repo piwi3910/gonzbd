@@ -487,6 +487,11 @@ const USENET_OK: Record<string, string> = {
   "setup.apps.sab.lead": "the SABnzbd API is for Usenet downloads",
   "setup.protocols.hint.nzb": "the Usenet card of the first-run setup",
   "setup.title.server": "the first-run step that adds a Usenet server",
+  // TorBox's Usenet downloader (GONZBD-296): the service's own name for the feature, on an NZB job.
+  "job.source.torbox.title":
+    "the card of an NZB job that went to TorBox Usenet",
+  "settings.categoriesCard.torbox": "the category's TorBox Usenet route",
+  "settings.categoriesCard.torbox.hint": "says what TorBox Usenet receives",
 };
 
 const flagged = Object.entries(en)

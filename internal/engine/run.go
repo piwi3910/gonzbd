@@ -1075,6 +1075,9 @@ func errReason(err error, stage string, fallback job.FailureCode) job.Reason {
 }
 
 func (e *Engine) failJob(ctx context.Context, id string, reason job.Reason, why string) {
+	if e.torboxFallback(ctx, id, reason, why) {
+		return // TorBox Usenet takes over: the job is back in the queue, not failed (GONZBD-296)
+	}
 	if err := e.o.Jobs.FailReason(ctx, id, reason, why); err != nil {
 		e.log.Error("engine: cannot fail job", "job", id, "err", err)
 	}
@@ -1110,6 +1113,9 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 	}
 	if j.Kind == job.KindTorrent {
 		e.runTorrent(ctx, bg, j)
+		return
+	}
+	if e.torboxRun(ctx, bg, j) {
 		return
 	}
 	r, err := e.prepare(ctx, j)

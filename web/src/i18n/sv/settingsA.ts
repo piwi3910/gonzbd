@@ -375,6 +375,14 @@ export const svSettingsA = {
   "settings.categoriesCard.debrid.none": "Använd inte debrid",
   "settings.categoriesCard.debrid.hint":
     "Torrenter och magnetlänkar i den här kategorin går till det här debrid-kontot i stället för att avvisas.",
+  "settings.categoriesCard.torbox": "TorBox Usenet",
+  "settings.categoriesCard.torbox.hint":
+    "Skickar NZB-filen och dess namn till TorBox, som hämtar den och levererar filerna över HTTPS. Reserv gör det bara när de egna servrarna inte kan slutföra jobbet eller ingen är inställd.",
+  "settings.categoriesCard.torbox.off": "Av",
+  "settings.categoriesCard.torbox.fallback": "Reserv",
+  "settings.categoriesCard.torbox.always": "Alltid",
+  "settings.categoriesCard.torboxAccount": "TorBox-konto",
+  "settings.categoriesCard.torboxAccount.auto": "Automatiskt",
   "settings.categoriesCard.matchNames": "Matcha namn",
   "settings.categoriesCard.matchNames.hint":
     "Används när ett jobb kommer in utan kategori",
