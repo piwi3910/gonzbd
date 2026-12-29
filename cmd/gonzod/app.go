@@ -513,6 +513,15 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	geoDB := openGeo(cfg.GeoDB, logger) // GONZBD-332
 	a := &app{bus: bus, servers: mgr, ctx: ctx, logger: logger, jobs: jobs, inc: cfg.IncompleteDir, folders: folders,
 		watchStop: func() {}, engStop: func() {}, engDone: make(chan struct{}), srv: srv}
+	// GONZBD-350: HTTPS from a certificate authority, off unless an admin turned it on. The service
+	// ends with the app context; the challenge answer is mounted only while it is on.
+	acmeSvc := newACME(ctx, cfg.StateDir, sets, srv, actv.svc, outProxy.Func(http.ProxyFromEnvironment), logger)
+	a.wg.Add(1)
+	go func() {
+		defer a.wg.Done()
+		<-ctx.Done()
+		acmeSvc.Close()
+	}()
 	var sched *schedule.Scheduler // created below; the closures read it once the app runs
 	wo := worker.Options{
 		Limits: map[string]int{"repair": cfg.RepairWorkers, "extract": cfg.ExtractWorkers},
@@ -1343,6 +1352,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		NewsProxy: newsProxy, OnNewsProxy: mgr.Reload, // GONZBD-183
 		DNS:         netdns.Default,                // GONZBD-343
 		DSCP:        marker,                        // GONZBD-258
+		ACME:        acmeSvc,                       // GONZBD-350
 		QueuePolicy: qPolicy, LineSpeed: lineSpeed, // GONZBD-157
 		Quota:    quotas.tracker, // GONZBD-242
 		RSS:      rssSvc,         // GONZBD-190

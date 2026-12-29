@@ -53,7 +53,7 @@ code 0 on SIGTERM) and removes everything. CI runs it for changes under
 
 | Container path | Holds                                                                   | Needs                                        |
 | -------------- | ----------------------------------------------------------------------- | -------------------------------------------- |
-| `/config`      | **State**: `gonzo.db` (SQLite, WAL), `gonzo.lock`, restore leftovers    | Local, durable disk; backed up (section 6)   |
+| `/config`      | **State**: `gonzo.db` (SQLite, WAL), `gonzo.lock`, `acme/` (HTTPS keys), restore leftovers | Local, durable disk; backed up (section 6)   |
 | `/downloads`   | `incomplete/`, `complete/`, `tmp/` (default temp dir), optional `watch` | Large; `incomplete` and `complete` on one fs |
 
 - **State** (`state_dir`, `GONZO_STATE_DIR`, `/config`): settings, servers

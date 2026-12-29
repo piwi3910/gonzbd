@@ -2838,6 +2838,58 @@ paths:
               schema: { $ref: "#/components/schemas/DscpSettings" }
         "400": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/network/acme:
+    get:
+      x-required-scope: read
+      summary: HTTPS from a Let's Encrypt certificate
+      description: >
+        Gonzo can serve HTTPS itself with a certificate from an ACME authority such as Let's Encrypt
+        (HTTP-01 challenge). It is off by default; a reverse proxy stays the usual setup. The answer
+        is the setting and where getting the certificate stands. Keys never appear in it: the account
+        key and the certificate key are files under the state directory, readable by their owner only.
+        status.state is off, pending (on, no certificate yet), issuing, ready (a certificate is
+        served) or failed (the last attempt failed; a certificate may still be served). A failure is a
+        code with parameters: directory_unreachable, account_failed, order_failed, challenge_failed,
+        finalize_failed, store_failed, rate_limited, no_solver or listen_failed.
+      responses:
+        "200":
+          description: The setting and the state of the certificate.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcmeSettings" }
+    put:
+      x-required-scope: admin
+      summary: Change the HTTPS certificate setting
+      description: >
+        Every field is optional; a field that is left out keeps its value. Turning it on needs
+        accept_terms true and at least one domain, or the answer is 400 naming the field. A saved
+        change applies at once: the HTTPS listener and the renewal start or stop without a restart.
+        Wildcard names and IP addresses are refused. directory is production, staging or the https
+        URL of another ACME directory (http only for localhost). While it is on, the main listener
+        also answers the HTTP-01 challenge, so mapping public port 80 to it is enough; challenge_listen
+        adds a listener of its own for it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+                domains: { type: array, items: { type: string } }
+                email: { type: string }
+                directory: { type: string }
+                accept_terms: { type: boolean }
+                https_listen: { type: string }
+                challenge_listen: { type: string }
+      responses:
+        "200":
+          description: The setting now stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcmeSettings" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/about:
     get:
       x-required-scope: read
@@ -14287,6 +14339,37 @@ components:
           { type: integer, minimum: 1, maximum: 5, description: "How many other releases are tried for one failed download. Default 1." }
         compat_jobs:
           { type: boolean, description: "A job added through the SABnzbd or qBittorrent compatible API is eligible too. Off by default: Sonarr and Radarr run their own retry." }
+    AcmeSettings:
+      type: object
+      required: [enabled, domains, email, directory, accept_terms, https_listen, challenge_listen, directory_url, status]
+      properties:
+        enabled: { type: boolean, description: Off by default. }
+        domains: { type: array, items: { type: string }, description: The names on the one certificate. }
+        email: { type: string, description: Where the authority sends expiry notices; optional. }
+        directory:
+          { type: string, description: "production, staging or an ACME directory URL." }
+        accept_terms: { type: boolean }
+        https_listen:
+          { type: string, description: "Where HTTPS is served; default :8443." }
+        challenge_listen:
+          { type: string, description: "An extra address that answers the HTTP-01 challenge; empty answers it on the main listener only." }
+        directory_url: { type: string, description: The ACME directory the setting resolves to. }
+        status:
+          type: object
+          required: [state, domains, not_after, renew_at, next_attempt, failures]
+          properties:
+            state: { type: string, enum: [off, pending, issuing, ready, failed] }
+            domains: { type: array, items: { type: string } }
+            not_after: { type: string, format: date-time, description: When the certificate in use expires; the zero time without one. }
+            renew_at: { type: string, format: date-time, description: When renewal starts, 30 days before expiry. }
+            next_attempt: { type: string, format: date-time, description: The earliest next attempt after a failure. }
+            failures: { type: integer, description: Failed attempts in a row. }
+            last_error:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string }
+                params: { type: object, additionalProperties: true }
     DscpSettings:
       type: object
       required: [enabled, classes]

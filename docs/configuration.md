@@ -211,6 +211,16 @@ network. Webhook calls use the proxy when one is set, else the proxy of the
 environment (`HTTPS_PROXY`) as before. The password in the proxy address is
 shown as `********` and is kept when the pane saves the masked form back.
 
+### HTTPS certificate (Let's Encrypt)
+
+Off by default: `GET`/`PUT /api/v1/settings/network/acme` (stored as the setting
+`acme`) let Gonzo get and renew a certificate for its own HTTPS port through
+ACME (HTTP-01), as an alternative to a reverse proxy. A saved change applies
+without a restart. The fields, the ports to map, the staging directory, the
+renewal window and the failure backoff are described in
+[reverse-proxy.md](reverse-proxy.md#gonzos-own-https-lets-encrypt). The account
+key, certificate and key live under `<state_dir>/acme`, owner-only (`0600`).
+
 ### Update check
 
 Off until an admin turns it on under About and updates. When on, Gonzo asks

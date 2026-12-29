@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/piwi3910/gonzo/internal/acmetls"
 	"github.com/piwi3910/gonzo/internal/activity"
 	"github.com/piwi3910/gonzo/internal/audit"
 	"github.com/piwi3910/gonzo/internal/auth"
@@ -231,6 +232,9 @@ type Options struct {
 	// DSCP marks the traffic per class (GONZBD-258); the API sets it when an
 	// admin saves the Traffic marking section and reports whether it took effect.
 	DSCP *dscp.Marker
+	// ACME gets and renews the certificate for the web server's own HTTPS (GONZBD-350); nil leaves
+	// the setting unavailable.
+	ACME *acmetls.Service
 	// Updates is the release check About reports on and wakes when it is
 	// turned on; nil reports it as off.
 	Updates *update.Checker
@@ -346,6 +350,7 @@ type API struct {
 	onNewsProxy         func(context.Context) error
 	dns                 *netdns.Set
 	dscp                *dscp.Marker
+	acme                *acmetls.Service
 	updates             *update.Checker
 	geo                 *geo.DB
 	resetters           []StatsResetter
@@ -436,6 +441,7 @@ func New(o Options) *API {
 	a.newsProxy, a.onNewsProxy = o.NewsProxy, o.OnNewsProxy
 	a.dns = o.DNS
 	a.dscp = o.DSCP
+	a.acme = o.ACME
 	a.resetters = o.StatsResetters
 	a.queuePolicy, a.lineSpeed = o.QueuePolicy, o.LineSpeed
 	a.quota = o.Quota
@@ -487,6 +493,7 @@ func (a *API) Routes(mux interface {
 	a.prefsRoutes(h)        // GONZBD-140
 	a.instanceRoutes(h)     // GONZBD-154
 	a.dscpRoutes(h)         // GONZBD-258
+	a.acmeRoutes(h)         // GONZBD-350
 	a.scheduleRoutes(h)
 	a.scheduleOverrideRoutes(h) // GONZBD-145
 	a.hoursRoutes(h)            // GONZBD-243

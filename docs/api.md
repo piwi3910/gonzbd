@@ -86,6 +86,10 @@ add Gonzo to Sonarr, Radarr and Prowlarr is in
 
 ## Native API
 
+HTTPS from a Let's Encrypt certificate has its own endpoint, `GET` and
+`PUT /api/v1/settings/network/acme` (off by default), described in the
+[reference](api-reference.md) and in [reverse-proxy.md](reverse-proxy.md#gonzos-own-https-lets-encrypt).
+
 Traffic marking (DSCP) has its own endpoint, `GET` and `PUT /api/v1/settings/network/dscp`,
 described in the [reference](api-reference.md) and in [network-qos.md](network-qos.md).
 

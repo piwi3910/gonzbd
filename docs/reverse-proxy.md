@@ -1,8 +1,11 @@
 # Reverse proxy, base path and trusted proxies
 
-Gonzo speaks plain HTTP on one port and has no TLS of its own. To reach it
-over HTTPS, or under a shared host name, put a reverse proxy in front. This
-page covers what the proxy must do and what Gonzo must be told.
+Gonzo speaks plain HTTP on one port. To reach it over HTTPS, or under a shared
+host name, put a reverse proxy in front: that is the usual setup, and this page
+covers what the proxy must do and what Gonzo must be told. Without a proxy,
+Gonzo can get a Let's Encrypt certificate for itself (see
+[Gonzo's own HTTPS](#gonzos-own-https-lets-encrypt)); it is off by default and
+changes nothing for the proxy setup below.
 
 ## Checklist
 
@@ -145,3 +148,53 @@ Do not add a `StripPrefix` middleware.
 | Live updates stall, queue refreshes only on reload | Proxy buffers or times out `/api/v1/events`                                                              |
 | Logs show the proxy's address for every client     | Proxy not in `GONZO_TRUSTED_PROXIES`                                                                     |
 | Sonarr/Radarr test fails with "API key incorrect"  | Wrong key scope: use the main key, not the NZB-only key                                                  |
+
+## Gonzo's own HTTPS (Let's Encrypt)
+
+For a host without a reverse proxy, Gonzo can serve HTTPS itself with a
+certificate from an ACME authority such as Let's Encrypt. It is **off by
+default**; while it is off Gonzo opens no other port and never contacts a
+certificate authority. The reverse proxy above stays the better choice when you
+already run one or share the host name.
+
+Set it with `PUT /api/v1/settings/network/acme` (see the [API reference](api-reference.md)):
+
+| Field              | Meaning                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `enabled`          | Off until set.                                                                                           |
+| `domains`          | The host names on the one certificate. No wildcards (they need DNS-01) and no IP addresses.              |
+| `email`            | Optional; where the authority sends expiry notices.                                                      |
+| `directory`        | `production` (default), `staging` or the URL of another ACME directory.                                  |
+| `accept_terms`     | Must be `true` to turn it on: you accept the authority's terms of service.                               |
+| `https_listen`     | Where HTTPS is served, default `:8443`. Map public port 443 to it.                                      |
+| `challenge_listen` | Optional extra address for the HTTP-01 challenge (for example `:80`); empty uses the main listener only. |
+
+Turning it on without `accept_terms` or a domain answers 400.
+
+**Ports.** The authority proves you control the name by fetching
+`http://<domain>/.well-known/acme-challenge/<token>` on **port 80**. The main
+listener answers that path (ahead of sign-in) while the setting is on, so the
+simplest mapping is public port 80 to Gonzo's HTTP port and public port 443 to
+`https_listen`. A container that runs as a normal user cannot bind ports below
+1024 itself; map them in Docker or the router instead. Plain HTTP stays
+available on the main port: Gonzo does not redirect it.
+
+**Try staging first.** Let's Encrypt limits failed validations and
+certificates per name. Set `directory` to `staging` until the certificate is
+issued, then switch to `production`; the two keep separate accounts and
+certificates, and a staging certificate is not trusted by browsers.
+
+**Renewal.** The certificate is requested ahead of time (never from a TLS
+handshake) and renewed from 30 days before it expires. After a failed attempt
+Gonzo waits 15 minutes before the next one, doubling to at most 12 hours (the
+`Retry-After` of a rate limit is honoured), and the wait survives a restart.
+Every failed attempt raises one Activity entry with the reason; a certificate
+that cannot be renewed keeps being served until it expires.
+
+**Files.** The account key, the certificate and its key are files under
+`<state dir>/acme` (`/config/acme` in the container), readable by their owner
+only; Gonzo writes nothing else for this, so the root filesystem can stay
+read-only. They are not part of backups and never appear in logs or the API:
+after a restore the certificate is requested again. If you use the HTTPS
+address, set `GONZO_PUBLIC_URL` (for passkeys) to it.
+
