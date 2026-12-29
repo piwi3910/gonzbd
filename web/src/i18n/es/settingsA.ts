@@ -173,6 +173,8 @@ export const esSettingsA = {
     "Esta dirección no usa HTTPS, así que el teléfono la instala como marcador y no puede recibir notificaciones push. Abra Gonzo mediante HTTPS para tener la aplicación completa.",
   "settings.backupKeyCard.copied": "Clave de la copia de seguridad copiada",
   "settings.backupKeyCard.couldNotCopy": "No se pudo copiar",
+  "settings.backupKeyCard.couldNotShow":
+    "No se pudo mostrar la clave de copia de seguridad",
   "settings.backupKeyCard.copyByHand": "Seleccione la clave y cópiela a mano.",
   "settings.backupKeyCard.title": "Clave de la copia de seguridad",
   "settings.backupKeyCard.keyId": "ID de clave {id}",
@@ -180,11 +182,6 @@ export const esSettingsA = {
   "settings.backupKeyCard.keepCopy": "Guarde una copia en otro lugar",
   "settings.backupKeyCard.keepCopy.body":
     "Guarde esta clave fuera de este servidor, por ejemplo en un gestor de contraseñas. Sin ella, las copias de seguridad selladas con ella no se pueden restaurar en otra máquina ni tras perder la carpeta de estado.",
-  "settings.backupKeyCard.show.title":
-    "Mostrar la clave de la copia de seguridad",
-  "settings.backupKeyCard.show.description":
-    "Vuelva a iniciar sesión para ver la clave que cifra los secretos de sus copias de seguridad.",
-  "settings.backupKeyCard.show": "Mostrar clave",
   "settings.backupKeyCard.sub":
     "Cada copia de seguridad contiene los secretos, cifrados con la clave de copia de seguridad de esta instancia",
   "settings.backupKeyCard.showButton": "Mostrar clave de la copia de seguridad",

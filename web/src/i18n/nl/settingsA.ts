@@ -166,6 +166,8 @@ export const nlSettingsA = {
     "Dit adres is geen HTTPS, dus een telefoon installeert het als bladwijzer en kan geen push ontvangen. Open Gonzo via HTTPS voor de volledige app.",
   "settings.backupKeyCard.copied": "Back-upsleutel gekopieerd",
   "settings.backupKeyCard.couldNotCopy": "Kopiëren is niet gelukt",
+  "settings.backupKeyCard.couldNotShow":
+    "De back-upsleutel kon niet worden getoond",
   "settings.backupKeyCard.copyByHand":
     "Selecteer de sleutel en kopieer hem handmatig.",
   "settings.backupKeyCard.title": "Back-upsleutel",
@@ -174,10 +176,6 @@ export const nlSettingsA = {
   "settings.backupKeyCard.keepCopy": "Bewaar een kopie op een andere plek",
   "settings.backupKeyCard.keepCopy.body":
     "Bewaar deze sleutel buiten deze server, bijvoorbeeld in een wachtwoordmanager. Back-ups die ermee zijn vergrendeld, kunnen zonder de sleutel niet op een andere machine of na verlies van de statusmap worden teruggezet.",
-  "settings.backupKeyCard.show.title": "De back-upsleutel tonen",
-  "settings.backupKeyCard.show.description":
-    "Log opnieuw in om de sleutel te zien die de geheimen in je back-ups versleutelt.",
-  "settings.backupKeyCard.show": "Sleutel tonen",
   "settings.backupKeyCard.sub":
     "Elke back-up bevat de geheimen, versleuteld met de back-upsleutel van deze installatie",
   "settings.backupKeyCard.showButton": "Back-upsleutel tonen",

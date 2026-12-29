@@ -161,6 +161,7 @@ export const csSettingsA = {
     "Tato adresa nepoužívá HTTPS, takže ji telefon nainstaluje jen jako záložku a nemůže přijímat push. Pro plnou aplikaci otevřete Gonzo přes HTTPS.",
   "settings.backupKeyCard.copied": "Klíč zálohy zkopírován",
   "settings.backupKeyCard.couldNotCopy": "Kopírování se nezdařilo",
+  "settings.backupKeyCard.couldNotShow": "Klíč zálohy se nepodařilo zobrazit",
   "settings.backupKeyCard.copyByHand": "Vyberte klíč a zkopírujte ho ručně.",
   "settings.backupKeyCard.title": "Klíč zálohy",
   "settings.backupKeyCard.keyId": "ID klíče {id}",
@@ -168,10 +169,6 @@ export const csSettingsA = {
   "settings.backupKeyCard.keepCopy": "Uschovejte kopii jinde",
   "settings.backupKeyCard.keepCopy.body":
     "Uložte tento klíč mimo tento server, například ve správci hesel. Zálohy jím zapečetěné nelze bez něj obnovit na jiném počítači ani po ztrátě složky stavu.",
-  "settings.backupKeyCard.show.title": "Zobrazit klíč zálohy",
-  "settings.backupKeyCard.show.description":
-    "Přihlaste se znovu, abyste viděli klíč, který šifruje tajné údaje ve vašich zálohách.",
-  "settings.backupKeyCard.show": "Zobrazit klíč",
   "settings.backupKeyCard.sub":
     "Každá záloha obsahuje tajné údaje zašifrované klíčem zálohy této instance",
   "settings.backupKeyCard.showButton": "Zobrazit klíč zálohy",

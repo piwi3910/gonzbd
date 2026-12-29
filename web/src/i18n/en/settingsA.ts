@@ -159,6 +159,7 @@ export const settingsA = {
     "This address is not HTTPS, so a phone installs it as a bookmark and cannot receive push. Open Gonzo over HTTPS for the full app.",
   "settings.backupKeyCard.copied": "Backup key copied",
   "settings.backupKeyCard.couldNotCopy": "Could not copy",
+  "settings.backupKeyCard.couldNotShow": "Could not show the backup key",
   "settings.backupKeyCard.copyByHand": "Select the key and copy it by hand.",
   "settings.backupKeyCard.title": "Backup key",
   "settings.backupKeyCard.keyId": "Key ID {id}",
@@ -166,10 +167,6 @@ export const settingsA = {
   "settings.backupKeyCard.keepCopy": "Keep a copy somewhere else",
   "settings.backupKeyCard.keepCopy.body":
     "Store this key outside this server, in a password manager for example. Backups sealed with it cannot be restored on another machine, or after the state folder is lost, without it.",
-  "settings.backupKeyCard.show.title": "Show the backup key",
-  "settings.backupKeyCard.show.description":
-    "Sign in again to see the key that encrypts the secrets in your backups.",
-  "settings.backupKeyCard.show": "Show key",
   "settings.backupKeyCard.sub":
     "Every backup holds the secrets, encrypted with this instance's backup key",
   "settings.backupKeyCard.showButton": "Show backup key",

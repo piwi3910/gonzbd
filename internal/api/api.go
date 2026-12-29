@@ -186,10 +186,10 @@ type Options struct {
 	// (GONZBD-213); nil answers 501.
 	BackupDestinations *backup.Destinations
 	BackupUploader     *backup.Uploader
-	// Reauth checks the signed-in user's password (and two-factor code, when
-	// they have one on) before the backup key is shown (GONZBD-161). It
-	// writes the refusal itself. Nil refuses to show the key.
-	Reauth func(w http.ResponseWriter, r *http.Request, password, code string) bool
+	// RevealGuard runs before the backup key is shown (GONZBD-161): it passes
+	// for a signed-in browser session that carries its CSRF token, and writes
+	// the refusal itself. Nil refuses to show the key.
+	RevealGuard func(w http.ResponseWriter, r *http.Request) bool
 	// Clients lists the clients seen on the SABnzbd API; nil lists none.
 	Clients *clients.Tracker
 	// Watch applies and scans the watched folder; nil answers 501 for a scan.
@@ -321,7 +321,7 @@ type API struct {
 	remoteSources       *remotedl.Sources
 	remoteEnv           func() remote.Env
 	uploader            *backup.Uploader
-	reauth              func(w http.ResponseWriter, r *http.Request, password, code string) bool
+	revealGuard         func(w http.ResponseWriter, r *http.Request) bool
 	clients             *clients.Tracker
 	watch               *intake.WatchController
 	configWatchDir      string
@@ -393,7 +393,7 @@ func New(o Options) *API {
 	a.unimp = o.Unimported
 	a.backups, a.clients, a.watch = o.Backups, o.Clients, o.Watch
 	a.destinations, a.uploader = o.BackupDestinations, o.BackupUploader
-	a.reauth = o.Reauth
+	a.revealGuard = o.RevealGuard
 	a.configWatchDir, a.directUnpackDefault = o.ConfigWatchDir, o.DirectUnpackDefault
 	a.hardLinkDev = o.HardLinkDev
 	a.checkSlots = make(chan struct{}, intakeChecksAtOnce)

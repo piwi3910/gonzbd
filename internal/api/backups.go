@@ -324,27 +324,21 @@ func (a *API) putBackupSettings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, a.backupSettings(cur))
 }
 
-// revealBackupKey shows the instance backup key to an admin who signs in
-// again: the current password, and the two-factor code when they have one on
-// (GONZBD-161). The key is in the answer only; it is never logged, and the
-// audit entry names the key id, not the key.
+// revealBackupKey shows the instance backup key to a signed-in admin, for as
+// long as the session lasts: no password or two-factor code is asked again.
+// The guard needs a browser session carrying its CSRF token, so a bearer
+// token or API key never gets the key. The key is in the answer only; it is
+// never logged, and the audit entry names the key id, not the key.
 func (a *API) revealBackupKey(w http.ResponseWriter, r *http.Request) {
 	svc := a.backupService(w)
 	if svc == nil {
 		return
 	}
-	var body struct {
-		Password string `json:"password"`
-		TOTP     string `json:"totp"`
-	}
-	if !decodeBody(w, r, &body) {
+	if a.revealGuard == nil {
+		writeErr(w, http.StatusForbidden, "sign in to see the backup key", "")
 		return
 	}
-	if a.reauth == nil {
-		writeErr(w, http.StatusForbidden, "sign in again to see the backup key", "")
-		return
-	}
-	if !a.reauth(w, r, body.Password, body.TOTP) {
+	if !a.revealGuard(w, r) {
 		return
 	}
 	id, key, ok := svc.RevealKey()

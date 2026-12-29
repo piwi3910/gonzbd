@@ -14,7 +14,7 @@ import { baseRoutes, restorePreview } from "./testFixtures.ts";
 
 // GONZBD-156, GONZBD-161: the backup folder is a setting, every backup holds
 // the secrets sealed with the instance backup key (or a passphrase typed for
-// one backup), the backup key is shown only after signing in again, and
+// one backup), the backup key is shown to the signed-in admin on request, and
 // neither the passphrase nor the key is kept by the page.
 
 beforeEach(() => setCsrfToken("tok"));
@@ -204,16 +204,9 @@ describe("Back up now", () => {
 describe("Backup key", () => {
   const KEY = "ab".repeat(32);
 
-  it("shows the key id, and the key only after the password is sent again (TestBackupKeyNeedsReauth)", async () => {
-    let wrong = true;
+  it("shows the key id, and the key only when asked, with no password (TestBackupKeyWhileSignedIn)", async () => {
     const api = setup({
-      "POST /api/v1/backups/key": () =>
-        wrong
-          ? new Response(
-              JSON.stringify({ error: "current password is incorrect" }),
-              { status: 403 },
-            )
-          : { key_id: "a1b2c3d4e5f60718", key: KEY },
+      "POST /api/v1/backups/key": { key_id: "a1b2c3d4e5f60718", key: KEY },
     });
     expect(
       await screen.findByRole("heading", { name: "Backup key" }),
@@ -222,46 +215,23 @@ describe("Backup key", () => {
     expect(
       screen.getByText(/Keep a copy of the key somewhere other/),
     ).toBeTruthy();
-    // Nothing on the page holds the key before signing in again.
+    // Nothing on the page holds the key before it is asked for.
     expect(document.body.textContent).not.toContain(KEY);
     expect(posts(api, "/api/v1/backups/key")).toHaveLength(0);
 
     await userEvent.click(
       screen.getByRole("button", { name: "Show backup key" }),
     );
-    const ask = await screen.findByRole("dialog", {
-      name: "Show the backup key",
-    });
-    const show = within(ask).getByRole("button", { name: "Show key" });
-    expect((show as HTMLButtonElement).disabled).toBe(true);
-    // No two-factor field for a user without one.
-    expect(within(ask).queryByLabelText("Two-factor code")).toBeNull();
-    await userEvent.type(
-      within(ask).getByLabelText("Current password"),
-      "fake wrong password",
-    );
-    await userEvent.click(show);
-    expect(
-      await within(ask).findByText("current password is incorrect"),
-    ).toBeTruthy();
-    expect(document.body.textContent).not.toContain(KEY);
-
-    wrong = false;
-    await userEvent.clear(within(ask).getByLabelText("Current password"));
-    await userEvent.type(
-      within(ask).getByLabelText("Current password"),
-      "fake right password",
-    );
-    await userEvent.click(show);
     const shown = (await screen.findByRole("textbox", {
       name: "Backup key",
     })) as HTMLInputElement;
     expect(shown.value).toBe(KEY);
     expect(screen.getByText("Keep a copy somewhere else")).toBeTruthy();
-    expect(posts(api, "/api/v1/backups/key").map(bodyOf)).toEqual([
-      { password: "fake wrong password" },
-      { password: "fake right password" },
-    ]);
+    // No password or two-factor form.
+    expect(screen.queryByLabelText("Current password")).toBeNull();
+    expect(screen.queryByLabelText("Two-factor code")).toBeNull();
+    expect(posts(api, "/api/v1/backups/key")).toHaveLength(1);
+    expect(posts(api, "/api/v1/backups/key")[0]?.body ?? "").toBe("");
 
     // Copy puts it on the clipboard; closing forgets it.
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -276,32 +246,21 @@ describe("Backup key", () => {
     expect(JSON.stringify({ ...sessionStorage })).not.toContain(KEY);
   });
 
-  it("asks for the two-factor code too when the user has one on", async () => {
-    const api = setup({
-      "GET /api/v1/auth/session": { authenticated: true, totp: true },
-      "POST /api/v1/backups/key": { key_id: "a1b2c3d4e5f60718", key: KEY },
+  it("says why the key could not be shown, and shows no dialog", async () => {
+    setup({
+      "POST /api/v1/backups/key": () =>
+        new Response(JSON.stringify({ error: "invalid CSRF token" }), {
+          status: 403,
+        }),
     });
     await userEvent.click(
       await screen.findByRole("button", { name: "Show backup key" }),
     );
-    const ask = await screen.findByRole("dialog", {
-      name: "Show the backup key",
-    });
-    await userEvent.type(
-      within(ask).getByLabelText("Current password"),
-      "fake right password",
-    );
-    const show = within(ask).getByRole("button", { name: "Show key" });
-    expect((show as HTMLButtonElement).disabled).toBe(true);
-    await userEvent.type(
-      within(ask).getByLabelText("Two-factor code"),
-      "123456",
-    );
-    await userEvent.click(show);
-    await screen.findByRole("textbox", { name: "Backup key" });
-    expect(posts(api, "/api/v1/backups/key").map(bodyOf)).toEqual([
-      { password: "fake right password", totp: "123456" },
-    ]);
+    expect(
+      await screen.findByText("Could not show the backup key"),
+    ).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Backup key" })).toBeNull();
+    expect(document.body.textContent).not.toContain(KEY);
   });
 
   it("downloads the key as a text file named for the key id", async () => {
@@ -318,14 +277,6 @@ describe("Backup key", () => {
       });
     await userEvent.click(
       await screen.findByRole("button", { name: "Show backup key" }),
-    );
-    const ask = await screen.findByRole("dialog");
-    await userEvent.type(
-      within(ask).getByLabelText("Current password"),
-      "fake",
-    );
-    await userEvent.click(
-      within(ask).getByRole("button", { name: "Show key" }),
     );
     await userEvent.click(
       await screen.findByRole("button", { name: "Download" }),

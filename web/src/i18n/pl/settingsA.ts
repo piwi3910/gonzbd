@@ -165,6 +165,8 @@ export const plSettingsA = {
     "Ten adres nie jest HTTPS, więc telefon zainstaluje go jako zakładkę i nie może odbierać push. Otwórz Gonzo przez HTTPS, aby uzyskać pełną aplikację.",
   "settings.backupKeyCard.copied": "Skopiowano klucz kopii zapasowej",
   "settings.backupKeyCard.couldNotCopy": "Nie udało się skopiować",
+  "settings.backupKeyCard.couldNotShow":
+    "Nie udało się wyświetlić klucza kopii zapasowej",
   "settings.backupKeyCard.copyByHand": "Zaznacz klucz i skopiuj go ręcznie.",
   "settings.backupKeyCard.title": "Klucz kopii zapasowej",
   "settings.backupKeyCard.keyId": "ID klucza {id}",
@@ -172,10 +174,6 @@ export const plSettingsA = {
   "settings.backupKeyCard.keepCopy": "Zachowaj kopię w innym miejscu",
   "settings.backupKeyCard.keepCopy.body":
     "Przechowuj ten klucz poza tym serwerem, na przykład w menedżerze haseł. Bez niego kopii zapasowych zaszyfrowanych tym kluczem nie da się przywrócić na innej maszynie ani po utracie folderu stanu.",
-  "settings.backupKeyCard.show.title": "Pokaż klucz kopii zapasowej",
-  "settings.backupKeyCard.show.description":
-    "Zaloguj się ponownie, aby zobaczyć klucz szyfrujący sekrety w kopiach zapasowych.",
-  "settings.backupKeyCard.show": "Pokaż klucz",
   "settings.backupKeyCard.sub":
     "Każda kopia zapasowa zawiera sekrety, zaszyfrowane kluczem kopii zapasowej tej instancji",
   "settings.backupKeyCard.showButton": "Pokaż klucz kopii zapasowej",

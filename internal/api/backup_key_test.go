@@ -9,26 +9,30 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/piwi3910/gonzo/internal/auth"
 	"github.com/piwi3910/gonzo/internal/backup"
 )
 
-// TestBackupKeyNeedsReauth: the backup key is shown only to an admin who
-// sends their current password again; without it, with a wrong one, as a
-// viewer, or with no session, the answer is a refusal that holds no key. A
-// backup made with it names its id, the key id is in the settings, the key
-// is in no log line, and a pasted key restores a backup of another instance.
-// Fails if the key is returned without the password or with a wrong one, a
-// viewer can read it, the key or id is logged, the settings carry the key
-// itself, or the restore refuses the right key or accepts a wrong one.
-func TestBackupKeyNeedsReauth(t *testing.T) {
+// TestBackupKeyWhileSignedIn: the backup key is shown to an admin for as long
+// as the session is signed in, with no password asked again; without the
+// session's CSRF token, as a viewer, with a bearer token or API key, or with
+// no session, the answer is a refusal that holds no key. A backup made with
+// it names its id, the key id is in the settings, the key is in no log line,
+// and a pasted key restores a backup of another instance.
+// Fails if the key is refused to a signed-in admin (also one who signed in
+// hours ago) or returned without the CSRF token, to a viewer or to a token,
+// the key or id is logged, the settings carry the key itself, or the restore
+// refuses the right key or accepts a wrong one.
+func TestBackupKeyWhileSignedIn(t *testing.T) {
 	var logs bytes.Buffer
 	var authSvc *auth.Service
+	var skew time.Duration
 	e, _, _ := newPanesEnv(t, func(o *Options) {
 		o.Logger = slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
-		authSvc = auth.New(o.Store, auth.Options{})
-		o.Reauth = authSvc.Reauthenticate
+		authSvc = auth.New(o.Store, auth.Options{Now: func() time.Time { return time.Now().Add(skew) }})
+		o.RevealGuard = authSvc.RequireSession
 	})
 	key, err := backup.LoadOrCreateKey(t.TempDir())
 	if err != nil {
@@ -43,13 +47,18 @@ func TestBackupKeyNeedsReauth(t *testing.T) {
 	authSvc.Routes(e.mux)
 	h := authSvc.Middleware(e.mux)
 
+	var bearer string
 	do := func(method, path, body string, ck *http.Cookie, csrf string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
 		r.Host, r.RemoteAddr = "gonzo.test", "192.0.2.1:5555"
 		r.Header.Set("Origin", "http://gonzo.test")
-		if ck != nil {
+		if bearer != "" {
+			r.Header.Set("Authorization", "Bearer "+bearer)
+		} else if ck != nil {
 			r.AddCookie(ck)
-			r.Header.Set(auth.CSRFHeader, csrf)
+			if csrf != "" {
+				r.Header.Set(auth.CSRFHeader, csrf)
+			}
 		}
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
@@ -85,13 +94,12 @@ func TestBackupKeyNeedsReauth(t *testing.T) {
 		csrf string
 		want int
 	}{
-		"no password":       {`{}`, ck, csrf, 403},
-		"wrong password":    {`{"password":"fake wrong password"}`, ck, csrf, 403},
-		"viewer":            {`{"password":"` + pw + `"}`, vck, vcsrf, 403},
-		"no session":        {`{"password":"` + pw + `"}`, nil, "", 401},
-		"unknown field":     {`{"password":"` + pw + `","x":1}`, ck, csrf, 400},
-		"right password":    {`{"password":"` + pw + `"}`, ck, csrf, 200},
-		"right with no 2fa": {`{"password":"` + pw + `","totp":"000000"}`, ck, csrf, 200},
+		"no csrf token":    {``, ck, "", 403},
+		"wrong csrf token": {``, ck, "wrong", 403},
+		"viewer":           {``, vck, vcsrf, 403},
+		"no session":       {``, nil, "", 401},
+		"signed in":        {``, ck, csrf, 200},
+		"old body ignored": {`{"password":"fake wrong password","totp":"000000"}`, ck, csrf, 200},
 	} {
 		w := do("POST", path, c.body, c.ck, c.csrf)
 		if w.Code != c.want {
@@ -101,15 +109,31 @@ func TestBackupKeyNeedsReauth(t *testing.T) {
 			t.Errorf("%s: the refusal holds the key", name)
 		}
 	}
+	// A bearer token, whatever its scope, never gets the key.
+	var tok struct {
+		Token string `json:"token"`
+	}
+	w := do("POST", "/api/v1/me/tokens", `{"name":"ops","scope":"admin"}`, ck, csrf)
+	if w.Code != 201 || json.Unmarshal(w.Body.Bytes(), &tok) != nil || tok.Token == "" {
+		t.Fatalf("create token = %d %s", w.Code, w.Body)
+	}
+	bearer = tok.Token
+	if w := do("POST", path, ``, nil, ""); w.Code < 400 || strings.Contains(w.Body.String(), hexKey) {
+		t.Errorf("admin token = %d %s, want a refusal without the key", w.Code, w.Body)
+	}
+	bearer = ""
+	// Signed in hours ago: the key is still shown.
+	skew = 3 * time.Hour
 	var got struct {
 		KeyID string `json:"key_id"`
 		Key   string `json:"key"`
 	}
-	w := do("POST", path, `{"password":"`+pw+`"}`, ck, csrf)
+	w = do("POST", path, ``, ck, csrf)
 	_ = json.Unmarshal(w.Body.Bytes(), &got)
-	if got.Key != hexKey || got.KeyID != backup.KeyID(key) || w.Header().Get("Cache-Control") != "no-store" {
-		t.Fatalf("key answer = %+v, cache %q", got, w.Header().Get("Cache-Control"))
+	if w.Code != 200 || got.Key != hexKey || got.KeyID != backup.KeyID(key) || w.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("key answer after 3 h = %d %+v, cache %q", w.Code, got, w.Header().Get("Cache-Control"))
 	}
+	skew = 0
 
 	// The settings name the key, never carry it; a backup on request names it too.
 	w = do("GET", "/api/v1/settings/backup", "", ck, csrf)

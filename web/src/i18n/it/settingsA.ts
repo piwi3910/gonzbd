@@ -167,6 +167,8 @@ export const itSettingsA = {
     "Questo indirizzo non è HTTPS, quindi un telefono lo installa come segnalibro e non può ricevere push. Aprire Gonzo tramite HTTPS per l’app completa.",
   "settings.backupKeyCard.copied": "Chiave di backup copiata",
   "settings.backupKeyCard.couldNotCopy": "Impossibile copiare",
+  "settings.backupKeyCard.couldNotShow":
+    "Impossibile mostrare la chiave di backup",
   "settings.backupKeyCard.copyByHand":
     "Selezionare la chiave e copiarla a mano.",
   "settings.backupKeyCard.title": "Chiave di backup",
@@ -175,10 +177,6 @@ export const itSettingsA = {
   "settings.backupKeyCard.keepCopy": "Conservare una copia altrove",
   "settings.backupKeyCard.keepCopy.body":
     "Conservare questa chiave fuori da questo server, ad esempio in un gestore di password. I backup cifrati con essa non possono essere ripristinati su un’altra macchina, né dopo la perdita della cartella di stato, senza di essa.",
-  "settings.backupKeyCard.show.title": "Mostra la chiave di backup",
-  "settings.backupKeyCard.show.description":
-    "Accedere di nuovo per vedere la chiave che cifra i segreti nei backup.",
-  "settings.backupKeyCard.show": "Mostra la chiave",
   "settings.backupKeyCard.sub":
     "Ogni backup contiene i segreti, cifrati con la chiave di backup di questa istanza",
   "settings.backupKeyCard.showButton": "Mostra la chiave di backup",

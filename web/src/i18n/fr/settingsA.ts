@@ -173,6 +173,8 @@ export const frSettingsA = {
     "Cette adresse n'est pas en HTTPS : un téléphone l'installe comme un simple favori et ne peut pas recevoir de notifications push. Ouvrez Gonzo en HTTPS pour l'application complète.",
   "settings.backupKeyCard.copied": "Clé de sauvegarde copiée",
   "settings.backupKeyCard.couldNotCopy": "Copie impossible",
+  "settings.backupKeyCard.couldNotShow":
+    "Impossible d’afficher la clé de sauvegarde",
   "settings.backupKeyCard.copyByHand":
     "Sélectionnez la clé et copiez-la manuellement.",
   "settings.backupKeyCard.title": "Clé de sauvegarde",
@@ -181,10 +183,6 @@ export const frSettingsA = {
   "settings.backupKeyCard.keepCopy": "Gardez une copie ailleurs",
   "settings.backupKeyCard.keepCopy.body":
     "Conservez cette clé en dehors de ce serveur, dans un gestionnaire de mots de passe par exemple. Sans elle, les sauvegardes chiffrées avec cette clé ne peuvent pas être restaurées sur une autre machine, ni après la perte du dossier d'état.",
-  "settings.backupKeyCard.show.title": "Afficher la clé de sauvegarde",
-  "settings.backupKeyCard.show.description":
-    "Reconnectez-vous pour voir la clé qui chiffre les secrets de vos sauvegardes.",
-  "settings.backupKeyCard.show": "Afficher la clé",
   "settings.backupKeyCard.sub":
     "Chaque sauvegarde contient les secrets, chiffrés avec la clé de sauvegarde de cette instance",
   "settings.backupKeyCard.showButton": "Afficher la clé de sauvegarde",

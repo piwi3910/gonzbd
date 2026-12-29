@@ -1186,7 +1186,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			return ""
 		},
 		Activity: actv.svc, Logs: currentLogRing(), Notify: actv.disp, Integrations: actv.ints, // GONZBD-135, GONZBD-211
-		Backups: backups, BackupDestinations: destRepo, BackupUploader: uploader, Reauth: authSvc.Reauthenticate, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
+		Backups: backups, BackupDestinations: destRepo, BackupUploader: uploader, RevealGuard: authSvc.RequireSession, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
 		Stats: statsSvc, Providers: providers, Forecasts: forecasts,
 		// GONZBD-155: "Forget server statistics" also clears the servers' counters and what the tuner learned.
 		StatsResetters: []api.StatsResetter{api.ResetFunc(mgr.ResetCounters), api.ResetFunc(a.tuner.ResetLearning), api.ResetFunc(a.etuner.ResetLearning), api.ResetFunc(a.htuner.ResetLearning), api.ResetFunc(providers.Reset)},

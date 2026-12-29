@@ -307,7 +307,7 @@ State is one SQLite database, so a backup is a consistent snapshot of it
 part of a backup. The full format and guarantees are in
 [backup.md](backup.md). Every backup holds the secrets (provider passwords,
 API keys), encrypted with the instance backup key, `backup.key` in the state
-directory; Settings, Backup and import shows it after you sign in again. Keep
+directory; Settings, Backup and import shows it while you are signed in. Keep
 a copy of the key somewhere other than the host: with the state directory
 lost, the secrets of a backup cannot be recovered without it. A backup on
 request may be sealed with a passphrase instead. The rest of a backup is not
