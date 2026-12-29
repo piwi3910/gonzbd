@@ -20,6 +20,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/backup"
 	"github.com/piwi3910/gonzo/internal/backup/remote"
 	"github.com/piwi3910/gonzo/internal/clients"
+	"github.com/piwi3910/gonzo/internal/crossretry"
 	"github.com/piwi3910/gonzo/internal/debrid"
 	"github.com/piwi3910/gonzo/internal/dscp"
 	"github.com/piwi3910/gonzo/internal/engine"
@@ -255,6 +256,8 @@ type Options struct {
 	RSS *rss.Service
 	// Indexers serves /api/v1/indexers and the release search (GONZBD-201, GONZBD-202); nil answers 501.
 	Indexers *indexers.Service
+	// CrossRetry reads what the cross-protocol retry did for a job (GONZBD-319); nil answers 501.
+	CrossRetry *crossretry.Attempts
 	// Passwords serves the archive password list sources (GONZBD-235); nil answers 501.
 	Passwords *passwordsrc.Service
 
@@ -353,11 +356,12 @@ type API struct {
 	quota               *quota.Tracker
 	lineSpeed           *linespeed.Tracker
 	rss                 *rss.Service
-	indexers            *indexers.Service  // GONZBD-201
-	health              *syshealth.Service // GONZBD-195
-	speedTests          *syshealth.Tests   // GONZBD-195
-	sorters             *sorting.Repo      // GONZBD-191
-	plugins             *plugins.Manager   // GONZBD-197
+	indexers            *indexers.Service    // GONZBD-201
+	crossRetry          *crossretry.Attempts // GONZBD-319
+	health              *syshealth.Service   // GONZBD-195
+	speedTests          *syshealth.Tests     // GONZBD-195
+	sorters             *sorting.Repo        // GONZBD-191
+	plugins             *plugins.Manager     // GONZBD-197
 	store               *store.Store
 	checkSlots          chan struct{} // health checks on intake running (bounded)
 	inspectDeadline     time.Duration // how long POST /jobs/inspect works (GONZBD-314); 0 is the default
@@ -441,6 +445,7 @@ func New(o Options) *API {
 	a.quota = o.Quota
 	a.rss = o.RSS
 	a.indexers = o.Indexers
+	a.crossRetry = o.CrossRetry
 	a.passwords = o.Passwords
 	a.health, a.speedTests = o.Health, o.SpeedTests
 	a.plugins = o.Plugins

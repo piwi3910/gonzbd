@@ -894,7 +894,29 @@ down), or when anyone took it out of the failed state before (a retry or a post-
 in charge then. A job added through the SABnzbd or qBittorrent compatible API is eligible only with `compat_jobs`
 on, because Sonarr and Radarr run their own retry after a failure. A category switches the retry off for its jobs
 with `cross_retry_off` (`PUT /api/v1/categories/{name}`). With the setting off, nothing in the failure path changes.
-This is the rule and the setting; the search for the other release is a later step.
+
+### Finding another release
+
+When a job is eligible, Gonzo searches the configured indexers (GONZBD-319) for the same release in each
+protocol to look in, and adds the best one as a new job. The search uses the job's title, its season and episode or its
+year, and its category. A result is accepted only when its title is the failed job's (case and separators
+ignored), its size is within 15 percent of the failed job's (an NZB holds repair files, a torrent does not, so equal
+sizes are not expected) and its kind is the protocol looked in; of those the most wanted (seeders or grabs) wins, then
+the nearest in size. It is added through the same path as a result added from the search page: the category, the
+duplicate check, the destination and, for a torrent, the category's route list (a debrid account only through a listed
+debrid step, a refusing list refuses) and the torrent network path. The new job starts paused when new downloads do.
+
+The search runs at most once for a failed job and a protocol, also after a restart, and searches are spaced five seconds
+apart so each indexer's own limits are not hit in a burst. A search that was running when Gonzo stopped is not repeated.
+The failed job, its files and its history are not changed or removed.
+
+`GET /api/v1/jobs/{id}/cross-retry` answers `{attempts, retry_of}`. Each attempt has `target` (`nzb` or `torrent`),
+`state` (`searching`, `added`, `no_match` or `error`), the `new_job_id` and `title` of the job that was added, or a `code`
+with `params` that say why nothing was: `no_indexers`, `indexers_failed` (`params.failed`, `params.code`), `no_results`,
+`no_match` (`params.candidates`, `params.rejected` counted by `title_mismatch`, `size_mismatch`, `size_unknown`,
+`kind_mismatch`), `search_failed`, `result_expired`, `torrents_off`, `fetch_failed`, `duplicate` (`params.existing_id`),
+`route_refused`, `add_refused`, `add_failed`, `interrupted` and `shutting_down`. `retry_of` is the attempt that added this
+job, with the failed job's id in `job_id`, and `null` for any other job.
 
 ### Start paused by default
 

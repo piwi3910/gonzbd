@@ -1,10 +1,13 @@
 package api
 
 import (
+	"context"
 	"strings"
 	"testing"
 
 	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/crossretry"
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // TestCrossProtocolRetrySettings (GONZBD-318): GET and PUT /settings/general carry cross_protocol_retry
@@ -97,4 +100,48 @@ func TestCategoryCrossRetryOff(t *testing.T) {
 	if c.CrossRetryOff {
 		t.Fatal("not turned off")
 	}
+}
+
+// TestJobCrossRetryEndpoint (GONZBD-319): GET /jobs/{id}/cross-retry lists the attempts of a failed
+// job with code and params, and names the failed job a job was added for.
+// Fails if the attempts or the link are missing, a job with none answers anything but an empty list,
+// or the endpoint answers without the attempts store.
+func TestJobCrossRetryEndpoint(t *testing.T) {
+	e, _, _ := instanceEnv(t, Runtime{})
+	e.json(t, "GET", "/api/v1/jobs/none/cross-retry", "", 501, nil)
+	e.api.crossRetry = crossretry.NewAttempts(e.st)
+	ctx := context.Background()
+	failed, err := e.jobs.Create(ctx, job.NewJob{Name: "Show.S01E01"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	added, err := e.jobs.Create(ctx, job.NewJob{Name: "Show.S01E01", Kind: job.KindNZB})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out struct {
+		Attempts []crossretry.Attempt `json:"attempts"`
+		RetryOf  *crossretry.Attempt  `json:"retry_of"`
+	}
+	e.json(t, "GET", "/api/v1/jobs/"+failed.ID+"/cross-retry", "", 200, &out)
+	if out.Attempts == nil || len(out.Attempts) != 0 || out.RetryOf != nil {
+		t.Fatalf("a job with none: %+v", out)
+	}
+	at := e.api.crossRetry
+	if ok, err := at.Claim(ctx, failed.ID, "torrent"); err != nil || !ok {
+		t.Fatal(ok, err)
+	}
+	if err := at.Finish(ctx, failed.ID, "torrent", crossretry.StateAdded, "", nil, added.ID, "Show.S01E01"); err != nil {
+		t.Fatal(err)
+	}
+	e.json(t, "GET", "/api/v1/jobs/"+failed.ID+"/cross-retry", "", 200, &out)
+	if len(out.Attempts) != 1 || out.Attempts[0].NewJobID != added.ID || out.Attempts[0].State != "added" {
+		t.Fatalf("failed job: %+v", out)
+	}
+	out.RetryOf = nil
+	e.json(t, "GET", "/api/v1/jobs/"+added.ID+"/cross-retry", "", 200, &out)
+	if out.RetryOf == nil || out.RetryOf.JobID != failed.ID || out.RetryOf.Target != "torrent" {
+		t.Fatalf("added job: %+v", out)
+	}
+	e.json(t, "GET", "/api/v1/jobs/missing/cross-retry", "", 404, nil)
 }

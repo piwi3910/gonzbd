@@ -14,6 +14,7 @@ import (
 
 	"github.com/piwi3910/gonzo/internal/audit"
 	"github.com/piwi3910/gonzo/internal/auth"
+	"github.com/piwi3910/gonzo/internal/crossretry"
 	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/jobview"
 	"github.com/piwi3910/gonzo/internal/owner"
@@ -34,6 +35,7 @@ func (a *API) detailRoutes(h func(string, http.HandlerFunc)) {
 	h("GET /api/v1/jobs/{id}/articles", a.jobArticles)
 	h("GET /api/v1/jobs/{id}/servers", a.jobServers)
 	h("GET /api/v1/jobs/{id}/explain", a.jobExplain)
+	h("GET /api/v1/jobs/{id}/cross-retry", a.jobCrossRetry) // GONZBD-319
 	h("GET /api/v1/jobs/{id}/password/reveal", a.revealPassword)
 	h("POST /api/v1/jobs/{id}/retry", a.retryJob)
 	h("POST /api/v1/jobs/{id}/healthcheck", a.healthcheck)
@@ -120,6 +122,37 @@ func (a *API) jobServers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, s)
+}
+
+// jobCrossRetry serves GET /api/v1/jobs/{id}/cross-retry (GONZBD-319): what the cross-protocol retry
+// did for a failed job (one attempt per protocol looked in, each with a code and params) and, for a job
+// it added, the failed job it replaces.
+func (a *API) jobCrossRetry(w http.ResponseWriter, r *http.Request) {
+	if a.crossRetry == nil {
+		writeErr(w, http.StatusNotImplemented, "cross-protocol retry is not available", "")
+		return
+	}
+	j, err := a.jobs.Get(r.Context(), r.PathValue("id"))
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	attempts, err := a.crossRetry.For(r.Context(), j.ID)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	out := struct {
+		Attempts []crossretry.Attempt `json:"attempts"`
+		RetryOf  *crossretry.Attempt  `json:"retry_of"`
+	}{Attempts: attempts}
+	if x, ok, err := a.crossRetry.RetryOf(r.Context(), j.ID); err != nil {
+		a.fail(w, err)
+		return
+	} else if ok {
+		out.RetryOf = &x
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // jobExplain serves GET /api/v1/jobs/{id}/explain.
