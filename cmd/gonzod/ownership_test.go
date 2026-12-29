@@ -648,7 +648,7 @@ var routeRules = []routeRule{
 		"/api/v1/notifications", "/api/v1/plugin-catalogue", "/api/v1/plugin-installs", "/api/v1/plugin-trust-keys", "/api/v1/plugins", "/api/v1/protocols",
 		"/api/v1/push", "/api/v1/queue", "/api/v1/quotas", "/api/v1/remote-sources", "/api/v1/rss", "/api/v1/schedule", "/api/v1/schedules", "/api/v1/servers", "/api/v1/settings",
 		"/api/v1/setup", "/api/v1/sorters", "/api/v1/sources", "/api/v1/speedtests", "/api/v1/stats", "/api/v1/status", "/api/v1/storage",
-		"/api/v1/tokens", "/api/v1/users", "/api/v1/watch", "/api/v1/webhooks", "/api/v1/jobs", "/api/v1/activity")},
+		"/api/v1/tokens", "/api/v1/torrents/peers", "/api/v1/users", "/api/v1/watch", "/api/v1/webhooks", "/api/v1/jobs", "/api/v1/activity")},
 }
 
 func classify(method, path string) string {

@@ -158,7 +158,7 @@ func BenchmarkPeerCountryLookup(b *testing.B) {
 		if err != nil {
 			b.Fatal(err)
 		}
-		defer db.Close()
+		defer func() { _ = db.Close() }()
 		b.Run("database", func(b *testing.B) {
 			b.ReportAllocs()
 			for i := 0; i < b.N; i++ {
@@ -199,5 +199,5 @@ func TestPeerCountriesLive(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 	cancel()
-	<-done
+	<-done //nolint:errcheck // the run ends with the cancellation; its error is not the test's business
 }
