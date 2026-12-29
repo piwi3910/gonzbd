@@ -293,6 +293,32 @@ describe("TestCatalogueComplete: failure reason codes", () => {
   });
 });
 
+describe("TestCatalogueComplete: row fact codes", () => {
+  it("has a text for every fact code the server sends on a queue or history row (GONZBD-310)", () => {
+    const go = readFileSync(
+      join(repo, "internal", "api", "rowfacts.go"),
+      "utf8",
+    );
+    const codes = [...go.matchAll(/^\s+fact[A-Za-z]+\s*=\s*"([a-z_]+)"/gm)].map(
+      (m) => m[1]!,
+    );
+    expect(codes).toContain("articles_ok_percent");
+    expect(codes.length).toBe(8);
+    const missing = codes
+      .map((c) => `queue.facts.${c}`)
+      .filter((k) => !(k in en));
+    expect(
+      missing,
+      "fact codes the UI cannot word: add queue.facts.<code> to en/queue.ts and every language",
+    ).toEqual([]);
+    const known = new Set(codes.map((c) => `queue.facts.${c}`));
+    const extra = keys.filter(
+      (k) => k.startsWith("queue.facts.") && !known.has(k),
+    );
+    expect(extra, "texts for fact codes the server does not send").toEqual([]);
+  });
+});
+
 describe("TestCatalogueComplete: settings import codes", () => {
   it("has a text for every message code the import answers with", () => {
     const dir = join(repo, "internal", "clientimport");
@@ -432,6 +458,9 @@ const USENET_OK: Record<string, string> = {
     "an NZB link is matched by name only: it is fetched when added",
   "add.form.password.placeholder": "an NZB can carry its own password",
   "add.dialog.descriptionEmpty": "lists the protocols the dialog takes",
+  // The row of a Usenet job says how many of its articles were written.
+  "queue.facts.articles_ok_percent":
+    "the article health fact of a Usenet row (GONZBD-310)",
   // They name the kinds a drop, a share or a drop panel takes.
   "add.dropzone.title": "names the kinds the drop zone takes",
   "add.share.unsupported": "names the kinds a share takes",

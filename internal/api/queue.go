@@ -51,6 +51,9 @@ type queueJobDTO struct {
 	// Order is where the job stands in the order the jobs start in and why, while the queue
 	// order is "by user in turn" (GONZBD-253); null otherwise, and for jobs that are not queued.
 	Order *orderDTO `json:"order"`
+	// Facts are the row's secondary line as data (GONZBD-310): codes with params, per protocol; an empty
+	// array when the row has none.
+	Facts []factDTO `json:"facts"`
 	// The upload side of a torrent job (GONZBD-309): upload_speed, uploaded_bytes, ratio, ratio_limit and
 	// minutes_limit; absent for a job of another kind.
 	*engine.Upload
@@ -229,6 +232,7 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	a.fillOrder(r, js, out)
+	a.fillQueueFacts(ctx, out)
 	if withSeeding {
 		// Seeding torrents follow the queue, so the page that runs past its end continues with them.
 		whole, err := a.jobs.Count(ctx, job.ListFilter{States: job.QueueStates})

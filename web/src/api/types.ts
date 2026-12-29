@@ -627,6 +627,8 @@ export interface HistoryFailure {
 
 /** A row of GET /api/v1/history. */
 export interface HistoryJob extends Job {
+  /** The row's secondary line as data, per protocol; empty when it has none. */
+  facts?: RowFact[];
   outcome: "completed" | "repaired" | "failed" | "cancelled";
   download_seconds: number;
   postprocess_seconds: number;
@@ -758,8 +760,20 @@ export interface Status {
 export type QueueStage =
   "" | "download" | "verify" | "repair" | "extract" | "finalize";
 
+/**
+ * One fact of a row's secondary line (GONZBD-310): a code and its params, which
+ * are numbers, flags and identifiers, never text. The web app words it from the
+ * catalogue and ignores a code it does not know.
+ */
+export interface RowFact {
+  code: string;
+  params: Record<string, number | boolean | string>;
+}
+
 /** A job of GET /api/v1/queue: the job with its live progress. */
 export interface QueueJob extends Job {
+  /** The row's secondary line as data, per protocol; empty when it has none. */
+  facts?: RowFact[];
   position: number;
   bytes_done: number;
   bytes_total: number;

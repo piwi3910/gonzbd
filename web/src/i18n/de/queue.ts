@@ -58,6 +58,16 @@ export const deQueue = {
     "Für diesen Auftrag wurde keine Erklärung aufgezeichnet.",
   "queue.explanation.start": "Start",
   "queue.explanation.technical": "Technische Details",
+  "queue.facts.articles_ok_percent": "{percent} % der Artikel",
+  "queue.facts.cached":
+    "{cached, select, yes {im Cache} other {nicht im Cache}}",
+  "queue.facts.host": "von {host}",
+  "queue.facts.mirrors":
+    "{count, plural, one {# Spiegelserver} other {# Spiegelserver}}",
+  "queue.facts.peers": "{count, plural, one {# Peer} other {# Peers}}",
+  "queue.facts.seeds": "{count, plural, one {# Seed} other {# Seeds}}",
+  "queue.facts.servers": "{count, plural, one {# Server} other {# Server}}",
+  "queue.facts.service": "über {service}",
   "queue.importFolder.description":
     "Fügt jede NZB-Datei eines Ordners auf dem Server hinzu, auch gepackte oder komprimierte. Torrents und andere Dateien bleiben unberührt. Die Dateien bleiben, wo sie sind, außer es ist der überwachte Ordner.",
   "queue.importFolder.folder": "Ordner auf dem Server",

@@ -1,3 +1,4 @@
+import { factTexts, JobRowFacts } from "../queue/JobRowFacts.tsx";
 import { isUserRole, useSession } from "../auth/session.ts";
 import { OwnerChip, ownerChoices, ownerOptions } from "../ui/owner.tsx";
 import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
@@ -981,15 +982,27 @@ export function History() {
                                   <span className="gz-chip">{j.category}</span>
                                 )}
                                 {showOwner && <OwnerChip job={j} />}
+                                <JobRowFacts
+                                  facts={j.facts}
+                                  lead={!!j.category || showOwner}
+                                />
                                 {j.marked_completed && (
                                   <>
-                                    {j.category || showOwner ? " · " : ""}
+                                    {j.category ||
+                                    showOwner ||
+                                    factTexts(j.facts).length > 0
+                                      ? " · "
+                                      : ""}
                                     {t("history.page.markedByHand")}
                                   </>
                                 )}
                                 {j.state === "failed" && j.reported_to && (
                                   <>
-                                    {j.category || showOwner ? " · " : ""}
+                                    {j.category ||
+                                    showOwner ||
+                                    factTexts(j.facts).length > 0
+                                      ? " · "
+                                      : ""}
                                     {t("history.page.notified", {
                                       app: j.reported_to,
                                     })}

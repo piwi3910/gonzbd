@@ -54,6 +54,15 @@ export const esQueue = {
     "No se registró ninguna explicación para esta tarea.",
   "queue.explanation.start": "inicio",
   "queue.explanation.technical": "Detalles técnicos",
+  "queue.facts.articles_ok_percent": "{percent} % de los artículos",
+  "queue.facts.cached": "{cached, select, yes {en caché} other {sin caché}}",
+  "queue.facts.host": "desde {host}",
+  "queue.facts.mirrors": "{count, plural, one {# espejo} other {# espejos}}",
+  "queue.facts.peers": "{count, plural, one {# par} other {# pares}}",
+  "queue.facts.seeds": "{count, plural, one {# semilla} other {# semillas}}",
+  "queue.facts.servers":
+    "{count, plural, one {# servidor} other {# servidores}}",
+  "queue.facts.service": "vía {service}",
   "queue.importFolder.description":
     "Añade todos los archivos NZB de una carpeta del servidor, también los comprimidos. Los torrents y otros archivos se dejan como están. Los archivos permanecen donde están, salvo que sea la carpeta vigilada.",
   "queue.importFolder.folder": "Carpeta del servidor",

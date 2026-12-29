@@ -53,6 +53,19 @@ export const plQueue = {
   "queue.explanation.none": "Dla tego zadania nie zapisano wyjaśnienia.",
   "queue.explanation.start": "start",
   "queue.explanation.technical": "Szczegóły techniczne",
+  "queue.facts.articles_ok_percent": "{percent}% artykułów",
+  "queue.facts.cached":
+    "{cached, select, yes {w pamięci podręcznej} other {poza pamięcią podręczną}}",
+  "queue.facts.host": "z {host}",
+  "queue.facts.mirrors":
+    "{count, plural, one {# serwer lustrzany} few {# serwery lustrzane} many {# serwerów lustrzanych} other {# serwera lustrzanego}}",
+  "queue.facts.peers":
+    "{count, plural, one {# peer} few {# peery} many {# peerów} other {# peera}}",
+  "queue.facts.seeds":
+    "{count, plural, one {# seed} few {# seedy} many {# seedów} other {# seeda}}",
+  "queue.facts.servers":
+    "{count, plural, one {# serwer} few {# serwery} many {# serwerów} other {# serwera}}",
+  "queue.facts.service": "przez {service}",
   "queue.importFolder.description":
     "Dodaje każdy plik NZB z folderu na serwerze, także spakowany lub skompresowany. Torrenty i inne pliki są pomijane. Pliki zostają tam, gdzie są, chyba że to folder obserwowany.",
   "queue.importFolder.folder": "Folder na serwerze",
