@@ -29,6 +29,8 @@ type TorrentControl interface {
 	Live(id string) bool
 	// LiveStats is the peers, rates, availability and piece map of the torrent while it is in the client.
 	LiveStats(id string) (torrentdl.LiveStats, bool)
+	// Active lists every torrent in the client, downloading or seeding, with its peers and bytes moved.
+	Active() []torrentdl.Active
 	SetFilePriorities(ctx context.Context, id string, changes map[int]torrentdl.FilePriority) error
 	SetJobLimits(ctx context.Context, id string, up int64, maxPeers int) error
 }

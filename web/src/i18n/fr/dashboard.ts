@@ -207,12 +207,12 @@ export const frDashboard = {
     "Aucune donnée n'a transité sur cette période.",
   "dashboard.torrent.peers": "Pairs",
   "dashboard.torrent.peersSub":
-    "{count, plural, one {sur # torrent en partage} other {sur # torrents en partage}}",
+    "{count, plural, one {sur # torrent} other {sur # torrents}} ({seeding} en partage)",
   "dashboard.torrent.upload": "Envoi",
   "dashboard.torrent.uploadSub": "{size} envoyés au total",
   "dashboard.torrent.ratio": "Ratio de partage",
   "dashboard.torrent.ratioSub": "{up} envoyés sur {size}",
-  "dashboard.torrent.ratioNone": "rien n'est partagé",
+  "dashboard.torrent.ratioNone": "pas encore de données",
   "dashboard.torrent.seeding": "Partage",
   "dashboard.torrent.seedingUnit":
     "{count, plural, one {torrent} other {torrents}}",

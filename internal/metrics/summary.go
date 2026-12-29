@@ -15,7 +15,9 @@ type Summary struct {
 	Time            time.Time `json:"time"`
 	IntervalSeconds float64   `json:"interval_seconds"` // time between the two samples the rates use; 0 for the first sample
 
-	// Throughput in bytes per second over the interval, and totals since start.
+	// Throughput in bytes per second over the interval, and totals since start, summed over every protocol
+	// (Usenet and the other downloaders). Network is what was received; decoded is the payload written, which
+	// outside Usenet equals what was received. Protocols holds the split.
 	DecodedBytesPerSec float64 `json:"decoded_bytes_per_sec"`
 	NetworkBytesPerSec float64 `json:"network_bytes_per_sec"`
 	DecodedBytesTotal  float64 `json:"decoded_bytes_total"`
@@ -205,11 +207,13 @@ func Summarize(fams, prev []Family, now, prevAt time.Time) Summary {
 	s.Process = p
 
 	s.Servers = summarizeServers(fams, prev, dt)
-	// Every byte the metrics count today came from a Usenet server. A downloader of another protocol
-	// adds its own ProtocolSummary here, from its own counters.
-	s.Protocols = []ProtocolSummary{{Protocol: string(job.KindNZB), NetworkBytesPerSec: s.NetworkBytesPerSec, DecodedBytesPerSec: s.DecodedBytesPerSec}}
+	// The Usenet servers' own rates and totals are the nzb entry; a downloader of another protocol adds its
+	// entry from its own counter (GONZBD-224). The headline figures above are the sum over all protocols, so
+	// a torrent-only run still moves the speed, the series and the totals. Outside Usenet the payload is
+	// what the downloader received, so decoded equals network there.
+	nzb := ProtocolSummary{Protocol: string(job.KindNZB), NetworkBytesPerSec: s.NetworkBytesPerSec, DecodedBytesPerSec: s.DecodedBytesPerSec}
+	s.Protocols = []ProtocolSummary{nzb}
 	if f := Find(fams, NameProtocolBytes); f != nil {
-		// A downloader of another protocol (GONZBD-224) reports the bytes it received.
 		for _, smp := range f.Samples {
 			proto := smp.LabelValue("protocol")
 			if proto == "" || proto == string(job.KindNZB) {
@@ -217,6 +221,10 @@ func Summarize(fams, prev []Family, now, prevAt time.Time) Summary {
 			}
 			r := rate(NameProtocolBytes + `{protocol="` + proto + `"}`)
 			s.Protocols = append(s.Protocols, ProtocolSummary{Protocol: proto, NetworkBytesPerSec: r, DecodedBytesPerSec: r})
+			s.NetworkBytesPerSec += r
+			s.DecodedBytesPerSec += r
+			s.NetworkBytesTotal += smp.Value
+			s.DecodedBytesTotal += smp.Value
 		}
 	}
 	s.Stages = summarizeStages(fams)

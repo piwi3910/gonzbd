@@ -204,12 +204,12 @@ export const ptBRDashboard = {
     "Nenhum dado foi transferido neste intervalo.",
   "dashboard.torrent.peers": "Peers",
   "dashboard.torrent.peersSub":
-    "{count, plural, one {em # torrent em semeadura} other {em # torrents em semeadura}}",
+    "{count, plural, one {em # torrent} other {em # torrents}} ({seeding} em semeadura)",
   "dashboard.torrent.upload": "Upload",
   "dashboard.torrent.uploadSub": "{size} enviados no total",
   "dashboard.torrent.ratio": "Taxa de compartilhamento",
   "dashboard.torrent.ratioSub": "{up} enviados de {size}",
-  "dashboard.torrent.ratioNone": "nada está sendo semeado",
+  "dashboard.torrent.ratioNone": "ainda sem dados",
   "dashboard.torrent.seeding": "Semeadura",
   "dashboard.torrent.seedingUnit":
     "{count, plural, one {torrent} other {torrents}}",

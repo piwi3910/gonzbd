@@ -1084,6 +1084,39 @@ describe("Dashboard sections per protocol", () => {
     ).toBeTruthy();
   });
 
+  it("counts torrents that still download in the peers, the upload and the ratio", async () => {
+    setup({
+      "GET /api/v1/protocols/health": { bittorrent: torrent },
+      "GET /api/v1/queue/protocols": byProtocol([
+        { protocol: "torrent", down: 2 },
+      ]),
+      // Two torrents downloading, none seeding.
+      "GET /api/v1/seeding": {
+        total: 0,
+        jobs: [],
+        totals: {
+          torrents: 2,
+          seeding: 0,
+          peers: 9,
+          uploaded_bytes: GIB,
+          size_bytes: 4 * GIB,
+          ratio: 0.25,
+        },
+      },
+    });
+    await ready();
+    await waitFor(() =>
+      expect(within(card("Peers")).getByText("9")).toBeTruthy(),
+    );
+    expect(within(card("Peers")).getByText(/across 2 torrents/)).toBeTruthy();
+    expect(within(card("Peers")).getByText(/0 seeding/)).toBeTruthy();
+    expect(within(card("Share ratio")).getByText("0.25")).toBeTruthy();
+    expect(
+      within(card("Upload")).getByText(/1\.0 GiB uploaded in total/),
+    ).toBeTruthy();
+    expect(within(card("Seeding")).getByText("0")).toBeTruthy();
+  });
+
   it("with every protocol in use shows a section for each, below the top cards", async () => {
     protocolSetup(
       {

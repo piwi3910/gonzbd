@@ -307,7 +307,13 @@ their own entry to the sampler's digest (`protocols`), from
 `gonzo_protocol_bytes_total`, and their own history, kept in the same tiers
 under the scopes `p:http`, `p:remote` and `p:torrent`. The downloader of any other
 kind will do the same. The
-global figures stay the Usenet figures.
+global figures (the headline speed, the throughput series, its peak, average and
+downloaded totals, and the persisted history) are the sum over every protocol: a
+run of torrents alone moves them. "Network" is what was received, from the
+Usenet servers and from every other downloader. "Decoded" is the payload written
+to files: for Usenet the article data after yEnc decoding, for every other
+protocol the bytes received (their framing is not counted), so network and
+decoded are equal there. The split above shows each protocol's share.
 
 The history survives a restart or an upgrade. Once a minute, and once more
 when Gonzo stops, the main process writes the finished slots of every tier

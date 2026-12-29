@@ -207,12 +207,12 @@ export const itDashboard = {
     "Nessun dato trasferito in questo intervallo.",
   "dashboard.torrent.peers": "Peer",
   "dashboard.torrent.peersSub":
-    "{count, plural, one {su # torrent in condivisione} other {su # torrent in condivisione}}",
+    "{count, plural, one {su # torrent} other {su # torrent}} ({seeding} in condivisione)",
   "dashboard.torrent.upload": "Upload",
   "dashboard.torrent.uploadSub": "{size} caricati in totale",
   "dashboard.torrent.ratio": "Rapporto di condivisione",
   "dashboard.torrent.ratioSub": "{up} caricati su {size}",
-  "dashboard.torrent.ratioNone": "nulla è in condivisione",
+  "dashboard.torrent.ratioNone": "ancora nessun dato",
   "dashboard.torrent.seeding": "Condivisione",
   "dashboard.torrent.seedingUnit":
     "{count, plural, one {torrent} other {torrent}}",

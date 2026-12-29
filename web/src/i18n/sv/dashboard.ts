@@ -204,12 +204,12 @@ export const svDashboard = {
     "Inga data flyttades under detta intervall.",
   "dashboard.torrent.peers": "Peers",
   "dashboard.torrent.peersSub":
-    "{count, plural, one {över # seedande torrent} other {över # seedande torrents}}",
+    "{count, plural, one {över # torrent} other {över # torrents}} ({seeding} seedande)",
   "dashboard.torrent.upload": "Uppladdning",
   "dashboard.torrent.uploadSub": "{size} uppladdat totalt",
   "dashboard.torrent.ratio": "Delningskvot",
   "dashboard.torrent.ratioSub": "{up} uppladdat av {size}",
-  "dashboard.torrent.ratioNone": "inget seedas",
+  "dashboard.torrent.ratioNone": "inga data än",
   "dashboard.torrent.seeding": "Seedning",
   "dashboard.torrent.seedingUnit":
     "{count, plural, one {torrent} other {torrents}}",

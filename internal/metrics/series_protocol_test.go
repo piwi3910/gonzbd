@@ -74,3 +74,40 @@ func TestSeriesSplitByProtocol(t *testing.T) {
 		t.Fatalf("route: %d %s", rec.Code, rec.Body)
 	}
 }
+
+// TestSummaryCountsEveryProtocol fails if the headline speed and totals count only the Usenet servers: a
+// torrent-only run then shows 0 in the speed, the series, the peak and the downloaded total, while the
+// protocol split shows the torrent moving.
+func TestSummaryCountsEveryProtocol(t *testing.T) {
+	at := time.Unix(1_700_000_000, 0)
+	fams := func(torrent, http float64) []Family {
+		return []Family{
+			Counter(NameDecodedBytes, "", 0), Counter(NameNetworkBytes, "", 0),
+			{Name: NameProtocolBytes, Kind: KindCounter, Samples: []Sample{
+				{Labels: Labels("protocol", "torrent"), Value: torrent},
+				{Labels: Labels("protocol", "http"), Value: http},
+			}},
+		}
+	}
+	s := Summarize(fams(20_000_000, 10_000_000), fams(0, 0), at.Add(10*time.Second), at)
+	if s.NetworkBytesPerSec != 3_000_000 || s.DecodedBytesPerSec != 3_000_000 {
+		t.Errorf("speed = %v network / %v decoded, want 3 MB/s from the torrent and the http transfer", s.NetworkBytesPerSec, s.DecodedBytesPerSec)
+	}
+	if s.NetworkBytesTotal != 30_000_000 || s.DecodedBytesTotal != 30_000_000 {
+		t.Errorf("totals = %v / %v, want 30 MB", s.NetworkBytesTotal, s.DecodedBytesTotal)
+	}
+	if len(s.Protocols) != 3 || s.Protocols[0].Protocol != "nzb" || s.Protocols[0].DecodedBytesPerSec != 0 {
+		t.Errorf("the split keeps nzb at 0 beside the others: %+v", s.Protocols)
+	}
+
+	// The series fed with it draws the same figure and the downloaded total of the window.
+	ser := NewSeries()
+	ser.Observe(&s)
+	res, err := ser.Query(time.Hour, time.Minute, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.DecodedBytesTotal != 30_000_000 {
+		t.Errorf("series downloaded = %v, want 30 MB", res.DecodedBytesTotal)
+	}
+}

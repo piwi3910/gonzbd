@@ -258,9 +258,22 @@ export interface SeedingJob {
   seeding: Seeding;
 }
 
+/** The torrents in the client summed: those that seed and those that still download. */
+export interface SeedingTotals {
+  torrents: number;
+  seeding: number;
+  peers: number;
+  uploaded_bytes: number;
+  /** Size of the torrents that seed plus what the others downloaded so far. */
+  size_bytes: number;
+  /** uploaded / size; null while there is no data. */
+  ratio: number | null;
+}
+
 export interface SeedingList {
   total: number;
   jobs: SeedingJob[];
+  totals?: SeedingTotals;
 }
 
 export type FileStatus =

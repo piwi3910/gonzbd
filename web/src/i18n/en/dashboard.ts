@@ -199,12 +199,12 @@ export const dashboard = {
   "dashboard.protocols.volume.none": "No data moved in this range.",
   "dashboard.torrent.peers": "Peers",
   "dashboard.torrent.peersSub":
-    "{count, plural, one {across # seeding torrent} other {across # seeding torrents}}",
+    "{count, plural, one {across # torrent} other {across # torrents}} ({seeding} seeding)",
   "dashboard.torrent.upload": "Upload",
   "dashboard.torrent.uploadSub": "{size} uploaded in total",
   "dashboard.torrent.ratio": "Share ratio",
   "dashboard.torrent.ratioSub": "{up} uploaded of {size}",
-  "dashboard.torrent.ratioNone": "nothing is seeding",
+  "dashboard.torrent.ratioNone": "no data yet",
   "dashboard.torrent.seeding": "Seeding",
   "dashboard.torrent.seedingUnit":
     "{count, plural, one {torrent} other {torrents}}",

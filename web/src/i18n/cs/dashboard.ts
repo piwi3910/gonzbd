@@ -204,12 +204,12 @@ export const csDashboard = {
     "V tomto rozsahu nebyla přenesena žádná data.",
   "dashboard.torrent.peers": "Peery",
   "dashboard.torrent.peersSub":
-    "{count, plural, one {u # sdíleného torrentu} few {u # sdílených torrentů} many {u # sdíleného torrentu} other {u # sdílených torrentů}}",
+    "{count, plural, one {u # torrentu} few {u # torrentů} many {u # torrentu} other {u # torrentů}} ({seeding} sdílí)",
   "dashboard.torrent.upload": "Odesílání",
   "dashboard.torrent.uploadSub": "celkem odesláno {size}",
   "dashboard.torrent.ratio": "Poměr sdílení",
   "dashboard.torrent.ratioSub": "odesláno {up} z {size}",
-  "dashboard.torrent.ratioNone": "nic se nesdílí",
+  "dashboard.torrent.ratioNone": "zatím žádná data",
   "dashboard.torrent.seeding": "Sdílení",
   "dashboard.torrent.seedingUnit":
     "{count, plural, one {torrent} few {torrenty} many {torrentu} other {torrentů}}",

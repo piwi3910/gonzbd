@@ -212,12 +212,12 @@ export const deDashboard = {
     "In diesem Zeitraum wurden keine Daten übertragen.",
   "dashboard.torrent.peers": "Peers",
   "dashboard.torrent.peersSub":
-    "{count, plural, one {bei # seedendem Torrent} other {bei # seedenden Torrents}}",
+    "{count, plural, one {bei # Torrent} other {bei # Torrents}} ({seeding} seedend)",
   "dashboard.torrent.upload": "Upload",
   "dashboard.torrent.uploadSub": "{size} insgesamt hochgeladen",
   "dashboard.torrent.ratio": "Share-Ratio",
   "dashboard.torrent.ratioSub": "{up} von {size} hochgeladen",
-  "dashboard.torrent.ratioNone": "Es wird nichts geseedet",
+  "dashboard.torrent.ratioNone": "noch keine Daten",
   "dashboard.torrent.seeding": "Seeding",
   "dashboard.torrent.seedingUnit":
     "{count, plural, one {Torrent} other {Torrents}}",

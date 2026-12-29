@@ -208,12 +208,12 @@ export const plDashboard = {
     "W tym zakresie nie przesłano żadnych danych.",
   "dashboard.torrent.peers": "Peery",
   "dashboard.torrent.peersSub":
-    "{count, plural, one {przy # torrencie w seedowaniu} few {przy # torrentach w seedowaniu} many {przy # torrentach w seedowaniu} other {przy # torrentach w seedowaniu}}",
+    "{count, plural, one {przy # torrencie} few {przy # torrentach} many {przy # torrentach} other {przy # torrentach}} ({seeding} w seedowaniu)",
   "dashboard.torrent.upload": "Wysyłanie",
   "dashboard.torrent.uploadSub": "łącznie wysłano {size}",
   "dashboard.torrent.ratio": "Współczynnik udostępniania",
   "dashboard.torrent.ratioSub": "wysłano {up} z {size}",
-  "dashboard.torrent.ratioNone": "nic nie jest seedowane",
+  "dashboard.torrent.ratioNone": "jeszcze brak danych",
   "dashboard.torrent.seeding": "Seedowanie",
   "dashboard.torrent.seedingUnit":
     "{count, plural, one {torrent} few {torrenty} many {torrentów} other {torrenta}}",
