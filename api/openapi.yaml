@@ -725,8 +725,24 @@ paths:
       description: >
         Jobs in queue order unless sorted otherwise. Every entry carries the
         progress the event stream shows on topic "job" (the same numbers),
-        so a page reload paints what the stream was showing.
+        so a page reload paints what the stream was showing. A torrent job
+        also carries its upload side (`upload_speed`, `uploaded_bytes`,
+        `ratio`, `ratio_limit`, `minutes_limit`); the rows of other jobs omit
+        those fields. A torrent that seeds is a completed job and not a row
+        unless the request has `include=seeding` (GONZBD-309); the
+        SABnzbd-compatible and qBittorrent-compatible APIs never list it as a
+        queue row.
       parameters:
+        - name: include
+          in: query
+          description: >
+            `seeding` adds the torrents that seed right now as rows with state
+            `seeding`, after the rows of the queue (their `position` follows
+            the last queued job and cannot be moved); they answer to the
+            filters q, category, owner and kind, count in `total`, and take
+            part in paging and in sort. `state=seeding` is then a state filter
+            too. Without it the answer is as before.
+          schema: { type: string, enum: [seeding] }
         - { $ref: "#/components/parameters/Limit" }
         - { $ref: "#/components/parameters/Offset" }
         - name: q
@@ -6642,7 +6658,10 @@ paths:
         Topics: "jobs" (key job id, a Job), "job" (key job id, the progress
         of a running job: bytes_done, bytes_total, speed, eta_seconds, stage,
         stage_progress, files_total, files_done, remote and remote_percent
-        while a debrid service works on the item, server_bytes by server id,
+        while a debrid service works on the item, and for a torrent job
+        upload_speed, uploaded_bytes, ratio, ratio_limit and minutes_limit
+        (also in the Job of topic "jobs"; a seeding torrent sends them with
+        every seeding check, about every 10 seconds), server_bytes by server id,
         health, needs_space_bytes, pause_reason when a required server is
         unreachable; at most one per job per progress interval,
         and one when a job enters a post-processing stage), "queue.summary"
@@ -13956,6 +13975,36 @@ components:
             remote_percent:
               type: number
               description: How far the debrid service is, 0 to 100.
+            upload_speed:
+              type: integer
+              format: int64
+              description: >
+                Bytes per second a torrent job uploads now; absent for a job
+                of another kind (GONZBD-309).
+            uploaded_bytes:
+              type: integer
+              format: int64
+              description: >
+                What a torrent job uploaded in total (while it seeds, over
+                restarts); absent for a job of another kind.
+            ratio:
+              type: number
+              description: >
+                uploaded_bytes over the size of the torrent while it seeds, over
+                the bytes downloaded so far while it still downloads; 0 without
+                data. Absent for a job of another kind.
+            ratio_limit:
+              type: number
+              description: >
+                The ratio at which seeding stops, from the category's rule,
+                else the global one; 0 is none. Absent for a job of another
+                kind.
+            minutes_limit:
+              type: integer
+              description: >
+                The minutes after the publish at which seeding stops, from the
+                category's rule, else the global one; 0 is none. Absent for a
+                job of another kind.
             stage_progress:
               type: number
               description: >

@@ -633,7 +633,7 @@ func (a *API) indexersResultAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	j := jobs[0]
 	if a.bus != nil {
-		a.bus.Publish("jobs", j.ID, toDTO(j))
+		a.bus.Publish("jobs", j.ID, a.jobEvent(j))
 	}
 	writeJSON(w, http.StatusCreated, resultAddOut{ID: j.ID, Name: j.Name, Category: j.Category, Paused: paused})
 }

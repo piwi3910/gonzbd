@@ -47,7 +47,9 @@ flowchart LR
 - **Bounded queues and backpressure.** The pipeline from connection to decoder
   to file writer uses bounded in-process queues and reusable buffers; the
   decoded data in flight is limited by a memory budget. Telemetry and UI
-  events are aggregated, never emitted per article.
+  events are aggregated, never emitted per article. The upload numbers of a
+  torrent job ride on the same per-job `job` events (a seeding torrent adds one
+  about every 10 seconds, which the bus coalesces), never one per piece.
 - **One writer.** Only the main process writes SQLite. Workers report results
   back over their pipes and never open the database.
 - **Chart history.** The ten-second telemetry slots behind the Dashboard,

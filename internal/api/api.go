@@ -444,10 +444,11 @@ func New(o Options) *API {
 		a.qs = queuestate.New(qo)
 		a.qs.Watch(o.Jobs)
 	}
+	a.qs.SetUpload(a.uploadView) // GONZBD-309
 	if a.bus != nil {
 		// Every committed job change, including the engine's transitions,
 		// reaches live clients on topic "jobs".
-		o.Jobs.OnChange(func(j job.Job) { a.bus.Publish("jobs", j.ID, toDTO(j)) })
+		o.Jobs.OnChange(func(j job.Job) { a.bus.Publish("jobs", j.ID, a.jobEvent(j)) })
 		// A user is told about its own jobs only (GONZBD-241).
 		a.bus.SetViewer(a.eventView)
 	}
@@ -628,7 +629,7 @@ func (a *API) publish(ctx context.Context, id string) {
 		return
 	}
 	if j, err := a.jobs.Get(ctx, id); err == nil {
-		a.bus.Publish("jobs", id, toDTO(j))
+		a.bus.Publish("jobs", id, a.jobEvent(j))
 	}
 }
 
@@ -747,7 +748,7 @@ func (a *API) transition(w http.ResponseWriter, r *http.Request, op func(context
 		return
 	}
 	if a.bus != nil {
-		a.bus.Publish("jobs", id, toDTO(j))
+		a.bus.Publish("jobs", id, a.jobEvent(j))
 	}
 	writeJSON(w, http.StatusOK, toDTO(j))
 }

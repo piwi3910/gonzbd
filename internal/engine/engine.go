@@ -312,6 +312,24 @@ type Progress struct {
 	// files are downloaded. RemotePercent is how far the service is, 0 to 100.
 	Remote        string  `json:"remote,omitempty"`
 	RemotePercent float64 `json:"remote_percent,omitempty"`
+	// Upload is what a torrent job uploads (GONZBD-309); nil for every other kind of job. The engine
+	// does not set it: the queue tracker adds it to the events it forwards and to the queue rows.
+	*Upload
+}
+
+// Upload is the upload side of a torrent job on the queue row and in the "job" events: the same
+// numbers whether the torrent still downloads or seeds. Its fields are flattened into the row.
+type Upload struct {
+	// UploadSpeed is bytes per second uploaded now.
+	UploadSpeed int64 `json:"upload_speed"`
+	// UploadedBytes is what the job uploaded in total (while it seeds, over restarts).
+	UploadedBytes int64 `json:"uploaded_bytes"`
+	// Ratio is uploaded over the size of the job (while it still downloads, over what it has downloaded).
+	Ratio float64 `json:"ratio"`
+	// RatioLimit and MinutesLimit are the seed goal that applies: the category's rule, else the global
+	// one; 0 is none.
+	RatioLimit   float64 `json:"ratio_limit"`
+	MinutesLimit int     `json:"minutes_limit"`
 }
 
 // ProgressHealth is the article health of a running job.

@@ -712,6 +712,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// folder until its category's or the global ratio or seed time limit; the client stays up meanwhile.
 	seedMgr := seeding.New(ctx, seeding.Options{
 		Jobs: jobs, Torrents: torrentDL, Folders: folders, Logger: logger,
+		// The upload numbers of a seeding torrent go out on topic "job" with every check (GONZBD-309).
+		OnTick: func(j job.Job) {
+			p := qstate.View(j).Progress
+			p.BytesDone = p.BytesTotal
+			bus.Publish("job", j.ID, p)
+		},
 		Policy: func(ctx context.Context, j job.Job) seeding.Policy {
 			g, err := sets.Seeding(ctx)
 			if err != nil {

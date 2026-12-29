@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/piwi3910/gonzo/internal/engine"
 	"github.com/piwi3910/gonzo/internal/job"
 )
 
@@ -50,6 +51,9 @@ type queueJobDTO struct {
 	// Order is where the job stands in the order the jobs start in and why, while the queue
 	// order is "by user in turn" (GONZBD-253); null otherwise, and for jobs that are not queued.
 	Order *orderDTO `json:"order"`
+	// The upload side of a torrent job (GONZBD-309): upload_speed, uploaded_bytes, ratio, ratio_limit and
+	// minutes_limit; absent for a job of another kind.
+	*engine.Upload
 }
 
 type health struct {
@@ -85,7 +89,7 @@ func (a *API) toQueueDTO(j job.Job, pos int) queueJobDTO {
 		Stage: p.Stage, StageProgress: p.StageProgress, FilesTotal: p.FilesTotal, FilesDone: p.FilesDone,
 		Health:          health{OK: p.Health.OK, Missing: p.Health.Missing, Recoverable: p.Health.Recoverable},
 		NeedsSpaceBytes: p.NeedsSpaceBytes, ServerBytes: p.ServerBytes, Source: toSource(j),
-		HeldBy: a.heldByFor(j), Remote: p.Remote, RemotePercent: p.RemotePercent,
+		HeldBy: a.heldByFor(j), Remote: p.Remote, RemotePercent: p.RemotePercent, Upload: p.Upload,
 	}
 	if p.BytesTotal > 0 {
 		d.Progress = min(float64(p.BytesDone)/float64(p.BytesTotal), 1)
@@ -107,7 +111,9 @@ type queueResponse struct {
 }
 
 // queueStateFilter parses ?state=a,b (repeatable) into queue states.
-func queueStateFilter(r *http.Request) ([]job.State, string) {
+//
+// With allowSeeding, "seeding" is a state too: the one of the rows ?include=seeding adds (GONZBD-309).
+func queueStateFilter(r *http.Request, allowSeeding bool) ([]job.State, string) {
 	var out []job.State
 	for _, v := range r.URL.Query()["state"] {
 		for _, s := range strings.Split(v, ",") {
@@ -115,7 +121,7 @@ func queueStateFilter(r *http.Request) ([]job.State, string) {
 				continue
 			}
 			st := job.State(s)
-			if !slices.Contains(job.QueueStates, st) {
+			if !slices.Contains(job.QueueStates, st) && (!allowSeeding || st != stateSeeding) {
 				return nil, s
 			}
 			if !slices.Contains(out, st) {
@@ -131,11 +137,21 @@ var queueSorts = []string{"position", "priority", "name", "size", "added", "prog
 
 func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	states, bad := queueStateFilter(r)
+	include := q.Get("include")
+	if include != "" && include != "seeding" {
+		writeErr(w, http.StatusBadRequest, "invalid include", "use seeding")
+		return
+	}
+	withSeeding := include == "seeding"
+	states, bad := queueStateFilter(r, withSeeding)
 	if bad != "" {
 		writeErr(w, http.StatusBadRequest, "invalid state", bad+" is not a queue state; use one of "+joinStates(job.QueueStates))
 		return
 	}
+	// The queue states of the filter; "seeding" only picks the seeding rows. A filter of "seeding" alone
+	// asks for no queue row.
+	queueStates := slices.DeleteFunc(slices.Clone(states), func(s job.State) bool { return s == stateSeeding })
+	queueRows := len(states) == 0 || len(queueStates) > 0
 	key, desc := strings.TrimPrefix(q.Get("sort"), "-"), strings.HasPrefix(q.Get("sort"), "-")
 	if key == "" {
 		key = "position"
@@ -156,23 +172,28 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 	if f.Kinds, ok2 = parseKinds(w, q); !ok2 {
 		return
 	}
-	if len(states) > 0 {
-		f.States = states
+	if len(queueStates) > 0 {
+		f.States = queueStates
 	}
 	ctx := r.Context()
-	total, err := a.jobs.Count(ctx, f)
-	if err != nil {
-		a.fail(w, err)
-		return
+	var total int
+	var err error
+	if queueRows {
+		if total, err = a.jobs.Count(ctx, f); err != nil {
+			a.fail(w, err)
+			return
+		}
 	}
 	plain := key == "position" && !desc
 	if plain {
 		f.Limit, f.Offset = limit, offset
 	}
-	js, err := a.jobs.List(ctx, f)
-	if err != nil {
-		a.fail(w, err)
-		return
+	var js []job.Job
+	if queueRows {
+		if js, err = a.jobs.List(ctx, f); err != nil {
+			a.fail(w, err)
+			return
+		}
 	}
 	// Positions are in the whole queue, so a filter needs the full order.
 	var order map[string]int
@@ -208,6 +229,26 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	a.fillOrder(r, js, out)
+	if withSeeding {
+		// Seeding torrents follow the queue, so the page that runs past its end continues with them.
+		whole, err := a.jobs.Count(ctx, job.ListFilter{States: job.QueueStates})
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		rows, err := a.seedingRows(ctx, f, states, whole)
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		if plain {
+			lo, hi := max(offset-total, 0), max(offset+limit-total, 0)
+			out = append(out, rows[min(lo, len(rows)):min(hi, len(rows))]...)
+		} else {
+			out = append(out, rows...)
+		}
+		total += len(rows)
+	}
 	if !plain {
 		sortQueue(out, key, desc)
 		out = out[min(offset, len(out)):]

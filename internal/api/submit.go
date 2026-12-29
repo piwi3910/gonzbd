@@ -419,7 +419,7 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		resp.Jobs = append(resp.Jobs, toDTO(j))
 		resp.Items[i] = submitItem{ID: j.ID, Name: j.Name, Category: j.Category, CategoryGuess: a.intake.GuessFor(r.Context(), guessName(subs[i], j.Name), nil)}
 		if a.bus != nil {
-			a.bus.Publish("jobs", j.ID, toDTO(j))
+			a.bus.Publish("jobs", j.ID, a.jobEvent(j))
 		}
 	}
 	writeJSON(w, http.StatusCreated, resp)
