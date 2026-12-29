@@ -435,6 +435,10 @@ Nothing waits for the seeding: the job is completed in the history as soon as it
 output is published, and the history, the notifications and the plugins see an
 ordinary completed job.
 
+- **Upload and ratio on the row.** A torrent's row in the queue shows the upload speed, what it has uploaded, the
+  ratio and the goal that applies (the category's rule, else the global one). A torrent that seeds is a completed
+  job, so it is a queue row only where a client asks for it (`GET /api/v1/queue?include=seeding`); Sonarr, Radarr
+  and other clients of the compatible APIs see no change.
 - **Where the files are.** The files the torrent downloaded stay where they were
   written, in the job's own folder in the incomplete folder
   (`<incomplete>/<job id>/`), and nothing but the torrent client ever writes

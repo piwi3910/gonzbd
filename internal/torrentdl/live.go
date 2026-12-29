@@ -70,6 +70,32 @@ func (d *Downloader) LiveStats(id string) (LiveStats, bool) {
 	return out, true
 }
 
+// UploadStats is the upload side of a torrent in the client: the cheap part of LiveStats.
+type UploadStats struct {
+	// Rate is bytes per second uploaded over the last sampling window.
+	Rate int64
+	// Uploaded and Downloaded are the payload bytes moved since the torrent entered the client.
+	Uploaded, Downloaded int64
+}
+
+// UploadStats reports the upload numbers of the torrent of job id; false when it is not in the client.
+// It leaves out what makes LiveStats costly (availability, the piece map), so the queue rows can ask
+// for it at every progress event.
+func (d *Downloader) UploadStats(id string) (UploadStats, bool) {
+	d.mu.Lock()
+	lt := d.tors[id]
+	d.mu.Unlock()
+	if lt == nil {
+		return UploadStats{}, false
+	}
+	st := lt.t.Stats()
+	out := UploadStats{Downloaded: st.BytesReadUsefulData.Int64(), Uploaded: st.BytesWrittenData.Int64()}
+	lt.mu.Lock()
+	_, out.Rate = lt.rates.sample(time.Now(), out.Downloaded, out.Uploaded)
+	lt.mu.Unlock()
+	return out, true
+}
+
 // availability is the distributed copies of the torrent: the least number of peers that have a piece, plus
 // the share of pieces that more peers have than that.
 func (lt *liveTorrent) availability() float64 {

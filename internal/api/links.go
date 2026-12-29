@@ -176,7 +176,7 @@ func (a *API) addLinkList(w http.ResponseWriter, r *http.Request) {
 			it.ID, it.Name, it.Category = rr.Job.ID, rr.Job.Name, rr.Job.Category
 			resp.IDs = append(resp.IDs, rr.Job.ID)
 			if a.bus != nil {
-				a.bus.Publish("jobs", rr.Job.ID, toDTO(rr.Job))
+				a.bus.Publish("jobs", rr.Job.ID, a.jobEvent(rr.Job))
 			}
 		}
 		switch rr.Status {

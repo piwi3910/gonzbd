@@ -15,6 +15,7 @@
 package queuestate
 
 import (
+	"context"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -49,6 +50,9 @@ type Options struct {
 	Settings *settings.Store // nil: the summary never reports a pause
 	Bus      Publisher       // nil: no queue.summary events
 	Now      func() time.Time
+	// Upload, when set, returns the upload numbers of a torrent job and nil for any other job
+	// (GONZBD-309). The tracker adds them to the "job" events it forwards and to View.
+	Upload func(j job.Job) *engine.Upload
 	// Hold, when set, says whether the engine holds downloads by itself and why:
 	// a required server is unreachable (GONZBD-179).
 	Hold func() (reason string, held bool)
@@ -105,6 +109,9 @@ func New(o Options) *Tracker {
 	return t
 }
 
+// SetUpload sets Options.Upload after the API exists. Call it before serving.
+func (t *Tracker) SetUpload(f func(job.Job) *engine.Upload) { t.o.Upload = f }
+
 // SetHold sets Options.Hold after the engine exists. Call it before serving.
 func (t *Tracker) SetHold(f func() (string, bool)) { t.o.Hold = f }
 
@@ -126,11 +133,25 @@ func (p tee) Publish(topic, key string, data any) {
 	if topic == "job" {
 		if pr, ok := data.(engine.Progress); ok {
 			p.t.record(pr)
+			data = p.t.withUpload(pr)
 		}
 	}
 	if p.next != nil {
 		p.next.Publish(topic, key, data)
 	}
+}
+
+// withUpload adds the upload numbers of a torrent job to a progress value on its way to the bus.
+func (t *Tracker) withUpload(p engine.Progress) engine.Progress {
+	if t.o.Upload == nil || t.o.Jobs == nil {
+		return p
+	}
+	j, err := t.o.Jobs.Get(context.Background(), p.JobID)
+	if err != nil || j.Kind != job.KindTorrent {
+		return p
+	}
+	p.Upload = t.o.Upload(j)
+	return p
 }
 
 func (t *Tracker) record(p engine.Progress) {
@@ -249,6 +270,9 @@ func (t *Tracker) View(j job.Job) JobView {
 	v := t.view(j, p, at, e != nil)
 	if v.Progress.Stage != "" && v.Progress.Stage != "download" {
 		v.Progress.StageProgress = sp
+	}
+	if t.o.Upload != nil && j.Kind == job.KindTorrent {
+		v.Progress.Upload = t.o.Upload(j)
 	}
 	return v
 }

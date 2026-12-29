@@ -256,7 +256,7 @@ func (a *API) publishQuota(ctx context.Context, id int64) {
 		if i >= maxQuotaPublish {
 			break
 		}
-		a.bus.Publish("jobs", j.ID, toDTO(j))
+		a.bus.Publish("jobs", j.ID, a.jobEvent(j))
 	}
 }
 

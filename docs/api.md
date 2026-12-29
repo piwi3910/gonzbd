@@ -340,6 +340,14 @@ Its `totals` object sums every torrent in the client, those that seed and those 
 `torrents`, `seeding`, `peers`, `uploaded_bytes`, `size_bytes` (the size of the torrents that seed plus what the
 others have downloaded so far) and `ratio` (uploaded over `size_bytes`, null while there is no data). The
 BitTorrent section of the Dashboard reads it.
+A torrent job's row in `GET /api/v1/queue` carries `upload_speed` (bytes per second), `uploaded_bytes`, `ratio`
+(over the size of the torrent while it seeds, over the bytes downloaded so far while it still downloads) and the
+seed goal that applies, `ratio_limit` and `minutes_limit` (the category's rule, else the global one; 0 is none). The
+rows of other jobs omit these fields. A seeding torrent is a completed job and not a queue row, so the SABnzbd- and
+qBittorrent-compatible APIs and existing clients see no change; `GET /api/v1/queue?include=seeding` adds the torrents
+that seed as rows with state `seeding` after the queued ones (they count in `total`, take the filters `q`, `category`,
+`owner`, `kind` and `state=seeding`, and take part in paging and `sort`). The event stream carries the same fields on
+the `job` topic (a seeding torrent about every 10 seconds) and in the `jobs` topic's job, in the existing batches.
 `POST /api/v1/jobs/{id}/seeding/stop` stops one and, unless `remove_files=false`,
 removes the job's seeding files; the published output is never touched (409 for a
 job that does not seed). `seeding_enabled`, `seed_ratio_limit` and

@@ -75,6 +75,9 @@ type Options struct {
 	Policy func(ctx context.Context, j job.Job) Policy
 	// Limits returns the limits of the torrent client (bandwidth_limit.torrent); nil is none.
 	Limits func() torrentdl.Limits
+	// OnTick, when set, is called with the job at every check (see Interval), so the upload numbers
+	// of a seeding torrent reach the live events (GONZBD-309). The event bus coalesces what it publishes.
+	OnTick func(j job.Job)
 	// Interval is how often the limits are checked (default 10s).
 	Interval time.Duration
 	// RecordEvery is how often the uploaded total is written to the database (default 30s); it is
@@ -226,6 +229,9 @@ func (m *Manager) run(ctx context.Context, s *seed, rec job.Seed) {
 		}
 		if err != nil {
 			return false
+		}
+		if m.o.OnTick != nil {
+			m.o.OnTick(j)
 		}
 		return m.limitReached(ctx, j, rec, st, &end)
 	}
