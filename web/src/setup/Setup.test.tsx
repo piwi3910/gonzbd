@@ -478,7 +478,8 @@ describe("Setup per protocol", () => {
       window.location.hostname,
     );
     expect(screen.getByTestId("setup-qbit-port").textContent).not.toBe("");
-    expect(screen.getByText("/gonzo")).toBeTruthy();
+    // The URL base comes from GET /api/v1/settings/qbittorrent, which can resolve after host and port render.
+    expect(await screen.findByText("/gonzo")).toBeTruthy();
     // Key-only sign-in: no user name value is shown, the instruction says any name and an API key.
     const list = screen.getByTestId("setup-qbit");
     expect(within(list).queryByText("User name")).toBeNull();
