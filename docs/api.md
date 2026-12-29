@@ -501,6 +501,10 @@ in the query string.
 
 Tokens and keys skip the CSRF check, which only protects cookies.
 
+Revealing a key (`GET /api/v1/apikeys/{scope}/reveal`) is the one read that also needs
+the session's `X-CSRF-Token`, so another site cannot read the key through your
+browser. It works for as long as the session is signed in.
+
 **Personal tokens.** Make one under **Settings, API access, Personal API
 tokens**, or with `POST /api/v1/me/tokens` from a signed-in session. A token has
 a name, a scope (`stream`, `read`, `write` or `admin`) and an optional expiry
