@@ -14,6 +14,7 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 - The download speed, the throughput chart (and its history and longer ranges), the peak, average and downloaded totals, the tab title and the other speed figures counted only Usenet: with torrents, web files, remote files or debrid downloads running and no Usenet job they stayed at 0. They are now the sum over every protocol (network is what was received, decoded the payload written, which equals what was received outside Usenet); the per-protocol split is unchanged.
 - The BitTorrent section of the Dashboard counted only torrents that seed. Peers, upload and the uploaded total now include torrents that still download, the share ratio is taken over every torrent with data, and the peers card names how many of the torrents seed. `GET /api/v1/seeding` gains a `totals` object for it.
+- Adding a torrent from Sonarr or Radarr no longer fails with `disk I/O error: permission denied` in a container with a read-only root filesystem and no tmpfs. SQLite opened a temporary file for the statement that records the client of a torrent whose row outgrew a page, and no temporary directory was writable there. Every SQLite connection now keeps its temporary scratch space in memory, so only `/config` and the download directories have to be writable.
 - Copy buttons (API keys, links, paths, codes) work when Gonzo is opened over plain HTTP, where browsers hide the clipboard API: they fall back to the older copy command.
 
 ## [0.22.0] - 2026-12-28
