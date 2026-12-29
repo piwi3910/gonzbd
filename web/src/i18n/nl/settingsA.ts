@@ -27,6 +27,9 @@ export const nlSettingsA = {
   "settings.general.startPaused": "Nieuwe downloads gepauzeerd starten",
   "settings.general.startPaused.hint":
     "Downloads die je toevoegt via de webapp, de browserextensie of de native API wachten in de wachtrij tot je ze hervat, tenzij het verzoek anders aangeeft. Downloads die via de SABnzbd- en qBittorrent-compatibele API's, RSS-feeds en de bewaakte map worden toegevoegd starten nog steeds direct",
+  "settings.general.allowUnsignedPlugins": "Ongetekende plugins toestaan",
+  "settings.general.allowUnsignedPlugins.hint":
+    "Uit: een plugin kan alleen worden geïnstalleerd of bijgewerkt vanuit een pakket dat is ondertekend met een vertrouwde sleutel. Reeds geïnstalleerde plugins blijven draaien",
   "settings.general.baseUrl": "Basis-URL",
   "settings.general.baseUrl.provisioned":
     "Ingesteld met GONZO_BASE_URL of het configuratiebestand; pas het daar aan",

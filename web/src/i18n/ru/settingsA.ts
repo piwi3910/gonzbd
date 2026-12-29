@@ -27,6 +27,9 @@ export const ruSettingsA = {
   "settings.general.startPaused": "Запускать новые загрузки на паузе",
   "settings.general.startPaused.hint":
     "Загрузки, добавленные из веб-приложения, расширения браузера или нативного API, ждут в очереди, пока вы их не возобновите, если запрос не указывает иное. Загрузки, добавленные через API, совместимые с SABnzbd и qBittorrent, RSS-ленты и отслеживаемая папка по-прежнему стартуют сразу",
+  "settings.general.allowUnsignedPlugins": "Разрешить неподписанные плагины",
+  "settings.general.allowUnsignedPlugins.hint":
+    "Выкл.: плагин можно установить или обновить только из пакета, подписанного доверенным ключом. Уже установленные плагины продолжают работать",
   "settings.general.baseUrl": "Базовый URL",
   "settings.general.baseUrl.provisioned":
     "Задан через GONZO_BASE_URL или файл конфигурации; меняйте его там",

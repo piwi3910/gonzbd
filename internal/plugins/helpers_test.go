@@ -96,6 +96,7 @@ func newEnv(t *testing.T, opts ...func(*Options)) *testEnv {
 // start makes (or replaces) the manager over the same store and folder.
 func (e *testEnv) start(opts ...func(*Options)) {
 	o := Options{Store: e.st, Dir: e.dir, Jobs: e.jobs, Version: "1.0.0",
+		AllowUnsigned: func(context.Context) bool { return true }, // the tests that matter switch it off
 		Activity: func(ev activity.Event) {
 			e.mu.Lock()
 			e.events = append(e.events, ev)

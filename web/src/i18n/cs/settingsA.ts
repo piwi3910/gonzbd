@@ -26,6 +26,9 @@ export const csSettingsA = {
   "settings.general.startPaused": "Spouštět nová stahování pozastavená",
   "settings.general.startPaused.hint":
     "Stahování přidaná z webové aplikace, rozšíření prohlížeče nebo nativního API čekají ve frontě, dokud je neobnovíte, pokud požadavek neurčí jinak. Stahování přidaná přes API kompatibilní se SABnzbd a qBittorrent, kanály RSS a sledovaná složka se stále spouštějí okamžitě",
+  "settings.general.allowUnsignedPlugins": "Povolit nepodepsané pluginy",
+  "settings.general.allowUnsignedPlugins.hint":
+    "Vypnuto: plugin lze nainstalovat nebo aktualizovat jen z balíčku podepsaného důvěryhodným klíčem. Již nainstalované pluginy dál běží",
   "settings.general.baseUrl": "Základní URL",
   "settings.general.baseUrl.provisioned":
     "Nastaveno pomocí GONZO_BASE_URL nebo konfiguračního souboru; měňte ji tam",

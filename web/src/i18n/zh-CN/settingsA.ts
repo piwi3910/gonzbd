@@ -23,6 +23,9 @@ export const zhCNSettingsA = {
   "settings.general.startPaused": "新下载默认暂停启动",
   "settings.general.startPaused.hint":
     "从网页应用、浏览器扩展或原生 API 添加的下载会在队列中等待，直到你恢复它们，除非请求另有指定。通过兼容 SABnzbd 和 qBittorrent 的 API 添加的下载、RSS 订阅和监视文件夹仍会立即开始",
+  "settings.general.allowUnsignedPlugins": "允许未签名的插件",
+  "settings.general.allowUnsignedPlugins.hint":
+    "关闭：只能从由受信任密钥签名的软件包安装或更新插件。已安装的插件继续运行",
   "settings.general.baseUrl": "基础 URL",
   "settings.general.baseUrl.provisioned":
     "通过 GONZO_BASE_URL 或配置文件设置；请在那里更改",

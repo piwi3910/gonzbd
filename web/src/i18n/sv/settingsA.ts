@@ -26,6 +26,9 @@ export const svSettingsA = {
   "settings.general.startPaused": "Starta nya nedladdningar pausade",
   "settings.general.startPaused.hint":
     "Nedladdningar som läggs till från webbappen, webbläsartillägget eller det inbyggda API:t väntar i kön tills du återupptar dem, om inte begäran anger något annat. Nedladdningar som läggs till via SABnzbd- och qBittorrent-kompatibla API:er, RSS-flöden och den bevakade mappen startar fortfarande direkt",
+  "settings.general.allowUnsignedPlugins": "Tillåt osignerade plugin",
+  "settings.general.allowUnsignedPlugins.hint":
+    "Av: ett plugin kan bara installeras eller uppdateras från ett paket som är signerat med en betrodd nyckel. Redan installerade plugin fortsätter att köra",
   "settings.general.baseUrl": "Bas-URL",
   "settings.general.baseUrl.provisioned":
     "Satt med GONZO_BASE_URL eller konfigurationsfilen; ändra den där",

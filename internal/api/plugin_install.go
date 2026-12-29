@@ -42,6 +42,8 @@ func (a *API) pluginInstallFail(w http.ResponseWriter, err error) {
 		pluginErr(w, http.StatusUnprocessableEntity, err.Error(), "bad_signature")
 	case errors.Is(err, plugins.ErrChecksum):
 		pluginErr(w, http.StatusUnprocessableEntity, err.Error(), "checksum_mismatch")
+	case errors.Is(err, plugins.ErrUnsignedNotAllowed):
+		pluginErr(w, http.StatusForbidden, err.Error(), "unsigned_plugins_not_allowed")
 	case errors.Is(err, plugins.ErrUnsignedConfirm):
 		pluginErr(w, http.StatusConflict, err.Error(), "unsigned_confirm_required")
 	case errors.Is(err, plugins.ErrApprovalRequired):

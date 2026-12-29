@@ -35,6 +35,9 @@ type State struct {
 	Failures       int
 	LastError      string
 	LastCallAt     time.Time
+	// NetworkRevoked says an admin took the http capability away: the host call http.fetch is
+	// refused until it is granted again (GONZBD-342).
+	NetworkRevoked bool
 }
 
 // repo reads and writes the plugin tables. Only the main process writes.
@@ -44,18 +47,18 @@ func ts(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
 
 func (r repo) state(ctx context.Context, id string) (State, bool, error) {
 	var s State
-	var en int
+	var en, rev int
 	var at string
 	err := r.st.Read().QueryRowContext(ctx,
-		`SELECT enabled, disabled_reason, failures, last_error, last_call_at FROM plugins WHERE id = ?`, id).
-		Scan(&en, &s.DisabledReason, &s.Failures, &s.LastError, &at)
+		`SELECT enabled, disabled_reason, failures, last_error, last_call_at, network_revoked FROM plugins WHERE id = ?`, id).
+		Scan(&en, &s.DisabledReason, &s.Failures, &s.LastError, &at, &rev)
 	if errors.Is(err, sql.ErrNoRows) {
 		return State{}, false, nil
 	}
 	if err != nil {
 		return State{}, false, err
 	}
-	s.Enabled = en == 1
+	s.Enabled, s.NetworkRevoked = en == 1, rev == 1
 	s.LastCallAt, _ = time.Parse(time.RFC3339Nano, at)
 	return s, true, nil
 }
@@ -75,6 +78,20 @@ VALUES (?,?,?,?,?,?,?)
 ON CONFLICT(id) DO UPDATE SET enabled = excluded.enabled, disabled_reason = excluded.disabled_reason, failures = excluded.failures,
  last_error = excluded.last_error, last_call_at = excluded.last_call_at, updated_at = excluded.updated_at`,
 			id, en, s.DisabledReason, s.Failures, s.LastError, at, ts(time.Now()))
+		return err
+	})
+}
+
+// setNetworkRevoked stores the network grant of a plugin on its own, so a state save from a hook
+// run never puts an old value back.
+func (r repo) setNetworkRevoked(ctx context.Context, id string, revoked bool) error {
+	v := 0
+	if revoked {
+		v = 1
+	}
+	return r.st.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO plugins(id, network_revoked, updated_at) VALUES (?,?,?)
+ON CONFLICT(id) DO UPDATE SET network_revoked = excluded.network_revoked, updated_at = excluded.updated_at`, id, v, ts(time.Now()))
 		return err
 	})
 }

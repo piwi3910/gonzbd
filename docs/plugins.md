@@ -184,6 +184,14 @@ Plugins > Trusted keys (or `POST /api/v1/plugin-trust-keys`). The outcome is one
 | Unknown key | It is signed with a key you do not trust, so Gonzo cannot check it.                                 | The same as unsigned, and it names the key id |
 | Invalid     | The signature does not match the package: it was changed after signing, or the signature is forged. | Nothing: it is refused, there is no override  |
 
+Settings > General has **Allow unsigned plugins** (`allow_unsigned_plugins` of `PUT /api/v1/settings/general`),
+off until you turn it on. While it is off, a package that is not signed by a trusted key (unsigned, or signed with
+a key you do not trust) cannot be installed or updated: staging and confirming answer 403 with the reason
+`unsigned_plugins_not_allowed`, and a remote plugin installed from a manifest address is refused too, because it is
+never signed. A package signed by a trusted key installs whatever the switch says, and plugins installed earlier
+keep running, switch on and off as before. Turning the switch on or off is one audit entry and one Activity entry
+(`audit.plugin.allow_unsigned`, param `allowed`).
+
 A catalogue's checksum is checked first: a download that is not the file the
 catalogue lists is refused as a checksum mismatch.
 
@@ -263,6 +271,7 @@ carries no plugin files, and restoring it leaves the plugin folder alone.
 | `POST /api/v1/plugins/rescan`                  | admin | Reads the plugins folder again                                                           |
 | `POST /api/v1/plugins/{id}/enable`             | admin | Loads the plugin and starts its events; the body may carry `approve`                     |
 | `POST /api/v1/plugins/{id}/disable`            | admin | Stops it                                                                                 |
+| `PUT /api/v1/plugins/{id}/network`             | admin | Grants or revokes its network access `{granted}`                                         |
 | `GET /api/v1/plugins/{id}/log`                 | read  | The last 200 lines of its log                                                            |
 | `POST /api/v1/plugins/{id}/key`                | admin | New credentials for a remote plugin, shown once                                          |
 | `DELETE /api/v1/plugins/{id}/key`              | admin | Deletes them                                                                             |
@@ -281,6 +290,7 @@ carries no plugin files, and restoring it leaves the plugin folder alone.
 
 The shapes are in [`api/openapi.yaml`](https://github.com/piwi3910/gonzo/blob/main/api/openapi.yaml).
 Errors carry a stable `reason`: `approval_required`, `unsigned_confirm_required`,
+`unsigned_plugins_not_allowed` (403, `allow_unsigned_plugins` is off), `plugin_no_network`,
 `bad_signature`, `checksum_mismatch`, `invalid_package`, `update_failed`,
 `confirm_required` (a removal without `?confirm=true`) and `no_source` (an
 update of a plugin that has no source address). Staging,
@@ -541,6 +551,15 @@ publishing an empty output. [Clean up the output](plugins/cleanup.md) is the fir
 uses it.
 
 ### HTTP
+
+A plugin that asked for `http` has its network access granted when you approve the install. You can revoke it
+afterwards and grant it again without a reinstall: `PUT /api/v1/plugins/{id}/network` with `{"granted": false}`
+or `{"granted": true}`. The plugin answer carries `network` (`granted` and the `hosts` allow-list). A revoke holds
+from the next host call of a running plugin, which is refused with `denied` and a line in the plugin's log; the
+plugin keeps running and keeps its other capabilities, and the choice survives a restart and an update. The
+call answers 409 `plugin_no_network` for a plugin that never asked for `http`. Each change is one audit entry
+and one Activity entry (`audit.plugin.network`, params `granted`, `plugin`, `name`); a call that changes nothing
+records nothing.
 
 `http.fetch` reaches only the hosts in `hosts`, and goes through the instance's
 outbound proxy setting. An entry is a host name, `*.example.com` for every

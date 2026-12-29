@@ -3412,6 +3412,8 @@
   "settings.downloadsPane.web.saved": "Webdatei-Einstellungen gespeichert",
   "settings.downloadsPane.web.title": "Webdatei-Downloads",
   "settings.downloadsPane.wholeError": "Geben Sie eine ganze Zahl ein, 0 oder mehr.",
+  "settings.general.allowUnsignedPlugins": "Nicht signierte Plugins erlauben",
+  "settings.general.allowUnsignedPlugins.hint": "Aus: Ein Plugin lässt sich nur aus einem Paket installieren oder aktualisieren, das mit einem vertrauenswürdigen Schlüssel signiert ist. Bereits installierte Plugins laufen weiter",
   "settings.general.baseUrl": "Basis-URL",
   "settings.general.baseUrl.hint": "Der Pfad, unter dem Gonzo ausgeliefert wird, etwa /gonzo. Leer liefert im Stamm aus. Gilt nach einem Neustart",
   "settings.general.baseUrl.provisioned": "Mit GONZO_BASE_URL oder in der Konfigurationsdatei gesetzt; ändern Sie sie dort",

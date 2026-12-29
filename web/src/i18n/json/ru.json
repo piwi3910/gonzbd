@@ -3412,6 +3412,8 @@
   "settings.downloadsPane.web.saved": "Настройки веб-файлов сохранены",
   "settings.downloadsPane.web.title": "Загрузка веб-файлов",
   "settings.downloadsPane.wholeError": "Введите целое число, 0 или больше.",
+  "settings.general.allowUnsignedPlugins": "Разрешить неподписанные плагины",
+  "settings.general.allowUnsignedPlugins.hint": "Выкл.: плагин можно установить или обновить только из пакета, подписанного доверенным ключом. Уже установленные плагины продолжают работать",
   "settings.general.baseUrl": "Базовый URL",
   "settings.general.baseUrl.hint": "Путь, по которому доступен Gonzo, например /gonzo. Пусто: работает из корня. Применяется после перезапуска",
   "settings.general.baseUrl.provisioned": "Задан через GONZO_BASE_URL или файл конфигурации; меняйте его там",

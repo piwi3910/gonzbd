@@ -2575,6 +2575,11 @@ paths:
                     type: boolean,
                     description: "Record new downloads of the native API paused when the request does not say. Applies at once.",
                   }
+                allow_unsigned_plugins:
+                  {
+                    type: boolean,
+                    description: "Allow installing and updating plugin packages that are not signed by a trusted key (GONZBD-342). Off until set; plugins installed earlier are not affected. A change is one audit and Activity entry (`audit.plugin.allow_unsigned`, param `allowed`).",
+                  }
       responses:
         "200":
           description: The settings now stored.
@@ -3444,6 +3449,46 @@ paths:
               schema: { $ref: "#/components/schemas/Plugin" }
         "404": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugins/{id}/network:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      x-required-scope: admin
+      summary: Grant or revoke a plugin's network access
+      description: >
+        Switches the `http` capability the plugin asked for off (`granted`
+        false) or on again, without a reinstall. A revoke holds from the next
+        host call of a running plugin: `http.fetch` is refused with `denied`.
+        The allow-list stays in `network.hosts`. A call that changes nothing
+        answers the plugin and records nothing; a change is one audit entry
+        and one Activity entry (`audit.plugin.network`, params `granted`,
+        `plugin`, `name`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [granted]
+              properties:
+                granted: { type: boolean }
+      responses:
+        "200":
+          description: The plugin, as it is now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Plugin" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: "`plugin_no_network`: the plugin did not ask for the http capability."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/plugins/{id}/log:
     parameters:
       - name: id
@@ -3723,6 +3768,14 @@ paths:
           description: >
             `approval_required` (what the plugin asks for is not approved) or
             `unsigned_confirm_required`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: >
+            `unsigned_plugins_not_allowed`: the package is not signed by a
+            trusted key and `allow_unsigned_plugins` is off. Also answered when
+            staging.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -13654,6 +13707,11 @@ components:
             type: boolean,
             description: "New downloads from the web app, the extension and the native API start paused unless the request says otherwise (GONZBD-313). Off until set.",
           }
+        allow_unsigned_plugins:
+          {
+            type: boolean,
+            description: "Plugin packages that are not signed by a trusted key may be installed and updated (GONZBD-342). Off until set.",
+          }
     DscpSettings:
       type: object
       required: [enabled, classes]
@@ -16678,6 +16736,14 @@ components:
             approved: { $ref: "#/components/schemas/PluginRequested" }
             installed_at: { type: string, format: date-time }
             updated_at: { type: string, format: date-time }
+        network:
+          type: object
+          nullable: true
+          description: "The network access of a plugin that asked for the http capability (GONZBD-342); absent for one that did not."
+          required: [granted, hosts]
+          properties:
+            granted: { type: boolean, description: "False once an admin revoked it: the plugin's http.fetch is refused." }
+            hosts: { type: array, items: { type: string }, description: "The allow-list of the manifest." }
         approval_needed:
           description: What the manifest asks for beyond what was approved at install; the plugin cannot be enabled until it is approved.
           allOf:

@@ -54,6 +54,10 @@ type Options struct {
 	Version string
 	// MaxFailures overrides DefaultMaxFailures (tests).
 	MaxFailures int
+	// AllowUnsigned reports whether a package that is not signed by a trusted key may be installed
+	// or updated (the allow_unsigned_plugins setting, GONZBD-342). Nil means it may not. Plugins
+	// installed earlier are not affected.
+	AllowUnsigned func(context.Context) bool
 	// Loaders replaces the loader of a kind (tests).
 	Loaders map[Kind]Loader
 }
@@ -77,6 +81,13 @@ type plugin struct {
 	wg     sync.WaitGroup
 	drops  atomic.Int64
 	dropAt atomic.Int64
+}
+
+// networkRevoked reports whether an admin took the plugin's network access away.
+func (p *plugin) networkRevoked() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.state.NetworkRevoked
 }
 
 type queued struct{ ev Event }
@@ -367,6 +378,40 @@ func (m *Manager) EnableApproved(ctx context.Context, id string, approve Request
 	}
 	p.logs.add(m, "info", "enabled", false)
 	return m.info(ctx, p), creds, nil
+}
+
+// ErrNoNetwork is returned when the plugin asks for no network access, so there is nothing to revoke or grant.
+var ErrNoNetwork = errors.New("plugins: the plugin does not ask for network access")
+
+// SetNetwork grants the plugin's http capability (granted) or revokes it again. It takes effect
+// from the next host call of a running plugin and needs no reinstall. It reports whether
+// anything changed.
+func (m *Manager) SetNetwork(ctx context.Context, id string, granted bool) (Info, bool, error) {
+	p := m.get(id)
+	if p == nil {
+		return Info{}, false, ErrNotFound
+	}
+	if !p.manifest.Has(CapHTTP) {
+		return Info{}, false, ErrNoNetwork
+	}
+	p.mu.Lock()
+	changed := p.state.NetworkRevoked == granted
+	p.state.NetworkRevoked = !granted
+	p.mu.Unlock()
+	if changed {
+		if err := m.repo.setNetworkRevoked(ctx, id, !granted); err != nil {
+			p.mu.Lock()
+			p.state.NetworkRevoked = granted
+			p.mu.Unlock()
+			return Info{}, false, err
+		}
+		if granted {
+			p.logs.add(m, "info", "network access granted", false)
+		} else {
+			p.logs.add(m, "info", "network access revoked", false)
+		}
+	}
+	return m.info(ctx, p), changed, nil
 }
 
 // Disable switches a plugin off.
@@ -786,6 +831,17 @@ type Info struct {
 	ApprovalNeeded *Requested `json:"approval_needed,omitempty"`
 	// Stats is the resource use, set by Get.
 	Stats *Stats `json:"stats,omitempty"`
+	// Network is the plugin's network access: what it asks for, whether an admin lets it, and the
+	// allow-list of hosts. Nil when the plugin asks for none (no http capability).
+	Network *NetworkInfo `json:"network,omitempty"`
+}
+
+// NetworkInfo is the network grant of a plugin (GONZBD-342).
+type NetworkInfo struct {
+	// Granted is false once an admin revoked the http capability; its host calls are refused.
+	Granted bool `json:"granted"`
+	// Hosts is the allow-list the manifest declares: the only hosts a granted plugin can reach.
+	Hosts []string `json:"hosts"`
 }
 
 func (m *Manager) info(ctx context.Context, p *plugin) Info {
@@ -800,6 +856,9 @@ func (m *Manager) info(ctx context.Context, p *plugin) Info {
 		Limits: Limits{TimeoutMS: man.Timeout(), MemoryMB: man.MemoryMB()}, Settings: man.Settings, UI: man.UI,
 		State: "disabled", Enabled: running, DisabledReason: st.DisabledReason, Error: p.loadErr, Failures: st.Failures,
 		LastError: st.LastError, LastCallAt: st.LastCallAt,
+	}
+	if man.Has(CapHTTP) {
+		i.Network = &NetworkInfo{Granted: !st.NetworkRevoked, Hosts: nonNil(man.Hosts)}
 	}
 	switch {
 	case p.loadErr != "":

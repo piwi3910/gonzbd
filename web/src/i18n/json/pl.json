@@ -3412,6 +3412,8 @@
   "settings.downloadsPane.web.saved": "Ustawienia plików sieciowych zapisane",
   "settings.downloadsPane.web.title": "Pobieranie plików sieciowych",
   "settings.downloadsPane.wholeError": "Wpisz liczbę całkowitą, 0 lub więcej.",
+  "settings.general.allowUnsignedPlugins": "Zezwalaj na niepodpisane wtyczki",
+  "settings.general.allowUnsignedPlugins.hint": "Wyłączone: wtyczkę można zainstalować lub zaktualizować tylko z pakietu podpisanego zaufanym kluczem. Już zainstalowane wtyczki nadal działają",
   "settings.general.baseUrl": "Bazowy adres URL",
   "settings.general.baseUrl.hint": "Ścieżka, pod którą działa Gonzo, na przykład /gonzo. Puste oznacza katalog główny. Obowiązuje po ponownym uruchomieniu",
   "settings.general.baseUrl.provisioned": "Ustawiony przez GONZO_BASE_URL lub plik konfiguracji; zmień go tam",

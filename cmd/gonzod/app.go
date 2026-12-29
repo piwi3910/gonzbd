@@ -1051,6 +1051,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	pluginMgr := plugins.NewManager(plugins.Options{
 		Store: st, Dir: filepath.Join(cfg.StateDir, "plugins"), Jobs: pluginJobs{jobs: jobs, intake: a.intake},
 		Activity: actv.svc.Emit, Proxy: outProxy, Logger: logger, Version: buildinfo.Version,
+		AllowUnsigned: func(ctx context.Context) bool { ok, _ := sets.AllowUnsignedPlugins(ctx); return ok }, // GONZBD-342
 	})
 	plug.m.Store(pluginMgr)
 	actv.svc.OnRecord(pluginMgr.Notify)
