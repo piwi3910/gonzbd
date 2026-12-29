@@ -348,6 +348,29 @@ export const frSettingsB = {
     "Définie avec GONZO_PUBLIC_URL ou le fichier de configuration ; modifiez-la là",
   "settings.networkPane.restartBody":
     "Les proxys de confiance et l'URL publique sont lus au démarrage de Gonzo. Les valeurs enregistrées diffèrent de celles en cours d'utilisation.",
+  "settings.verifyTls.title": "Vérification des certificats",
+  "settings.verifyTls.description":
+    "Chaque appel vérifie le certificat du serveur. Ne la désactivez que pour une cible à certificat auto-signé en laquelle vous avez confiance ; l’appel reste chiffré, mais tout certificat est accepté.",
+  "settings.verifyTls.class.indexers": "Indexeurs",
+  "settings.verifyTls.class.webhooks": "Webhooks",
+  "settings.verifyTls.class.remote": "Sources distantes",
+  "settings.verifyTls.hint.indexers":
+    "Recherches et téléchargements auprès de vos indexeurs et de Prowlarr. Seule l’adresse propre de l’indexeur est concernée.",
+  "settings.verifyTls.hint.webhooks":
+    "Appels vers vos webhooks de notification. Seule l’adresse propre du webhook est concernée.",
+  "settings.verifyTls.hint.remote":
+    "Sources distantes FTPS, WebDAV et S3. Un certificat épinglé sur une source doit toujours correspondre.",
+  "settings.verifyTls.confirm": "Je comprends le risque",
+  "settings.verifyTls.confirm.hint":
+    "Les appels pour {classes} accepteront n’importe quel certificat : quelqu’un sur le trajet pourrait les lire ou les modifier et voir les clés qu’ils portent.",
+  "settings.verifyTls.save": "Enregistrer la vérification des certificats",
+  "settings.verifyTls.saved": "Vérification des certificats enregistrée",
+  "settings.verifyTls.footerNote":
+    "Les services debrid, la vérification des mises à jour, l’installation de plugins et les destinations de sauvegarde vérifient toujours. Chaque changement est consigné dans le journal d’activité.",
+  "settings.verifyTls.warning.title":
+    "La vérification des certificats est désactivée",
+  "settings.verifyTls.warning.body":
+    "Les certificats ne sont pas vérifiés pour {classes}. {count, plural, other {Ces appels acceptent n’importe quel certificat tant que vous ne réactivez pas la vérification.}}",
   "settings.networkPane.restartTitle":
     "Redémarrez Gonzo pour appliquer ces paramètres",
   "settings.networkPane.reverse.description":

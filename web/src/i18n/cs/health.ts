@@ -46,6 +46,7 @@ export const csHealth = {
   "diagnostics.health.check.hardlinks_filesystem": "pevné odkazy",
   "diagnostics.health.check.connections_for_line": "připojení vzhledem k lince",
   "diagnostics.health.check.clock": "hodiny",
+  "diagnostics.health.check.tls_verify": "kontrola certifikátů",
   "diagnostics.health.check.destinations_tls": "kontroly certifikátů záloh",
   "diagnostics.health.fix.servers": "Otevřít Servery",
   "diagnostics.health.fix.storage": "Otevřít nastavení úložiště",
@@ -90,6 +91,9 @@ export const csHealth = {
     "Cíl zálohy neověřuje svůj certifikát",
   "diagnostics.health.backup_no_verify.detail":
     "{names} {count, plural, one {přijímá} few {přijímají} many {přijímají} other {přijímají}} jakýkoli certifikát, takže by kdokoli na cestě mohl číst nebo nahradit zálohy tam odeslané. Připněte otisk certifikátu nebo použijte certifikát, kterému systém důvěřuje, a poté ověřování znovu zapněte.",
+  "diagnostics.health.tls_verify_off.title": "Ověřování certifikátů je vypnuté",
+  "diagnostics.health.tls_verify_off.detail":
+    "Certifikáty se neověřují pro {names} (Nastavení, Síť). Někdo na cestě by mohl tato volání číst nebo nahradit. Připněte certifikát cíle nebo nainstalujte důvěryhodný a ověřování znovu zapněte.",
   "diagnostics.health.folders_overlap.title": "Složky se překrývají",
   "diagnostics.health.folders_overlap.detail":
     "{pairs}: jde o stejnou složku, nebo jedna leží uvnitř druhé. Úklid jedné se pak může dotknout souborů druhé; dejte každé vlastní složku.",

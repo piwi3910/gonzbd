@@ -23,6 +23,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/netdns"
 	"github.com/piwi3910/gonzo/internal/nzb"
+	"github.com/piwi3910/gonzo/internal/tlsverify"
 )
 
 type httpClient struct{ *http.Client }
@@ -81,8 +82,14 @@ func newHTTPClient(s *Service) *httpClient {
 		ResponseHeaderTimeout: 30 * time.Second,
 		DisableKeepAlives:     true,
 	}
+	var rt http.RoundTripper = tr
+	if s.o.TLSPolicy != nil {
+		un := tr.Clone()
+		un.TLSClientConfig = tlsverify.UnverifiedConfig(s.o.TLSConfig)
+		rt = &tlsverify.Router{Verified: tr, Unverified: un, Policy: s.o.TLSPolicy}
+	}
 	return &httpClient{&http.Client{
-		Transport: tr,
+		Transport: rt,
 		Timeout:   s.o.FetchTimeout,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= maxRedirects {
@@ -358,6 +365,9 @@ func (s *Service) download(ctx context.Context, u *url.URL, auto bool) (body []b
 	req.Header.Set("User-Agent", "gonzo")
 	req.Header.Set("Accept", "application/x-nzb, application/xml, */*")
 	trustFrom(ctx).enter(u)
+	if s.o.TLSPolicy.Off(tlsverify.Indexers) && s.o.IndexerHost != nil && s.o.IndexerHost(ctx, u.Hostname()) {
+		req = req.WithContext(tlsverify.WithTarget(req.Context(), tlsverify.Indexers, u.Hostname()))
+	}
 	resp, err := s.client.Do(req)
 	if err != nil {
 		return nil, "", unwrapURLError(err)

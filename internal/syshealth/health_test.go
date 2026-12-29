@@ -228,6 +228,18 @@ func TestHealthChecks(t *testing.T) {
 			t.Fatalf("destinations: %+v", c)
 		}
 	})
+	t.Run("certificate verification switched off for a class is a warning", func(t *testing.T) {
+		d := base()
+		d.UnverifiedTLS = func(context.Context) []string { return nil }
+		if c := find(run(d), "tls_verify"); c != nil {
+			t.Fatalf("everything verifies, got %+v", c)
+		}
+		d.UnverifiedTLS = func(context.Context) []string { return []string{"indexers", "remote"} }
+		c := find(run(d), "tls_verify")
+		if c == nil || c.Code != "tls_verify_off" || c.Severity != SevWarning || !contains(c.Detail, "indexers and remote") || c.Fix.Href != "#/settings/network" {
+			t.Fatalf("got %+v", c)
+		}
+	})
 	t.Run("every finding carries a code and the facts the interface words it from", func(t *testing.T) {
 		plain := srv("plain")
 		plain.TLS = false

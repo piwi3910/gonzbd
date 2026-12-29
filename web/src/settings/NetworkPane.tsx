@@ -11,6 +11,7 @@ import {
 import { t } from "../i18n/index.ts";
 import { LoadState, type Push } from "./common.tsx";
 import { DscpSection } from "./DscpSection.tsx";
+import { VerifyTlsSection } from "./VerifyTlsSection.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
 import type { NetworkSettings } from "./instance.ts";
@@ -253,6 +254,11 @@ export function NetworkPane({ push }: { push: Push }) {
           </div>
         </SettingsRow>
       </SettingsSection>
+      <VerifyTlsSection
+        data={data}
+        onSaved={(next) => n.set(next)}
+        push={push}
+      />
       <DscpSection push={push} />
     </>
   );

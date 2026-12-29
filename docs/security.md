@@ -154,6 +154,43 @@ is downloaded and shared stays with the user.
   goes for the error of a tracker, and no address is logged. Only the job's owner and admins can
   read or change the list.
 
+## Certificate checks for selected outbound calls
+
+Every outbound call verifies the server's certificate. For a self-signed
+indexer, webhook target or remote source, **Settings, Network, Certificate
+checks** (`verify_tls` of `PUT /api/v1/settings/network`) can switch the check
+off for one of three classes: `indexers` (searches, caps and Prowlarr calls to
+a saved indexer or Prowlarr address, and the NZB download from a saved
+indexer's host), `webhooks` (the generic notification webhooks) and `remote`
+(FTPS, WebDAV and S3 remote sources, their test and their watcher; a
+certificate pinned on a source still has to match). All three verify by default.
+
+The switch is narrow on purpose:
+
+- **Only these three.** Debrid services, the update check, plugin installs and
+  backup destinations carry credentials or code and have no class: no setting
+  reaches them, and the API refuses any other class name.
+- **One target at a time.** A call accepts any certificate only for the host it
+  was made for. A redirect to another host, a feed or a link the user
+  submitted, and any other host verify as usual.
+- **Admin only, confirmed, audited.** Turning a class off needs
+  `confirm_unverified_tls: true` in the same request (else 400,
+  `unverified_tls_needs_confirmation`). Each change is one audit entry
+  (`settings.verify_tls`) that Activity shows once, as a warning while any
+  class is off.
+- **Flagged while it lasts.** `GET /api/v1/settings/network` lists the classes
+  that are off in `unverified_tls`, the Network pane shows a warning, and
+  Diagnostics reports `tls_verify_off`.
+- **Failures say what was presented.** With the check on, a self-signed target
+  fails with the code `tls_untrusted` and the certificate's SHA-256
+  fingerprint (a search reports it as the indexer's `code` and `params`).
+- **Redaction is unchanged.** The unverified call still encrypts, and
+  credentials in addresses, headers and answers are redacted from logs and
+  results exactly as for a verified call.
+
+An unverified call can be read or changed by anyone on the path, including the
+keys it carries. Prefer pinning or installing the target's certificate.
+
 ## Remote sources
 
 The saved servers that remote files are downloaded from (FTP, FTPS, SFTP,

@@ -18,3 +18,10 @@ The Usenet tab of Sources lists the Newznab indexers and the BitTorrent tab of S
 - Add and Add paused use the normal URL submission, so the category aliases, the duplicate action of the category and every limit of a URL fetch apply. Without a chosen category the indexer's category names are matched against the category aliases. Check health samples the articles on your servers before anything is added.
 
 The API is under `/api/v1/indexers`, documented in `api/openapi.yaml`; the Prowlarr integration's sync is `GET` and `POST /api/v1/integrations/{id}/sync` (the `POST` needs admin). The release search is `GET /api/v1/indexers/search`, because `/api/v1/search` is the command palette. The palette finds the **Add download** action by the words add, download, upload, file, link, url, magnet, torrent, nzb, metalink and new, so a person who looks for a torrent or a magnet link finds the one dialog that takes every kind. A key with read access can search; adding a result needs write access.
+
+## Indexers with a self-signed certificate
+
+Indexer calls verify the certificate. If an indexer or Prowlarr uses a self-signed one, switch the check off
+for the **Indexers** class in Settings, Network, Certificate checks, or pin a trusted certificate on the
+indexer. Only the saved indexer's own host is affected, and a failed check reports the certificate's
+SHA-256 fingerprint (`tls_untrusted`). See [security.md](security.md#certificate-checks-for-selected-outbound-calls).

@@ -349,6 +349,29 @@ export const esSettingsB = {
     "Se define con GONZO_PUBLIC_URL o el archivo de configuración; cámbiela allí",
   "settings.networkPane.restartBody":
     "Los proxies de confianza y la URL pública se leen cuando Gonzo arranca. Los valores guardados difieren de los que están en uso.",
+  "settings.verifyTls.title": "Comprobación de certificados",
+  "settings.verifyTls.description":
+    "Cada llamada verifica el certificado del servidor. Desactívala solo para un destino con certificado autofirmado en el que confíes; la llamada sigue cifrada, pero se acepta cualquier certificado.",
+  "settings.verifyTls.class.indexers": "Indexadores",
+  "settings.verifyTls.class.webhooks": "Webhooks",
+  "settings.verifyTls.class.remote": "Fuentes remotas",
+  "settings.verifyTls.hint.indexers":
+    "Búsquedas y descargas de tus indexadores y de Prowlarr. Solo afecta a la dirección propia del indexador.",
+  "settings.verifyTls.hint.webhooks":
+    "Llamadas a tus webhooks de notificación. Solo afecta a la dirección propia del webhook.",
+  "settings.verifyTls.hint.remote":
+    "Fuentes remotas por FTPS, WebDAV y S3. Un certificado fijado en una fuente sigue teniendo que coincidir.",
+  "settings.verifyTls.confirm": "Entiendo el riesgo",
+  "settings.verifyTls.confirm.hint":
+    "Las llamadas de {classes} aceptarán cualquier certificado, así que alguien en el camino podría leerlas o modificarlas y ver las claves que llevan.",
+  "settings.verifyTls.save": "Guardar comprobación de certificados",
+  "settings.verifyTls.saved": "Comprobación de certificados guardada",
+  "settings.verifyTls.footerNote":
+    "Los servicios debrid, la comprobación de actualizaciones, la instalación de complementos y los destinos de copia de seguridad siempre verifican. Cada cambio queda en el registro de actividad.",
+  "settings.verifyTls.warning.title":
+    "La comprobación de certificados está desactivada",
+  "settings.verifyTls.warning.body":
+    "No se verifican los certificados de {classes}. {count, plural, other {Estas llamadas aceptan cualquier certificado hasta que vuelvas a activar la comprobación.}}",
   "settings.networkPane.restartTitle":
     "Reinicie Gonzo para aplicar esta configuración",
   "settings.networkPane.reverse.description":

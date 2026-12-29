@@ -46,6 +46,7 @@ export const ptBRHealth = {
   "diagnostics.health.check.hardlinks_filesystem": "hard links",
   "diagnostics.health.check.connections_for_line": "conexões para a linha",
   "diagnostics.health.check.clock": "relógio",
+  "diagnostics.health.check.tls_verify": "verificação de certificados",
   "diagnostics.health.check.destinations_tls":
     "verificações de certificado do backup",
   "diagnostics.health.fix.servers": "Abrir Servidores",
@@ -92,6 +93,10 @@ export const ptBRHealth = {
     "Um destino de backup não verifica o certificado",
   "diagnostics.health.backup_no_verify.detail":
     "{names} {count, plural, one {aceita} other {aceitam}} qualquer certificado, então qualquer pessoa no caminho poderia ler ou substituir os backups enviados para lá. Fixe a impressão digital do certificado ou use um certificado em que o sistema confie e depois ative a verificação novamente.",
+  "diagnostics.health.tls_verify_off.title":
+    "A verificação de certificados está desativada",
+  "diagnostics.health.tls_verify_off.detail":
+    "Os certificados não são verificados para {names} (Configurações, Rede). Alguém no caminho poderia ler ou substituir essas chamadas. Fixe o certificado do destino ou instale um confiável e reative a verificação.",
   "diagnostics.health.folders_overlap.title": "Pastas sobrepostas",
   "diagnostics.health.folders_overlap.detail":
     "{pairs}: a mesma pasta, ou uma está dentro da outra. A limpeza de uma pode então alcançar os arquivos da outra; dê a cada uma a sua própria pasta.",

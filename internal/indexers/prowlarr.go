@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/tlsverify"
 )
 
 // ProwlarrCategory is a category an indexer of Prowlarr lists in its capabilities.
@@ -161,7 +162,7 @@ func (s *Service) prowlarrGET(ctx context.Context, base, key, path string, maxBy
 	ctx, cancel := context.WithTimeout(ctx, s.o.Timeout)
 	defer cancel()
 	resp, err := s.o.Fetcher.FetchFeed(ctx, intake.FeedRequest{
-		URL: base + path, MaxBytes: maxBytes, TrustHosts: trustOf(base),
+		URL: base + path, MaxBytes: maxBytes, TrustHosts: trustOf(base), TLSClass: tlsverify.Indexers,
 		Header: map[string]string{"X-Api-Key": strings.TrimSpace(key), "Accept": "application/json"},
 	})
 	if err != nil {

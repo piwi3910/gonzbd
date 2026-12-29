@@ -203,7 +203,7 @@ func (a *API) testRemoteSource(w http.ResponseWriter, r *http.Request) {
 	env.Observed = func(kind, fp string) { observed[kind] = fp }
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
 	defer cancel()
-	steps := testSteps(ctx, s, env)
+	steps := testSteps(ctx, s, env, remotedl.OpenVia(a.tlsPolicy))
 	ok := len(steps) > 0
 	for _, st := range steps {
 		ok = ok && st.OK
@@ -225,9 +225,9 @@ func (a *API) testRemoteSource(w http.ResponseWriter, r *http.Request) {
 	}{ok, steps, observed[remote.ObservedHostKey], observed[remote.ObservedCert], hostKeyMatches})
 }
 
-func testSteps(ctx context.Context, s remotedl.Source, env remote.Env) []remote.Step {
+func testSteps(ctx context.Context, s remotedl.Source, env remote.Env, open func(context.Context, string, remote.Config, remote.Secrets, remote.Env) (remote.Tree, error)) []remote.Step {
 	scrub := func(err error) string { return remotedl.Scrub(err, s.Secrets).Error() }
-	tr, err := remote.OpenTree(ctx, s.Kind, s.Config, s.Secrets, env)
+	tr, err := open(ctx, s.Kind, s.Config, s.Secrets, env)
 	if err != nil {
 		return []remote.Step{{Name: "connect", Error: scrub(err)}}
 	}

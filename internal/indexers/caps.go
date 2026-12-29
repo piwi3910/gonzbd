@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/piwi3910/gonzo/internal/tlsverify"
 )
 
 // SearchType is one of the search functions an indexer's caps list.
@@ -97,6 +99,9 @@ type Error struct {
 	Timeout bool
 	Seconds int
 	Status  int
+	// TLS is set when the indexer's certificate could not be verified (GONZBD-345): its code and the
+	// certificate's fingerprint.
+	TLS *tlsverify.Error
 }
 
 func (e *Error) Error() string {

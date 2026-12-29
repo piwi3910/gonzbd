@@ -222,6 +222,16 @@ rules:
   - name: outbound DNS and IP family
     code: [internal/netdns/**]
     docs: [docs/configuration.md, docs/security.md]
+  - name: certificate checks per class of outbound calls
+    code:
+      [
+        internal/tlsverify/**,
+        internal/api/verify_tls.go,
+        web/src/settings/VerifyTlsSection.tsx,
+        web/src/settings/VerifyTlsWarning.tsx,
+        web/src/settings/verifyTls.ts,
+      ]
+    docs: [docs/security.md, docs/api.md]
 
   - name: HTTPS with Let's Encrypt
     code: [internal/acmetls/**]

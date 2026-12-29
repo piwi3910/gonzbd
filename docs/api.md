@@ -109,6 +109,10 @@ servers, indexers, debrid, web downloads, remote sources, webhooks, push service
 the update check). The BitTorrent client follows `/settings/torrent-network` instead, and the listener of Gonzo's own
 web server and API is not changed.
 
+Certificate verification per class of outbound calls (`indexers`, `webhooks`, `remote`) is `verify_tls`
+in `GET` and `PUT /api/v1/settings/network` (admin scope to change); turning a class off needs
+`confirm_unverified_tls: true`. See [security.md](security.md#certificate-checks-for-selected-outbound-calls).
+
 The native API under `/api/v1/` is public and supported, next to the
 SABnzbd-compatible one (GONZBD-ADR-18). The web interface uses the same
 endpoints, so everything Gonzo can do is available to scripts and other tools,

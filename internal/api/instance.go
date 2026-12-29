@@ -23,6 +23,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/outbound"
 	"github.com/piwi3910/gonzo/internal/schedule"
 	"github.com/piwi3910/gonzo/internal/settings"
+	"github.com/piwi3910/gonzo/internal/tlsverify"
 	"github.com/piwi3910/gonzo/internal/update"
 )
 
@@ -318,6 +319,12 @@ type networkDTO struct {
 	// first, IPv6 after) or disabled (no tcp6, udp6 or IPv6 address). The torrent client follows
 	// /settings/torrent-network and the listener is unaffected.
 	IPv6 string `json:"ipv6"`
+	// VerifyTLS says per class of outbound calls whether certificates are verified (GONZBD-345):
+	// indexers, webhooks, remote (remote sources). All true by default. Debrid, the update check, plugin
+	// installs and backup destinations always verify and have no entry. UnverifiedTLS lists the classes
+	// that are off, empty while everything verifies; a client keeps a warning visible while it is not.
+	VerifyTLS     map[string]bool `json:"verify_tls"`
+	UnverifiedTLS []string        `json:"unverified_tls"`
 	// Listen is the address the server listens on; it is set with
 	// GONZO_LISTEN and cannot be changed here.
 	Listen string `json:"listen"`
@@ -334,6 +341,7 @@ type networkDTO struct {
 
 func (a *API) network(ctx context.Context) (networkDTO, error) {
 	d := networkDTO{TrustedProxies: []string{}, Provisioned: []string{}, Listen: a.runtime.Listen, DNSServers: []string{}, DNSStatus: []netdns.Status{}, IPv6: string(netdns.IPv6Enabled)}
+	d.VerifyTLS, d.UnverifiedTLS = a.verifyTLS()
 	d.Running.TrustedProxies = append([]string{}, a.runtime.TrustedProxies...)
 	d.Running.PublicURL = a.runtime.PublicURL
 	if a.settings == nil {
@@ -409,11 +417,22 @@ func (a *API) putNetwork(w http.ResponseWriter, r *http.Request) {
 		NewsProxy      *string   `json:"news_proxy"`
 		DNSServers     *[]string `json:"dns_servers"`
 		IPv6           *string   `json:"ipv6"`
+		// VerifyTLS switches certificate verification per class (GONZBD-345); a class left out stays.
+		// Turning one off needs ConfirmUnverifiedTLS in the same request.
+		VerifyTLS            *map[string]bool `json:"verify_tls"`
+		ConfirmUnverifiedTLS bool             `json:"confirm_unverified_tls"`
 	}
 	if !decodeBody(w, r, &body) {
 		return
 	}
 	ctx := r.Context()
+	var tlsNext tlsverify.Setting
+	if body.VerifyTLS != nil {
+		var ok bool
+		if tlsNext, ok = a.checkVerifyTLS(w, *body.VerifyTLS, body.ConfirmUnverifiedTLS); !ok {
+			return
+		}
+	}
 	var proxies []string
 	var public, out, news string
 	var dnsList []string
@@ -534,7 +553,16 @@ func (a *API) putNetwork(w http.ResponseWriter, r *http.Request) {
 			a.dns.SetIPv6(ipv6)
 		}
 	}
-	a.note(r, "settings.network", activity.SourceSettings, activity.LevelInfo, "Network settings changed", "")
+	onlyTLS := body.VerifyTLS != nil && body.TrustedProxies == nil && body.PublicURL == nil && body.OutboundProxy == nil && body.NewsProxy == nil && body.DNSServers == nil && body.IPv6 == nil
+	if body.VerifyTLS != nil {
+		if err := a.saveVerifyTLS(r, tlsNext); err != nil {
+			a.fail(w, err)
+			return
+		}
+	}
+	if !onlyTLS { // a change of the switch alone is recorded once, by its audit entry
+		a.note(r, "settings.network", activity.SourceSettings, activity.LevelInfo, "Network settings changed", "")
+	}
 	a.getNetwork(w, r)
 }
 

@@ -1,6 +1,7 @@
 import { formatDuration, formatList, formatSpeed } from "../format.ts";
 import { en } from "../i18n/en/index.ts";
 import { t, type PlainKey } from "../i18n/index.ts";
+import { tlsClassLabel } from "../settings/verifyTls.ts";
 import type { HealthCheck } from "./health.ts";
 
 // The words of a system health finding. The server sends a code and the facts
@@ -92,6 +93,19 @@ export function findingText(c: HealthCheck): { title: string; detail: string } {
           days: num(p.days),
         }),
       };
+    case "tls_verify_off": {
+      const classes = strings(p.classes).map((c) =>
+        c === "indexers" || c === "webhooks" || c === "remote"
+          ? tlsClassLabel(c)
+          : c,
+      );
+      return {
+        title: t("diagnostics.health.tls_verify_off.title"),
+        detail: t("diagnostics.health.tls_verify_off.detail", {
+          names: formatList(classes),
+        }),
+      };
+    }
     case "backup_no_verify":
       return {
         title: t("diagnostics.health.backup_no_verify.title"),

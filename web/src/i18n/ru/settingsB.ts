@@ -335,6 +335,28 @@ export const ruSettingsB = {
     "Задаётся через GONZO_PUBLIC_URL или файл конфигурации; меняйте его там",
   "settings.networkPane.restartBody":
     "Доверенные прокси и публичный URL читаются при запуске Gonzo. Сохранённые значения отличаются от используемых.",
+  "settings.verifyTls.title": "Проверка сертификатов",
+  "settings.verifyTls.description":
+    "Каждый вызов проверяет сертификат сервера. Отключайте это только для цели с самоподписанным сертификатом, которому вы доверяете; вызов остаётся зашифрованным, но принимается любой сертификат.",
+  "settings.verifyTls.class.indexers": "Индексаторы",
+  "settings.verifyTls.class.webhooks": "Вебхуки",
+  "settings.verifyTls.class.remote": "Удалённые источники",
+  "settings.verifyTls.hint.indexers":
+    "Поиск и загрузки с ваших индексаторов и Prowlarr. Затрагивается только собственный адрес индексатора.",
+  "settings.verifyTls.hint.webhooks":
+    "Вызовы ваших вебхуков уведомлений. Затрагивается только собственный адрес вебхука.",
+  "settings.verifyTls.hint.remote":
+    "Удалённые источники по FTPS, WebDAV и S3. Сертификат, закреплённый за источником, по-прежнему должен совпадать.",
+  "settings.verifyTls.confirm": "Я понимаю риск",
+  "settings.verifyTls.confirm.hint":
+    "Вызовы для {classes} будут принимать любой сертификат, поэтому кто-то на пути сможет прочитать или изменить их и увидеть передаваемые ключи.",
+  "settings.verifyTls.save": "Сохранить проверку сертификатов",
+  "settings.verifyTls.saved": "Проверка сертификатов сохранена",
+  "settings.verifyTls.footerNote":
+    "Сервисы debrid, проверка обновлений, установка плагинов и места назначения резервных копий всегда проверяют сертификаты. Каждое изменение записывается в журнал активности.",
+  "settings.verifyTls.warning.title": "Проверка сертификатов отключена",
+  "settings.verifyTls.warning.body":
+    "Сертификаты не проверяются для {classes}. {count, plural, other {Эти вызовы принимают любой сертификат, пока вы снова не включите проверку.}}",
   "settings.networkPane.restartTitle":
     "Перезапустите Gonzo, чтобы применить эти настройки",
   "settings.networkPane.reverse.description":

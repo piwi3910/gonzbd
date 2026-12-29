@@ -112,6 +112,7 @@ func newSysHealth(ctx context.Context, cfg config.Config, folders *storage.Folde
 			}
 			return out, nil
 		},
+		UnverifiedTLS: func(ctx context.Context) []string { return storedUnverifiedTLS(ctx, sets) }, // GONZBD-345
 		HardLinks: func(ctx context.Context) bool {
 			if p, err := sets.PostProcess(ctx, false); err == nil && p.HardLink {
 				return true

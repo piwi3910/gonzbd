@@ -333,6 +333,28 @@ export const csSettingsB = {
     "Nastaveno pomocí GONZO_PUBLIC_URL nebo konfiguračního souboru; měňte ji tam",
   "settings.networkPane.restartBody":
     "Důvěryhodné proxy a veřejná URL se čtou při spuštění Gonzo. Uložené hodnoty se liší od používaných.",
+  "settings.verifyTls.title": "Kontrola certifikátů",
+  "settings.verifyTls.description":
+    "Každé volání ověřuje certifikát serveru. Vypněte to jen pro cíl s vlastnoručně podepsaným certifikátem, kterému důvěřujete; volání zůstane šifrované, ale přijme se jakýkoli certifikát.",
+  "settings.verifyTls.class.indexers": "Indexery",
+  "settings.verifyTls.class.webhooks": "Webhooky",
+  "settings.verifyTls.class.remote": "Vzdálené zdroje",
+  "settings.verifyTls.hint.indexers":
+    "Hledání a stahování z vašich indexerů a Prowlarru. Dotčená je jen vlastní adresa indexeru.",
+  "settings.verifyTls.hint.webhooks":
+    "Volání vašich webhooků pro oznámení. Dotčená je jen vlastní adresa webhooku.",
+  "settings.verifyTls.hint.remote":
+    "Vzdálené zdroje přes FTPS, WebDAV a S3. Certifikát připnutý u zdroje se musí stále shodovat.",
+  "settings.verifyTls.confirm": "Rozumím riziku",
+  "settings.verifyTls.confirm.hint":
+    "Volání pro {classes} přijmou jakýkoli certifikát, takže je někdo na cestě může číst nebo měnit a vidět klíče, které nesou.",
+  "settings.verifyTls.save": "Uložit kontrolu certifikátů",
+  "settings.verifyTls.saved": "Kontrola certifikátů uložena",
+  "settings.verifyTls.footerNote":
+    "Služby debrid, kontrola aktualizací, instalace zásuvných modulů a cíle záloh vždy ověřují. Každá změna se zapíše do protokolu aktivity.",
+  "settings.verifyTls.warning.title": "Kontrola certifikátů je vypnutá",
+  "settings.verifyTls.warning.body":
+    "Certifikáty se neověřují pro {classes}. {count, plural, other {Tato volání přijmou jakýkoli certifikát, dokud kontrolu znovu nezapnete.}}",
   "settings.networkPane.restartTitle":
     "Restartujte Gonzo, aby se tato nastavení použila",
   "settings.networkPane.reverse.description":

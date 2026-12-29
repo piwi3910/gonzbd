@@ -30,6 +30,9 @@ const (
 	// KeyACME is the HTTPS certificate setting (GONZBD-350), JSON written by the acmetls package;
 	// empty means off. Keys and certificates are files under the state directory, not in here.
 	KeyACME = "acme"
+	// KeyVerifyTLS is which classes of outbound calls verify certificates (GONZBD-345): a JSON object
+	// {"indexers":bool,"webhooks":bool,"remote":bool}; a class left out, or no value, verifies.
+	KeyVerifyTLS = "verify_tls"
 	// KeyUpdateCheck is "true" once an admin turned the release check on.
 	KeyUpdateCheck = "update_check_enabled"
 	// KeySpeedTestURL is the file the network speed test downloads (GONZBD-195).

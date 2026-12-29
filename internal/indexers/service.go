@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/tlsverify"
 )
 
 // Fetcher is what the service needs from the intake service: a GET through
@@ -186,7 +187,7 @@ func (s *Service) get(ctx context.Context, ix Indexer, params url.Values, counte
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.o.Timeout)
 	defer cancel()
-	resp, err := s.o.Fetcher.FetchFeed(ctx, intake.FeedRequest{URL: raw, MaxBytes: s.o.MaxBody, TrustHosts: trustOf(ix.URL)})
+	resp, err := s.o.Fetcher.FetchFeed(ctx, intake.FeedRequest{URL: raw, MaxBytes: s.o.MaxBody, TrustHosts: trustOf(ix.URL), TLSClass: tlsverify.Indexers})
 	if err != nil {
 		// The message is free of the address (FetchFeed redacts it); the key is never added.
 		msg := intake.RedactText(strings.ReplaceAll(err.Error(), ix.APIKey, intake.Redacted))
@@ -194,6 +195,10 @@ func (s *Service) get(ctx context.Context, ix Indexer, params url.Values, counte
 			msg = intake.RedactText(err.Error())
 		}
 		e := &Error{Message: msg}
+		var te *tlsverify.Error
+		if errors.As(err, &te) {
+			e.TLS = te // the certificate was not trusted: the code and the fingerprint reach the API
+		}
 		// The status the server answered (intake: "the server answered 429 Too Many Requests"), not any
 		// 429 in the message: a port such as 42913 in a refusal would be taken for a limit.
 		if strings.Contains(msg, "answered 429") {

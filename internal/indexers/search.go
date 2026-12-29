@@ -13,6 +13,7 @@ import (
 
 	"github.com/piwi3910/gonzo/internal/debrid"
 	"github.com/piwi3910/gonzo/internal/intake"
+	"github.com/piwi3910/gonzo/internal/tlsverify"
 )
 
 // Search types.
@@ -197,10 +198,11 @@ const (
 
 // Codes of an indexer that did not answer (IndexerStatus.Code).
 const (
-	CodeTimeout      = "timeout"       // params: seconds
-	CodeRateLimit    = "rate_limit"    // params: retry_at when known
-	CodeHTTPStatus   = "http_status"   // params: status
-	CodeIndexerError = "indexer_error" // the indexer's own error answer; params: code
+	CodeTimeout      = "timeout"               // params: seconds
+	CodeRateLimit    = "rate_limit"            // params: retry_at when known
+	CodeHTTPStatus   = "http_status"           // params: status
+	CodeIndexerError = "indexer_error"         // the indexer's own error answer; params: code
+	CodeTLSUntrusted = tlsverify.CodeUntrusted // params: fingerprint (SHA-256 of the certificate it presented)
 	CodeNoSearch     = "search_unsupported"
 	CodeNoCategories = "categories_unsupported"
 	CodeFailed       = "failed"
@@ -222,6 +224,8 @@ func codeOf(err error) (string, map[string]any) {
 		return CodeRateLimit, p
 	case errors.As(err, &ie):
 		switch {
+		case ie.TLS != nil:
+			return CodeTLSUntrusted, ie.TLS.Params()
 		case ie.Timeout:
 			return CodeTimeout, map[string]any{"seconds": ie.Seconds}
 		case ie.Limit:

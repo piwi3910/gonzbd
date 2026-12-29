@@ -333,6 +333,28 @@ export const plSettingsB = {
     "Ustawiony przez GONZO_PUBLIC_URL lub plik konfiguracji; zmień go tam",
   "settings.networkPane.restartBody":
     "Zaufane proxy i publiczny adres URL są odczytywane przy uruchamianiu Gonzo. Zapisane wartości różnią się od używanych.",
+  "settings.verifyTls.title": "Sprawdzanie certyfikatów",
+  "settings.verifyTls.description":
+    "Każde wywołanie sprawdza certyfikat serwera. Wyłącz to tylko dla celu z certyfikatem z podpisem własnym, któremu ufasz; wywołanie pozostaje szyfrowane, ale każdy certyfikat jest akceptowany.",
+  "settings.verifyTls.class.indexers": "Indeksatory",
+  "settings.verifyTls.class.webhooks": "Webhooki",
+  "settings.verifyTls.class.remote": "Źródła zdalne",
+  "settings.verifyTls.hint.indexers":
+    "Wyszukiwania i pobierania z Twoich indeksatorów i Prowlarra. Dotyczy tylko własnego adresu indeksatora.",
+  "settings.verifyTls.hint.webhooks":
+    "Wywołania Twoich webhooków powiadomień. Dotyczy tylko własnego adresu webhooka.",
+  "settings.verifyTls.hint.remote":
+    "Źródła zdalne przez FTPS, WebDAV i S3. Certyfikat przypięty do źródła nadal musi się zgadzać.",
+  "settings.verifyTls.confirm": "Rozumiem ryzyko",
+  "settings.verifyTls.confirm.hint":
+    "Wywołania dla {classes} zaakceptują każdy certyfikat, więc ktoś na trasie mógłby je odczytać lub zmienić i zobaczyć przenoszone klucze.",
+  "settings.verifyTls.save": "Zapisz sprawdzanie certyfikatów",
+  "settings.verifyTls.saved": "Zapisano sprawdzanie certyfikatów",
+  "settings.verifyTls.footerNote":
+    "Usługi debrid, sprawdzanie aktualizacji, instalacje wtyczek i cele kopii zapasowych zawsze weryfikują. Każda zmiana trafia do dziennika aktywności.",
+  "settings.verifyTls.warning.title": "Sprawdzanie certyfikatów jest wyłączone",
+  "settings.verifyTls.warning.body":
+    "Certyfikaty nie są weryfikowane dla {classes}. {count, plural, other {Te wywołania akceptują każdy certyfikat, dopóki nie włączysz sprawdzania ponownie.}}",
   "settings.networkPane.restartTitle":
     "Uruchom ponownie Gonzo, aby zastosować te ustawienia",
   "settings.networkPane.reverse.description":

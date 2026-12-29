@@ -119,6 +119,9 @@ type Deps struct {
 	Dirs func() []Dir
 	// Destinations lists the backup destinations.
 	Destinations func(ctx context.Context) ([]Destination, error)
+	// UnverifiedTLS lists the classes of outbound calls whose certificate verification is switched off
+	// (GONZBD-345): indexers, webhooks, remote.
+	UnverifiedTLS func(ctx context.Context) []string
 	// HardLinks says whether hard-linking verified files is switched on, in
 	// the global setting or in any category.
 	HardLinks func(ctx context.Context) bool
@@ -405,6 +408,7 @@ func (s *Service) Report(ctx context.Context) Report {
 	s.folderChecks(ctx, sl, &cs)
 	s.connectionCheck(ctx, &cs)
 	s.destinationChecks(ctx, &cs)
+	s.tlsChecks(ctx, &cs)
 	s.clockCheck(sl, &cs)
 	slices.SortStableFunc(cs.found, func(a, b Check) int { return cmp.Compare(b.Severity.rank(), a.Severity.rank()) })
 	r := Report{Checks: cs.found, Passed: cs.passed, Worst: SevOK, Pending: sl == nil}
@@ -549,6 +553,20 @@ func (s *Service) serverChecks(ctx context.Context, cs *checker) {
 		if len(lowRet) > 0 {
 			add(Check{Code: "server_low_retention", Params: P{"names": lowRet, "days": LowRetentionDays}, Title: "A server has a low retention", Severity: SevInfo, Fix: fixServers,
 				Detail: names(lowRet) + " is set to less than " + fmt.Sprint(LowRetentionDays) + " days of retention. Unless skipping is switched on the figure only orders servers, but older posts are less likely to be there."})
+		}
+	})
+}
+
+// tlsChecks warns while certificate verification is off for a class of calls (GONZBD-345).
+func (s *Service) tlsChecks(ctx context.Context, cs *checker) {
+	if s.d.UnverifiedTLS == nil {
+		return
+	}
+	off := s.d.UnverifiedTLS(ctx)
+	cs.run("tls_verify", func(add func(Check)) {
+		if len(off) > 0 {
+			add(Check{Code: "tls_verify_off", Params: P{"classes": off}, Title: "Certificate verification is switched off", Severity: SevWarning, Fix: fixNetwork,
+				Detail: "Certificates are not verified for " + names(off) + " (Settings, Network). A host on the path could read or replace those calls. Pin or install a trusted certificate on the target and switch verification back on."})
 		}
 	})
 }

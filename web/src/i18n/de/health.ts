@@ -48,6 +48,7 @@ export const deHealth = {
   "diagnostics.health.check.connections_for_line":
     "Verbindungen für die Leitung",
   "diagnostics.health.check.clock": "Uhr",
+  "diagnostics.health.check.tls_verify": "Zertifikatsprüfung",
   "diagnostics.health.check.destinations_tls":
     "Zertifikatsprüfungen der Sicherung",
   "diagnostics.health.fix.servers": "Server öffnen",
@@ -94,6 +95,10 @@ export const deHealth = {
     "Ein Sicherungsziel prüft sein Zertifikat nicht",
   "diagnostics.health.backup_no_verify.detail":
     "{names} {count, plural, one {akzeptiert} other {akzeptieren}} jedes Zertifikat, daher könnte jeder auf dem Weg die dorthin gesendeten Sicherungen lesen oder austauschen. Pinnen Sie den Fingerabdruck des Zertifikats oder verwenden Sie ein vom System als vertrauenswürdig eingestuftes Zertifikat und schalten Sie dann die Prüfung wieder ein.",
+  "diagnostics.health.tls_verify_off.title":
+    "Die Zertifikatsprüfung ist abgeschaltet",
+  "diagnostics.health.tls_verify_off.detail":
+    "Zertifikate werden für {names} nicht geprüft (Einstellungen, Netzwerk). Jemand auf dem Weg könnte diese Aufrufe lesen oder ersetzen. Hefte das Zertifikat am Ziel an oder installiere ein vertrauenswürdiges und schalte die Prüfung wieder ein.",
   "diagnostics.health.folders_overlap.title": "Ordner überlappen sich",
   "diagnostics.health.folders_overlap.detail":
     "{pairs}: derselbe Ordner, oder einer liegt im anderen. Das Aufräumen des einen kann dann die Dateien des anderen erreichen; geben Sie jedem einen eigenen Ordner.",

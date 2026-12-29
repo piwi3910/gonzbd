@@ -494,6 +494,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	qstate := queuestate.New(queuestate.Options{Jobs: jobs, Settings: sets, Bus: bus})
 	qstate.Watch(jobs)
 	// BEGIN activity log and notifications (GONZBD-135)
+	// GONZBD-345: the live switch of certificate verification for indexers, webhooks and remote sources.
+	tlsPolicy := loadTLSPolicy(ctx, sets, logger)
+	notify.WebhookTLS = tlsPolicy
 	// GONZBD-154: the outbound proxy of URL fetches, webhooks and the update check.
 	outProxy := &outbound.Proxy{}
 	if v, _, err := sets.Get(ctx, settings.KeyOutboundProxy); err == nil && v != "" {
@@ -688,9 +691,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// backups; S3 and WebDAV go through the outbound proxy.
 	remoteSources := remotedl.NewSources(st)
 	remoteEnv := func() remote.Env { return remote.Env{Proxy: outProxy.Func(http.ProxyFromEnvironment)} }
-	remoteDL := remotedl.New(remotedl.Options{Store: st, Jobs: jobs, Sources: remoteSources, Env: remoteEnv, Logger: logger})
+	remoteDL := remotedl.New(remotedl.Options{Store: st, Jobs: jobs, Sources: remoteSources, Env: remoteEnv, Logger: logger, Open: remotedl.OpenVia(tlsPolicy)})
 	a.remoteDL = remoteDL
-	remoteCleaner := remotedl.NewCleaner(remotedl.CleanerOptions{Store: st, Jobs: jobs, Sources: remoteSources, Env: remoteEnv, Logger: logger})
+	remoteCleaner := remotedl.NewCleaner(remotedl.CleanerOptions{Store: st, Jobs: jobs, Sources: remoteSources, Env: remoteEnv, Logger: logger, Open: remotedl.OpenVia(tlsPolicy)})
 	jobs.OnChange(remoteCleaner.Observe) // the remote copy is deleted only once a job is completed, that is published
 	// END remote file downloads
 	// BEGIN torrents (GONZBD-228): the torrent client starts with the first torrent job and stops with the
@@ -1064,6 +1067,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		DebridRules:     debridRules,        // GONZBD-294: routing rules
 		TorrentPathDown: torrentDL.PathDown, // GONZBD-294: a torrent step is skipped while the kill switch holds
 		Remote:          remoteSources,      // GONZBD-226: pasted remote addresses map onto saved sources
+		TLSPolicy:       tlsPolicy,          // GONZBD-345: certificate checks off for chosen classes, per target
+		IndexerHost:     indexerHostOf(st),  // GONZBD-345
 		Torrents:        true,               // GONZBD-228
 		// GONZBD-250: a torrent that comes without a choice of files leaves out what the unwanted-extension
 		// rules refuse, and a magnet link whose list was fetched in the add dialog is not fetched again.
@@ -1325,7 +1330,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	})
 	remoteWatch := remotedl.NewWatcher(remotedl.WatcherOptions{
-		Store: st, Sources: remoteSources, Env: remoteEnv, Logger: logger,
+		Store: st, Sources: remoteSources, Env: remoteEnv, Logger: logger, Open: remotedl.OpenVia(tlsPolicy),
 		Submit: func(ctx context.Context, it remotedl.WatchItem) error {
 			_, err := a.intake.Submit(ctx, intake.Submission{
 				Kind: intake.SubmitRemote, Category: it.Category, Client: "remote watch",
@@ -1360,6 +1365,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Runtime: api.Runtime{Listen: cfg.Listen, BaseURL: cfg.BaseURL, PublicURL: cfg.PublicURL,
 			TrustedProxies: cfg.TrustedProxies, Provisioned: cfg.Provisioned},
 		OutboundProxy: outProxy, Updates: updates, Geo: geoDB,
+		TLSPolicy: tlsPolicy,                          // GONZBD-345
 		NewsProxy: newsProxy, OnNewsProxy: mgr.Reload, // GONZBD-183
 		DNS:         netdns.Default,                // GONZBD-343
 		DSCP:        marker,                        // GONZBD-258

@@ -46,6 +46,7 @@ export const frHealth = {
   "diagnostics.health.check.hardlinks_filesystem": "liens physiques",
   "diagnostics.health.check.connections_for_line": "connexions pour la ligne",
   "diagnostics.health.check.clock": "horloge",
+  "diagnostics.health.check.tls_verify": "vérification des certificats",
   "diagnostics.health.check.destinations_tls":
     "vérification des certificats des sauvegardes",
   "diagnostics.health.fix.servers": "Ouvrir Serveurs",
@@ -94,6 +95,10 @@ export const frHealth = {
     "Une destination de sauvegarde ne vérifie pas son certificat",
   "diagnostics.health.backup_no_verify.detail":
     "{names} {count, plural, one {accepte} other {acceptent}} n'importe quel certificat : quiconque se trouve sur le trajet pourrait lire ou remplacer les sauvegardes qui y sont envoyées. Épinglez l'empreinte du certificat ou utilisez un certificat approuvé par le système, puis réactivez la vérification.",
+  "diagnostics.health.tls_verify_off.title":
+    "La vérification des certificats est désactivée",
+  "diagnostics.health.tls_verify_off.detail":
+    "Les certificats ne sont pas vérifiés pour {names} (Réglages, Réseau). Quelqu’un sur le trajet pourrait lire ou remplacer ces appels. Épinglez le certificat de la cible ou installez-en un de confiance, puis réactivez la vérification.",
   "diagnostics.health.folders_overlap.title": "Des dossiers se chevauchent",
   "diagnostics.health.folders_overlap.detail":
     "{pairs} : le même dossier, ou l'un est dans l'autre. Le nettoyage de l'un peut alors atteindre les fichiers de l'autre ; donnez à chacun son propre dossier.",
