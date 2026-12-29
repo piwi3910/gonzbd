@@ -83,11 +83,16 @@ func (d *Downloader) resolve(ctx context.Context) (torrentnet.Route, error) {
 	return rt, err
 }
 
-// PathDown reports whether the configured network path was found down at the last look, and why. It
-// reads memory only. A path that was never looked at is not reported down.
+// PathDown reports whether the torrents must wait for the configured network path, and why: it was found
+// down at the last look, or it was not looked at yet. Until the first look a path that may be down cannot
+// be told from one that is up, and the kill switch (GONZBD-230) must not let a job start on a guess, so
+// that counts as down. It reads memory only. Without a path (direct traffic) nothing waits.
 func (d *Downloader) PathDown() (reason string, down bool) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if d.pathDown == "" && d.o.Path != nil && d.pathAt.IsZero() {
+		return "the network path has not been checked yet", true
+	}
 	return d.pathDown, d.pathDown != ""
 }
 
