@@ -42,6 +42,7 @@ var userJobTails = map[string]map[string]bool{
 var userWrite = map[string]bool{
 	http.MethodPost + " /api/v1/jobs": true, http.MethodPost + " /api/v1/jobs/check-duplicates": true,
 	http.MethodPost + " /api/v1/jobs/check-health": true, http.MethodPost + " /api/v1/jobs/links": true,
+	http.MethodPost + " /api/v1/jobs/inspect":       true,
 	http.MethodPost + " /api/v1/jobs/bulk":          true,
 	http.MethodPost + " /api/v1/torrents/preview":   true,
 	http.MethodDelete + " /api/v1/history":          true,
@@ -59,7 +60,7 @@ func userMay(method, path string) bool {
 	}
 	if rest, ok := strings.CutPrefix(path, jobsPrefix); ok {
 		id, tail, _ := strings.Cut(rest, "/")
-		if id != "" && id != "check-duplicates" && id != "check-health" && id != "links" && id != "bulk" {
+		if id != "" && id != "check-duplicates" && id != "check-health" && id != "links" && id != "inspect" && id != "bulk" {
 			return userJobTails[method][tail]
 		}
 	}

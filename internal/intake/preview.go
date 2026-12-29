@@ -114,6 +114,13 @@ func (s *Service) Inspect(ctx context.Context, sub Submission, cands []job.Candi
 	default:
 		return p, ErrNothingToSubmit
 	}
+	s.match(ctx, &p, cands, indexer, keys...)
+	return p, nil
+}
+
+// match fills the duplicate matches, the smart match and the category guess of p from its name, its
+// hash and the further keys it is known by.
+func (s *Service) match(ctx context.Context, p *Preview, cands []job.Candidate, indexer []string, keys ...string) {
 	p.Matches = FindMatches(cands, p.Hash, p.Name, keys...)
 	if len(p.Matches) == 0 {
 		if c, detail, ok := SmartMatch(cands, p.Name, ""); ok {
@@ -121,7 +128,6 @@ func (s *Service) Inspect(ctx context.Context, sub Submission, cands []job.Candi
 		}
 	}
 	p.CategoryGuess = s.GuessFor(ctx, p.Name, indexer)
-	return p, nil
 }
 
 // GuessFor guesses the category of a release from the configured ones; ""

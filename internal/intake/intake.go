@@ -166,6 +166,9 @@ type InputError struct {
 	// Code is a stable machine code for the refusal ("" for none); the API answers it as the
 	// "reason" of the error body and answers 422 (see CodeKindNotSupported).
 	Code string
+	// Params are the values a client puts in the text of Code ("kind": "torrent" for
+	// kind_not_supported); nil for none. They never hold a secret.
+	Params map[string]string
 }
 
 func (e *InputError) Error() string {
