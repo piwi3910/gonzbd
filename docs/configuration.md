@@ -272,7 +272,7 @@ result of their test, and the number of web sites. A line in trouble links to it
 
 The Dashboard uses the same answer to decide which protocol sections it draws below the cards that count
 every protocol: a protocol that is neither configured nor used by a job has no section
-([Dashboard](usage.md#dashboard)). The dashboard cards (the preferences `dashboard.cards`) are the
+([Dashboard](usage.md#dashboard)). The dashboard cards (the preferences `dashboard.layouts`, one list for each screen size: compact, regular and wide, with `dashboard.cards` as the shared layout of a size never edited) are the
 protocol-neutral ones and, for each protocol, its own; the dashboard's edit mode (Customize) shows, hides, orders, resizes and adds any of them.
 
 A protocol that is not set up keeps its tab, marked "Not set up", and the tab opens
