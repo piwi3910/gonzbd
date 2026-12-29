@@ -3,8 +3,10 @@ package remote
 import (
 	"context"
 	"fmt"
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"io"
 	"net"
+	"net/netip"
 	"path"
 	"strings"
 	"sync"
@@ -34,7 +36,9 @@ func dialFTP(ctx context.Context, c Config, s Secrets, env Env, noMLSD bool) (*f
 	opts := []ftp.DialOption{
 		ftp.DialWithDisabledMLSD(noMLSD),
 		ftp.DialWithContext(ctx),
-		ftp.DialWithDialer(net.Dialer{Timeout: env.timeout()}),
+		// The control mode refuses an IPv6 socket when the IPv6 setting is disabled; the client dials
+		// the data connections itself, with this dialer.
+		ftp.DialWithDialer(net.Dialer{Timeout: env.timeout(), Control: netdns.Control}),
 		ftp.DialWithShutTimeout(env.timeout()),
 	}
 	if c.TLS == TLSExplicit || c.TLS == TLSImplicit {
@@ -55,7 +59,26 @@ func dialFTP(ctx context.Context, c Config, s Secrets, env Env, noMLSD bool) (*f
 			port = 990
 		}
 	}
-	conn, err := ftp.Dial(net.JoinHostPort(c.Host, fmt.Sprint(port)), opts...)
+	// The name is looked up here, so that the DNS servers and the IPv6 setting apply: the addresses
+	// come back in the order to try them. The client keeps the TLS name from the config.
+	addrs := []string{c.Host}
+	if _, perr := netip.ParseAddr(c.Host); perr != nil && !strings.EqualFold(c.Host, "localhost") {
+		ips, lerr := netdns.LookupNetIP(ctx, "ip", c.Host)
+		if lerr != nil {
+			return nil, lerr
+		}
+		addrs = addrs[:0]
+		for _, ip := range ips {
+			addrs = append(addrs, ip.String())
+		}
+	}
+	var conn *ftp.ServerConn
+	var err error
+	for _, a := range addrs {
+		if conn, err = ftp.Dial(net.JoinHostPort(a, fmt.Sprint(port)), opts...); err == nil || ctx.Err() != nil {
+			break
+		}
+	}
 	if err != nil {
 		return nil, err
 	}

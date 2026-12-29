@@ -87,6 +87,8 @@ webhooks, push services, e-mail, the update check) are resolved at the DNS serve
 BitTorrent client never uses them, so no lookup of torrent traffic leaves the
 chosen interface or SOCKS5 proxy; see [Torrent network](torrents-network.md).
 
+The IPv6 setting of Settings, Network (`ipv6`: `enabled`, `prefer_ipv4`, `disabled`) applies to the same outbound connections, and not to the BitTorrent client or to the listener.
+
 ## Process and file safety
 
 - Runs as non-root, works with a read-only root filesystem and needs no

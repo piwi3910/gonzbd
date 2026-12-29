@@ -21,6 +21,9 @@ const (
 	// JSON array of "ip" or "ip:port" strings; empty means the system resolver. The torrent client
 	// bound to an interface or a SOCKS5 proxy never uses it.
 	KeyDNSServers = "dns_servers"
+	// KeyIPv6Mode is how Gonzo's outbound connections treat IPv6 (GONZBD-344): enabled (default),
+	// prefer_ipv4 or disabled. The torrent client and the listener are not affected.
+	KeyIPv6Mode = "ipv6"
 	// KeyDSCP is the DSCP marking per traffic class (GONZBD-258), JSON written
 	// by the dscp package; empty means off.
 	KeyDSCP = "dscp"

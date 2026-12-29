@@ -23,6 +23,8 @@ settings are on the BitTorrent tab of Sources, "Torrent network".
   (`dns_servers`). With an interface chosen the client resolves names from that interface's address, and
   with a SOCKS5 proxy the proxy resolves them; the DNS servers you set for Gonzo's other connections are
   never asked for torrent traffic, so no lookup leaves the chosen path.
+- The **IPv6 switch** of Settings, Network (`ipv6`) does not apply to the torrent client either; it follows
+  the interface and SOCKS5 choice on this page.
 - **The DHT**, when it is on, publishes your address as a peer of the torrent.
 - While a torrent downloads, Gonzo also **uploads** the pieces it already has to
   other peers; that is how the protocol works. You share data while you download.

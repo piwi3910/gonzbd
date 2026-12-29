@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"time"
@@ -48,7 +50,7 @@ func loadRemote(_ context.Context, m *Manager, p *plugin) (Instance, error) {
 	return &remoteInstance{
 		p: p, m: m, target: u.String(),
 		client: &http.Client{
-			Transport: &http.Transport{Proxy: proxy, DisableKeepAlives: true, TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: MaxFetchTimeout},
+			Transport: &http.Transport{Proxy: proxy, DialContext: netdns.Dial(&net.Dialer{Timeout: 30 * time.Second}), DisableKeepAlives: true, TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: MaxFetchTimeout},
 			// The entry is fixed: a redirect would send the event somewhere nobody declared.
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},

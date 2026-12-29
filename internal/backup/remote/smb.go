@@ -2,6 +2,7 @@ package remote
 
 import (
 	"context"
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"io"
 	"io/fs"
 	"net"
@@ -45,7 +46,7 @@ func (s smbAPI) Close() error {
 // stand in a fake share: no SMB server runs in-process in pure Go.
 var smbMount = func(ctx context.Context, c Config, s Secrets, env Env) (fileAPI, error) {
 	d := net.Dialer{Timeout: env.timeout()}
-	conn, err := d.DialContext(ctx, "tcp", hostPort(c.Host, c.Port, 445))
+	conn, err := netdns.Dial(&d)(ctx, "tcp", hostPort(c.Host, c.Port, 445))
 	if err != nil {
 		return nil, err
 	}

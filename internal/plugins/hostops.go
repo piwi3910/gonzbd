@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"io"
 	"net"
 	"net/http"
@@ -210,7 +211,7 @@ func (m *Manager) fetchClient(p *plugin) *http.Client {
 				return nil, err
 			}
 			_, port, _ := net.SplitHostPort(addr)
-			return dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
+			return netdns.Dial(dialer)(ctx, network, net.JoinHostPort(ip.String(), port))
 		},
 		TLSHandshakeTimeout:   10 * time.Second,
 		ResponseHeaderTimeout: MaxFetchTimeout,
