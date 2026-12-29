@@ -558,6 +558,40 @@ ran, or the last check of a watched folder), kept in memory, so after a restart 
 checked again. The test of an edit that is not saved says nothing about the
 stored account or source and is not kept.
 
+### Sources
+
+`GET /api/v1/sources` (GONZBD-304, read scope) lists every source in one answer with one state model: each
+Usenet server, debrid account, remote source, site that has credentials of its own, and the torrent network. It is
+what the sources table, the overview card and the sidebar's "9 of 10 sources healthy" read, so a client no longer
+joins `/servers`, `/settings/debrid-accounts`, `/remote-sources`, `/settings/http-sites`,
+`/settings/torrent-network` and `/protocols/health`; those answer what they did. The call connects to nothing.
+
+Each item has `id`, `kind` (`nzb` for Usenet, `debrid`, `remote`, `http` or `torrent`, as jobs name it), `name`,
+`enabled`, `state`, `state_reason`, `speed_bps` (bytes per second), `connections` (open connections of a server,
+peers of the torrent network, `null` where Gonzo does not count them), `quota`, `last_error`, and for a Usenet server
+`role` (`primary` or `fallback`; other kinds have no `role`). A debrid account also has `expires_at` when the service
+gave the end of its premium.
+
+- **Ids** are the type and the key the source already has, joined by a colon: `server:<id>`, `debrid:<id>`,
+  `remote:<id>`, `site:<host>` (the host may carry a port, so split at the first colon) and `torrent:network`. They are
+  unique across kinds and do not change while the source exists, over restarts too. They are the id space for changing a
+  source.
+- **`state`** is `healthy` (works and moves data now), `slow` (works with a problem: a server with many error replies
+  or a slow answer, a debrid account that is rate limited or has all its slots in use), `down` (a server the engine
+  routes around, a refused token, an ended premium, a failing service, an unreachable remote source, the kill switch
+  holding the torrents back), `idle` (works as far as known and is not used now, including a remote source or account
+  not tested yet) or `disabled`. A server that is switched off is `disabled`, and so is the torrent network in a build
+  without a torrent client: a source is listed, never left out.
+- **`state_reason`** is set for every state but `healthy` and `idle`, and `last_error` for a source that failed. Both are
+  `{code, params}` (`last_error` also `at`), never text: a client words them in the user's language, and the text a server
+  or service sent is not passed on. The codes are in the OpenAPI reference.
+- **`quota`** is `{unit, used, limit}`: bytes for a Usenet quota (with `resets_at`), slots for the jobs that may run at a
+  debrid account at once.
+
+`summary` counts the sources by state. The list is ordered Usenet servers by priority, debrid accounts, remote sources,
+sites, then the torrent network. Debrid accounts and remote sources have no switch of their own, so they are always
+`enabled`. A key that can only add NZBs, stream or show the widget gets 403.
+
 ### First-run setup
 
 `GET /api/v1/setup/state` (read scope) is what the setup wizard resumes from. `protocols` lists the
