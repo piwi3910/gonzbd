@@ -3412,6 +3412,8 @@
   "settings.downloadsPane.web.saved": "Nastavení webových souborů uloženo",
   "settings.downloadsPane.web.title": "Stahování webových souborů",
   "settings.downloadsPane.wholeError": "Zadejte celé číslo, 0 nebo více.",
+  "settings.general.allowUnsignedPlugins": "Povolit nepodepsané pluginy",
+  "settings.general.allowUnsignedPlugins.hint": "Vypnuto: plugin lze nainstalovat nebo aktualizovat jen z balíčku podepsaného důvěryhodným klíčem. Již nainstalované pluginy dál běží",
   "settings.general.baseUrl": "Základní URL",
   "settings.general.baseUrl.hint": "Cesta, pod kterou Gonzo běží, například /gonzo. Prázdná hodnota znamená kořen. Použije se po restartu",
   "settings.general.baseUrl.provisioned": "Nastaveno pomocí GONZO_BASE_URL nebo konfiguračního souboru; měňte ji tam",

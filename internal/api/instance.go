@@ -73,6 +73,9 @@ type generalDTO struct {
 	// the browser extension and the native API); an explicit start_paused wins. The SABnzbd and
 	// qBittorrent APIs, RSS and the watched folder are not affected.
 	StartPausedDefault bool `json:"start_paused_default"`
+	// AllowUnsignedPlugins lets a plugin package that is not signed by a trusted key be installed
+	// or updated; off until set. Plugins installed earlier are not affected (GONZBD-342).
+	AllowUnsignedPlugins bool `json:"allow_unsigned_plugins"`
 }
 
 func (a *API) general(ctx context.Context) (generalDTO, error) {
@@ -88,6 +91,9 @@ func (a *API) general(ctx context.Context) (generalDTO, error) {
 		return d, err
 	}
 	if d.StartPausedDefault, err = a.settings.StartPausedDefault(ctx); err != nil {
+		return d, err
+	}
+	if d.AllowUnsignedPlugins, err = a.settings.AllowUnsignedPlugins(ctx); err != nil {
 		return d, err
 	}
 	d.BaseURLRunning, d.BaseURLProvisioned = a.runtime.BaseURL, a.runtime.Provisioned["base_url"]
@@ -133,11 +139,12 @@ func (a *API) putGeneral(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		InstanceName *string `json:"instance_name"`
-		TimeZone     *string `json:"time_zone"`
-		UseHost      *bool   `json:"use_host"`
-		BaseURL      *string `json:"base_url"`
-		StartPaused  *bool   `json:"start_paused_default"`
+		InstanceName  *string `json:"instance_name"`
+		TimeZone      *string `json:"time_zone"`
+		UseHost       *bool   `json:"use_host"`
+		BaseURL       *string `json:"base_url"`
+		StartPaused   *bool   `json:"start_paused_default"`
+		AllowUnsigned *bool   `json:"allow_unsigned_plugins"`
 	}
 	if !decodeBody(w, r, &body) {
 		return
@@ -200,6 +207,20 @@ func (a *API) putGeneral(w http.ResponseWriter, r *http.Request) {
 		if err := a.settings.Set(ctx, settings.KeyStartPausedDefault, strconv.FormatBool(*body.StartPaused)); err != nil {
 			a.fail(w, err)
 			return
+		}
+	}
+	if body.AllowUnsigned != nil {
+		was, err := a.settings.AllowUnsignedPlugins(ctx)
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		if err := a.settings.Set(ctx, settings.KeyAllowUnsignedPlugins, strconv.FormatBool(*body.AllowUnsigned)); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if was != *body.AllowUnsigned {
+			a.auditParams(r, "plugin.allow_unsigned", "settings", "allow_unsigned_plugins", map[string]any{"allowed": *body.AllowUnsigned})
 		}
 	}
 	if body.UseHost != nil {

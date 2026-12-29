@@ -27,6 +27,9 @@ export const plSettingsA = {
   "settings.general.startPaused": "Rozpoczynaj nowe pobierania w pauzie",
   "settings.general.startPaused.hint":
     "Pobierania dodane z aplikacji webowej, rozszerzenia przeglądarki lub natywnego API czekają w kolejce, aż je wznowisz, chyba że żądanie stanowi inaczej. Pobierania dodane przez API zgodne z SABnzbd i qBittorrent, kanały RSS i obserwowany folder nadal startują od razu",
+  "settings.general.allowUnsignedPlugins": "Zezwalaj na niepodpisane wtyczki",
+  "settings.general.allowUnsignedPlugins.hint":
+    "Wyłączone: wtyczkę można zainstalować lub zaktualizować tylko z pakietu podpisanego zaufanym kluczem. Już zainstalowane wtyczki nadal działają",
   "settings.general.baseUrl": "Bazowy adres URL",
   "settings.general.baseUrl.provisioned":
     "Ustawiony przez GONZO_BASE_URL lub plik konfiguracji; zmień go tam",

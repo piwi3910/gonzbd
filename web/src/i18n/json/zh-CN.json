@@ -3412,6 +3412,8 @@
   "settings.downloadsPane.web.saved": "网页文件设置已保存",
   "settings.downloadsPane.web.title": "网页文件下载",
   "settings.downloadsPane.wholeError": "请输入不小于 0 的整数。",
+  "settings.general.allowUnsignedPlugins": "允许未签名的插件",
+  "settings.general.allowUnsignedPlugins.hint": "关闭：只能从由受信任密钥签名的软件包安装或更新插件。已安装的插件继续运行",
   "settings.general.baseUrl": "基础 URL",
   "settings.general.baseUrl.hint": "Gonzo 提供服务的路径，例如 /gonzo。留空则在根路径提供服务。重启后生效",
   "settings.general.baseUrl.provisioned": "通过 GONZO_BASE_URL 或配置文件设置；请在那里更改",

@@ -27,6 +27,9 @@ export const jaSettingsA = {
   "settings.general.startPaused": "新しいダウンロードを一時停止で開始",
   "settings.general.startPaused.hint":
     "Web アプリ、ブラウザ拡張機能、ネイティブ API から追加したダウンロードは、リクエストで別の指定がない限り、再開するまでキューで待機します。SABnzbd 互換および qBittorrent 互換 API 経由で追加したダウンロード、RSS フィード、監視フォルダーは従来どおりすぐに開始します",
+  "settings.general.allowUnsignedPlugins": "署名のないプラグインを許可",
+  "settings.general.allowUnsignedPlugins.hint":
+    "オフ: プラグインは、信頼できる鍵で署名されたパッケージからのみインストールまたは更新できます。すでにインストール済みのプラグインはそのまま動作します",
   "settings.general.baseUrl": "ベース URL",
   "settings.general.baseUrl.provisioned":
     "GONZO_BASE_URL または設定ファイルで指定されています。変更はそちらで行ってください",

@@ -251,6 +251,16 @@ func auditTitle(e audit.Entry) (string, string) {
 		return "Source switched off", LevelInfo
 	case "source.renamed":
 		return "Source renamed", LevelInfo
+	case "plugin.network":
+		if on, _ := e.Params["granted"].(bool); on {
+			return "Plugin network access granted", LevelInfo
+		}
+		return "Plugin network access revoked", LevelWarn
+	case "plugin.allow_unsigned":
+		if on, _ := e.Params["allowed"].(bool); on {
+			return "Unsigned plugins allowed", LevelWarn
+		}
+		return "Unsigned plugins not allowed", LevelInfo
 	case "push.refused":
 		return "Notification action refused", LevelWarn
 	}

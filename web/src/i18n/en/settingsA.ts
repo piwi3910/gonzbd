@@ -23,6 +23,9 @@ export const settingsA = {
   "settings.general.startPaused": "Start new downloads paused",
   "settings.general.startPaused.hint":
     "Downloads added from the web app, the browser extension or the native API wait in the queue until you resume them, unless the request says otherwise. Downloads added through the SABnzbd and qBittorrent compatible APIs, RSS feeds and the watched folder still start at once",
+  "settings.general.allowUnsignedPlugins": "Allow unsigned plugins",
+  "settings.general.allowUnsignedPlugins.hint":
+    "Off: a plugin can only be installed or updated from a package signed by a trusted key. Plugins that are already installed keep running",
   "settings.general.baseUrl": "Base URL",
   "settings.general.baseUrl.provisioned":
     "Set with GONZO_BASE_URL or the config file; change it there",

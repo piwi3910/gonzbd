@@ -27,6 +27,9 @@ export const deSettingsA = {
   "settings.general.startPaused": "Neue Downloads pausiert starten",
   "settings.general.startPaused.hint":
     "Downloads aus der Web-App, der Browser-Erweiterung oder der nativen API warten in der Warteschlange, bis du sie fortsetzt, sofern die Anfrage nichts anderes angibt. Downloads über die SABnzbd- und qBittorrent-kompatiblen APIs, RSS-Feeds und der überwachte Ordner starten weiterhin sofort",
+  "settings.general.allowUnsignedPlugins": "Nicht signierte Plugins erlauben",
+  "settings.general.allowUnsignedPlugins.hint":
+    "Aus: Ein Plugin lässt sich nur aus einem Paket installieren oder aktualisieren, das mit einem vertrauenswürdigen Schlüssel signiert ist. Bereits installierte Plugins laufen weiter",
   "settings.general.baseUrl": "Basis-URL",
   "settings.general.baseUrl.provisioned":
     "Mit GONZO_BASE_URL oder in der Konfigurationsdatei gesetzt; ändern Sie sie dort",

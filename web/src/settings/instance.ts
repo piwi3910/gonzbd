@@ -16,6 +16,7 @@ export interface GeneralSettings {
   restart_required: boolean;
   /** New downloads from the web app, the extension and the native API start paused unless the request says otherwise. */
   start_paused_default?: boolean;
+  allow_unsigned_plugins?: boolean;
 }
 
 export interface NetworkSettings {

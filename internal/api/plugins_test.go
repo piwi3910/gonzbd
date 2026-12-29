@@ -41,7 +41,7 @@ func TestPluginAPI(t *testing.T) {
 		map[string]string{"index.js": "function onEvent(e) { console.log('hi'); }"})
 	mk("bad", `{"id":"bad","name":"Bad","version":"1.0.0","kind":"js","entry":"index.js","capabilities":["teleport"]}`, map[string]string{"index.js": ""})
 	mk("svc", `{"id":"svc","name":"Svc","version":"1.0.0","kind":"remote","entry":"http://svc.lan:9000/ev","capabilities":["events","job.read"],"hooks":["job.added"],"hosts":["svc.lan:9000"]}`, map[string]string{})
-	m := plugins.NewManager(plugins.Options{Store: e.st, Dir: dir, Jobs: apiJobs{}, Version: "1.0.0"})
+	m := plugins.NewManager(plugins.Options{Store: e.st, Dir: dir, Jobs: apiJobs{}, Version: "1.0.0", AllowUnsigned: func(context.Context) bool { return true }})
 	t.Cleanup(m.Close)
 	e.api = New(Options{Jobs: e.jobs, Control: e.ctl, Settings: e.set, Store: e.st, Intake: e.api.intake, Plugins: m})
 	e.mux = http.NewServeMux()

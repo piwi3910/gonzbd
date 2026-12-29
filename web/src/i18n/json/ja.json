@@ -3412,6 +3412,8 @@
   "settings.downloadsPane.web.saved": "Web ファイルの設定を保存しました",
   "settings.downloadsPane.web.title": "Web ファイルのダウンロード",
   "settings.downloadsPane.wholeError": "0 以上の整数を入力してください。",
+  "settings.general.allowUnsignedPlugins": "署名のないプラグインを許可",
+  "settings.general.allowUnsignedPlugins.hint": "オフ: プラグインは、信頼できる鍵で署名されたパッケージからのみインストールまたは更新できます。すでにインストール済みのプラグインはそのまま動作します",
   "settings.general.baseUrl": "ベース URL",
   "settings.general.baseUrl.hint": "Gonzo を提供するパスです (例: /gonzo)。空の場合はルートで提供されます。再起動後に反映されます",
   "settings.general.baseUrl.provisioned": "GONZO_BASE_URL または設定ファイルで指定されています。変更はそちらで行ってください",

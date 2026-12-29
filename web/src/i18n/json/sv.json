@@ -3412,6 +3412,8 @@
   "settings.downloadsPane.web.saved": "Inställningar för webbfiler sparade",
   "settings.downloadsPane.web.title": "Hämtning av webbfiler",
   "settings.downloadsPane.wholeError": "Ange ett heltal, 0 eller mer.",
+  "settings.general.allowUnsignedPlugins": "Tillåt osignerade plugin",
+  "settings.general.allowUnsignedPlugins.hint": "Av: ett plugin kan bara installeras eller uppdateras från ett paket som är signerat med en betrodd nyckel. Redan installerade plugin fortsätter att köra",
   "settings.general.baseUrl": "Bas-URL",
   "settings.general.baseUrl.hint": "Sökvägen Gonzo serveras under, till exempel /gonzo. Tom betyder roten. Gäller efter en omstart",
   "settings.general.baseUrl.provisioned": "Satt med GONZO_BASE_URL eller konfigurationsfilen; ändra den där",

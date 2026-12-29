@@ -678,6 +678,16 @@ Each change is one audit entry and one entry of the Activity log (also in the Au
 `remote`) and `target_id` the source id. A call that sets what the source already has records nothing. Activity events
 have an optional `params` object for the entries a client words itself.
 
+### Plugin permissions
+
+`PUT /api/v1/plugins/{id}/network` (admin) takes `{"granted": true|false}` and grants or revokes the `http`
+capability of a plugin that asked for it; `network` in the plugin answer shows `granted` and the `hosts`
+allow-list. `allow_unsigned_plugins` of `GET`/`PUT /api/v1/settings/general` (off until set) decides whether a
+package not signed by a trusted key may be installed or updated; with it off, staging and confirming answer 403
+`unsigned_plugins_not_allowed`. Both changes are one audit entry and one Activity entry (`audit.plugin.network` with
+`params.granted`, `params.plugin`, `params.name`; `audit.plugin.allow_unsigned` with `params.allowed`). See
+[Plugins](plugins.md).
+
 ### Start paused by default
 
 `start_paused_default` of `GET`/`PUT /api/v1/settings/general` (off until set) records a new

@@ -34,6 +34,7 @@ export function GeneralPane({ push }: { push: Push }) {
   const [useHost, setUseHost] = useState(false);
   const [base, setBase] = useState("");
   const [startPaused, setStartPaused] = useState(false);
+  const [allowUnsigned, setAllowUnsigned] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const { prefs, save: savePrefs } = usePrefs();
@@ -78,6 +79,7 @@ export function GeneralPane({ push }: { push: Push }) {
     setUseHost(data.use_host ?? false);
     setBase(data.base_url);
     setStartPaused(data.start_paused_default ?? false);
+    setAllowUnsigned(data.allow_unsigned_plugins ?? false);
   }, [data]);
   const zones = useMemo(
     () => timeZones(data?.chosen_time_zone ?? data?.time_zone ?? ""),
@@ -106,6 +108,7 @@ export function GeneralPane({ push }: { push: Push }) {
           time_zone: zone,
           use_host: useHost,
           start_paused_default: startPaused,
+          allow_unsigned_plugins: allowUnsigned,
           ...(data!.base_url_provisioned ? {} : { base_url: base.trim() }),
         },
       });
@@ -222,6 +225,19 @@ export function GeneralPane({ push }: { push: Push }) {
             onChange={(e) => {
               edited.current = true;
               setStartPaused(e.target.checked);
+            }}
+          />
+        </SettingsRow>
+        <SettingsRow
+          label={t("settings.general.allowUnsignedPlugins")}
+          description={t("settings.general.allowUnsignedPlugins.hint")}
+        >
+          <Switch
+            aria-label={t("settings.general.allowUnsignedPlugins")}
+            checked={allowUnsigned}
+            onChange={(e) => {
+              edited.current = true;
+              setAllowUnsigned(e.target.checked);
             }}
           />
         </SettingsRow>

@@ -171,6 +171,10 @@ func (h *Host) Call(ctx context.Context, op string, args []byte) (result []byte,
 		h.m.deny(h.p, op, need)
 		return nil, herr(CodeDenied, "%s needs the %q capability, which this plugin did not declare", op, need)
 	}
+	if need == CapHTTP && h.p.networkRevoked() {
+		h.p.logs.add(h.m, "warn", "refused "+op+": an admin revoked the plugin's network access", false)
+		return nil, herr(CodeDenied, "the plugin's network access was revoked")
+	}
 	if h.calls++; h.calls > MaxHostCalls {
 		return nil, herr(CodeLimit, "more than %d host calls in one invocation", MaxHostCalls)
 	}

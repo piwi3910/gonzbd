@@ -55,14 +55,15 @@ const (
 
 // Errors of the installer. They are safe to show.
 var (
-	ErrStagedGone       = errors.New("plugins: that installation expired or does not exist, start it again")
-	ErrUnsignedConfirm  = errors.New("plugins: the package is not signed by a key you trust: confirm that you want to install it unsigned")
-	ErrApprovalRequired = errors.New("plugins: what the plugin asks for must be approved")
-	ErrBadSignature     = errors.New("plugins: the signature does not match the package")
-	ErrChecksum         = errors.New("plugins: the download does not match its checksum")
-	ErrTooManyStaged    = errors.New("plugins: too many installations are waiting for confirmation")
-	ErrNotInstalled     = errors.New("plugins: the plugin was not installed through the manager, so there is no source to update it from")
-	ErrUpdateFailed     = errors.New("plugins: the update did not start; the previous version is back")
+	ErrStagedGone         = errors.New("plugins: that installation expired or does not exist, start it again")
+	ErrUnsignedConfirm    = errors.New("plugins: the package is not signed by a key you trust: confirm that you want to install it unsigned")
+	ErrUnsignedNotAllowed = errors.New("plugins: this instance does not allow packages that are not signed by a trusted key")
+	ErrApprovalRequired   = errors.New("plugins: what the plugin asks for must be approved")
+	ErrBadSignature       = errors.New("plugins: the signature does not match the package")
+	ErrChecksum           = errors.New("plugins: the download does not match its checksum")
+	ErrTooManyStaged      = errors.New("plugins: too many installations are waiting for confirmation")
+	ErrNotInstalled       = errors.New("plugins: the plugin was not installed through the manager, so there is no source to update it from")
+	ErrUpdateFailed       = errors.New("plugins: the update did not start; the previous version is back")
 )
 
 // Requested is what a plugin asks for: shown for approval, and stored as what
@@ -391,6 +392,9 @@ func (m *Manager) finishStage(ctx context.Context, token, root, top string, rawM
 	man, err := ParseManifest(rawManifest)
 	if err != nil {
 		return Staged{}, &ErrPackage{Msg: err.Error()}
+	}
+	if ver.State != SigValid && !m.unsignedAllowed(ctx) {
+		return Staged{}, ErrUnsignedNotAllowed
 	}
 	if man.MinGonzo != "" && !VersionAtLeast(m.o.Version, man.MinGonzo) {
 		return Staged{}, pkgErr("the plugin needs Gonzo %s or newer, this is %s", man.MinGonzo, m.o.Version)
@@ -828,6 +832,11 @@ type Installed struct {
 	EnableError string `json:"enable_error,omitempty"`
 }
 
+// unsignedAllowed reports the allow_unsigned_plugins switch.
+func (m *Manager) unsignedAllowed(ctx context.Context) bool {
+	return m.o.AllowUnsigned != nil && m.o.AllowUnsigned(ctx)
+}
+
 // Confirm installs a staged package.
 func (m *Manager) Confirm(ctx context.Context, token string, c Confirmation) (Installed, error) {
 	m.inst.run.Lock()
@@ -838,6 +847,9 @@ func (m *Manager) Confirm(ctx context.Context, token string, c Confirmation) (In
 	m.inst.mu.Unlock()
 	if e == nil {
 		return Installed{}, ErrStagedGone
+	}
+	if e.NeedsUnsignedConfirm && !m.unsignedAllowed(ctx) {
+		return Installed{}, ErrUnsignedNotAllowed
 	}
 	if e.NeedsUnsignedConfirm && !c.AcceptUnsigned {
 		return Installed{}, ErrUnsignedConfirm

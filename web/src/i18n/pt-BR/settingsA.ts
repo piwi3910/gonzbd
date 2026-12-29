@@ -25,6 +25,9 @@ export const ptBRSettingsA = {
   "settings.general.startPaused": "Iniciar novos downloads pausados",
   "settings.general.startPaused.hint":
     "Os downloads adicionados pelo aplicativo web, pela extensão do navegador ou pela API nativa ficam esperando na fila até você retomá-los, a menos que a requisição diga o contrário. Downloads adicionados pelas APIs compatíveis com SABnzbd e qBittorrent, feeds RSS e a pasta monitorada continuam começando na hora",
+  "settings.general.allowUnsignedPlugins": "Permitir plugins não assinados",
+  "settings.general.allowUnsignedPlugins.hint":
+    "Desativado: um plugin só pode ser instalado ou atualizado a partir de um pacote assinado com uma chave confiável. Os plugins já instalados continuam funcionando",
   "settings.general.baseUrl": "URL base",
   "settings.general.baseUrl.provisioned":
     "Definida com GONZO_BASE_URL ou no arquivo de configuração; altere lá",

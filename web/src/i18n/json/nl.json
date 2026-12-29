@@ -3412,6 +3412,8 @@
   "settings.downloadsPane.web.saved": "Webbestand-instellingen opgeslagen",
   "settings.downloadsPane.web.title": "Webbestanden downloaden",
   "settings.downloadsPane.wholeError": "Voer een geheel getal in, 0 of meer.",
+  "settings.general.allowUnsignedPlugins": "Ongetekende plugins toestaan",
+  "settings.general.allowUnsignedPlugins.hint": "Uit: een plugin kan alleen worden geïnstalleerd of bijgewerkt vanuit een pakket dat is ondertekend met een vertrouwde sleutel. Reeds geïnstalleerde plugins blijven draaien",
   "settings.general.baseUrl": "Basis-URL",
   "settings.general.baseUrl.hint": "Het pad waaronder Gonzo bereikbaar is, zoals /gonzo. Leeg betekent de hoofdmap. Geldt na een herstart",
   "settings.general.baseUrl.provisioned": "Ingesteld met GONZO_BASE_URL of het configuratiebestand; pas het daar aan",

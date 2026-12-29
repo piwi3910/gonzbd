@@ -3,6 +3,7 @@ package api
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
@@ -54,7 +55,7 @@ func uploadPackage(t *testing.T, pkg, sig []byte) (*bytes.Buffer, string) {
 func TestPluginManagerAPI(t *testing.T) {
 	e := sorterEnv(t)
 	dir := filepath.Join(t.TempDir(), "plugins")
-	m := plugins.NewManager(plugins.Options{Store: e.st, Dir: dir, Jobs: apiJobs{}, Version: "1.0.0"})
+	m := plugins.NewManager(plugins.Options{Store: e.st, Dir: dir, Jobs: apiJobs{}, Version: "1.0.0", AllowUnsigned: func(context.Context) bool { return true }})
 	t.Cleanup(m.Close)
 	e.api = New(Options{Jobs: e.jobs, Control: e.ctl, Settings: e.set, Store: e.st, Intake: e.api.intake, Plugins: m})
 	e.mux = http.NewServeMux()

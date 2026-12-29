@@ -20,6 +20,7 @@ func (a *API) pluginRoutes(h func(string, http.HandlerFunc)) {
 	h("GET /api/v1/plugins/{id}", a.pluginGet)
 	h("POST /api/v1/plugins/{id}/enable", a.pluginEnable)
 	h("POST /api/v1/plugins/{id}/disable", a.pluginDisable)
+	h("PUT /api/v1/plugins/{id}/network", a.pluginNetwork)
 	h("GET /api/v1/plugins/{id}/log", a.pluginLog)
 	h("POST /api/v1/plugins/{id}/key", a.pluginKeyRotate)
 	h("DELETE /api/v1/plugins/{id}/key", a.pluginKeyRevoke)
@@ -38,6 +39,8 @@ func (a *API) pluginFail(w http.ResponseWriter, err error) {
 		writeErr(w, http.StatusNotFound, "no such plugin", "")
 	case errors.Is(err, plugins.ErrApprovalRequired):
 		pluginErr(w, http.StatusConflict, err.Error(), "approval_required")
+	case errors.Is(err, plugins.ErrNoNetwork):
+		writeJSON(w, http.StatusConflict, errorBody{Error: "the plugin asks for no network access", Reason: "plugin_no_network"})
 	case errors.Is(err, plugins.ErrUnusable):
 		writeErr(w, http.StatusUnprocessableEntity, "the plugin cannot be used", err.Error())
 	default:
@@ -141,6 +144,49 @@ func (a *API) pluginDisable(w http.ResponseWriter, r *http.Request) {
 	}
 	a.auditPlugin(r, "plugin.disable", i.ID)
 	writeJSON(w, http.StatusOK, i)
+}
+
+// pluginNetwork grants or revokes a plugin's http capability (GONZBD-342). A call that changes nothing
+// is answered with the plugin and writes no audit entry.
+func (a *API) pluginNetwork(w http.ResponseWriter, r *http.Request) {
+	m := a.pluginMgr(w)
+	if m == nil {
+		return
+	}
+	var body struct {
+		Granted *bool `json:"granted"`
+	}
+	if !decodeBody(w, r, &body) {
+		return
+	}
+	if body.Granted == nil {
+		writeFieldErr(w, "granted is required", "send {\"granted\": true} or {\"granted\": false}", "granted")
+		return
+	}
+	i, changed, err := m.SetNetwork(r.Context(), r.PathValue("id"), *body.Granted)
+	if err != nil {
+		a.pluginFail(w, err)
+		return
+	}
+	if changed {
+		a.auditParams(r, "plugin.network", "plugin", i.ID, map[string]any{"granted": *body.Granted, "plugin": i.ID, "name": i.Name})
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, i)
+}
+
+// auditParams writes an audit entry whose change is also kept as params in the Activity entry.
+func (a *API) auditParams(r *http.Request, action, targetType, id string, params map[string]any) {
+	if a.audit == nil {
+		return
+	}
+	who, _ := actor(r)
+	detail, _ := json.Marshal(params)
+	if err := a.audit.Append(r.Context(), audit.Entry{
+		Actor: who, Action: action, TargetType: targetType, TargetID: id, Detail: string(detail), Params: params,
+	}); err != nil {
+		a.log.Warn("api: audit entry not written", "action", action, "err", err)
+	}
 }
 
 func (a *API) pluginLog(w http.ResponseWriter, r *http.Request) {

@@ -26,6 +26,9 @@ export const esSettingsA = {
   "settings.general.startPaused": "Iniciar las descargas nuevas en pausa",
   "settings.general.startPaused.hint":
     "Las descargas añadidas desde la aplicación web, la extensión del navegador o la API nativa esperan en la cola hasta que las reanudes, salvo que la petición indique otra cosa. Las descargas añadidas mediante las API compatibles con SABnzbd y qBittorrent, los feeds RSS y la carpeta vigilada siguen empezando de inmediato",
+  "settings.general.allowUnsignedPlugins": "Permitir plugins sin firmar",
+  "settings.general.allowUnsignedPlugins.hint":
+    "Desactivado: un plugin solo se puede instalar o actualizar desde un paquete firmado con una clave de confianza. Los plugins ya instalados siguen funcionando",
   "settings.general.baseUrl": "URL base",
   "settings.general.baseUrl.provisioned":
     "Definida con GONZO_BASE_URL o el archivo de configuración; cámbiela allí",

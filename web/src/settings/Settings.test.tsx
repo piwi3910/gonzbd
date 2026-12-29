@@ -238,6 +238,37 @@ describe("General pane", () => {
     );
   });
 
+  // GONZBD-342: the switch shows the stored value and saves a change.
+  // Fails if the switch ignores the stored value or the save leaves the field out.
+  it("shows and saves allow unsigned plugins", async () => {
+    const api = setup(
+      { route: "settings", param: "general" },
+      {
+        "GET /api/v1/settings/general": {
+          ...general,
+          allow_unsigned_plugins: false,
+        },
+        "PUT /api/v1/settings/general": {
+          ...general,
+          allow_unsigned_plugins: true,
+        },
+      },
+    );
+    const sw = (await screen.findByLabelText(
+      "Allow unsigned plugins",
+    )) as HTMLInputElement;
+    await waitFor(() => expect(sw.checked).toBe(false));
+    await userEvent.click(sw);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save general settings" }),
+    );
+    await waitFor(() =>
+      expect(
+        body(api, "PUT", "/api/v1/settings/general").allow_unsigned_plugins,
+      ).toBe(true),
+    );
+  });
+
   // The time zone is the scheduler's own; the General endpoint owns it for the pane.
   it("saves the instance name, time zone and base URL", async () => {
     const api = setup(
@@ -272,6 +303,7 @@ describe("General pane", () => {
         time_zone: "Asia/Tokyo",
         use_host: false,
         start_paused_default: false,
+        allow_unsigned_plugins: false,
         base_url: "/gonzo",
       }),
     );

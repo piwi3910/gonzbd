@@ -29,6 +29,9 @@ const (
 	// browser extension, scripts) are recorded paused when the request does not say (GONZBD-313). The
 	// SABnzbd and qBittorrent APIs, RSS and the watched folder never read it.
 	KeyStartPausedDefault = "start_paused_default"
+	// KeyAllowUnsignedPlugins is "true" while a plugin package that is not signed by a trusted key
+	// may be installed or updated (GONZBD-342); off until set. Plugins installed earlier keep running.
+	KeyAllowUnsignedPlugins = "allow_unsigned_plugins"
 	// KeyLastVersion is the version that last ran against this database.
 	KeyLastVersion = "last_started_version"
 )
@@ -36,6 +39,11 @@ const (
 // StartPausedDefault reports whether new downloads from the native API start paused.
 func (st *Store) StartPausedDefault(ctx context.Context) (bool, error) {
 	return st.getBool(ctx, KeyStartPausedDefault)
+}
+
+// AllowUnsignedPlugins reports whether unsigned plugin packages may be installed (default off).
+func (st *Store) AllowUnsignedPlugins(ctx context.Context) (bool, error) {
+	return st.getBool(ctx, KeyAllowUnsignedPlugins)
 }
 
 // DefaultInstanceName is shown until one is set.

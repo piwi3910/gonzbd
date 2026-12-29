@@ -27,6 +27,9 @@ export const itSettingsA = {
   "settings.general.startPaused": "Avvia i nuovi download in pausa",
   "settings.general.startPaused.hint":
     "I download aggiunti dall'app web, dall'estensione del browser o dall'API nativa restano in coda finché non li riprendi, a meno che la richiesta non indichi altro. I download aggiunti tramite le API compatibili con SABnzbd e qBittorrent, i feed RSS e la cartella monitorata partono comunque subito",
+  "settings.general.allowUnsignedPlugins": "Consenti plugin non firmati",
+  "settings.general.allowUnsignedPlugins.hint":
+    "Disattivato: un plugin può essere installato o aggiornato solo da un pacchetto firmato con una chiave attendibile. I plugin già installati continuano a funzionare",
   "settings.general.baseUrl": "URL di base",
   "settings.general.baseUrl.provisioned":
     "Impostato con GONZO_BASE_URL o con il file di configurazione; modificarlo lì",

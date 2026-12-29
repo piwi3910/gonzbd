@@ -53,7 +53,7 @@ func TestPluginBridgeRoles(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	m := plugins.NewManager(plugins.Options{Store: st, Dir: dir, Jobs: apiJobs{}, Version: "1.0.0"})
+	m := plugins.NewManager(plugins.Options{Store: st, Dir: dir, Jobs: apiJobs{}, Version: "1.0.0", AllowUnsigned: func(context.Context) bool { return true }})
 	t.Cleanup(m.Close)
 	authSvc := auth.New(st, auth.Options{})
 	mux := http.NewServeMux()
