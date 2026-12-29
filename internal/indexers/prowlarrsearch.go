@@ -213,6 +213,7 @@ func (s *Service) searchProwlarr(ctx context.Context, cfg ProwlarrConfig, q Quer
 		st.ElapsedMS = s.o.Now().Sub(start).Milliseconds()
 		if err != nil {
 			st.Status, st.Error = StatusError, clip(err.Error(), 300)
+			st.Code, st.Params = codeOf(err)
 		}
 		out.Indexers = append(out.Indexers, st)
 		return out, nil
@@ -275,6 +276,7 @@ func (s *Service) searchProwlarr(ctx context.Context, cfg ProwlarrConfig, q Quer
 		if h.Details != "" {
 			r.Details = intake.RedactURL(h.Details)
 		}
+		s.fill(&r, h)
 		r.ID = s.refs.put(Ref{IndexerID: h.Indexers[0].ID, Indexer: h.Indexers[0].Name, Link: h.Link, TrustHosts: trust, Title: h.Title, Size: h.Size, Categories: names,
 			Protocol: h.Protocol, Magnet: h.Magnet, InfoHash: h.InfoHash})
 		out.Results[i] = r

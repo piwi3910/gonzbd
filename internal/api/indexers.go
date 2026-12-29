@@ -411,7 +411,7 @@ func splitList(v string) []string {
 // indexersSearch serves GET /api/v1/indexers/search. Query parameters: q,
 // type (search, tv or movie), season, episode, imdbid, tvdbid, cat (indexer
 // category ids, comma separated), indexer (ids), max_age (days), min_size and
-// max_size (bytes), sort (age, size, grabs, seeders, title), order (asc or desc) and limit.
+// max_size (bytes), sort (age, size, popularity, grabs, seeders, title), order (asc or desc) and limit.
 func (a *API) indexersSearch(w http.ResponseWriter, r *http.Request) {
 	if a.indexersUnavailable(w) {
 		return
@@ -529,6 +529,8 @@ func (a *API) indexersResultHealth(w http.ResponseWriter, r *http.Request) {
 			p := *hc.PredictedCompleteness * 100
 			it.Health = &p
 		}
+		// Searches show what was found, without ever waiting for a check of their own.
+		a.indexers.NoteHealth(ref, hc.Verdict, it.Health)
 	}
 	writeJSON(w, http.StatusOK, it)
 }

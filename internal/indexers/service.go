@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -53,6 +54,7 @@ type Service struct {
 	syncMu  sync.Mutex           // one Prowlarr sync at a time: a scheduled one, one on save and Sync now never overlap
 	down    map[string]bool      // Prowlarr address -> it did not answer the last time (logged once per outage)
 	refs    *refStore
+	health  *healthStore
 }
 
 // New returns a Service.
@@ -72,7 +74,7 @@ func New(o Options) *Service {
 	if o.MaxBody <= 0 {
 		o.MaxBody = 8 << 20
 	}
-	return &Service{o: o, log: o.Logger, blocked: map[string]time.Time{}, down: map[string]bool{}, refs: newRefStore(o.Now)}
+	return &Service{o: o, log: o.Logger, blocked: map[string]time.Time{}, down: map[string]bool{}, refs: newRefStore(o.Now), health: newHealthStore()}
 }
 
 // Repo returns the repository.
@@ -187,13 +189,20 @@ func (s *Service) get(ctx context.Context, ix Indexer, params url.Values, counte
 		if strings.Contains(msg, "answered 429") {
 			e.Limit, e.Message = true, "the indexer answered 429 Too Many Requests"
 		}
+		if m := answeredStatus.FindStringSubmatch(msg); m != nil {
+			e.Status, _ = strconv.Atoi(m[1])
+		}
 		if errors.Is(err, context.DeadlineExceeded) || strings.Contains(msg, "deadline exceeded") {
-			e.Message = fmt.Sprintf("the indexer did not answer within %d seconds", int(s.o.Timeout.Seconds()))
+			e.Timeout, e.Seconds = true, int(s.o.Timeout.Seconds())
+			e.Message = fmt.Sprintf("the indexer did not answer within %d seconds", e.Seconds)
 		}
 		return nil, e
 	}
 	return resp.Body, nil
 }
+
+// answeredStatus finds the HTTP status in intake's "the server answered 503 Service Unavailable".
+var answeredStatus = regexp.MustCompile(`answered ([1-5][0-9]{2})\b`)
 
 // Test reads t=caps of an indexer that need not be saved (id may be empty). A
 // test counts against the limits of a saved indexer.

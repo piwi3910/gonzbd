@@ -13,6 +13,13 @@ export interface Hit {
   /** The swarm of a torrent, when the indexer says it; peers are seeders and leechers together. */
   seeders?: number;
   peers?: number;
+  /** nzb or torrent (GONZBD-316); the list shows both kinds together. */
+  kind?: "nzb" | "torrent";
+  age_seconds?: number;
+  /** Grabs of an NZB or seeds of a torrent, when the indexer reports it. */
+  popularity?: { kind: "grabs" | "seeds"; value: number };
+  /** The last health check of this release, when one was made; never started by a search. */
+  health?: { verdict: string; percent?: number; checked_at: string };
   size: number;
   grabs: number;
   files?: number;
@@ -32,6 +39,9 @@ export interface IndexerOutcome {
   error?: string;
   elapsed_ms: number;
   retry_at?: string;
+  /** Why it did not answer (GONZBD-316), with the values to word it. */
+  code?: string;
+  params?: Record<string, string | number>;
 }
 
 export interface SearchResponse {

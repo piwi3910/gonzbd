@@ -292,6 +292,17 @@ network](torrents-network.md).
 `GET /api/v1/indexers/search` (GONZBD-232) lists usenet and torrent results in one
 answer: every result has a `protocol` (`usenet` or `torrent`), a torrent has `seeders`
 and `peers` when the indexer says so, and `sort=seeders` orders by the swarm.
+For one list of both kinds (GONZBD-316) every result also has a `kind` (`nzb` or
+`torrent`), `size`, `age_seconds` (absent without a date) and `popularity`
+(`{kind: "grabs"|"seeds", value}`, absent when the indexer does not report it), and
+`sort=popularity`, `size` or `age` order NZBs and torrents together, a result without
+the figure last. `health` is there for a release whose health check
+(`POST /api/v1/indexers/results/{id}/health`) was made in the last 45 minutes; a search
+never starts or waits for a check. An indexer that does not answer is listed in `indexers`
+with a `code` (`timeout`, `rate_limit`, `http_status`, `indexer_error`,
+`search_unsupported`, `categories_unsupported` or `failed`) and `params` (`seconds`,
+`retry_at`, `status`, `code`) for the client to word, next to `error` with the English
+text; the results of the other indexers are unaffected.
 `POST /api/v1/indexers/results/{id}/add` adds a torrent result through the same intake
 as `POST /api/v1/jobs` (a magnet link, or the `.torrent` file fetched from the indexer
 through the outbound proxy; **502** when it cannot be fetched), so a category's debrid

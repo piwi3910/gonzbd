@@ -92,6 +92,11 @@ type Error struct {
 	Message string // free of credentials
 	// Limit says the indexer refused because a request or grab limit is used up.
 	Limit bool
+	// Timeout says the indexer did not answer in Seconds; Status is the HTTP status it answered, when it
+	// answered one. They let the API name the failure with a code.
+	Timeout bool
+	Seconds int
+	Status  int
 }
 
 func (e *Error) Error() string {

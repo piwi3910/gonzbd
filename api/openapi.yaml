@@ -3874,13 +3874,13 @@ paths:
           schema:
             {
               type: string,
-              enum: [age, size, grabs, seeders, title],
+              enum: [age, size, popularity, grabs, seeders, title],
               default: age,
             }
         - name: order
           in: query
           schema: { type: string, enum: [asc, desc] }
-          description: The natural order of the sort (newest, largest, most grabbed, most seeded, A to Z) unless asc. A usenet result has no seeders and sorts after every torrent.
+          description: The natural order of the sort (newest, largest, most grabbed, most seeded, A to Z) unless asc. `popularity` orders NZBs by grabs and torrents by seeders in one list, a result that reports neither last in both orders; so does `age` for a result without a date. A usenet result has no seeders and sorts after every torrent in `seeders`.
         - {
             name: limit,
             in: query,
@@ -10720,7 +10720,19 @@ components:
         resets_at: { type: string, format: date-time }
     Source:
       type: object
-      required: [id, kind, name, enabled, state, state_reason, speed_bps, connections, quota, last_error]
+      required:
+        [
+          id,
+          kind,
+          name,
+          enabled,
+          state,
+          state_reason,
+          speed_bps,
+          connections,
+          quota,
+          last_error,
+        ]
       properties:
         id:
           type: string
@@ -16492,6 +16504,48 @@ components:
                   description: Peers of a torrent,
                   seeders and leechers together as Torznab counts them.,
                 }
+              kind:
+                type: string
+                enum: [nzb, torrent]
+                description: >
+                  What the result is, for one list of both. `protocol` says the
+                  same (`usenet` or `torrent`).
+              age_seconds:
+                {
+                  type: integer,
+                  description: How old the release was when the search ran; absent when the indexer gave no date.,
+                }
+              popularity:
+                type: object
+                description: >
+                  How wanted the release is, one number for both kinds: the
+                  grabs of an NZB or the seeders of a torrent. Absent when the
+                  indexer does not report it. `sort=popularity` orders by it.
+                required: [kind, value]
+                properties:
+                  kind: { type: string, enum: [grabs, seeds] }
+                  value: { type: integer, minimum: 0 }
+              health:
+                type: object
+                description: >
+                  The last health check of this release, made with
+                  `POST /api/v1/indexers/results/{id}/health` in the last 45
+                  minutes (also under an earlier result id). A search never
+                  starts a check and never waits for one; the field is absent
+                  when none is known and for a torrent.
+                required: [verdict, checked_at]
+                properties:
+                  verdict:
+                    {
+                      type: string,
+                      enum: [healthy, repairable, likely_to_fail],
+                    }
+                  percent:
+                    {
+                      type: number,
+                      description: The predicted share of the articles the servers have.,
+                    }
+                  checked_at: { type: string, format: date-time }
               size: { type: integer, format: int64 }
               grabs: { type: integer }
               files: { type: integer }
@@ -16534,6 +16588,29 @@ components:
               error: { type: string }
               elapsed_ms: { type: integer }
               retry_at: { type: string, format: date-time }
+              code:
+                type: string
+                enum:
+                  [
+                    timeout,
+                    rate_limit,
+                    http_status,
+                    indexer_error,
+                    search_unsupported,
+                    categories_unsupported,
+                    failed,
+                  ]
+                description: >
+                  Why the indexer did not answer, for the client to word in the
+                  user's language; absent when it answered. `error` keeps the
+                  English text.
+              params:
+                type: object
+                additionalProperties: true
+                description: >
+                  Values of the code: `seconds` (timeout), `retry_at`
+                  (rate_limit, when a limit set in Gonzo lifts), `status`
+                  (http_status), `code` (indexer_error).
         total:
           {
             type: integer,

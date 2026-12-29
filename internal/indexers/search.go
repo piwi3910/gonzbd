@@ -79,9 +79,9 @@ func (q *Query) Validate() *FieldError {
 		return &FieldError{"max_size", "the largest size is below the smallest"}
 	}
 	switch q.Sort {
-	case "", SortAge, SortSize, SortGrabs, SortTitle, SortSeeders:
+	case "", SortAge, SortSize, SortGrabs, SortTitle, SortSeeders, SortPopularity:
 	default:
-		return &FieldError{"sort", "sort by age, size, grabs, seeders or title"}
+		return &FieldError{"sort", "sort by age, size, popularity, grabs, seeders or title"}
 	}
 	if q.Limit <= 0 {
 		q.Limit = DefaultResults
@@ -99,7 +99,18 @@ type Result struct {
 	Title string `json:"title"`
 	// Protocol is "usenet" or "torrent". A torrent shows its swarm when the indexer says it: Seeders, and Peers
 	// (seeders and leechers together, as Torznab counts them); both are absent for a usenet result.
-	Protocol   string           `json:"protocol"`
+	Protocol string `json:"protocol"`
+	// Kind is what the Discover list shows beside the others: "nzb" or "torrent" (GONZBD-316). Protocol keeps
+	// the older spelling ("usenet").
+	Kind string `json:"kind"`
+	// AgeSeconds is how old the release was when the search ran; absent when the indexer gave no date.
+	AgeSeconds *int64 `json:"age_seconds,omitempty"`
+	// Popularity is the one number the list sorts on: grabs of an NZB, seeders of a torrent; absent when the
+	// indexer does not report it.
+	Popularity *Popularity `json:"popularity,omitempty"`
+	// Health is the last health check of this release, when one was made in the last 45 minutes; a search never
+	// makes one.
+	Health     *ResultHealth    `json:"health,omitempty"`
 	Seeders    *int             `json:"seeders,omitempty"`
 	Peers      *int             `json:"peers,omitempty"`
 	Size       int64            `json:"size"`
@@ -113,6 +124,53 @@ type Result struct {
 	Episode    string           `json:"episode,omitempty"`
 	IMDB       string           `json:"imdb,omitempty"`
 	TVDB       string           `json:"tvdb,omitempty"`
+}
+
+// Popularity kinds.
+const (
+	PopularityGrabs = "grabs"
+	PopularitySeeds = "seeds"
+)
+
+// Popularity is how wanted a release is: Kind "grabs" for an NZB, "seeds" for a torrent.
+type Popularity struct {
+	Kind  string `json:"kind"`
+	Value int    `json:"value"`
+}
+
+// Kinds of a result.
+const (
+	KindNZB     = "nzb"
+	KindTorrent = "torrent"
+)
+
+// popularityOf is the popularity a release reports, nil when it reports none.
+func popularityOf(r Release) *Popularity {
+	if r.Protocol == ProtocolTorrent {
+		if r.Seeders == nil {
+			return nil
+		}
+		return &Popularity{Kind: PopularitySeeds, Value: *r.Seeders}
+	}
+	if r.Grabs <= 0 {
+		return nil
+	}
+	return &Popularity{Kind: PopularityGrabs, Value: r.Grabs}
+}
+
+// fill sets the fields that tell an NZB from a torrent and make the two comparable: kind, age and popularity,
+// and the health a check already found.
+func (s *Service) fill(r *Result, h Hit) {
+	r.Kind = KindNZB
+	if h.Protocol == ProtocolTorrent {
+		r.Kind = KindTorrent
+	}
+	if !h.Published.IsZero() {
+		age := max(int64(s.o.Now().Sub(h.Published).Seconds()), 0)
+		r.AgeSeconds = &age
+	}
+	r.Popularity = popularityOf(h.Release)
+	r.Health = s.health.get(h.Title, h.Size, h.InfoHash, s.o.Now())
 }
 
 // ResultCategory is a category of a result.
@@ -129,6 +187,48 @@ const (
 	StatusSkipped = "skipped" // it cannot answer this search
 )
 
+// Codes of an indexer that did not answer (IndexerStatus.Code).
+const (
+	CodeTimeout      = "timeout"       // params: seconds
+	CodeRateLimit    = "rate_limit"    // params: retry_at when known
+	CodeHTTPStatus   = "http_status"   // params: status
+	CodeIndexerError = "indexer_error" // the indexer's own error answer; params: code
+	CodeNoSearch     = "search_unsupported"
+	CodeNoCategories = "categories_unsupported"
+	CodeFailed       = "failed"
+)
+
+// codeOf classifies why an indexer did not answer.
+func codeOf(err error) (string, map[string]any) {
+	var le *LimitError
+	var ie *Error
+	var se *skipError
+	switch {
+	case errors.As(err, &se):
+		return se.code, nil
+	case errors.As(err, &le):
+		p := map[string]any{}
+		if !le.Until.IsZero() {
+			p["retry_at"] = le.Until.UTC().Format(time.RFC3339)
+		}
+		return CodeRateLimit, p
+	case errors.As(err, &ie):
+		switch {
+		case ie.Timeout:
+			return CodeTimeout, map[string]any{"seconds": ie.Seconds}
+		case ie.Limit:
+			return CodeRateLimit, map[string]any{}
+		case ie.Status > 0:
+			return CodeHTTPStatus, map[string]any{"status": ie.Status}
+		case ie.Code != 0:
+			return CodeIndexerError, map[string]any{"code": ie.Code}
+		}
+	case errors.Is(err, context.DeadlineExceeded):
+		return CodeTimeout, map[string]any{}
+	}
+	return CodeFailed, map[string]any{}
+}
+
 // IndexerStatus is how one indexer fared in a search.
 type IndexerStatus struct {
 	ID        string `json:"id"`
@@ -137,6 +237,10 @@ type IndexerStatus struct {
 	Count     int    `json:"count"`
 	Error     string `json:"error,omitempty"`
 	ElapsedMS int64  `json:"elapsed_ms"`
+	// Code says why it did not answer, for the app to word in the user's language; Params fill it in. Error
+	// keeps the English text of older clients. Both are absent when the indexer answered.
+	Code   string         `json:"code,omitempty"`
+	Params map[string]any `json:"params,omitempty"`
 	// RetryAt is when a limit lifts, when known.
 	RetryAt time.Time `json:"retry_at,omitzero"`
 }
@@ -197,6 +301,9 @@ func (s *Service) Search(ctx context.Context, q Query) (Outcome, error) {
 				st.Status, st.Error = StatusLimit, ie.Message
 			default:
 				st.Status, st.Error = StatusError, clip(err.Error(), 300)
+			}
+			if err != nil {
+				st.Code, st.Params = codeOf(err)
 			}
 			st.Count = len(rels)
 			ref := IndexerRef{ID: ix.ID, Name: ix.Name}
@@ -271,6 +378,7 @@ func (s *Service) Search(ctx context.Context, q Query) (Outcome, error) {
 		if h.Details != "" {
 			r.Details = intake.RedactURL(h.Details)
 		}
+		s.fill(&r, h)
 		r.ID = s.refs.put(Ref{IndexerID: h.Indexers[0].ID, Indexer: h.Indexers[0].Name, Link: h.Link, TrustHosts: trust[h.Indexers[0].ID], Title: h.Title,
 			Size: h.Size, Categories: names, Protocol: h.Protocol, Magnet: h.Magnet, InfoHash: h.InfoHash})
 		out.Results[i] = r
@@ -278,7 +386,7 @@ func (s *Service) Search(ctx context.Context, q Query) (Outcome, error) {
 	return out, nil
 }
 
-type skipError struct{ msg string }
+type skipError struct{ msg, code string }
 
 func (e *skipError) Error() string { return e.msg }
 
@@ -337,7 +445,7 @@ func planFor(ix Indexer, caps Caps, q Query) (plan, error) {
 		p.params.Set("q", text)
 	}
 	if p.params.Get("q") == "" && p.params.Get("imdbid") == "" && p.params.Get("tvdbid") == "" {
-		return plan{}, &skipError{"it cannot search by this id (its capabilities do not list it); enter a title as well"}
+		return plan{}, &skipError{"it cannot search by this id (its capabilities do not list it); enter a title as well", CodeNoSearch}
 	}
 	return p, nil
 }
@@ -390,7 +498,7 @@ func (s *Service) searchOne(ctx context.Context, ix Indexer, q Query) ([]Release
 	}
 	cats, ok := catsFor(ix.Categories, q.Categories)
 	if !ok {
-		return nil, &skipError{"none of the categories asked for is searched on this indexer"}
+		return nil, &skipError{"none of the categories asked for is searched on this indexer", CodeNoCategories}
 	}
 	if len(cats) > 0 {
 		parts := make([]string, len(cats))
