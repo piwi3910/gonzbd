@@ -116,9 +116,19 @@ func startServe(t *testing.T, extraEnv ...string) *running {
 	}
 	addr := ln.Addr().String()
 	_ = ln.Close()
+	// Each server gets a torrent port of its own: the default (51413) is one per machine, and a
+	// server of another test run (or another package of the same run) holding it fails every
+	// torrent job of this one with "address already in use".
+	pl, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	torrentPort := pl.Addr().(*net.TCPAddr).Port
+	_ = pl.Close()
 	dir := t.TempDir()
 	seedMigratedDB(t, dir+"/state")
 	env := []string{
+		"GONZO_TORRENT_PORT=" + strconv.Itoa(torrentPort),
 		"GONZO_LISTEN=" + addr,
 		"GONZO_STATE_DIR=" + dir + "/state",
 		"GONZO_TEMP_DIR=" + dir + "/tmp",
