@@ -387,12 +387,8 @@ const screens: Screen[] = [
     hash: "#/settings/backup",
     ready: async (p) => {
       await heading("Settings")(p);
+      // Signed in is enough: the key is shown without a password prompt.
       await p.getByRole("button", { name: "Show backup key" }).click();
-      const dlg = p.getByRole("dialog", { name: "Show the backup key" });
-      await dlg.getByLabel("Current password").fill("fake-password-0001");
-      // The e2e user has two-factor codes on, so the code is asked for too.
-      await dlg.getByLabel("Two-factor code").fill("123456");
-      await dlg.getByRole("button", { name: "Show key" }).click();
       await expect(p.getByRole("textbox", { name: "Backup key" })).toHaveValue(
         "ab".repeat(32),
       );

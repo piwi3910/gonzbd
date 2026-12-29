@@ -483,10 +483,8 @@ export function settings137Route(
         key_id: "a1b2c3d4e5f60718",
       });
     case "POST /api/v1/backups/key":
-      // The password of the e2e user is "fake-password-0001".
-      return JSON.parse(body ?? "{}").password === "fake-password-0001"
-        ? ok({ key_id: "a1b2c3d4e5f60718", key: "ab".repeat(32) })
-        : ok({ error: "current password is incorrect" }, 403);
+      // A signed-in session is enough; no password is asked for.
+      return ok({ key_id: "a1b2c3d4e5f60718", key: "ab".repeat(32) });
     case "POST /api/v1/import/sabnzbd/preview":
       return ok(importPreview);
     case "POST /api/v1/import/sabnzbd/apply":
