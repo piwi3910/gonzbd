@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -168,6 +169,9 @@ func (e *emitter) Log(line string) { e.send(Message{Type: TypeLog, Line: line}) 
 // exactly one result line to stdout. It returns the process exit code
 // (ExitOK, ExitFailed or ExitProtocol). ctx should be cancelled on SIGTERM.
 func Serve(ctx context.Context, kind string, stdin io.Reader, stdout io.Writer) int {
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	go supervisorWatchdog.watch(ctx, stop)
 	br := bufio.NewReader(stdin)
 	em := &emitter{out: stdout, in: br}
 	fail := func(code int, format string, args ...any) int {
@@ -222,4 +226,46 @@ func runHandler(ctx context.Context, h Handler, task json.RawMessage, em Emitter
 		}
 	}()
 	return h(ctx, task, em)
+}
+
+// watchdog is how a worker looks for the death of its supervisor.
+type watchdog struct {
+	parentPID func() int
+	poll      time.Duration
+	// grace is how long a handler gets to stop after its supervisor died
+	// before the worker exits without it.
+	grace time.Duration
+	exit  func(code int)
+}
+
+var supervisorWatchdog = watchdog{parentPID: os.Getppid, poll: 200 * time.Millisecond, grace: 3 * time.Second, exit: os.Exit}
+
+// watch ends the worker when its supervisor dies. Linux does that with a
+// parent-death signal; elsewhere (macOS, the BSDs) a worker whose supervisor
+// was killed would carry on, writing into the job's folder while the
+// restarted app extracts the same archive again, and leave its temporary
+// files there for the restart to publish. The parent changes when the
+// supervisor dies (the worker is adopted by init or a subreaper), so a
+// changed parent pid is the signal: the handler's context is cancelled, and
+// if the handler does not return in time the process exits.
+func (w watchdog) watch(ctx context.Context, cancel context.CancelFunc) {
+	parent := w.parentPID()
+	t := time.NewTicker(w.poll)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			if w.parentPID() == parent {
+				continue
+			}
+			cancel()
+			// A worker that finished meanwhile has exited by then and the
+			// timer never fires.
+			time.Sleep(w.grace)
+			w.exit(ExitFailed)
+			return
+		}
+	}
 }

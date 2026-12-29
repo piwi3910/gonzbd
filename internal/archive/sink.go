@@ -303,6 +303,30 @@ func (s *sink) mkdirs(rel string) error {
 	return nil
 }
 
+const (
+	tempPrefix = ".gonzo-"
+	tempSuffix = ".part"
+)
+
+// IsTempName reports whether name is the temporary name an extraction writes an
+// entry under until it is complete (".gonzo-" and twelve hex digits, ".part").
+// Such a file is never part of the output: a worker that was killed or outlived
+// its supervisor leaves one behind, and nothing may publish it.
+func IsTempName(name string) bool {
+	h, ok := strings.CutPrefix(name, tempPrefix)
+	if !ok {
+		return false
+	}
+	h, ok = strings.CutSuffix(h, tempSuffix)
+	if !ok || len(h) != 2*len(tempTag{}) {
+		return false
+	}
+	_, err := hex.DecodeString(h)
+	return err == nil
+}
+
+type tempTag [6]byte
+
 // begin validates an entry name and prepares an output file for it. A nil
 // pending with a nil error means the entry was rejected (already reported) and
 // the caller must skip its data.
@@ -345,11 +369,11 @@ func (s *sink) begin(name string, exec bool, mtime time.Time) (*pending, error) 
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
-	var tag [6]byte
+	var tag tempTag
 	if _, err := rand.Read(tag[:]); err != nil {
 		return nil, err
 	}
-	tmp := filepath.Join(filepath.Dir(final), ".gonzo-"+hex.EncodeToString(tag[:])+".part")
+	tmp := filepath.Join(filepath.Dir(final), tempPrefix+hex.EncodeToString(tag[:])+tempSuffix)
 	// O_EXCL|O_NOFOLLOW: never reuse an existing name and never write through a symlink.
 	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL|oNoFollow, 0o600) //nolint:gosec // tmp is built from a validated relative path under root
 	if err != nil {

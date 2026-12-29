@@ -200,7 +200,9 @@ supported.
   including entries that had already verified, so a failed job leaves its
   directory as it was. `Options.KeepOnError` keeps the verified files instead.
   A hard crash can still leave `.gonzo-*.part` files; the job pipeline owns
-  cleaning its staging directory at startup.
+  cleaning its staging directory when the extract stage starts again, and
+  assembling the output never links such a file (`archive.IsTempName`), so an
+  interrupted extraction cannot reach the published folder.
 - **One archive at a time.** UnRAR keeps parser state in globals, so the
   `unrar` package serializes archives with a process-wide lock. Cancellation
   (`ctx`) is honored between data chunks and entries.
