@@ -94,10 +94,53 @@ interface Draft {
   /** TorBox Usenet (GONZBD-296): "" follows the default, else off, fallback or always; and the account. */
   torbox: string;
   torboxAccount: string;
+  /** What happens to a torrent the debrid service has not cached, or cannot say about (GONZBD-293). */
+  debridUncached: string[];
+  debridUnknown: string[];
   /** The seeding limits as typed; empty follows the global setting. */
   seedRatio: string;
   seedMinutes: string;
 }
+
+/**
+ * The usual route lists (GONZBD-293). The API holds any ordered list of debrid_cached, torrent,
+ * debrid_uncached and refuse; the card offers these and shows another list as "custom".
+ */
+const ROUTE_PRESETS: Record<string, string[]> = {
+  "": [],
+  anyway: ["debrid_cached", "debrid_uncached"],
+  torrent: ["debrid_cached", "torrent"],
+  refuse: ["debrid_cached"],
+};
+const UNKNOWN_PRESETS: Record<string, string[]> = {
+  "": [],
+  anyway: ["debrid_uncached"],
+  torrent: ["torrent"],
+  refuse: ["refuse"],
+};
+
+function presetOf(list: string[], table: Record<string, string[]>): string {
+  const key = list.join(",");
+  if (table === ROUTE_PRESETS && key === "debrid_cached,refuse")
+    return "refuse"; // the same as the list that ends after debrid_cached
+  for (const [k, v] of Object.entries(table)) if (v.join(",") === key) return k;
+  return "custom";
+}
+
+function listOf(
+  preset: string,
+  table: Record<string, string[]>,
+  current: string[],
+): string[] {
+  return preset === "custom" ? current : (table[preset] ?? []);
+}
+
+const presetLabel = (k: string) =>
+  k === "torrent"
+    ? t("settings.categoriesCard.debridPolicy.torrent")
+    : k === "refuse"
+      ? t("settings.categoriesCard.debridPolicy.refuse")
+      : t("settings.categoriesCard.debridPolicy.debrid");
 
 const emptyDraft: Draft = {
   isNew: true,
@@ -119,6 +162,8 @@ const emptyDraft: Draft = {
   debrid: "",
   torbox: "",
   torboxAccount: "",
+  debridUncached: [],
+  debridUnknown: [],
   seedRatio: "",
   seedMinutes: "",
 };
@@ -144,6 +189,8 @@ const toDraft = (c: Category, mode: SpeedMode): Draft => {
     debrid: f.debrid_account,
     torbox: f.torbox_usenet,
     torboxAccount: f.torbox_account,
+    debridUncached: f.debrid_routes,
+    debridUnknown: f.debrid_unknown_routes,
     seedRatio: f.seed_ratio === null ? "" : String(f.seed_ratio),
     seedMinutes: f.seed_minutes === null ? "" : String(f.seed_minutes),
   };
@@ -262,6 +309,44 @@ export function CategoriesCard({ push }: { push: Push }) {
         list.find((c) => c.name === DEFAULT_CATEGORY)?.torbox_usenet,
     ) ?? torboxModes[0]!
   ).label.toLowerCase();
+  // What a torrent that is not cached at the debrid service does (GONZBD-293). The routes are ordered
+  // lists the API holds in full; the card offers the usual orders and shows any other as custom.
+  const policyOptions = (own: "debrid_routes" | "debrid_unknown_routes") => {
+    const table = own === "debrid_routes" ? ROUTE_PRESETS : UNKNOWN_PRESETS;
+    const def = presetOf(
+      list.find((c) => c.name === DEFAULT_CATEGORY)?.[own] ?? [],
+      table,
+    );
+    const isDefault = draft?.name === DEFAULT_CATEGORY;
+    const first =
+      own === "debrid_unknown_routes"
+        ? t("settings.categoriesCard.debridPolicy.asUncached")
+        : isDefault
+          ? presetLabel("anyway")
+          : t("settings.categoriesCard.followDefault", {
+              value: presetLabel(def === "" ? "anyway" : def).toLowerCase(),
+            });
+    const cur = presetOf(
+      (own === "debrid_routes"
+        ? draft?.debridUncached
+        : draft?.debridUnknown) ?? [],
+      table,
+    );
+    return [
+      { value: "", label: first },
+      ...Object.keys(table)
+        .filter((k) => k !== "")
+        .map((k) => ({ value: k, label: presetLabel(k) })),
+      ...(cur === "custom"
+        ? [
+            {
+              value: "custom",
+              label: t("settings.categoriesCard.debridPolicy.custom"),
+            },
+          ]
+        : []),
+    ];
+  };
 
   // The folder hint: is it writable, how much room, on which disk.
   const dirNow = draft?.dir;
@@ -371,11 +456,17 @@ export function CategoriesCard({ push }: { push: Push }) {
           start_before_lower: draft.sbl,
           encrypted_action: draft.encrypted,
           duplicate_action: draft.duplicate,
-          ...(debrids.length > 0 ? { debrid_account: draft.debrid } : {}),
           ...(torboxAccounts.length > 0
             ? {
                 torbox_usenet: draft.torbox,
                 torbox_account: draft.torboxAccount,
+              }
+            : {}),
+          ...(debrids.length > 0
+            ? {
+                debrid_account: draft.debrid,
+                debrid_routes: draft.debridUncached,
+                debrid_unknown_routes: draft.debridUnknown,
               }
             : {}),
           seed_ratio: seedRatio === "" ? null : Number(seedRatio),
@@ -847,6 +938,40 @@ export function CategoriesCard({ push }: { push: Push }) {
                   value={draft.torboxAccount}
                   onChange={(e) => set({ torboxAccount: e.target.value })}
                 />
+              )}
+              {debrids.length > 0 && (
+                <>
+                  <Select
+                    label={t("settings.categoriesCard.debridUncached")}
+                    hint={t("settings.categoriesCard.debridUncached.hint")}
+                    options={policyOptions("debrid_routes")}
+                    value={presetOf(draft.debridUncached, ROUTE_PRESETS)}
+                    onChange={(e) =>
+                      set({
+                        debridUncached: listOf(
+                          e.target.value,
+                          ROUTE_PRESETS,
+                          draft.debridUncached,
+                        ),
+                      })
+                    }
+                  />
+                  <Select
+                    label={t("settings.categoriesCard.debridUnknown")}
+                    hint={t("settings.categoriesCard.debridUnknown.hint")}
+                    options={policyOptions("debrid_unknown_routes")}
+                    value={presetOf(draft.debridUnknown, UNKNOWN_PRESETS)}
+                    onChange={(e) =>
+                      set({
+                        debridUnknown: listOf(
+                          e.target.value,
+                          UNKNOWN_PRESETS,
+                          draft.debridUnknown,
+                        ),
+                      })
+                    }
+                  />
+                </>
               )}
               <Input
                 label={t("settings.categoriesCard.seedRatio")}

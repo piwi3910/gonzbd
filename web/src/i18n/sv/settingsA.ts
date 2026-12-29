@@ -383,6 +383,20 @@ export const svSettingsA = {
   "settings.categoriesCard.torbox.always": "Alltid",
   "settings.categoriesCard.torboxAccount": "TorBox-konto",
   "settings.categoriesCard.torboxAccount.auto": "Automatiskt",
+  "settings.categoriesCard.debridUncached": "Om den inte finns i cachen",
+  "settings.categoriesCard.debridUncached.hint":
+    "Vad som händer med en torrent i den här kategorin när debrid-tjänsten inte har den i cachen.",
+  "settings.categoriesCard.debridUnknown": "Om tjänsten inte kan säga",
+  "settings.categoriesCard.debridUnknown.hint":
+    "Samma sak när tjänsten saknar cachekontroll (Real-Debrid, AllDebrid), kontrollen misslyckas eller torrenten saknar infohash. Det håller aldrig upp nedladdningen.",
+  "settings.categoriesCard.debridPolicy.debrid": "Skicka till debrid ändå",
+  "settings.categoriesCard.debridPolicy.torrent":
+    "Hämta med BitTorrent-klienten",
+  "settings.categoriesCard.debridPolicy.refuse": "Avvisa",
+  "settings.categoriesCard.debridPolicy.asUncached":
+    "Behandla som inte i cachen",
+  "settings.categoriesCard.debridPolicy.custom":
+    "Egen ordning (inställd via API:t)",
   "settings.categoriesCard.matchNames": "Matcha namn",
   "settings.categoriesCard.matchNames.hint":
     "Används när ett jobb kommer in utan kategori",

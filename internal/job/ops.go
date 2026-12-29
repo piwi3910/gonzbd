@@ -153,6 +153,11 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 					return err
 				}
 			}
+			if n.Route != nil {
+				if err := insertRouteTx(ctx, tx, j.ID, *n.Route); err != nil {
+					return err
+				}
+			}
 			for _, h := range hist {
 				if _, err := tx.ExecContext(ctx,
 					`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, ?, ?, '', ?)`,

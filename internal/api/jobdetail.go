@@ -516,6 +516,8 @@ type jobDetailDTO struct {
 	// why the own servers did not complete it, and how far TorBox is. The job is one job with both
 	// attempts.
 	Torbox *torboxDTO `json:"torbox,omitempty"`
+	// Route is the route a torrent took and why (GONZBD-293); absent when there was no route decision.
+	Route *routeDTO `json:"route,omitempty"`
 }
 
 func (a *API) storageDir(role string) string {
@@ -560,6 +562,9 @@ func (a *API) detailOf(ctx context.Context, j job.Job, ts []job.Transition) jobD
 		}
 	}
 	d.Torrent = a.torrentOf(ctx, j)
+	if rt, ok, err := a.jobs.Route(ctx, j.ID); err == nil && ok {
+		d.Route = toRouteDTO(&rt)
+	}
 	a.sourceDetail(ctx, j, &d)
 	return d
 }

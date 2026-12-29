@@ -38,6 +38,11 @@ type Fake struct {
 	QueuedPolls, DownloadingPolls int
 	// FailItems makes items end in the service's error state.
 	FailItems bool
+	// CachedHashes are the info hashes (lower-case hex) the service has cached; CacheFail makes its
+	// cache check answer a server error (GONZBD-293). Real-Debrid and AllDebrid have no cache check
+	// and answer "not found", as the real services do.
+	CachedHashes map[string]bool
+	CacheFail    bool
 	// Calls lists "METHOD path" of every request, in order; Added holds what was added (a magnet
 	// link, "torrent:<bytes>" or a hoster link); Deleted the ids of deleted items.
 	Calls   []string
@@ -55,6 +60,23 @@ func New(t testing.TB, svc debrid.Service) *Fake {
 	f.Server = httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(f.Server.Close)
 	return f
+}
+
+// SetCached replaces the info hashes the service has cached.
+func (f *Fake) SetCached(hashes ...string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.CachedHashes = map[string]bool{}
+	for _, h := range hashes {
+		f.CachedHashes[strings.ToLower(h)] = true
+	}
+}
+
+// SetCacheFail makes the cache check fail (or work again).
+func (f *Fake) SetCacheFail(fail bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.CacheFail = fail
 }
 
 // BaseURL is the address to give the debrid package for this service.
@@ -352,6 +374,19 @@ func (f *Fake) premiumize(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		writeJSON(w, 200, map[string]any{"status": "success", "transfers": ts})
+	case "/cache/check":
+		if f.CacheFail {
+			writeJSON(w, 500, map[string]any{"status": "error", "message": "cache unavailable"})
+			return
+		}
+		var res []bool
+		var names []any
+		for _, item := range r.PostForm["items[]"] {
+			h := strings.ToLower(strings.TrimPrefix(item, "magnet:?xt=urn:btih:"))
+			res = append(res, f.CachedHashes[h])
+			names = append(names, nil)
+		}
+		writeJSON(w, 200, map[string]any{"status": "success", "response": res, "filename": names, "filesize": names})
 	case "/folder/list":
 		var c []any
 		for _, n := range f.names() {
@@ -431,6 +466,26 @@ func (f *Fake) torBox(w http.ResponseWriter, r *http.Request) {
 		}
 		f.next++
 		tbOK(w, map[string]any{"hash": "h", "torrent_id": 700 + f.next, "auth_id": "a"})
+	case "/torrents/checkcached":
+		if f.CacheFail {
+			writeJSON(w, 500, map[string]any{"success": false, "error": "UNKNOWN_ERROR", "detail": "cache unavailable"})
+			return
+		}
+		var body struct {
+			Hashes []string `json:"hashes"`
+		}
+		_ = json.Unmarshal(readBody(r), &body)
+		var have []any
+		for _, h := range body.Hashes {
+			if f.CachedHashes[strings.ToLower(h)] {
+				have = append(have, map[string]any{"name": "Release", "size": 100, "hash": h})
+			}
+		}
+		if have == nil {
+			tbOK(w, nil)
+			return
+		}
+		tbOK(w, have)
 	case "/webdl/createwebdownload":
 		f.Added = append(f.Added, r.PostFormValue("link"))
 		f.next++
@@ -466,4 +521,27 @@ func (f *Fake) torBox(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeJSON(w, 404, map[string]any{"success": false, "error": "ENDPOINT_NOT_FOUND", "detail": "x"})
 	}
+}
+
+// Routes turns the three plain choices of a category (what to do with an uncached torrent, what to do
+// with one the check cannot place: "debrid", "torrent" or "refuse"; "" follows the default) into the
+// ordered route lists the categories hold (GONZBD-293).
+func Routes(uncached, unknown string) (routes, unknownRoutes []string) {
+	switch uncached {
+	case "debrid":
+		routes = []string{"debrid_cached", "debrid_uncached"}
+	case "torrent":
+		routes = []string{"debrid_cached", "torrent"}
+	case "refuse":
+		routes = []string{"debrid_cached", "refuse"}
+	}
+	switch unknown {
+	case "debrid":
+		unknownRoutes = []string{"debrid_uncached"}
+	case "torrent":
+		unknownRoutes = []string{"torrent"}
+	case "refuse":
+		unknownRoutes = []string{"refuse"}
+	}
+	return routes, unknownRoutes
 }

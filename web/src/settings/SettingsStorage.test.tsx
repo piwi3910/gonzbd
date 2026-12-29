@@ -383,6 +383,45 @@ describe("Categories", () => {
     expect(screen.queryByLabelText("TorBox Usenet")).toBeNull();
   });
 
+  // GONZBD-293: the ordered routes of a torrent the debrid service has not cached, or cannot say about.
+  it("sends the route lists of a category to the server and offers them only with a debrid account", async () => {
+    // Fails if the two choices show without an account, offer other orders than send, download or refuse,
+    // or are not saved with the category.
+    const api = setup({
+      "PUT /api/v1/categories/software": {},
+      "GET /api/v1/settings/debrid-accounts": {
+        accounts: [
+          {
+            id: "deb_1",
+            name: "Main",
+            service: "realdebrid",
+            token: "********",
+            created_at: "",
+          },
+        ],
+        services: [],
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit category software" }),
+    );
+    const uncached = await screen.findByLabelText("If it is not cached");
+    const unknown = screen.getByLabelText("If the service cannot say");
+    expect(
+      Array.from((uncached as HTMLSelectElement).options).map((o) => o.value),
+    ).toEqual(["", "anyway", "torrent", "refuse"]);
+    await userEvent.selectOptions(uncached, "torrent");
+    await userEvent.selectOptions(unknown, "refuse");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save category" }),
+    );
+    await waitFor(() => {
+      const body = sent(api, "PUT", "/api/v1/categories/software");
+      expect(body?.debrid_routes).toEqual(["debrid_cached", "torrent"]);
+      expect(body?.debrid_unknown_routes).toEqual(["refuse"]);
+    });
+  });
+
   it("has no debrid choice without a debrid account", async () => {
     // Fails if the choice shows although no account exists.
     setup();
@@ -390,6 +429,7 @@ describe("Categories", () => {
       await screen.findByRole("button", { name: "Edit category software" }),
     );
     expect(screen.queryByLabelText("Send torrents to debrid")).toBeNull();
+    expect(screen.queryByLabelText("If it is not cached")).toBeNull();
   });
 
   // GONZBD-187: aliases show as chips, are added and removed, and reach the server.

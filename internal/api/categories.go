@@ -115,6 +115,8 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		DebridAccount    *string              `json:"debrid_account"`
 		TorboxUsenet     *string              `json:"torbox_usenet"`
 		TorboxAccount    *string              `json:"torbox_account"`
+		DebridRoutes     *[]string            `json:"debrid_routes"`
+		DebridUnknown    *[]string            `json:"debrid_unknown_routes"`
 		SeedRatio        nullableNum[float64] `json:"seed_ratio"`
 		SeedMinutes      nullableNum[int]     `json:"seed_minutes"`
 	}
@@ -133,6 +135,7 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		c.EncryptedAction, c.DuplicateAction, c.DebridAccount = old.EncryptedAction, old.DuplicateAction, old.DebridAccount
 		c.Aliases = old.Aliases
 		c.TorboxUsenet, c.TorboxAccount = old.TorboxUsenet, old.TorboxAccount
+		c.DebridRoutes, c.DebridUnknownRoutes = old.DebridRoutes, old.DebridUnknownRoutes
 		c.SeedRatio, c.SeedMinutes = old.SeedRatio, old.SeedMinutes
 	}
 	if body.SeedRatio.set {
@@ -190,6 +193,12 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 			writeFieldErr(w, "unknown TorBox account", err.Error(), "torbox_account")
 			return
 		}
+	}
+	if body.DebridRoutes != nil {
+		c.DebridRoutes = *body.DebridRoutes
+	}
+	if body.DebridUnknown != nil {
+		c.DebridUnknownRoutes = *body.DebridUnknown
 	}
 	if err := a.intake.ValidateCategory(c); err != nil {
 		a.categoryFail(w, err)

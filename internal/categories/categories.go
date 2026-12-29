@@ -83,12 +83,36 @@ type Category struct {
 	// the category's own TorBox debrid account, else the first TorBox account.
 	TorboxUsenet  string `json:"torbox_usenet"`
 	TorboxAccount string `json:"torbox_account"`
+	// DebridRoutes and DebridUnknownRoutes (GONZBD-293) say what happens to a torrent of the category
+	// that goes to a debrid account, as an ordered list of routes tried in turn: "debrid_cached" (the
+	// service has it cached), "torrent" (Gonzo's own BitTorrent client), "debrid_uncached" (the service
+	// does not have it; it fetches it itself) and "refuse"; a list that is used up refuses. Empty
+	// DebridRoutes follows the default category, whose empty list is debrid_cached, debrid_uncached.
+	// DebridUnknownRoutes is the list for a torrent the check cannot place (the service has no cache
+	// check, the check failed, no info hash); empty treats it as not cached.
+	DebridRoutes        []string `json:"debrid_routes"`
+	DebridUnknownRoutes []string `json:"debrid_unknown_routes"`
 	// SeedRatio and SeedMinutes override, for the category's torrents (GONZBD-229), the global limits
 	// of their seeding: the ratio (uploaded / size) and the minutes after the publish at which a
 	// finished torrent stops seeding and its seeding copy is removed. nil follows the global
 	// setting; 0 is no limit of that kind.
 	SeedRatio   *float64 `json:"seed_ratio"`
 	SeedMinutes *int     `json:"seed_minutes"`
+}
+
+// ValidRoutes reports whether list is a list of route steps that can be stored.
+func ValidRoutes(list []string) bool {
+	if len(list) > 8 {
+		return false
+	}
+	for _, st := range list {
+		switch st {
+		case "debrid_cached", "torrent", "debrid_uncached", "refuse":
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // DebridNone is the value of Category.DebridAccount that sends torrents to no debrid account.
@@ -161,6 +185,12 @@ func validate(c Category) error {
 	}
 	if len(c.TorboxAccount) > 100 || strings.ContainsAny(c.TorboxAccount, "\x00\r\n") {
 		return fmt.Errorf("%w: torbox_account", ErrInvalid)
+	}
+	if !ValidRoutes(c.DebridRoutes) {
+		return fmt.Errorf("%w: debrid_routes (use debrid_cached, torrent, debrid_uncached or refuse, at most 8)", ErrInvalid)
+	}
+	if !ValidRoutes(c.DebridUnknownRoutes) {
+		return fmt.Errorf("%w: debrid_unknown_routes (use debrid_cached, torrent, debrid_uncached or refuse, at most 8)", ErrInvalid)
 	}
 	if c.SeedRatio != nil && (*c.SeedRatio != *c.SeedRatio || *c.SeedRatio < 0 || *c.SeedRatio > 1000) {
 		return fmt.Errorf("%w: seed_ratio", ErrInvalid)
@@ -237,7 +267,7 @@ func directFromInt(n int) *bool {
 
 // selectCols are the columns scan reads.
 const selectCols = `name, dir, priority, post_process, position, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples` +
-	`, encrypted_action, duplicate_action, aliases, hardlink, debrid_account, seed_ratio, seed_minutes, torbox_usenet, torbox_account`
+	`, encrypted_action, duplicate_action, aliases, hardlink, debrid_account, seed_ratio, seed_minutes, torbox_usenet, torbox_account, debrid_routes, debrid_unknown_routes`
 
 type scanner interface{ Scan(...any) error }
 
@@ -247,13 +277,15 @@ func scan(sc scanner) (Category, error) {
 	var pat, aliases string
 	var ratio sql.NullFloat64
 	var minutes sql.NullInt64
+	var routes, unknownRoutes string
 	if err := sc.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Order, &c.SpeedCap, &du, &pat, &c.StartBeforeLower, &deob, &samples,
-		&c.EncryptedAction, &c.DuplicateAction, &aliases, &hl, &c.DebridAccount, &ratio, &minutes, &c.TorboxUsenet, &c.TorboxAccount); err != nil {
+		&c.EncryptedAction, &c.DuplicateAction, &aliases, &hl, &c.DebridAccount, &ratio, &minutes, &c.TorboxUsenet, &c.TorboxAccount, &routes, &unknownRoutes); err != nil {
 		return Category{}, err
 	}
 	c.DirectUnpack, c.MatchPatterns, c.Aliases = directFromInt(du), decodePatterns(pat), decodePatterns(aliases)
 	c.Deobfuscate, c.RemoveSamples = directFromInt(deob), directFromInt(samples)
 	c.HardLink = directFromInt(hl)
+	c.DebridRoutes, c.DebridUnknownRoutes = decodePatterns(routes), decodePatterns(unknownRoutes)
 	if ratio.Valid {
 		c.SeedRatio = &ratio.Float64
 	}
@@ -336,8 +368,8 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FRO
 }
 
 func setPolicyColumns(ctx context.Context, tx *sql.Tx, c Category) error {
-	_, err := tx.ExecContext(ctx, `UPDATE categories SET encrypted_action = ?, duplicate_action = ?, aliases = ?, hardlink = ?, debrid_account = ?, seed_ratio = ?, seed_minutes = ?, torbox_usenet = ?, torbox_account = ? WHERE name = ? COLLATE NOCASE`,
-		c.EncryptedAction, c.DuplicateAction, encodeAliases(c.Aliases), directToInt(c.HardLink), c.DebridAccount, c.SeedRatio, c.SeedMinutes, c.TorboxUsenet, c.TorboxAccount, c.Name)
+	_, err := tx.ExecContext(ctx, `UPDATE categories SET encrypted_action = ?, duplicate_action = ?, aliases = ?, hardlink = ?, debrid_account = ?, seed_ratio = ?, seed_minutes = ?, torbox_usenet = ?, torbox_account = ?, debrid_routes = ?, debrid_unknown_routes = ? WHERE name = ? COLLATE NOCASE`,
+		c.EncryptedAction, c.DuplicateAction, encodeAliases(c.Aliases), directToInt(c.HardLink), c.DebridAccount, c.SeedRatio, c.SeedMinutes, c.TorboxUsenet, c.TorboxAccount, encodePatterns(c.DebridRoutes), encodePatterns(c.DebridUnknownRoutes), c.Name)
 	return err
 }
 

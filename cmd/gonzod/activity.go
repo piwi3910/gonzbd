@@ -15,6 +15,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/apikeys"
 	"github.com/piwi3910/gonzo/internal/auth"
 	"github.com/piwi3910/gonzo/internal/events"
+	"github.com/piwi3910/gonzo/internal/intake"
 	"github.com/piwi3910/gonzo/internal/integrations"
 	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/logring"
@@ -324,4 +325,24 @@ func suppressedNote(n int) string {
 		return ""
 	}
 	return fmt.Sprintf(" It changed state %d more times since the last entry.", n)
+}
+
+// routeActivity is the activity log's entry for the route a torrent took (GONZBD-293): which way it
+// went and why, or that it was refused. The event is queued, never written here.
+func routeActivity(svc *activity.Service) func(context.Context, intake.RouteEvent) {
+	return func(_ context.Context, e intake.RouteEvent) {
+		ev := activity.Event{Type: "job.route", Source: activity.SourceJob, Level: activity.LevelInfo, Detail: e.Route.Reason}
+		switch {
+		case e.Refused:
+			ev.Type, ev.Level, ev.Title = "job.route_refused", activity.LevelWarn, e.Name+" was not added"
+		case e.Route.Route == job.RouteTorrent:
+			ev.Title = e.Name + " downloads with the BitTorrent client"
+		default:
+			ev.Title = e.Name + " goes to " + e.Route.Service
+		}
+		if e.JobID != "" {
+			ev.TargetType, ev.TargetID = "job", e.JobID
+		}
+		svc.Emit(ev)
+	}
 }

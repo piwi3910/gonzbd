@@ -48,6 +48,9 @@ func (s *Service) prepareTorrent(ctx context.Context, sub Submission) (job.NewJo
 	switch {
 	case len(sub.NZB) > 0:
 		body, display, name = sub.NZB, "torrent file", NameFromFilename(sub.Filename)
+		if sub.display != "" {
+			display = sub.display
+		}
 	case torrentmeta.LooksLikeMagnet(raw):
 		m, err := torrentmeta.ParseMagnet(raw)
 		if err != nil {
@@ -65,9 +68,9 @@ func (s *Service) prepareTorrent(ctx context.Context, sub Submission) (job.NewJo
 		if err != nil || !strings.HasSuffix(strings.ToLower(u.Path), ".torrent") {
 			return job.NewJob{}, &InputError{Title: "not a torrent", Detail: "a torrent is a magnet link, a .torrent file or the address of one"}
 		}
-		b, fname, err := s.FetchNZB(ctx, raw)
+		b, fname, err := s.fetchTorrentFile(ctx, raw)
 		if err != nil {
-			return job.NewJob{}, &InputError{Title: "cannot fetch the torrent file", Detail: err.Error()}
+			return job.NewJob{}, err
 		}
 		body, display, name = b, RedactURL(raw), NameFromFilename(fname)
 	}
@@ -135,7 +138,7 @@ func (s *Service) prepareTorrent(ctx context.Context, sub Submission) (job.NewJo
 		Name: jn, Category: category, Password: pw, Priority: prio, Kind: job.KindTorrent, Bytes: bytes,
 		OutputDir: dir, PostProcess: &pp, Source: display, NZBHash: job.TorrentHash(src.InfoHash),
 		StartPaused: sub.StartPaused, ViaAPI: sub.ViaAPI, Client: sub.Client,
-		Torrent: &src,
+		Torrent: &src, Route: sub.route,
 	}, nil
 }
 

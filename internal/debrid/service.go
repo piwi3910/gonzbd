@@ -107,6 +107,10 @@ type Client interface {
 	// Resolve returns the download address of a file of an item. It may be called again after a
 	// restart: addresses are not kept.
 	Resolve(ctx context.Context, remoteID string, link bool, f File) (string, error)
+	// Cached asks whether the service has the torrents of the given info hashes (lower-case hex)
+	// already (GONZBD-293). Every hash is in the answer. A service without a cache check returns
+	// ErrNoCacheCheck.
+	Cached(ctx context.Context, hashes []string) (map[string]CacheState, error)
 	// Delete removes an item Gonzo added; an item that is gone already is not an error.
 	Delete(ctx context.Context, remoteID string, link bool) error
 }

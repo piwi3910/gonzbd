@@ -28,54 +28,74 @@ import (
 // maxTorrentBytes caps a .torrent file sent to a service.
 const maxTorrentBytes = 8 << 20
 
+// debridRoute is where a submission goes at a debrid service: the account, whether the submission
+// named it, and the policies of the category that decide what an uncached torrent does.
+type debridRoute struct {
+	ID string
+	// Chosen says the submission named the account, so the category's policies do not apply.
+	Chosen bool
+	// Routes is the ordered list of routes of the category (its own, else the default category's, else
+	// debrid.DefaultRoutes); Unknown is the list for a torrent the check cannot place, empty to treat it
+	// as not cached.
+	Routes, Unknown []debrid.Step
+}
+
 // debridTarget returns the account sub goes to, "" when it goes to none. A submission that names an
 // account the user may not use, or cannot go to debrid at all, is an InputError.
-func (s *Service) debridTarget(ctx context.Context, sub Submission) (string, error) {
+func (s *Service) debridTarget(ctx context.Context, sub Submission) (debridRoute, error) {
 	if s.o.DebridAccounts == nil {
 		if sub.Debrid != "" {
-			return "", &InputError{Title: "debrid is not available", Detail: "no debrid accounts can be used here"}
+			return debridRoute{}, &InputError{Title: "debrid is not available", Detail: "no debrid accounts can be used here"}
 		}
-		return "", nil
+		return debridRoute{}, nil
 	}
 	if id := strings.TrimSpace(sub.Debrid); id != "" {
 		if _, scoped := owner.Scope(ctx); scoped {
 			// The accounts are the admin's: a user's torrents go where their category sends them.
-			return "", &InputError{Title: "debrid account not allowed", Detail: "an admin decides which debrid account fetches downloads: torrents follow the category's setting", Forbidden: true}
+			return debridRoute{}, &InputError{Title: "debrid account not allowed", Detail: "an admin decides which debrid account fetches downloads: torrents follow the category's setting", Forbidden: true}
 		}
 		if _, err := s.o.DebridAccounts.Get(ctx, id); err != nil {
 			if errors.Is(err, debrid.ErrAccountNotFound) {
-				return "", &InputError{Title: "unknown debrid account", Detail: "the debrid account of the submission does not exist"}
+				return debridRoute{}, &InputError{Title: "unknown debrid account", Detail: "the debrid account of the submission does not exist"}
 			}
-			return "", err
+			return debridRoute{}, err
 		}
 		if !debridable(sub) {
-			return "", &InputError{Title: "not for a debrid service", Detail: "only a torrent, a magnet link or an http(s) link to a hoster can be sent to a debrid account"}
+			return debridRoute{}, &InputError{Title: "not for a debrid service", Detail: "only a torrent, a magnet link or an http(s) link to a hoster can be sent to a debrid account"}
 		}
-		return id, nil
+		return debridRoute{ID: id, Chosen: true}, nil
 	}
 	if DetectKind(sub) != job.KindTorrent {
-		return "", nil
+		return debridRoute{}, nil
 	}
 	_, cat, err := s.resolveCategory(ctx, sub, nil)
 	if err != nil {
-		return "", err
+		return debridRoute{}, err
 	}
-	id := cat.DebridAccount
-	if id == "" && cat.Name != categories.Default && s.o.Categories != nil {
+	id, routes, unknown := cat.DebridAccount, cat.DebridRoutes, cat.DebridUnknownRoutes
+	if cat.Name != categories.Default && s.o.Categories != nil {
 		if def, derr := s.o.Categories.Get(ctx, ""); derr == nil {
-			id = def.DebridAccount
+			if id == "" {
+				id = def.DebridAccount
+			}
+			if len(routes) == 0 {
+				routes = def.DebridRoutes
+			}
+			if len(unknown) == 0 {
+				unknown = def.DebridUnknownRoutes
+			}
 		}
 	}
 	if id == "" || id == categories.DebridNone {
-		return "", nil
+		return debridRoute{}, nil
 	}
 	if _, err := s.o.DebridAccounts.Get(ctx, id); err != nil {
 		if errors.Is(err, debrid.ErrAccountNotFound) {
-			return "", nil // the account was removed: the route is gone
+			return debridRoute{}, nil // the account was removed: the route is gone
 		}
-		return "", err
+		return debridRoute{}, err
 	}
-	return id, nil
+	return debridRoute{ID: id, Routes: debrid.Steps(routes), Unknown: debrid.Steps(unknown)}, nil
 }
 
 // debridable reports whether a submission is something a debrid service takes.
@@ -92,15 +112,15 @@ func debridable(sub Submission) bool {
 }
 
 // checkKinds is CheckKinds that lets a submission through that goes to a debrid account, and records
-// the account in the submission.
+// the account in the submission. A torrent that the category sends to an account is first routed
+// (planRoutes): it may go to the BitTorrent client instead, or be refused.
 func (s *Service) checkKinds(ctx context.Context, subs []Submission) error {
+	errs := s.planRoutes(ctx, subs)
 	for i := range subs {
-		acct, err := s.debridTarget(ctx, subs[i])
-		if err != nil {
-			return err
+		if errs[i] != nil {
+			return errs[i]
 		}
-		if acct != "" {
-			subs[i].Debrid = acct
+		if subs[i].Debrid != "" {
 			continue
 		}
 		if err := checkKinds(subs[i:i+1], s.o.Torrents); err != nil {
@@ -123,6 +143,9 @@ func (s *Service) prepareDebrid(ctx context.Context, sub Submission, acct string
 			return job.NewJob{}, &InputError{Title: "torrent file too large", Detail: "limit is 8 MiB"}
 		}
 		src.Input, src.Torrent, display = job.DebridTorrent, sub.NZB, "torrent file"
+		if sub.display != "" {
+			display = sub.display
+		}
 		name = NameFromFilename(sub.Filename)
 	case strings.HasPrefix(strings.ToLower(raw), "magnet:"):
 		hash := job.MagnetHash(raw)
@@ -142,9 +165,9 @@ func (s *Service) prepareDebrid(ctx context.Context, sub Submission, acct string
 			return job.NewJob{}, &InputError{Title: "not a web address", Detail: "the address cannot be parsed"}
 		}
 		if strings.HasSuffix(strings.ToLower(u.Path), ".torrent") {
-			body, fname, err := s.FetchNZB(ctx, raw)
+			body, fname, err := s.fetchTorrentFile(ctx, raw)
 			if err != nil {
-				return job.NewJob{}, &InputError{Title: "cannot fetch the torrent file", Detail: err.Error()}
+				return job.NewJob{}, err
 			}
 			if !looksLikeTorrent(body) {
 				return job.NewJob{}, &InputError{Title: "not a torrent file", Detail: "the address did not answer a .torrent file"}
@@ -169,7 +192,7 @@ func (s *Service) prepareDebrid(ctx context.Context, sub Submission, acct string
 		Name: jn, Category: category, Password: pw, Priority: prio, Kind: job.KindDebrid,
 		OutputDir: dir, PostProcess: &pp, Source: display, NZBHash: job.DebridHash(src),
 		StartPaused: sub.StartPaused, ViaAPI: sub.ViaAPI, Client: sub.Client,
-		Debrid: &src,
+		Debrid: &src, Route: sub.route,
 	}, nil
 }
 

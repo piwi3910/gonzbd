@@ -60,6 +60,8 @@ type historyJobDTO struct {
 	OutputPath         string      `json:"output_path"`
 	Failure            *failureDTO `json:"failure"`
 	ReportedTo         string      `json:"reported_to"`
+	// Route is the route a torrent took and why (GONZBD-293); absent when there was no route decision.
+	Route *routeDTO `json:"route,omitempty"`
 	// Cost is what the job's bytes cost on servers with a block price; null
 	// when none it used has one (GONZBD-152).
 	Cost     *float64 `json:"cost"`
@@ -91,6 +93,7 @@ func toHistoryDTO(j job.Job, d job.HistoryDetail) historyJobDTO {
 		DownloadedBytes: min(d.DownloadedBytes, max(j.Bytes, 0)),
 		Archived:        j.Archived, MarkedCompleted: j.MarkedCompleted, NotImported: d.NotImported,
 	}
+	out.Route = toRouteDTO(d.Route)
 	if d.Repaired {
 		out.Outcome = "repaired"
 	}

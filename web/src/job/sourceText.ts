@@ -2,6 +2,7 @@ import { t } from "../i18n/index.ts";
 import type {
   ChecksumState,
   DebridSourceInfo,
+  JobRoute,
   MirrorInfo,
   TorboxInfo,
 } from "../api/types.ts";
@@ -80,5 +81,37 @@ export function torboxRows(d: TorboxInfo) {
         ? t("job.source.debrid.deleted")
         : debridStatus(d.status),
     },
+  ];
+}
+
+/**
+ * The rows that say which way a torrent went and why (GONZBD-293): the route, then the cache check or
+ * the category's policy that decided it. A reason code this build does not know shows the server's English.
+ */
+export function routeRows(r: JobRoute | undefined) {
+  if (!r) return [];
+  const service = r.service ?? "";
+  const route =
+    r.route === "torrent"
+      ? t("job.route.torrent")
+      : t("job.route.debrid", { service });
+  const known = [
+    "cache_off",
+    "chosen",
+    "cached",
+    "not_cached",
+    "no_check",
+    "check_failed",
+    "no_hash",
+    "torrent_unavailable",
+  ];
+  const why =
+    r.reason_code && known.includes(r.reason_code)
+      ? // i18n: job.route.reason.*
+        t(`job.route.reason.${r.reason_code}`, { service })
+      : (r.reason ?? "");
+  return [
+    { label: t("job.route.title"), value: route },
+    ...(why ? [{ label: t("job.route.why"), value: why }] : []),
   ];
 }

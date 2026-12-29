@@ -87,29 +87,32 @@ func (s *Service) SubmitLinks(ctx context.Context, subs []Submission) ([]LinkRes
 			continue
 		}
 		if unsupportedLink(raw) {
-			acct, err := s.debridTarget(ctx, subs[i])
-			if err == nil && acct == "" && s.o.Torrents {
-				// The link list is the user's own route (GONZBD-228): the torrent downloader takes it.
-				sub := subs[i]
-				sub.Kind = SubmitTorrent
-				n, err := s.prepareTorrent(ctx, sub)
-				if err != nil {
+			sub := subs[i]
+			if s.o.Torrents {
+				sub.Kind = SubmitTorrent // the link list is the user's own route (GONZBD-228)
+			}
+			plan := []Submission{sub}
+			if err := s.planRoutes(ctx, plan)[0]; err != nil {
+				var in *InputError
+				if errors.As(err, &in) && in.Code == CodeDebridRefused {
 					out[i] = LinkResult{Status: LinkInvalid, Reason: RedactText(err.Error())}
-					continue
+				} else {
+					out[i] = LinkResult{Status: LinkUnsupported, Reason: UnsupportedLinkReason}
 				}
-				r, err := s.storeLink(ctx, n, subs[i].AllowDuplicate)
-				if err != nil {
-					return nil, err
-				}
-				out[i] = r
 				continue
 			}
-			if err != nil || acct == "" {
+			sub = plan[0]
+			var n job.NewJob
+			var err error
+			switch {
+			case sub.Debrid != "": // a torrent or magnet link the category sends to a debrid account (GONZBD-227)
+				n, err = s.prepareDebrid(ctx, sub, sub.Debrid)
+			case s.o.Torrents:
+				n, err = s.prepareTorrent(ctx, sub)
+			default:
 				out[i] = LinkResult{Status: LinkUnsupported, Reason: UnsupportedLinkReason}
 				continue
 			}
-			// A torrent or magnet link the category sends to a debrid account (GONZBD-227).
-			n, err := s.prepareDebrid(ctx, subs[i], acct)
 			if err != nil {
 				out[i] = LinkResult{Status: LinkInvalid, Reason: RedactText(err.Error())}
 				continue
@@ -118,6 +121,7 @@ func (s *Service) SubmitLinks(ctx context.Context, subs []Submission) ([]LinkRes
 			if err != nil {
 				return nil, err
 			}
+			s.announceRoute(ctx, r.Job, sub.route)
 			out[i] = r
 			continue
 		}

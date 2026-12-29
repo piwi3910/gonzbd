@@ -372,6 +372,20 @@ export const csSettingsA = {
   "settings.categoriesCard.torbox.always": "Vždy",
   "settings.categoriesCard.torboxAccount": "Účet TorBox",
   "settings.categoriesCard.torboxAccount.auto": "Automaticky",
+  "settings.categoriesCard.debridUncached": "Pokud není v mezipaměti",
+  "settings.categoriesCard.debridUncached.hint":
+    "Co se stane s torrentem této kategorie, když ho služba debrid nemá v mezipaměti.",
+  "settings.categoriesCard.debridUnknown": "Pokud služba nedokáže odpovědět",
+  "settings.categoriesCard.debridUnknown.hint":
+    "Totéž, když služba nemá kontrolu mezipaměti (Real-Debrid, AllDebrid), kontrola selže nebo torrent nemá info hash. Stahování to nikdy nezdržuje.",
+  "settings.categoriesCard.debridPolicy.debrid": "Přesto poslat do debrid",
+  "settings.categoriesCard.debridPolicy.torrent":
+    "Stáhnout klientem BitTorrent",
+  "settings.categoriesCard.debridPolicy.refuse": "Odmítnout",
+  "settings.categoriesCard.debridPolicy.asUncached":
+    "Brát jako není v mezipaměti",
+  "settings.categoriesCard.debridPolicy.custom":
+    "Vlastní pořadí (nastavené přes API)",
   "settings.categoriesCard.matchNames": "Odpovídající názvy",
   "settings.categoriesCard.matchNames.hint":
     "Použije se, když úloha přijde bez kategorie",

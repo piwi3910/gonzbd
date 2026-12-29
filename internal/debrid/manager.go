@@ -196,6 +196,16 @@ func (m *Manager) Client(ctx context.Context, id string) (Client, error) {
 	return m.For(a)
 }
 
+// Cached asks the service of account id whether it has the torrents of hashes cached (GONZBD-293).
+// It returns debrid.ErrNoCacheCheck for a service without a cache check.
+func (m *Manager) Cached(ctx context.Context, id string, hashes []string) (map[string]CacheState, error) {
+	cl, err := m.Client(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return cl.Cached(ctx, hashes)
+}
+
 // For returns the client of an account that need not be stored (the test of a form).
 func (m *Manager) For(a Account) (Client, error) {
 	url := ""

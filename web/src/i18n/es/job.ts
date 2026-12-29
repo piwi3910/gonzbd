@@ -176,6 +176,21 @@ export const esJob = {
   "job.source.checksum.pending": "aún sin comprobar",
   "job.source.checksum.verified": "coincide",
   "job.source.checksum.verifying": "comprobando",
+  "job.route.title": "Ruta",
+  "job.route.why": "Motivo",
+  "job.route.debrid": "Enviado a {service}",
+  "job.route.torrent": "Cliente BitTorrent",
+  "job.route.reason.cache_off": "La categoría no pregunta si está en caché",
+  "job.route.reason.chosen": "La descarga indica esta cuenta",
+  "job.route.reason.cached": "En caché en {service}",
+  "job.route.reason.not_cached": "No está en caché en {service}",
+  "job.route.reason.no_check": "{service} no tiene comprobación de caché",
+  "job.route.reason.check_failed":
+    "Falló la comprobación de caché en {service}",
+  "job.route.reason.no_hash":
+    "El torrent no tiene hash de información que comprobar",
+  "job.route.reason.torrent_unavailable":
+    "Esta descarga no puede usar el cliente BitTorrent, así que fue a {service}",
   "job.source.debrid.account": "Cuenta",
   "job.source.debrid.deleted": "Eliminado del servicio",
   "job.source.debrid.fetched": "Descargado",

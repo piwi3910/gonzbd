@@ -49,6 +49,9 @@ type HistoryDetail struct {
 	// written when it stopped. For any other job: what its servers delivered
 	// in total (job_servers), 0 when that was never recorded.
 	DownloadedBytes int64
+	// Route is the route a torrent took and why (GONZBD-293); nil for a job that went through no
+	// route decision.
+	Route *Route
 	// NotImported says the job's output folder is still in place after the
 	// configured time and no app took it (GONZBD-261).
 	NotImported bool
@@ -235,6 +238,19 @@ func (r *Repo) HistoryDetails(ctx context.Context, states map[string]State) (map
 			}
 			d := out[id]
 			d.ReportedTo = c
+			out[id] = d
+			return nil
+		})
+	}
+	if err == nil {
+		err = run(ids, `SELECT job_id, route, cache, reason_code, reason, service FROM job_route WHERE job_id IN (?#)`, func(rows *sql.Rows) error {
+			var id string
+			var v Route
+			if err := rows.Scan(&id, &v.Route, &v.Cache, &v.Code, &v.Reason, &v.Service); err != nil {
+				return err
+			}
+			d := out[id]
+			d.Route = &v
 			out[id] = d
 			return nil
 		})

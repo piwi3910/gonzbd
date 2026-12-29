@@ -380,7 +380,31 @@ cannot be sent to debrid (400), nor an unknown account. Without `debrid`, a torr
 or magnet link goes to the account its category names (`debrid_account` of
 `PUT /api/v1/categories/{name}`: an account id, `""` to follow the default
 category, `"none"`), and is downloaded by Gonzo as a [torrent](#torrents) when
-there is none; `POST /api/v1/jobs/links` follows the same routing. On the queue, a
+there is none; `POST /api/v1/jobs/links` follows the same routing.
+
+The routing of torrents that go to an account is an ordered list of routes
+(GONZBD-293), tried in turn: `debrid_cached` (the service has it cached),
+`torrent` (Gonzo's BitTorrent client, as a [torrent](#torrents) job),
+`debrid_uncached` (the service does not have it and fetches it itself) and
+`refuse`; a list that is used up refuses. `GET /api/v1/settings/routing` returns
+the global default (`routes`, `unknown_routes`, the lists of the default category)
+and each category's own (`categories`); `PUT` sets the default, and
+`debrid_routes` and `debrid_unknown_routes` of `PUT /api/v1/categories/{name}` set a
+category's. An empty list follows the default, whose empty list is
+`["debrid_cached", "debrid_uncached"]` (every torrent goes to the service, and the
+service is not asked). `unknown_routes` is the list for a torrent the check cannot
+place (no cache check, the check failed or timed out, no readable info hash);
+empty treats it as not cached. A refused torrent is **422** with the error reason
+`debrid_cache_refused` and the cause in `detail`; nothing is stored. The `services`
+of the accounts list say which can be asked (`cache_check`: Premiumize and TorBox;
+Real-Debrid and AllDebrid cannot).
+A job that went through the decision has `route` in its detail
+(`GET /api/v1/jobs/{id}`, `detail.route`) and in each entry of `GET /api/v1/history`:
+`route` (`debrid` or `torrent`), `cache` (`cached`, `not_cached`, `unknown`), `reason_code`
+(`cache_off`, `chosen`, `cached`, `not_cached`, `no_check`, `check_failed`, `no_hash`,
+`torrent_unavailable`), `reason` in English and `service`.
+
+On the queue, a
 debrid job reports `remote` (`queued`, `downloading`, `ready`) and
 `remote_percent` while the service works, in the queue list and in the `job`
 events.
