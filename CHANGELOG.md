@@ -6,6 +6,10 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 ## [Unreleased]
 
+### Changed
+
+- Showing or copying the Full API key or the NZB key works for as long as you are signed in. It used to need a sign-in within the last 10 minutes and asked you to sign in again after that. The request still needs the session's CSRF token.
+
 ### Fixed
 
 - Copy buttons (API keys, links, paths, codes) work when Gonzo is opened over plain HTTP, where browsers hide the clipboard API: they fall back to the older copy command.
