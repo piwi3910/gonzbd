@@ -13127,6 +13127,7 @@ components:
                         completed,
                         health,
                         discover-feed,
+                        peers-map,
                       ]
                   width:
                     {
@@ -14602,8 +14603,16 @@ components:
                   could not be placed.
                 example: BE
               peers: { type: integer, minimum: 1 }
-              up_bps: { type: integer, description: Bytes per second sent to the peers there. }
-              down_bps: { type: integer, description: Bytes per second received from the peers there. }
+              up_bps:
+                {
+                  type: integer,
+                  description: Bytes per second sent to the peers there.,
+                }
+              down_bps:
+                {
+                  type: integer,
+                  description: Bytes per second received from the peers there.,
+                }
         attribution:
           type: object
           description: The data the countries come from and the credit its licence asks for.

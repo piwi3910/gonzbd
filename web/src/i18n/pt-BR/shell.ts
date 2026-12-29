@@ -393,4 +393,6 @@ export const ptBRShell = {
     "{count, plural, one {# conta indisponível} other {# contas indisponíveis}}",
   "shell.health.debridExpiring":
     "{count, plural, one {# premium termina em breve} other {# premiums terminam em breve}}",
+  "prefs.cards.peersMap.label": "Pares por país",
+  "prefs.cards.peersMap.sub": "De onde vêm os pares dos seus torrents",
 } satisfies Record<keyof typeof shell, string>;

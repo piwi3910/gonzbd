@@ -255,4 +255,19 @@ export const csDashboard = {
   "dashboard.web.sites":
     "{count, plural, one {# web} few {# weby} many {# webu} other {# webů}} s vlastními hlavičkami nebo cookie",
   "dashboard.web.sourcesNone": "žádný vzdálený zdroj",
+  "dashboard.peersMap.title": "Peery podle zemí",
+  "dashboard.peersMap.empty": "Neběží žádný torrent, takže nejsou žádní peery.",
+  "dashboard.peersMap.error": "Seznam se nepodařilo načíst.",
+  "dashboard.peersMap.unknown": "Neznámá",
+  "dashboard.peersMap.dataBy": "Údaje o zemích od",
+  "dashboard.peersMap.noData":
+    "Tato verze nemá údaje o zemích: peery se počítají bez země.",
+  "dashboard.peersMap.asTable": "Zobrazit jako tabulku",
+  "dashboard.peersMap.asList": "Zobrazit jako seznam",
+  "dashboard.peersMap.colCountry": "Země",
+  "dashboard.peersMap.colPeers": "Peery",
+  "dashboard.peersMap.colUp": "Odesílání",
+  "dashboard.peersMap.colDown": "Stahování",
+  "dashboard.peersMap.tableAria": "Peery podle zemí jako tabulka",
+  "dashboard.peersMap.listAria": "Peery podle zemí, nejvíce první",
 } satisfies Record<keyof typeof dashboard, string>;

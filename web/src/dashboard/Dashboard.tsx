@@ -64,6 +64,7 @@ import {
   discoverShown,
   useDiscoverFeed,
 } from "./DiscoverFeedCard.tsx";
+import { PeersMapCard, usePeerCountries } from "./PeersMapCard.tsx";
 import { PostProcessingCard } from "./PostProcessingCard.tsx";
 import { ServersCard } from "./ServersCard.tsx";
 import {
@@ -201,6 +202,12 @@ export function Dashboard() {
     ...Object.values(prefs.dashboard.layouts ?? {}),
   ].some((l) => l?.some((c) => c.id === "discover-feed" && !c.hidden));
   const discover = useDiscoverFeed(wantsDiscover);
+  // The Peers by country card asks the server only when a layout holds it (GONZBD-335).
+  const wantsPeers = [
+    prefs.dashboard.cards,
+    ...Object.values(prefs.dashboard.layouts ?? {}),
+  ].some((l) => l?.some((c) => c.id === "peers-map" && !c.hidden));
+  const peers = usePeerCountries(wantsPeers);
   const [range, setRange] = useState(prefs.time_range);
   // The saved time range applies once, when the preferences arrive.
   const rangeSynced = useRef(false);
@@ -743,6 +750,9 @@ export function Dashboard() {
     quota: () => <QuotaCard />,
     "discover-feed": () => (
       <DiscoverFeedCard state={discover.state} onRetry={discover.reload} />
+    ),
+    "peers-map": () => (
+      <PeersMapCard state={peers.state} onRetry={peers.reload} />
     ),
   };
   const editing = useRoute() === "customize";

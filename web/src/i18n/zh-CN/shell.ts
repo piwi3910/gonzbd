@@ -379,4 +379,6 @@ export const zhCNShell = {
   "shell.health.web": "网站：{count}",
   "shell.health.debridUnavailable": "{count, plural, other {# 个账户不可用}}",
   "shell.health.debridExpiring": "{count, plural, other {# 个会员即将到期}}",
+  "prefs.cards.peersMap.label": "按国家划分的对等端",
+  "prefs.cards.peersMap.sub": "种子对等端所在的国家",
 } satisfies Record<keyof typeof shell, string>;

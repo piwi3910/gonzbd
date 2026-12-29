@@ -250,4 +250,20 @@ export const dashboard = {
   "dashboard.web.sites":
     "{count, plural, one {# site} other {# sites}} with their own headers or cookie",
   "dashboard.web.sourcesNone": "no remote source",
+  "dashboard.peersMap.title": "Peers by country",
+  "dashboard.peersMap.empty":
+    "No torrent is running, so there are no peers to show.",
+  "dashboard.peersMap.error": "The list could not be loaded.",
+  "dashboard.peersMap.unknown": "Unknown",
+  "dashboard.peersMap.dataBy": "Country data by",
+  "dashboard.peersMap.noData":
+    "This build has no country data: the peers are counted without a country.",
+  "dashboard.peersMap.asTable": "Show as table",
+  "dashboard.peersMap.asList": "Show as list",
+  "dashboard.peersMap.colCountry": "Country",
+  "dashboard.peersMap.colPeers": "Peers",
+  "dashboard.peersMap.colUp": "Upload",
+  "dashboard.peersMap.colDown": "Download",
+  "dashboard.peersMap.tableAria": "Peers by country, as a table",
+  "dashboard.peersMap.listAria": "Peers by country, most first",
 } as const;

@@ -392,4 +392,6 @@ export const csShell = {
     "{count, plural, one {# účet není dostupný} few {# účty nejsou dostupné} many {# účtu není dostupných} other {# účtů není dostupných}}",
   "shell.health.debridExpiring":
     "{count, plural, one {# premium brzy skončí} few {# premium brzy skončí} many {# premium brzy skončí} other {# premium brzy skončí}}",
+  "prefs.cards.peersMap.label": "Peery podle zemí",
+  "prefs.cards.peersMap.sub": "Odkud jsou peery vašich torrentů",
 } satisfies Record<keyof typeof shell, string>;

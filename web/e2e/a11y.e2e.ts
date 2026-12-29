@@ -8,8 +8,20 @@ interface View {
   name: string;
   session: SessionKind;
   hash: string;
+  /** The widths to audit; the standard pair when left out. */
+  widths?: number[];
   /** Brings the view into the state to audit and waits until it is stable. */
   ready: (page: Page) => Promise<void>;
+}
+
+/** Adds the Peers by country card in Customize and leaves it, so the dashboard shows it (GONZBD-335). */
+async function addPeersCard(p: Page) {
+  await p.getByRole("button", { name: /^Add card/ }).click();
+  await p.getByRole("button", { name: "Add Peers by country" }).click();
+  await p.getByRole("button", { name: "Done" }).click();
+  await expect(
+    p.getByRole("heading", { name: "Peers by country" }),
+  ).toBeVisible();
 }
 
 const views: View[] = [
@@ -316,6 +328,37 @@ const views: View[] = [
     },
   },
   {
+    name: "dashboard peers by country as a list",
+    session: "authenticated",
+    hash: "#/customize",
+    // The phone has its own dashboard without Customize.
+    widths: [1440],
+    ready: async (p) => {
+      await addPeersCard(p);
+      await expect(p.getByText("Belgium")).toBeVisible();
+      await expect(p.getByRole("link", { name: "DB-IP" })).toBeVisible();
+    },
+  },
+  {
+    name: "dashboard peers by country as a table",
+    session: "authenticated",
+    hash: "#/customize",
+    widths: [1440],
+    ready: async (p) => {
+      await addPeersCard(p);
+      // The table alternative is a button away from the keyboard: focus it and press Enter.
+      await p.getByRole("button", { name: "Show as table" }).focus();
+      await p.keyboard.press("Enter");
+      await expect(
+        p.getByRole("region", { name: "Peers by country, as a table" }),
+      ).toBeVisible();
+      await expect(p.getByRole("rowheader", { name: "Belgium" })).toBeVisible();
+      await expect(
+        p.getByRole("columnheader", { name: "Peers" }),
+      ).toBeVisible();
+    },
+  },
+  {
     name: "import result",
     session: "authenticated",
     hash: "#/import",
@@ -340,7 +383,7 @@ const widths = [360, 1440];
 
 for (const view of views) {
   for (const theme of themes) {
-    for (const width of widths) {
+    for (const width of view.widths ?? widths) {
       test(`${view.name} / ${theme} / ${width}px has no serious axe violations and no horizontal scroll`, async ({
         page,
       }) => {

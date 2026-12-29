@@ -1537,3 +1537,21 @@ export interface DiscoverFeed {
   limit: number;
   items: DiscoverItem[];
 }
+
+/** GET /api/v1/torrents/peers/countries and the stream topic "torrents.peer_countries" (GONZBD-334). */
+export interface PeerCountries {
+  /** Most peers first; `country` is an ISO 3166-1 code, empty for peers that could not be placed. */
+  countries: {
+    country: string;
+    peers: number;
+    up_bps: number;
+    down_bps: number;
+  }[];
+  attribution: {
+    available: boolean;
+    source: string;
+    source_url: string;
+    licence: string;
+    built?: string;
+  };
+}

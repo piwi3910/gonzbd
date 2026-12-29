@@ -394,4 +394,6 @@ export const svShell = {
     "{count, plural, one {# konto otillgängligt} other {# konton otillgängliga}}",
   "shell.health.debridExpiring":
     "{count, plural, one {# premium upphör snart} other {# premium upphör snart}}",
+  "prefs.cards.peersMap.label": "Peers per land",
+  "prefs.cards.peersMap.sub": "Var peers för dina torrents finns",
 } satisfies Record<keyof typeof shell, string>;

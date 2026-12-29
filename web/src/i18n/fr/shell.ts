@@ -400,4 +400,6 @@ export const frShell = {
     "{count, plural, one {# compte indisponible} other {# comptes indisponibles}}",
   "shell.health.debridExpiring":
     "{count, plural, one {# premium se termine bientôt} other {# premiums se terminent bientôt}}",
+  "prefs.cards.peersMap.label": "Pairs par pays",
+  "prefs.cards.peersMap.sub": "D'où viennent les pairs de vos torrents",
 } satisfies Record<keyof typeof shell, string>;

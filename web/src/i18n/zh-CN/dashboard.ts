@@ -235,4 +235,18 @@ export const zhCNDashboard = {
   "dashboard.web.sites":
     "{count, plural, other {# 个网站}}有自己的请求头或 Cookie",
   "dashboard.web.sourcesNone": "没有远程源",
+  "dashboard.peersMap.title": "按国家划分的对等端",
+  "dashboard.peersMap.empty": "没有运行中的种子,因此没有对等端。",
+  "dashboard.peersMap.error": "无法加载列表。",
+  "dashboard.peersMap.unknown": "未知",
+  "dashboard.peersMap.dataBy": "国家数据来自",
+  "dashboard.peersMap.noData": "此版本没有国家数据:对等端将不按国家计数。",
+  "dashboard.peersMap.asTable": "以表格显示",
+  "dashboard.peersMap.asList": "以列表显示",
+  "dashboard.peersMap.colCountry": "国家",
+  "dashboard.peersMap.colPeers": "对等端",
+  "dashboard.peersMap.colUp": "上传",
+  "dashboard.peersMap.colDown": "下载",
+  "dashboard.peersMap.tableAria": "按国家划分的对等端(表格)",
+  "dashboard.peersMap.listAria": "按国家划分的对等端(从多到少)",
 } satisfies Record<keyof typeof dashboard, string>;

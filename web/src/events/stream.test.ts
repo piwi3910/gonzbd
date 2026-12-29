@@ -247,3 +247,29 @@ describe("downloadSpeed", () => {
     ).toBe(0);
   });
 });
+
+describe("the peers by country topic", () => {
+  // Fails if the body of "torrents.peer_countries" is not kept, or a malformed one replaces a good one.
+  it("keeps the latest body and ignores one without countries", () => {
+    const body = {
+      countries: [{ country: "BE", peers: 3, up_bps: 0, down_bps: 0 }],
+      attribution: { available: true },
+    };
+    const a = reduceStream(
+      { ...initialStream, seq: 1 },
+      batch(2, { topic: "torrents.peer_countries", key: "global", data: body }),
+      0,
+    ).state;
+    expect(a.peerCountries).toEqual(body);
+    const b = reduceStream(
+      a,
+      batch(3, {
+        topic: "torrents.peer_countries",
+        key: "global",
+        data: { nope: 1 },
+      }),
+      0,
+    ).state;
+    expect(b.peerCountries).toEqual(body);
+  });
+});

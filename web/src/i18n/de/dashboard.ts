@@ -262,4 +262,20 @@ export const deDashboard = {
   "dashboard.web.sites":
     "{count, plural, one {# Webseite} other {# Webseiten}} mit eigenen Headern oder Cookie",
   "dashboard.web.sourcesNone": "keine Remote-Quelle",
+  "dashboard.peersMap.title": "Peers nach Land",
+  "dashboard.peersMap.empty":
+    "Es läuft kein Torrent, daher gibt es keine Peers.",
+  "dashboard.peersMap.error": "Die Liste konnte nicht geladen werden.",
+  "dashboard.peersMap.unknown": "Unbekannt",
+  "dashboard.peersMap.dataBy": "Länderdaten von",
+  "dashboard.peersMap.noData":
+    "Dieser Build hat keine Länderdaten: Die Peers werden ohne Land gezählt.",
+  "dashboard.peersMap.asTable": "Als Tabelle anzeigen",
+  "dashboard.peersMap.asList": "Als Liste anzeigen",
+  "dashboard.peersMap.colCountry": "Land",
+  "dashboard.peersMap.colPeers": "Peers",
+  "dashboard.peersMap.colUp": "Upload",
+  "dashboard.peersMap.colDown": "Download",
+  "dashboard.peersMap.tableAria": "Peers nach Land als Tabelle",
+  "dashboard.peersMap.listAria": "Peers nach Land, die meisten zuerst",
 } satisfies Record<keyof typeof dashboard, string>;

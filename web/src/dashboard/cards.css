@@ -333,3 +333,28 @@
     position: static;
   }
 }
+
+/* The Peers by country card (GONZBD-335): a ranked list with a bar per country, or a table. */
+.gz-peers-bar {
+  flex: 1 1 auto;
+  min-width: 24px;
+  height: 6px;
+  appearance: none;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--az-border);
+}
+.gz-peers-bar::-webkit-progress-bar {
+  background: var(--az-border);
+}
+.gz-peers-bar::-webkit-progress-value {
+  background: var(--az-indicator);
+}
+.gz-peers-bar::-moz-progress-bar {
+  background: var(--az-indicator);
+}
+.gz-peers-table {
+  max-height: 260px;
+  overflow: auto;
+}

@@ -238,6 +238,13 @@ export const CARD_DEFS: CardDef[] = [
     "compass",
     "m",
   ),
+  card(
+    "peers-map",
+    "prefs.cards.peersMap.label",
+    "prefs.cards.peersMap.sub",
+    "globe",
+    "m",
+  ),
 ];
 
 export const cardDef = (id: string): CardDef | undefined =>

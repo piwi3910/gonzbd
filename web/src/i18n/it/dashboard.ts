@@ -257,4 +257,20 @@ export const itDashboard = {
   "dashboard.web.sites":
     "{count, plural, one {# sito} other {# siti}} con intestazioni o cookie propri",
   "dashboard.web.sourcesNone": "nessuna fonte remota",
+  "dashboard.peersMap.title": "Peer per paese",
+  "dashboard.peersMap.empty":
+    "Nessun torrent è in corso, quindi non ci sono peer.",
+  "dashboard.peersMap.error": "Impossibile caricare l'elenco.",
+  "dashboard.peersMap.unknown": "Sconosciuto",
+  "dashboard.peersMap.dataBy": "Dati dei paesi di",
+  "dashboard.peersMap.noData":
+    "Questa build non ha dati sui paesi: i peer sono contati senza paese.",
+  "dashboard.peersMap.asTable": "Mostra come tabella",
+  "dashboard.peersMap.asList": "Mostra come elenco",
+  "dashboard.peersMap.colCountry": "Paese",
+  "dashboard.peersMap.colPeers": "Peer",
+  "dashboard.peersMap.colUp": "Upload",
+  "dashboard.peersMap.colDown": "Download",
+  "dashboard.peersMap.tableAria": "Peer per paese, come tabella",
+  "dashboard.peersMap.listAria": "Peer per paese, i più numerosi prima",
 } satisfies Record<keyof typeof dashboard, string>;

@@ -394,4 +394,6 @@ export const esShell = {
     "{count, plural, one {# cuenta no disponible} other {# cuentas no disponibles}}",
   "shell.health.debridExpiring":
     "{count, plural, one {# premium termina pronto} other {# premium terminan pronto}}",
+  "prefs.cards.peersMap.label": "Pares por país",
+  "prefs.cards.peersMap.sub": "De dónde son los pares de tus torrents",
 } satisfies Record<keyof typeof shell, string>;
