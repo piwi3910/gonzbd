@@ -87,4 +87,31 @@ export const plActivity = {
   "activity.bell.open": "Otwórz dziennik aktywności",
   "activity.bell.view": "Zobacz aktywność",
   "activity.event.debridPremium": "Wygasanie premium debrid",
+  "activity.event.seedingGoal": "Osiągnięto cel seedowania",
+  "activity.event.killSwitch": "Wyłącznik awaryjny torrentów",
+  "activity.coded.seedingGoal.title": "{name} osiągnął swój cel seedowania",
+  "activity.coded.seedingGoal.ratio": "Osiągnięto współczynnik {ratio}.",
+  "activity.coded.seedingGoal.time": "Seedowano przez {minutes} min.",
+  "activity.coded.killSwitch.down":
+    "Sieć torrentów niedostępna: torrenty są wstrzymane",
+  "activity.coded.killSwitch.up":
+    "Sieć torrentów wróciła: torrenty są kontynuowane",
+  "activity.coded.killSwitch.reason.noInterface":
+    "Nie wybrano interfejsu sieciowego.",
+  "activity.coded.killSwitch.reason.interfacesUnreadable":
+    "Nie można wyświetlić interfejsów sieciowych.",
+  "activity.coded.killSwitch.reason.interfaceDown":
+    "Interfejs {interface} jest wyłączony.",
+  "activity.coded.killSwitch.reason.interfaceNoAddress":
+    "Interfejs {interface} nie ma adresu.",
+  "activity.coded.killSwitch.reason.interfaceMissing":
+    "Interfejs {interface} nie istnieje.",
+  "activity.coded.killSwitch.reason.noProxy":
+    "Nie ustawiono serwera proxy SOCKS5.",
+  "activity.coded.killSwitch.reason.proxyInvalid":
+    "Adres serwera proxy SOCKS5 jest nieprawidłowy.",
+  "activity.coded.killSwitch.reason.proxyUnreachable":
+    "Serwer proxy SOCKS5 nie odpowiada.",
+  "activity.coded.killSwitch.reason.unknown":
+    "Ścieżka sieciowa jest nieużyteczna.",
 } satisfies Record<keyof typeof activity, string>;

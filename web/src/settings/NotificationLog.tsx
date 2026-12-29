@@ -9,6 +9,7 @@ import {
   Skeleton,
 } from "../ds/index.ts";
 import { useLive } from "../events/useEventStream.ts";
+import { codedText } from "../activity/model.ts";
 import { t } from "../i18n/index.ts";
 import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
 import { errorText } from "./helpers.ts";
@@ -36,6 +37,10 @@ const LEVEL_TONE = {
 } as const;
 
 /** One delivery attempt: result, channel, type, attempt, what came back. */
+/** The words of an event that carries a code and params, in the language in force. */
+const coded = (e: LogEvent) =>
+  e.code ? codedText(e.code, e.params) : undefined;
+
 export function DeliveryLine({
   d,
   onResend,
@@ -261,10 +266,15 @@ export function NotificationLog() {
                     {LOG_EVENT_LABELS[e.type] ?? e.type}
                   </Badge>
                   {e.source_kind && <ProtocolBadge kind={e.source_kind} />}
-                  <strong className="gz-nlog__subject">{e.subject}</strong>
-                  {e.message && e.message !== e.subject && (
-                    <span className="hint gz-nlog__msg">{e.message}</span>
-                  )}
+                  <strong className="gz-nlog__subject">
+                    {coded(e)?.title ?? e.subject}
+                  </strong>
+                  {(coded(e) ? coded(e)?.detail : e.message) &&
+                    (coded(e)?.detail ?? e.message) !== e.subject && (
+                      <span className="hint gz-nlog__msg">
+                        {coded(e)?.detail ?? e.message}
+                      </span>
+                    )}
                 </div>
                 {e.deliveries.length === 0 ? (
                   <p className="hint gz-nlog__none">

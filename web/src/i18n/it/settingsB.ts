@@ -791,4 +791,6 @@ export const itSettingsB = {
     "Le modifiche si applicano al salvataggio; ogni sezione mostra cosa riguarda",
   "settings.settings.title": "Impostazioni",
   "settings.notifLog.event.debridPremium": "Premium debrid in scadenza",
+  "settings.notifLog.event.seedingGoal": "Obiettivo di seeding raggiunto",
+  "settings.notifLog.event.killSwitch": "Kill switch dei torrent",
 } satisfies Record<keyof typeof settingsB, string>;

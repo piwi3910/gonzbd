@@ -729,4 +729,6 @@ export const plSettingsC = {
   "settings.quota.restore": "Przywróć wstrzymanie: {name}",
   "settings.quota.remove": "Usuń limity: {name}",
   "settings.webhooks.event.debridPremium": "Wygasanie premium debrid",
+  "settings.webhooks.event.seedingGoal": "Osiągnięto cel seedowania",
+  "settings.webhooks.event.killSwitch": "Wyłącznik awaryjny torrentów",
 } satisfies Record<keyof typeof settingsC, string>;

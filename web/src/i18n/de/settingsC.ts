@@ -749,4 +749,6 @@ export const deSettingsC = {
   "settings.quota.restore": "Sperre von {name} wiederherstellen",
   "settings.quota.remove": "Limits von {name} entfernen",
   "settings.webhooks.event.debridPremium": "Debrid-Premium läuft aus",
+  "settings.webhooks.event.seedingGoal": "Seeding-Ziel erreicht",
+  "settings.webhooks.event.killSwitch": "Torrent-Kill-Switch",
 } satisfies Record<keyof typeof settingsC, string>;

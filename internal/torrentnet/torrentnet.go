@@ -98,7 +98,24 @@ type DownError struct {
 	// Mode is the configured mode the path is down in.
 	Mode   Mode
 	Reason string
+	// Code says why in a word a client can translate (the Code constants), and Params holds what it
+	// names (the interface); Reason is the English wording of the same.
+	Code   string
+	Params map[string]any
 }
+
+// Codes of a DownError (GONZBD-327).
+const (
+	CodeUnknownMode          = "unknown_mode"
+	CodeNoInterface          = "no_interface"
+	CodeInterfacesUnreadable = "interfaces_unreadable"
+	CodeInterfaceDown        = "interface_down"
+	CodeInterfaceNoAddress   = "interface_no_address"
+	CodeInterfaceMissing     = "interface_missing"
+	CodeNoProxy              = "no_proxy"
+	CodeProxyInvalid         = "proxy_invalid"
+	CodeProxyUnreachable     = "proxy_unreachable"
+)
 
 func (e *DownError) Error() string { return e.Reason }
 
@@ -183,7 +200,7 @@ func (r *Resolver) Resolve(ctx context.Context) (Route, error) {
 	case SOCKS5:
 		rt, err = r.resolveProxy(ctx, c)
 	default:
-		err = &DownError{Reason: fmt.Sprintf("unknown network mode %q", string(c.Mode))}
+		err = &DownError{Code: CodeUnknownMode, Reason: fmt.Sprintf("unknown network mode %q", string(c.Mode))}
 	}
 	var de *DownError
 	if errors.As(err, &de) {
@@ -195,7 +212,7 @@ func (r *Resolver) Resolve(ctx context.Context) (Route, error) {
 func (r *Resolver) resolveInterface(c Config) (Route, error) {
 	name := strings.TrimSpace(c.Interface)
 	if name == "" {
-		return Route{}, &DownError{Reason: "no network interface is chosen"}
+		return Route{}, &DownError{Code: CodeNoInterface, Reason: "no network interface is chosen"}
 	}
 	lookup := r.Interfaces
 	if lookup == nil {
@@ -203,14 +220,14 @@ func (r *Resolver) resolveInterface(c Config) (Route, error) {
 	}
 	ifs, err := lookup()
 	if err != nil {
-		return Route{}, &DownError{Reason: "the network interfaces cannot be listed: " + err.Error()}
+		return Route{}, &DownError{Code: CodeInterfacesUnreadable, Reason: "the network interfaces cannot be listed: " + err.Error()}
 	}
 	for _, i := range ifs {
 		if i.Name != name {
 			continue
 		}
 		if !i.Up {
-			return Route{}, &DownError{Reason: "interface " + name + " is down"}
+			return Route{}, &DownError{Code: CodeInterfaceDown, Params: map[string]any{"interface": name}, Reason: "interface " + name + " is down"}
 		}
 		rt := Route{Mode: Interface, Iface: name}
 		for _, ip := range i.Addrs {
@@ -226,20 +243,20 @@ func (r *Resolver) resolveInterface(c Config) (Route, error) {
 			}
 		}
 		if rt.IPv4 == nil && rt.IPv6 == nil {
-			return Route{}, &DownError{Reason: "interface " + name + " has no address"}
+			return Route{}, &DownError{Code: CodeInterfaceNoAddress, Params: map[string]any{"interface": name}, Reason: "interface " + name + " has no address"}
 		}
 		return rt, nil
 	}
-	return Route{}, &DownError{Reason: "interface " + name + " does not exist"}
+	return Route{}, &DownError{Code: CodeInterfaceMissing, Params: map[string]any{"interface": name}, Reason: "interface " + name + " does not exist"}
 }
 
 func (r *Resolver) resolveProxy(ctx context.Context, c Config) (Route, error) {
 	if strings.TrimSpace(c.Proxy) == "" {
-		return Route{}, &DownError{Reason: "no SOCKS5 proxy is set"}
+		return Route{}, &DownError{Code: CodeNoProxy, Reason: "no SOCKS5 proxy is set"}
 	}
 	u, err := nntp.ParseProxy(strings.TrimSpace(c.Proxy))
 	if err != nil {
-		return Route{}, &DownError{Reason: "the SOCKS5 proxy address is invalid: " + err.Error()}
+		return Route{}, &DownError{Code: CodeProxyInvalid, Reason: "the SOCKS5 proxy address is invalid: " + err.Error()}
 	}
 	every := r.ProbeEvery
 	if every <= 0 {
@@ -267,7 +284,7 @@ func (r *Resolver) resolveProxy(ctx context.Context, c Config) (Route, error) {
 func routeOrDown(u *url.URL, perr error) (Route, error) {
 	rt := Route{Mode: SOCKS5, Proxy: u}
 	if perr != nil {
-		return Route{}, &DownError{Reason: "the " + rt.Label() + " does not answer: " + perr.Error()}
+		return Route{}, &DownError{Code: CodeProxyUnreachable, Reason: "the " + rt.Label() + " does not answer: " + perr.Error()}
 	}
 	return rt, nil
 }

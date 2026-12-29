@@ -13,6 +13,8 @@ import { hrefFor } from "../router.ts";
 import type { FeedView } from "./hooks.ts";
 import {
   clockSeconds,
+  eventDetail,
+  eventTitle,
   lookOf,
   toastTone,
   type ActivityEvent,
@@ -212,9 +214,11 @@ export function Bell({ feed }: { feed: Feed }) {
                       <Icon name={look.icon} size={16} />
                     </span>
                     <div>
-                      <b>{e.title}</b>
-                      {e.detail && (
-                        <span className="gz-bellpanel__detail">{e.detail}</span>
+                      <b>{eventTitle(e)}</b>
+                      {eventDetail(e) && (
+                        <span className="gz-bellpanel__detail">
+                          {eventDetail(e)}
+                        </span>
                       )}
                     </div>
                     <time className="gz-mono" dateTime={e.at}>
@@ -253,7 +257,7 @@ export function Toasts({
           <Toast
             key={e.id}
             tone={toastTone(e.level)}
-            title={e.title}
+            title={eventTitle(e)}
             onClose={() => feed.dismiss(e.id)}
             action={
               <a href={hrefFor("activity")} onClick={() => feed.dismiss(e.id)}>
@@ -261,7 +265,7 @@ export function Toasts({
               </a>
             }
           >
-            {e.detail}
+            {eventDetail(e)}
           </Toast>
         ))}
         {extra}

@@ -35,6 +35,10 @@ type Message struct {
 	TargetID   string    `json:"target_id,omitempty"`
 	// Hold is why a job.held event's job is held (see HoldReasons); empty for a summary of several.
 	Hold string `json:"hold,omitempty"`
+	// Code and Params say what happened, for the events that carry no sentence (see Coded): Title
+	// and Detail are empty and the web app and Texted word them. Absent for every other event.
+	Code   string         `json:"code,omitempty"`
+	Params map[string]any `json:"params,omitempty"`
 }
 
 // SignatureHeader carries the hex HMAC-SHA256 of a webhook body, prefixed
@@ -72,6 +76,9 @@ func NewSenderVia(proxy func(*http.Request) (*url.URL, error)) *Sender {
 // Send delivers m on c once. Errors are safe to log and show: they carry no
 // secrets.
 func (s *Sender) Send(ctx context.Context, c Channel, m Message) error {
+	if c.Kind != KindWebhook {
+		m = Texted(m) // a webhook gets the code and params as they are; every other channel needs words
+	}
 	var err error
 	switch c.Kind {
 	case KindNtfy:

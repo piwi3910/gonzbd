@@ -719,4 +719,6 @@ export const csSettingsC = {
   "settings.quota.restore": "Obnovit podržení uživatele {name}",
   "settings.quota.remove": "Odebrat omezení uživatele {name}",
   "settings.webhooks.event.debridPremium": "Brzy končí debrid premium",
+  "settings.webhooks.event.seedingGoal": "Dosaženo cíle seedování",
+  "settings.webhooks.event.killSwitch": "Nouzový vypínač torrentů",
 } satisfies Record<keyof typeof settingsC, string>;

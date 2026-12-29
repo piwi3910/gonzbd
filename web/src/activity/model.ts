@@ -89,7 +89,9 @@ export interface Look {
 }
 
 /** The icon and colour of an entry, from its type and level. */
-export function lookOf(e: Pick<ActivityEvent, "type" | "level">): Look {
+export function lookOf(
+  e: Pick<ActivityEvent, "type" | "level" | "params">,
+): Look {
   const ty = e.type;
   if (ty === "job.completed") return { icon: "circle-check", tone: "good" };
   if (ty === "job.failed") return { icon: "circle-x", tone: "bad" };
@@ -111,6 +113,13 @@ export function lookOf(e: Pick<ActivityEvent, "type" | "level">): Look {
   if (ty === "queue.finished") return { icon: "circle-check", tone: "good" };
   if (ty === "job.held") return { icon: "pause", tone: "warn" };
   if (ty === "job.not_imported") return { icon: "folder-x", tone: "warn" };
+  if (ty === "seeding.goal_reached")
+    return { icon: "circle-check", tone: "good" };
+  if (ty === "torrent.killswitch")
+    return {
+      icon: "triangle-alert",
+      tone: e.params?.state === "down" ? "warn" : "good",
+    };
   if (ty === "debrid.premium_expiring")
     return { icon: "triangle-alert", tone: "warn" };
   if (ty === "debrid.failover") return { icon: "shuffle", tone: "warn" };
@@ -231,7 +240,10 @@ export function matches(
   const source = f.tab === "audit" ? "audit" : f.source;
   if (source && e.source !== source) return false;
   const q = f.q.trim().toLowerCase();
-  if (q && !`${e.title} ${e.detail ?? ""}`.toLowerCase().includes(q))
+  if (
+    q &&
+    !`${eventTitle(e)} ${eventDetail(e) ?? ""}`.toLowerCase().includes(q)
+  )
     return false;
   return true;
 }
@@ -268,8 +280,8 @@ export function activityCsv(events: ActivityEvent[]): string {
       e.source,
       e.level,
       e.type,
-      cell(e.title),
-      cell(e.detail ?? ""),
+      cell(eventTitle(e)),
+      cell(eventDetail(e) ?? ""),
       e.read ? "yes" : "no",
     ].join(","),
   );
@@ -341,6 +353,78 @@ export interface ChannelList {
 
 export const MASK = "********";
 
+/** The text of an entry that carries a code and params instead of a sentence (GONZBD-327). */
+export interface CodedText {
+  title: string;
+  detail?: string;
+}
+
+const KILL_SWITCH_REASONS = {
+  no_interface: "activity.coded.killSwitch.reason.noInterface",
+  interfaces_unreadable:
+    "activity.coded.killSwitch.reason.interfacesUnreadable",
+  interface_down: "activity.coded.killSwitch.reason.interfaceDown",
+  interface_no_address: "activity.coded.killSwitch.reason.interfaceNoAddress",
+  interface_missing: "activity.coded.killSwitch.reason.interfaceMissing",
+  no_proxy: "activity.coded.killSwitch.reason.noProxy",
+  proxy_invalid: "activity.coded.killSwitch.reason.proxyInvalid",
+  proxy_unreachable: "activity.coded.killSwitch.reason.proxyUnreachable",
+} as const;
+
+const text = (v: unknown): string => (typeof v === "string" ? v : "");
+const count = (v: unknown): number => (typeof v === "number" ? v : 0);
+
+/**
+ * Words a coded entry in the language in force: the activity type is the code,
+ * the params fill it in. It is undefined for every other entry, which keeps the
+ * title and detail the server wrote.
+ */
+export function codedText(
+  type: string,
+  params: Record<string, unknown> | undefined,
+): CodedText | undefined {
+  const p = params ?? {};
+  if (type === "seeding.goal_reached") {
+    const title = t("activity.coded.seedingGoal.title", { name: text(p.name) });
+    if (text(p.reason) === "time")
+      return {
+        title,
+        detail: t("activity.coded.seedingGoal.time", {
+          minutes: count(p.minutes),
+        }),
+      };
+    const ratio = new Intl.NumberFormat(locale(), {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(count(p.ratio));
+    return { title, detail: t("activity.coded.seedingGoal.ratio", { ratio }) };
+  }
+  if (type === "torrent.killswitch") {
+    if (text(p.state) !== "down")
+      return { title: t("activity.coded.killSwitch.up") };
+    const reason = text(p.reason);
+    const key =
+      reason in KILL_SWITCH_REASONS
+        ? KILL_SWITCH_REASONS[reason as keyof typeof KILL_SWITCH_REASONS]
+        : "activity.coded.killSwitch.reason.unknown";
+    return {
+      title: t("activity.coded.killSwitch.down"),
+      detail: t(key, { interface: text(p.interface) }),
+    };
+  }
+  return undefined;
+}
+
+/** The title of an activity entry: worded from its code, or as the server wrote it. */
+export const eventTitle = (e: ActivityEvent): string =>
+  codedText(e.type, e.params)?.title ?? e.title;
+
+/** The detail of an activity entry, likewise. */
+export const eventDetail = (e: ActivityEvent): string | undefined => {
+  const c = codedText(e.type, e.params);
+  return c ? c.detail : e.detail;
+};
+
 const EVENT_KEYS = {
   "job.added": "activity.event.jobAdded",
   "job.failed": "activity.event.jobFailed",
@@ -356,6 +440,8 @@ const EVENT_KEYS = {
   "queue.resumed": "activity.event.queueResumed",
   "update.available": "activity.event.updateAvailable",
   "backup.upload_failed": "activity.event.backupUploadFailed",
+  "seeding.goal_reached": "activity.event.seedingGoal",
+  "torrent.killswitch": "activity.event.killSwitch",
 } as const;
 
 /**

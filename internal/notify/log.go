@@ -3,6 +3,7 @@ package notify
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -56,6 +57,10 @@ type LogEvent struct {
 	Message    string    `json:"message,omitempty"`
 	TargetType string    `json:"target_type,omitempty"`
 	TargetID   string    `json:"target_id,omitempty"`
+	// Code and Params are present for a coded event (see Coded); Subject and Message are then empty
+	// and the web app words the entry.
+	Code   string         `json:"code,omitempty"`
+	Params map[string]any `json:"params,omitempty"`
 	// SourceKind is the protocol of the job the event is about (nzb, torrent, debrid, http, remote),
 	// filled in by the API when the job still exists.
 	SourceKind string     `json:"source_kind,omitempty"`
@@ -98,8 +103,8 @@ func (l *Log) RecordEventAsync(ctx context.Context, m Message, subject string, a
 	_, err := l.st.TxAsyncID(ctx, "notification_events", func(tx *sql.Tx, id int64) error {
 		ctx := context.WithoutCancel(ctx) // runs on the store's writer: a cancelled statement would roll the whole batch back
 		_, err := tx.ExecContext(ctx,
-			`INSERT INTO notification_events(id, at, type, level, source, subject, title, detail, target_type, target_id, hold) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, m.At.UTC().Format(time.RFC3339Nano), m.Type, m.Level, m.Source, clipText(subject, 200), clipText(m.Title, 300), clipText(m.Detail, 600), m.TargetType, m.TargetID, m.Hold)
+			`INSERT INTO notification_events(id, at, type, level, source, subject, title, detail, target_type, target_id, hold, code, params) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, m.At.UTC().Format(time.RFC3339Nano), m.Type, m.Level, m.Source, clipText(subject, 200), clipText(m.Title, 300), clipText(m.Detail, 600), m.TargetType, m.TargetID, m.Hold, m.Code, paramsJSON(m.Params))
 		return err
 	}, func(id int64, err error) {
 		if err == nil {
@@ -141,10 +146,10 @@ func (l *Log) RecordEvent(ctx context.Context, m Message, subject string) (int64
 // Event returns one event, without deliveries, for a re-send.
 func (l *Log) Event(ctx context.Context, id int64) (Message, bool, error) {
 	var m Message
-	var at string
+	var at, params string
 	err := l.st.Read().QueryRowContext(ctx,
-		`SELECT at, type, level, source, title, detail, target_type, target_id, hold FROM notification_events WHERE id = ?`, id).
-		Scan(&at, &m.Type, &m.Level, &m.Source, &m.Title, &m.Detail, &m.TargetType, &m.TargetID, &m.Hold)
+		`SELECT at, type, level, source, title, detail, target_type, target_id, hold, code, params FROM notification_events WHERE id = ?`, id).
+		Scan(&at, &m.Type, &m.Level, &m.Source, &m.Title, &m.Detail, &m.TargetType, &m.TargetID, &m.Hold, &m.Code, &params)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Message{}, false, nil
 	}
@@ -152,6 +157,9 @@ func (l *Log) Event(ctx context.Context, id int64) (Message, bool, error) {
 		return Message{}, false, err
 	}
 	m.At, _ = time.Parse(time.RFC3339Nano, at)
+	if params != "" {
+		_ = json.Unmarshal([]byte(params), &m.Params)
+	}
 	return m, true, nil
 }
 
@@ -243,7 +251,7 @@ func clampLimit(n int) int {
 // matching delivery. next is the cursor of the following page, 0 at the end.
 func (l *Log) Events(ctx context.Context, f LogFilter) (out []LogEvent, next int64, err error) {
 	limit := clampLimit(f.Limit)
-	q := `SELECT id, at, type, level, source, subject, title, detail, target_type, target_id FROM notification_events e WHERE 1=1`
+	q := `SELECT id, at, type, level, source, subject, title, detail, target_type, target_id, code, params FROM notification_events e WHERE 1=1`
 	var args []any
 	if f.Event != "" {
 		q, args = q+` AND e.type = ?`, append(args, f.Event)
@@ -266,9 +274,12 @@ func (l *Log) Events(ctx context.Context, f LogFilter) (out []LogEvent, next int
 	idx := map[int64]int{}
 	for rows.Next() {
 		var e LogEvent
-		var at, detail string
-		if err := rows.Scan(&e.ID, &at, &e.Type, &e.Level, &e.Source, &e.Subject, &e.title, &detail, &e.TargetType, &e.TargetID); err != nil {
+		var at, detail, params string
+		if err := rows.Scan(&e.ID, &at, &e.Type, &e.Level, &e.Source, &e.Subject, &e.title, &detail, &e.TargetType, &e.TargetID, &e.Code, &params); err != nil {
 			return nil, 0, err
+		}
+		if params != "" {
+			_ = json.Unmarshal([]byte(params), &e.Params)
 		}
 		e.At, _ = time.Parse(time.RFC3339Nano, at)
 		e.Message = firstNonEmpty(detail, e.title)
@@ -509,4 +520,16 @@ func urlParts(raw string, tokensOnly bool) []string {
 		}
 	}
 	return out
+}
+
+// paramsJSON stores the params of a coded event; credentials are redacted like in the activity log.
+func paramsJSON(p map[string]any) string {
+	if len(p) == 0 {
+		return ""
+	}
+	b, err := json.Marshal(p)
+	if err != nil {
+		return ""
+	}
+	return redact.String(string(b))
 }

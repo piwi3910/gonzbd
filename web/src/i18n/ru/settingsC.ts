@@ -727,4 +727,6 @@ export const ruSettingsC = {
   "settings.quota.restore": "Восстановить удержание {name}",
   "settings.quota.remove": "Убрать ограничения {name}",
   "settings.webhooks.event.debridPremium": "Премиум debrid заканчивается",
+  "settings.webhooks.event.seedingGoal": "Цель раздачи достигнута",
+  "settings.webhooks.event.killSwitch": "Аварийный выключатель торрентов",
 } satisfies Record<keyof typeof settingsC, string>;

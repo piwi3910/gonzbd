@@ -86,4 +86,31 @@ export const jaActivity = {
   "activity.bell.open": "アクティビティログを開く",
   "activity.bell.view": "アクティビティを表示",
   "activity.event.debridPremium": "debridのプレミアムが終了間近",
+  "activity.event.seedingGoal": "シード目標に到達しました",
+  "activity.event.killSwitch": "トレントのキルスイッチ",
+  "activity.coded.seedingGoal.title": "{name} がシード目標に到達しました",
+  "activity.coded.seedingGoal.ratio": "比率 {ratio} に到達しました。",
+  "activity.coded.seedingGoal.time": "{minutes} 分間シードしました。",
+  "activity.coded.killSwitch.down":
+    "トレントのネットワークが停止中: トレントは一時停止しています",
+  "activity.coded.killSwitch.up":
+    "トレントのネットワークが復旧しました: トレントを再開します",
+  "activity.coded.killSwitch.reason.noInterface":
+    "ネットワークインターフェースが選択されていません。",
+  "activity.coded.killSwitch.reason.interfacesUnreadable":
+    "ネットワークインターフェースを一覧できません。",
+  "activity.coded.killSwitch.reason.interfaceDown":
+    "インターフェース {interface} はダウンしています。",
+  "activity.coded.killSwitch.reason.interfaceNoAddress":
+    "インターフェース {interface} にアドレスがありません。",
+  "activity.coded.killSwitch.reason.interfaceMissing":
+    "インターフェース {interface} は存在しません。",
+  "activity.coded.killSwitch.reason.noProxy":
+    "SOCKS5 プロキシが設定されていません。",
+  "activity.coded.killSwitch.reason.proxyInvalid":
+    "SOCKS5 プロキシのアドレスが無効です。",
+  "activity.coded.killSwitch.reason.proxyUnreachable":
+    "SOCKS5 プロキシが応答しません。",
+  "activity.coded.killSwitch.reason.unknown":
+    "ネットワーク経路を使用できません。",
 } satisfies Record<keyof typeof activity, string>;

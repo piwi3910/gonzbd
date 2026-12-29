@@ -62,8 +62,9 @@ type Options struct {
 	Path torrentnet.Path
 	// PollInterval is how often the path is looked at while any torrent job exists; default 2 seconds.
 	PollInterval time.Duration
-	// OnPath is told when the path goes down (with the reason) and when it is up again.
-	OnPath func(down bool, reason string)
+	// OnPath is told when the path goes down and when it is up again, once for each change and not for
+	// each look: Down, with the reason in words and as a code with params (GONZBD-327).
+	OnPath func(PathChange)
 	Logger *slog.Logger
 	// NoDHT turns the distributed hash table off (tests; otherwise it is on).
 	NoDHT bool
@@ -559,4 +560,14 @@ func checkSelection(sel []int, sum *torrentmeta.Summary) error {
 		return fail("no file is selected")
 	}
 	return nil
+}
+
+// PathChange is the kill switch changing state: the path went down (Down) or is up again.
+type PathChange struct {
+	Down bool
+	// Reason is the English wording of why the path is down; Code and Params say it for a client to
+	// word (see torrentnet.DownError). Empty when the path is up.
+	Reason string
+	Code   string
+	Params map[string]any
 }

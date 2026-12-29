@@ -78,6 +78,10 @@ type Options struct {
 	// OnTick, when set, is called with the job at every check (see Interval), so the upload numbers
 	// of a seeding torrent reach the live events (GONZBD-309). The event bus coalesces what it publishes.
 	OnTick func(j job.Job)
+	// OnGoal, when set, is called once for a seed that ended because its ratio or time goal was reached
+	// (GONZBD-327), after the end is recorded, so a restart never tells it twice. A seed the user
+	// stopped, a deleted job or missing files is not a goal reached.
+	OnGoal func(Goal)
 	// Interval is how often the limits are checked (default 10s).
 	Interval time.Duration
 	// RecordEvery is how often the uploaded total is written to the database (default 30s); it is
@@ -85,6 +89,18 @@ type Options struct {
 	RecordEvery time.Duration
 	Now         func() time.Time
 	Logger      *slog.Logger
+}
+
+// Goal is a seed that reached its goal.
+type Goal struct {
+	JobID string
+	Name  string
+	// Reason is job.SeedReasonRatio or job.SeedReasonTime.
+	Reason string
+	// Ratio is what was uploaded over the size of the torrent; Minutes how long it seeded.
+	Ratio    float64
+	Minutes  int
+	Uploaded int64
 }
 
 // Live is the state of a torrent that seeds right now.
@@ -300,6 +316,16 @@ func (m *Manager) finish(ctx context.Context, rec job.Seed, uploaded int64, reas
 		return
 	}
 	m.log.Info("seeding ended", "job", rec.JobID, "reason", reason, "uploaded", uploaded, "files_removed", remove)
+	if m.o.OnGoal != nil && (reason == job.SeedReasonRatio || reason == job.SeedReasonTime) {
+		g := Goal{JobID: rec.JobID, Reason: reason, Uploaded: uploaded, Minutes: int(m.o.Now().Sub(rec.StartedAt) / time.Minute)}
+		if rec.Size > 0 {
+			g.Ratio = float64(uploaded) / float64(rec.Size)
+		}
+		if j, err := m.o.Jobs.Get(ctx, rec.JobID); err == nil {
+			g.Name = j.Name
+		}
+		m.o.OnGoal(g)
+	}
 }
 
 // removeFiles removes the job's own folder from every incomplete folder; nothing else.

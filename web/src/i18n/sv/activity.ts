@@ -86,4 +86,30 @@ export const svActivity = {
   "activity.bell.open": "Öppna aktivitetsloggen",
   "activity.bell.view": "Visa aktivitet",
   "activity.event.debridPremium": "Debrid-premium upphör",
+  "activity.event.seedingGoal": "Seedningsmålet uppnått",
+  "activity.event.killSwitch": "Torrent-nödstopp",
+  "activity.coded.seedingGoal.title": "{name} har nått sitt seedningsmål",
+  "activity.coded.seedingGoal.ratio": "Ration {ratio} uppnådd.",
+  "activity.coded.seedingGoal.time": "Seedat i {minutes} min.",
+  "activity.coded.killSwitch.down":
+    "Torrentnätverket ligger nere: torrents är pausade",
+  "activity.coded.killSwitch.up":
+    "Torrentnätverket är tillbaka: torrents fortsätter",
+  "activity.coded.killSwitch.reason.noInterface":
+    "Inget nätverksgränssnitt är valt.",
+  "activity.coded.killSwitch.reason.interfacesUnreadable":
+    "Nätverksgränssnitten kan inte listas.",
+  "activity.coded.killSwitch.reason.interfaceDown":
+    "Gränssnittet {interface} är nere.",
+  "activity.coded.killSwitch.reason.interfaceNoAddress":
+    "Gränssnittet {interface} har ingen adress.",
+  "activity.coded.killSwitch.reason.interfaceMissing":
+    "Gränssnittet {interface} finns inte.",
+  "activity.coded.killSwitch.reason.noProxy": "Ingen SOCKS5-proxy är inställd.",
+  "activity.coded.killSwitch.reason.proxyInvalid":
+    "Adressen till SOCKS5-proxyn är ogiltig.",
+  "activity.coded.killSwitch.reason.proxyUnreachable":
+    "SOCKS5-proxyn svarar inte.",
+  "activity.coded.killSwitch.reason.unknown":
+    "Nätverksvägen kan inte användas.",
 } satisfies Record<keyof typeof activity, string>;

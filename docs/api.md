@@ -676,7 +676,11 @@ unknown id answers 404. Debrid accounts and remote sources stay always `enabled`
 Each change is one audit entry and one entry of the Activity log (also in the Audit tab): `type` `audit.source.enabled`
 (`params.enabled`) or `audit.source.renamed` (`params.from`, `params.to`), `target_type` the kind (`nzb`, `debrid`,
 `remote`) and `target_id` the source id. A call that sets what the source already has records nothing. Activity events
-have an optional `params` object for the entries a client words itself.
+have an optional `params` object for the entries a client words itself. Two types carry no title or detail at all and are
+worded from `type` and `params` (GONZBD-327): `seeding.goal_reached` (`params.name`, `reason` `ratio` or `time`, `ratio`,
+`minutes`, `uploaded_bytes`; target the job) and `torrent.killswitch` (`params.state` `down` or `up`, and when down
+`reason` and `interface`); they replace the former `torrent.path_down` and `torrent.path_up` entries. The same code and
+params are in `GET /api/v1/notifications/log` (`code`, `params`) and in the body of a webhook call.
 
 ### Start paused by default
 

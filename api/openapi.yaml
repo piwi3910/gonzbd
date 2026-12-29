@@ -4873,7 +4873,7 @@ paths:
 
         The body is, by default, the fixed JSON schema WebhookPayload. With
         payload_template set it is that text instead, with {{field}}
-        placeholders replaced: event, at, level, source, title, detail,
+        placeholders replaced: event, at, level, source, title, detail, code,
         target_id, job.id, job.name, job.category, job.state, job.bytes,
         job.output_path, job.took_seconds, job.repaired. Text values are
         escaped for the inside of a JSON string literal, so
@@ -15828,7 +15828,11 @@ components:
         params:
           type: object
           additionalProperties: true
-          description: The values a client puts in the text of `type`, for the entries that have a code to word (for example `audit.source.enabled`); absent otherwise.
+          description: >
+            The values a client puts in the text of `type`, for the entries that have a code to word (for
+            example `audit.source.enabled`, `seeding.goal_reached`, `torrent.killswitch`); absent otherwise.
+            An entry of those types has an empty `title` and `detail`: the client words it from `type` and
+            `params` (GONZBD-327).
         read: { type: boolean }
     ActivityPage:
       type: object
@@ -15901,6 +15905,8 @@ components:
                 backup.upload_failed,
                 job.not_imported,
                 debrid.premium_expiring,
+                seeding.goal_reached,
+                torrent.killswitch,
               ]
         config:
           type: object
@@ -16029,6 +16035,19 @@ components:
         message: { type: string }
         target_type: { type: string }
         target_id: { type: string }
+        code:
+          type: string
+          description: >
+            For an event that carries a code and no sentence (seeding.goal_reached, torrent.killswitch;
+            GONZBD-327): the code, which is the activity type; `subject` and `message` are then empty.
+        params:
+          type: object
+          additionalProperties: true
+          description: >
+            The values for the text of `code`. seeding.goal_reached has name, reason (ratio or time), ratio,
+            minutes and uploaded_bytes. torrent.killswitch has state (down or up) and, when down, reason (a
+            code: no_interface, interfaces_unreadable, interface_down, interface_no_address,
+            interface_missing, no_proxy, proxy_invalid, proxy_unreachable) with interface where it applies.
         source_kind:
           type: string
           enum: [nzb, http, torrent, remote, debrid]
@@ -17840,6 +17859,8 @@ components:
                   backup.upload_failed,
                   job.not_imported,
                   debrid.premium_expiring,
+                  seeding.goal_reached,
+                  torrent.killswitch,
                 ],
             }
         categories: { type: array, items: { type: string } }

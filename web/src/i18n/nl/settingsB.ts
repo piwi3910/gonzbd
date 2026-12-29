@@ -787,4 +787,6 @@ export const nlSettingsB = {
     "Wijzigingen gelden zodra je ze opslaat; elk onderdeel laat zien waar het invloed op heeft",
   "settings.settings.title": "Instellingen",
   "settings.notifLog.event.debridPremium": "Debrid-premium loopt af",
+  "settings.notifLog.event.seedingGoal": "Seeddoel bereikt",
+  "settings.notifLog.event.killSwitch": "Torrent-killswitch",
 } satisfies Record<keyof typeof settingsB, string>;

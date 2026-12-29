@@ -83,4 +83,22 @@ export const zhCNActivity = {
   "activity.bell.open": "打开活动日志",
   "activity.bell.view": "查看活动",
   "activity.event.debridPremium": "debrid 会员即将到期",
+  "activity.event.seedingGoal": "已达到做种目标",
+  "activity.event.killSwitch": "种子终止开关",
+  "activity.coded.seedingGoal.title": "{name} 已达到做种目标",
+  "activity.coded.seedingGoal.ratio": "已达到分享率 {ratio}。",
+  "activity.coded.seedingGoal.time": "已做种 {minutes} 分钟。",
+  "activity.coded.killSwitch.down": "种子网络已中断：种子已暂停",
+  "activity.coded.killSwitch.up": "种子网络已恢复：种子继续下载",
+  "activity.coded.killSwitch.reason.noInterface": "未选择网络接口。",
+  "activity.coded.killSwitch.reason.interfacesUnreadable": "无法列出网络接口。",
+  "activity.coded.killSwitch.reason.interfaceDown": "接口 {interface} 已关闭。",
+  "activity.coded.killSwitch.reason.interfaceNoAddress":
+    "接口 {interface} 没有地址。",
+  "activity.coded.killSwitch.reason.interfaceMissing":
+    "接口 {interface} 不存在。",
+  "activity.coded.killSwitch.reason.noProxy": "未设置 SOCKS5 代理。",
+  "activity.coded.killSwitch.reason.proxyInvalid": "SOCKS5 代理地址无效。",
+  "activity.coded.killSwitch.reason.proxyUnreachable": "SOCKS5 代理无响应。",
+  "activity.coded.killSwitch.reason.unknown": "网络路径不可用。",
 } satisfies Record<keyof typeof activity, string>;

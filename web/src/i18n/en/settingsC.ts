@@ -703,4 +703,6 @@ export const settingsC = {
   "settings.quota.restore": "Restore hold of {name}",
   "settings.quota.remove": "Remove limits of {name}",
   "settings.webhooks.event.debridPremium": "Debrid premium ending",
+  "settings.webhooks.event.seedingGoal": "Seeding goal reached",
+  "settings.webhooks.event.killSwitch": "Torrent kill switch",
 } as const;

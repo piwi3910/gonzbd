@@ -85,4 +85,29 @@ export const csActivity = {
   "activity.bell.open": "Otevřít protokol aktivity",
   "activity.bell.view": "Zobrazit aktivitu",
   "activity.event.debridPremium": "Brzy končí debrid premium",
+  "activity.event.seedingGoal": "Dosaženo cíle seedování",
+  "activity.event.killSwitch": "Nouzový vypínač torrentů",
+  "activity.coded.seedingGoal.title": "{name} dosáhl svého cíle seedování",
+  "activity.coded.seedingGoal.ratio": "Dosaženo poměru {ratio}.",
+  "activity.coded.seedingGoal.time": "Seedováno {minutes} min.",
+  "activity.coded.killSwitch.down":
+    "Síť torrentů nedostupná: torrenty jsou pozastaveny",
+  "activity.coded.killSwitch.up": "Síť torrentů je zpět: torrenty pokračují",
+  "activity.coded.killSwitch.reason.noInterface":
+    "Není vybráno žádné síťové rozhraní.",
+  "activity.coded.killSwitch.reason.interfacesUnreadable":
+    "Síťová rozhraní nelze vypsat.",
+  "activity.coded.killSwitch.reason.interfaceDown":
+    "Rozhraní {interface} je vypnuté.",
+  "activity.coded.killSwitch.reason.interfaceNoAddress":
+    "Rozhraní {interface} nemá adresu.",
+  "activity.coded.killSwitch.reason.interfaceMissing":
+    "Rozhraní {interface} neexistuje.",
+  "activity.coded.killSwitch.reason.noProxy":
+    "Není nastaven žádný proxy server SOCKS5.",
+  "activity.coded.killSwitch.reason.proxyInvalid":
+    "Adresa proxy serveru SOCKS5 je neplatná.",
+  "activity.coded.killSwitch.reason.proxyUnreachable":
+    "Proxy server SOCKS5 neodpovídá.",
+  "activity.coded.killSwitch.reason.unknown": "Síťovou cestu nelze použít.",
 } satisfies Record<keyof typeof activity, string>;

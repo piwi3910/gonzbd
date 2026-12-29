@@ -86,4 +86,30 @@ export const ruActivity = {
   "activity.bell.open": "Открыть журнал активности",
   "activity.bell.view": "Показать активность",
   "activity.event.debridPremium": "Премиум debrid заканчивается",
+  "activity.event.seedingGoal": "Цель раздачи достигнута",
+  "activity.event.killSwitch": "Аварийный выключатель торрентов",
+  "activity.coded.seedingGoal.title": "{name} достиг цели раздачи",
+  "activity.coded.seedingGoal.ratio": "Достигнут рейтинг {ratio}.",
+  "activity.coded.seedingGoal.time": "Раздавалось {minutes} мин.",
+  "activity.coded.killSwitch.down":
+    "Сеть торрентов недоступна: торренты приостановлены",
+  "activity.coded.killSwitch.up":
+    "Сеть торрентов снова доступна: торренты продолжаются",
+  "activity.coded.killSwitch.reason.noInterface":
+    "Сетевой интерфейс не выбран.",
+  "activity.coded.killSwitch.reason.interfacesUnreadable":
+    "Не удалось получить список сетевых интерфейсов.",
+  "activity.coded.killSwitch.reason.interfaceDown":
+    "Интерфейс {interface} отключён.",
+  "activity.coded.killSwitch.reason.interfaceNoAddress":
+    "У интерфейса {interface} нет адреса.",
+  "activity.coded.killSwitch.reason.interfaceMissing":
+    "Интерфейс {interface} не существует.",
+  "activity.coded.killSwitch.reason.noProxy": "Прокси SOCKS5 не задан.",
+  "activity.coded.killSwitch.reason.proxyInvalid":
+    "Адрес прокси SOCKS5 недействителен.",
+  "activity.coded.killSwitch.reason.proxyUnreachable":
+    "Прокси SOCKS5 не отвечает.",
+  "activity.coded.killSwitch.reason.unknown":
+    "Сетевой путь непригоден для использования.",
 } satisfies Record<keyof typeof activity, string>;

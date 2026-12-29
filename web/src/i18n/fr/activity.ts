@@ -88,4 +88,32 @@ export const frActivity = {
   "activity.bell.open": "Ouvrir le journal d'activité",
   "activity.bell.view": "Voir l'activité",
   "activity.event.debridPremium": "Fin prochaine du premium debrid",
+  "activity.event.seedingGoal": "Objectif de partage atteint",
+  "activity.event.killSwitch": "Coupe-circuit torrent",
+  "activity.coded.seedingGoal.title":
+    "{name} a atteint son objectif de partage",
+  "activity.coded.seedingGoal.ratio": "Ratio {ratio} atteint.",
+  "activity.coded.seedingGoal.time": "Partagé pendant {minutes} min.",
+  "activity.coded.killSwitch.down":
+    "Réseau torrent coupé : les torrents sont en pause",
+  "activity.coded.killSwitch.up":
+    "Le réseau torrent est de retour : les torrents reprennent",
+  "activity.coded.killSwitch.reason.noInterface":
+    "Aucune interface réseau n'est choisie.",
+  "activity.coded.killSwitch.reason.interfacesUnreadable":
+    "Les interfaces réseau ne peuvent pas être listées.",
+  "activity.coded.killSwitch.reason.interfaceDown":
+    "L'interface {interface} est arrêtée.",
+  "activity.coded.killSwitch.reason.interfaceNoAddress":
+    "L'interface {interface} n'a pas d'adresse.",
+  "activity.coded.killSwitch.reason.interfaceMissing":
+    "L'interface {interface} n'existe pas.",
+  "activity.coded.killSwitch.reason.noProxy":
+    "Aucun proxy SOCKS5 n'est défini.",
+  "activity.coded.killSwitch.reason.proxyInvalid":
+    "L'adresse du proxy SOCKS5 n'est pas valide.",
+  "activity.coded.killSwitch.reason.proxyUnreachable":
+    "Le proxy SOCKS5 ne répond pas.",
+  "activity.coded.killSwitch.reason.unknown":
+    "Le chemin réseau n'est pas utilisable.",
 } satisfies Record<keyof typeof activity, string>;

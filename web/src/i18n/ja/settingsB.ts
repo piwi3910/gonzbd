@@ -768,4 +768,6 @@ export const jaSettingsB = {
     "変更は保存すると反映されます。各セクションに影響範囲が表示されます",
   "settings.settings.title": "設定",
   "settings.notifLog.event.debridPremium": "debridのプレミアムが終了間近",
+  "settings.notifLog.event.seedingGoal": "シード目標に到達しました",
+  "settings.notifLog.event.killSwitch": "トレントのキルスイッチ",
 } satisfies Record<keyof typeof settingsB, string>;

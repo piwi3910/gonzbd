@@ -788,4 +788,6 @@ export const ptBRSettingsB = {
     "As alterações valem quando salvas; cada seção mostra o que ela afeta",
   "settings.settings.title": "Configurações",
   "settings.notifLog.event.debridPremium": "Premium do debrid terminando",
+  "settings.notifLog.event.seedingGoal": "Meta de semeadura atingida",
+  "settings.notifLog.event.killSwitch": "Kill switch de torrents",
 } satisfies Record<keyof typeof settingsB, string>;

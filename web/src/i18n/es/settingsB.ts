@@ -798,4 +798,6 @@ export const esSettingsB = {
     "Los cambios se aplican al guardar; cada sección muestra qué afecta",
   "settings.settings.title": "Configuración",
   "settings.notifLog.event.debridPremium": "El premium de debrid termina",
+  "settings.notifLog.event.seedingGoal": "Objetivo de siembra alcanzado",
+  "settings.notifLog.event.killSwitch": "Interruptor de seguridad de torrents",
 } satisfies Record<keyof typeof settingsB, string>;

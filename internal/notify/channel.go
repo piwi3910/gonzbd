@@ -60,10 +60,16 @@ const (
 	// EventDebridPremium is sent once for each debrid account whose premium ends within seven days
 	// (or ended), per end date (GONZBD-295).
 	EventDebridPremium = "debrid.premium_expiring"
+	// EventSeedingGoal is sent once for a torrent whose seeding ended because its ratio or time
+	// goal was reached (GONZBD-327). It carries a code and params, never a sentence (see Coded).
+	EventSeedingGoal = "seeding.goal_reached"
+	// EventKillSwitch is sent when the torrent kill switch changes state: down (the torrents are
+	// held back) or up again, once for each change, never for each check (GONZBD-327).
+	EventKillSwitch = "torrent.killswitch"
 )
 
 // Events lists every event key, in the order Settings shows them.
-var Events = []string{EventJobFailed, EventJobHeld, EventJobCompleted, EventDiskLow, EventServerDown, EventQuota, EventQueueDone, EventQueuePaused, EventQueueResumed, EventUpdateAvailable, EventBackupFailed, EventJobNotImported, EventDebridPremium}
+var Events = []string{EventJobFailed, EventJobHeld, EventJobCompleted, EventDiskLow, EventServerDown, EventQuota, EventQueueDone, EventQueuePaused, EventQueueResumed, EventUpdateAvailable, EventBackupFailed, EventJobNotImported, EventDebridPremium, EventSeedingGoal, EventKillSwitch}
 
 // EventKey maps an activity type to the event key that decides which
 // channels hear about it; "" means the entry is not notified.
@@ -95,6 +101,10 @@ func EventKey(activityType string) string {
 		return EventJobNotImported
 	case "debrid.premium_expiring":
 		return EventDebridPremium
+	case "seeding.goal_reached":
+		return EventSeedingGoal
+	case "torrent.killswitch":
+		return EventKillSwitch
 	}
 	return ""
 }

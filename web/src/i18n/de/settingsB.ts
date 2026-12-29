@@ -805,4 +805,6 @@ export const deSettingsB = {
     "Änderungen gelten beim Speichern; jeder Abschnitt zeigt, was er betrifft",
   "settings.settings.title": "Einstellungen",
   "settings.notifLog.event.debridPremium": "Debrid-Premium läuft aus",
+  "settings.notifLog.event.seedingGoal": "Seeding-Ziel erreicht",
+  "settings.notifLog.event.killSwitch": "Torrent-Kill-Switch",
 } satisfies Record<keyof typeof settingsB, string>;
