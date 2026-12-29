@@ -305,6 +305,7 @@ type harness struct {
 	clock  *fakeClock
 	rec    *recorder
 	scopes *scopeRecorder
+	pj     *protoRecorder
 	ended  chan string
 	repo   *Repo
 	sched  *Scheduler
@@ -326,9 +327,9 @@ func newHarness(t *testing.T, now time.Time, cfg Config) *harness {
 		t.Fatal(err)
 	}
 	h := &harness{t: t, clock: &fakeClock{now: now}, rec: &recorder{}, sets: settings.New(st), done: make(chan struct{}),
-		scopes: &scopeRecorder{}, ended: make(chan string, 4), repo: repo}
+		scopes: &scopeRecorder{}, pj: &protoRecorder{}, ended: make(chan string, 4), repo: repo}
 	h.sched = New(Options{
-		Repo: repo, Apply: h.rec, Settings: h.sets, Clock: h.clock, Scopes: h.scopes,
+		Repo: repo, Apply: h.rec, Settings: h.sets, Clock: h.clock, Scopes: h.scopes, Protocols: h.pj,
 		OnVacationEnded: func(_ context.Context, until string) { h.ended <- until },
 	})
 	rctx, cancel := context.WithCancel(ctx)

@@ -58,6 +58,13 @@ interface Draft {
   ignoreForce: boolean;
 }
 
+/** The limit a bandwidth rule sets; the protocol of a pause rule is not one (GONZBD-321). */
+function limitTargetOf(r: ScheduleRule): ScheduleTarget {
+  return r.action === "bandwidth"
+    ? ((r.target as ScheduleTarget) ?? "global")
+    : "global";
+}
+
 function draftOf(r: ScheduleRule): Draft {
   return {
     name: r.name,
@@ -66,7 +73,7 @@ function draftOf(r: ScheduleRule): Draft {
     from: r.from,
     until: r.until,
     choice: choiceOf(r),
-    target: r.target ?? "global",
+    target: limitTargetOf(r),
     limit:
       r.percent || r.value
         ? limitText(r.value, r.percent)
@@ -129,6 +136,15 @@ function ruleOf(
   delete rule.target;
   if (action === "bandwidth" && own) {
     rule.target = d.target;
+    rule.categories = [];
+  }
+  if (
+    (action === "pause" || action === "resume") &&
+    base.target &&
+    base.target !== "global"
+  ) {
+    // The protocol a rule pauses is set through the API (GONZBD-321); editing the rule keeps it.
+    rule.target = base.target;
     rule.categories = [];
   }
   if (action === "alt_speed") {

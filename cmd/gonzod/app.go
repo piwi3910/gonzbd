@@ -930,7 +930,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		OnServer: func(id, ruleID string, enabled bool) {
 			bus.Publish("servers", id, map[string]any{"event": "server_toggled", "server_id": id, "rule_id": ruleID, "enabled": enabled})
 		},
-		Scopes: scopeAdapter{eng: eng, pipe: a.pipe}, // GONZBD-144
+		Scopes:    scopeAdapter{eng: eng, pipe: a.pipe}, // GONZBD-144
+		Protocols: jobs,                                 // GONZBD-321: a pause or resume rule with a protocol as target
+		OnProtocols: func(ctx context.Context) {
+			queueChanged(ctx)
+			publishStatus(ctx, sets, bus)
+		},
 		OnScopes: func(schedule.Scopes) {
 			// What holds a queued job changed: clients look at the queue again.
 			bus.Publish("schedule", "scopes", map[string]string{"event": "scopes_changed"})

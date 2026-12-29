@@ -127,7 +127,7 @@ export function actionText(
   action: ScheduleAction,
   value?: number,
   percent?: number,
-  target?: ScheduleTarget,
+  target?: ScheduleRule["target"],
 ): { label: string; tone: Tone; verb: string } {
   switch (action) {
     case "alt_speed":
@@ -138,7 +138,7 @@ export function actionText(
       };
     case "bandwidth":
       if (target && target !== "global") {
-        const name = targetName(target);
+        const name = targetName(target as ScheduleTarget);
         return value
           ? {
               label: t("scheduler.model.action.targetLimit", {

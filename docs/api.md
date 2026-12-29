@@ -738,6 +738,15 @@ event of the live stream and in `queue.summary`, which the browser tab status is
 - `downloads_paused` stays the global pause and wins: with it set nothing starts, whatever the list says, and neither
   setting changes the other. The SABnzbd and qBittorrent compatible APIs report the global flag only, as before.
 - The state is one stored setting, kept in backups, and survives a restart.
+- A schedule rule can pause or resume one protocol (GONZBD-321): a `pause` or `resume` rule with `target` set to `nzb`,
+  `http`, `remote`, `debrid` or `torrent` ([Scheduler](configuration.md#scheduler)). While its window is open the
+  protocol is in `paused_protocols` like a pause by hand, and the others run on. A rule only lifts the pause it set
+  itself: a protocol you paused by hand stays paused when the window ends, and a rule that finds the protocol paused
+  already does not take it over. A change of the protocol through `PUT /api/v1/status` (paused, resumed or given another
+  end) takes it out of the schedule's hands: a resume by hand holds until the next boundary of its rules, and a pause by
+  hand is yours from then on. `GET /api/v1/schedules/effective` names the protocol of each rule (`target` in `in_force`
+  and `next`, `protocols` in the cells of the grid) and lists in `shadowed` the rules of the same switch that lose to the
+  rule in force.
 
 #### Changing a source
 

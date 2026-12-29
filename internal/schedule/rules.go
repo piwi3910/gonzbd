@@ -17,6 +17,7 @@ import (
 	"time"
 	_ "time/tzdata" // the container image may carry no zoneinfo database
 
+	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/settings"
 )
 
@@ -168,6 +169,9 @@ func (r *Rule) UnmarshalJSON(b []byte) error {
 func (r Rule) Dimension() string {
 	switch r.Action {
 	case ActionPause, ActionResume:
+		if r.Target != "" {
+			return DimProtocolPause(r.Target)
+		}
 		return DimDownloads
 	case ActionBandwidth:
 		if r.Target != "" {
@@ -187,6 +191,10 @@ func (r Rule) Dimension() string {
 
 // DimProtocolLimit is the dimension of the limit a bandwidth rule with a target sets.
 func DimProtocolLimit(target string) string { return "bandwidth." + target }
+
+// DimProtocolPause is the dimension of the pause of one protocol (a job kind), which the pause and
+// resume rules with a target drive (GONZBD-321). It is not one of the dimensions the grid shows.
+func DimProtocolPause(target string) string { return "protocolpause." + target }
 
 // ValidationError names the offending field ("rules[1].time").
 type ValidationError struct {
@@ -278,8 +286,8 @@ func Normalize(r Rule, field string) (Rule, error) {
 	if r.Target == settings.TargetGlobal {
 		r.Target = ""
 	}
-	if r.Target != "" && r.Action != ActionBandwidth {
-		return r, bad(field+".target", "only the bandwidth action takes a target")
+	if r.Target != "" && r.Action != ActionBandwidth && r.Action != ActionPause && r.Action != ActionResume {
+		return r, bad(field+".target", "only the bandwidth, pause and resume actions take a target")
 	}
 	switch r.Action {
 	case ActionBandwidth:
@@ -308,6 +316,14 @@ func Normalize(r Rule, field string) (Rule, error) {
 	case ActionPause, ActionResume, ActionPausePostProcess, ActionResumePostProcess:
 		if r.Value != nil || r.Percent != nil {
 			return r, bad(field+".value", "only the bandwidth action takes a value")
+		}
+		if r.Target != "" {
+			if _, ok := job.ParseKind(r.Target); !ok {
+				return r, bad(field+".target", "use global, nzb, http, remote, debrid or torrent")
+			}
+			if len(r.Categories) > 0 {
+				return r, bad(field+".categories", "the pause of a protocol is not scoped to categories")
+			}
 		}
 	case ActionAltSpeed:
 		if r.Value != nil || r.Percent != nil {

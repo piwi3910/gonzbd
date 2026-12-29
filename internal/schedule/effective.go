@@ -11,6 +11,10 @@ import (
 // The dimensions in the order a display ranks them.
 var dimensions = []string{DimDownloads, DimBandwidth, DimPostProcessing}
 
+// resolveDims are the dimensions the effective week resolves: the three of the grid, then the
+// limits and pauses of the protocols, whose rules it reports with their target (GONZBD-321).
+var resolveDims = slices.Concat(dimensions, limitDims, pauseDims)
+
 // lookback is how far before a moment the evaluation reads rules: a rule
 // that started up to a week ago and has no end is still in force.
 const lookback = 8 * 24 * time.Hour
@@ -180,12 +184,26 @@ func (tl *timeline) at(dim string, t time.Time) (span, bool) {
 	return best, found
 }
 
+// shadowedAt returns the IDs of the rules that hold for dim at t but lose to the rule at index win.
+func (tl *timeline) shadowedAt(rules []Rule, dim string, t time.Time, win int) []string {
+	var out []string
+	for _, sp := range tl.dims[dim] {
+		if sp.idx == win || sp.start.After(t) || (!sp.end.IsZero() && !t.Before(sp.end)) {
+			continue
+		}
+		if id := rules[sp.idx].ID; !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
 // resolved is the span in force per dimension at one moment.
 type resolved map[string]*span
 
 func (tl *timeline) resolve(t time.Time) resolved {
 	out := resolved{}
-	for _, d := range dimensions {
+	for _, d := range resolveDims {
 		if sp, ok := tl.at(d, t); ok {
 			out[d] = &sp
 		}
@@ -201,7 +219,7 @@ func (res resolved) ruleIdx(dim string) int {
 }
 
 func (res resolved) same(o resolved) bool {
-	for _, d := range dimensions {
+	for _, d := range resolveDims {
 		if res.ruleIdx(d) != o.ruleIdx(d) {
 			return false
 		}
@@ -259,6 +277,18 @@ type Cell struct {
 	// DisabledServers lists the disable_server rules in force in this hour
 	// and the servers each turns off; State above is not affected.
 	DisabledServers []ServerCell `json:"disabled_servers,omitempty"`
+	// Protocols lists the protocols a pause or resume rule with a target holds in this hour
+	// (GONZBD-321); State above is the global state and is not affected.
+	Protocols []ProtocolCell `json:"protocols,omitempty"`
+}
+
+// ProtocolCell is the state a pause or resume rule with a target puts in force for one protocol:
+// StatePaused or StateFull (running).
+type ProtocolCell struct {
+	Target   string `json:"target"`
+	State    string `json:"state"`
+	RuleID   string `json:"rule_id"`
+	RuleName string `json:"rule_name"`
 }
 
 // ServerCell is a disable_server rule in force for an hour: the server IDs it
@@ -289,14 +319,19 @@ type Day struct {
 
 // InForce is the rule in force for one dimension.
 type InForce struct {
-	Dimension string     `json:"dimension"`
-	RuleID    string     `json:"rule_id"`
-	RuleName  string     `json:"rule_name"`
-	Action    string     `json:"action"`
-	Value     *int64     `json:"value,omitempty"`
-	Percent   *int       `json:"percent,omitempty"`
-	Since     time.Time  `json:"since"`
-	Until     *time.Time `json:"until,omitempty"` // when it stops holding; absent without an end
+	Dimension string `json:"dimension"`
+	RuleID    string `json:"rule_id"`
+	RuleName  string `json:"rule_name"`
+	Action    string `json:"action"`
+	Value     *int64 `json:"value,omitempty"`
+	Percent   *int   `json:"percent,omitempty"`
+	// Target is what the rule acts on when it has one: a limit or a protocol (GONZBD-321).
+	Target string    `json:"target,omitempty"`
+	Since  time.Time `json:"since"`
+	// Shadowed lists the IDs of the other rules of the same switch (and target) that hold now but
+	// lose to this one, the rule later in the list (GONZBD-321).
+	Shadowed []string   `json:"shadowed,omitempty"`
+	Until    *time.Time `json:"until,omitempty"` // when it stops holding; absent without an end
 	// Categories is set for a rule scoped to categories: it holds for the
 	// jobs of those categories only.
 	Categories []string `json:"categories,omitempty"`
@@ -314,6 +349,7 @@ type Change struct {
 	Action    string     `json:"action"`
 	Value     *int64     `json:"value,omitempty"`
 	Percent   *int       `json:"percent,omitempty"`
+	Target    string     `json:"target,omitempty"`
 	EndsAt    *time.Time `json:"ends_at,omitempty"` // for a start: when the rule stops holding
 	// Categories is set when the rule is scoped to categories.
 	Categories []string `json:"categories,omitempty"`
@@ -420,6 +456,7 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 		state, rule string
 		limit       int64
 		scoped      string
+		protocols   string
 	}
 	bp := tl.breakpoints(ws, we)
 	starts := append([]time.Time{ws}, bp...)
@@ -448,7 +485,8 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 				c := cellOf(rules, tl.resolve(at))
 				c.Scoped = scopedCells(rules, tl.scopedRules(at))
 				c.DisabledServers = serverCells(rules, tl.serversAt(at))
-				k := key{c.State, c.RuleID, c.Limit, scopedID(c.Scoped) + "|" + serverCellsID(c.DisabledServers)}
+				c.Protocols = protocolCells(rules, tl.resolve(at))
+				k := key{c.State, c.RuleID, c.Limit, scopedID(c.Scoped) + "|" + serverCellsID(c.DisabledServers), protocolCellsID(c.Protocols)}
 				cells[k] = c
 				if _, ok := held[k]; !ok {
 					order = append(order, k)
@@ -473,14 +511,16 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 	eff.Current = cellOf(rules, cur)
 	curScoped := tl.scopedRules(now)
 	eff.Current.Scoped = scopedCells(rules, curScoped)
-	for _, d := range dimensions {
+	eff.Current.Protocols = protocolCells(rules, cur)
+	for _, d := range resolveDims {
 		sp := cur[d]
 		if sp == nil {
 			continue
 		}
 		in := InForce{
 			Dimension: d, RuleID: rules[sp.idx].ID, RuleName: ruleName(rules, sp.idx),
-			Action: rules[sp.idx].Action, Value: rules[sp.idx].Value, Percent: rules[sp.idx].Percent, Since: sp.start.UTC(),
+			Action: rules[sp.idx].Action, Value: rules[sp.idx].Value, Percent: rules[sp.idx].Percent,
+			Target: rules[sp.idx].Target, Since: sp.start.UTC(), Shadowed: tl.shadowedAt(rules, d, now, sp.idx),
 		}
 		if !sp.end.IsZero() {
 			u := sp.end.UTC()
@@ -492,7 +532,7 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 		r := rules[sp.idx]
 		in := InForce{
 			Dimension: r.Dimension(), RuleID: r.ID, RuleName: ruleName(rules, sp.idx),
-			Action: r.Action, Value: r.Value, Percent: r.Percent, Since: sp.start.UTC(), Categories: slices.Clone(r.Categories),
+			Action: r.Action, Value: r.Value, Percent: r.Percent, Target: r.Target, Since: sp.start.UTC(), Categories: slices.Clone(r.Categories),
 		}
 		if !sp.end.IsZero() {
 			u := sp.end.UTC()
@@ -510,7 +550,7 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 			}
 			continue
 		}
-		for _, d := range dimensions {
+		for _, d := range resolveDims {
 			if nxt.ruleIdx(d) == cur.ruleIdx(d) {
 				continue
 			}
@@ -518,6 +558,7 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 			if sp := nxt[d]; sp != nil {
 				ch.Kind, ch.RuleID, ch.RuleName = "start", rules[sp.idx].ID, ruleName(rules, sp.idx)
 				ch.Action, ch.Value, ch.Percent = rules[sp.idx].Action, rules[sp.idx].Value, rules[sp.idx].Percent
+				ch.Target = rules[sp.idx].Target
 				if !sp.end.IsZero() {
 					e := sp.end.UTC()
 					ch.EndsAt = &e
@@ -526,6 +567,7 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 				i := cur[d].idx
 				ch.Kind, ch.RuleID, ch.RuleName = "end", rules[i].ID, ruleName(rules, i)
 				ch.Action, ch.Value, ch.Percent = rules[i].Action, rules[i].Value, rules[i].Percent
+				ch.Target = rules[i].Target
 			}
 			eff.Next = &ch
 			break
@@ -595,6 +637,34 @@ func scopedCells(rules []Rule, sps []span) []ScopedCell {
 		out = append(out, c)
 	}
 	return out
+}
+
+// protocolCells lists, in the order of the protocols, the pause or resume rules with a target in
+// force in res.
+func protocolCells(rules []Rule, res resolved) []ProtocolCell {
+	var out []ProtocolCell
+	for _, d := range pauseDims {
+		sp := res[d]
+		if sp == nil {
+			continue
+		}
+		r := rules[sp.idx]
+		c := ProtocolCell{Target: r.Target, State: StateFull, RuleID: r.ID, RuleName: ruleName(rules, sp.idx)}
+		if r.Action == ActionPause {
+			c.State = StatePaused
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+// protocolCellsID identifies a set of protocol cells, to tell hours apart.
+func protocolCellsID(cs []ProtocolCell) string {
+	var b strings.Builder
+	for _, c := range cs {
+		b.WriteString(c.Target + ":" + c.RuleID + ",")
+	}
+	return b.String()
 }
 
 // serverCells groups the servers held off by the rule that wins for each.
