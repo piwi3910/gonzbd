@@ -19,13 +19,13 @@ import {
   comparisonRows,
   KIND,
   madeLabel,
-  MIN_PASSPHRASE,
   saveFile,
   sizeLabel,
   type BackupItem,
   type RestorePreview,
   type RestoreResult,
 } from "./backup.ts";
+import { PassphraseDialog } from "./PassphraseDialog.tsx";
 import { Box, LoadState, type Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
@@ -61,65 +61,6 @@ interface AutoSettings {
   default_folder?: string;
   /** Names this instance's backup key; never the key itself. */
   key_id?: string;
-}
-
-/** Asks for a passphrase to seal the secrets of one backup with, in place of the backup key. */
-function PassphraseDialog({
-  onCancel,
-  onConfirm,
-}: {
-  onCancel: () => void;
-  onConfirm: (passphrase: string) => void;
-}) {
-  const [one, setOne] = useState("");
-  const [two, setTwo] = useState("");
-  const [error, setError] = useState("");
-  function confirm() {
-    if (one.length < MIN_PASSPHRASE)
-      setError(
-        t("settings.backupPane.passphrase.tooShort", { min: MIN_PASSPHRASE }),
-      );
-    else if (one !== two)
-      setError(t("settings.backupPane.passphrase.mismatch"));
-    else onConfirm(one);
-  }
-  return (
-    <Modal
-      title={t("settings.backupPane.passphrase.title")}
-      onClose={onCancel}
-      actions={
-        <>
-          <Button variant="ghost" onClick={onCancel}>
-            {t("common.cancel")}
-          </Button>
-          <Button icon="archive" onClick={confirm}>
-            {t("settings.backupPane.passphrase.confirm")}
-          </Button>
-        </>
-      }
-    >
-      <p className="gz-set-note">{t("settings.backupPane.passphrase.note")}</p>
-      <div className="gz-set-stack">
-        <Input
-          type="password"
-          autoComplete="new-password"
-          aria-label={t("settings.backupPane.passphrase")}
-          placeholder={t("settings.backupPane.passphrase")}
-          value={one}
-          onChange={(e) => setOne(e.target.value)}
-        />
-        <Input
-          type="password"
-          autoComplete="new-password"
-          aria-label={t("settings.backupPane.passphrase.repeat")}
-          placeholder={t("settings.backupPane.passphrase.repeat")}
-          value={two}
-          error={error || undefined}
-          onChange={(e) => setTwo(e.target.value)}
-        />
-      </div>
-    </Modal>
-  );
 }
 
 function BackupsCard({
@@ -363,6 +304,9 @@ function BackupsCard({
                         >
                           {b.name}
                         </span>
+                        {b.label && (
+                          <span className="gz-set-note"> {b.label}</span>
+                        )}
                       </td>
                       <td>
                         <span className="gz-mono" style={{ fontSize: 12 }}>

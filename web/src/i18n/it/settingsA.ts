@@ -83,6 +83,10 @@ export const itSettingsA = {
     "Controllo degli aggiornamenti disattivato",
   "settings.aboutPane.alertTitle": "Gonzo {latest} è disponibile",
   "settings.aboutPane.alertBody": "È in esecuzione la {version}.",
+  "settings.aboutPane.backUpNow": "Esegui backup ora",
+  "settings.aboutPane.backUpPassphrase": "Backup con passphrase",
+  "settings.aboutPane.installsNothing":
+    "Gonzo non installa nulla da solo. Esegui prima un backup, poi ridistribuisci tu la nuova immagine.",
   "settings.aboutPane.version.title": "Versione",
   "settings.aboutPane.version.description": "La build in esecuzione ora",
   "settings.aboutPane.commit": "Commit",

@@ -445,7 +445,8 @@ Docker's default of 10 seconds is shorter than the default shutdown timeout.
 
 ## 9. Upgrades
 
-1. **Back up** (section 6). Migrations are forward-only. Gonzo also writes a
+1. **Back up** (section 6). When the update check is on and a newer release
+   is found, About offers **Back up now** for exactly this step. Migrations are forward-only. Gonzo also writes a
    "Before upgrade" backup by itself on the first start of a new version,
    before migrations run (see [backup.md](backup.md#before-an-upgrade)), but
    a copy you took and stored elsewhere is the one that survives a lost volume.

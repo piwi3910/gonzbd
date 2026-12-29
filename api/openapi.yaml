@@ -481,7 +481,11 @@ paths:
                   items: { type: string }
                 text: { type: string }
                 fetch_metadata: { type: boolean }
-                category: { type: string, description: The category the routes are worked out for; empty takes each item's category_guess. }
+                category:
+                  {
+                    type: string,
+                    description: The category the routes are worked out for; empty takes each item's category_guess.,
+                  }
           application/json:
             schema:
               type: object
@@ -491,7 +495,11 @@ paths:
                   items: { type: string }
                 text: { type: string }
                 fetch_metadata: { type: boolean }
-                category: { type: string, description: The category the routes are worked out for; empty takes each item's category_guess. }
+                category:
+                  {
+                    type: string,
+                    description: The category the routes are worked out for; empty takes each item's category_guess.,
+                  }
       responses:
         "200":
           description: One entry per item, in request order.
@@ -4103,7 +4111,8 @@ paths:
                 type: object
                 required: [results]
                 properties:
-                  debrid_account: { $ref: "#/components/schemas/IndexerDebridAccount" }
+                  debrid_account:
+                    { $ref: "#/components/schemas/IndexerDebridAccount" }
                   results:
                     type: object
                     description: Result id to its state.
@@ -9349,6 +9358,13 @@ paths:
                   deprecated: true
                   description: Ignored.
                 passphrase: { type: string, minLength: 8 }
+                label:
+                  type: string
+                  maxLength: 40
+                  pattern: "^[A-Za-z0-9_-]+$"
+                  description: >
+                    A name for this backup, such as before-0_23. Stored with
+                    the backup and listed with it. The kind stays manual.
       responses:
         "400": { $ref: "#/components/responses/Error" }
         "201":
@@ -12760,9 +12776,24 @@ components:
             properties:
               route:
                 type: string
-                enum: [usenet, torbox_usenet, debrid_cached, torrent, debrid_uncached, refuse, debrid, http, remote]
+                enum:
+                  [
+                    usenet,
+                    torbox_usenet,
+                    debrid_cached,
+                    torrent,
+                    debrid_uncached,
+                    refuse,
+                    debrid,
+                    http,
+                    remote,
+                  ]
               available: { type: boolean }
-              selected: { type: boolean, description: The route a submission would take now. }
+              selected:
+                {
+                  type: boolean,
+                  description: The route a submission would take now.,
+                }
               cached:
                 type: string
                 enum: [cached, not_cached, unknown]
@@ -16241,6 +16272,9 @@ components:
         kind:
           type: string
           enum: [manual, nightly, before_upgrade, before_import, before_restore]
+        label:
+          type: string
+          description: The label given when the backup was made; absent when none.
         size: { type: integer, format: int64 }
         created_at: { type: string, format: date-time }
         app_version: { type: string }
@@ -17239,7 +17273,8 @@ components:
       properties:
         id: { type: string }
         name: { type: string }
-        service: { type: string, enum: [realdebrid, alldebrid, premiumize, torbox] }
+        service:
+          { type: string, enum: [realdebrid, alldebrid, premiumize, torbox] }
         cache_check:
           type: boolean
           description: The service has a cache check; without one every result stays unknown.

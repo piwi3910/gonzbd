@@ -77,6 +77,10 @@ export const zhCNSettingsA = {
   "settings.aboutPane.checkTurnedOff": "更新检查已关闭",
   "settings.aboutPane.alertTitle": "Gonzo {latest} 可用",
   "settings.aboutPane.alertBody": "您正在运行 {version}。",
+  "settings.aboutPane.backUpNow": "立即备份",
+  "settings.aboutPane.backUpPassphrase": "使用口令备份",
+  "settings.aboutPane.installsNothing":
+    "Gonzo 不会自行安装任何内容。请先备份，然后自行重新部署新镜像。",
   "settings.aboutPane.version.title": "版本",
   "settings.aboutPane.version.description": "当前运行的构建",
   "settings.aboutPane.commit": "提交",

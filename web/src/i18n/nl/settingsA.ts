@@ -83,6 +83,10 @@ export const nlSettingsA = {
   "settings.aboutPane.checkTurnedOff": "Updatecontrole uitgeschakeld",
   "settings.aboutPane.alertTitle": "Gonzo {latest} is beschikbaar",
   "settings.aboutPane.alertBody": "Je gebruikt versie {version}.",
+  "settings.aboutPane.backUpNow": "Nu back-uppen",
+  "settings.aboutPane.backUpPassphrase": "Back-up met wachtzin",
+  "settings.aboutPane.installsNothing":
+    "Gonzo installeert zelf niets. Maak eerst een back-up en zet daarna zelf de nieuwe image uit.",
   "settings.aboutPane.version.title": "Versie",
   "settings.aboutPane.version.description": "De build die nu draait",
   "settings.aboutPane.commit": "Commit",

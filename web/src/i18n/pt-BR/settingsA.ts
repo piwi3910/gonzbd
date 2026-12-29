@@ -80,6 +80,10 @@ export const ptBRSettingsA = {
   "settings.aboutPane.checkTurnedOff": "Verificação de atualizações desativada",
   "settings.aboutPane.alertTitle": "O Gonzo {latest} está disponível",
   "settings.aboutPane.alertBody": "Você está executando a {version}.",
+  "settings.aboutPane.backUpNow": "Fazer backup agora",
+  "settings.aboutPane.backUpPassphrase": "Backup com frase secreta",
+  "settings.aboutPane.installsNothing":
+    "O Gonzo não instala nada sozinho. Faça o backup primeiro e depois reimplante a nova imagem por conta própria.",
   "settings.aboutPane.version.title": "Versão",
   "settings.aboutPane.version.description": "A build em execução agora",
   "settings.aboutPane.commit": "Commit",

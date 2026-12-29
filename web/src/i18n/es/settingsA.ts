@@ -82,6 +82,10 @@ export const esSettingsA = {
     "Comprobación de actualizaciones desactivada",
   "settings.aboutPane.alertTitle": "Gonzo {latest} está disponible",
   "settings.aboutPane.alertBody": "Está usando la versión {version}.",
+  "settings.aboutPane.backUpNow": "Hacer copia ahora",
+  "settings.aboutPane.backUpPassphrase": "Copia con frase de contraseña",
+  "settings.aboutPane.installsNothing":
+    "Gonzo no instala nada por sí mismo. Haga primero una copia y después vuelva a desplegar usted la nueva imagen.",
   "settings.aboutPane.version.title": "Versión",
   "settings.aboutPane.version.description": "La compilación en ejecución",
   "settings.aboutPane.commit": "Commit",

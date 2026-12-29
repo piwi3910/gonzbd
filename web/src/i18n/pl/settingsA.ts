@@ -82,6 +82,10 @@ export const plSettingsA = {
   "settings.aboutPane.checkTurnedOff": "Wyłączono sprawdzanie aktualizacji",
   "settings.aboutPane.alertTitle": "Dostępny jest Gonzo {latest}",
   "settings.aboutPane.alertBody": "Używasz wersji {version}.",
+  "settings.aboutPane.backUpNow": "Utwórz kopię teraz",
+  "settings.aboutPane.backUpPassphrase": "Kopia z hasłem szyfrującym",
+  "settings.aboutPane.installsNothing":
+    "Gonzo niczego sam nie instaluje. Najpierw utwórz kopię zapasową, a potem samodzielnie wdróż nowy obraz.",
   "settings.aboutPane.version.title": "Wersja",
   "settings.aboutPane.version.description": "Aktualnie działająca kompilacja",
   "settings.aboutPane.commit": "Commit",

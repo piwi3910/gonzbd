@@ -71,15 +71,21 @@ func (a *API) createBackup(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		IncludeSecrets *bool  `json:"include_secrets"`
 		Passphrase     string `json:"passphrase"`
+		// Label names the backup, for the list (GONZBD-341).
+		Label string `json:"label"`
 	}
 	if r.ContentLength != 0 && !decodeBody(w, r, &body) {
+		return
+	}
+	if !backup.ValidLabel(body.Label) {
+		writeFieldErr(w, "the label is not valid", "use at most 40 letters, digits, dashes or underscores", "label")
 		return
 	}
 	if body.Passphrase != "" && len(body.Passphrase) < backup.MinPassphrase {
 		writeFieldErr(w, "the passphrase is too short", "use at least 8 characters; Gonzo does not store it, so keep it safe", "passphrase")
 		return
 	}
-	it, err := svc.CreateWith(r.Context(), backup.KindManual, backup.CreateOptions{Passphrase: body.Passphrase})
+	it, err := svc.CreateWith(r.Context(), backup.KindManual, backup.CreateOptions{Passphrase: body.Passphrase, Label: body.Label})
 	if err != nil {
 		a.backupFail(w, err)
 		return

@@ -15,6 +15,8 @@ export type SecretsState = "none" | "encrypted" | "plain";
 export interface BackupItem {
   name: string;
   kind: BackupKind;
+  /** The label given when a manual backup was made. */
+  label?: string;
   size: number;
   created_at: string;
   app_version: string;
