@@ -289,20 +289,41 @@ func TestSSEBatchingUnchanged(t *testing.T) {
 	}()
 	time.Sleep(200 * time.Millisecond) // the stream is open
 
+	// Each publication reads the job from the database, so under load 500 of them can take longer than
+	// one flush interval and the stream legitimately splits them over a few batches. What must hold:
+	// per batch at most one item of the job, nothing but topic "job", the values never go back, the last
+	// one delivered is the final one, and the items are bounded by the flush windows that passed, not by
+	// the number of publications.
+	const interval = 100 * time.Millisecond
 	pub := u.qs.Tee(bus)
+	start := time.Now()
 	for i := range 500 {
 		pub.Publish("job", dl.ID, engine.Progress{JobID: dl.ID, BytesDone: int64(i), BytesTotal: 1000, Stage: "download"})
 	}
-	select {
-	case b := <-got:
-		if len(b.Items) != 1 || b.Items[0].Topic != "job" || b.Items[0].Key != dl.ID {
-			t.Fatalf("500 publications became %+v, want one job item", b.Items)
+	took := time.Since(start)
+	items, last := 0, float64(-1)
+	deadline := time.After(5 * time.Second)
+	for last != 499 {
+		select {
+		case b := <-got:
+			if len(b.Items) != 1 || b.Items[0].Topic != "job" || b.Items[0].Key != dl.ID {
+				t.Fatalf("a batch holds %+v, want one job item of the torrent", b.Items)
+			}
+			items++
+			m := b.Items[0].Data.(map[string]any)
+			if m["upload_speed"] != float64(2200) || m["uploaded_bytes"] != float64(300) {
+				t.Errorf("the batch holds %v, want the upload numbers", m)
+			}
+			if v := m["bytes_done"].(float64); v < last {
+				t.Errorf("bytes_done went back from %v to %v", last, v)
+			} else {
+				last = v
+			}
+		case <-deadline:
+			t.Fatalf("the final update never arrived (last seen %v)", last)
 		}
-		m := b.Items[0].Data.(map[string]any)
-		if m["bytes_done"] != float64(499) || m["upload_speed"] != float64(2200) {
-			t.Errorf("the batch holds %v, want the latest progress with the upload numbers", m)
-		}
-	case <-time.After(3 * time.Second):
-		t.Fatal("no batch")
+	}
+	if limit := int(took/interval) + 3; items > limit {
+		t.Errorf("500 publications over %v became %d items, want at most %d (one per flush window)", took, items, limit)
 	}
 }
