@@ -196,10 +196,9 @@ func TestSeedLimits(t *testing.T) {
 		if err := m.Begin(ctx, f.j, f.ownFolder(), f.size); err != nil {
 			t.Fatal(err)
 		}
-		l := f.leech(t)
-		if !l.Wait(20 * time.Second) {
-			t.Fatalf("the leecher got %d bytes", l.Have())
-		}
+		// The ratio is below 1: seeding ends once three quarters are uploaded, so a leecher is not
+		// promised the rest. It only has to draw the upload that ends the seeding.
+		f.leech(t)
 		rec := f.waitEnded(t)
 		if rec.Uploaded < f.size*3/4 {
 			t.Errorf("seeding ended at %d bytes uploaded, before a ratio of 0.75 of %d", rec.Uploaded, f.size)
