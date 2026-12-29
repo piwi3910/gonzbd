@@ -10248,7 +10248,9 @@ paths:
       summary: Save interface preferences
       description: >
         A field left out keeps its stored value; dashboard.cards replaces the
-        whole list. A card missing from the list is not on the dashboard (the
+        shared list and dashboard.layouts the list of each size named (compact,
+        regular, wide); dashboard.reset puts the default back for one size or
+        all. A card missing from the list is not on the dashboard (the
         customize screen offers it under Add cards); hidden keeps it in its
         place without showing it. Answers with the whole document.
       requestBody:
@@ -12765,6 +12767,49 @@ components:
                       description: "A third, two thirds or the whole row.",
                     }
                   hidden: { type: boolean }
+              description: >-
+                The shared layout: what every screen size shows that has no
+                layout of its own, so a layout saved before sizes existed
+                serves all of them until one is edited. A client that knows no
+                sizes reads and writes this list.
+            layouts:
+              type: object
+              description: >-
+                One card list per screen size class (GONZBD-330): compact (up
+                to 1100 px wide), regular (up to 1599 px) and wide (1600 px and
+                more). A read always holds all three; a size the user never
+                edited carries the shared layout. Cards this version does not
+                know are dropped and a layout of an older version gets the
+                cards added since, in every list.
+              properties:
+                compact: { $ref: "#/components/schemas/DashboardCards" }
+                regular: { $ref: "#/components/schemas/DashboardCards" }
+                wide: { $ref: "#/components/schemas/DashboardCards" }
+    DashboardCards:
+      $ref: "#/components/schemas/Preferences/properties/dashboard/properties/cards"
+    DashboardPatch:
+      type: object
+      description: >-
+        A change of the dashboard layouts. Reset is applied first, then cards
+        (which replaces the shared layout) and layouts.
+      properties:
+        cards: { $ref: "#/components/schemas/DashboardCards" }
+        layouts:
+          type: object
+          description: >-
+            Replaces the layout of each size named; the other sizes keep
+            theirs. A size left out of a layout that was never edited keeps
+            following the shared one.
+          properties:
+            compact: { $ref: "#/components/schemas/DashboardCards" }
+            regular: { $ref: "#/components/schemas/DashboardCards" }
+            wide: { $ref: "#/components/schemas/DashboardCards" }
+        reset:
+          type: string
+          enum: [compact, regular, wide, all]
+          description: >-
+            Puts the default layout back for one size, or for the shared layout
+            and every size with all.
     PreferencesPatch:
       type: object
       description: Any subset of Preferences.
@@ -12802,8 +12847,7 @@ components:
             file, minus those the unwanted-extension rules refuse, as an add
             through the API does. Additive; a client that does not send it
             keeps the stored value.
-        dashboard:
-          { $ref: "#/components/schemas/Preferences/properties/dashboard" }
+        dashboard: { $ref: "#/components/schemas/DashboardPatch" }
     SetupState:
       type: object
       properties:

@@ -624,6 +624,19 @@ include `downloads`, `protocol-volume`, `server-volume`, `torrent-peers`, `torre
 lists all of them. The stored layout has a `dashboard.version` (read only): a layout saved at version 0 gets the new cards
 once, where the default layout has them, when it is read, and a card removed afterwards stays removed.
 
+### Dashboard layout per screen size
+
+The dashboard layout in `/api/v1/me/preferences` (GONZBD-330) is kept per size class: `dashboard.layouts` holds a card
+list for `compact` (windows up to 1100 px wide), `regular` (up to 1599 px) and `wide` (1600 px and more). A read always
+holds all three. `dashboard.cards` is the shared layout: a size the user never edited carries it, so a layout saved
+before sizes existed serves all three until one is edited, and a client that knows no sizes keeps reading and writing
+`cards`. A write names the sizes it changes in `dashboard.layouts` (`{"layouts": {"wide": [...]}}`); the other sizes
+keep theirs. `dashboard.reset` takes `compact`, `regular` or `wide` to put the default layout back for that size, or
+`all` for every size and the shared layout; it is applied before `cards` and `layouts`. Cards the server does not know
+are dropped from every list on a read, and a layout of an older version gets the cards added since. The stored
+document stays within 8 KiB (all three layouts with every card take about 3 KiB); a larger one is refused with a 400
+whose field is `body`.
+
 ### Protocol health
 
 `GET /api/v1/protocols/health` (GONZBD-280, read scope) is the state of every protocol in use in one answer, the

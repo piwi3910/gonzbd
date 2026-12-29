@@ -36,10 +36,13 @@ import { t } from "../i18n/index.ts";
 import { cardDef, knownCards } from "../prefs/cards.ts";
 import {
   DEFAULT_CARDS,
+  layoutOf,
   usePrefs,
   type CardPlacement,
   type CardWidth,
+  type SizeClass,
 } from "../prefs/prefs.tsx";
+import { useSizeClass } from "../prefs/sizeClass.ts";
 import { navigate, useRoute } from "../router.ts";
 import {
   groupOf,
@@ -205,8 +208,17 @@ export function LayoutEditor({
 }) {
   const { prefs, loaded, save } = usePrefs();
   const editing = useRoute() === "customize" && loaded;
-  const [draft, setDraft] = useState<CardPlacement[] | null>(null);
-  const saved = knownCards(prefs.dashboard.cards);
+  // The layout is the one of the size of the window; the draft belongs to the size it was started in,
+  // so a resize shows the saved layout of the new size and Done saves only the size being shown.
+  const size = useSizeClass();
+  const [draftOf, setDraftOf] = useState<{
+    size: SizeClass;
+    cards: CardPlacement[];
+  } | null>(null);
+  const draft = draftOf?.size === size ? draftOf.cards : null;
+  const setDraft = (cards: CardPlacement[] | null) =>
+    setDraftOf(cards ? { size, cards } : null);
+  const saved = knownCards(layoutOf(prefs.dashboard, size));
   const cards = editing ? (draft ?? saved) : saved;
   // Leaving edit mode, by Done, Cancel or the back button, drops what was not saved.
   useEffect(() => {
@@ -225,7 +237,10 @@ export function LayoutEditor({
   const before = useRef<CardPlacement[] | null>(null);
 
   const edit = (fn: (c: CardPlacement[]) => CardPlacement[]) =>
-    setDraft((d) => fn(d ?? saved));
+    setDraftOf((d) => ({
+      size,
+      cards: fn(d?.size === size ? d.cards : saved),
+    }));
 
   // After a change the card is drawn at its new place; give its handle focus again.
   useEffect(() => {
@@ -281,7 +296,7 @@ export function LayoutEditor({
     setBusy(true);
     setError("");
     try {
-      await save({ dashboard: { cards } });
+      await save({ dashboard: { layouts: { [size]: cards } } });
       navigate("dashboard");
     } catch (e) {
       setError(

@@ -65,9 +65,17 @@ type Card struct {
 	Hidden bool   `json:"hidden"`
 }
 
-// Dashboard holds the card layout.
+// Sizes are the screen size classes a dashboard layout is kept for (GONZBD-330): compact is up to
+// 1100 px wide (phones and narrow windows), regular up to 1599 px and wide from 1600 px on.
+var Sizes = []string{"compact", "regular", "wide"}
+
+// Dashboard holds the card layouts. Cards is the shared layout: what every size shows that has no
+// layout of its own, so a layout saved before sizes existed keeps serving all of them until the user
+// edits one size. Layouts holds the layouts of the sizes that were edited; Get answers with all three
+// sizes in it, the ones without their own filled from Cards.
 type Dashboard struct {
-	Cards []Card `json:"cards"`
+	Cards   []Card            `json:"cards"`
+	Layouts map[string][]Card `json:"layouts,omitempty"`
 	// Version is the layout version the cards are at. A stored layout of an older version gets the cards
 	// that version added once, when it is read (GONZBD-281); a card the user removes afterwards stays
 	// removed, because the next save records the current version. It is read-only: a patch sets cards.
@@ -87,23 +95,31 @@ var cardsOfVersion1 = []string{
 
 // migrateLayout brings the dashboard of a stored document to LayoutVersion: the cards added since
 // are inserted where the default layout has them (after the nearest card before them that the layout
-// holds), once. An empty layout, where the user removed every card, stays empty.
+// holds), once, in the shared layout and in each layout of a size. An empty layout, where the user
+// removed every card, stays empty.
 func migrateLayout(d *Dashboard) {
 	if d.Version >= LayoutVersion {
 		return
 	}
 	d.Version = LayoutVersion
-	if len(d.Cards) == 0 {
-		return
+	d.Cards = migrateCards(d.Cards)
+	for size, cards := range d.Layouts {
+		d.Layouts[size] = migrateCards(cards)
+	}
+}
+
+func migrateCards(cards []Card) []Card {
+	if len(cards) == 0 {
+		return cards
 	}
 	def := CardIDs[:DefaultCardCount]
 	for _, id := range cardsOfVersion1 {
-		if slices.ContainsFunc(d.Cards, func(c Card) bool { return c.ID == id }) {
+		if slices.ContainsFunc(cards, func(c Card) bool { return c.ID == id }) {
 			continue
 		}
 		at := 0
 		for i := slices.Index(def, id) - 1; i >= 0; i-- {
-			if j := slices.IndexFunc(d.Cards, func(c Card) bool { return c.ID == def[i] }); j >= 0 {
+			if j := slices.IndexFunc(cards, func(c Card) bool { return c.ID == def[i] }); j >= 0 {
 				at = j + 1
 				break
 			}
@@ -114,8 +130,48 @@ func migrateLayout(d *Dashboard) {
 				width = c.Width
 			}
 		}
-		d.Cards = slices.Insert(d.Cards, at, Card{ID: id, Width: width})
+		cards = slices.Insert(cards, at, Card{ID: id, Width: width})
 	}
+	return cards
+}
+
+// knownCards drops the cards this version does not know (a document written by a newer one) and a
+// card listed twice, keeping the first.
+func knownCards(cards []Card) []Card {
+	out := make([]Card, 0, len(cards))
+	for _, c := range cards {
+		if slices.Contains(CardIDs, c.ID) && !slices.ContainsFunc(out, func(o Card) bool { return o.ID == c.ID }) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// normalise cleans every layout of a stored dashboard: unknown cards dropped, the cards a newer
+// layout version added put in.
+func normalise(d *Dashboard) {
+	d.Cards = knownCards(d.Cards)
+	for size, cards := range d.Layouts {
+		if !slices.Contains(Sizes, size) {
+			delete(d.Layouts, size)
+			continue
+		}
+		d.Layouts[size] = knownCards(cards)
+	}
+	migrateLayout(d)
+}
+
+// resolved returns d with a layout for each size: its own, else the shared one.
+func (d Dashboard) resolved() Dashboard {
+	out := Dashboard{Cards: d.Cards, Version: d.Version, Layouts: make(map[string][]Card, len(Sizes))}
+	for _, size := range Sizes {
+		if cards, ok := d.Layouts[size]; ok {
+			out.Layouts[size] = slices.Clone(cards)
+		} else {
+			out.Layouts[size] = slices.Clone(d.Cards)
+		}
+	}
+	return out
 }
 
 // Prefs is one user's preferences.
@@ -169,11 +225,20 @@ type Patch struct {
 	Language   *string `json:"language"`
 	TimeRange  *string `json:"time_range"`
 	// ShowResources is a pointer so that false is a change and a missing field is not.
-	ShowResources    *bool `json:"show_resources"`
-	ShowTorrentFiles *bool `json:"show_torrent_files"`
-	Dashboard        *struct {
-		Cards *[]Card `json:"cards"`
-	} `json:"dashboard"`
+	ShowResources    *bool           `json:"show_resources"`
+	ShowTorrentFiles *bool           `json:"show_torrent_files"`
+	Dashboard        *DashboardPatch `json:"dashboard"`
+}
+
+// DashboardPatch changes the dashboard layouts.
+type DashboardPatch struct {
+	// Cards replaces the shared layout, the one every size without a layout of its own shows.
+	Cards *[]Card `json:"cards"`
+	// Layouts replaces the layout of each size named in it; the other sizes keep theirs.
+	Layouts map[string][]Card `json:"layouts"`
+	// Reset puts the default layout back for one size, or for every size with "all". It is
+	// applied before Cards and Layouts.
+	Reset *string `json:"reset"`
 }
 
 // ValidationError names the field a value is wrong in.
@@ -226,24 +291,66 @@ func (p Prefs) Apply(d Patch) (Prefs, error) {
 	if d.ShowTorrentFiles != nil {
 		p.ShowTorrentFiles = *d.ShowTorrentFiles
 	}
-	if d.Dashboard != nil && d.Dashboard.Cards != nil {
-		cards := *d.Dashboard.Cards
-		seen := map[string]bool{}
-		for _, c := range cards {
-			switch {
-			case !slices.Contains(CardIDs, c.ID):
-				return p, &ValidationError{"dashboard.cards", "unknown card " + c.ID}
-			case seen[c.ID]:
-				return p, &ValidationError{"dashboard.cards", "card " + c.ID + " is listed twice"}
-			}
-			if err := oneOf("dashboard.cards.width", c.Width, Widths); err != nil {
-				return p, err
-			}
-			seen[c.ID] = true
+	if d.Dashboard != nil {
+		var err error
+		if p.Dashboard, err = applyDashboard(p.Dashboard, *d.Dashboard); err != nil {
+			return p, err
 		}
-		p.Dashboard.Cards = slices.Clone(cards)
 	}
 	return p, nil
+}
+
+func applyDashboard(cur Dashboard, d DashboardPatch) (Dashboard, error) {
+	next := Dashboard{Cards: cur.Cards, Version: cur.Version, Layouts: map[string][]Card{}}
+	for size, cards := range cur.Layouts {
+		next.Layouts[size] = cards
+	}
+	if d.Reset != nil {
+		switch {
+		case *d.Reset == "all":
+			next.Cards, next.Layouts = DefaultCards(), map[string][]Card{}
+		case slices.Contains(Sizes, *d.Reset):
+			next.Layouts[*d.Reset] = DefaultCards()
+		default:
+			return cur, &ValidationError{"dashboard.reset", fmt.Sprintf("must be one of %v or all", Sizes)}
+		}
+	}
+	if d.Cards != nil {
+		if err := validateCards("dashboard.cards", *d.Cards); err != nil {
+			return cur, err
+		}
+		next.Cards = slices.Clone(*d.Cards)
+	}
+	for size, cards := range d.Layouts {
+		if err := oneOf("dashboard.layouts", size, Sizes); err != nil {
+			return cur, err
+		}
+		if err := validateCards("dashboard.layouts."+size, cards); err != nil {
+			return cur, err
+		}
+		next.Layouts[size] = slices.Clone(cards)
+	}
+	if len(next.Layouts) == 0 {
+		next.Layouts = nil
+	}
+	return next, nil
+}
+
+func validateCards(field string, cards []Card) error {
+	seen := map[string]bool{}
+	for _, c := range cards {
+		switch {
+		case !slices.Contains(CardIDs, c.ID):
+			return &ValidationError{field, "unknown card " + c.ID}
+		case seen[c.ID]:
+			return &ValidationError{field, "card " + c.ID + " is listed twice"}
+		}
+		if err := oneOf(field+".width", c.Width, Widths); err != nil {
+			return err
+		}
+		seen[c.ID] = true
+	}
+	return nil
 }
 
 // Repo reads and writes the preference documents.
@@ -263,7 +370,15 @@ func (r *Repo) row(ctx context.Context, key string) (string, bool, error) {
 
 // Get returns the preferences of user: their own row, else the global row,
 // else the defaults. Fields a stored document does not have take the default.
+// The dashboard has a layout for every size.
 func (r *Repo) Get(ctx context.Context, user string) (Prefs, error) {
+	p, err := r.load(ctx, user)
+	p.Dashboard = p.Dashboard.resolved()
+	return p, err
+}
+
+// load reads the stored form: only the sizes the user edited have a layout of their own.
+func (r *Repo) load(ctx context.Context, user string) (Prefs, error) {
 	p := Defaults()
 	for _, key := range []string{user, ""} {
 		body, ok, err := r.row(ctx, key)
@@ -278,7 +393,7 @@ func (r *Repo) Get(ctx context.Context, user string) (Prefs, error) {
 		if err := json.Unmarshal([]byte(body), &p); err != nil {
 			return Defaults(), fmt.Errorf("prefs: stored document of %q: %w", key, err)
 		}
-		migrateLayout(&p.Dashboard)
+		normalise(&p.Dashboard)
 		return p, nil
 	}
 	return p, nil
@@ -287,7 +402,7 @@ func (r *Repo) Get(ctx context.Context, user string) (Prefs, error) {
 // Update applies the patch to what Get reads for user and stores the result
 // under user's own key.
 func (r *Repo) Update(ctx context.Context, user string, d Patch) (Prefs, error) {
-	cur, err := r.Get(ctx, user)
+	cur, err := r.load(ctx, user)
 	if err != nil {
 		return cur, err
 	}
@@ -300,7 +415,7 @@ func (r *Repo) Update(ctx context.Context, user string, d Patch) (Prefs, error) 
 		return cur, err
 	}
 	if len(body) > MaxBody {
-		return cur, &ValidationError{"body", "too large"}
+		return cur, &ValidationError{"body", fmt.Sprintf("the preferences take %d bytes, more than the %d allowed", len(body), MaxBody)}
 	}
 	err = r.st.Tx(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx,
@@ -309,5 +424,6 @@ func (r *Repo) Update(ctx context.Context, user string, d Patch) (Prefs, error) 
 			user, string(body), time.Now().UTC().Format(time.RFC3339Nano))
 		return err
 	})
+	next.Dashboard = next.Dashboard.resolved()
 	return next, err
 }

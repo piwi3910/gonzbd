@@ -25,6 +25,22 @@ export interface CardPlacement {
   hidden: boolean;
 }
 
+/** The screen size classes a dashboard layout is kept for (GONZBD-330). */
+export type SizeClass = "compact" | "regular" | "wide";
+
+export interface Dashboard {
+  /** The shared layout: what a size without a layout of its own shows. */
+  cards: CardPlacement[];
+  /** One layout per size; the server always sends all three. */
+  layouts?: Partial<Record<SizeClass, CardPlacement[]>>;
+  /** The layout version the server keeps (read only). */
+  version?: number;
+}
+
+/** The layout of a size: its own, else the shared one. */
+export const layoutOf = (d: Dashboard, size: SizeClass): CardPlacement[] =>
+  d.layouts?.[size] ?? d.cards;
+
 export interface Preferences {
   theme: ThemePref;
   density: Density;
@@ -37,12 +53,18 @@ export interface Preferences {
   show_resources: boolean;
   /** The file tree of a torrent in the Add download dialog (GONZBD-250); off takes every file. */
   show_torrent_files: boolean;
-  /** version is the layout version the server keeps (read only); a save sends cards. */
-  dashboard: { cards: CardPlacement[]; version?: number };
+  dashboard: Dashboard;
 }
 
 export type PreferencesPatch = Partial<
-  Omit<Preferences, "dashboard"> & { dashboard: { cards: CardPlacement[] } }
+  Omit<Preferences, "dashboard"> & {
+    /** layouts replaces the layout of each size named; reset puts the default back. */
+    dashboard: {
+      cards?: CardPlacement[];
+      layouts?: Partial<Record<SizeClass, CardPlacement[]>>;
+      reset?: SizeClass | "all";
+    };
+  }
 >;
 
 /** Mirrors the default layout of the server (the Customize artboard). */
@@ -97,11 +119,19 @@ export const PrefsContext = createContext<PrefsValue>({
 export const usePrefs = (): PrefsValue => useContext(PrefsContext);
 
 function merge(p: Preferences, d: PreferencesPatch): Preferences {
-  return {
-    ...p,
-    ...d,
-    dashboard: d.dashboard ?? p.dashboard,
-  };
+  const { dashboard: dd, ...rest } = d;
+  let dashboard = p.dashboard;
+  if (dd) {
+    dashboard = { ...dashboard };
+    if (dd.reset === "all") {
+      dashboard = { ...dashboard, cards: DEFAULT_CARDS, layouts: undefined };
+    } else if (dd.reset) {
+      dashboard.layouts = { ...dashboard.layouts, [dd.reset]: DEFAULT_CARDS };
+    }
+    if (dd.cards) dashboard.cards = dd.cards;
+    if (dd.layouts) dashboard.layouts = { ...dashboard.layouts, ...dd.layouts };
+  }
+  return { ...p, ...rest, dashboard };
 }
 
 /** The state behind PrefsContext; the shell calls it once. */
