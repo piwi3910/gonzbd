@@ -512,6 +512,10 @@ type jobDetailDTO struct {
 	HTTP   *httpDTO      `json:"http,omitempty"`
 	Remote *remoteJobDTO `json:"remote,omitempty"`
 	Debrid *debridDTO    `json:"debrid,omitempty"`
+	// Torbox is present on an NZB job that went to TorBox's Usenet downloader (GONZBD-296): the route,
+	// why the own servers did not complete it, and how far TorBox is. The job is one job with both
+	// attempts.
+	Torbox *torboxDTO `json:"torbox,omitempty"`
 }
 
 func (a *API) storageDir(role string) string {

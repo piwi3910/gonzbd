@@ -371,6 +371,14 @@ export const jaSettingsA = {
   "settings.categoriesCard.debrid.none": "debrid を使わない",
   "settings.categoriesCard.debrid.hint":
     "このカテゴリーのトレントとマグネットリンクは、拒否されずにこの debrid アカウントに送られます。",
+  "settings.categoriesCard.torbox": "TorBox Usenet",
+  "settings.categoriesCard.torbox.hint":
+    "NZB とその名前を TorBox に送ります。TorBox が取得し、ファイルを HTTPS で提供します。フォールバックは、自分のサーバーでジョブを完了できないとき、またはサーバーが未設定のときだけ送ります。",
+  "settings.categoriesCard.torbox.off": "オフ",
+  "settings.categoriesCard.torbox.fallback": "フォールバック",
+  "settings.categoriesCard.torbox.always": "常に",
+  "settings.categoriesCard.torboxAccount": "TorBox アカウント",
+  "settings.categoriesCard.torboxAccount.auto": "自動",
   "settings.categoriesCard.matchNames": "一致する名前",
   "settings.categoriesCard.matchNames.hint":
     "カテゴリなしで届いたジョブに使われます",

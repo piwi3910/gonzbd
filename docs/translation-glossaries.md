@@ -25,6 +25,14 @@ the password as an API key, main or per-app, whose scope limits what the app may
 In every language "debrid" is the name of a kind of service and stays "debrid"; the service names
 (Real-Debrid, AllDebrid, Premiumize, TorBox) come from the services themselves and are never translated.
 
+In every language "TorBox Usenet" (GONZBD-296) is written as it is: TorBox is the service's name and Usenet is a
+proper noun. The category's route has three values, off, fallback and always, written "Aus / Fallback / Immer"
+(German), "Désactivé / Repli / Toujours" (French), "Desactivado / Respaldo / Siempre" (Spanish), "Disattivato / Ripiego /
+Sempre" (Italian), "Uit / Terugval / Altijd" (Dutch), "Desligado / Fallback / Sempre" (Brazilian Portuguese),
+"Wyłączone / Zapasowo / Zawsze" (Polish), "Av / Reserv / Alltid" (Swedish), "Vypnuto / Záloha / Vždy" (Czech),
+"关闭 / 后备 / 始终" (Chinese), "オフ / フォールバック / 常に" (Japanese) and "Выкл. / Резервный / Всегда" (Russian); the
+servers the fallback comes after are the user's "own servers", never "TorBox's".
+
 In every language "torrent" and "magnet" are the loanwords the BitTorrent clients of that language use
 (so a magnet link stays a "magnet" link), and a "piece" of a torrent is the part whose hash is checked
 (German "Teil", French "morceau", Spanish "pieza", Dutch "deel"), never a "file".

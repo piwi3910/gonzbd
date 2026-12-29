@@ -212,6 +212,12 @@ export const ptBRJob = {
   "job.source.remote.path": "Caminho",
   "job.source.remote.title": "Arquivo remoto",
   "job.source.remote.whole": "Toda a origem",
+  "job.source.torbox.title": "TorBox Usenet",
+  "job.source.torbox.route": "Rota",
+  "job.source.torbox.route.always": "Somente TorBox",
+  "job.source.torbox.route.fallback":
+    "Primeiro seus servidores, depois o TorBox",
+  "job.source.torbox.own": "Seus servidores",
   "job.source.web.address": "Endereço",
   "job.source.web.checksum": "Checksum",
   "job.source.web.connections": "Conexões",

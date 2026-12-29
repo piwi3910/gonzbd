@@ -103,6 +103,10 @@ var stageOptionsHook func(*stages.Options)
 // short retry backoff).
 var pipelineOptionsHook func(*postproc.Options)
 
+// debridOptionsHook, when set by a test, adjusts the debrid manager's options (the address of a
+// fake service).
+var debridOptionsHook func(*debrid.Options)
+
 // startedHook, when set by a test, runs at the end of start (for example to
 // run a long worker task under the supervisor).
 var startedHook func(*app)
@@ -620,12 +624,18 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// END web file downloads
 	// BEGIN debrid services (GONZBD-227): the calls to a service go through the same proxy and address
 	// policy; its files are downloaded by httpDL above.
-	debridMgr := debrid.NewManager(debrid.Options{
+	debridOpts := debrid.Options{
 		Accounts: debrid.NewAccounts(st),
 		HTTP:     debrid.NewHTTPClient(webGuard, nil),
-	})
+	}
+	if debridOptionsHook != nil {
+		debridOptionsHook(&debridOpts)
+	}
+	debridMgr := debrid.NewManager(debridOpts)
 	debridCleaner := debrid.NewCleaner(jobs, debridMgr, logger)
 	jobs.OnChange(debridCleaner.Observe)
+	usenetCleaner := debrid.NewUsenetCleaner(jobs, debridMgr, logger) // GONZBD-296: NZBs sent to TorBox Usenet
+	jobs.OnChange(usenetCleaner.Observe)
 	// END debrid services
 	// BEGIN remote file downloads (GONZBD-226): FTP, FTPS, SFTP, WebDAV and S3, with the clients of the remote
 	// backups; S3 and WebDAV go through the outbound proxy.
@@ -805,6 +815,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		return nil, fmt.Errorf("load the user allowances: %w", qerr)
 	}
 	quotas.engineOptions(&engOpts, qOrder.fairOrder)
+	// GONZBD-296: a category's NZBs go to TorBox Usenet when the own servers lack articles, or always.
+	engOpts.TorboxUsenet = torboxPolicy(catRepo, debridMgr.Accounts())
+	engOpts.OnTorboxFallback = func(id string) { du.Cancel(id) }
 	if engineOptionsHook != nil {
 		engineOptionsHook(&engOpts)
 	}
@@ -1391,6 +1404,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "storage", func() error { nativeAPI.RunStorageMonitor(ctx); return nil }) // GONZBD-127
 	a.goRun(logger, "unimported", func() error { unimp.Run(ctx); return nil })                // GONZBD-261
 	a.goRun(logger, "debrid-cleanup", func() error { debridCleaner.Run(ctx); return nil })    // GONZBD-227
+	a.goRun(logger, "usenet-cleanup", func() error { usenetCleaner.Run(ctx); return nil })    // GONZBD-296
 	engCtx, engStop := context.WithCancel(ctx)
 	a.engStop = engStop
 	a.goRun(logger, "engine", func() error { defer close(a.engDone); return eng.Run(engCtx) })

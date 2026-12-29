@@ -371,6 +371,14 @@ export const ruSettingsA = {
   "settings.categoriesCard.debrid.none": "Не использовать debrid",
   "settings.categoriesCard.debrid.hint":
     "Торренты и magnet-ссылки этой категории идут на этот аккаунт debrid вместо того, чтобы быть отклонёнными.",
+  "settings.categoriesCard.torbox": "TorBox Usenet",
+  "settings.categoriesCard.torbox.hint":
+    "Отправляет NZB и его имя в TorBox, который загружает его и отдаёт файлы по HTTPS. Резервный режим делает это только тогда, когда собственные серверы не могут завершить задание или ни один не настроен.",
+  "settings.categoriesCard.torbox.off": "Выкл.",
+  "settings.categoriesCard.torbox.fallback": "Резервный",
+  "settings.categoriesCard.torbox.always": "Всегда",
+  "settings.categoriesCard.torboxAccount": "Аккаунт TorBox",
+  "settings.categoriesCard.torboxAccount.auto": "Автоматически",
   "settings.categoriesCard.matchNames": "Сопоставлять названия",
   "settings.categoriesCard.matchNames.hint":
     "Используется, если задание пришло без категории",

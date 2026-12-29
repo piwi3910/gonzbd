@@ -389,6 +389,14 @@ export const frSettingsA = {
   "settings.categoriesCard.debrid.none": "Ne pas utiliser debrid",
   "settings.categoriesCard.debrid.hint":
     "Les torrents et liens magnet de cette catégorie vont à ce compte debrid au lieu d'être refusés.",
+  "settings.categoriesCard.torbox": "TorBox Usenet",
+  "settings.categoriesCard.torbox.hint":
+    "Envoie le NZB et son nom à TorBox, qui le récupère et met les fichiers à disposition en HTTPS. Le repli ne le fait que lorsque vos serveurs ne peuvent pas terminer la tâche, ou qu'aucun n'est configuré.",
+  "settings.categoriesCard.torbox.off": "Désactivé",
+  "settings.categoriesCard.torbox.fallback": "Repli",
+  "settings.categoriesCard.torbox.always": "Toujours",
+  "settings.categoriesCard.torboxAccount": "Compte TorBox",
+  "settings.categoriesCard.torboxAccount.auto": "Automatique",
   "settings.categoriesCard.matchNames": "Noms correspondants",
   "settings.categoriesCard.matchNames.hint":
     "Utilisés lorsqu'une tâche arrive sans catégorie",

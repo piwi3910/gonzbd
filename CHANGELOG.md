@@ -10,6 +10,10 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 - Customize edits the real dashboard in place. Clicking Customize turns the dashboard itself into edit mode: the same grid, the same live cards at the same sizes and places, instead of a separate three-column preview. Each card gets a drag handle, a width choice and Hide; drag a card to a new place and the grid reflows as you go (with the keyboard, focus the handle and press the arrow keys), and Add card lists every hidden card, the protocol cards included, with a description. Done saves, Cancel restores the layout from before, Reset to default brings the standard layout back. Saved layouts are unchanged, and the old Customize address opens the dashboard in edit mode.
 
+### Added
+
+- A category can hand its NZBs to the Usenet downloader of a TorBox account (GONZBD-296): **TorBox Usenet** is off (the default), a fallback or always. With the fallback, a job that would fail because its articles are missing on every own server, or that starts with no Usenet server available, is sent to TorBox instead; TorBox fetches it and Gonzo downloads the files over HTTPS, then verifies, repairs, extracts and publishes as usual. With always, the NZB goes straight to TorBox. It is one job with one history entry that shows both attempts (the job detail and history have a TorBox Usenet section), and the SABnzbd-compatible API reports it as one job that is never failed in between, so Sonarr and Radarr see a normal completion. The NZB and its name are sent to TorBox, and nothing else. The native API has `torbox_usenet` and `torbox_account` on categories and `detail.torbox` on jobs.
+
 ## [0.22.1] - 2026-12-29
 
 ### Changed

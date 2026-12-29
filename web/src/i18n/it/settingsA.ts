@@ -377,6 +377,14 @@ export const itSettingsA = {
   "settings.categoriesCard.debrid.none": "Non usare debrid",
   "settings.categoriesCard.debrid.hint":
     "I torrent e i link magnet di questa categoria vanno a questo account debrid invece di essere rifiutati.",
+  "settings.categoriesCard.torbox": "TorBox Usenet",
+  "settings.categoriesCard.torbox.hint":
+    "Invia l'NZB e il suo nome a TorBox, che lo scarica e rende disponibili i file via HTTPS. Il ripiego lo fa solo quando i tuoi server non riescono a completare il lavoro, o non ne è configurato nessuno.",
+  "settings.categoriesCard.torbox.off": "Disattivato",
+  "settings.categoriesCard.torbox.fallback": "Ripiego",
+  "settings.categoriesCard.torbox.always": "Sempre",
+  "settings.categoriesCard.torboxAccount": "Account TorBox",
+  "settings.categoriesCard.torboxAccount.auto": "Automatico",
   "settings.categoriesCard.matchNames": "Nomi corrispondenti",
   "settings.categoriesCard.matchNames.hint":
     "Usati quando un job arriva senza categoria",

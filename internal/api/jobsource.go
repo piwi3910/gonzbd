@@ -121,7 +121,50 @@ func (a *API) sourceDetail(ctx context.Context, j job.Job, d *jobDetailDTO) {
 		d.Remote = a.remoteOf(ctx, j)
 	case job.KindDebrid:
 		d.Debrid = a.debridOf(ctx, j)
+	case job.KindNZB:
+		d.Torbox = a.torboxOf(ctx, j)
 	}
+}
+
+// torboxDTO is the "torbox" part of an NZB job's detail (GONZBD-296).
+type torboxDTO struct {
+	// Route is "fallback" (the own servers first) or "always".
+	Route string `json:"route"`
+	// Account is the name of the TorBox account, "" when it was deleted.
+	Account string `json:"account,omitempty"`
+	// OwnFailure is why the own servers could not complete the job; empty for "always". OwnReason is the
+	// reason code of that failure.
+	OwnFailure string `json:"own_failure,omitempty"`
+	OwnReason  string `json:"own_reason,omitempty"`
+	// Status is what TorBox last reported: queued, downloading or ready; Percent is its progress.
+	Status  string  `json:"status"`
+	Percent float64 `json:"percent"`
+	// RemoteDeleted says the item is gone from TorBox.
+	RemoteDeleted bool `json:"remote_deleted"`
+	// Files are the files TorBox serves, and how many are fetched.
+	Files     []debridFileDTO `json:"files"`
+	FilesDone int             `json:"files_done"`
+}
+
+func (a *API) torboxOf(ctx context.Context, j job.Job) *torboxDTO {
+	tr, err := a.jobs.TorboxRoute(ctx, j.ID)
+	if err != nil {
+		return nil
+	}
+	out := &torboxDTO{
+		Route: tr.Route, OwnFailure: tr.OwnFailure, OwnReason: string(tr.OwnReason),
+		Status: tr.RemoteStatus, Percent: tr.Percent, RemoteDeleted: tr.RemoteDeleted,
+		Files: make([]debridFileDTO, 0, len(tr.Files)), FilesDone: min(tr.FileIdx, len(tr.Files)),
+	}
+	if a.debrid != nil {
+		if acc, err := a.debrid.Accounts().Get(ctx, tr.AccountID); err == nil {
+			out.Account = acc.Name
+		}
+	}
+	for i, f := range tr.Files {
+		out.Files = append(out.Files, debridFileDTO{Name: f.Name, Size: f.Size, Done: i < tr.FileIdx})
+	}
+	return out
 }
 
 func (a *API) httpOf(ctx context.Context, j job.Job) *httpDTO {

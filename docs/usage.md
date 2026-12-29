@@ -530,6 +530,65 @@ with the service's reason in its history; a link the service cannot handle fails
 at once. A retry adds the item again. A job waiting for the service counts as
 downloading for the limit of jobs at once, although it uses no connections.
 
+### TorBox Usenet
+
+When your own Usenet servers cannot complete a job, a category can hand the NZB to
+the **Usenet downloader of your TorBox account**. TorBox fetches the articles on
+its side and serves the files over HTTPS; Gonzo downloads them with the same
+downloader as other debrid files and then runs its usual post-processing (verify,
+repair, extract) and publishes. It needs a TorBox account on the **Debrid** tab of
+Sources (the other services have no Usenet downloader) and a TorBox plan that
+includes Usenet.
+
+**What TorBox receives.** The route sends **the NZB file and the job's name to
+TorBox**. Nothing else of the job goes (no password, category, path or setting).
+An NZB lists the newsgroups and article ids of a release and often the name of what
+it contains, so only turn the route on for categories whose NZBs you are content to
+share with TorBox. TorBox accepts an NZB of up to 100 MB. What you fetch and the
+use of the service are subject to TorBox's terms.
+
+**Per category.** In Settings, Categories, **TorBox Usenet** (shown once a TorBox
+account exists) is:
+
+- **Off** (the default): the NZB goes to your own servers only, and nothing is
+  sent to TorBox.
+- **Fallback**: the job runs on your own servers as always. When it would fail
+  because articles are missing on every own server that holds them (no server has
+  them, the job cannot be completed or is past every server's retention), Gonzo
+  sends the NZB to TorBox instead of failing the job. The same happens at the
+  start of a job when no Usenet server is available (none is set up or enabled, or
+  all are over their quota). A job that fails for another reason (a server login
+  refused, servers down, a full disk, a damaged NZB) fails as before, and the
+  health check before the download and a PAR2 repair that comes up short still end
+  the job in the usual way.
+- **Always**: the NZB goes straight to TorBox and your own servers are not asked.
+
+A category that says nothing follows the default category. The **TorBox account**
+choice (shown with more than one TorBox account) picks which account fetches them;
+**Automatic** takes the TorBox account of the category's debrid route, else the
+first TorBox account.
+
+**One job, both attempts.** The job keeps its place in the queue, one history entry
+and one name. When the own servers give up, it goes back to the queue (never to
+_failed_) and the TorBox attempt starts; the SABnzbd-compatible API shows the same
+job throughout, so Sonarr and Radarr see a normal completion
+([Compatibility](compatibility.md)). The job's detail and its history entry show a
+**TorBox Usenet** section with the route, what the own servers lacked and where
+TorBox is (_Queued_, _Fetching the files_, _Ready_). The files of the failed own
+attempt are removed from the job's folder when the NZB is sent, since they cannot
+be completed; the files from TorBox arrive in that folder and are published only
+after post-processing succeeds. The item is added at TorBox once (its id is
+recorded before the first poll, so a restart resumes polling) and deleted there
+once the job is published or cancelled; a failed job keeps it, and a retry stays on
+TorBox.
+
+**When it fails.** A TorBox error (a plan without Usenet, the active-download or
+monthly limit, an NZB it refuses, a token it refuses, an item it fails) fails the
+job with TorBox's code and text in its history. After a fallback the text also
+names why your own servers gave up. TorBox asks for the NZB to be sent as a plain
+file and is told to do no post-processing of its own, so repair and extraction stay
+Gonzo's.
+
 ### Adding a remote file or folder
 
 Files and folders on an FTP, FTPS, SFTP, WebDAV or S3 server (a seedbox, a NAS,

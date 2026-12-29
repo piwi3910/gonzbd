@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { JobSettings, Protocol } from "../api/types.ts";
 import { formatBytes, formatNumber } from "../format.ts";
 import { t } from "../i18n/index.ts";
-import { checksumState, debridInput } from "../job/sourceText.ts";
+import { checksumState, debridInput, torboxRows } from "../job/sourceText.ts";
 import { ratioText, timeText } from "../queue/Seeding.tsx";
 
 type Row = { label: string; value: ReactNode; mono?: boolean };
@@ -11,8 +11,9 @@ type Row = { label: string; value: ReactNode; mono?: boolean };
  * The rows of a finished job's details that are its protocol's own: for a
  * torrent what it uploaded and how its seeding ended, for a web or remote file
  * where it came from, the requests that were tried again and the checksum, and
- * for a debrid job the service and the account. A Usenet job has none of them
- * here (its per-server numbers are the failure's).
+ * for a debrid job the service and the account, and for a Usenet job that went
+ * to TorBox the route and what its own servers lacked (otherwise its per-server
+ * numbers are the failure's).
  */
 export function kindRows(kind: Protocol, s: JobSettings | undefined): Row[] {
   if (!s) return [];
@@ -113,6 +114,9 @@ export function kindRows(kind: Protocol, s: JobSettings | undefined): Row[] {
         },
       ];
     }
+    case "nzb":
+      // An NZB job that went to TorBox's Usenet downloader shows both attempts (GONZBD-296).
+      return s.torbox ? torboxRows(s.torbox) : [];
     case "debrid": {
       const d = s.debrid;
       if (!d) return [];

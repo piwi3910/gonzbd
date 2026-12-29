@@ -376,6 +376,14 @@ export const nlSettingsA = {
   "settings.categoriesCard.debrid.none": "Debrid niet gebruiken",
   "settings.categoriesCard.debrid.hint":
     "Torrents en magneetlinks van deze categorie gaan naar dit debrid-account in plaats van geweigerd te worden.",
+  "settings.categoriesCard.torbox": "TorBox Usenet",
+  "settings.categoriesCard.torbox.hint":
+    "Stuurt de NZB en de naam ervan naar TorBox, dat het ophaalt en de bestanden via HTTPS aanbiedt. Terugval doet dit alleen als je eigen servers de taak niet kunnen voltooien, of er geen is ingesteld.",
+  "settings.categoriesCard.torbox.off": "Uit",
+  "settings.categoriesCard.torbox.fallback": "Terugval",
+  "settings.categoriesCard.torbox.always": "Altijd",
+  "settings.categoriesCard.torboxAccount": "TorBox-account",
+  "settings.categoriesCard.torboxAccount.auto": "Automatisch",
   "settings.categoriesCard.matchNames": "Namen om op te herkennen",
   "settings.categoriesCard.matchNames.hint":
     "Wordt gebruikt als een taak zonder categorie binnenkomt",

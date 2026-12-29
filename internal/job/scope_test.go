@@ -22,7 +22,7 @@ var scopedMethods = []string{
 	"DuplicateCandidates", "DuplicateOf", "Duplicates", "Fail", "FailReason", "FailWith", "FindDuplicate", "Get", "HTTPSource", "RemoteSource",
 	"History", "HistoryBatch", "HistoryDetails", "HistoryTargets", "HistoryVersion", "Hold", "HoldOf", "HoldReleased", "List",
 	"ListHistory", "Move", "NZB", "NZBReader", "Note", "OutputFiles", "OutputPath", "Owners", "Kinds", "Pause", "PausedUntil", "QueueOrder",
-	"QueueTotals", "QueueTotalsByKind", "Resume", "Seed", "Seeds", "SetPausedUntil", "SetPriority", "SetTorrentSequential", "SetTorrentFiles", "SetTorrentLimits", "SetTorrentTrackers", "TorrentSource", "Summary", "SubmitBatch", "Transition", "TransitionLazy", "Update", "WasRetried",
+	"QueueTotals", "QueueTotalsByKind", "Resume", "Seed", "Seeds", "SetPausedUntil", "SetPriority", "SetTorrentSequential", "SetTorrentFiles", "SetTorrentLimits", "SetTorrentTrackers", "TorrentSource", "Summary", "StartTorbox", "SubmitBatch", "TorboxRoute", "Transition", "TransitionLazy", "Update", "WasRetried",
 }
 
 var exemptMethods = map[string]string{
@@ -46,6 +46,12 @@ var exemptMethods = map[string]string{
 	"SetDebridFiles":          "see SetDebridFileIdx",
 	"SetDebridProgress":       "see SetDebridFileIdx",
 	"SetDebridRemote":         "see SetDebridFileIdx",
+	"TorboxCleanups":          "the TorBox Usenet cleaner of the system deletes the items of finished and cancelled jobs",
+	"MarkTorboxRemoteDeleted": "see TorboxCleanups",
+	"SetTorboxFileIdx":        "written by the engine for the NZB job it runs through TorBox",
+	"SetTorboxFiles":          "see SetTorboxFileIdx",
+	"SetTorboxProgress":       "see SetTorboxFileIdx",
+	"SetTorboxRemote":         "see SetTorboxFileIdx",
 	"OwnerOf":                 "the ownership lookup itself, for the event stream and push",
 	"Prune":                   "retention, run by the system",
 	"ReassignCategory":        "renaming a category is an admin call",

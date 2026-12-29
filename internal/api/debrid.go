@@ -250,3 +250,22 @@ func (a *API) checkDebridRoute(ctx context.Context, id string) error {
 	}
 	return nil
 }
+
+// checkTorboxAccount accepts "" (the category picks one) or the id of a TorBox account: only TorBox has
+// a Usenet downloader (GONZBD-296).
+func (a *API) checkTorboxAccount(ctx context.Context, id string) error {
+	if id == "" {
+		return nil
+	}
+	if a.debrid == nil {
+		return errors.New("no debrid accounts are available")
+	}
+	acc, err := a.debrid.Accounts().Get(ctx, id)
+	if err != nil {
+		return errors.New("no such debrid account")
+	}
+	if acc.Service != debrid.TorBox {
+		return errors.New("only a TorBox account has a Usenet downloader")
+	}
+	return nil
+}

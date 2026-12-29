@@ -373,6 +373,14 @@ export const plSettingsA = {
   "settings.categoriesCard.debrid.none": "Nie używaj debrid",
   "settings.categoriesCard.debrid.hint":
     "Torrenty i linki magnet tej kategorii trafiają na to konto debrid zamiast zostać odrzucone.",
+  "settings.categoriesCard.torbox": "TorBox Usenet",
+  "settings.categoriesCard.torbox.hint":
+    "Wysyła NZB i jego nazwę do TorBox, który go pobiera i udostępnia pliki przez HTTPS. Tryb zapasowy robi to tylko wtedy, gdy własne serwery nie mogą ukończyć zadania lub żaden nie jest skonfigurowany.",
+  "settings.categoriesCard.torbox.off": "Wyłączone",
+  "settings.categoriesCard.torbox.fallback": "Zapasowo",
+  "settings.categoriesCard.torbox.always": "Zawsze",
+  "settings.categoriesCard.torboxAccount": "Konto TorBox",
+  "settings.categoriesCard.torboxAccount.auto": "Automatycznie",
   "settings.categoriesCard.matchNames": "Dopasuj nazwy",
   "settings.categoriesCard.matchNames.hint":
     "Używane, gdy zadanie przychodzi bez kategorii",

@@ -362,6 +362,14 @@ export const settingsA = {
   "settings.categoriesCard.debrid.none": "Do not use debrid",
   "settings.categoriesCard.debrid.hint":
     "Torrents and magnet links of this category go to this debrid account instead of being refused.",
+  "settings.categoriesCard.torbox": "TorBox Usenet",
+  "settings.categoriesCard.torbox.hint":
+    "Sends the NZB and its name to TorBox, which fetches it and serves the files over HTTPS. Fallback does this only when your own servers cannot complete the job, or none is set up.",
+  "settings.categoriesCard.torbox.off": "Off",
+  "settings.categoriesCard.torbox.fallback": "Fallback",
+  "settings.categoriesCard.torbox.always": "Always",
+  "settings.categoriesCard.torboxAccount": "TorBox account",
+  "settings.categoriesCard.torboxAccount.auto": "Automatic",
   "settings.categoriesCard.matchNames": "Match names",
   "settings.categoriesCard.matchNames.hint":
     "Used when a job arrives without a category",

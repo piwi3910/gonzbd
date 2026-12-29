@@ -531,6 +531,19 @@ paths:
                     The debrid account (GONZBD-227) the category's torrents and
                     magnet links go to: an account id, "" to follow the default
                     category, "none" for no account. An unknown id is refused with 400.
+                torbox_usenet:
+                  type: string
+                  enum: ["", "off", fallback, always]
+                  description: >
+                    How the category's NZBs use TorBox's Usenet downloader (GONZBD-296): off, fallback (TorBox
+                    takes over when the job fails with articles missing on every own server, or when no own
+                    server is set up) or always. "" follows the default category (on the default category: off).
+                    The NZB and its name are sent to TorBox. An unknown value is refused with 400.
+                torbox_account:
+                  type: string
+                  description: >
+                    The TorBox account that fetches the NZBs; "" takes the category's own TorBox debrid account,
+                    else the first TorBox account. An unknown account, or one of another service, is refused with 400.
                 seed_ratio:
                   type: number
                   nullable: true
@@ -10346,6 +10359,51 @@ components:
                       description: The file was fetched from the service.,
                     }
             files_done: { type: integer }
+        torbox:
+          type: object
+          description: >
+            Present on an NZB job that went to TorBox's Usenet downloader (GONZBD-296): the one job shows both
+            attempts. Read only. The account's token and the addresses TorBox answered with are never shown.
+          properties:
+            route:
+              {
+                type: string,
+                enum: [fallback, always],
+                description: fallback is the own servers first; always is TorBox only.,
+              }
+            account:
+              {
+                type: string,
+                description: The name of the TorBox account; absent when it was deleted.,
+              }
+            own_failure:
+              {
+                type: string,
+                description: Why the own servers could not complete the job; absent for always.,
+              }
+            own_reason:
+              {
+                type: string,
+                description: The reason code of that failure (for example download.articles_missing).,
+              }
+            status:
+              {
+                type: string,
+                enum: [queued, downloading, ready, ""],
+                description: What TorBox last reported.,
+              }
+            percent: { type: number, description: TorBox's progress, 0 to 100. }
+            remote_deleted:
+              { type: boolean, description: The item is gone from TorBox. }
+            files:
+              type: array
+              items:
+                type: object
+                properties:
+                  name: { type: string }
+                  size: { type: integer, format: int64 }
+                  done: { type: boolean }
+            files_done: { type: integer }
         direct_unpack:
           type: boolean
           description: >
@@ -11877,6 +11935,15 @@ components:
             links go to instead of being refused: an account id, "" to follow
             the default category (on the default category: none), "none" for no
             account.
+        torbox_usenet:
+          type: string
+          enum: ["", "off", fallback, always]
+          description: >
+            How the category's NZBs use TorBox's Usenet downloader (GONZBD-296): off, fallback or always; "" follows
+            the default category (on the default category: off).
+        torbox_account:
+          type: string
+          description: The TorBox account that fetches the category's NZBs; "" picks one (see PUT /categories/{name}).
         seed_ratio:
           type: number
           nullable: true

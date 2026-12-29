@@ -16,6 +16,11 @@
 //   - TorBox: https://api-docs.torbox.app (OpenAPI https://api.torbox.app/openapi.json; 300 requests
 //     per minute, X-RateLimit-* and Retry-After headers)
 //
+// TorBox also has a Usenet downloader (GONZBD-296, usenet.go): a category can hand an NZB to it
+// instead of, or after, the user's own servers. Its endpoints (createusenetdownload, myitem,
+// requestdl, controlusenetdownload) were read in the OpenAPI document and the API documentation on
+// 2026-12-29; the NZB and the job's name are what leave Gonzo.
+//
 // Every request goes through the outbound proxy and its address policy. The token is sent only to
 // the service's own host (a redirect to another host is refused) and never appears in a log line, an
 // error or a job record.

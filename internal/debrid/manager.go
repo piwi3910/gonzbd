@@ -155,7 +155,10 @@ func (r *Accounts) Delete(ctx context.Context, id string) (bool, error) {
 			return err
 		}
 		n, _ = res.RowsAffected()
-		_, err = tx.ExecContext(ctx, `UPDATE categories SET debrid_account = '' WHERE debrid_account = ?`, id)
+		if _, err = tx.ExecContext(ctx, `UPDATE categories SET debrid_account = '' WHERE debrid_account = ?`, id); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE categories SET torbox_account = '' WHERE torbox_account = ?`, id)
 		return err
 	})
 	return n > 0, err
