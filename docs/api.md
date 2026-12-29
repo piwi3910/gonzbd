@@ -312,7 +312,19 @@ For one list of both kinds (GONZBD-316) every result also has a `kind` (`nzb` or
 `sort=popularity`, `size` or `age` order NZBs and torrents together, a result without
 the figure last. `health` is there for a release whose health check
 (`POST /api/v1/indexers/results/{id}/health`) was made in the last 45 minutes; a search
-never starts or waits for a check. An indexer that does not answer is listed in `indexers`
+never starts or waits for a check. A torrent result also has `cached` (GONZBD-317):
+`cached`, `not_cached` or `unknown` for the debrid account named by `account` (default the
+account of `category`, else of the default category; `debrid_account` in the answer says
+which, with its `cache_check` flag and never the token). The search never waits for the
+service: `cached` is `unknown` unless an answer of the last 10 minutes is known, and
+`GET /api/v1/indexers/results/cached?ids=a,b,c` asks the service for all the ids in one
+call and returns `{"results": {id: state}}`. The hashes go out in requests of at most
+100, answers are kept for 10 minutes (a failed check for 30 seconds), and an account is
+asked at most 12 times a minute, so one search does not use up the service's quota.
+Real-Debrid and AllDebrid have no cache check, and an expired id, a usenet result, a
+failed or slow check (given up after 15 seconds) and a hash left out by the limit are
+`unknown`, never an error. A user with a scope of its own cannot name an `account`
+(**403**); an account that does not exist is **400**. An indexer that does not answer is listed in `indexers`
 with a `code` (`timeout`, `rate_limit`, `http_status`, `indexer_error`,
 `search_unsupported`, `categories_unsupported` or `failed`) and `params` (`seconds`,
 `retry_at`, `status`, `code`) for the client to word, next to `error` with the English

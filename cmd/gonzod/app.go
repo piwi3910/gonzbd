@@ -1041,7 +1041,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// END password lists
 	// BEGIN indexers (GONZBD-201, GONZBD-202): they read through the intake service, so the outbound proxy and the address policy apply
 	indexerSvc := indexers.New(indexers.Options{Repo: indexers.NewRepo(st), Fetcher: a.intake, Logger: logger,
-		Prowlarrs:      api.ProwlarrConfigs(integrations.NewRepo(st)), // GONZBD-245
+		Debrid:         indexerDebrid{mgr: debridMgr, intake: a.intake}, // GONZBD-317: cached marks in search
+		Prowlarrs:      api.ProwlarrConfigs(integrations.NewRepo(st)),   // GONZBD-245
 		OnProwlarrSync: api.RecordProwlarrSync(integrations.NewRepo(st), bus.Publish)})
 	// END indexers
 

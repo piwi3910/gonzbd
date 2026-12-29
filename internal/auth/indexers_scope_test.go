@@ -17,6 +17,7 @@ func TestIndexerSearchScopes(t *testing.T) {
 	}{
 		{http.MethodGet, "/api/v1/indexers", true, true},
 		{http.MethodGet, "/api/v1/indexers/search", true, true},
+		{http.MethodGet, "/api/v1/indexers/results/cached", true, true},
 		{http.MethodPost, "/api/v1/indexers/results/abc/add", false, true},
 		{http.MethodPost, "/api/v1/indexers/results/abc/health", false, true},
 		{http.MethodPost, "/api/v1/indexers", false, false},

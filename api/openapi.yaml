@@ -4016,6 +4016,18 @@ paths:
           in: query
           schema: { type: integer, minimum: 0 }
           description: Results to skip; passed on to Prowlarr in the mode Search through Prowlarr, ignored otherwise.
+        - name: account
+          in: query
+          schema: { type: string }
+          description: >
+            The debrid account the `cached` mark of torrent results is for
+            (GONZBD-317); default the account of `category`, or of the default
+            category. An account that does not exist is 400 (field `account`);
+            a user with a scope of its own may not name one (403).
+        - name: category
+          in: query
+          schema: { type: string }
+          description: The category whose debrid account is used when `account` is not given.
       responses:
         "200":
           description: The merged results and how each indexer fared.
@@ -4023,6 +4035,54 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/IndexerSearch" }
         "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/indexers/results/cached:
+    get:
+      x-required-scope: read
+      summary: Which torrent results a debrid account has cached (GONZBD-317)
+      description: >
+        The search never waits for a debrid service: its torrent results say
+        `cached: unknown` (or what an earlier check found). The list calls this
+        with the ids it shows and fills in the answers; one call is enough for
+        all of them. The hashes go to the service in requests of at most 100,
+        answers are kept for 10 minutes, a failed check for 30 seconds, and an
+        account is asked at most 12 times a minute, so one search does not use
+        up the service's quota. A result id that expired (45 minutes), a usenet
+        result, a service without a cache check (Real-Debrid, AllDebrid), a failed
+        or timed-out check and a hash that was left out by the limit are all
+        `unknown`, never an error. Gonzo's own check is limited to 15 seconds.
+        The account's token is never part of an answer.
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          schema: { type: string }
+          description: Comma separated result ids, at most 500.
+        - name: account
+          in: query
+          schema: { type: string }
+          description: The debrid account; default the account of `category`, or of the default category.
+        - name: category
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: One entry per id asked.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  debrid_account: { $ref: "#/components/schemas/IndexerDebridAccount" }
+                  results:
+                    type: object
+                    description: Result id to its state.
+                    additionalProperties:
+                      type: string
+                      enum: [cached, not_cached, unknown]
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/indexers/results/{id}/health:
     parameters:
@@ -17017,10 +17077,23 @@ components:
         implementation: { type: string }
         protocol: { type: string, enum: [usenet, torrent] }
         imported: { type: boolean }
+    IndexerDebridAccount:
+      type: object
+      description: The debrid account a cache check goes to. It never carries the token.
+      required: [id, name, service, cache_check]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        service: { type: string, enum: [realdebrid, alldebrid, premiumize, torbox] }
+        cache_check:
+          type: boolean
+          description: The service has a cache check; without one every result stays unknown.
     IndexerSearch:
       type: object
       required: [results, indexers, total]
       properties:
+        debrid_account:
+          $ref: "#/components/schemas/IndexerDebridAccount"
         results:
           type: array
           items:
@@ -17092,6 +17165,18 @@ components:
                       description: The predicted share of the articles the servers have.,
                     }
                   checked_at: { type: string, format: date-time }
+              cached:
+                type: string
+                enum: [cached, not_cached, unknown]
+                description: >
+                  Whether the service of the debrid account (`debrid_account`
+                  of the answer) holds the torrent, so adding it needs no
+                  download (GONZBD-317). Only a torrent has it. A search never
+                  waits for the service: it says `unknown` unless an earlier
+                  check of the last 10 minutes found out, and
+                  `GET /api/v1/indexers/results/cached` fills in the rest. A
+                  service without a cache check, no account, or a failed check
+                  is `unknown`.
               size: { type: integer, format: int64 }
               grabs: { type: integer }
               files: { type: integer }
