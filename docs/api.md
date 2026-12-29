@@ -600,6 +600,12 @@ fields are absent for other kinds, for a torrent that still seeds and for a seed
 that ended before Gonzo recorded them with no size. A statistics reset clears the
 counts like the others.
 
+The jobs a PAR2 repair saved are counted too (GONZBD-326): `GET /api/v1/stats/summary` has
+`repairs_saved`, the jobs that finished after a repair in the range, and `repaired_bytes`, what
+those jobs downloaded. A job counts once, on the day it finished, even when it was retried or run
+again; a job whose repair failed does not count. They survive a restart, a statistics reset clears
+them, and a user-role token counts its own jobs. `repaired` is unchanged.
+
 ### Speed limits
 
 `GET /api/v1/settings/speed-limits` answers `{limits, alt, alt_active, effective, effective_source}`

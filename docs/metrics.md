@@ -327,6 +327,10 @@ range, taken from the ratio each keeps in the history (uploaded over the size of
 its selected files). A seed without a recorded ratio is left out of the mean. A
 statistics reset clears these counts with the others.
 
+`GET /api/v1/stats/summary` also counts the jobs a PAR2 repair saved (GONZBD-326):
+`repairs_saved` and `repaired_bytes`, once per job and on the day it finished; see
+[the API](api.md).
+
 The history survives a restart or an upgrade. Once a minute, and once more
 when Gonzo stops, the main process writes the finished slots of every tier
 (the 10-second slots to `series_slots`, the rollups to `series_rollups`, one
