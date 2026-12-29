@@ -6880,7 +6880,12 @@ paths:
         a torrent client, a few named settings (speed limits, seeding limits,
         the listening port). The qBittorrent client (id `qbittorrent`) takes
         qBittorrent.conf and categories.json as two "file" parts of the same
-        request (or one file with both, or a zip holding them). The queue,
+        request (or one file with both, or a zip holding them). The NZBGet
+        client (id `nzbget`) takes nzbget.conf: its news servers, categories,
+        complete and intermediate folders (variables such as ${MainDir} and
+        relative paths resolved against MainDir) and download speed limit;
+        its control password is never read (a new API key is needed) and its
+        scripts, extensions, schedule and feeds are listed as unsupported. The queue,
         partial downloads, history and torrents are never imported and
         scripts are never read or run; they are listed as unsupported. Passwords
         are never returned and keys are masked to their last 4 characters.

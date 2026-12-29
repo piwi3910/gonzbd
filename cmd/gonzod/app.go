@@ -60,6 +60,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/postproc"
 	"github.com/piwi3910/gonzo/internal/privdrop"
 	"github.com/piwi3910/gonzo/internal/qbitapi"
+	"github.com/piwi3910/gonzo/internal/nzbgetimport"
 	"github.com/piwi3910/gonzo/internal/qbitimport"
 	"github.com/piwi3910/gonzo/internal/queuepolicy"
 	"github.com/piwi3910/gonzo/internal/queuestate"
@@ -1151,6 +1152,14 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	_, portFixed := sets.TorrentListenPortFixed()
 	importHub.Register(qbitimport.Client, clientimport.NewFlow(qbitimport.New(), clientimport.Options{
 		Store: st, Folders: folders, Logger: logger, OnChange: mgr.Reload, TorrentPortFixed: portFixed,
+		BackupFirst: func(ctx context.Context) (string, error) {
+			it, err := backups.Create(ctx, backup.KindBeforeImport)
+			return it.Name, err
+		},
+	}))
+	// NZBGet (GONZBD-338): nzbget.conf, one parser on the shared flow.
+	importHub.Register(nzbgetimport.Client, clientimport.NewFlow(nzbgetimport.New(), clientimport.Options{
+		Store: st, Folders: folders, Logger: logger, OnChange: mgr.Reload,
 		BackupFirst: func(ctx context.Context) (string, error) {
 			it, err := backups.Create(ctx, backup.KindBeforeImport)
 			return it.Name, err

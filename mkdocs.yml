@@ -71,6 +71,7 @@ nav:
       - Sonarr and Radarr: sonarr-radarr.md
       - Moving from SABnzbd: sabnzbd-migration.md
       - Moving from qBittorrent: qbittorrent-migration.md
+      - Moving from NZBGet: nzbget-migration.md
       - Indexers and search: indexers.md
       - Forecast and server ranking: forecast-and-ranking.md
       - RSS feeds: rss.md
