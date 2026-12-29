@@ -163,6 +163,8 @@ export const svSettingsA = {
     "Den här adressen är inte HTTPS, så en telefon installerar den som ett bokmärke och kan inte ta emot push. Öppna Gonzo över HTTPS för den fullständiga appen.",
   "settings.backupKeyCard.copied": "Säkerhetskopieringsnyckeln kopierad",
   "settings.backupKeyCard.couldNotCopy": "Det gick inte att kopiera",
+  "settings.backupKeyCard.couldNotShow":
+    "Det gick inte att visa säkerhetskopians nyckel",
   "settings.backupKeyCard.copyByHand":
     "Markera nyckeln och kopiera den för hand.",
   "settings.backupKeyCard.title": "Säkerhetskopieringsnyckel",
@@ -171,10 +173,6 @@ export const svSettingsA = {
   "settings.backupKeyCard.keepCopy": "Spara en kopia någon annanstans",
   "settings.backupKeyCard.keepCopy.body":
     "Förvara nyckeln utanför den här servern, till exempel i en lösenordshanterare. Säkerhetskopior som förseglats med den kan inte återställas på en annan maskin, eller efter att tillståndsmappen gått förlorad, utan den.",
-  "settings.backupKeyCard.show.title": "Visa säkerhetskopieringsnyckeln",
-  "settings.backupKeyCard.show.description":
-    "Logga in igen för att se nyckeln som krypterar hemligheterna i dina säkerhetskopior.",
-  "settings.backupKeyCard.show": "Visa nyckel",
   "settings.backupKeyCard.sub":
     "Varje säkerhetskopia innehåller hemligheterna, krypterade med den här instansens säkerhetskopieringsnyckel",
   "settings.backupKeyCard.showButton": "Visa säkerhetskopieringsnyckel",

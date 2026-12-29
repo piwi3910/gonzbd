@@ -8674,23 +8674,15 @@ paths:
       summary: Show the instance backup key
       description: >
         Returns the key every backup's secrets are sealed with (unless a
-        passphrase was given), as 64 hexadecimal characters. Only after the
-        admin signs in again: the body carries the current password and, when
-        the user has two-factor codes on, a code. A wrong or missing answer
-        is a 403 that holds no key (and counts against the account like a
-        wrong sign-in; 429 when it is blocked). The key is never logged; the
-        audit entry names the key id. The admin is told to keep a copy of the
-        key somewhere else: losing it together with the state directory
-        loses the secrets of every backup not sealed with a passphrase.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                password: { type: string }
-                totp: { type: string }
+        passphrase was given), as 64 hexadecimal characters. For as long as
+        the admin is signed in: no password or two-factor code is asked
+        again. It needs a browser session that sends its CSRF token in
+        X-CSRF-Token; a bearer token or API key is refused, whatever its
+        scope. The request takes no body (one that is sent is ignored). The
+        key is never logged; the audit entry names the key id. The admin is
+        told to keep a copy of the key somewhere else: losing it together
+        with the state directory loses the secrets of every backup not sealed
+        with a passphrase.
       responses:
         "200":
           description: The key.
@@ -8706,9 +8698,9 @@ paths:
                       hex.,
                     }
                   key: { type: string, description: 64 hexadecimal characters. }
-        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
-        "429": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/backups/{name}:
     parameters:

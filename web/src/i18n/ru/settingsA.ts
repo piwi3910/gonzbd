@@ -164,6 +164,8 @@ export const ruSettingsA = {
     "Этот адрес не HTTPS, поэтому телефон установит его как закладку и не сможет получать push. Откройте Gonzo по HTTPS, чтобы получить полноценное приложение.",
   "settings.backupKeyCard.copied": "Ключ резервных копий скопирован",
   "settings.backupKeyCard.couldNotCopy": "Не удалось скопировать",
+  "settings.backupKeyCard.couldNotShow":
+    "Не удалось показать ключ резервной копии",
   "settings.backupKeyCard.copyByHand":
     "Выделите ключ и скопируйте его вручную.",
   "settings.backupKeyCard.title": "Ключ резервных копий",
@@ -172,10 +174,6 @@ export const ruSettingsA = {
   "settings.backupKeyCard.keepCopy": "Храните копию в другом месте",
   "settings.backupKeyCard.keepCopy.body":
     "Сохраните этот ключ вне сервера, например в менеджере паролей. Без него резервные копии, зашифрованные этим ключом, нельзя восстановить на другой машине или после потери папки состояния.",
-  "settings.backupKeyCard.show.title": "Показать ключ резервных копий",
-  "settings.backupKeyCard.show.description":
-    "Войдите снова, чтобы увидеть ключ, которым шифруются секреты в ваших резервных копиях.",
-  "settings.backupKeyCard.show": "Показать ключ",
   "settings.backupKeyCard.sub":
     "Каждая резервная копия содержит секреты, зашифрованные ключом резервных копий этого экземпляра",
   "settings.backupKeyCard.showButton": "Показать ключ резервных копий",

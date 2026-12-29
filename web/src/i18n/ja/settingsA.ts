@@ -164,6 +164,8 @@ export const jaSettingsA = {
     "このアドレスは HTTPS ではないため、スマートフォンではブックマークとして追加され、プッシュを受信できません。完全なアプリとして使うには HTTPS で Gonzo を開いてください。",
   "settings.backupKeyCard.copied": "バックアップキーをコピーしました",
   "settings.backupKeyCard.couldNotCopy": "コピーできませんでした",
+  "settings.backupKeyCard.couldNotShow":
+    "バックアップキーを表示できませんでした",
   "settings.backupKeyCard.copyByHand":
     "キーを選択して手動でコピーしてください。",
   "settings.backupKeyCard.title": "バックアップキー",
@@ -172,10 +174,6 @@ export const jaSettingsA = {
   "settings.backupKeyCard.keepCopy": "別の場所にもコピーを保管してください",
   "settings.backupKeyCard.keepCopy.body":
     "このキーは、パスワードマネージャーなどこのサーバーの外に保管してください。キーがないと、このキーで保護されたバックアップは、別のマシンや状態フォルダを失った後には復元できません。",
-  "settings.backupKeyCard.show.title": "バックアップキーを表示",
-  "settings.backupKeyCard.show.description":
-    "バックアップ内のシークレットを暗号化しているキーを表示するには、もう一度ログインしてください。",
-  "settings.backupKeyCard.show": "キーを表示",
   "settings.backupKeyCard.sub":
     "すべてのバックアップには、このインスタンスのバックアップキーで暗号化されたシークレットが含まれます",
   "settings.backupKeyCard.showButton": "バックアップキーを表示",

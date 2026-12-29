@@ -65,12 +65,13 @@ key as hex, which reveals nothing about the key.
   (`format_version` 3, which adds `secrets.sealing` and `secrets.key_id`).
 
 **Showing the key.** Settings, Backup and import, Backup key shows the key id
-always and the key itself only after the admin signs in again (the current
-password, plus a two-factor code when the account has one on; a wrong answer is
-a 403 and counts against the account like a wrong sign-in). The key can then be
-copied or downloaded as a text file. It is 64 hexadecimal characters; the API
-is `POST /api/v1/backups/key`. Showing the key is written to the audit log by
-key id; the key is never logged.
+always, and the key itself when the admin clicks Show backup key, for as long
+as they are signed in: no password or two-factor code is asked again. The key
+can then be copied or downloaded as a text file. It is 64 hexadecimal
+characters; the API is `POST /api/v1/backups/key`, which needs an admin's
+browser session and its CSRF token (a bearer token or API key does not get the
+key). Showing the key is written to the audit log by key id; the key is never
+logged.
 
 **Keep a copy of the key somewhere other than this server**, such as a password
 manager. Someone holding both the state directory and a backup can read the

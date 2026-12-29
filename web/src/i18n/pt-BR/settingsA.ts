@@ -164,6 +164,8 @@ export const ptBRSettingsA = {
     "Este endereço não é HTTPS, então um celular o instala como um favorito e não pode receber push. Abra o Gonzo por HTTPS para ter o app completo.",
   "settings.backupKeyCard.copied": "Chave de backup copiada",
   "settings.backupKeyCard.couldNotCopy": "Não foi possível copiar",
+  "settings.backupKeyCard.couldNotShow":
+    "Não foi possível mostrar a chave de backup",
   "settings.backupKeyCard.copyByHand":
     "Selecione a chave e copie-a manualmente.",
   "settings.backupKeyCard.title": "Chave de backup",
@@ -172,10 +174,6 @@ export const ptBRSettingsA = {
   "settings.backupKeyCard.keepCopy": "Guarde uma cópia em outro lugar",
   "settings.backupKeyCard.keepCopy.body":
     "Guarde esta chave fora deste servidor, em um gerenciador de senhas, por exemplo. Os backups protegidos com ela não podem ser restaurados em outra máquina, nem depois de perder a pasta de estado, sem ela.",
-  "settings.backupKeyCard.show.title": "Mostrar a chave de backup",
-  "settings.backupKeyCard.show.description":
-    "Entre novamente para ver a chave que criptografa os segredos dos seus backups.",
-  "settings.backupKeyCard.show": "Mostrar chave",
   "settings.backupKeyCard.sub":
     "Todo backup contém os segredos, criptografados com a chave de backup desta instância",
   "settings.backupKeyCard.showButton": "Mostrar chave de backup",

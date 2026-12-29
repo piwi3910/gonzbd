@@ -166,6 +166,8 @@ export const deSettingsA = {
     "Diese Adresse ist nicht HTTPS, daher installiert ein Smartphone sie als Lesezeichen und kann keinen Push empfangen. Öffnen Sie Gonzo über HTTPS für die volle App.",
   "settings.backupKeyCard.copied": "Sicherungsschlüssel kopiert",
   "settings.backupKeyCard.couldNotCopy": "Kopieren nicht möglich",
+  "settings.backupKeyCard.couldNotShow":
+    "Der Sicherungsschlüssel konnte nicht angezeigt werden",
   "settings.backupKeyCard.copyByHand":
     "Markieren Sie den Schlüssel und kopieren Sie ihn von Hand.",
   "settings.backupKeyCard.title": "Sicherungsschlüssel",
@@ -175,10 +177,6 @@ export const deSettingsA = {
     "Bewahren Sie eine Kopie an anderer Stelle auf",
   "settings.backupKeyCard.keepCopy.body":
     "Speichern Sie diesen Schlüssel außerhalb dieses Servers, zum Beispiel in einem Passwortmanager. Damit versiegelte Sicherungen lassen sich ohne ihn nicht auf einem anderen Rechner oder nach Verlust des Statusordners wiederherstellen.",
-  "settings.backupKeyCard.show.title": "Sicherungsschlüssel anzeigen",
-  "settings.backupKeyCard.show.description":
-    "Melden Sie sich erneut an, um den Schlüssel zu sehen, der die Geheimnisse in Ihren Sicherungen verschlüsselt.",
-  "settings.backupKeyCard.show": "Schlüssel anzeigen",
   "settings.backupKeyCard.sub":
     "Jede Sicherung enthält die Geheimnisse, verschlüsselt mit dem Sicherungsschlüssel dieser Instanz",
   "settings.backupKeyCard.showButton": "Sicherungsschlüssel anzeigen",

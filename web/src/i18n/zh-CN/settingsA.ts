@@ -150,6 +150,7 @@ export const zhCNSettingsA = {
     "此地址不是 HTTPS，因此手机只能将其作为书签安装，且无法接收推送。请通过 HTTPS 打开 Gonzo 以使用完整应用。",
   "settings.backupKeyCard.copied": "备份密钥已复制",
   "settings.backupKeyCard.couldNotCopy": "无法复制",
+  "settings.backupKeyCard.couldNotShow": "无法显示备份密钥",
   "settings.backupKeyCard.copyByHand": "请选中密钥并手动复制。",
   "settings.backupKeyCard.title": "备份密钥",
   "settings.backupKeyCard.keyId": "密钥 ID {id}",
@@ -157,10 +158,6 @@ export const zhCNSettingsA = {
   "settings.backupKeyCard.keepCopy": "在其他地方保留一份副本",
   "settings.backupKeyCard.keepCopy.body":
     "请将此密钥保存在此服务器之外，例如密码管理器。没有它，用它加密的备份无法在另一台机器上恢复，也无法在状态文件夹丢失后恢复。",
-  "settings.backupKeyCard.show.title": "显示备份密钥",
-  "settings.backupKeyCard.show.description":
-    "请重新登录以查看加密备份中机密信息的密钥。",
-  "settings.backupKeyCard.show": "显示密钥",
   "settings.backupKeyCard.sub":
     "每个备份都包含机密信息，并用此实例的备份密钥加密",
   "settings.backupKeyCard.showButton": "显示备份密钥",
