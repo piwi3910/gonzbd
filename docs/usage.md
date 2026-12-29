@@ -290,7 +290,9 @@ To see what a pasted or dropped list holds before adding it, `POST /api/v1/jobs/
 item the kind, name, size, a torrent's files and these same duplicate matches, without adding
 anything. An http(s) link is fetched for it once (an NZB, a Metalink or a `.torrent` file is read,
 any other file only by its headers) and a magnet link's metadata is looked up in the swarm only when
-asked for; see [API](api.md).
+asked for; it also lists the routes the item could take (own servers, TorBox Usenet, debrid cached or
+not, the BitTorrent client) with why each is or is not available, following your routing settings; see
+[API](api.md).
 
 ### Adding a direct download
 

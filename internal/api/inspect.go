@@ -37,6 +37,8 @@ const (
 	// fetch slots of intake, the magnet lookups by inspectLookups.
 	inspectWorkers = 8
 	inspectLookups = 3
+	// inspectCacheWait is how long the cache questions of an inspection may take in all.
+	inspectCacheWait = 5 * time.Second
 )
 
 // Statuses of an inspected item.
@@ -109,8 +111,23 @@ type inspectItemDTO struct {
 	// Entries are the NZBs of an uploaded archive.
 	Entries []inspectEntryDTO `json:"entries,omitempty"`
 	Reason  *inspectReasonDTO `json:"reason,omitempty"`
-	// The routes an item could take (debrid cached, own BitTorrent client, ...) are GONZBD-315: they
-	// are a field of this item, filled after the kind is known, and are not built here.
+	// Routes are the routes the item could take, in the order they are tried (GONZBD-315): the one a
+	// submission would take is selected. Absent for an item that is pending, refused or failed.
+	Routes []inspectRouteDTO `json:"routes,omitempty"`
+}
+
+// inspectRouteDTO is one route of an item.
+type inspectRouteDTO struct {
+	// Route is usenet, torbox_usenet, debrid_cached, torrent, debrid_uncached, refuse, debrid, http or
+	// remote.
+	Route     string `json:"route"`
+	Available bool   `json:"available"`
+	// Selected marks the route a submission would take.
+	Selected bool             `json:"selected"`
+	Reason   inspectReasonDTO `json:"reason"`
+	// Cached is cached, not_cached or unknown for a route that depends on the cache check at a debrid
+	// service (a slow or failed check is unknown); absent for the others.
+	Cached string `json:"cached,omitempty"`
 }
 
 type inspectResponse struct {
@@ -132,6 +149,9 @@ type inspectJSON struct {
 	Links         []string `json:"links"`
 	Text          string   `json:"text"`
 	FetchMetadata bool     `json:"fetch_metadata"`
+	// Category is the category the items would be added under; the routes follow its settings. Empty
+	// takes the guess of each item.
+	Category string `json:"category"`
 }
 
 // looksLikeNZBText reports whether pasted text is an NZB document and not a list of links.
@@ -168,7 +188,7 @@ func addLinks(in []inspectInput, links []string) []inspectInput {
 // readInspectRequest reads the items of the request: multipart/form-data with the files in "nzb", the
 // links in "url", pasted text in "text" and "fetch_metadata", or JSON {"links", "text",
 // "fetch_metadata"}. It answers the refusals itself; ok is false when it did.
-func (a *API) readInspectRequest(w http.ResponseWriter, r *http.Request) (in []inspectInput, fetchMeta, ok bool) {
+func (a *API) readInspectRequest(w http.ResponseWriter, r *http.Request) (in []inspectInput, fetchMeta bool, category string, ok bool) {
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 		r.Body = http.MaxBytesReader(w, r.Body, a.maxBody)
 		var req inspectJSON
@@ -178,27 +198,27 @@ func (a *API) readInspectRequest(w http.ResponseWriter, r *http.Request) (in []i
 			var tooBig *http.MaxBytesError
 			if errors.As(err, &tooBig) {
 				writeErr(w, http.StatusRequestEntityTooLarge, "upload too large", "limit is "+strconv.FormatInt(a.maxBody, 10)+" bytes")
-				return nil, false, false
+				return nil, false, "", false
 			}
 			writeErr(w, http.StatusBadRequest, "invalid request", err.Error())
-			return nil, false, false
+			return nil, false, "", false
 		}
 		in = addText(addLinks(nil, req.Links), req.Text)
-		return in, req.FetchMetadata, true
+		return in, req.FetchMetadata, strings.TrimSpace(req.Category), true
 	}
 	if !a.parseMultipart(w, r) {
-		return nil, false, false
+		return nil, false, "", false
 	}
 	defer func() { _ = r.MultipartForm.RemoveAll() }()
 	headers := r.MultipartForm.File["nzb"]
 	if n := len(headers) + len(r.MultipartForm.Value["url"]); n > maxInspectItems {
 		tooManyItems(w)
-		return nil, false, false
+		return nil, false, "", false
 	}
 	raws, err := readUploads(headers)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "cannot read upload", err.Error())
-		return nil, false, false
+		return nil, false, "", false
 	}
 	for i, raw := range raws {
 		in = append(in, inspectInput{source: "file", filename: headers[i].Filename, sub: intake.Submission{NZB: raw, Filename: headers[i].Filename}})
@@ -210,9 +230,9 @@ func (a *API) readInspectRequest(w http.ResponseWriter, r *http.Request) (in []i
 	fetchMeta, field, err := optBool(r, "fetch_metadata")
 	if err != nil {
 		writeFieldErr(w, "invalid "+field, "use true or false", field)
-		return nil, false, false
+		return nil, false, "", false
 	}
-	return in, fetchMeta, true
+	return in, fetchMeta, strings.TrimSpace(r.FormValue("category")), true
 }
 
 func tooManyItems(w http.ResponseWriter) {
@@ -224,7 +244,7 @@ func tooManyItems(w http.ResponseWriter) {
 
 // inspectItems serves POST /api/v1/jobs/inspect.
 func (a *API) inspectItems(w http.ResponseWriter, r *http.Request) {
-	in, fetchMeta, ok := a.readInspectRequest(w, r)
+	in, fetchMeta, category, ok := a.readInspectRequest(w, r)
 	if !ok {
 		return
 	}
@@ -254,7 +274,7 @@ func (a *API) inspectItems(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), a.inspectWait())
 	defer cancel()
-	run := &inspectRun{a: a, cands: cands, trust: trust, rules: rules, fetchMeta: fetchMeta, lookups: make(chan struct{}, inspectLookups)}
+	run := &inspectRun{a: a, cands: cands, trust: trust, rules: rules, fetchMeta: fetchMeta, category: category, lookups: make(chan struct{}, inspectLookups)}
 	items := make([]inspectItemDTO, len(in))
 	for i, it := range in {
 		items[i] = inspectItemDTO{Index: i, Source: it.source, Filename: it.filename, Line: it.line, Status: inspectPending, Matches: []dupMatch{}}
@@ -283,6 +303,7 @@ feed:
 	}
 	close(idx)
 	wg.Wait()
+	run.fillRoutes(r.Context(), items)
 	resp := inspectResponse{Items: items, MaxItems: maxInspectItems, Complete: true}
 	firstByKey := map[string]int{}
 	for i := range items {
@@ -315,7 +336,9 @@ type inspectRun struct {
 	trust     []string
 	rules     unwanted.Rules
 	fetchMeta bool
-	lookups   chan struct{} // magnet lookups running, bounded
+	category  string
+	lookups   chan struct{}             // magnet lookups running, bounded
+	plans     map[int]*intake.RoutePlan // the routes of each item that has them, filled once the cache is asked
 	mu        sync.Mutex
 	keys      map[int]string // the key of each item that has one, for duplicate_of
 }
@@ -364,6 +387,7 @@ func (run *inspectRun) inspect(ctx context.Context, in inspectInput, it *inspect
 		}
 	}
 	run.markUnwanted(it)
+	run.planRoutes(ctx, in, res, it)
 	if res.Key != "" {
 		run.mu.Lock()
 		if run.keys == nil {
@@ -372,6 +396,54 @@ func (run *inspectRun) inspect(ctx context.Context, in inspectInput, it *inspect
 		run.keys[it.Index] = res.Key
 		run.mu.Unlock()
 	}
+}
+
+// planRoutes plans the routes of an inspected item; what needs the cache is answered by fillRoutes.
+// A magnet link whose metadata arrived is planned with its size, which a routing rule may match.
+func (run *inspectRun) planRoutes(ctx context.Context, in inspectInput, res intake.Inspected, it *inspectItemDTO) {
+	if it.Status != inspectOK && it.Status != inspectMetadataPending {
+		return
+	}
+	q := intake.RouteQuery{Kind: res.Kind, Category: firstNonEmpty(run.category, res.CategoryGuess), Name: it.Name,
+		InfoHash: res.InfoHash, Magnet: res.Magnet != "" || strings.HasPrefix(strings.ToLower(in.url), "magnet:"),
+		Size: -1, Trackers: res.Trackers}
+	if it.Size != nil {
+		q.Size = *it.Size
+	}
+	if res.Kind == job.KindHTTP {
+		q.Link = in.url
+	}
+	plan := run.a.intake.PlanRoutes(ctx, q)
+	run.mu.Lock()
+	if run.plans == nil {
+		run.plans = map[int]*intake.RoutePlan{}
+	}
+	run.plans[it.Index] = plan
+	run.mu.Unlock()
+}
+
+// fillRoutes asks the debrid services about the torrents of the call (one bounded request per
+// account, so a slow service leaves its answers unknown and never holds the response) and writes the
+// routes of every planned item.
+func (run *inspectRun) fillRoutes(ctx context.Context, items []inspectItemDTO) {
+	plans := make([]*intake.RoutePlan, 0, len(run.plans))
+	for _, p := range run.plans {
+		plans = append(plans, p)
+	}
+	run.a.intake.AskCaches(ctx, plans, run.a.inspectCacheTime())
+	for i, p := range run.plans {
+		for _, o := range p.Options() {
+			items[i].Routes = append(items[i].Routes, inspectRouteDTO{Route: o.Route, Available: o.Available, Selected: o.Selected,
+				Reason: inspectReasonDTO{Code: o.Reason.Code, Params: o.Reason.Params}, Cached: o.Cache})
+		}
+	}
+}
+
+func (a *API) inspectCacheTime() time.Duration {
+	if a.inspectCache > 0 {
+		return a.inspectCache
+	}
+	return inspectCacheWait
 }
 
 // markUnwanted flags the files the unwanted-extension rules would leave out, like /torrents/preview.

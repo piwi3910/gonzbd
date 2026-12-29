@@ -422,7 +422,34 @@ paths:
         of a torrent file); for any other file only the headers are read, so a
         web file is not downloaded and its `size` is the Content-Length when the
         server gives one. A redirect to a magnet link is answered as that
-        magnet link. No debrid service is asked.
+        magnet link. A debrid service is asked only for the routes, below.
+
+
+        `routes` (GONZBD-315) lists, per item that was inspected (`ok` or
+        `metadata_pending`), the routes it could take, in the order they are
+        tried, each with `available` and a `reason` (a code with params, for the
+        client to word; `selected` marks the one a submission would take, the
+        first available). An NZB lists `usenet` and, when its category uses
+        TorBox Usenet (fallback or always) and a TorBox account exists,
+        `torbox_usenet` (alone with always); the route is absent otherwise. A
+        torrent lists the steps of the route list that applies to it, exactly as
+        listed: the first routing rule that matches, else the category's list,
+        else the default (`debrid_cached`, `torrent`, `debrid_uncached`,
+        `refuse`; a list that is used up ends in `refuse` with the reason
+        `list_used_up`, and a torrent goes to a debrid service only through a
+        debrid step). With no debrid account set, or a rule that sends it to
+        none, the only route is `torrent`. `torrent` is unavailable with the
+        reason `torrent_path_down` while the kill switch holds torrents back and
+        `torrent_unavailable` without a torrent client. The routes
+        `debrid_cached` and `debrid_uncached` carry `cached`: `cached`,
+        `not_cached` or `unknown` (the service has no cache check, the torrent no
+        info hash, or the check did not answer: reason `no_check`, `no_hash` or
+        `check_failed`). The cache question is one request per debrid account for
+        all torrents of the call, given up after 5 seconds, so it never holds the
+        response. The category the routes follow is `category` of the request,
+        else each item's `category_guess`. A link to a hoster that a routing
+        rule sends to an account lists `debrid` before `http`; a web or remote
+        file lists `http` or `remote`.
 
 
         `status` is `ok`; `pending` (the call's deadline of 30 seconds passed
@@ -454,6 +481,7 @@ paths:
                   items: { type: string }
                 text: { type: string }
                 fetch_metadata: { type: boolean }
+                category: { type: string, description: The category the routes are worked out for; empty takes each item's category_guess. }
           application/json:
             schema:
               type: object
@@ -463,6 +491,7 @@ paths:
                   items: { type: string }
                 text: { type: string }
                 fetch_metadata: { type: boolean }
+                category: { type: string, description: The category the routes are worked out for; empty takes each item's category_guess. }
       responses:
         "200":
           description: One entry per item, in request order.
@@ -12722,6 +12751,33 @@ components:
                 type: array
                 items: { type: object }
               error: { type: string }
+        routes:
+          type: array
+          description: The routes the item could take, in the order they are tried (see the operation); absent while the item is pending, refused or failed.
+          items:
+            type: object
+            required: [route, available, selected, reason]
+            properties:
+              route:
+                type: string
+                enum: [usenet, torbox_usenet, debrid_cached, torrent, debrid_uncached, refuse, debrid, http, remote]
+              available: { type: boolean }
+              selected: { type: boolean, description: The route a submission would take now. }
+              cached:
+                type: string
+                enum: [cached, not_cached, unknown]
+                description: For debrid_cached and debrid_uncached.
+              reason:
+                type: object
+                required: [code]
+                properties:
+                  code:
+                    type: string
+                    description: available, own_servers, direct, torbox_fallback, torbox_always, no_debrid_account, cached, not_cached, no_check, no_hash, check_failed, already_cached, torrent_path_down, torrent_unavailable, rule_direct, rule, refuse or list_used_up.
+                  params:
+                    type: object
+                    additionalProperties: { type: string }
+                    description: "`service` (the debrid service's name) and `rule` (the routing rule's name) where they apply."
         reason:
           type: object
           description: Why the item is refused, failed or has its metadata pending.
