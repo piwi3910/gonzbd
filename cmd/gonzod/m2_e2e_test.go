@@ -39,7 +39,9 @@ func serveOn(t *testing.T, news *nntptest.Server, extraEnv ...string) (*running,
 	host, portStr, _ := net.SplitHostPort(news.Addr())
 	port, _ := strconv.Atoi(portStr)
 	r := startServe(t, extraEnv...)
-	waitFor(t, "ready", 10*time.Second, func() bool { return probe(r.addr, "ready") == http.StatusOK })
+	if !pollUntil(10*time.Second, func() bool { return probe(r.addr, "ready") == http.StatusOK }) {
+		t.Fatalf("timed out waiting for ready\nlogs:\n%s", r.logs)
+	}
 	jar, _ := cookiejar.New(nil)
 	c := &client{t: t, base: "http://" + r.addr, hc: &http.Client{Jar: jar, Timeout: 10 * time.Second}}
 	if code := c.json("POST", "/api/v1/auth/setup", map[string]string{"username": "admin", "password": "correct horse"}, nil); code >= 300 {

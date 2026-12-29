@@ -29,7 +29,9 @@ func TestMain(m *testing.M) {
 		}
 		os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 	}
-	os.Exit(m.Run())
+	code := m.Run()
+	removeMigratedDB()
+	os.Exit(code)
 }
 
 // sums reads testdata/archives/SHA256SUMS: path -> sha256 hex.
