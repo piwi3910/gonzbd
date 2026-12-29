@@ -56,7 +56,7 @@ export const nlQueue = {
   "queue.explanation.technical": "Technische details",
   "queue.facts.articles_ok_percent": "{percent}% van de artikelen",
   "queue.facts.cached":
-    "{cached, select, yes {in cache} other {niet in cache}}",
+    "{cached, select, cached {in cache} not_cached {niet in cache} other {cache onbekend}}",
   "queue.facts.host": "van {host}",
   "queue.facts.mirrors": "{count, plural, one {# mirror} other {# mirrors}}",
   "queue.facts.peers": "{count, plural, one {# peer} other {# peers}}",

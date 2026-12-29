@@ -57,7 +57,7 @@ export const ptBRQueue = {
   "queue.explanation.technical": "Detalhes técnicos",
   "queue.facts.articles_ok_percent": "{percent}% dos artigos",
   "queue.facts.cached":
-    "{cached, select, yes {em cache} other {fora do cache}}",
+    "{cached, select, cached {em cache} not_cached {fora do cache} other {cache desconhecido}}",
   "queue.facts.host": "de {host}",
   "queue.facts.mirrors": "{count, plural, one {# espelho} other {# espelhos}}",
   "queue.facts.peers": "{count, plural, one {# peer} other {# peers}}",

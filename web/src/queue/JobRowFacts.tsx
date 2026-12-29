@@ -29,8 +29,7 @@ export function factText(f: RowFact): string | null {
   if (!(key in en)) return null;
   const p: Record<string, string | number> = {};
   for (const [k, v] of Object.entries(f.params ?? {})) {
-    if (typeof v === "boolean") p[k] = v ? "yes" : "no";
-    else if (k === "service" && typeof v === "string") p[k] = SERVICES[v] ?? v;
+    if (k === "service" && typeof v === "string") p[k] = SERVICES[v] ?? v;
     else if (k === "percent" && typeof v === "number")
       p[k] = formatNumber(v, { maximumFractionDigits: 1 });
     else p[k] = v;

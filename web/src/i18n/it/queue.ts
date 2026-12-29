@@ -55,7 +55,8 @@ export const itQueue = {
   "queue.explanation.start": "inizio",
   "queue.explanation.technical": "Dettagli tecnici",
   "queue.facts.articles_ok_percent": "{percent}% degli articoli",
-  "queue.facts.cached": "{cached, select, yes {in cache} other {non in cache}}",
+  "queue.facts.cached":
+    "{cached, select, cached {in cache} not_cached {non in cache} other {cache sconosciuta}}",
   "queue.facts.host": "da {host}",
   "queue.facts.mirrors": "{count, plural, one {# mirror} other {# mirror}}",
   "queue.facts.peers": "{count, plural, one {# peer} other {# peer}}",

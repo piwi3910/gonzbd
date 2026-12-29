@@ -55,7 +55,8 @@ export const esQueue = {
   "queue.explanation.start": "inicio",
   "queue.explanation.technical": "Detalles técnicos",
   "queue.facts.articles_ok_percent": "{percent} % de los artículos",
-  "queue.facts.cached": "{cached, select, yes {en caché} other {sin caché}}",
+  "queue.facts.cached":
+    "{cached, select, cached {en caché} not_cached {sin caché} other {caché desconocida}}",
   "queue.facts.host": "desde {host}",
   "queue.facts.mirrors": "{count, plural, one {# espejo} other {# espejos}}",
   "queue.facts.peers": "{count, plural, one {# par} other {# pares}}",

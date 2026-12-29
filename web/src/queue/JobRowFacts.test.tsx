@@ -31,8 +31,9 @@ describe("JobRowFacts (GONZBD-310)", () => {
     expect(factText(f("service", { service: "realdebrid" }))).toBe(
       "via Real-Debrid",
     );
-    expect(factText(f("cached", { cached: true }))).toBe("cached");
-    expect(factText(f("cached", { cached: false }))).toBe("not cached");
+    expect(factText(f("cached", { cached: "cached" }))).toBe("cached");
+    expect(factText(f("cached", { cached: "not_cached" }))).toBe("not cached");
+    expect(factText(f("cached", { cached: "unknown" }))).toBe("cache unknown");
     expect(factText(f("mirrors", { count: 3 }))).toBe("3 mirrors");
     expect(factText(f("host", { host: "seedbox.example.net" }))).toBe(
       "from seedbox.example.net",
@@ -44,7 +45,9 @@ describe("JobRowFacts (GONZBD-310)", () => {
     setCatalogueForTest("nl", nl);
     expect(factText(f("servers", { count: 4 }))).toBe("4 servers");
     expect(factText(f("host", { host: "h.example" }))).toBe("van h.example");
-    expect(factText(f("cached", { cached: false }))).toBe("niet in cache");
+    expect(factText(f("cached", { cached: "not_cached" }))).toBe(
+      "niet in cache",
+    );
   });
 
   // Fails if an unknown code or a malformed fact breaks the row or shows its code.

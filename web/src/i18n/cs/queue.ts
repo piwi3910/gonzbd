@@ -55,7 +55,8 @@ export const csQueue = {
   "queue.explanation.start": "start",
   "queue.explanation.technical": "Technické podrobnosti",
   "queue.facts.articles_ok_percent": "{percent} % článků",
-  "queue.facts.cached": "{cached, select, yes {v cache} other {není v cache}}",
+  "queue.facts.cached":
+    "{cached, select, cached {v cache} not_cached {není v cache} other {cache neznámá}}",
   "queue.facts.host": "z {host}",
   "queue.facts.mirrors":
     "{count, plural, one {# zrcadlo} few {# zrcadla} many {# zrcadla} other {# zrcadel}}",

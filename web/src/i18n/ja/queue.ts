@@ -57,7 +57,7 @@ export const jaQueue = {
   "queue.explanation.technical": "技術的な詳細",
   "queue.facts.articles_ok_percent": "記事の {percent}%",
   "queue.facts.cached":
-    "{cached, select, yes {キャッシュ済み} other {キャッシュなし}}",
+    "{cached, select, cached {キャッシュ済み} not_cached {キャッシュなし} other {キャッシュ不明}}",
   "queue.facts.host": "{host} から",
   "queue.facts.mirrors": "{count, plural, other {# 件のミラー}}",
   "queue.facts.peers": "{count, plural, other {# ピア}}",

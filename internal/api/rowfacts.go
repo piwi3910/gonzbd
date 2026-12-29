@@ -45,7 +45,7 @@ var rowFactCodes = []struct {
 	{factHost, job.KindRemote, []string{paramHostName}},
 }
 
-// factDTO is one fact of a row: a code and its params, numbers, flags and identifiers, never text.
+// factDTO is one fact of a row: a code and its params, numbers and identifiers, never text.
 type factDTO struct {
 	Code   string         `json:"code"`
 	Params map[string]any `json:"params"`
@@ -84,11 +84,10 @@ func webFacts(kind job.Kind, s job.RowSource) []factDTO {
 		if s.Service != "" {
 			out = append(out, fact(factService, paramServiceID, s.Service))
 		}
+		// The three words the API uses for a cache check; none when no check was made.
 		switch s.Cache {
-		case "cached":
-			out = append(out, fact(factCached, paramCachedFlag, true))
-		case "not_cached":
-			out = append(out, fact(factCached, paramCachedFlag, false))
+		case "cached", "not_cached", "unknown":
+			out = append(out, fact(factCached, paramCachedFlag, s.Cache))
 		}
 		return out
 	}

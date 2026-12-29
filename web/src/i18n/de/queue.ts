@@ -60,7 +60,7 @@ export const deQueue = {
   "queue.explanation.technical": "Technische Details",
   "queue.facts.articles_ok_percent": "{percent} % der Artikel",
   "queue.facts.cached":
-    "{cached, select, yes {im Cache} other {nicht im Cache}}",
+    "{cached, select, cached {im Cache} not_cached {nicht im Cache} other {Cache unbekannt}}",
   "queue.facts.host": "von {host}",
   "queue.facts.mirrors":
     "{count, plural, one {# Spiegelserver} other {# Spiegelserver}}",

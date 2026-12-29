@@ -50,7 +50,8 @@ export const zhCNQueue = {
   "queue.explanation.start": "开始",
   "queue.explanation.technical": "技术细节",
   "queue.facts.articles_ok_percent": "{percent}% 的文章",
-  "queue.facts.cached": "{cached, select, yes {已缓存} other {未缓存}}",
+  "queue.facts.cached":
+    "{cached, select, cached {已缓存} not_cached {未缓存} other {缓存状态未知}}",
   "queue.facts.host": "来自 {host}",
   "queue.facts.mirrors": "{count, plural, other {# 个镜像}}",
   "queue.facts.peers": "{count, plural, other {# 个对等端}}",

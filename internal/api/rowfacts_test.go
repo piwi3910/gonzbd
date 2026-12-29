@@ -146,7 +146,7 @@ func TestRowFactsPerProtocol(t *testing.T) {
 	want := map[string]map[string]map[string]any{
 		"nzb":     {"servers": {"count": 2.0}, "articles_ok_percent": {"percent": 98.0}},
 		"torrent": {"seeds": {"count": 4.0}, "peers": {"count": 12.0}},
-		"debrid":  {"service": {"service": "realdebrid"}, "cached": {"cached": true}},
+		"debrid":  {"service": {"service": "realdebrid"}, "cached": {"cached": "cached"}},
 		"http":    {"mirrors": {"count": 2.0}},
 		"remote":  {"host": {"host": "seedbox.example.net"}},
 	}
@@ -338,7 +338,7 @@ func TestOpenAPIFactCodesListed(t *testing.T) {
 			t.Errorf("x-fact-params of %s = %v in api/openapi.yaml, the API sends %v", c.Code, got, c.Params)
 		}
 		for _, p := range c.Params {
-			if !strings.Contains(string(api), "| `"+c.Code+"` |") || !strings.Contains(string(api), "`"+p+"`") {
+			if !regexp.MustCompile("\\| `"+c.Code+"`\\s*\\|").Match(api) || !strings.Contains(string(api), "`"+p+"`") {
 				t.Errorf("docs/api.md does not list the fact %s with its param %s", c.Code, p)
 			}
 		}
@@ -351,6 +351,22 @@ func TestOpenAPIFactCodesListed(t *testing.T) {
 	for c := range rf.Params {
 		if !slices.Contains(codes, c) {
 			t.Errorf("x-fact-params lists %s, which the API does not send", c)
+		}
+	}
+}
+
+// TestRowFactsCachedUsesTheAPIWords fails if the debrid cached fact says anything but the cache words the
+// rest of the API uses (cached, not_cached, unknown), or sends one when no check was made.
+func TestRowFactsCachedUsesTheAPIWords(t *testing.T) {
+	for cache, want := range map[string]string{"cached": "cached", "not_cached": "not_cached", "unknown": "unknown", "": ""} {
+		var got string
+		for _, f := range webFacts(job.KindDebrid, job.RowSource{Service: "torbox", Cache: cache}) {
+			if f.Code == factCached {
+				got, _ = f.Params[paramCachedFlag].(string)
+			}
+		}
+		if got != want {
+			t.Errorf("cache %q gives the fact %q, want %q", cache, got, want)
 		}
 	}
 }

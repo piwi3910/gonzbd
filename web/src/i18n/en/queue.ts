@@ -52,7 +52,8 @@ export const queue = {
   "queue.explanation.start": "start",
   "queue.explanation.technical": "Technical details",
   "queue.facts.articles_ok_percent": "{percent}% of articles",
-  "queue.facts.cached": "{cached, select, yes {cached} other {not cached}}",
+  "queue.facts.cached":
+    "{cached, select, cached {cached} not_cached {not cached} other {cache unknown}}",
   "queue.facts.host": "from {host}",
   "queue.facts.mirrors": "{count, plural, one {# mirror} other {# mirrors}}",
   "queue.facts.peers": "{count, plural, one {# peer} other {# peers}}",

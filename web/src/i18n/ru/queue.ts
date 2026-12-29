@@ -55,7 +55,8 @@ export const ruQueue = {
   "queue.explanation.start": "начало",
   "queue.explanation.technical": "Технические подробности",
   "queue.facts.articles_ok_percent": "{percent}% статей",
-  "queue.facts.cached": "{cached, select, yes {в кеше} other {не в кеше}}",
+  "queue.facts.cached":
+    "{cached, select, cached {в кеше} not_cached {не в кеше} other {кеш неизвестен}}",
   "queue.facts.host": "с {host}",
   "queue.facts.mirrors":
     "{count, plural, one {# зеркало} few {# зеркала} many {# зеркал} other {# зеркала}}",

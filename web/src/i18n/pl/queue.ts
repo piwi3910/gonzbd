@@ -55,7 +55,7 @@ export const plQueue = {
   "queue.explanation.technical": "Szczegóły techniczne",
   "queue.facts.articles_ok_percent": "{percent}% artykułów",
   "queue.facts.cached":
-    "{cached, select, yes {w pamięci podręcznej} other {poza pamięcią podręczną}}",
+    "{cached, select, cached {w pamięci podręcznej} not_cached {poza pamięcią podręczną} other {pamięć podręczna nieznana}}",
   "queue.facts.host": "z {host}",
   "queue.facts.mirrors":
     "{count, plural, one {# serwer lustrzany} few {# serwery lustrzane} many {# serwerów lustrzanych} other {# serwera lustrzanego}}",

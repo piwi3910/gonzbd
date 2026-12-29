@@ -762,12 +762,12 @@ export type QueueStage =
 
 /**
  * One fact of a row's secondary line (GONZBD-310): a code and its params, which
- * are numbers, flags and identifiers, never text. The web app words it from the
+ * are numbers and identifiers, never text. The web app words it from the
  * catalogue and ignores a code it does not know.
  */
 export interface RowFact {
   code: string;
-  params: Record<string, number | boolean | string>;
+  params: Record<string, number | string>;
 }
 
 /** A job of GET /api/v1/queue: the job with its live progress. */

@@ -13577,7 +13577,7 @@ components:
         One fact of the secondary line of a queue or history row (GONZBD-310),
         as a code with params. The server writes no sentence for a row: the
         client renders each code in the language in force and ignores a code it
-        does not know. Params are numbers, flags and identifiers, never text. A
+        does not know. Params are numbers and identifiers, never text. A
         row's facts follow its protocol and leave out what is not known yet; the
         array is empty when there is none. `x-fact-params` lists the params of
         each code.
@@ -13614,7 +13614,7 @@ components:
 
             Debrid rows
             - `service`: the debrid service. Param `service`, an identifier: realdebrid, alldebrid, premiumize or torbox.
-            - `cached`: whether the service had the item cached when it was added; absent when no cache check was made or it was inconclusive. Param `cached`, a boolean.
+            - `cached`: what the cache check said when the item was added. Param `cached`, one of `cached`, `not_cached` or `unknown` (the check could not tell); absent when no check was made.
 
             Web file (http) rows
             - `mirrors`: how many mirrors the Metalink file has; absent for a plain address. Param `count`, an integer.
