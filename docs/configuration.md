@@ -214,8 +214,8 @@ shown as `********` and is kept when the pane saves the masked form back.
 
 ### HTTPS certificate (Let's Encrypt)
 
-Off by default: `GET`/`PUT /api/v1/settings/network/acme` (stored as the setting
-`acme`) let Gonzo get and renew a certificate for its own HTTPS port through
+Off by default; Settings, Network, HTTPS certificate in the web app, or
+`GET`/`PUT /api/v1/settings/network/acme` (stored as the setting `acme`) let Gonzo get and renew a certificate for its own HTTPS port through
 ACME (HTTP-01, or DNS-01 with Cloudflare or RFC 2136 for a host that no inbound port
 reaches and for wildcard names), as an alternative to a reverse proxy. A saved change applies
 without a restart. The fields, the ports to map, the staging directory, the

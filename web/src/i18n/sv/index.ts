@@ -12,6 +12,7 @@ import { svFormat } from "./format.ts";
 import { svHealth } from "./health.ts";
 import { svImportMessages } from "./importMessages.ts";
 import { svHistory } from "./history.ts";
+import { svHttps } from "./https.ts";
 import { svIndexers } from "./indexers.ts";
 import { svJob } from "./job.ts";
 import { svPluginManager } from "./pluginManager.ts";
@@ -43,6 +44,7 @@ const sv = {
   ...svFormat,
   ...svHealth,
   ...svHistory,
+  ...svHttps,
   ...svImportMessages,
   ...svIndexers,
   ...svJob,

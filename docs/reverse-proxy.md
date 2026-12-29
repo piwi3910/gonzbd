@@ -157,7 +157,13 @@ default**; while it is off Gonzo opens no other port and never contacts a
 certificate authority. The reverse proxy above stays the better choice when you
 already run one or share the host name.
 
-Set it with `PUT /api/v1/settings/network/acme` (see the [API reference](api-reference.md)):
+In the web app it is the section **HTTPS certificate** under Settings, Network.
+It is off by default and shows the names, issuer and expiry of the certificate
+once there is one, and why the last attempt failed. Turning it on asks first: the
+confirmation links the authority's terms of service (Let's Encrypt's for the
+`production` and `staging` directories), needs the terms accepted, and suggests
+staging as the first try. The same settings are available through
+`PUT /api/v1/settings/network/acme` (see the [API reference](api-reference.md)):
 
 | Field                                                                                       | Meaning                                                                                                    |
 | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |

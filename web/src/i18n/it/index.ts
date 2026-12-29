@@ -12,6 +12,7 @@ import { itFormat } from "./format.ts";
 import { itHealth } from "./health.ts";
 import { itImportMessages } from "./importMessages.ts";
 import { itHistory } from "./history.ts";
+import { itHttps } from "./https.ts";
 import { itIndexers } from "./indexers.ts";
 import { itJob } from "./job.ts";
 import { itPluginManager } from "./pluginManager.ts";
@@ -43,6 +44,7 @@ const it = {
   ...itFormat,
   ...itHealth,
   ...itHistory,
+  ...itHttps,
   ...itImportMessages,
   ...itIndexers,
   ...itJob,

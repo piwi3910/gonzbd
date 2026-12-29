@@ -12,6 +12,7 @@ import { csFormat } from "./format.ts";
 import { csHealth } from "./health.ts";
 import { csImportMessages } from "./importMessages.ts";
 import { csHistory } from "./history.ts";
+import { csHttps } from "./https.ts";
 import { csIndexers } from "./indexers.ts";
 import { csJob } from "./job.ts";
 import { csPluginManager } from "./pluginManager.ts";
@@ -43,6 +44,7 @@ const cs = {
   ...csFormat,
   ...csHealth,
   ...csHistory,
+  ...csHttps,
   ...csImportMessages,
   ...csIndexers,
   ...csJob,

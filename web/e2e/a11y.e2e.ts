@@ -429,6 +429,62 @@ for (const view of views) {
   }
 }
 
+test("the HTTPS certificate section works with the keyboard only and its controls have names", async ({
+  page,
+}) => {
+  // A control of the section that Tab cannot reach, one without a label, or a confirmation that cannot be answered from the keyboard fails here.
+  await mockApi(page);
+  await page.goto("/#/settings/network");
+  const sw = page.getByRole("switch", {
+    name: "Serve HTTPS with a certificate",
+  });
+  await expect(sw).toBeVisible();
+  for (const name of [
+    "Domain names",
+    "Email address (optional)",
+    "Certificate authority",
+    "HTTPS address",
+    "Proof of the domain",
+    "Extra address for the HTTP proof",
+  ])
+    await expect(page.getByLabel(name, { exact: true })).toBeVisible();
+
+  const tabTo = async (target: ReturnType<Page["locator"]>) => {
+    for (let i = 0; i < 120; i++) {
+      if (await target.evaluate((el) => el === document.activeElement)) return;
+      await page.keyboard.press("Tab");
+    }
+    throw new Error("not reachable with the keyboard");
+  };
+  await tabTo(sw);
+  await page.keyboard.press("Space");
+  await expect(sw).toBeChecked();
+  await tabTo(page.getByLabel("Domain names", { exact: true }));
+  await page.keyboard.type("gonzo.example.com");
+  await tabTo(page.getByRole("button", { name: "Save HTTPS settings" }));
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Turn on HTTPS?" });
+  await expect(dialog).toBeVisible();
+  // the buttons wait for the terms; Escape closes the dialog without saving
+  await expect(
+    dialog.getByRole("button", { name: "Turn on HTTPS" }),
+  ).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: "Save HTTPS settings" }).focus();
+  await page.keyboard.press("Enter");
+  const accept = dialog.getByRole("checkbox", {
+    name: "I accept the terms of service",
+  });
+  await expect(accept).toBeVisible();
+  await tabTo(accept);
+  await page.keyboard.press("Space");
+  await tabTo(dialog.getByRole("button", { name: "Turn on HTTPS" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("HTTPS settings saved")).toBeVisible();
+  await expect(page.getByTestId("https-names")).toHaveText("gonzo.example.com");
+});
+
 test("follows prefers-color-scheme until the user toggles, and remembers the choice", async ({
   page,
 }) => {

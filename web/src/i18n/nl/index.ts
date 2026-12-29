@@ -12,6 +12,7 @@ import { nlFormat } from "./format.ts";
 import { nlHealth } from "./health.ts";
 import { nlImportMessages } from "./importMessages.ts";
 import { nlHistory } from "./history.ts";
+import { nlHttps } from "./https.ts";
 import { nlIndexers } from "./indexers.ts";
 import { nlJob } from "./job.ts";
 import { nlPluginManager } from "./pluginManager.ts";
@@ -43,6 +44,7 @@ const nl = {
   ...nlFormat,
   ...nlHealth,
   ...nlHistory,
+  ...nlHttps,
   ...nlImportMessages,
   ...nlIndexers,
   ...nlJob,
