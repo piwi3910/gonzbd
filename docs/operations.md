@@ -266,6 +266,10 @@ measurements are synthetic loopback runs (see
 [spikes/benchmarks.md](spikes/benchmarks.md)); comparisons with other
 downloaders are a separate, planned measurement.
 
+Speed tests (GONZBD-349) take no part in startup or in the database: the last results are kept in memory, are gone
+after a restart, and a test never takes a connection that a download holds (see
+[Speed tests](usage.md#speed-tests)).
+
 ## 5. Health checks
 
 All probes are `GET`, unauthenticated, return JSON `{"status": "..."}`, and

@@ -165,7 +165,7 @@ In Sonarr or Radarr, Settings, Download Clients, add **qBittorrent**:
 | Use SSL                                | Off for the direct connection; on only behind an HTTPS reverse proxy                                                                                                       |
 | URL Base                               | Empty, or Gonzo's `GONZO_BASE_URL`; not `sabnzbd`                                                                                                                          |
 | API Key (Sonarr, Prowlarr)             | A per-app key of the scope `full` (Settings, API access, API keys per app), or leave empty and use the next two fields                                                     |
-| Username, Password                     | Any user name, and an API key as the password: the main key or a per-app key (its scope limits what the application may do). There is no separate qBittorrent password   |
+| Username, Password                     | Any user name, and an API key as the password: the main key or a per-app key (its scope limits what the application may do). There is no separate qBittorrent password     |
 | Category                               | A name such as `tv-sonarr` or `radarr`. The client's Test creates it in Gonzo (a category that publishes into a folder of that name below the completed folder)            |
 | Post-Import Category                   | Optional; set it to a category of Gonzo that exists, or the Test creates it                                                                                                |
 | Initial State                          | Start, Force Start (resumes a paused torrent) or Stop (adds it paused)                                                                                                     |
@@ -349,6 +349,13 @@ completed) and a saved channel was converted when Gonzo upgraded, keeping its
 address, secret, switch and delivery history. Webhooks were converted to Custom
 webhook integrations with the same id, name, URL, method, headers, template,
 signing secret, categories and events (as triggers).
+
+## Outbound address policy
+
+Everything Gonzo fetches on a user's behalf, webhooks and the web address speed test included, goes through one
+outbound guard (`internal/outbound`): a connection to a private, loopback or link-local address is refused unless
+`url_fetch_allow_private` allows it, and the refusal is a typed error, so a caller can report it as a code instead
+of as text. See [Speed tests](usage.md#speed-tests) for the test that reuses it.
 
 ## API
 
