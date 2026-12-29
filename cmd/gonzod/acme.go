@@ -23,7 +23,9 @@ func newACME(ctx context.Context, stateDir string, sets *settings.Store, srv *ht
 	hc := &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{Proxy: proxy}}
 	mgr := acmetls.NewManager(acmetls.Options{
 		Store: acmetls.NewStore(stateDir), Solver: solver, Logger: logger, Report: acmeReporter(act), HTTPClient: hc,
-		DNS: func(c acmetls.Config) (acmetls.Solver, error) { return acmetls.NewDNSSolver(c, acmetls.DNSPropagation, hc) },
+		DNS: func(c acmetls.Config) (acmetls.Solver, error) {
+			return acmetls.NewDNSSolver(c, acmetls.DNSPropagation, hc)
+		},
 	})
 	svc := &acmetls.Service{Manager: mgr, HTTP01: solver, Serve: srv.ServeTLS, Logger: logger, Context: ctx, Mount: srv.SetACMEChallenge}
 	raw, _, err := sets.Get(ctx, settings.KeyACME)
