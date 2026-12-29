@@ -227,6 +227,10 @@ for (const theme of ["dark", "light"] as Theme[]) {
   test(`settings / ${theme} indexer editor and Prowlarr import are axe clean`, async ({
     page,
   }) => {
+    // Three axe audits, three screenshots and the whole import in one test:
+    // about 6 s here, and it timed out twice at 30 s on a loaded runner whose
+    // shard took half as long again as usual. Triple the budget, not the steps.
+    test.slow();
     const writes = await open(page, theme, "#/usenet");
     await expect(
       page.getByRole("heading", { name: "Indexers", exact: true }),
