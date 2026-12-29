@@ -10,6 +10,7 @@ import { frFailureReasons } from "./failureReasons.ts";
 import { frForecast } from "./forecast.ts";
 import { frFormat } from "./format.ts";
 import { frHealth } from "./health.ts";
+import { frImportMessages } from "./importMessages.ts";
 import { frHistory } from "./history.ts";
 import { frIndexers } from "./indexers.ts";
 import { frJob } from "./job.ts";
@@ -42,6 +43,7 @@ const fr = {
   ...frFormat,
   ...frHealth,
   ...frHistory,
+  ...frImportMessages,
   ...frIndexers,
   ...frJob,
   ...frPluginManager,

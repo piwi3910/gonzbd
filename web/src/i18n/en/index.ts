@@ -9,6 +9,7 @@ import { failureReasons } from "./failureReasons.ts";
 import { forecast } from "./forecast.ts";
 import { format } from "./format.ts";
 import { health } from "./health.ts";
+import { importMessages } from "./importMessages.ts";
 import { history } from "./history.ts";
 import { indexers } from "./indexers.ts";
 import { job } from "./job.ts";
@@ -41,6 +42,7 @@ export const en = {
   ...format,
   ...health,
   ...history,
+  ...importMessages,
   ...indexers,
   ...job,
   ...pluginManager,

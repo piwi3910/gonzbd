@@ -22,6 +22,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/apikeys"
 	"github.com/piwi3910/gonzo/internal/auth"
 	"github.com/piwi3910/gonzo/internal/backup"
+	"github.com/piwi3910/gonzo/internal/clientimport"
 	"github.com/piwi3910/gonzo/internal/diagnose"
 	"github.com/piwi3910/gonzo/internal/events"
 	"github.com/piwi3910/gonzo/internal/job"
@@ -478,6 +479,7 @@ func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
 	New(Options{Jobs: job.NewRepo(nil), Bus: events.NewBus(time.Second)}).Routes(rm)
 	// The SABnzbd import registers its own routes but is documented here too.
 	sabimport.New(sabimport.Options{}).Routes(rm)
+	clientimport.NewHub(nil).Routes(rm) // GONZBD-336
 	// The diagnostics benchmark registers its own routes (GONZBD-83).
 	diagnose.New(diagnose.Options{}).Routes(rm)
 	// So do the verdict and the support bundle (GONZBD-134).

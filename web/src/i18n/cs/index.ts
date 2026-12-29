@@ -10,6 +10,7 @@ import { csFailureReasons } from "./failureReasons.ts";
 import { csForecast } from "./forecast.ts";
 import { csFormat } from "./format.ts";
 import { csHealth } from "./health.ts";
+import { csImportMessages } from "./importMessages.ts";
 import { csHistory } from "./history.ts";
 import { csIndexers } from "./indexers.ts";
 import { csJob } from "./job.ts";
@@ -42,6 +43,7 @@ const cs = {
   ...csFormat,
   ...csHealth,
   ...csHistory,
+  ...csImportMessages,
   ...csIndexers,
   ...csJob,
   ...csPluginManager,

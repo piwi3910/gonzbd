@@ -10,6 +10,7 @@ import { nlFailureReasons } from "./failureReasons.ts";
 import { nlForecast } from "./forecast.ts";
 import { nlFormat } from "./format.ts";
 import { nlHealth } from "./health.ts";
+import { nlImportMessages } from "./importMessages.ts";
 import { nlHistory } from "./history.ts";
 import { nlIndexers } from "./indexers.ts";
 import { nlJob } from "./job.ts";
@@ -42,6 +43,7 @@ const nl = {
   ...nlFormat,
   ...nlHealth,
   ...nlHistory,
+  ...nlImportMessages,
   ...nlIndexers,
   ...nlJob,
   ...nlPluginManager,

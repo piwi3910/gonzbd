@@ -14,6 +14,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/apikeys"
 	"github.com/piwi3910/gonzo/internal/auth"
 	"github.com/piwi3910/gonzo/internal/backup"
+	"github.com/piwi3910/gonzo/internal/clientimport"
 	"github.com/piwi3910/gonzo/internal/diagnose"
 	"github.com/piwi3910/gonzo/internal/events"
 	"github.com/piwi3910/gonzo/internal/job"
@@ -76,6 +77,7 @@ func TestViewerReadOnly(t *testing.T) {
 	rm := &recordingMux{}
 	New(Options{Jobs: job.NewRepo(nil), Bus: events.NewBus(time.Second)}).Routes(rm)
 	sabimport.New(sabimport.Options{}).Routes(rm)
+	clientimport.NewHub(nil).Routes(rm) // GONZBD-336
 	diagnose.New(diagnose.Options{}).Routes(rm)
 	(&diagnose.Service{}).Routes(rm)
 	servers.NewManager(servers.NewRepo(nil), servers.ManagerOptions{}).Routes(rm)

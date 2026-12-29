@@ -10,6 +10,7 @@ import { jaFailureReasons } from "./failureReasons.ts";
 import { jaForecast } from "./forecast.ts";
 import { jaFormat } from "./format.ts";
 import { jaHealth } from "./health.ts";
+import { jaImportMessages } from "./importMessages.ts";
 import { jaHistory } from "./history.ts";
 import { jaIndexers } from "./indexers.ts";
 import { jaJob } from "./job.ts";
@@ -42,6 +43,7 @@ const ja = {
   ...jaFormat,
   ...jaHealth,
   ...jaHistory,
+  ...jaImportMessages,
   ...jaIndexers,
   ...jaJob,
   ...jaPluginManager,

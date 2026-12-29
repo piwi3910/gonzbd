@@ -293,6 +293,30 @@ describe("TestCatalogueComplete: failure reason codes", () => {
   });
 });
 
+describe("TestCatalogueComplete: settings import codes", () => {
+  it("has a text for every message code the import answers with", () => {
+    const dir = join(repo, "internal", "clientimport");
+    const codes = new Set<string>();
+    for (const f of readdirSync(dir)) {
+      if (!f.endsWith(".go") || f.endsWith("_test.go")) continue;
+      const go = readFileSync(join(dir, f), "utf8");
+      for (const m of go.matchAll(/"import\.([a-z_]+)"/g)) codes.add(m[1]!);
+    }
+    expect(codes.size).toBeGreaterThan(20);
+    const missing = [...codes]
+      .map((c) => `importMsg.${c}`)
+      .filter((k) => !(k in en));
+    expect(
+      missing,
+      "import codes the UI cannot word: add importMsg.<code> to every language's importMessages.ts",
+    ).toEqual([]);
+    const extra = keys.filter(
+      (k) => k.startsWith("importMsg.") && !codes.has(k.slice(10)),
+    );
+    expect(extra, "texts for codes the server does not send").toEqual([]);
+  });
+});
+
 describe("TestCatalogueComplete: health finding codes", () => {
   it("has a title and a detail for every code the system health checks send", () => {
     const go = readFileSync(

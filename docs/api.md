@@ -639,6 +639,20 @@ watched folder never read it, because Sonarr and Radarr expect a download to sta
 paused at intake has `paused_reason` `start_paused` in the job and queue answers until it is
 resumed; a job paused by hand has none.
 
+### Settings import
+
+One flow imports the settings of another download client: preview, apply with a rollback copy, rollback. SABnzbd is the first client on it (`/api/v1/import/sabnzbd/*`, see [Moving from SABnzbd](sabnzbd-migration.md)); the other clients plug in with one parser each and answer the same calls under `/api/v1/import/{client}/...`. `GET /api/v1/import/clients` lists the clients that can be imported from. All of it needs the admin scope.
+
+| Call                                    | What it does                                                                                                                                                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/v1/import/{client}/preview`  | Upload the client's settings file in the multipart field `file`. It is size-bounded, parsed in memory and never stored; nothing changes. The answer carries a token valid for 15 minutes.                          |
+| `POST /api/v1/import/{client}/apply`    | Apply the previewed token (`items` lists the item keys to import, `replace` also takes the changed ones). The rollback copy is made first, the changes are one transaction, a failure leaves everything as it was. |
+| `POST /api/v1/import/{client}/cancel`   | Discard the preview.                                                                                                                                                                                               |
+| `POST /api/v1/import/{client}/rollback` | Restore the configuration saved before the latest import (once, and only the latest).                                                                                                                              |
+| `GET /api/v1/import/{client}`           | The latest import and whether it can be rolled back.                                                                                                                                                               |
+
+Every item of a preview is marked `supported`, `unsupported` or `changed` (it differs from the setting in use here; it carries a `conflict` and is imported only when you name it or ask to replace). Only settings are taken: servers, credentials, API keys (the main and the NZB scope stay apart), categories and folders. The queue, partial downloads, history and torrents (with or without resume data) are never imported, whatever a client's file holds, and scripts are never read or run; they are listed as `unsupported`. Passwords are never returned, API keys are masked to their last four characters, and no secret reaches a log or the activity feed. Warnings, conflicts and unsupported reasons are a `code` with `params`, which the web app words in the user's language; an error answers `error` (English) next to its `code` and `params`.
+
 ### First-run setup
 
 `GET /api/v1/setup/state` (read scope) is what the setup wizard resumes from. `protocols` lists the
