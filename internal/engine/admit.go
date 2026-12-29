@@ -25,6 +25,7 @@ package engine
 // (Engine.HeldBy) to show why a job waits.
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/piwi3910/gonzo/internal/job"
@@ -69,21 +70,34 @@ func (f AdmitFunc) Admit(j job.Job, snap *AdmitSnapshot) (bool, string) { return
 type AdmitSnapshot struct {
 	// RunningByOwner counts the downloading jobs per owner (job.OwnerID).
 	RunningByOwner map[int64]int
+	// RunningByKind counts the downloading jobs per protocol (job.Kind).
+	RunningByKind map[job.Kind]int
 }
 
 // Hold is why a queued job does not start.
 type Hold struct {
 	Kind   string
 	Reason string
+	// Params are the facts the interface says the hold in its own language with (the protocol and
+	// its limit for "protocol_full"); nil when the hold has none.
+	Params map[string]any
+}
+
+// ParamAdmitter is the optional part of an Admitter that also names the facts behind a hold, as
+// codes and values instead of a sentence.
+type ParamAdmitter interface {
+	Admitter
+	HoldParams(j job.Job) map[string]any
 }
 
 // runningSnapshot counts the jobs that download now by owner.
 func (e *Engine) runningSnapshot() *AdmitSnapshot {
-	s := &AdmitSnapshot{RunningByOwner: map[int64]int{}}
+	s := &AdmitSnapshot{RunningByOwner: map[int64]int{}, RunningByKind: map[job.Kind]int{}}
 	e.mu.Lock()
 	for _, h := range e.running {
 		if !h.released.Load() {
 			s.RunningByOwner[h.owner]++
+			s.RunningByKind[h.kind.OrNZB()]++
 		}
 	}
 	e.mu.Unlock()
@@ -93,13 +107,24 @@ func (e *Engine) runningSnapshot() *AdmitSnapshot {
 // HeldBy reports whether one of Options.Admitters holds the queued job j, and
 // which. It changes nothing; the queue shows it as the reason the job waits.
 func (e *Engine) HeldBy(j job.Job) (Hold, bool) {
-	if len(e.o.Admitters) == 0 || j.State != job.Queued {
+	if j.State != job.Queued {
+		return Hold{}, false
+	}
+	admitters := e.o.Admitters
+	if e.o.MaxJobsByKind != nil {
+		admitters = append(slices.Clone(admitters), e.protocolAdmitter())
+	}
+	if len(admitters) == 0 {
 		return Hold{}, false
 	}
 	snap := e.runningSnapshot()
-	for _, a := range e.o.Admitters {
+	for _, a := range admitters {
 		if ok, why := a.Admit(j, snap); !ok {
-			return Hold{Kind: a.Kind(), Reason: why}, true
+			h := Hold{Kind: a.Kind(), Reason: why}
+			if pa, ok := a.(ParamAdmitter); ok {
+				h.Params = pa.HoldParams(j)
+			}
+			return h, true
 		}
 	}
 	return Hold{}, false
@@ -136,6 +161,43 @@ func (e *Engine) builtinAdmitters(spaceHeld bool) []Admitter {
 	}
 }
 
+// pickAdmitters are the predicates of one tick: the built-in ones, the cap of the job's protocol and
+// Options.Admitters.
+func (e *Engine) pickAdmitters(spaceHeld bool) []Admitter {
+	out := e.builtinAdmitters(spaceHeld)
+	if e.o.MaxJobsByKind != nil {
+		out = append(out, e.protocolAdmitter())
+	}
+	return append(out, e.o.Admitters...)
+}
+
+// KindProtocolFull is the hold of a queued job whose protocol already has its cap of jobs downloading.
+const KindProtocolFull = "protocol_full"
+
+// protocolCap holds a queued job while its protocol has as many jobs downloading as the cap the user
+// set for it (GONZBD-307). It takes no slot of the global limit and does not hold back the jobs of
+// other protocols. It never stops a running job: lowering a cap only holds new ones.
+type protocolCap struct{ limits map[job.Kind]int }
+
+func (protocolCap) Kind() string { return KindProtocolFull }
+
+func (c protocolCap) Admit(j job.Job, snap *AdmitSnapshot) (bool, string) {
+	k := j.Kind.OrNZB()
+	n := c.limits[k]
+	if n > 0 && snap.RunningByKind[k] >= n {
+		return false, fmt.Sprintf("Limit of %d %s jobs downloading at once", n, k)
+	}
+	return true, ""
+}
+
+func (c protocolCap) HoldParams(j job.Job) map[string]any {
+	k := j.Kind.OrNZB()
+	return map[string]any{"protocol": string(k), "limit": c.limits[k]}
+}
+
+// protocolAdmitter reads the caps once, so the predicate itself touches no database.
+func (e *Engine) protocolAdmitter() Admitter { return protocolCap{limits: e.o.MaxJobsByKind()} }
+
 // picker walks the queued jobs in the order they may start and hands out the
 // next one that every admitter accepts and for which a slot is free.
 type picker struct {
@@ -163,7 +225,7 @@ func (e *Engine) pickNext(queued []job.Job, pol map[string]CategoryPolicy, free 
 	})
 	p := &picker{
 		e: e, free: free, snap: e.runningSnapshot(),
-		admitters: append(e.builtinAdmitters(spaceHeld), e.o.Admitters...),
+		admitters: e.pickAdmitters(spaceHeld),
 		first:     queued,
 	}
 	e.mu.Lock()
@@ -224,6 +286,7 @@ func (p *picker) accepts(j job.Job) bool {
 func (p *picker) started(j job.Job) {
 	p.free--
 	p.snap.RunningByOwner[j.OwnerID]++
+	p.snap.RunningByKind[j.Kind.OrNZB()]++
 	p.running[j.ID] = true
 }
 

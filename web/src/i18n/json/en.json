@@ -2001,6 +2001,7 @@
   "queue.queueTable.from": "from {client}",
   "queue.queueTable.heldBy": "held by {rule}",
   "queue.queueTable.heldNetwork": "Paused: VPN or proxy down ({reason})",
+  "queue.queueTable.heldProtocolFull": "waiting: {protocol} is at its limit of {limit} at once",
   "queue.queueTable.heldQuota": "allowance used up",
   "queue.queueTable.heldQuotaUntil": "allowance used up until {time}",
   "queue.queueTable.heldUserLimit": "waiting: {count, plural, one {# job} other {# jobs}} at once",

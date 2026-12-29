@@ -254,6 +254,7 @@ export const csQueue = {
   "queue.queueTable.heldQuotaUntil": "kvóta vyčerpána do {time}",
   "queue.queueTable.heldUserLimit":
     "čeká: najednou {count, plural, one {# úloha} few {# úlohy} many {# úlohy} other {# úloh}}",
+  "queue.queueTable.heldProtocolFull": "čeká: {protocol} dosáhl limitu {limit} najednou",
   "queue.queueTable.order.force": "Spustí se první (vynuceno)",
   "queue.queueTable.order.turn":
     "Start #{rank}: řada na vlastníkovi, váha {weight}",

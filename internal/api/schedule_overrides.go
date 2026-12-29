@@ -107,12 +107,14 @@ func (a *API) putOverrides(w http.ResponseWriter, r *http.Request) {
 // schedule rule scoped to its category, or too little free space.
 type heldBy struct {
 	// Kind is "schedule_rule", "low_disk", "propagation", "protocol_disabled" (the job's protocol is
-	// switched off, GONZBD-308), "protocol_paused" (the job's protocol is paused, GONZBD-311), "quota" (the user's download
+	// switched off, GONZBD-308), "protocol_paused" (the job's protocol is paused, GONZBD-311),
+	// "protocol_full" (the job's protocol has its cap of jobs downloading, GONZBD-307), "quota" (the user's download
 	// allowance is used up or would be exceeded, GONZBD-242) or "user_limit" (the user already
 	// has its limit of jobs downloading).
 	Kind string `json:"kind"`
 	// Code and Params say the hold as a code and its facts for the interface to word in the reader's
-	// language, for the kinds "protocol_disabled" (GONZBD-308) and "protocol_paused" (GONZBD-311): param protocol. Absent for the other kinds.
+	// language, for the kinds "protocol_disabled" (GONZBD-308) and "protocol_paused" (GONZBD-311): param
+	// protocol, and "protocol_full" (GONZBD-307): params protocol and limit. Absent for the other kinds.
 	Code   string         `json:"code,omitempty"`
 	Params map[string]any `json:"params,omitempty"`
 	// Until is when a propagation hold ends (GONZBD-178) or the download allowance renews
@@ -156,7 +158,10 @@ func (a *API) heldByFor(j job.Job) *heldBy {
 					hb.Code, hb.Params = h.Kind, map[string]any{"protocol": string(j.Kind.OrNZB())}
 					return hb
 				}
-				if a.quota != nil {
+				if h.Kind == "protocol_full" {
+					hb.Code, hb.Params = h.Kind, h.Params
+				}
+				if a.quota != nil && h.Kind != "protocol_full" {
 					s := a.quota.Status(j.OwnerID)
 					hb.Quota = &quotaHold{Period: string(s.Period), Bytes: s.Bytes, Used: s.Used, MaxJobs: s.MaxJobs}
 					if h.Kind == quota.KindQuota {

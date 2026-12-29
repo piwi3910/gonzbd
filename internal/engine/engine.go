@@ -71,6 +71,10 @@ type Options struct {
 	// MaxJobs, when set, returns MaxActiveJobs as the user has it now; it is
 	// read once per scheduling tick and wins over MaxActiveJobs.
 	MaxJobs func() int
+	// MaxJobsByKind, when set, returns the most jobs of each protocol that download at once; a
+	// protocol that is absent or 0 has no cap of its own. It holds queued jobs of a full protocol
+	// on top of MaxActiveJobs and never stops a running job (GONZBD-307). Read once per tick.
+	MaxJobsByKind func() map[job.Kind]int
 	// Admitters hold queued jobs back beyond the engine's own holds, in order
 	// (see admit.go): the download quota and the jobs-at-once limit of a user.
 	Admitters []Admitter
@@ -446,6 +450,7 @@ type Engine struct {
 type runHandle struct {
 	catKey string // PolicyKey of the job's category
 	owner  int64  // the user that owns the job (job.OwnerID)
+	kind   job.Kind
 	cancel context.CancelCauseFunc
 	done   chan struct{}
 	// run is the job's run once it is prepared; nil before.
@@ -818,7 +823,7 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 		}
 		pick.started(j)
 		jc, cancel := context.WithCancelCause(ctx)
-		h := &runHandle{catKey: policyKey(j.Category), owner: j.OwnerID, cancel: cancel, done: make(chan struct{})}
+		h := &runHandle{catKey: policyKey(j.Category), owner: j.OwnerID, kind: j.Kind, cancel: cancel, done: make(chan struct{})}
 		e.mu.Lock()
 		e.running[j.ID] = h
 		e.mu.Unlock()

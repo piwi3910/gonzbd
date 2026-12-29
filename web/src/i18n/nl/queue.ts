@@ -255,6 +255,7 @@ export const nlQueue = {
   "queue.queueTable.heldQuotaUntil": "downloadruimte op tot {time}",
   "queue.queueTable.heldUserLimit":
     "wacht: {count, plural, one {# download} other {# downloads}} tegelijk",
+  "queue.queueTable.heldProtocolFull": "wacht: {protocol} heeft zijn limiet van {limit} tegelijk bereikt",
   "queue.queueTable.order.force": "Start als eerste (geforceerd)",
   "queue.queueTable.order.turn":
     "Start #{rank}: beurt van de eigenaar, gewicht {weight}",

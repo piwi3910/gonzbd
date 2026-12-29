@@ -2001,6 +2001,7 @@
   "queue.queueTable.from": "depuis {client}",
   "queue.queueTable.heldBy": "retenue par {rule}",
   "queue.queueTable.heldNetwork": "En pause : VPN ou proxy indisponible ({reason})",
+  "queue.queueTable.heldProtocolFull": "en attente : {protocol} a atteint sa limite de {limit} à la fois",
   "queue.queueTable.heldQuota": "quota épuisé",
   "queue.queueTable.heldQuotaUntil": "quota épuisé jusqu'à {time}",
   "queue.queueTable.heldUserLimit": "en attente : {count, plural, one {# tâche} other {# tâches}} à la fois",

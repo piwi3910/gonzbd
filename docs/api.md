@@ -296,6 +296,9 @@ be an `http`, `https` or `udp` URL (400 otherwise); a duplicate is 409. The list
 job and applied to the running torrent at once. The same routes serve the job's owner and admins,
 like every route of a job. The speed limits of the torrents are part of the speed limits (`GET` and `PUT /api/v1/settings/speed-limits`, below);
 `torrent_listen_port` (1024 to 65535, default 51413) is part of `GET` and `PUT /api/v1/settings/downloads`.
+`max_active_jobs_by_protocol` (a map of `nzb`, `http`, `remote`, `debrid` or `torrent` to 1 to 8; 0 or absent is no cap) of the same
+routes caps the jobs of one protocol that download at once, on top of `max_active_jobs`; a queued job at its cap has `held_by.kind`
+`protocol_full` with `code` and `params` `{protocol, limit}`.
 
 `GET /api/v1/settings/torrent-network` and `PUT` (GONZBD-230) read and change where
 torrent traffic goes: `mode` (`direct`, `interface` or `socks5`), `interface`, `proxy`

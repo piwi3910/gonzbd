@@ -2001,6 +2001,7 @@
   "queue.queueTable.from": "från {client}",
   "queue.queueTable.heldBy": "hålls av {rule}",
   "queue.queueTable.heldNetwork": "Pausad: VPN eller proxy nere ({reason})",
+  "queue.queueTable.heldProtocolFull": "väntar: {protocol} har nått sin gräns på {limit} åt gången",
   "queue.queueTable.heldQuota": "kvoten är förbrukad",
   "queue.queueTable.heldQuotaUntil": "kvoten är förbrukad till {time}",
   "queue.queueTable.heldUserLimit": "väntar: {count, plural, one {# jobb} other {# jobb}} åt gången",

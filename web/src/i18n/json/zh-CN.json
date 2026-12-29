@@ -2001,6 +2001,7 @@
   "queue.queueTable.from": "来自 {client}",
   "queue.queueTable.heldBy": "被 {rule} 暂缓",
   "queue.queueTable.heldNetwork": "已暂停：VPN 或代理已中断（{reason}）",
+  "queue.queueTable.heldProtocolFull": "等待中：{protocol} 已达到同时 {limit} 个的上限",
   "queue.queueTable.heldQuota": "额度已用完",
   "queue.queueTable.heldQuotaUntil": "额度已用完，直到 {time}",
   "queue.queueTable.heldUserLimit": "等待中：同时 {count, plural, other {# 个任务}}",

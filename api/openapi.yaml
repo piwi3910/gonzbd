@@ -14699,6 +14699,23 @@ components:
             connections sit idle for a few seconds because the running jobs have
             nothing left to fetch from it; server connection limits hold for all
             jobs together and the job ahead in the queue is served first.
+        max_active_jobs_by_protocol:
+          type: object
+          description: >
+            How many jobs of each protocol download at once (GONZBD-307), on top
+            of `max_active_jobs`: the global limit still applies. The keys are
+            the protocols `nzb`, `http`, `remote`, `debrid` and `torrent`; a
+            number is 1 to 8, and 0 or a protocol that is absent means no cap of
+            its own. A PUT replaces the whole map (an empty object removes every
+            cap) and answers it without the zeros. A queued job whose protocol is
+            at its cap waits and shows `held_by.kind` `protocol_full` with
+            `code` and `params` `{protocol, limit}`; the jobs of other protocols
+            keep starting. Lowering a cap never stops a running job.
+          additionalProperties:
+            type: integer
+            minimum: 0
+            maximum: 8
+          example: { torrent: 2 }
         fail_hopeless_jobs:
           type: boolean
           description: >
@@ -14964,6 +14981,7 @@ components:
                       network,
                       protocol_disabled,
                       protocol_paused,
+                      protocol_full,
                     ]
                   description: >
                     protocol_disabled: the job's protocol is switched off (see
@@ -14974,6 +14992,9 @@ components:
                     `paused_protocols` of `PUT /api/v1/status`); the job is
                     accepted and waits, and `code` and `params` `{protocol}` say
                     so (GONZBD-311);
+                    protocol_full: the job's protocol already has its cap of
+                    jobs downloading (`max_active_jobs_by_protocol`, GONZBD-307),
+                    and `code` and `params` carry the protocol and the limit;
                     quota: the owner's download allowance is used up, or the
                     job would not fit what is left (GONZBD-242); user_limit:
                     the owner already has its limit of jobs downloading;
@@ -14982,12 +15003,13 @@ components:
                     (GONZBD-230).
                 code:
                   type: string
-                  description: The hold as a code for the client to word, set for protocol_disabled and protocol_paused.
+                  description: The hold as a code for the client to word, set for protocol_disabled, protocol_paused and protocol_full (the same as kind).
                 params:
                   type: object
-                  description: The facts of the code; for protocol_disabled and protocol_paused, `protocol`.
+                  description: The facts of the code. For protocol_disabled and protocol_paused, `protocol`; for protocol_full, `protocol` and `limit`.
                   properties:
                     protocol: { type: string, enum: [nzb, http, remote, debrid, torrent] }
+                    limit: { type: integer }
                 until:
                   type: string
                   format: date-time

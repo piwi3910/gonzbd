@@ -260,6 +260,7 @@ export const deQueue = {
   "queue.queueTable.heldQuotaUntil": "Kontingent aufgebraucht bis {time}",
   "queue.queueTable.heldUserLimit":
     "wartet: {count, plural, one {# Auftrag} other {# Aufträge}} gleichzeitig",
+  "queue.queueTable.heldProtocolFull": "wartet: {protocol} hat sein Limit von {limit} gleichzeitig erreicht",
   "queue.queueTable.order.force": "Startet zuerst (erzwungen)",
   "queue.queueTable.order.turn":
     "Start #{rank}: Der Besitzer ist an der Reihe, Gewicht {weight}",

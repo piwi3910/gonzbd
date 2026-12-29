@@ -2001,6 +2001,7 @@
   "queue.queueTable.from": "van {client}",
   "queue.queueTable.heldBy": "vastgehouden door {rule}",
   "queue.queueTable.heldNetwork": "Gepauzeerd: VPN of proxy uit ({reason})",
+  "queue.queueTable.heldProtocolFull": "wacht: {protocol} heeft zijn limiet van {limit} tegelijk bereikt",
   "queue.queueTable.heldQuota": "downloadruimte op",
   "queue.queueTable.heldQuotaUntil": "downloadruimte op tot {time}",
   "queue.queueTable.heldUserLimit": "wacht: {count, plural, one {# download} other {# downloads}} tegelijk",
