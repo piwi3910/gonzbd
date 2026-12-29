@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/schedule"
 	"github.com/piwi3910/gonzo/internal/settings"
 )
@@ -27,10 +28,13 @@ type Options struct {
 	Settings *settings.Store
 	Apply    Applier
 	// OnExpired runs after an expiry changed the global status; kind is
-	// "pause" or "limit".
+	// "pause", "limit" or "protocol_pause".
 	OnExpired func(ctx context.Context, kind string)
-	Clock     schedule.Clock // default: wall clock
-	Logger    *slog.Logger
+	// ResumeProtocols resumes the jobs a protocol pause paused, once the timed pause of those
+	// protocols ended (GONZBD-311). The pause is already lifted in the settings.
+	ResumeProtocols func(ctx context.Context, kinds []job.Kind) error
+	Clock           schedule.Clock // default: wall clock
+	Logger          *slog.Logger
 }
 
 // Timer carries out expiries.
@@ -101,6 +105,9 @@ func (t *Timer) expire(ctx context.Context) (next time.Time) {
 			t.fired(ctx, "pause")
 		}
 	}
+	if n := t.expireProtocols(ctx, now); !n.IsZero() && (next.IsZero() || n.Before(next)) {
+		next = n
+	}
 	if until, ok, err := st.LimitUntil(ctx); err != nil {
 		t.o.Logger.Error("timed status: reading limit_until", "err", err)
 	} else if ok {
@@ -123,4 +130,45 @@ func (t *Timer) fired(ctx context.Context, kind string) {
 	if t.o.OnExpired != nil {
 		t.o.OnExpired(ctx, kind)
 	}
+}
+
+// expireProtocols lifts the timed pauses of protocols that are due, resumes their jobs, and returns
+// the earliest end still to come. A pause without an end is not touched.
+func (t *Timer) expireProtocols(ctx context.Context, now time.Time) (next time.Time) {
+	st := t.o.Settings
+	cur, err := st.ProtocolsPaused(ctx)
+	if err != nil {
+		t.o.Logger.Error("timed status: reading protocols_paused", "err", err)
+		return next
+	}
+	left := settings.PausedProtocols{}
+	var due []job.Kind
+	for _, k := range job.AllKinds {
+		until, ok := cur[k]
+		switch {
+		case !ok:
+		case until.IsZero() || now.Before(until):
+			left[k] = until
+			if !until.IsZero() && (next.IsZero() || until.Before(next)) {
+				next = until
+			}
+		default:
+			due = append(due, k)
+		}
+	}
+	if len(due) == 0 {
+		return next
+	}
+	if err := st.SetProtocolsPaused(ctx, left); err != nil {
+		t.o.Logger.Error("timed status: ending a timed protocol pause", "err", err)
+		return next
+	}
+	if t.o.ResumeProtocols != nil {
+		if err := t.o.ResumeProtocols(ctx, due); err != nil {
+			t.o.Logger.Error("timed status: resuming the jobs of a protocol", "err", err)
+		}
+	}
+	t.o.Logger.Info("timed protocol pause ended", "protocols", due)
+	t.fired(ctx, "protocol_pause")
+	return next
 }

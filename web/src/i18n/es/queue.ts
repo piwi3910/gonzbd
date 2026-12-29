@@ -267,6 +267,7 @@ export const esQueue = {
   "queue.queueTable.startPaused": "Añadida en pausa: reanuda para empezar",
   "queue.queueTable.heldNetwork": "En pausa: VPN o proxy caído ({reason})",
   "queue.queueTable.protocolOff": "En pausa: {protocol} está desactivado",
+  "queue.queueTable.protocolPaused": "En pausa: {protocol} está en pausa",
   "queue.queue.tab.seeding": "Siembra",
   "queue.seeding.none": "Ningún torrent se está sembrando.",
   "queue.seeding.caption": "Torrents sembrando desde sus propios archivos",

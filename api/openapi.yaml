@@ -6614,7 +6614,10 @@ paths:
         previous limit comes back) and survive a restart. A later manual change
         of the same switch ends the timer. Times must lie in the future, at
         most a year ahead; pause_until cannot come with downloads_paused false
-        and limit_until needs a bandwidth_limit above 0.
+        and limit_until needs a bandwidth_limit above 0. paused_protocols
+        pauses single protocols (GONZBD-311) and protocol_pause_until gives
+        each a time; they are separate from downloads_paused, which stays the
+        global pause and wins over them.
       requestBody:
         required: true
         content:
@@ -13381,20 +13384,23 @@ components:
         explanation: { type: string }
         paused_reason:
           type: string
-          enum: [start_paused, protocol_disabled]
+          enum: [start_paused, protocol_disabled, protocol_paused]
           description: >
             Why a paused job is paused when Gonzo recorded it: start_paused
             (GONZBD-313), because the request or the instance default asked for
             it at intake; protocol_disabled (GONZBD-308), because the user
             switched the protocol of the job off (see
-            `/api/v1/settings/protocols`; switching it on resumes the job).
-            Absent for a job paused by hand, any other held job and every other
+            `/api/v1/settings/protocols`; switching it on resumes the job);
+            protocol_paused (GONZBD-311), because the user paused the protocol
+            of the job (`paused_protocols` of `PUT /api/v1/status`; resuming
+            the protocol resumes the job, and a job paused by hand stays
+            paused). Absent for a job paused by hand, any other held job and every other
             state; the job's resume clears it. The web interface translates the
             code.
         paused_params:
           type: object
           description: >
-            The facts of paused_reason: for protocol_disabled, `protocol`. Absent
+            The facts of paused_reason: for protocol_disabled and protocol_paused, `protocol`. Absent
             for start_paused.
           properties:
             protocol: { type: string, enum: [nzb, http, remote, debrid, torrent] }
@@ -14770,12 +14776,17 @@ components:
                       user_limit,
                       network,
                       protocol_disabled,
+                      protocol_paused,
                     ]
                   description: >
                     protocol_disabled: the job's protocol is switched off (see
                     `/api/v1/settings/protocols`) and the job came back to the
                     queue, resumed by hand or retried; it waits and `code` and
                     `params` `{protocol}` say so (GONZBD-308);
+                    protocol_paused: the job's protocol is paused (see
+                    `paused_protocols` of `PUT /api/v1/status`); the job is
+                    accepted and waits, and `code` and `params` `{protocol}` say
+                    so (GONZBD-311);
                     quota: the owner's download allowance is used up, or the
                     job would not fit what is left (GONZBD-242); user_limit:
                     the owner already has its limit of jobs downloading;
@@ -14784,10 +14795,10 @@ components:
                     (GONZBD-230).
                 code:
                   type: string
-                  description: The hold as a code for the client to word, set for protocol_disabled.
+                  description: The hold as a code for the client to word, set for protocol_disabled and protocol_paused.
                 params:
                   type: object
-                  description: The facts of the code; for protocol_disabled, `protocol`.
+                  description: The facts of the code; for protocol_disabled and protocol_paused, `protocol`.
                   properties:
                     protocol: { type: string, enum: [nzb, http, remote, debrid, torrent] }
                 until:
@@ -14913,6 +14924,10 @@ components:
           type: integer
           description: Jobs verifying, repairing, extracting or finalizing.
         downloads_paused: { type: boolean }
+        paused_protocols:
+          type: array
+          items: { type: string, enum: [nzb, http, remote, debrid, torrent] }
+          description: The protocols paused one by one (GONZBD-311); empty when none.
         next_blocked:
           type: object
           nullable: true
@@ -15695,6 +15710,22 @@ components:
         speed:
           allOf: [{ $ref: "#/components/schemas/SpeedLimits" }]
           description: The limits per protocol and what applies now (GONZBD-251).
+        paused_protocols:
+          type: array
+          items: { type: string, enum: [nzb, http, remote, debrid, torrent] }
+          description: >
+            The protocols the user paused one by one (GONZBD-311), in the order
+            nzb, http, remote, debrid, torrent; empty when none. A paused
+            protocol still takes new jobs, they wait; its downloading jobs are
+            paused with paused_reason protocol_paused. downloads_paused is the
+            global pause and wins over this list.
+        protocol_pause_until:
+          type: object
+          additionalProperties: { type: string, format: date-time }
+          description: >
+            When the timed pause of each paused protocol ends. A protocol
+            paused without an end is not in it; the object is absent while no
+            protocol has one.
     QueueOrder:
       type: object
       properties:
@@ -15823,6 +15854,23 @@ components:
             bandwidth_limit; not together with it or with limit_until.
         pause_until: { type: string, format: date-time }
         limit_until: { type: string, format: date-time }
+        paused_protocols:
+          type: array
+          items: { type: string, enum: [nzb, http, remote, debrid, torrent] }
+          description: >
+            The protocols to pause (GONZBD-311). The list replaces the one in
+            force: a protocol that is not in it is resumed, and only the jobs
+            its pause paused are resumed, not jobs paused by hand. A pause that
+            goes on keeps its end. An unknown name is 400 with the field.
+        protocol_pause_until:
+          type: object
+          additionalProperties: { type: string, format: date-time, nullable: true }
+          description: >
+            Per protocol, a time to pause it until, with the same limits as
+            pause_until (in the future, at most a year ahead); null makes the
+            pause of that protocol one without an end. A protocol named here
+            that is not paused is paused until then; with paused_protocols it
+            must be in the list.
     SabImportPreview:
       type: object
       properties:

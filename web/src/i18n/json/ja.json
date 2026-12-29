@@ -2026,6 +2026,7 @@
   "queue.queueTable.propagation": "反映を待機中",
   "queue.queueTable.propagationUntil": "{time} まで反映を待機中",
   "queue.queueTable.protocolOff": "一時停止：{protocol} はオフです",
+  "queue.queueTable.protocolPaused": "一時停止：{protocol} は一時停止中です",
   "queue.queueTable.remote.downloading": "debrid サービス {pct}%",
   "queue.queueTable.remote.queued": "debrid サービスで待機中",
   "queue.queueTable.removeMenu": "削除…",

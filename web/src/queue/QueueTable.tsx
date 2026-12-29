@@ -102,6 +102,13 @@ export function protocolOffText(protocol: string | undefined): string {
   });
 }
 
+/** What a job of a protocol the user paused shows (GONZBD-311). */
+export function protocolPausedText(protocol: string | undefined): string {
+  return t("queue.queueTable.protocolPaused", {
+    protocol: protocolName(protocol ?? "nzb"),
+  });
+}
+
 /** What a hold shows under the name: the reason in the language in force. */
 export function heldText(
   h: NonNullable<QueueJob["held_by"]>,
@@ -110,6 +117,8 @@ export function heldText(
   switch (h.kind) {
     case "protocol_disabled":
       return protocolOffText(protocol);
+    case "protocol_paused":
+      return protocolPausedText(protocol);
     case "low_disk":
       return t("queue.queueTable.waitingForSpace");
     case "propagation":
@@ -185,6 +194,11 @@ function notes(j: QueueJob, variant: Variant, f: ReturnType<typeof figures>) {
   if (j.state === "paused" && j.paused_reason === "protocol_disabled") {
     out.push({
       text: protocolOffText(j.paused_params?.protocol ?? j.source_kind),
+    });
+  }
+  if (j.state === "paused" && j.paused_reason === "protocol_paused") {
+    out.push({
+      text: protocolPausedText(j.paused_params?.protocol ?? j.source_kind),
     });
   }
   if (j.held_by) {

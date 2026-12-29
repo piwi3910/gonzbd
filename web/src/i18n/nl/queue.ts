@@ -268,6 +268,7 @@ export const nlQueue = {
   "queue.queueTable.startPaused": "Gepauzeerd toegevoegd: hervat om te starten",
   "queue.queueTable.heldNetwork": "Gepauzeerd: VPN of proxy uit ({reason})",
   "queue.queueTable.protocolOff": "Gepauzeerd: {protocol} staat uit",
+  "queue.queueTable.protocolPaused": "Gepauzeerd: {protocol} is gepauzeerd",
   "queue.queue.tab.seeding": "Seeden",
   "queue.seeding.none": "Geen torrent is aan het seeden.",
   "queue.seeding.caption": "Torrents die seeden vanaf hun eigen bestanden",

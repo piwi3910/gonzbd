@@ -44,10 +44,12 @@ type Store struct {
 	snap map[string]string
 	// torrentPort, when above 0, is the torrent listening port the environment fixes (GONZO_TORRENT_PORT).
 	torrentPort int
+	// pp caches the paused protocols for the engine (see ProtocolsPausedCached).
+	pp *pausedCache
 }
 
 // New returns a settings Store backed by s.
-func New(s *store.Store) *Store { return &Store{s: s} }
+func New(s *store.Store) *Store { return &Store{s: s, pp: &pausedCache{}} }
 
 // Get returns the raw value for key; ok is false when it was never set.
 func (st *Store) Get(ctx context.Context, key string) (value string, ok bool, err error) {
@@ -131,7 +133,7 @@ func (st *Store) snapshot(ctx context.Context, keys ...string) (*Store, error) {
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("settings: read keys: %w", err)
 	}
-	return &Store{s: st.s, snap: m, torrentPort: st.torrentPort}, nil
+	return &Store{s: st.s, snap: m, torrentPort: st.torrentPort, pp: st.pp}, nil
 }
 
 func (st *Store) getBool(ctx context.Context, key string) (bool, error) {

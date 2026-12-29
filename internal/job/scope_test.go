@@ -28,6 +28,8 @@ var scopedMethods = []string{
 var exemptMethods = map[string]string{
 	"PauseProtocols":          "the switch of a protocol (GONZBD-308) is the system's: it pauses the jobs of every owner",
 	"ResumeProtocols":         "see PauseProtocols",
+	"PauseProtocolRuns":       "the pause of a protocol (GONZBD-311) is the system's: it pauses the jobs of every owner",
+	"ResumeProtocolRuns":      "see PauseProtocolRuns",
 	"ArchiveBefore":           "retention, run by the system",
 	"ArchiveRefusal":          "keyed by an archive entry's hash, not by a job",
 	"CompleteFetch":           "completes the job CreateFetching just made, from the fetch of the same submission",

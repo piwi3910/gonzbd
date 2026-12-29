@@ -268,6 +268,7 @@ export const csQueue = {
   "queue.queueTable.heldNetwork":
     "Pozastaveno: VPN nebo proxy nefunguje ({reason})",
   "queue.queueTable.protocolOff": "Pozastaveno: {protocol} je vypnutý",
+  "queue.queueTable.protocolPaused": "Pozastaveno: {protocol} je pozastaven",
   "queue.queue.tab.seeding": "Seedování",
   "queue.seeding.none": "Žádný torrent se neseeduje.",
   "queue.seeding.caption": "Torrenty seedované z vlastních souborů",

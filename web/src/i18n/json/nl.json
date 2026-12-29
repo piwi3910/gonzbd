@@ -2026,6 +2026,7 @@
   "queue.queueTable.propagation": "Wacht op propagatie",
   "queue.queueTable.propagationUntil": "Wacht op propagatie tot {time}",
   "queue.queueTable.protocolOff": "Gepauzeerd: {protocol} staat uit",
+  "queue.queueTable.protocolPaused": "Gepauzeerd: {protocol} is gepauzeerd",
   "queue.queueTable.remote.downloading": "Bij de debrid-dienst {pct}%",
   "queue.queueTable.remote.queued": "Wacht bij de debrid-dienst",
   "queue.queueTable.removeMenu": "Verwijderen…",

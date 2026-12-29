@@ -27,8 +27,8 @@ export interface Job {
   state: JobState;
   explanation?: string;
   /** Why a job Gonzo recorded as paused at intake is paused: start_paused (GONZBD-313). Absent otherwise. */
-  paused_reason?: "start_paused" | "protocol_disabled";
-  /** For protocol_disabled: the protocol that was switched off (GONZBD-308). */
+  paused_reason?: "start_paused" | "protocol_disabled" | "protocol_paused";
+  /** For protocol_disabled and protocol_paused: the protocol that was switched off (GONZBD-308) or paused (GONZBD-311). */
   paused_params?: {
     protocol: "nzb" | "http" | "remote" | "debrid" | "torrent";
   };
@@ -747,6 +747,10 @@ export interface Status {
   limit_source?: "manual" | "rule";
   /** The limits per protocol and the alternative speeds; absent from an older server. */
   speed?: SpeedLimits;
+  /** The protocols paused one by one (GONZBD-311); the global pause is downloads_paused. */
+  paused_protocols?: ("nzb" | "http" | "remote" | "debrid" | "torrent")[];
+  /** When the timed pause of a protocol ends; a protocol without an end is absent. */
+  protocol_pause_until?: Record<string, string>;
 }
 
 export type QueueStage =
@@ -814,7 +818,8 @@ export interface JobHold {
     | "quota"
     | "user_limit"
     | "network"
-    | "protocol_disabled";
+    | "protocol_disabled"
+    | "protocol_paused";
   /** For propagation: when the hold ends and the job may start; for quota, when the allowance renews. */
   until?: string;
   /** The allowance behind a quota or user_limit hold (GONZBD-242). */
@@ -864,6 +869,8 @@ export interface QueueSummary {
   active_downloads: number;
   active_postprocessing: number;
   downloads_paused: boolean;
+  /** The protocols paused one by one (GONZBD-311); the tab status and the live summary carry it. */
+  paused_protocols?: ("nzb" | "http" | "remote" | "debrid" | "torrent")[];
   next_blocked: {
     job_id: string;
     name: string;

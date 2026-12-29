@@ -132,5 +132,5 @@ func (st *Store) LimitSource(ctx context.Context) (string, error) {
 // so a reader never pairs a bandwidth limit with the source of a different write.
 func (st *Store) StatusSnapshot(ctx context.Context) (*Store, error) {
 	return st.snapshot(ctx, append([]string{KeyDownloadsPaused, KeyPostProcessingPaused, KeyBandwidthLimit, KeyBandwidthPercent,
-		KeyPauseUntil, KeyLimitUntil, KeyLimitSource}, speedKeys()...)...)
+		KeyPauseUntil, KeyLimitUntil, KeyLimitSource, KeyProtocolsPaused}, speedKeys()...)...)
 }

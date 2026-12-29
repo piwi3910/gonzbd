@@ -596,11 +596,13 @@ type jobDTO struct {
 	Failure *reasonDTO `json:"failure,omitempty"`
 	// PausedReason says why a paused job is paused when Gonzo recorded it paused at intake:
 	// "start_paused" (the request or the instance default asked for it, GONZBD-313) or
-	// "protocol_disabled" (the user switched the job's protocol off, GONZBD-308). Absent for a job the
+	// "protocol_disabled" (the user switched the job's protocol off, GONZBD-308) or "protocol_paused"
+	// (the user paused the job's protocol, GONZBD-311). Absent for a job the
 	// user paused, any other held job and every other state.
 	PausedReason string `json:"paused_reason,omitempty"`
-	// PausedParams are the facts of PausedReason: protocol for "protocol_disabled", the job's protocol
-	// switched off in Settings (GONZBD-308); absent for "start_paused".
+	// PausedParams are the facts of PausedReason: protocol for "protocol_disabled" and
+	// "protocol_paused", the job's protocol switched off in Settings (GONZBD-308) or paused
+	// (GONZBD-311); absent for "start_paused".
 	PausedParams map[string]any `json:"paused_params,omitempty"`
 	// OwnerID is the user that added the job; 0 for the system: a job no person added (the
 	// watched folder, RSS, an app using a global key). Owner is the username, set in the lists
@@ -629,8 +631,8 @@ func toDTO(j job.Job) jobDTO {
 	if j.State == job.Paused && j.Reason.Code == job.ReasonStartPaused {
 		d.PausedReason = string(job.ReasonStartPaused)
 	}
-	if j.State == job.Paused && j.Reason.Code == job.ReasonProtocolDisabled {
-		d.PausedReason, d.PausedParams = string(job.ReasonProtocolDisabled), j.Reason.Params
+	if j.State == job.Paused && (j.Reason.Code == job.ReasonProtocolDisabled || j.Reason.Code == job.ReasonProtocolPaused) {
+		d.PausedReason, d.PausedParams = string(j.Reason.Code), j.Reason.Params
 	}
 	return d
 }
@@ -872,6 +874,12 @@ type statusDTO struct {
 	// Speed holds the limit of every protocol, the alternative values and what applies now
 	// (GONZBD-251); bandwidth_limit above stays the global limit as stored.
 	Speed speedDTO `json:"speed"`
+	// PausedProtocols lists the protocols the user paused (GONZBD-311), as source kinds; empty when
+	// none. downloads_paused above is the global pause and wins over it.
+	PausedProtocols []string `json:"paused_protocols"`
+	// ProtocolPauseUntil is when the timed pause of each paused protocol ends by itself; a protocol
+	// without an end is not in it, and the object is absent while no protocol has one.
+	ProtocolPauseUntil map[string]time.Time `json:"protocol_pause_until,omitempty"`
 }
 
 func (a *API) readStatus(ctx context.Context) (statusDTO, error) {
@@ -920,6 +928,11 @@ func readStatus(ctx context.Context, st *settings.Store) (statusDTO, error) {
 	if s.LimitSource, err = st.LimitSource(ctx); err != nil {
 		return s, err
 	}
+	pp, err := st.ProtocolsPaused(ctx)
+	if err != nil {
+		return s, err
+	}
+	s.PausedProtocols, s.ProtocolPauseUntil = pausedProtocolsDTO(pp)
 	ss, err := st.SpeedState(ctx)
 	s.Speed = toSpeedDTO(ss)
 	return s, err
@@ -949,6 +962,7 @@ func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 		BandwidthPercent     *int       `json:"bandwidth_percent"`
 		PauseUntil           *time.Time `json:"pause_until"`
 		LimitUntil           *time.Time `json:"limit_until"`
+		protocolPauseRequest
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
 	dec.DisallowUnknownFields()
@@ -992,6 +1006,24 @@ func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 	if a.settings == nil {
 		writeErr(w, http.StatusInternalServerError, "settings unavailable", "")
 		return
+	}
+	var protoCur, protoNext settings.PausedProtocols
+	if body.present() { // validate everything before anything is applied
+		var err error
+		if protoCur, err = a.settings.ProtocolsPaused(ctx); err != nil {
+			a.fail(w, err)
+			return
+		}
+		var ok bool
+		if protoNext, ok = body.plan(w, protoCur, now); !ok {
+			return
+		}
+	}
+	if protoNext != nil {
+		if err := applyProtocolPause(ctx, a.settings, a.jobs, protoCur, protoNext); err != nil {
+			a.fail(w, err)
+			return
+		}
 	}
 	switch {
 	case body.PauseUntil != nil:
@@ -1043,7 +1075,7 @@ func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 			a.control.SetBandwidthLimit(*body.BandwidthLimit)
 		}
 	}
-	if a.timer != nil && (body.PauseUntil != nil || body.LimitUntil != nil || body.DownloadsPaused != nil || body.BandwidthLimit != nil || body.BandwidthPercent != nil) {
+	if a.timer != nil && (body.PauseUntil != nil || body.LimitUntil != nil || body.DownloadsPaused != nil || body.present() || body.BandwidthLimit != nil || body.BandwidthPercent != nil) {
 		a.timer.Reschedule()
 	}
 	a.noteStatus(r, body.PostProcessingPaused, body.BandwidthLimit, body.LimitUntil)

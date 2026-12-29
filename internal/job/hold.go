@@ -29,6 +29,10 @@ const (
 	// switch sets it, and switching the protocol back on resumes exactly the jobs that carry it:
 	// a job the user paused by hand stays paused. It is not announced, the user just did it.
 	HoldProtocolDisabled = "protocol_disabled"
+	// HoldProtocolPaused is a downloading job of a protocol the user paused (GONZBD-311). Only the
+	// pause of the protocol sets it, and resuming the protocol resumes exactly the jobs that carry
+	// it: a job the user paused by hand stays paused. It is not announced, the user just did it.
+	HoldProtocolPaused = "protocol_paused"
 )
 
 // holdable are the states a hold can pause a job from: the ones before the

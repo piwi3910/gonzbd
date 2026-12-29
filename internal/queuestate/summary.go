@@ -3,10 +3,12 @@ package queuestate
 import (
 	"context"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/owner"
+	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // Blocked names the first job the queue cannot advance and why.
@@ -43,7 +45,10 @@ type Summary struct {
 	ActiveDownloads      int `json:"active_downloads"`
 	ActivePostProcessing int `json:"active_postprocessing"`
 	// DownloadsPaused mirrors the global pause switch.
-	DownloadsPaused bool     `json:"downloads_paused"`
+	DownloadsPaused bool `json:"downloads_paused"`
+	// PausedProtocols are the protocols the user paused one by one (GONZBD-311), as source kinds; empty
+	// when none. The tab status and the live summary carry it with the global flag.
+	PausedProtocols []string `json:"paused_protocols"`
 	NextBlocked     *Blocked `json:"next_blocked"`
 }
 
@@ -52,6 +57,7 @@ type dbPart struct {
 	waiting *job.Job
 	paused  bool
 	until   *time.Time
+	pausedP []string
 }
 
 // active are the states whose bytes still have to be downloaded and count
@@ -111,6 +117,11 @@ func (t *Tracker) dbRead(ctx context.Context) (dbPart, error) {
 		if d.paused, err = t.o.Settings.DownloadsPaused(ctx); err != nil {
 			return dbPart{}, err
 		}
+		pp, err := t.o.Settings.ProtocolsPaused(ctx)
+		if err != nil {
+			return dbPart{}, err
+		}
+		d.pausedP = pausedList(pp)
 		if d.paused {
 			if u, ok, err := t.o.Settings.PausedUntil(ctx); err != nil {
 				return dbPart{}, err
@@ -178,7 +189,7 @@ func (t *Tracker) Summary(ctx context.Context) (Summary, error) {
 	if err != nil {
 		return Summary{}, err
 	}
-	s := Summary{Counts: make(map[job.State]int, len(job.QueueStates)), DownloadsPaused: d.paused}
+	s := Summary{Counts: make(map[job.State]int, len(job.QueueStates)), DownloadsPaused: d.paused, PausedProtocols: append([]string{}, d.pausedP...)}
 	var activeBytes, blockedBytes int64
 	for _, st := range job.QueueStates {
 		tot := d.totals[st]
@@ -289,7 +300,7 @@ func (t *Tracker) Run(ctx context.Context) error {
 }
 
 func changed(a, b Summary) bool {
-	if a.DownloadsPaused != b.DownloadsPaused || a.ActiveDownloads != b.ActiveDownloads ||
+	if !slices.Equal(a.PausedProtocols, b.PausedProtocols) || a.DownloadsPaused != b.DownloadsPaused || a.ActiveDownloads != b.ActiveDownloads ||
 		a.ActivePostProcessing != b.ActivePostProcessing || a.Total != b.Total {
 		return true
 	}
@@ -320,4 +331,14 @@ func moved(a, b float64) bool {
 		return true
 	}
 	return math.Abs(b-a) > changeRatio*math.Abs(a)
+}
+
+// pausedList lists the paused protocols in the order of job.AllKinds.
+func pausedList(p settings.PausedProtocols) (list []string) {
+	for _, k := range job.AllKinds {
+		if _, ok := p[k]; ok {
+			list = append(list, string(k))
+		}
+	}
+	return list
 }

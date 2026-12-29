@@ -374,6 +374,16 @@ Jobs that are already in post-processing run on to their publish, and a torrent 
 until you stop it in the seeding list. The switch is stored with the other settings, so it survives a
 restart and is part of a backup. Both the change and the number of jobs it moved show in the Activity log.
 
+#### Pausing one protocol
+
+A protocol can be paused on its own (`paused_protocols` of `PUT /api/v1/status`, GONZBD-311), for instance
+torrents only, to free the line for Usenet. It is not the switch above: a paused protocol keeps taking new jobs,
+and they wait. Its downloading jobs are paused with the reason `protocol_paused`, its queued jobs are held, and the
+other protocols keep running. Resuming the protocol resumes exactly the jobs its pause paused; a job you paused
+yourself stays paused. A pause can end by itself at a time you give (`protocol_pause_until`). The global pause still
+wins over it and is the only one the SABnzbd and qBittorrent compatible APIs report. The state is stored with the other
+settings, so it survives a restart and is part of a backup.
+
 #### Speed limits
 
 There is one **global limit** over everything that downloads (`bandwidth_limit`, the one in the top bar,

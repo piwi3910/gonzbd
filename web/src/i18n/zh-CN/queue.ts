@@ -248,6 +248,7 @@ export const zhCNQueue = {
   "queue.queueTable.startPaused": "已暂停添加：恢复后开始",
   "queue.queueTable.heldNetwork": "已暂停：VPN 或代理已中断（{reason}）",
   "queue.queueTable.protocolOff": "已暂停：{protocol} 已关闭",
+  "queue.queueTable.protocolPaused": "已暂停：{protocol} 已暂停",
   "queue.queue.tab.seeding": "做种",
   "queue.seeding.none": "没有正在做种的种子。",
   "queue.seeding.caption": "正在从自己的文件做种的种子",
