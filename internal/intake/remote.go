@@ -110,7 +110,7 @@ func (s *Service) prepareRemote(ctx context.Context, sub Submission) (job.NewJob
 	return job.NewJob{
 		Name: name, Category: category, Password: pw, Priority: prio, Kind: job.KindRemote,
 		OutputDir: dir, PostProcess: &pp, Source: display, NZBHash: job.RemoteHash(sub.Remote.SourceID, rel),
-		StartPaused: sub.StartPaused, ViaAPI: sub.ViaAPI, Client: sub.Client,
+		StartPaused: sub.StartPaused, ViaAPI: sub.ViaAPI, Client: sub.Client, Origin: sub.Origin,
 		Remote: &job.RemoteSource{SourceID: sub.Remote.SourceID, Path: rel, DeleteRemote: sub.Remote.DeleteRemote, Item: sub.Remote.Item},
 	}, nil
 }

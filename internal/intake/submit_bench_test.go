@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/piwi3910/gonzo/internal/job"
 )
 
 // manySmallNZB is an NZB of n one-segment files, the shape of the many-small
@@ -64,5 +66,28 @@ func TestSubmitRecordsClientWithTheJob(t *testing.T) {
 	var n int
 	if err := e.st.Read().QueryRow(`SELECT COUNT(*) FROM job_client WHERE job_id = ?`, ids[0]).Scan(&n); err != nil || n != 0 {
 		t.Fatalf("a submission without a client left %d rows, %v", n, err)
+	}
+}
+
+// TestSubmitRecordsOriginWithTheJob (GONZBD-318): the compatible API a job came through is stored in
+// the transaction that creates it; any other submission leaves no row.
+// Fails if the origin is lost between the submission and the job, or a submission without one gets a row.
+func TestSubmitRecordsOriginWithTheJob(t *testing.T) {
+	e := newEnv(t, nil)
+	ids, err := e.svc.Submit(context.Background(), Submission{NZB: manySmallNZB(3), Filename: "o.nzb", Origin: job.OriginSABnzbd})
+	if err != nil || len(ids) != 1 {
+		t.Fatalf("submit: %v %v", ids, err)
+	}
+	var origin string
+	if err := e.st.Read().QueryRow(`SELECT origin FROM job_origin WHERE job_id = ?`, ids[0]).Scan(&origin); err != nil || origin != job.OriginSABnzbd {
+		t.Fatalf("origin = %q, %v", origin, err)
+	}
+	ids, err = e.svc.Submit(context.Background(), Submission{NZB: manySmallNZB(4), Filename: "p.nzb"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	if err := e.st.Read().QueryRow(`SELECT COUNT(*) FROM job_origin WHERE job_id = ?`, ids[0]).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("a submission without an origin left %d rows, %v", n, err)
 	}
 }

@@ -797,6 +797,26 @@ package not signed by a trusted key may be installed or updated; with it off, st
 `params.granted`, `params.plugin`, `params.name`; `audit.plugin.allow_unsigned` with `params.allowed`). See
 [Plugins](plugins.md).
 
+### Cross-protocol retry setting
+
+`cross_protocol_retry` of `GET`/`PUT /api/v1/settings/general` (GONZBD-318) is the switch for trying
+another protocol when a download fails for good, for example a failed NZB looking for a torrent of the same
+release. It is `{enabled, from, to, max_attempts, compat_jobs}`: off until turned on, `from` the
+protocols whose failures are retried (`nzb`, `torrent`, `debrid`; default `nzb`), `to` the protocols to look in (`nzb`,
+`torrent`; default `torrent`), `max_attempts` 1 to 5 (default 1) and `compat_jobs` (default off). A `PUT` changes the
+fields it names and keeps the others; an invalid value is refused with `field` `cross_protocol_retry.<name>`. `to` must
+hold a protocol other than one in `from`.
+
+A job is eligible only when it failed for good: `download.health_check` or `download.cannot_complete` (hopeless),
+`download.articles_missing`, `repair.insufficient`, `download.nzb_gaps` or `download.past_retention` (missing beyond
+repair), or `intake.nzb_invalid`, `intake.nzb_empty` or `intake.nzb_too_large` (a refused source). It is not when it is
+paused, cancelled or running, when it failed for another reason (a full disk, a wrong password, servers that were
+down), or when anyone took it out of the failed state before (a retry or a post-processing retry): the person is
+in charge then. A job added through the SABnzbd or qBittorrent compatible API is eligible only with `compat_jobs`
+on, because Sonarr and Radarr run their own retry after a failure. A category switches the retry off for its jobs
+with `cross_retry_off` (`PUT /api/v1/categories/{name}`). With the setting off, nothing in the failure path changes.
+This is the rule and the setting; the search for the other release is a later step.
+
 ### Start paused by default
 
 `start_paused_default` of `GET`/`PUT /api/v1/settings/general` (off until set) records a new

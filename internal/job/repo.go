@@ -120,7 +120,7 @@ func (r *Repo) Create(ctx context.Context, n NewJob) (Job, error) {
 		if err != nil {
 			return err
 		}
-		if err := insertJob(ctx, tx, j, pos, nzb, n.Client); err != nil {
+		if err := insertJob(ctx, tx, j, pos, nzb, n.Client, n.Origin); err != nil {
 			return err
 		}
 		_, err = tx.ExecContext(ctx,
@@ -146,7 +146,7 @@ func (j *Job) applyIntake(n NewJob) {
 }
 
 // insertJob writes the jobs row of j, with the stored (compressed) NZB.
-func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte, client string) error {
+func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte, client, origin string) error {
 	if err := checkKind(j.Kind); err != nil {
 		return err
 	}
@@ -161,6 +161,11 @@ func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte, cl
 	}
 	if err := storeNZB(ctx, tx, j.ID, nzb); err != nil {
 		return err
+	}
+	if origin != "" {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO job_origin(job_id, origin) VALUES (?, ?)`, j.ID, origin); err != nil {
+			return err
+		}
 	}
 	if client != "" {
 		return recordClientTx(ctx, tx, j.ID, client)

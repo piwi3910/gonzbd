@@ -166,6 +166,9 @@ type NewJob struct {
 	// Client names the tool that added the job, as the history shows it
 	// ("" when unknown). It is recorded in the same transaction as the job.
 	Client string
+	// Origin names the compatibility API that added the job (OriginSABnzbd, OriginQBittorrent), ""
+	// for any other way in. It is recorded in the same transaction as the job (GONZBD-318).
+	Origin string
 	// StartPaused records the job as paused instead of queued, in the same
 	// transaction, so it never starts before the user resumes it.
 	StartPaused bool

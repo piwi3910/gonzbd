@@ -21,7 +21,7 @@ var scopedMethods = []string{
 	"ByArchiveKey", "Bulk", "DebridSource", "Cancel", "Count", "CountFinished", "Create", "CreateFetching", "DeleteHistory",
 	"DuplicateCandidates", "DuplicateOf", "Duplicates", "Fail", "FailReason", "FailWith", "FindDuplicate", "Get", "HTTPSource", "RemoteSource",
 	"History", "HistoryBatch", "HistoryDetails", "HistoryTargets", "HistoryVersion", "Hold", "HoldOf", "HoldReleased", "List",
-	"ListHistory", "Move", "NZB", "NZBReader", "Note", "OutputFiles", "OutputPath", "Owners", "Kinds", "Pause", "PausedUntil", "QueueOrder",
+	"ListHistory", "Move", "NZB", "NZBReader", "Note", "OutputFiles", "OutputPath", "Owners", "Kinds", "LeftFailed", "Origin", "Pause", "PausedUntil", "QueueOrder",
 	"ConvertDebridToTorrent", "QueueTotals", "QueueTotalsByKind", "Resume", "Route", "Seed", "Seeds", "SetPausedUntil", "SetPriority", "SetTorrentSequential", "SetTorrentFiles", "SetTorrentLimits", "SetTorrentTrackers", "TorrentSource", "Summary", "StartTorbox", "SubmitBatch", "TorboxRoute", "Transition", "TransitionLazy", "Update", "WasRetried",
 }
 

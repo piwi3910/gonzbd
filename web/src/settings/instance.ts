@@ -17,6 +17,13 @@ export interface GeneralSettings {
   /** New downloads from the web app, the extension and the native API start paused unless the request says otherwise. */
   start_paused_default?: boolean;
   allow_unsigned_plugins?: boolean;
+  cross_protocol_retry?: {
+    enabled: boolean;
+    from: string[];
+    to: string[];
+    max_attempts: number;
+    compat_jobs: boolean;
+  };
 }
 
 export interface NetworkSettings {
