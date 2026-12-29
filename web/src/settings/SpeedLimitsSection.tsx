@@ -29,6 +29,9 @@ const GROUPS: { target: Exclude<SpeedTarget, "global">; name: () => string }[] =
   [
     { target: "usenet", name: () => t("shell.speed.usenet") },
     { target: "direct", name: () => t("shell.speed.direct") },
+    { target: "http", name: () => t("shell.speed.http") },
+    { target: "remote", name: () => t("shell.speed.remote") },
+    { target: "debrid", name: () => t("shell.speed.debrid") },
     { target: "torrent", name: () => t("shell.speed.torrent") },
     { target: "torrent_up", name: () => t("shell.speed.torrentUp") },
   ];

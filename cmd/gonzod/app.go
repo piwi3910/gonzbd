@@ -704,7 +704,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		if err != nil {
 			logger.Warn("reading the speed limits", "err", err)
 		}
-		return engine.SpeedLimits{Global: l.Global, Usenet: l.Usenet, Direct: l.Direct, Torrent: l.Torrent, TorrentUp: l.TorrentUp}
+		return engine.SpeedLimits{Global: l.Global, Usenet: l.Usenet, Direct: l.Direct, HTTP: l.HTTP, Remote: l.Remote, Debrid: l.Debrid, Torrent: l.Torrent, TorrentUp: l.TorrentUp}
 	}
 	torrentLimit := cachedInt64(time.Second, func() int64 { return speedLimits().Torrent })
 	torrentUpLimit := cachedInt64(time.Second, func() int64 { return speedLimits().TorrentUp })

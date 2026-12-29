@@ -133,3 +133,61 @@ func TestScheduleProtocolLimit(t *testing.T) {
 		t.Errorf("target global = %q (%v), want the empty target of the global limit", r.Target, err)
 	}
 }
+
+// TestScheduleBandwidthTargetNewProtocols covers GONZBD-306: a bandwidth rule with target debrid, http
+// or remote validates, sets the limit of that protocol and nothing else at its boundary, lifts it when
+// its window ends, records that a rule set it, and the alternative speeds still replace it while they
+// are on.
+// Fails if: one of the three targets is refused, a rule changes another target or the global limit,
+// the limit is not lifted at the end of the window, it is not reported as set by a rule, or an
+// alternative value does not override it.
+func TestScheduleBandwidthTargetNewProtocols(t *testing.T) {
+	ctx := context.Background()
+	for _, tgt := range []string{settings.TargetDebrid, settings.TargetHTTP, settings.TargetRemote} {
+		if r, err := Normalize(target("v", "08:00", tgt, 1), "rules[0]"); err != nil || r.Dimension() != "bandwidth."+tgt {
+			t.Fatalf("target %s: dimension %q, %v", tgt, r.Dimension(), err)
+		}
+	}
+	cfg := Config{Timezone: "UTC", Rules: []Rule{
+		target("d", "08:00", settings.TargetDebrid, 300_000),
+		target("h", "08:00", settings.TargetHTTP, 200_000),
+		target("r", "09:00", settings.TargetRemote, 100_000),
+		{ID: "alt", Days: dayNames, Time: "10:00", Until: "11:00", Action: ActionAltSpeed},
+	}}
+	h := newHarness(t, utc("2026-07-01T07:00:00Z"), cfg)
+	state := func() settings.SpeedState {
+		t.Helper()
+		s, err := h.sets.SpeedState(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	if err := h.sets.SetAltLimit(ctx, settings.TargetHTTP, 50_000); err != nil {
+		t.Fatal(err)
+	}
+
+	h.goTo("2026-07-01T08:00:00Z")
+	s := state()
+	if s.Limits.Debrid != 300_000 || s.Limits.HTTP != 200_000 || s.Limits.Remote != 0 || s.Limits.Direct != 0 || s.Limits.Global != 0 {
+		t.Errorf("08:00: limits %+v, want debrid 300000, http 200000 and nothing else", s.Limits)
+	}
+	if src := s.EffectiveSources(); src[settings.TargetDebrid] != settings.SourceRule || src[settings.TargetRemote] != settings.SourceNone {
+		t.Errorf("08:00: sources %v, want debrid set by a rule and remote none", src)
+	}
+	h.goTo("2026-07-01T09:00:00Z")
+	if s = state(); s.Limits.Remote != 100_000 || s.Limits.HTTP != 200_000 {
+		t.Errorf("09:00: limits %+v, want remote 100000 and http kept", s.Limits)
+	}
+	h.goTo("2026-07-01T10:00:00Z")
+	if eff := state().Effective(); eff.HTTP != 50_000 || eff.Debrid != 300_000 {
+		t.Errorf("10:00: effective %+v, want the alternative http limit 50000 over the rule's and debrid 300000", eff)
+	}
+	if src := state().EffectiveSources(); src[settings.TargetHTTP] != settings.SourceAlt {
+		t.Errorf("10:00: http source %q, want alt", src[settings.TargetHTTP])
+	}
+	h.goTo("2026-07-01T20:00:00Z") // every window has ended
+	if s = state(); s.Limits.Debrid != 0 || s.Limits.HTTP != 0 || s.Limits.Remote != 0 || s.AltActive {
+		t.Errorf("20:00: limits %+v alt %v, want every limit lifted", s.Limits, s.AltActive)
+	}
+}

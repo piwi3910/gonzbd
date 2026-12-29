@@ -25,12 +25,34 @@ type speedValuesDTO struct {
 	Global    int64 `json:"global"`
 	Usenet    int64 `json:"usenet"`
 	Direct    int64 `json:"direct"`
+	HTTP      int64 `json:"http"`
+	Remote    int64 `json:"remote"`
+	Debrid    int64 `json:"debrid"`
 	Torrent   int64 `json:"torrent"`
 	TorrentUp int64 `json:"torrent_up"`
 }
 
 func toSpeedValues(l settings.SpeedLimits) speedValuesDTO {
-	return speedValuesDTO{Global: l.Global, Usenet: l.Usenet, Direct: l.Direct, Torrent: l.Torrent, TorrentUp: l.TorrentUp}
+	return speedValuesDTO{Global: l.Global, Usenet: l.Usenet, Direct: l.Direct, HTTP: l.HTTP, Remote: l.Remote, Debrid: l.Debrid, Torrent: l.Torrent, TorrentUp: l.TorrentUp}
+}
+
+// speedSourcesDTO says where the limit in force of each target comes from: "manual", "rule", "alt"
+// (the alternative value) or "none".
+type speedSourcesDTO struct {
+	Global    string `json:"global"`
+	Usenet    string `json:"usenet"`
+	Direct    string `json:"direct"`
+	HTTP      string `json:"http"`
+	Remote    string `json:"remote"`
+	Debrid    string `json:"debrid"`
+	Torrent   string `json:"torrent"`
+	TorrentUp string `json:"torrent_up"`
+}
+
+func toSpeedSources(m map[string]string) speedSourcesDTO {
+	return speedSourcesDTO{Global: m[settings.TargetGlobal], Usenet: m[settings.TargetUsenet], Direct: m[settings.TargetDirect],
+		HTTP: m[settings.TargetHTTP], Remote: m[settings.TargetRemote], Debrid: m[settings.TargetDebrid],
+		Torrent: m[settings.TargetTorrent], TorrentUp: m[settings.TargetTorrentUp]}
 }
 
 // speedDTO is the speed limits as the API reports them.
@@ -45,10 +67,14 @@ type speedDTO struct {
 	// Effective is what applies now: the alternative values while they are on, and no protocol
 	// limit above the global limit. The upload is not capped by the global limit.
 	Effective speedValuesDTO `json:"effective"`
+	// EffectiveSource says where each effective limit comes from. A limit brought down to the one
+	// over it names the source of that one.
+	EffectiveSource speedSourcesDTO `json:"effective_source"`
 }
 
 func toSpeedDTO(s settings.SpeedState) speedDTO {
-	return speedDTO{Limits: toSpeedValues(s.Limits), Alt: toSpeedValues(s.Alt), AltActive: s.AltActive, Effective: toSpeedValues(s.Effective())}
+	return speedDTO{Limits: toSpeedValues(s.Limits), Alt: toSpeedValues(s.Alt), AltActive: s.AltActive, Effective: toSpeedValues(s.Effective()),
+		EffectiveSource: toSpeedSources(s.EffectiveSources())}
 }
 
 func (a *API) getSpeedLimits(w http.ResponseWriter, r *http.Request) {
@@ -69,6 +95,9 @@ type speedBody struct {
 	Global    *int64 `json:"global"`
 	Usenet    *int64 `json:"usenet"`
 	Direct    *int64 `json:"direct"`
+	HTTP      *int64 `json:"http"`
+	Remote    *int64 `json:"remote"`
+	Debrid    *int64 `json:"debrid"`
 	Torrent   *int64 `json:"torrent"`
 	TorrentUp *int64 `json:"torrent_up"`
 }
@@ -78,6 +107,7 @@ func (b speedBody) each(f func(target string, n int64)) {
 		t string
 		n *int64
 	}{{settings.TargetGlobal, b.Global}, {settings.TargetUsenet, b.Usenet}, {settings.TargetDirect, b.Direct},
+		{settings.TargetHTTP, b.HTTP}, {settings.TargetRemote, b.Remote}, {settings.TargetDebrid, b.Debrid},
 		{settings.TargetTorrent, b.Torrent}, {settings.TargetTorrentUp, b.TorrentUp}} {
 		if e.n != nil {
 			f(e.t, *e.n)

@@ -34,7 +34,7 @@ func (e *Engine) throttleRemote(r *jobRun, forced *atomic.Bool) func(context.Con
 			}
 			r.lastClaim.Store(time.Now().UnixNano())
 		}
-		for _, l := range []*limiter{r.jobLim.Load(), e.lim, e.directLim, r.catLim, r.scopeLimiter()} {
+		for _, l := range []*limiter{r.jobLim.Load(), e.lim, e.directLim, e.remoteLim, r.catLim, r.scopeLimiter()} {
 			if l == nil {
 				continue
 			}

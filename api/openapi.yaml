@@ -13663,9 +13663,34 @@ components:
       properties:
         global: { type: integer, format: int64, minimum: 0 }
         usenet: { type: integer, format: int64, minimum: 0 }
-        direct: { type: integer, format: int64, minimum: 0 }
+        direct:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Web files, remote files and debrid together; a ceiling over http, remote and debrid.
+        http: { type: integer, format: int64, minimum: 0, description: Web files alone. }
+        remote: { type: integer, format: int64, minimum: 0, description: Remote files alone. }
+        debrid: { type: integer, format: int64, minimum: 0, description: Debrid downloads alone. }
         torrent: { type: integer, format: int64, minimum: 0 }
         torrent_up: { type: integer, format: int64, minimum: 0 }
+    SpeedSources:
+      type: object
+      description: >
+        Where the limit in force of each target comes from: manual (set through the API, the UI or the
+        SABnzbd API), rule (set by a schedule rule), alt (the alternative value while the alternative
+        speeds are on) or none. A limit brought down to the one over it names the source of that one.
+      properties:
+        global: { $ref: "#/components/schemas/SpeedSource" }
+        usenet: { $ref: "#/components/schemas/SpeedSource" }
+        direct: { $ref: "#/components/schemas/SpeedSource" }
+        http: { $ref: "#/components/schemas/SpeedSource" }
+        remote: { $ref: "#/components/schemas/SpeedSource" }
+        debrid: { $ref: "#/components/schemas/SpeedSource" }
+        torrent: { $ref: "#/components/schemas/SpeedSource" }
+        torrent_up: { $ref: "#/components/schemas/SpeedSource" }
+    SpeedSource:
+      type: string
+      enum: [manual, rule, alt, none]
     SpeedLimits:
       type: object
       properties:
@@ -13677,7 +13702,8 @@ components:
           description: >
             What applies now: the alternative values while the alternative speeds are on, and no protocol
             limit above the global limit (a protocol without a limit is limited by it). The upload is not
-            capped by the global limit.
+            capped by the global limit. http, remote and debrid are also held under direct.
+        effective_source: { $ref: "#/components/schemas/SpeedSources" }
     SpeedLimitsUpdate:
       type: object
       properties:

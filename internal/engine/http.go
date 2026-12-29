@@ -18,12 +18,14 @@ import (
 // a failure is called) and httpdl the protocol.
 
 // throttleHTTP is what every read of an http download waits for: a pause of downloads, then the
-// job's own limit, the global limit, the limit of the protocol and the one of the category.
+// job's own limit, the global limit, the direct limit, the limit of the protocol and the one of the
+// category.
 func (e *Engine) throttleHTTP(r *jobRun, forced *atomic.Bool) func(context.Context, int64) error {
-	return e.throttleWith(r, forced, e.directLim)
+	return e.throttleWith(r, forced, e.httpLim)
 }
 
-// throttleWith is throttleHTTP with the limiter of the job's own protocol.
+// throttleWith is throttleHTTP with the limiter of the job's own protocol; the direct limit, the
+// ceiling over web files, remote files and debrid together, is taken as well.
 func (e *Engine) throttleWith(r *jobRun, forced *atomic.Bool, proto *limiter) func(context.Context, int64) error {
 	return func(ctx context.Context, n int64) error {
 		r.lastClaim.Store(time.Now().UnixNano()) // the job is using its connections: it is not stalled
@@ -39,7 +41,7 @@ func (e *Engine) throttleWith(r *jobRun, forced *atomic.Bool, proto *limiter) fu
 			}
 			r.lastClaim.Store(time.Now().UnixNano())
 		}
-		for _, l := range []*limiter{r.jobLim.Load(), e.lim, proto, r.catLim, r.scopeLimiter()} {
+		for _, l := range []*limiter{r.jobLim.Load(), e.lim, e.directLim, proto, r.catLim, r.scopeLimiter()} {
 			if l == nil {
 				continue
 			}

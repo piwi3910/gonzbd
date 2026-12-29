@@ -13,9 +13,10 @@ import (
 )
 
 // driven are the dimensions the scheduler applies: the three of the schedule grid, the alternative
-// speeds and the limit of each protocol group (GONZBD-251).
+// speeds and the limit of each protocol and group (GONZBD-251, GONZBD-306).
 var driven = append(slices.Clone(dimensions), DimAltSpeed,
 	DimProtocolLimit(settings.TargetUsenet), DimProtocolLimit(settings.TargetDirect),
+	DimProtocolLimit(settings.TargetHTTP), DimProtocolLimit(settings.TargetRemote), DimProtocolLimit(settings.TargetDebrid),
 	DimProtocolLimit(settings.TargetTorrent), DimProtocolLimit(settings.TargetTorrentUp))
 
 // actionAltSpeedOff is what the scheduler applies when no alt_speed rule holds any more; it is not
@@ -586,7 +587,7 @@ func (s *Scheduler) apply(ctx context.Context, r Rule) bool {
 				v = *r.Value
 			}
 			if s.o.Settings != nil {
-				err = s.o.Settings.SetTargetLimit(ctx, r.Target, v)
+				err = s.o.Settings.SetTargetLimitFrom(ctx, r.Target, v, settings.LimitRule)
 			}
 			if err == nil {
 				s.refreshLimits(ctx)

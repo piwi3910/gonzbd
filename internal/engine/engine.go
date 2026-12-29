@@ -365,7 +365,10 @@ type Engine struct {
 
 	lim         *limiter
 	usenetLim   *limiter     // the limit of the Usenet group (GONZBD-251)
-	directLim   *limiter     // the limit of web files, remote files and debrid together
+	directLim   *limiter     // the limit of web files, remote files and debrid together: a ceiling over the next three
+	httpLim     *limiter     // the limit of the web files alone (GONZBD-306)
+	remoteLim   *limiter     // the limit of the remote files alone
+	debridLim   *limiter     // the limit of the debrid downloads alone
 	torrentDown atomic.Int64 // the limit of all torrents together, download
 	torrentUp   atomic.Int64 // and upload; the global limit does not cap the upload
 	share       shareState   // how fast the non-torrent downloads take from lim
@@ -519,6 +522,9 @@ func New(o Options) *Engine {
 		lim:       &limiter{},
 		usenetLim: &limiter{},
 		directLim: &limiter{},
+		httpLim:   &limiter{},
+		remoteLim: &limiter{},
+		debridLim: &limiter{},
 		mem:       newSem(o.MemoryBudget),
 		running:   map[string]*runHandle{},
 		forced:    map[string]bool{},
@@ -561,9 +567,10 @@ type SpeedLimits struct {
 	// Global caps every download of every protocol together. Torrents share it with the others
 	// (torrentLimits); the other limits are for the group alone.
 	Global int64
-	// Usenet caps the NZB jobs, Direct the web file, remote file and debrid jobs together,
-	// Torrent the torrent client's download, TorrentUp its upload.
-	Usenet, Direct, Torrent, TorrentUp int64
+	// Usenet caps the NZB jobs, Direct the web file, remote file and debrid jobs together (a ceiling
+	// over HTTP, Remote and Debrid, which cap their own protocol), Torrent the torrent client's
+	// download, TorrentUp its upload.
+	Usenet, Direct, HTTP, Remote, Debrid, Torrent, TorrentUp int64
 }
 
 // refreshLimits reads Options.Limits into the limiters.
@@ -575,6 +582,9 @@ func (e *Engine) refreshLimits() {
 	e.lim.setRate(l.Global)
 	e.usenetLim.setRate(l.Usenet)
 	e.directLim.setRate(l.Direct)
+	e.httpLim.setRate(l.HTTP)
+	e.remoteLim.setRate(l.Remote)
+	e.debridLim.setRate(l.Debrid)
 	e.torrentDown.Store(max(l.Torrent, 0))
 	e.torrentUp.Store(max(l.TorrentUp, 0))
 }

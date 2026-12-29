@@ -207,7 +207,7 @@ func (e *Engine) runTorbox(ctx, bg context.Context, j job.Job, tr job.TorboxRout
 		lastB, lastT = 0, time.Now()
 		req := httpdl.Request{
 			JobID: j.ID, Name: f.Name, Source: job.HTTPSource{URL: addr}, Dir: r.dir,
-			Throttle:           e.throttleWith(r, forced, e.directLim),
+			Throttle:           e.throttleWith(r, forced, e.debridLim),
 			ProgressInterval:   e.o.ProgressInterval,
 			CheckpointInterval: e.o.CheckpointInterval,
 			Counter:            &e.debridBytes,
