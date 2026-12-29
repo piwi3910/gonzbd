@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -499,14 +500,44 @@ func TestCrashRecoveryMidDownload(t *testing.T) {
 			v := newEnv(t)
 			rel := slowRelease(11, 1, 200)
 			n := len(rel.Articles)
-			srv := oneServer(v, t, rel, nntptest.Options{Latency: 8 * time.Millisecond}, 4)
+			// The server answers the first stopAt articles and holds every later
+			// request until the first run is stopped. A run that is stopped by
+			// the clock instead races the download: on a slow fsync the
+			// whole release is written before the first checkpoint commits and
+			// the job completes (no rows left, "0 checkpointed, 200 written"),
+			// and an article cut off mid-write counts as a write that no
+			// checkpoint can cover ("70 checkpointed, 71 written").
+			const stopAt = 70
+			var served atomic.Int64
+			hold := make(chan struct{})
+			var release sync.Once
+			open := func() { release.Do(func() { close(hold) }) }
+			t.Cleanup(open)
+			srv := oneServer(v, t, nntptest.Release{Articles: nil}, nntptest.Options{
+				Latency: 8 * time.Millisecond,
+				ArticleFunc: func(id string) ([]byte, bool) {
+					body, ok := rel.Articles[id]
+					if ok && served.Add(1) > stopAt {
+						<-hold
+					}
+					return body, ok
+				},
+			}, 4)
 			j := v.submit("crash", rel)
-			e1, writes := countingEngine(v, func(o *Options) {
+			e1 := v.engine(func(o *Options) {
 				o.CheckpointBatch = 60 // the only periodic flush in this test
 				o.CheckpointInterval = time.Hour
 			})
 			e1.crash = crash
-			written := partial(t, v, e1, j.ID, writes, 70)
+			stop := v.start(e1)
+			// Done segments, not chunk writes: an article can be written in
+			// several chunks and a write of one that is cut off by the stop
+			// is not a segment any checkpoint can cover.
+			waitFor(t, wait, "every served article done", func() bool { return doneSegments(e1) >= stopAt })
+			waitFor(t, wait, "a committed checkpoint", func() bool { _, n := checkpointDone(t, v, j.ID); return n > 0 })
+			written := int64(doneSegments(e1)) // the rest is held, so this is final
+			stop()
+			open()
 			time.Sleep(100 * time.Millisecond) // requests cancelled mid-flight are still counted by the server
 			first := totalBodyRequests(srv)
 
@@ -907,4 +938,19 @@ func TestPausedJobStopsWithinOneSecond(t *testing.T) {
 		t.Fatalf("state %s: %s", d.State, d.Explanation)
 	}
 	checkOutput(t, outputPath(t, v, j.ID), rel)
+}
+
+// doneSegments counts the segments the running jobs of e have written and marked done.
+func doneSegments(e *Engine) int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	n := 0
+	for r := range e.runs {
+		r.mu.Lock()
+		for _, f := range r.files {
+			n += f.nDone
+		}
+		r.mu.Unlock()
+	}
+	return n
 }

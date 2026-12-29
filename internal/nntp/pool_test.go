@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"os"
 	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -202,6 +204,46 @@ func TestPoolRedialsDroppedIdle(t *testing.T) {
 				t.Fatalf("redialled connections were not authenticated (%d -> %d AUTHINFO)", auths, got)
 			}
 		})
+	}
+}
+
+// deadWriter is a connection whose peer has gone away without the reader
+// knowing yet: every write fails with a broken pipe.
+type deadWriter struct{ net.Conn }
+
+func (deadWriter) Write([]byte) (int, error) {
+	return 0, &net.OpError{Op: "write", Net: "tcp", Err: os.NewSyscallError("write", syscall.EPIPE)}
+}
+
+// TestPoolRedialsMoreDeadIdleThanAttempts fails if a request gives up on a
+// pool whose idle connections are all dead because their number reaches the
+// re-issue bound: every attempt met a dead connection that was only found out
+// by writing, and the request failed with a broken pipe although a fresh
+// connection would have served it. The server drops idle connections all
+// together (a restart, a firewall idle timeout), so a pool of 50 holds far more
+// dead connections than the three attempts.
+func TestPoolRedialsMoreDeadIdleThanAttempts(t *testing.T) {
+	arts, ids := testArticles(20)
+	s := nntptest.NewServer(t, nntptest.Options{Articles: arts, Latency: 10 * time.Millisecond})
+	const conns = maxAttempts + 3
+	p := newTestPool(t, s, PoolOptions{MaxConns: conns, PipelineDepth: 1})
+	fetchNoRetry(t, p, arts, ids, 4*conns) // dials every connection
+	p.mu.Lock()
+	dead := append([]*pconn(nil), p.conns...)
+	p.mu.Unlock()
+	if len(dead) < maxAttempts+1 {
+		t.Fatalf("only %d connections open, need more than %d", len(dead), maxAttempts)
+	}
+	for _, pc := range dead {
+		pc.wmu.Lock()
+		pc.qmu.Lock()
+		pc.nc = deadWriter{pc.nc}
+		pc.qmu.Unlock()
+		pc.wmu.Unlock()
+	}
+	fetchNoRetry(t, p, arts, ids, 1) // one request meets the dead connections one after the other
+	if n := p.Stats().Reissues; n < int64(len(dead)) {
+		t.Fatalf("%d re-issues for %d dead connections", n, len(dead))
 	}
 }
 

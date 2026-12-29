@@ -43,7 +43,11 @@ func IsOwnClose(err error) bool {
 
 const (
 	defaultIdleTimeout = 2 * time.Minute
-	// maxAttempts bounds transparent re-issues of a request that never ran.
+	// maxAttempts bounds transparent re-issues of a request that never ran,
+	// beyond one for each connection the pool may hold: every re-issue means
+	// a dead connection was found and removed, so a pool of idle connections
+	// that all died together (a restart, an idle timeout on the path) costs
+	// one re-issue per connection before a fresh one is dialled.
 	maxAttempts = 3
 	// breaksBeforeFallback is how many pipelined connections must break in a
 	// row before pipelining is switched off for the server.
@@ -252,7 +256,7 @@ func (p *Pool) fetchOnce(ctx context.Context, cmd, messageID string, dst []byte,
 	if cmd == cmdArticle && dec != nil {
 		dec = &headerSkipper{d: dec}
 	}
-	for range maxAttempts {
+	for range maxAttempts + p.o.MaxConns {
 		if err := ctx.Err(); err != nil {
 			return result{}, issued, err
 		}
