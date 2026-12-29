@@ -59,7 +59,7 @@ export interface About {
   licences: { name: string; licence: string; note?: string }[];
   updates: UpdateStatus;
   /** The bundled IP-to-country database and the credit its CC BY 4.0 licence asks for. */
-  geo: {
+  geo?: {
     available: boolean;
     source: string;
     source_url: string;

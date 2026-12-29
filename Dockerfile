@@ -34,10 +34,10 @@ RUN CGO_ENABLED=1 go build -trimpath \
 RUN mkdir -p /rootfs/config /rootfs/downloads/tmp
 
 # Country data (GONZBD-332): the DB-IP "IP to Country Lite" database, CC BY 4.0 (credit in
-# THIRD_PARTY_NOTICES.md). It is fetched here, at build time, never at run time. One month is pinned
-# with the SHA-256 of its .mmdb.gz; the build fails when the checksum differs. The monthly workflow
-# .github/workflows/geo-data.yml opens a pull request that moves both values.
-FROM debian:bookworm-slim AS geo
+# THIRD_PARTY_NOTICES.md). It is fetched here, at build time, never at run time, in a stage of the
+# image the build already pulls. One month is pinned with the SHA-256 of its .mmdb.gz; the build fails
+# when the checksum differs. The monthly workflow .github/workflows/geo-data.yml moves both values.
+FROM golang:1.27-bookworm AS geo
 ARG GEO_MONTH=2026-12
 ARG GEO_SHA256=377db6bea7629904eace4bfc84291d1bf9008bc05c71a1b24af2ffa37b10c521
 ADD --checksum=sha256:${GEO_SHA256} https://download.db-ip.com/free/dbip-country-lite-${GEO_MONTH}.mmdb.gz /geo/dbip-country-lite.mmdb.gz

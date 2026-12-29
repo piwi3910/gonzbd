@@ -66,6 +66,12 @@ export function AboutPane({ push }: { push: Push }) {
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const data = a.data;
+  // An older server sends no geo object: the credit still shows, the database counts as absent.
+  const geo = data?.geo ?? {
+    available: false,
+    source: "DB-IP",
+    source_url: "https://db-ip.com",
+  };
   if (!data) {
     return (
       <LoadState
@@ -233,17 +239,13 @@ export function AboutPane({ push }: { push: Push }) {
           description={t("settings.aboutPane.geo.hint")}
         >
           <span className="gz-set-update">
-            <a
-              href={data.geo.source_url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t("settings.aboutPane.geoCredit", { source: data.geo.source })}
+            <a href={geo.source_url} target="_blank" rel="noopener noreferrer">
+              {t("settings.aboutPane.geoCredit", { source: geo.source })}
             </a>
             <small>
-              {data.geo.available
+              {geo.available
                 ? t("settings.aboutPane.geoBuilt", {
-                    month: data.geo.built ?? "",
+                    month: geo.built ?? "",
                   })
                 : t("settings.aboutPane.geoMissing")}
             </small>
