@@ -54,9 +54,12 @@ type (
 		bytes, activeMs, ok, missing, failed int64
 	}
 	protoKey struct{ day, protocol string }
-	protoAcc struct{ bytes, ok, failed, cancelled int64 }
-	srvKey   struct{ day, id string }
-	srvAcc   struct {
+	protoAcc struct {
+		bytes, ok, failed, cancelled, uploaded, ratioN int64
+		ratioSum                                       float64
+	}
+	srvKey struct{ day, id string }
+	srvAcc struct {
 		name                     string
 		fallback                 bool
 		bytes, articles, missing int64
@@ -120,6 +123,24 @@ func (p *pending) transferred(day string, kind job.Kind, bytes int64) {
 	if bytes > 0 {
 		p.protoAcc(day, kind).bytes += bytes
 	}
+}
+
+// uploaded counts the bytes a protocol uploaded.
+func (p *pending) uploaded(day string, kind job.Kind, bytes int64) {
+	if bytes > 0 {
+		p.protoAcc(day, kind).uploaded += bytes
+	}
+}
+
+// seedEnded counts the ratio of a seed that ended; a seed without one (its size was not known) is
+// not counted, so it does not pull the average down.
+func (p *pending) seedEnded(day string, ratio *float64) {
+	if ratio == nil {
+		return
+	}
+	a := p.protoAcc(day, job.KindTorrent)
+	a.ratioSum += *ratio
+	a.ratioN++
 }
 
 // job counts a finished job. day is its terminal day.
@@ -251,6 +272,9 @@ func (p *pending) merge(o pending) {
 		a.ok += v.ok
 		a.failed += v.failed
 		a.cancelled += v.cancelled
+		a.uploaded += v.uploaded
+		a.ratioSum += v.ratioSum
+		a.ratioN += v.ratioN
 	}
 	p.dones = append(p.dones, o.dones...)
 }
@@ -326,11 +350,12 @@ func (p *pending) write(ctx context.Context, tx *sql.Tx, repaired map[string]boo
 		}
 	}
 	for k, a := range p.proto {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO stats_day_protocol (day, protocol, bytes, jobs_ok, jobs_failed, jobs_cancelled)
-			VALUES (?,?,?,?,?,?) ON CONFLICT(day, protocol) DO UPDATE SET bytes = bytes + excluded.bytes,
+		if _, err := tx.ExecContext(ctx, `INSERT INTO stats_day_protocol (day, protocol, bytes, jobs_ok, jobs_failed, jobs_cancelled, uploaded_bytes, ratio_sum, ratio_n)
+			VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(day, protocol) DO UPDATE SET bytes = bytes + excluded.bytes,
 			jobs_ok = jobs_ok + excluded.jobs_ok, jobs_failed = jobs_failed + excluded.jobs_failed,
-			jobs_cancelled = jobs_cancelled + excluded.jobs_cancelled`,
-			k.day, k.protocol, a.bytes, a.ok, a.failed, a.cancelled); err != nil {
+			jobs_cancelled = jobs_cancelled + excluded.jobs_cancelled, uploaded_bytes = uploaded_bytes + excluded.uploaded_bytes,
+			ratio_sum = ratio_sum + excluded.ratio_sum, ratio_n = ratio_n + excluded.ratio_n`,
+			k.day, k.protocol, a.bytes, a.ok, a.failed, a.cancelled, a.uploaded, a.ratioSum, a.ratioN); err != nil {
 			return err
 		}
 	}

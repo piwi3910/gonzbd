@@ -55,6 +55,10 @@ type HistoryDetail struct {
 	// NotImported says the job's output folder is still in place after the
 	// configured time and no app took it (GONZBD-261).
 	NotImported bool
+	// Uploaded and Ratio are what a torrent that finished seeding uploaded and its ratio (GONZBD-323);
+	// nil for every other job and for a seed whose end was not recorded with them.
+	Uploaded *int64
+	Ratio    *float64
 }
 
 // Durations returns the seconds a job spent downloading and in the stages
@@ -208,13 +212,21 @@ func (r *Repo) HistoryDetails(ctx context.Context, states map[string]State) (map
 			return rows.Err()
 		})
 	}
-	err = run(ids, `SELECT id, output_path, failure_code, reason_code, reason_params FROM jobs WHERE id IN (?#)`, func(rows *sql.Rows) error {
+	err = run(ids, `SELECT id, output_path, failure_code, reason_code, reason_params, uploaded_bytes, ratio FROM jobs WHERE id IN (?#)`, func(rows *sql.Rows) error {
 		var id, p, code, rc, rp string
-		if err := rows.Scan(&id, &p, &code, &rc, &rp); err != nil {
+		var up sql.NullInt64
+		var ratio sql.NullFloat64
+		if err := rows.Scan(&id, &p, &code, &rc, &rp, &up, &ratio); err != nil {
 			return err
 		}
 		d := out[id]
 		d.OutputPath = p
+		if up.Valid {
+			d.Uploaded = &up.Int64
+		}
+		if ratio.Valid {
+			d.Ratio = &ratio.Float64
+		}
 		if d.Failure != nil && code != "" {
 			// Recorded by the stage; jobs without one keep the guess made
 			// from their message.

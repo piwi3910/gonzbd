@@ -649,6 +649,9 @@ export interface HistoryJob extends Job {
   marked_completed?: boolean;
   /** The output folder is still in place after the set time and no app picked it up. */
   not_imported?: boolean;
+  /** A torrent that finished seeding: bytes uploaded and the ratio (GONZBD-323). */
+  uploaded_bytes?: number;
+  ratio?: number;
   /** For a failed job: the files it left in its incomplete folder. */
   kept?: {
     dir: string;
@@ -1362,6 +1365,8 @@ export interface StatsSummary {
   fallback_articles: number;
   fallback_bytes: number;
   fallback_share: number | null;
+  /** Bytes uploaded in the range (GONZBD-323). */
+  uploaded_bytes: number;
 }
 
 export interface StatsSeries {
@@ -1427,6 +1432,10 @@ export interface StatsProtocol {
   succeeded: number;
   failed: number;
   success_rate: number | null;
+  /** Bytes the protocol uploaded; 0 for all but torrent (GONZBD-323). */
+  uploaded_bytes: number;
+  /** Mean ratio of the seeds that ended in the range; null without one. */
+  avg_ratio: number | null;
 }
 
 export interface StatsProtocols {

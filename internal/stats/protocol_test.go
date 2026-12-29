@@ -2,6 +2,7 @@ package stats
 
 import (
 	"context"
+	"database/sql"
 	"testing"
 	"time"
 
@@ -87,5 +88,126 @@ func TestStatsSplitByProtocol(t *testing.T) {
 	}
 	if n := e.count("stats_day_protocol"); n != 0 {
 		t.Errorf("a reset left %d protocol rows", n)
+	}
+}
+
+func ratio(v float64) *float64 { return &v }
+
+func protocolRow(t *testing.T, e *env, from, to, kind string) ProtocolRow {
+	t.Helper()
+	res, err := e.svc.Protocols(context.Background(), Range{From: from, To: to})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range res.Protocols {
+		if r.Protocol == kind {
+			return r
+		}
+	}
+	t.Fatalf("no row for %s in %+v", kind, res)
+	return ProtocolRow{}
+}
+
+// TestStatsProtocolsUploadAndRatio fails if /stats/protocols does not carry the bytes the torrent
+// client uploaded (the growth of its counter) and the mean ratio of the seeds that ended in the
+// range, if another kind gets any, or if the summary does not total the upload over the range only.
+func TestStatsProtocolsUploadAndRatio(t *testing.T) {
+	ctx := context.Background()
+	e := newEnv(t)
+	var up int64
+	e.svc.o.Uploads = func() map[job.Kind]int64 { return map[job.Kind]int64{job.KindTorrent: up} }
+	e.svc.Sample() // baseline
+	up = 400
+	e.svc.Sample()
+	e.now = e.now.AddDate(0, 0, 1)
+	up = 1000
+	e.svc.Sample()
+	e.svc.ObserveSeedEnd(job.SeedEnd{JobID: "a", Uploaded: 1000, Ratio: ratio(2), At: e.now})
+	e.svc.ObserveSeedEnd(job.SeedEnd{JobID: "b", Uploaded: 500, Ratio: ratio(1), At: e.now})
+	e.flush()
+
+	r := protocolRow(t, e, "2026-12-12", "2026-12-13", "torrent")
+	if r.UploadedBytes != 1000 || r.AvgRatio == nil || *r.AvgRatio != 1.5 {
+		t.Errorf("torrent row = %+v, want 1000 bytes uploaded and mean ratio 1.5", r)
+	}
+	if n := protocolRow(t, e, "2026-12-12", "2026-12-13", "nzb"); n.UploadedBytes != 0 || n.AvgRatio != nil {
+		t.Errorf("nzb row = %+v, want no upload and no ratio", n)
+	}
+	if first := protocolRow(t, e, "2026-12-12", "2026-12-12", "torrent"); first.UploadedBytes != 400 || first.AvgRatio != nil {
+		t.Errorf("first day = %+v, want 400 bytes and no ratio (no seed ended)", first)
+	}
+	sum, err := e.svc.Summary(ctx, Range{From: "2026-12-13", To: "2026-12-13"})
+	if err != nil || sum.UploadedBytes != 600 {
+		t.Errorf("summary of the last day = %+v, %v; want 600 bytes uploaded", sum, err)
+	}
+	sum, _ = e.svc.Summary(ctx, Range{From: "2026-12-12", To: "2026-12-13"})
+	if sum.UploadedBytes != 1000 {
+		t.Errorf("summary of both days uploaded %d, want 1000", sum.UploadedBytes)
+	}
+}
+
+// TestAverageRatioSkipsMissing fails if a seed without a ratio, or a day that holds only rows from
+// before the ratio was recorded, counts as a ratio of 0 in the average.
+func TestAverageRatioSkipsMissing(t *testing.T) {
+	e := newEnv(t)
+	// A day from before the ratio was kept: jobs and bytes, no ratio.
+	err := e.st.Tx(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec(`INSERT INTO stats_day_protocol (day, protocol, bytes, jobs_ok) VALUES ('2026-12-10', 'torrent', 500, 3)`)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.svc.ObserveSeedEnd(job.SeedEnd{JobID: "a", Uploaded: 3000, Ratio: ratio(3), At: e.now})
+	e.svc.ObserveSeedEnd(job.SeedEnd{JobID: "b", Uploaded: 10, At: e.now}) // size unknown: no ratio
+	e.flush()
+	r := protocolRow(t, e, "2026-12-01", "2026-12-31", "torrent")
+	if r.AvgRatio == nil || *r.AvgRatio != 3 {
+		t.Errorf("average ratio = %+v, want 3 (the rows without a ratio are skipped)", r)
+	}
+	if old := protocolRow(t, e, "2026-12-10", "2026-12-10", "torrent"); old.AvgRatio != nil {
+		t.Errorf("a day without ratios has average %v, want null", *old.AvgRatio)
+	}
+}
+
+// TestUploadStatsSurviveRestartAndReset fails if the upload counts are lost when the service is
+// built again over the same database (a restart), if the new counter then re-counts what the
+// client had already uploaded, or if Reset leaves any of them.
+func TestUploadStatsSurviveRestartAndReset(t *testing.T) {
+	ctx := context.Background()
+	e := newEnv(t)
+	up := int64(0)
+	uploads := func() map[job.Kind]int64 { return map[job.Kind]int64{job.KindTorrent: up} }
+	e.svc.o.Uploads = uploads
+	e.svc.Sample()
+	up = 800
+	e.svc.Sample()
+	e.svc.ObserveSeedEnd(job.SeedEnd{JobID: "a", Uploaded: 800, Ratio: ratio(2), At: e.now})
+	e.flush()
+
+	restarted := New(Options{Store: e.st, Now: func() time.Time { return e.now }, Uploads: uploads})
+	e.svc = restarted
+	r := protocolRow(t, e, "2026-12-12", "2026-12-12", "torrent")
+	if r.UploadedBytes != 800 || r.AvgRatio == nil || *r.AvgRatio != 2 {
+		t.Fatalf("after a restart: %+v, want 800 bytes and ratio 2", r)
+	}
+	restarted.Sample() // the baseline of the new process: nothing is counted twice
+	restarted.Sample()
+	e.flush()
+	if r := protocolRow(t, e, "2026-12-12", "2026-12-12", "torrent"); r.UploadedBytes != 800 {
+		t.Errorf("after the first samples of the new process: %d bytes, want 800", r.UploadedBytes)
+	}
+
+	if err := restarted.Reset(ctx); err != nil {
+		t.Fatal(err)
+	}
+	up = 900
+	restarted.Sample() // takes the new baseline
+	e.flush()
+	if e.count("stats_day_protocol") != 0 {
+		t.Errorf("after a reset the protocol rollup still has %d rows", e.count("stats_day_protocol"))
+	}
+	if sum, _ := restarted.Summary(ctx, Range{From: "2026-12-12", To: "2026-12-12"}); sum.UploadedBytes != 0 {
+		t.Errorf("summary after a reset: %d bytes", sum.UploadedBytes)
 	}
 }

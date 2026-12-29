@@ -319,6 +319,14 @@ to files: for Usenet the article data after yEnc decoding, for every other
 protocol the bytes received (their framing is not counted), so network and
 decoded are equal there. The split above shows each protocol's share.
 
+The long-term statistics count what torrents uploaded (GONZBD-323): the growth of
+`gonzo_protocol_upload_bytes_total`, per day, as `uploaded_bytes` of
+`GET /api/v1/stats/protocols` (row `torrent`) and `GET /api/v1/stats/summary`. The
+same row has `avg_ratio`, the mean ratio of the torrents that stopped seeding in the
+range, taken from the ratio each keeps in the history (uploaded over the size of
+its selected files). A seed without a recorded ratio is left out of the mean. A
+statistics reset clears these counts with the others.
+
 The history survives a restart or an upgrade. Once a minute, and once more
 when Gonzo stops, the main process writes the finished slots of every tier
 (the 10-second slots to `series_slots`, the rollups to `series_rollups`, one

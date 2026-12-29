@@ -41,6 +41,7 @@ func (s *Service) Reset(ctx context.Context) error {
 	s.pend = newPending()
 	s.prev = map[string]ServerInfo{}
 	s.prevKind = map[job.Kind]int64{}
+	s.prevUp = map[job.Kind]int64{}
 	s.havePrev = false
 	s.mu.Unlock()
 	return nil

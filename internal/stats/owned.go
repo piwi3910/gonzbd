@@ -50,6 +50,10 @@ func (s *Service) ownedSummary(ctx context.Context, r Range, uid int64) (Summary
 		WHERE owner_id = ? AND state = 'completed' AND updated_at >= ? AND updated_at < ?`, uid, plo, phi).Scan(&res.PreviousBytes); err != nil {
 		return res, fmt.Errorf("stats: summary: %w", err)
 	}
+	if err := db.QueryRowContext(ctx, `SELECT COALESCE(SUM(uploaded_bytes), 0) FROM jobs
+		WHERE owner_id = ? AND uploaded_bytes IS NOT NULL AND updated_at >= ? AND updated_at < ?`, uid, lo, hi).Scan(&res.UploadedBytes); err != nil {
+		return res, fmt.Errorf("stats: summary: %w", err)
+	}
 	res.Jobs = res.Succeeded + res.Failed
 	if res.Jobs > 0 {
 		v := float64(res.Succeeded) / float64(res.Jobs)

@@ -84,6 +84,11 @@ type historyJobDTO struct {
 	// NotImported says the job's output folder is still in place after the configured time and
 	// no app picked it up (GONZBD-261); false for every other job.
 	NotImported bool `json:"not_imported"`
+	// UploadedBytes and Ratio are what a torrent uploaded and its ratio when it stopped seeding
+	// (GONZBD-323). Absent for other kinds, for a torrent that is still seeding or never seeded,
+	// and for a seed that ended without them.
+	UploadedBytes *int64   `json:"uploaded_bytes,omitempty"`
+	Ratio         *float64 `json:"ratio,omitempty"`
 }
 
 func toHistoryDTO(j job.Job, d job.HistoryDetail) historyJobDTO {
@@ -94,6 +99,9 @@ func toHistoryDTO(j job.Job, d job.HistoryDetail) historyJobDTO {
 		Archived:        j.Archived, MarkedCompleted: j.MarkedCompleted, NotImported: d.NotImported,
 	}
 	out.Route = toRouteDTO(d.Route)
+	if j.Kind == job.KindTorrent {
+		out.UploadedBytes, out.Ratio = d.Uploaded, d.Ratio
+	}
 	if d.Repaired {
 		out.Outcome = "repaired"
 	}

@@ -327,3 +327,49 @@ func TestSSEBatchingUnchanged(t *testing.T) {
 		t.Errorf("500 publications over %v became %d items, want at most %d (one per flush window)", took, items, limit)
 	}
 }
+
+// TestHistoryRowUploadFields fails if a torrent that finished seeding lacks uploaded_bytes or ratio in
+// the history, if one that still seeds or a seed of unknown size shows a value it does not have, or if
+// a Usenet row carries either field.
+func TestHistoryRowUploadFields(t *testing.T) {
+	u := newUploadEnv(t)
+	ctx := context.Background()
+	done := u.seeds(t, "done")
+	if err := u.jobs.EndSeed(ctx, done.ID, 12000, job.SeedReasonRatio); err != nil {
+		t.Fatal(err)
+	}
+	live := u.seeds(t, "live")
+	nosize := u.torrent(t, "nosize", 8000)
+	for _, to := range []job.State{job.Downloading, job.Verifying, job.Finalizing, job.Completed} {
+		if err := u.jobs.Transition(ctx, nosize.ID, to, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := u.jobs.StartSeed(ctx, nosize.ID, t.TempDir(), 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := u.jobs.EndSeed(ctx, nosize.ID, 50, job.SeedReasonUser); err != nil {
+		t.Fatal(err)
+	}
+	nzb := u.submit(t, 1, 1000)
+	for _, to := range []job.State{job.Downloading, job.Finalizing, job.Completed} {
+		if err := u.jobs.Transition(ctx, nzb[0].ID, to, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	_, rows, _ := rawRows(t, u, "/api/v1/history")
+	if r := rows[done.ID]; r["uploaded_bytes"] != float64(12000) || r["ratio"] != 1.5 {
+		t.Errorf("finished seed: %v", r)
+	}
+	if r := rows[nosize.ID]; r["uploaded_bytes"] != float64(50) || r["ratio"] != nil {
+		t.Errorf("seed of unknown size: uploaded_bytes %v ratio %v", r["uploaded_bytes"], r["ratio"])
+	}
+	for _, id := range []string{live.ID, nzb[0].ID} {
+		for _, k := range []string{"uploaded_bytes", "ratio"} {
+			if v, ok := rows[id][k]; ok {
+				t.Errorf("row %s has %s = %v, want it omitted", id, k, v)
+			}
+		}
+	}
+}
