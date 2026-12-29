@@ -492,6 +492,7 @@ func (a *API) Routes(mux interface {
 	a.indexerRoutes(h)        // GONZBD-201, GONZBD-202
 	a.healthRoutes(h)         // GONZBD-195
 	a.protocolHealthRoutes(h) // GONZBD-280
+	a.sourcesRoutes(h)        // GONZBD-304
 	a.sorterRoutes(h)         // GONZBD-191
 	a.pluginRoutes(h)         // GONZBD-197
 	a.pluginInstallRoutes(h)  // GONZBD-199

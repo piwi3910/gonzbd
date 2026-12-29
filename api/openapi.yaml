@@ -6823,6 +6823,44 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ProtocolHealth" }
+  /api/v1/sources:
+    get:
+      x-required-scope: read
+      summary: Every source in one list (GONZBD-304)
+      description: >
+        One item per Usenet server, debrid account, remote source, site that
+        has credentials of its own and the torrent network, with one state
+        model for all of them. Reading it connects to nothing: it uses what
+        the engine, the stores and the remembered tests hold. A source that
+        is switched off, and the torrent network of a build without a torrent
+        client, are listed as `disabled`, never left out. The order is the
+        Usenet servers by priority, then the debrid accounts, remote sources,
+        sites (by host) and the torrent network.
+
+
+        `id` is the source type and the key it already has, joined by a colon:
+        `server:<server id>`, `debrid:<account id>`, `remote:<source id>`,
+        `site:<host>` (the host may carry a port) and `torrent:network`. It is
+        unique across kinds and does not change while the source exists, so it
+        survives a restart; split it at the first colon. `kind` is the
+        protocol as jobs name it (`nzb` is Usenet).
+
+
+        `state` is one of `healthy` (works and moves data now), `slow`
+        (works with a problem), `down`, `idle` (works as far as known and is
+        not used now) or `disabled`. Every state but `healthy` and `idle`
+        carries `state_reason`. No field holds a sentence: `state_reason` and
+        `last_error` are a code with parameters, which a client words in the
+        user's language, and the text a server or service sent is not passed
+        on. `name` is what the user called the source (a site is its host);
+        the torrent network has none. A debrid account and a remote source
+        have no switch of their own, so they are always `enabled`.
+      responses:
+        "200":
+          description: The sources and how many are in each state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sources" }
   /api/v1/health/refresh:
     post:
       x-required-scope: admin
@@ -10618,6 +10656,106 @@ components:
         ci_low: { type: number }
         ci_high: { type: number }
         samples: { type: integer }
+    Sources:
+      type: object
+      required: [sources, summary]
+      properties:
+        sources:
+          type: array
+          items: { $ref: "#/components/schemas/Source" }
+        summary:
+          type: object
+          description: >
+            The sources by state. "9 of 10 sources healthy" is `healthy` plus
+            `idle` of `total`.
+          required: [total, healthy, slow, down, idle, disabled]
+          properties:
+            total: { type: integer }
+            healthy: { type: integer }
+            slow: { type: integer }
+            down: { type: integer }
+            idle: { type: integer }
+            disabled: { type: integer }
+    SourceReason:
+      type: object
+      description: >
+        A cause as a code and its parameters, never text. Codes of
+        `state_reason`: `switched_off`, `unavailable` (the protocol has no
+        client in this build), `server_down` (params `failures`, `retry_at`),
+        `erroring` (`errors_hour`), `high_latency` (`p95_ms`),
+        `token_refused`, `premium_expired`, `service_down` and `rate_limited`
+        (`retry_at`), `slots_full` (`used`, `limit`), `unreachable` and
+        `path_down` (`mode`, `interface`).
+      required: [code]
+      properties:
+        code: { type: string }
+        params:
+          type: object
+          additionalProperties: true
+    SourceError:
+      type: object
+      description: >
+        The last failure of a source: a code (`auth_failed`, `timeout`,
+        `dns_failed`, `connection_refused`, `tls_failed`, `connection_lost`,
+        `rate_limited`, `failed`, `path_down`), when it happened where Gonzo
+        knows, and parameters.
+      required: [code]
+      properties:
+        code: { type: string }
+        params:
+          type: object
+          additionalProperties: true
+        at: { type: string, format: date-time }
+    SourceQuota:
+      type: object
+      description: >
+        What a source allows: bytes for a Usenet quota (`resets_at` says when
+        it starts over), slots for the jobs that may run at a debrid account
+        at once.
+      required: [unit, used, limit]
+      properties:
+        unit: { type: string, enum: [bytes, slots] }
+        used: { type: integer, format: int64 }
+        limit: { type: integer, format: int64 }
+        resets_at: { type: string, format: date-time }
+    Source:
+      type: object
+      required: [id, kind, name, enabled, state, state_reason, speed_bps, connections, quota, last_error]
+      properties:
+        id:
+          type: string
+          description: Type and key, for example `server:3`, `debrid:2` or `torrent:network`.
+        kind: { type: string, enum: [nzb, debrid, remote, http, torrent] }
+        name: { type: string }
+        enabled: { type: boolean }
+        state: { type: string, enum: [healthy, slow, down, idle, disabled] }
+        state_reason:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/SourceReason" }]
+        role:
+          type: string
+          enum: [primary, fallback]
+          description: Present for a Usenet server only.
+        speed_bps:
+          type: integer
+          format: int64
+          description: Download speed from the source now, in bytes per second.
+        connections:
+          type: integer
+          nullable: true
+          description: >
+            Open connections of a Usenet server, peers of the torrent
+            network; null where Gonzo does not count them.
+        quota:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/SourceQuota" }]
+        expires_at:
+          type: string
+          format: date-time
+          description: The end of the premium of a debrid account, when the service said.
+        last_error:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/SourceError" }]
     ProtocolHealth:
       type: object
       description: Each key is present only when the protocol is in use.
