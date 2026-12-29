@@ -56,7 +56,7 @@ type Fake struct {
 	// NoExpiry makes TorBox leave premium_expires_at out of the account call, as a service that does
 	// not say when the premium ends (GONZBD-328).
 	NoExpiry bool
-	Free   bool
+	Free     bool
 	// fault answers every request with an HTTP status instead of serving it (SetFault).
 	fault      int
 	retryAfter int
