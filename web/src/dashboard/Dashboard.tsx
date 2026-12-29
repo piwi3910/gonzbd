@@ -162,6 +162,21 @@ const TONE: Record<string, string> = {
 };
 
 /** Home screen: live speed, throughput, servers, queue, post-processing and storage. */
+/** The cards that are one number with a line under it: they keep their own height in a row with a tall panel. */
+const STAT_CARDS = new Set([
+  "speed",
+  "remaining",
+  "connections",
+  "torrent-peers",
+  "torrent-upload",
+  "torrent-ratio",
+  "torrent-seeding",
+  "debrid-conversions",
+  "debrid-usage",
+  "web-transfers",
+  "web-sources",
+]);
+
 export function Dashboard() {
   const mode = useSpeedMode();
   const chart = speedChartUnit(mode);
@@ -504,7 +519,7 @@ export function Dashboard() {
                 : []),
             ]}
             labels={labels}
-            height={200}
+            height={170}
           />
         ) : (
           <p className="gz-none">
@@ -715,7 +730,11 @@ export function Dashboard() {
     cards: layout.filter((c) => sectionOfCard(c.id)?.id === def.id),
   })).filter((s) => s.routes.length > 0 && s.cards.length > 0);
   const place = (c: (typeof layout)[number]) => (
-    <div key={c.id} className={`gz-card gz-card--${c.width}`} data-card={c.id}>
+    <div
+      key={c.id}
+      className={`gz-card gz-card--${c.width}${STAT_CARDS.has(c.id) ? " gz-card--stat" : ""}`}
+      data-card={c.id}
+    >
       {render[c.id]?.()}
     </div>
   );

@@ -213,7 +213,7 @@ describe("Dashboard cards from the preferences", () => {
     ]);
     expect(cards.map((c) => c.className)).toEqual([
       "gz-card gz-card--l",
-      "gz-card gz-card--m",
+      "gz-card gz-card--m gz-card--stat",
       "gz-card gz-card--s",
     ]);
     expect(screen.queryByRole("heading", { name: "Servers" })).toBeNull();
