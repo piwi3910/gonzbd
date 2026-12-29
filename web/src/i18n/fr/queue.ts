@@ -272,6 +272,7 @@ export const frQueue = {
   "queue.queueTable.startPaused": "Ajouté en pause : reprendre pour démarrer",
   "queue.queueTable.heldNetwork":
     "En pause : VPN ou proxy indisponible ({reason})",
+  "queue.queueTable.protocolOff": "En pause : {protocol} est désactivé",
   "queue.queue.tab.seeding": "Partage",
   "queue.seeding.none": "Aucun torrent n'est en partage.",
   "queue.seeding.caption": "Torrents partagés depuis leurs propres fichiers",

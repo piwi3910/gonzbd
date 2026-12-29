@@ -2025,6 +2025,7 @@
   "queue.queueTable.propagating": "Sprids",
   "queue.queueTable.propagation": "Väntar på spridning",
   "queue.queueTable.propagationUntil": "Väntar på spridning till {time}",
+  "queue.queueTable.protocolOff": "Pausad: {protocol} är avstängd",
   "queue.queueTable.remote.downloading": "Hos debrid-tjänsten {pct} %",
   "queue.queueTable.remote.queued": "Väntar hos debrid-tjänsten",
   "queue.queueTable.removeMenu": "Ta bort…",

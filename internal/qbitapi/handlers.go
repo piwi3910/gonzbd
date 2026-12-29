@@ -583,12 +583,16 @@ func (a *API) add(w http.ResponseWriter, r *http.Request, c credential) {
 	for _, s := range subs {
 		ids, err := a.o.Submitter.Submit(ctx, s)
 		var re *RejectedError
+		var off *job.ProtocolDisabledError
 		switch {
 		case errors.As(err, &re) && re.Duplicate:
 			added++ // the torrent is there already
 			continue
 		case errors.As(err, &re):
 			a.log.Info("qbitapi: torrent refused", "reason", re.Msg)
+			continue
+		case errors.As(err, &off): // GONZBD-308: the usual failure ("Fails."), with the reason in the log
+			a.log.Info("qbitapi: torrent refused", "reason", string(job.ReasonProtocolDisabled), "protocol", string(off.Protocol))
 			continue
 		case err != nil:
 			a.log.Error("qbitapi: submit", "err", err)

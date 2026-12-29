@@ -265,6 +265,7 @@ export const plQueue = {
   "queue.queueTable.startPaused": "Dodano wstrzymane: wznów, aby rozpocząć",
   "queue.queueTable.heldNetwork":
     "Wstrzymano: VPN lub proxy nie działa ({reason})",
+  "queue.queueTable.protocolOff": "Wstrzymano: {protocol} jest wyłączony",
   "queue.queue.tab.seeding": "Seedowanie",
   "queue.seeding.none": "Żaden torrent nie jest seedowany.",
   "queue.seeding.caption": "Torrenty seedowane z własnych plików",

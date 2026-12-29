@@ -49,6 +49,10 @@ type linkItem struct {
 	// Reason says why a link is invalid or unsupported, or what a duplicate
 	// copies.
 	Reason string `json:"reason,omitempty"`
+	// ReasonCode and Params say the refusal as a code and its facts for the client to word, when the
+	// link is refused because its protocol is switched off (protocol_disabled, param protocol).
+	ReasonCode string            `json:"reason_code,omitempty"`
+	Params     map[string]string `json:"params,omitempty"`
 	// ExistingID is the job a duplicate copies.
 	ExistingID string `json:"existing_id,omitempty"`
 	// ExistingName is the name of that job.
@@ -169,7 +173,7 @@ func (a *API) addLinkList(w http.ResponseWriter, r *http.Request) {
 	resp := linkListResponse{Items: make([]linkItem, len(res)), IDs: []string{}, Max: maxLinkList}
 	for i, rr := range res {
 		it := linkItem{
-			Line: lines[i], URL: redactLink(links[i]), Status: rr.Status, Reason: rr.Reason,
+			Line: lines[i], URL: redactLink(links[i]), Status: rr.Status, Reason: rr.Reason, ReasonCode: rr.Code, Params: rr.Params,
 			ExistingID: rr.ExistingID, ExistingName: rr.ExistingName, DuplicateAction: rr.DuplicateAction,
 		}
 		if rr.Job.ID != "" {

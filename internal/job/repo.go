@@ -23,7 +23,8 @@ type Repo struct {
 	s   *store.Store
 	now func() time.Time
 
-	placement func(context.Context) string // where new jobs go (GONZBD-157); nil = the bottom
+	placement func(context.Context) string     // where new jobs go (GONZBD-157); nil = the bottom
+	gate      func(context.Context, Kind) bool // whether a protocol takes new jobs (GONZBD-308); nil = all do
 
 	beforeCommit func() error // test hook: runs inside SubmitBatch's transaction, before commit
 
@@ -93,6 +94,9 @@ func compress(b []byte) ([]byte, error) {
 // Create durably records a new job in the submitted state. The write is
 // committed before Create returns.
 func (r *Repo) Create(ctx context.Context, n NewJob) (Job, error) {
+	if err := r.admitKinds(ctx, n.Kind); err != nil {
+		return Job{}, err
+	}
 	id, err := newID()
 	if err != nil {
 		return Job{}, err

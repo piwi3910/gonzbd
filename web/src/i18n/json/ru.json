@@ -2025,6 +2025,7 @@
   "queue.queueTable.propagating": "Распространяется",
   "queue.queueTable.propagation": "Ожидание распространения",
   "queue.queueTable.propagationUntil": "Ожидание распространения до {time}",
+  "queue.queueTable.protocolOff": "Приостановлено: {protocol} отключён",
   "queue.queueTable.remote.downloading": "В сервисе debrid {pct}%",
   "queue.queueTable.remote.queued": "Ожидание в сервисе debrid",
   "queue.queueTable.removeMenu": "Убрать…",

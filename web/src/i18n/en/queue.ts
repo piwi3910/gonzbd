@@ -260,6 +260,7 @@ export const queue = {
     "One job per user, then the next user; weights come from each user's allowance settings. Force and the Force priority still go first.",
   "queue.queueTable.startPaused": "Added paused: resume to start",
   "queue.queueTable.heldNetwork": "Paused: VPN or proxy down ({reason})",
+  "queue.queueTable.protocolOff": "Paused: {protocol} is switched off",
   "queue.queue.tab.seeding": "Seeding",
   "queue.seeding.none": "No torrent is seeding.",
   "queue.seeding.caption": "Torrents seeding from their own files",

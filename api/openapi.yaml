@@ -255,8 +255,10 @@ paths:
             kind_not_supported, remote_credentials_in_url, remote_source_unknown,
             remote_outside_source or remote_source_ambiguous. A torrent that the
             category's cache policy refuses (GONZBD-293) is also 422, with reason
-            debrid_cache_refused and the cause in detail. Nothing in the
-            request is stored.
+            debrid_cache_refused and the cause in detail. A submission of a
+            protocol the user switched off (GONZBD-308; see
+            /settings/protocols) is 422 with reason protocol_disabled and the
+            param protocol. Nothing in the request is stored.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -1984,6 +1986,56 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/protocols:
+    get:
+      x-required-scope: read
+      summary: Which protocols are on (GONZBD-308)
+      description: >
+        One entry for each protocol (`nzb` Usenet, `http`, `remote`, `debrid`,
+        `torrent`) with its `enabled` switch; all are on until one is switched
+        off. A protocol that is off takes no new job: a native add is refused
+        with 422, reason `protocol_disabled` and the param `protocol`, and the
+        SABnzbd and qBittorrent compatible APIs answer their usual failure and
+        log the reason. The queued and downloading jobs of the protocol are
+        paused with `paused_reason` `protocol_disabled` and the param
+        `protocol` (a job that was paused by hand is left alone, a job in
+        post-processing runs on to its publish, nothing is deleted and the
+        files stay), and the sources of the protocol list as `disabled` with
+        `state_reason` `protocol_disabled`. Files being seeded keep seeding;
+        stop them in the seeding list. The switch is stored and survives a
+        restart.
+      responses:
+        "200":
+          description: The switches.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Protocols" }
+    put:
+      x-required-scope: admin
+      summary: Switch protocols on or off (GONZBD-308)
+      description: >
+        Names the protocols to change in `protocols`; the others keep their
+        switch. Switching a protocol off pauses its queued and downloading
+        jobs; switching it on queues exactly the jobs that the switch paused
+        and no job the user paused. A protocol that is named with the value it
+        has changes nothing and records nothing. Each change is one audit entry
+        and one Activity entry: type `audit.protocol.enabled`, `target_type`
+        `protocol`, `target_id` the protocol, params `protocol`, `enabled` and
+        `jobs` (how many jobs it paused or resumed). A name that is not a
+        protocol, an entry without `enabled` and an empty `protocols` are 400
+        with the field, and a refused call changes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProtocolsUpdate" }
+      responses:
+        "200":
+          description: The switches now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Protocols" }
+        "400": { $ref: "#/components/responses/Error" }
   /api/v1/settings/downloads:
     get:
       x-required-scope: read
@@ -11246,6 +11298,32 @@ components:
             down: { type: integer }
             idle: { type: integer }
             disabled: { type: integer }
+    Protocols:
+      type: object
+      required: [protocols]
+      properties:
+        protocols:
+          type: object
+          description: One entry for each of nzb, http, remote, debrid and torrent.
+          additionalProperties:
+            type: object
+            required: [enabled]
+            properties:
+              enabled: { type: boolean }
+          example: { nzb: { enabled: true }, torrent: { enabled: false } }
+    ProtocolsUpdate:
+      type: object
+      required: [protocols]
+      properties:
+        protocols:
+          type: object
+          minProperties: 1
+          additionalProperties:
+            type: object
+            required: [enabled]
+            properties:
+              enabled: { type: boolean }
+          example: { torrent: { enabled: false } }
     SourceReason:
       type: object
       description: >
@@ -11253,6 +11331,8 @@ components:
         `state_reason`: `switched_off`, `unavailable` (the protocol has no
         client in this build), `server_down` (params `failures`, `retry_at`),
         `erroring` (`errors_hour`), `high_latency` (`p95_ms`),
+        `protocol_disabled` (the user switched the protocol of the source off,
+        param `protocol`; see `/api/v1/settings/protocols`),
         `token_refused`, `premium_expired`, `service_down` and `rate_limited`
         (`retry_at`), `slots_full` (`used`, `limit`), `unreachable` and
         `path_down` (`mode`, `interface`).
@@ -13268,13 +13348,23 @@ components:
         explanation: { type: string }
         paused_reason:
           type: string
-          enum: [start_paused]
+          enum: [start_paused, protocol_disabled]
           description: >
-            Why a paused job is paused when Gonzo recorded it paused at intake
-            (GONZBD-313): start_paused, because the request or the instance
-            default asked for it. Absent for a job paused by hand, a held job
-            and every other state; the job's resume clears it. The web interface
-            translates the code.
+            Why a paused job is paused when Gonzo recorded it: start_paused
+            (GONZBD-313), because the request or the instance default asked for
+            it at intake; protocol_disabled (GONZBD-308), because the user
+            switched the protocol of the job off (see
+            `/api/v1/settings/protocols`; switching it on resumes the job).
+            Absent for a job paused by hand, any other held job and every other
+            state; the job's resume clears it. The web interface translates the
+            code.
+        paused_params:
+          type: object
+          description: >
+            The facts of paused_reason: for protocol_disabled, `protocol`. Absent
+            for start_paused.
+          properties:
+            protocol: { type: string, enum: [nzb, http, remote, debrid, torrent] }
         bytes: { type: integer, format: int64 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
@@ -14619,14 +14709,27 @@ components:
                       quota,
                       user_limit,
                       network,
+                      protocol_disabled,
                     ]
                   description: >
+                    protocol_disabled: the job's protocol is switched off (see
+                    `/api/v1/settings/protocols`) and the job came back to the
+                    queue, resumed by hand or retried; it waits and `code` and
+                    `params` `{protocol}` say so (GONZBD-308);
                     quota: the owner's download allowance is used up, or the
                     job would not fit what is left (GONZBD-242); user_limit:
                     the owner already has its limit of jobs downloading;
                     network: a torrent job whose VPN or SOCKS5 proxy is down
                     waits, queued or running, and message says why
                     (GONZBD-230).
+                code:
+                  type: string
+                  description: The hold as a code for the client to word, set for protocol_disabled.
+                params:
+                  type: object
+                  description: The facts of the code; for protocol_disabled, `protocol`.
+                  properties:
+                    protocol: { type: string, enum: [nzb, http, remote, debrid, torrent] }
                 until:
                   type: string
                   format: date-time
@@ -14866,6 +14969,16 @@ components:
           description: >
             Why a link is invalid, or unsupported ("not supported yet"), or what
             a duplicate copies.
+        reason_code:
+          type: string
+          enum: [protocol_disabled]
+          description: >
+            Set when the link is invalid because its protocol is switched off
+            (GONZBD-308; the other lines of the list are judged on their own),
+            with `params.protocol`.
+        params:
+          type: object
+          additionalProperties: { type: string }
         existing_id: { type: string, description: The job a duplicate copies. }
         existing_name: { type: string, description: The name of that job. }
         duplicate_action:

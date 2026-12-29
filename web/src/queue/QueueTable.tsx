@@ -1,5 +1,6 @@
 import { jobSpeed } from "../metrics/rates.ts";
 import { t } from "../i18n/index.ts";
+import { protocolName } from "../statistics/model.ts";
 import { useRef, useState } from "react";
 import { QueueForecastBadge } from "../forecast/ForecastView.tsx";
 import type { JobDuplicate, JobState, QueueJob } from "../api/types.ts";
@@ -94,9 +95,21 @@ export function propagationText(until?: string): string {
   return t("queue.queueTable.propagationUntil", { time: formatClock(d) });
 }
 
+/** What a job of a protocol the user switched off shows (GONZBD-308). */
+export function protocolOffText(protocol: string | undefined): string {
+  return t("queue.queueTable.protocolOff", {
+    protocol: protocolName(protocol ?? "nzb"),
+  });
+}
+
 /** What a hold shows under the name: the reason in the language in force. */
-export function heldText(h: NonNullable<QueueJob["held_by"]>): string {
+export function heldText(
+  h: NonNullable<QueueJob["held_by"]>,
+  protocol?: string,
+): string {
   switch (h.kind) {
+    case "protocol_disabled":
+      return protocolOffText(protocol);
     case "low_disk":
       return t("queue.queueTable.waitingForSpace");
     case "propagation":
@@ -169,9 +182,14 @@ function notes(j: QueueJob, variant: Variant, f: ReturnType<typeof figures>) {
   if (j.state === "paused" && j.paused_reason === "start_paused") {
     out.push({ text: t("queue.queueTable.startPaused") });
   }
+  if (j.state === "paused" && j.paused_reason === "protocol_disabled") {
+    out.push({
+      text: protocolOffText(j.paused_params?.protocol ?? j.source_kind),
+    });
+  }
   if (j.held_by) {
     out.push({
-      text: heldText(j.held_by),
+      text: heldText(j.held_by, j.source_kind),
       warn: true,
       title: j.held_by.message,
     });

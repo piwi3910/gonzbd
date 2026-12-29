@@ -498,6 +498,7 @@ func (a *API) Routes(mux interface {
 	a.healthRoutes(h)         // GONZBD-195
 	a.protocolHealthRoutes(h) // GONZBD-280
 	a.sourcesRoutes(h)        // GONZBD-304
+	a.protocolRoutes(h)       // GONZBD-308
 	a.sorterRoutes(h)         // GONZBD-191
 	a.pluginRoutes(h)         // GONZBD-197
 	a.pluginInstallRoutes(h)  // GONZBD-199
@@ -566,6 +567,9 @@ func writeErr(w http.ResponseWriter, code int, msg, detail string) {
 
 // fail maps a repo error to a response, logging unexpected ones.
 func (a *API) fail(w http.ResponseWriter, err error) {
+	if refuseDisabledProtocol(w, err) { // GONZBD-308: every way a job is added ends here
+		return
+	}
 	switch {
 	case errors.Is(err, job.ErrNotFound):
 		writeErr(w, http.StatusNotFound, "job not found", "")
@@ -591,9 +595,13 @@ type jobDTO struct {
 	// one), as a stable code with parameters and text; absent otherwise.
 	Failure *reasonDTO `json:"failure,omitempty"`
 	// PausedReason says why a paused job is paused when Gonzo recorded it paused at intake:
-	// "start_paused" (the request or the instance default asked for it). Absent for a job the
-	// user paused, a held job and every other state (GONZBD-313).
+	// "start_paused" (the request or the instance default asked for it, GONZBD-313) or
+	// "protocol_disabled" (the user switched the job's protocol off, GONZBD-308). Absent for a job the
+	// user paused, any other held job and every other state.
 	PausedReason string `json:"paused_reason,omitempty"`
+	// PausedParams are the facts of PausedReason: protocol for "protocol_disabled", the job's protocol
+	// switched off in Settings (GONZBD-308); absent for "start_paused".
+	PausedParams map[string]any `json:"paused_params,omitempty"`
 	// OwnerID is the user that added the job; 0 for the system: a job no person added (the
 	// watched folder, RSS, an app using a global key). Owner is the username, set in the lists
 	// and the job's detail, and absent for the system (GONZBD-241).
@@ -620,6 +628,9 @@ func toDTO(j job.Job) jobDTO {
 	}
 	if j.State == job.Paused && j.Reason.Code == job.ReasonStartPaused {
 		d.PausedReason = string(job.ReasonStartPaused)
+	}
+	if j.State == job.Paused && j.Reason.Code == job.ReasonProtocolDisabled {
+		d.PausedReason, d.PausedParams = string(job.ReasonProtocolDisabled), j.Reason.Params
 	}
 	return d
 }

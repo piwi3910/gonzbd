@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // HTTPSource is where an http job (GONZBD-224) downloads from. The address is kept as it was given:
@@ -149,6 +151,11 @@ func (r *Repo) CompleteFetchAsHTTP(ctx context.Context, id string, src HTTPSourc
 	})
 	if err == nil {
 		r.changed(ctx, id)
+		// The URL was accepted as a possible NZB; it is a web file, and web files are switched off (GONZBD-308).
+		if !startPaused && r.gate != nil && !r.gate(ctx, KindHTTP) {
+			_ = r.hold(owner.Unscoped(ctx), id, HoldProtocolDisabled, "The protocol is switched off",
+				NewReason(ReasonProtocolDisabled, "protocol", string(KindHTTP)), protocolPausable)
+		}
 	}
 	return err
 }

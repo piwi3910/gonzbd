@@ -245,7 +245,27 @@ func (a *API) sourceList(ctx context.Context) []sourceDTO {
 	out = append(out, a.remoteSourceList(ctx, live)...)
 	out = append(out, a.siteSources(ctx, live)...)
 	out = append(out, a.torrentSource(ctx, live))
-	return out
+	return a.markDisabledProtocols(ctx, out)
+}
+
+// markDisabledProtocols lists every source of a protocol the user switched off as disabled with the
+// reason protocol_disabled (GONZBD-308). A source that is off by its own switch keeps its own reason.
+func (a *API) markDisabledProtocols(ctx context.Context, list []sourceDTO) []sourceDTO {
+	if a.settings == nil {
+		return list
+	}
+	off, err := a.settings.ProtocolsDisabled(ctx)
+	if err != nil || len(off) == 0 {
+		return list
+	}
+	for i := range list {
+		d := &list[i]
+		if k, ok := job.ParseKind(d.Kind); ok && off[k] && d.State != SourceDisabled {
+			d.Enabled, d.State = false, SourceDisabled
+			d.StateReason = &sourceReason{Code: reasonProtocolDisabled, Params: map[string]any{"protocol": d.Kind}}
+		}
+	}
+	return list
 }
 
 // serverSourceState is the state of one Usenet server and why.

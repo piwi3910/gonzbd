@@ -95,7 +95,7 @@ type harness struct {
 	disk DiskSpace
 }
 
-func newHarness(t testing.TB) *harness {
+func newHarness(t testing.TB, opts ...func(*Options)) *harness {
 	t.Helper()
 	ctx := context.Background()
 	st, err := store.Open(ctx, filepath.Join(t.TempDir(), "t.db"))
@@ -123,7 +123,7 @@ func newHarness(t testing.TB) *harness {
 			t.Fatal(err)
 		}
 	}
-	api := New(Options{
+	o := Options{
 		Keys: keys, Categories: h.cats, Jobs: h.jobs, Control: h.ctl, Settings: h.set,
 		History: StoreHistory{St: st}, Progress: h.prog,
 		Submitter: &BasicSubmitter{Jobs: h.jobs, Categories: h.cats, Fetch: func(_ context.Context, u string) ([]byte, string, error) {
@@ -147,7 +147,11 @@ func newHarness(t testing.TB) *harness {
 			}
 			return h.plan(j)
 		},
-	})
+	}
+	for _, f := range opts {
+		f(&o)
+	}
+	api := New(o)
 	mux := http.NewServeMux()
 	api.Routes(muxAdapter{mux})
 	h.handler = mux

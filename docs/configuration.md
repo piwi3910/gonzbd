@@ -362,6 +362,18 @@ environment sets wins where the section above says so.
 
 The speed unit applies to every speed in the app. Each quantity (download speed, wire speed, write speed, per server) has one source and shows the same figure on every screen; see [Which speed is which](usage.md#which-speed-is-which).
 
+#### Protocols on and off
+
+Each protocol (Usenet, web files, remote files, debrid, BitTorrent) has an on switch, on by default
+(`GET`/`PUT /api/v1/settings/protocols`, GONZBD-308). Switching a protocol off stops it without deleting
+anything: new jobs of it are refused with the reason `protocol_disabled` (the SABnzbd and qBittorrent
+compatible APIs answer their usual failure and write the reason to the log), its queued and downloading jobs
+are paused with that reason and keep their files, and its sources show as disabled in the sources list.
+Switching it on again resumes exactly the jobs the switch paused; a job you paused yourself stays paused.
+Jobs that are already in post-processing run on to their publish, and a torrent that is seeding keeps seeding
+until you stop it in the seeding list. The switch is stored with the other settings, so it survives a
+restart and is part of a backup. Both the change and the number of jobs it moved show in the Activity log.
+
 #### Speed limits
 
 There is one **global limit** over everything that downloads (`bandwidth_limit`, the one in the top bar,

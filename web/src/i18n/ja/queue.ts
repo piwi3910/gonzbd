@@ -262,6 +262,7 @@ export const jaQueue = {
   "queue.queueTable.startPaused": "一時停止で追加済み：再開すると開始します",
   "queue.queueTable.heldNetwork":
     "一時停止：VPN またはプロキシが停止中（{reason}）",
+  "queue.queueTable.protocolOff": "一時停止：{protocol} はオフです",
   "queue.queue.tab.seeding": "シード",
   "queue.seeding.none": "シード中のトレントはありません。",
   "queue.seeding.caption": "自身のファイルからシード中のトレント",

@@ -264,6 +264,7 @@ export const svQueue = {
     "Ett jobb per användare, sedan nästa användare; vikterna kommer från varje användares kvotinställningar. Tvinga och prioriteten Tvinga går fortfarande först.",
   "queue.queueTable.startPaused": "Tillagd pausad: återuppta för att starta",
   "queue.queueTable.heldNetwork": "Pausad: VPN eller proxy nere ({reason})",
+  "queue.queueTable.protocolOff": "Pausad: {protocol} är avstängd",
   "queue.queue.tab.seeding": "Seedning",
   "queue.seeding.none": "Ingen torrent seedas.",
   "queue.seeding.caption": "Torrents som seedas från sina egna filer",

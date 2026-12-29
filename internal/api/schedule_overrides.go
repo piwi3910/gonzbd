@@ -106,10 +106,15 @@ func (a *API) putOverrides(w http.ResponseWriter, r *http.Request) {
 // heldBy says what keeps a queued or downloading job from downloading: a
 // schedule rule scoped to its category, or too little free space.
 type heldBy struct {
-	// Kind is "schedule_rule", "low_disk", "propagation", "quota" (the user's download
+	// Kind is "schedule_rule", "low_disk", "propagation", "protocol_disabled" (the job's protocol is
+	// switched off, GONZBD-308), "quota" (the user's download
 	// allowance is used up or would be exceeded, GONZBD-242) or "user_limit" (the user already
 	// has its limit of jobs downloading).
 	Kind string `json:"kind"`
+	// Code and Params say the hold as a code and its facts for the interface to word in the reader's
+	// language, for the kind "protocol_disabled" (GONZBD-308): param protocol. Absent for the other kinds.
+	Code   string         `json:"code,omitempty"`
+	Params map[string]any `json:"params,omitempty"`
 	// Until is when a propagation hold ends (GONZBD-178) or the download allowance renews
 	// (GONZBD-242); null otherwise.
 	Until      *time.Time `json:"until,omitempty"`
@@ -147,6 +152,10 @@ func (a *API) heldByFor(j job.Job) *heldBy {
 		if ah, ok := a.control.(admissionHolder); ok {
 			if h, held := ah.HeldBy(j); held {
 				hb := &heldBy{Kind: h.Kind, Message: h.Reason}
+				if h.Kind == job.HoldProtocolDisabled {
+					hb.Code, hb.Params = h.Kind, map[string]any{"protocol": string(j.Kind.OrNZB())}
+					return hb
+				}
 				if a.quota != nil {
 					s := a.quota.Status(j.OwnerID)
 					hb.Quota = &quotaHold{Period: string(s.Period), Bytes: s.Bytes, Used: s.Used, MaxJobs: s.MaxJobs}

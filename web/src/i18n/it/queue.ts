@@ -267,6 +267,7 @@ export const itQueue = {
   "queue.queueTable.startPaused": "Aggiunto in pausa: riprendi per avviare",
   "queue.queueTable.heldNetwork":
     "In pausa: VPN o proxy non disponibile ({reason})",
+  "queue.queueTable.protocolOff": "In pausa: {protocol} è disattivato",
   "queue.queue.tab.seeding": "Seeding",
   "queue.seeding.none": "Nessun torrent è in seeding.",
   "queue.seeding.caption": "Torrent in seeding dai propri file",
