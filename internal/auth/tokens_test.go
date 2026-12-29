@@ -297,7 +297,7 @@ func newKeyEnv(t *testing.T, o Options) (*env, *apikeys.Repo) {
 	mux := http.NewServeMux()
 	e.svc.Routes(mux)
 	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
-	for _, p := range []string{"/api/v1/queue", "/api/v1/events", "/api/v1/jobs", "/api/v1/status", "/api/v1/history", "/api/v1/settings/general", "/api/v1/jobs/check-duplicates", "/api/v1/metrics"} {
+	for _, p := range []string{"/api/v1/queue", "/api/v1/events", "/api/v1/jobs", "/api/v1/status", "/api/v1/history", "/api/v1/settings/general", "/api/v1/jobs/check-duplicates", "/api/v1/jobs/inspect", "/api/v1/metrics"} {
 		mux.Handle(p, ok)
 	}
 	e.h = e.svc.Middleware(mux)
@@ -488,5 +488,39 @@ func TestTokenAudit(t *testing.T) {
 	}
 	if len(changes) != 2 || !changes[0].Created || changes[0].Owner != "admin" || changes[0].Name != "ops" {
 		t.Fatalf("token changes = %+v", changes)
+	}
+}
+
+// TestInspectRequiresWriteScope covers GONZBD-314: inspecting items (POST /jobs/inspect) needs the
+// scope that adds a job, no more and no less. Fails if a read-only or metrics key may call it, or if
+// a key that may add a job is refused.
+func TestInspectRequiresWriteScope(t *testing.T) {
+	e, repo := newKeyEnv(t, Options{})
+	e.setup()
+	ctx := t.Context()
+	nzbKey, _ := repo.Get(ctx, apikeys.ScopeNZB)
+	mainKey, _ := repo.Get(ctx, apikeys.ScopeMain)
+	mk := func(name string, sc apikeys.Scope) string {
+		_, key, err := repo.CreateClient(ctx, name, sc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return key
+	}
+	read, add, own, metrics := mk("viewer", apikeys.ScopeReadOnly), mk("adder", apikeys.ScopeAddOnly), mk("own", apikeys.ScopeOwnJobs), mk("scraper", apikeys.ScopeMetrics)
+	for _, c := range []struct {
+		name string
+		key  string
+		want int
+	}{
+		{"NZB key", nzbKey, 200}, {"add-only key", add, 200}, {"own-jobs key", own, 200}, {"main key", mainKey, 200},
+		{"read-only key", read, 403}, {"metrics key", metrics, 403},
+	} {
+		if got := e.do("POST", "/api/v1/jobs/inspect", "", withBearer(c.key)).Code; got != c.want {
+			t.Errorf("%s: POST /jobs/inspect = %d, want %d", c.name, got, c.want)
+		}
+	}
+	if got := e.do("POST", "/api/v1/jobs/inspect", "").Code; got != 401 {
+		t.Errorf("without a key = %d, want 401", got)
 	}
 }

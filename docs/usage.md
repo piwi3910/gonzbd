@@ -277,6 +277,12 @@ Post-processing; in the API the answer of `POST /api/v1/jobs/check-duplicates` a
 the `409` of `POST /api/v1/jobs` carry the kind (`by`: `hash`, `info_hash`, `url`
 or `name`), see [API](api.md).
 
+To see what a pasted or dropped list holds before adding it, `POST /api/v1/jobs/inspect` answers per
+item the kind, name, size, a torrent's files and these same duplicate matches, without adding
+anything. An http(s) link is fetched for it once (an NZB, a Metalink or a `.torrent` file is read,
+any other file only by its headers) and a magnet link's metadata is looked up in the swarm only when
+asked for; see [API](api.md).
+
 ### Adding a direct download
 
 A link to a file on a web server (not an NZB) is a **web file**. In the Add

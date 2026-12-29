@@ -171,12 +171,14 @@ func checkKinds(subs []Submission, torrents bool) error {
 					Title:  "torrents are not accepted here",
 					Detail: "a torrent or magnet link is added through the web interface or the native API (POST /api/v1/jobs); this route takes NZB files only",
 					Code:   CodeKindNotSupported,
+					Params: map[string]string{"kind": string(k)},
 				}
 			}
 			return &InputError{
 				Title:  kindName[k] + " downloads are not supported yet",
 				Detail: "the submission is a " + kindName[k] + " source (" + kindHint[k] + "); only NZB downloads are supported yet",
 				Code:   CodeKindNotSupported,
+				Params: map[string]string{"kind": string(k)},
 			}
 		}
 	}

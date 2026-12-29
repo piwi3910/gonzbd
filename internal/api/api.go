@@ -351,6 +351,8 @@ type API struct {
 	plugins             *plugins.Manager   // GONZBD-197
 	store               *store.Store
 	checkSlots          chan struct{} // health checks on intake running (bounded)
+	inspectDeadline     time.Duration // how long POST /jobs/inspect works (GONZBD-314); 0 is the default
+	inspectMetadata     time.Duration // how long it waits for the metadata of a magnet link; 0 is the default
 	checkWaiting        atomic.Int32  // ... running or waiting
 	preSlots            chan struct{} // pre-submit health checks running (GONZBD-158, bounded)
 
@@ -465,7 +467,8 @@ func (a *API) Routes(mux interface {
 	}
 	h("POST /api/v1/jobs", a.submitJobs)
 	h("POST /api/v1/jobs/check-duplicates", a.checkDuplicates)
-	h("POST /api/v1/jobs/links", a.addLinkList) // GONZBD-254
+	h("POST /api/v1/jobs/links", a.addLinkList)    // GONZBD-254
+	h("POST /api/v1/jobs/inspect", a.inspectItems) // GONZBD-314
 	a.categoryRoutes(h)
 	a.categoryOrderRoutes(h)
 	a.settingsPaneRoutes(h) // GONZBD-137
@@ -544,6 +547,9 @@ type errorBody struct {
 	Field string `json:"field,omitempty"`
 	// Reason is a stable machine code for a refusal (see /jobs/{id}/force).
 	Reason string `json:"reason,omitempty"`
+	// Params are the values a client puts in the text of Reason (for kind_not_supported, the kind);
+	// absent when the reason has none.
+	Params map[string]string `json:"params,omitempty"`
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {

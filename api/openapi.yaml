@@ -372,6 +372,94 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/jobs/inspect:
+    post:
+      x-required-scope: write
+      summary: Inspect pasted or dropped items without adding them
+      description: >
+        Takes the files, links and pasted text of the Add screen and answers, per
+        item, what it is before anything is added (GONZBD-314): the `kind` (`nzb`,
+        `torrent`, `http` for a web file or a Metalink, `remote`), the name, the
+        size in bytes when it is known, the file list of a torrent, and the jobs
+        it duplicates, with the same `matches`, `smart` and `category_guess` as
+        `/jobs/check-duplicates` (also within the list: `duplicate_of` is the
+        first item of the call with the same content). Nothing is stored: no job,
+        no history row, no file. The call needs the scope that adds a job.
+
+
+        Send `multipart/form-data` with the files in `nzb`, links in `url` and
+        pasted text in `text`, or `application/json` with `links`, `text` and
+        `fetch_metadata`. Pasted text that is an NZB document is one NZB item; any
+        other text is one link per line (blank lines and lines starting with `#`
+        are left out; `line` is the line of the text). Items are numbered files
+        first, then links, then text.
+
+
+        What it contacts, exactly. An uploaded file or pasted NZB: nothing. A
+        `.torrent` file: nothing (it is read here, with the limits and path rules
+        of a submission). A magnet link: nothing, unless `fetch_metadata` is true;
+        then the torrent client looks the metadata up in the swarm on the
+        configured network path exactly as `/torrents/preview` does (kill switch
+        in force, nothing but the metadata is requested), for at most 20 seconds
+        and three lookups at once. A pasted ftp, ftps, sftp, webdav, webdavs or s3
+        address: nothing, it is matched to a saved remote source. An http(s)
+        link: one GET to the address under the rules of a URL submission (outbound
+        proxy, no private, loopback or link-local address unless allowed, at most
+        five redirects, time limit, at most four fetches at once shared with the
+        URL fetches of submissions). The body is read only when the answer is an
+        NZB, a Metalink or a `.torrent` file (up to the size limit of an NZB or
+        of a torrent file); for any other file only the headers are read, so a
+        web file is not downloaded and its `size` is the Content-Length when the
+        server gives one. A redirect to a magnet link is answered as that
+        magnet link. No debrid service is asked.
+
+
+        `status` is `ok`; `pending` (the call's deadline of 30 seconds passed
+        before the item was reached, nothing is known; `complete` is false);
+        `metadata_pending` (a magnet link whose metadata was asked for did not
+        arrive in time or the network path is down: `name`, `info_hash` and the
+        duplicate answer are set, `size` and `files` are not, and `reason.code` is
+        `no_metadata`, `torrent_network_down` or `too_many_lookups`); `refused`
+        (POST /jobs would refuse the item: `reason` has the same stable code and
+        params as the `reason` and `params` of its 422, for example
+        `kind_not_supported` with `kind`, and `invalid` for a refusal without a
+        code of its own such as a file that is no NZB); or `error` (the item could
+        not be inspected: `fetch_failed` for a link that could not be fetched). A
+        bad item never fails the call. `reason.detail` is diagnostic text for
+        logs, not for display next to a known code. More than 200 items are
+        refused with 400, `reason` `too_many_items` and `params.max`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                nzb:
+                  type: array
+                  items: { type: string, format: binary }
+                url:
+                  type: array
+                  items: { type: string }
+                text: { type: string }
+                fetch_metadata: { type: boolean }
+          application/json:
+            schema:
+              type: object
+              properties:
+                links:
+                  type: array
+                  items: { type: string }
+                text: { type: string }
+                fetch_metadata: { type: boolean }
+      responses:
+        "200":
+          description: One entry per item, in request order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InspectResult" }
+        "400": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
   /api/v1/jobs/check-health:
     post:
       x-required-scope: write
@@ -12178,6 +12266,104 @@ components:
         reason:
           type: string
           description: A stable machine code for a refusal, for example on 409 from /jobs/{id}/force.
+        params:
+          type: object
+          additionalProperties: { type: string }
+          description: The values to put in the text of `reason` (for kind_not_supported, `kind`; for too_many_items, `max`); absent when it has none.
+    InspectResult:
+      type: object
+      required: [items, max_items, complete]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/InspectItem" }
+        max_items:
+          type: integer
+          description: The most items one call takes.
+        complete:
+          type: boolean
+          description: False when some items are still pending because the deadline passed.
+    InspectItem:
+      type: object
+      required: [index, source, status, matches]
+      properties:
+        index: { type: integer }
+        source:
+          type: string
+          enum: [file, link, text]
+        filename: { type: string, description: The name of an uploaded file. }
+        url: { type: string, description: The link, with secrets in its query string redacted. }
+        line: { type: integer, description: The 1-based line of a link of the pasted text. }
+        status:
+          type: string
+          enum: [ok, pending, metadata_pending, refused, error]
+        kind:
+          type: string
+          enum: [nzb, torrent, http, remote]
+          description: Absent while the item is pending.
+        name: { type: string }
+        size:
+          type: integer
+          format: int64
+          description: Bytes; absent when not known (a magnet link without its metadata, a remote path, a web file whose server gave no length).
+        info_hash: { type: string, description: Of a torrent or magnet link, lower case. }
+        metadata:
+          type: string
+          enum: [not_requested, fetched, pending, unavailable]
+          description: For a magnet link; unavailable when no torrent downloader is configured.
+        files:
+          type: array
+          description: The files of a torrent, as `/torrents/preview` lists them.
+          items:
+            type: object
+            properties:
+              index: { type: integer }
+              path: { type: string }
+              size: { type: integer, format: int64 }
+              unwanted: { type: boolean }
+        rules:
+          type: object
+          description: The unwanted-extension rules that marked files unwanted; absent when none is on.
+          properties:
+            mode: { type: string }
+            extensions:
+              type: array
+              items: { type: string }
+        matches:
+          type: array
+          description: The jobs this item duplicates, as `/jobs/check-duplicates` answers them.
+          items: { type: object }
+        smart:
+          type: object
+          description: A smart duplicate (the same movie or episode under another name), as `/jobs/check-duplicates` answers it.
+        duplicate_of:
+          type: integer
+          description: The index of the first earlier item of this call with the same content.
+        category_guess: { type: string }
+        entries:
+          type: array
+          description: The NZBs of an uploaded archive.
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              size: { type: integer, format: int64 }
+              matches:
+                type: array
+                items: { type: object }
+              error: { type: string }
+        reason:
+          type: object
+          description: Why the item is refused, failed or has its metadata pending.
+          required: [code]
+          properties:
+            code:
+              type: string
+              description: kind_not_supported, invalid, forbidden, fetch_failed, inspect_failed, no_metadata, torrent_network_down or too_many_lookups; a refusal that POST /jobs gives a code carries that code.
+            params:
+              type: object
+              additionalProperties: { type: string }
+            detail: { type: string }
     Category:
       type: object
       properties:

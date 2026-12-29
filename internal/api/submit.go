@@ -369,7 +369,7 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		case errors.As(err, &dup):
 			writeJSON(w, http.StatusConflict, errorBody{Error: dup.Title(), Detail: dup.Error(), ExistingID: dup.ExistingID, By: dup.By, Reason: "duplicate"})
 		case errors.As(err, &in) && in.Code != "":
-			writeJSON(w, http.StatusUnprocessableEntity, errorBody{Error: in.Title, Detail: in.Detail, Reason: in.Code})
+			writeJSON(w, http.StatusUnprocessableEntity, errorBody{Error: in.Title, Detail: in.Detail, Reason: in.Code, Params: in.Params})
 		case errors.As(err, &in) && in.Forbidden:
 			writeErr(w, http.StatusForbidden, in.Title, in.Detail)
 		case errors.As(err, &in):

@@ -242,7 +242,7 @@ func WithLevel(ctx context.Context, l Level) context.Context {
 
 // addEndpoint is a call that adds jobs: the submission, a list of links and the two checks a client makes first, and the file list of a torrent (GONZBD-250).
 func addEndpoint(method, path string) bool {
-	return method == http.MethodPost && (path == "/api/v1/jobs" || path == "/api/v1/jobs/check-duplicates" || path == "/api/v1/jobs/check-health" || path == "/api/v1/jobs/links" || path == "/api/v1/torrents/preview")
+	return method == http.MethodPost && (path == "/api/v1/jobs" || path == "/api/v1/jobs/check-duplicates" || path == "/api/v1/jobs/check-health" || path == "/api/v1/jobs/links" || path == "/api/v1/jobs/inspect" || path == "/api/v1/torrents/preview")
 }
 
 // keyAllows reports whether a per-app key of the scope may make the call. Scopes map like this:

@@ -111,15 +111,7 @@ func (a *API) checkDuplicates(w http.ResponseWriter, r *http.Request) {
 	resp := dupResponse{Items: make([]dupItem, 0, len(raws)+len(urls))}
 	firstByHash := map[string]int{}
 	resp.DuplicateActions = a.intake.DuplicateActions(r.Context())
-	toJob := func(c job.Candidate) dupMatchJob {
-		dm := dupMatchJob{ID: c.ID, Name: c.Name, Category: c.Category, State: c.State, Bytes: c.Bytes, Where: "queue"}
-		if c.State == job.Completed {
-			dm.Where = "history"
-			t := c.UpdatedAt
-			dm.FinishedAt = &t
-		}
-		return dm
-	}
+	toJob := dupJobOf
 	var fill func(p intake.Preview, it *dupItem)
 	fill = func(p intake.Preview, it *dupItem) {
 		it.Name, it.Bytes, it.Hash, it.CategoryGuess = p.Name, p.Bytes, p.Hash, p.CategoryGuess
@@ -176,4 +168,15 @@ func (a *API) checkDuplicates(w http.ResponseWriter, r *http.Request) {
 		add(intake.Submission{URL: u}, dupItem{URL: intake.RedactURL(u)})
 	}
 	writeJSON(w, http.StatusOK, resp)
+}
+
+// dupJobOf is the job a duplicate match names, as the checks answer it.
+func dupJobOf(c job.Candidate) dupMatchJob {
+	dm := dupMatchJob{ID: c.ID, Name: c.Name, Category: c.Category, State: c.State, Bytes: c.Bytes, Where: "queue"}
+	if c.State == job.Completed {
+		dm.Where = "history"
+		t := c.UpdatedAt
+		dm.FinishedAt = &t
+	}
+	return dm
 }

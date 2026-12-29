@@ -18,7 +18,7 @@ func TestUserMayAllowlist(t *testing.T) {
 	}{
 		// What a user does with downloads.
 		{"POST", "/api/v1/jobs", true}, {"POST", "/api/v1/jobs/links", true}, {"POST", "/api/v1/jobs/bulk", true},
-		{"POST", "/api/v1/jobs/check-duplicates", true}, {"POST", "/api/v1/jobs/check-health", true},
+		{"POST", "/api/v1/jobs/check-duplicates", true}, {"POST", "/api/v1/jobs/check-health", true}, {"POST", "/api/v1/jobs/inspect", true},
 		{"GET", "/api/v1/queue", true}, {"GET", "/api/v1/queue/summary", true}, {"GET", "/api/v1/history", true},
 		{"DELETE", "/api/v1/history", true}, {"GET", "/api/v1/history/export.csv", true}, {"GET", "/api/v1/categories", true},
 		{"GET", j, true}, {"PATCH", j, true}, {"GET", j + "/files", true}, {"GET", j + "/logs", true}, {"GET", j + "/stream", true},
