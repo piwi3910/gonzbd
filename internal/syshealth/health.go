@@ -168,9 +168,13 @@ type DiskFigure struct {
 	SyncMs      float64 `json:"sync_ms"`
 }
 
-// ProbePrefix names the files of the write probe. They are Gonzo's own: a
-// probe removes its file when it ends, and the next probe removes what a probe
-// that was killed halfway left behind.
+// ProbePrefix names the files of the write probe. They are Gonzo's own. A probe
+// unlinks its file as soon as it has it open (the name exists for microseconds,
+// the data lives on in the open handle), so a kill during a probe leaves
+// nothing behind and no listing of the folder shows the probe. Only a
+// platform that cannot unlink an open file keeps the name until the probe
+// ends. Files an older version left behind are removed by the next probe and
+// by startup reconciliation.
 const ProbePrefix = ".gonzo-health-"
 
 var (
@@ -197,6 +201,10 @@ func newProbeFile(dir string) (*os.File, error) {
 		return nil, err
 	}
 	probeFiles[f.Name()] = true
+	// Unlink at once: the probe measures the folder's filesystem through the
+	// open handle, and a kill from here on leaves no file. Where the platform
+	// refuses, the name stays and writeProbe's deferred remove deals with it.
+	_ = os.Remove(f.Name())
 	return f, nil
 }
 

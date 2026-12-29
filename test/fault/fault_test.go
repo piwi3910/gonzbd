@@ -264,8 +264,10 @@ func faultCrashAtPublish(t *testing.T, where string) {
 	p = s.start()
 	p.c.awaitCompleted(id, 60*time.Second)
 	verifyOutput(t, s.complete(), e)
-	if entries, _ := os.ReadDir(s.incomplete()); len(entries) != 0 {
-		t.Errorf("incomplete directory still holds %v after completion", names(entries))
+	// A write probe unlinks its file as soon as it has it open (internal/syshealth), so it shows
+	// here for at most an instant; withoutProbes covers that instant.
+	if entries, _ := os.ReadDir(s.incomplete()); len(withoutProbes(entries)) != 0 {
+		t.Errorf("incomplete directory still holds %v after completion", names(withoutProbes(entries)))
 	}
 	requireNeverFailed(t, s, id)
 }
