@@ -45,6 +45,12 @@ export const deImportMessages = {
     "Ein Server {existing} mit dieser Adresse und diesem Benutzer unterscheidet sich in {fields}; der Import ersetzt diese Einstellungen.",
   "importMsg.setting_not_supported":
     "{name} hat hier keine Entsprechung und wird nicht importiert.",
+  "importMsg.new_key_needed":
+    "Das Passwort der Web-Anmeldung von {user} kann nicht importiert werden. Erstellen Sie hier einen neuen API-Schlüssel für die Apps, die es verwendet haben.",
+  "importMsg.port_fixed":
+    "Der Listening-Port wird von der Umgebung dieses Servers festgelegt und daher nicht geändert.",
+  "importMsg.setting_differs":
+    "Hier ist ein anderer Wert ({current}) im Einsatz; der Import ersetzt ihn.",
   "importMsg.too_many_items":
     "Die Datei enthält mehr als {limit} Einstellungen.",
   "importMsg.torrents_not_imported":

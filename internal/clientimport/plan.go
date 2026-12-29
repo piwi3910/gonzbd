@@ -57,11 +57,13 @@ func plan(m Mapping, cur state, foldersOK bool) *held {
 				planKey(&it, &pi, h, cur)
 			case KindFolder:
 				planFolder(&it, &pi, h, cur, foldersOK)
+			case KindSetting:
+				planSetting(&it, &pi, h, cur)
 			}
 		}
 		if pi.Status == StatusUnsupported {
 			// Whatever it carried is not kept.
-			it.Server, it.Category, it.APIKey, it.Folder = nil, nil, nil, nil
+			it.Server, it.Category, it.APIKey, it.Folder, it.Setting = nil, nil, nil, nil, nil
 			pi.Details = nil
 		}
 		pi.Selected = pi.Status == StatusSupported && !h.same[it.Key]
@@ -186,10 +188,10 @@ func planCategory(it *Item, pi *PreviewItem, h *held, cur state) {
 	if ex.Dir != c.Dir {
 		diff = append(diff, "dir")
 	}
-	if ex.Priority != c.Priority {
+	if ex.Priority != c.Priority && !c.DirOnly {
 		diff = append(diff, "priority")
 	}
-	if ex.PostProcess != c.PostProcess {
+	if ex.PostProcess != c.PostProcess && !c.DirOnly {
 		diff = append(diff, "post_process")
 	}
 	if len(diff) == 0 {

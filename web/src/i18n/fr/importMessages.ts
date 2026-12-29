@@ -45,6 +45,12 @@ export const frImportMessages = {
     "Un serveur {existing} avec cette adresse et cet utilisateur diffère par {fields} ; l'import remplace ces réglages.",
   "importMsg.setting_not_supported":
     "{name} n'a pas d'équivalent ici et n'est pas importé.",
+  "importMsg.new_key_needed":
+    "Le mot de passe de la connexion web de {user} ne peut pas être importé. Créez ici une nouvelle clé d'API pour les applications qui l'utilisaient.",
+  "importMsg.port_fixed":
+    "Le port d'écoute est fixé par l'environnement de ce serveur ; il n'est donc pas modifié.",
+  "importMsg.setting_differs":
+    "Une autre valeur ({current}) est utilisée ici ; l'import la remplace.",
   "importMsg.too_many_items": "Le fichier contient plus de {limit} réglages.",
   "importMsg.torrents_not_imported":
     "Les torrents, avec ou sans données de reprise, ne sont pas importés.",

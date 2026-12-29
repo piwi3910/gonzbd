@@ -20,6 +20,11 @@ type snapshot struct {
 	Accounts   []RawRow `json:"accounts"`
 	Categories []RawRow `json:"categories"`
 	APIKeys    []RawRow `json:"api_keys"`
+	// Settings are the few settings rows an import may write (speed and
+	// seeding limits, the port), only those; SettingsTaken is false in a copy
+	// made before they were part of it.
+	Settings      map[string]string `json:"settings,omitempty"`
+	SettingsTaken bool              `json:"settings_taken,omitempty"`
 	// Storage is set only when the import changed the folders.
 	Storage *snapStorage `json:"storage,omitempty"`
 }
@@ -61,6 +66,10 @@ func takeSnapshot(ctx context.Context, tx *sql.Tx) (snapshot, error) {
 			return s, fmt.Errorf("rollback copy of %s: %w", t.table, err)
 		}
 	}
+	if s.Settings, err = readSettingRows(ctx, tx); err != nil {
+		return s, fmt.Errorf("rollback copy of settings: %w", err)
+	}
+	s.SettingsTaken = true
 	return s, nil
 }
 
@@ -78,6 +87,11 @@ func restore(ctx context.Context, tx *sql.Tx, snap snapshot) error {
 				return err
 			}
 		} else if err := storage.DeleteTx(ctx, tx); err != nil {
+			return err
+		}
+	}
+	if snap.SettingsTaken {
+		if err := restoreSettings(ctx, tx, snap.Settings); err != nil {
 			return err
 		}
 	}

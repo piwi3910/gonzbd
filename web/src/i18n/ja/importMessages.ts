@@ -45,6 +45,12 @@ export const jaImportMessages = {
     "このアドレスとユーザーのサーバー {existing} は {fields} が異なります。インポートするとそれらの設定が置き換えられます。",
   "importMsg.setting_not_supported":
     "{name} にはここに対応するものがないため、インポートされません。",
+  "importMsg.new_key_needed":
+    "{user} のWebログインのパスワードはインポートできません。それを使っていたアプリ用に、ここで新しいAPIキーを作成してください。",
+  "importMsg.port_fixed":
+    "待ち受けポートはこのサーバーの環境で固定されているため、変更されません。",
+  "importMsg.setting_differs":
+    "ここでは別の値 ({current}) が使われています。インポートするとそれが置き換えられます。",
   "importMsg.too_many_items":
     "ファイルに {limit} を超える設定が含まれています。",
   "importMsg.torrents_not_imported":

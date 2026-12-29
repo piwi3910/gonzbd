@@ -60,6 +60,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/postproc"
 	"github.com/piwi3910/gonzo/internal/privdrop"
 	"github.com/piwi3910/gonzo/internal/qbitapi"
+	"github.com/piwi3910/gonzo/internal/qbitimport"
 	"github.com/piwi3910/gonzo/internal/queuepolicy"
 	"github.com/piwi3910/gonzo/internal/queuestate"
 	"github.com/piwi3910/gonzo/internal/remotedl"
@@ -1147,6 +1148,15 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	})
 	importHub.Register(sabimport.Client, sabImporter.Engine())
+	// qBittorrent (GONZBD-337): one parser on the shared flow.
+	_, portFixed := sets.TorrentListenPortFixed()
+	importHub.Register(qbitimport.Client, clientimport.NewFlow(qbitimport.New(), clientimport.Options{
+		Store: st, Folders: folders, Logger: logger, OnChange: mgr.Reload, TorrentPortFixed: portFixed,
+		BackupFirst: func(ctx context.Context) (string, error) {
+			it, err := backups.Create(ctx, backup.KindBeforeImport)
+			return it.Name, err
+		},
+	}))
 	sabImporter.Routes(srv) // /api/v1/import/sabnzbd/*, documented on its own
 	importHub.Routes(srv)   // /api/v1/import/{client}/*
 	// END sabimport

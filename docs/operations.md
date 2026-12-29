@@ -13,6 +13,7 @@ Related guides:
 | Reverse proxy, base path, trusted proxies     | [reverse-proxy.md](reverse-proxy.md)         |
 | Sonarr and Radarr download client, categories | [sonarr-radarr.md](sonarr-radarr.md)         |
 | Moving from SABnzbd                           | [sabnzbd-migration.md](sabnzbd-migration.md) |
+| Moving from qBittorrent                       | [qbittorrent-migration.md](qbittorrent-migration.md) |
 | Backup format, restore, secrets               | [backup.md](backup.md)                       |
 | Prometheus metrics, logs, Diagnostics view    | [metrics.md](metrics.md)                     |
 | User, PUID/PGID, read-only root filesystem    | [container.md](container.md)                 |
@@ -352,7 +353,7 @@ is not a backup (WAL).
 
 ### Settings imports and rollback copies
 
-Every settings import (SABnzbd and the other clients) makes a backup first when the server can, and keeps one rollback copy of the servers, accounts, categories, API keys and folders it can change: the newest import of each client keeps its copy, older ones are blanked, and a rollback restores it once. The copies are in the database, so they are part of every backup. See [Settings import](api.md#settings-import).
+Every settings import (SABnzbd and the other clients) makes a backup first when the server can, and keeps one rollback copy of the servers, accounts, categories, API keys and folders it can change (and the speed and seeding limits and torrent port the qBittorrent import sets): the newest import of each client keeps its copy, older ones are blanked, and a rollback restores it once. The copies are in the database, so they are part of every backup. See [Settings import](api.md#settings-import).
 
 ### Queue order, line speed and folder import
 

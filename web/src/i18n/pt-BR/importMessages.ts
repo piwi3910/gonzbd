@@ -44,6 +44,12 @@ export const ptBRImportMessages = {
     "Um servidor {existing} com este endereço e usuário difere em {fields}; a importação substitui essas configurações.",
   "importMsg.setting_not_supported":
     "{name} não tem equivalente aqui e não é importado.",
+  "importMsg.new_key_needed":
+    "A senha do login web de {user} não pode ser importada. Crie aqui uma nova chave de API para os aplicativos que a usavam.",
+  "importMsg.port_fixed":
+    "A porta de escuta é fixada pelo ambiente deste servidor, por isso não é alterada.",
+  "importMsg.setting_differs":
+    "Aqui está em uso outro valor ({current}); a importação o substitui.",
   "importMsg.too_many_items": "O arquivo contém mais de {limit} configurações.",
   "importMsg.torrents_not_imported":
     "Torrents, com ou sem dados de retomada, não são importados.",

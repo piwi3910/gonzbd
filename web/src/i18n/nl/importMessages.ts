@@ -46,6 +46,12 @@ export const nlImportMessages = {
     "Een server {existing} met dit adres en deze gebruiker verschilt in {fields}; importeren vervangt die instellingen.",
   "importMsg.setting_not_supported":
     "{name} heeft hier geen equivalent en wordt niet geïmporteerd.",
+  "importMsg.new_key_needed":
+    "Het wachtwoord van de weblogin van {user} kan niet worden geïmporteerd. Maak hier een nieuwe API-sleutel voor de apps die het gebruikten.",
+  "importMsg.port_fixed":
+    "De luisterpoort wordt vastgelegd door de omgeving van deze server en wordt dus niet gewijzigd.",
+  "importMsg.setting_differs":
+    "Hier is een andere waarde ({current}) in gebruik; importeren vervangt die.",
   "importMsg.too_many_items":
     "Het bestand bevat meer dan {limit} instellingen.",
   "importMsg.torrents_not_imported":

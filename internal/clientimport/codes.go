@@ -20,4 +20,12 @@ const (
 	// CodeSettingNotSupported is for a setting with no equivalent here;
 	// params: name.
 	CodeSettingNotSupported = "import.setting_not_supported"
+	// CodeNewKeyNeeded is for the other client's web login: its password hash
+	// is never imported, so a new API key is needed here; params: user.
+	CodeNewKeyNeeded = "import.new_key_needed"
+	// CodeSettingDiffers is the conflict of a setting that has another value
+	// here; params: setting, current.
+	CodeSettingDiffers = "import.setting_differs"
+	// CodePortFixed is for a listening port the environment fixes here.
+	CodePortFixed = "import.port_fixed"
 )

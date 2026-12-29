@@ -38,7 +38,10 @@ type Options struct {
 	// Notify, when set, is told of every applied import and rollback. The
 	// event carries counts and names only, never a secret.
 	Notify func(ctx context.Context, e Event)
-	Logger *slog.Logger
+	// TorrentPortFixed is set when the environment fixes the listening port
+	// of the torrent client; an imported port is then not applied.
+	TorrentPortFixed bool
+	Logger           *slog.Logger
 
 	// failAt, for tests, fails the apply at the item with this key after the
 	// items before it were written.
@@ -87,6 +90,13 @@ func (f *Flow) Client() string { return f.p.Client() }
 
 // MaxFile implements Engine.
 func (f *Flow) MaxFile() int64 { return f.p.MaxFile() }
+
+// MultiFile reports whether the client's settings are in several files, which
+// the upload then carries as several "file" parts (see MultiFile).
+func (f *Flow) MultiFile() bool {
+	m, ok := f.p.(interface{ MultiFile() bool })
+	return ok && m.MultiFile()
+}
 
 // PreviewItem is one setting in a preview. Details never hold a secret: a
 // password is only "has_password", a key is masked to its last four
@@ -169,6 +179,9 @@ type state struct {
 	keys       map[string]string // scope to key
 	incomplete string
 	complete   string
+	// settings are the rows an import may write; portFixed as in Options.
+	settings  map[string]string
+	portFixed bool
 }
 
 type catRow struct {
@@ -215,6 +228,10 @@ func (f *Flow) loadState(ctx context.Context) (state, error) {
 	if err := krows.Err(); err != nil {
 		return st, err
 	}
+	if st.settings, err = readSettingRows(ctx, db); err != nil {
+		return st, err
+	}
+	st.portFixed = f.o.TorrentPortFixed
 	if f.o.Folders != nil {
 		st.complete, st.incomplete = f.o.Folders.Complete(), f.o.Folders.Incomplete()
 	}

@@ -16,6 +16,9 @@ const (
 	KindCategory = "category"
 	KindAPIKey   = "api_key"
 	KindFolder   = "folder"
+	// KindSetting is one of the few named settings of the torrent client:
+	// speed limits, seeding limits and the listening port (see Setting).
+	KindSetting = "setting"
 )
 
 // Status of an item in a preview.
@@ -60,6 +63,31 @@ type Category struct {
 	Dir         string
 	Priority    int
 	PostProcess int
+	// DirOnly marks a client whose categories are only a folder (a torrent
+	// client's): an existing category keeps its priority and post-processing,
+	// and only the folder is compared and changed.
+	DirOnly bool
+}
+
+// IDs of the settings an import may set (Setting.ID). Speeds are bytes per
+// second, the ratio is uploaded/size, the time is minutes after the publish;
+// 0 is no limit.
+const (
+	SettingSpeedTorrent      = "speed.torrent"
+	SettingSpeedTorrentUp    = "speed.torrent_up"
+	SettingAltSpeedTorrent   = "alt_speed.torrent"
+	SettingAltSpeedTorrentUp = "alt_speed.torrent_up"
+	SettingSeedRatio         = "seed.ratio"
+	SettingSeedMinutes       = "seed.minutes"
+	SettingTorrentPort       = "torrent.port"
+)
+
+// Setting is one named setting with its value: Int for speeds, minutes and
+// the port, Float for the ratio.
+type Setting struct {
+	ID    string
+	Int   int64
+	Float float64
 }
 
 // APIKey is a key of one scope ("main" or "nzb"; scopes stay separate).
@@ -88,6 +116,7 @@ type Item struct {
 	Category *Category
 	APIKey   *APIKey
 	Folder   *Folder
+	Setting  *Setting
 	Messages []Message
 }
 
@@ -112,7 +141,7 @@ type Parser interface {
 // allowedKind reports whether kind is a setting the engine applies.
 func allowedKind(kind string) bool {
 	switch kind {
-	case KindServer, KindCategory, KindAPIKey, KindFolder:
+	case KindServer, KindCategory, KindAPIKey, KindFolder, KindSetting:
 		return true
 	}
 	return false

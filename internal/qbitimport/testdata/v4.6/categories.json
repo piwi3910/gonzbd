@@ -1,0 +1,14 @@
+{
+    "radarr": {
+        "save_path": "/downloads/movies"
+    },
+    "sonarr": {
+        "save_path": "/downloads/tv"
+    },
+    "tv/anime": {
+        "save_path": "/downloads/anime"
+    },
+    "other": {
+        "save_path": "/data/elsewhere"
+    }
+}

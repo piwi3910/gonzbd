@@ -1,0 +1,10 @@
+{
+    "prowlarr": {
+        "download_path": "",
+        "save_path": "/data/torrents/prowlarr"
+    },
+    "sonarr": {
+        "download_path": "",
+        "save_path": "tv"
+    }
+}
