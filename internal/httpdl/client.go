@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzo/internal/dscp"
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"github.com/piwi3910/gonzo/internal/outbound"
 )
 
@@ -58,7 +59,7 @@ func newClient(o ClientOptions) *http.Client {
 	}
 	tr := &http.Transport{
 		Proxy:                 o.Guard.ProxyFor,
-		DialContext:           d.DialContext,
+		DialContext:           netdns.Dial(d),
 		TLSClientConfig:       o.TLSConfig,
 		TLSHandshakeTimeout:   15 * time.Second,
 		ResponseHeaderTimeout: 30 * time.Second,

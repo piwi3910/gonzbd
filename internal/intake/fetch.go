@@ -21,6 +21,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/dscp"
 	"github.com/piwi3910/gonzo/internal/httpdl"
 	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"github.com/piwi3910/gonzo/internal/nzb"
 )
 
@@ -74,7 +75,7 @@ func newHTTPClient(s *Service) *httpClient {
 		// Without a configured proxy nothing connects on our behalf, so the
 		// dialer sees every address. With one, the target is checked in proxyFor.
 		Proxy:                 s.proxyFor,
-		DialContext:           d.DialContext,
+		DialContext:           netdns.Dial(d),
 		TLSClientConfig:       s.o.TLSConfig,
 		TLSHandshakeTimeout:   15 * time.Second,
 		ResponseHeaderTimeout: 30 * time.Second,
@@ -135,7 +136,7 @@ func (s *Service) checkProxyTarget(req *http.Request) error {
 	var ips []netip.Addr
 	if ip, err := netip.ParseAddr(host); err == nil {
 		ips = []netip.Addr{ip}
-	} else if found, err := net.DefaultResolver.LookupNetIP(req.Context(), "ip", host); err == nil {
+	} else if found, err := netdns.LookupNetIP(req.Context(), "ip", host); err == nil {
 		ips = found
 	}
 	for _, ip := range ips {

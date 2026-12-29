@@ -89,6 +89,14 @@ add Gonzo to Sonarr, Radarr and Prowlarr is in
 Traffic marking (DSCP) has its own endpoint, `GET` and `PUT /api/v1/settings/network/dscp`,
 described in the [reference](api-reference.md) and in [network-qos.md](network-qos.md).
 
+`PUT /api/v1/settings/network` takes `dns_servers` (GONZBD-343): up to four IP addresses with an optional port
+(`1.1.1.1`, `9.9.9.9:5353`, `[2606:4700:4700::1111]:53`), or an empty list for the system resolver. News servers,
+indexers, debrid, web downloads, webhooks, push services, e-mail and the update check look names up there, the
+first server first; a server that does not answer falls through to the next, and `dns_status` in the answer gives
+each server's last outcome as a code (`dns_timeout`, `dns_unreachable`, `dns_servfail`; empty when it answered).
+A change applies to the next lookup, with no restart. The BitTorrent client never uses these servers, see
+[torrents-network.md](torrents-network.md).
+
 The native API under `/api/v1/` is public and supported, next to the
 SABnzbd-compatible one (GONZBD-ADR-18). The web interface uses the same
 endpoints, so everything Gonzo can do is available to scripts and other tools,

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"net/url"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/engine"
 	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/linespeed"
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"github.com/piwi3910/gonzo/internal/outbound"
 	"github.com/piwi3910/gonzo/internal/servers"
 	"github.com/piwi3910/gonzo/internal/settings"
@@ -44,6 +46,7 @@ func newSysHealth(ctx context.Context, cfg config.Config, folders *storage.Folde
 	client := &http.Client{
 		Transport: &http.Transport{
 			Proxy:                 proxy.Func(nil),
+			DialContext:           netdns.Dial(&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}),
 			TLSHandshakeTimeout:   10 * time.Second,
 			ResponseHeaderTimeout: 15 * time.Second,
 			DisableCompression:    true, // the figure counts the bytes of the file, not of a compressed copy

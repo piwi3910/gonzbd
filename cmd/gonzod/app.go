@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -50,6 +51,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/membudget"
 	"github.com/piwi3910/gonzo/internal/metrics"
 	"github.com/piwi3910/gonzo/internal/metrics/collect"
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"github.com/piwi3910/gonzo/internal/nntp"
 	"github.com/piwi3910/gonzo/internal/notify"
 	"github.com/piwi3910/gonzo/internal/outbound"
@@ -440,6 +442,21 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			logger.Warn("ignoring the stored news server proxy", "err", err)
 		}
 	}
+	// GONZBD-343: the DNS servers of outbound connections; unset means the system resolver. Set before
+	// anything dials.
+	netdns.Default.OnFailure = func(server, code string) {
+		logger.Warn("a configured DNS server is failing; the next one is tried", "server", server, "code", code)
+	}
+	if v, _, err := sets.Get(ctx, settings.KeyDNSServers); err == nil && v != "" {
+		var list []string
+		err := json.Unmarshal([]byte(v), &list)
+		if err == nil {
+			err = netdns.Default.Set(list)
+		}
+		if err != nil {
+			logger.Warn("ignoring the stored DNS servers", "err", err)
+		}
+	}
 	// GONZBD-258: DSCP marking per traffic class, off unless an admin turned it on.
 	marker := dscp.New(logger)
 	if v, _, err := sets.Get(ctx, settings.KeyDSCP); err == nil {
@@ -476,7 +493,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	actv := newActivity(st, jobs, bus, mgr, qstate, logger, cfg.CompleteDir, outProxy.Func(nil), cfg.PublicURL+cfg.BaseURL)
 	updates := update.New(update.Options{
 		Settings: sets, Version: buildinfo.Version, Logger: logger,
-		Client: &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{Proxy: outProxy.Func(http.ProxyFromEnvironment)}},
+		Client: &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{Proxy: outProxy.Func(http.ProxyFromEnvironment), DialContext: netdns.Dial(&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second})}},
 		Notify: func(ctx context.Context, r update.Release) {
 			actv.svc.Note(ctx, activity.Event{Type: "update.available", Source: activity.SourceSettings, Level: activity.LevelInfo,
 				Title: "Gonzo " + r.Version + " is available", Detail: r.URL})
@@ -1260,6 +1277,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			TrustedProxies: cfg.TrustedProxies, Provisioned: cfg.Provisioned},
 		OutboundProxy: outProxy, Updates: updates,
 		NewsProxy: newsProxy, OnNewsProxy: mgr.Reload, // GONZBD-183
+		DNS:         netdns.Default,                // GONZBD-343
 		DSCP:        marker,                        // GONZBD-258
 		QueuePolicy: qPolicy, LineSpeed: lineSpeed, // GONZBD-157
 		Quota:    quotas.tracker, // GONZBD-242

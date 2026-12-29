@@ -33,6 +33,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/jobview"
 	"github.com/piwi3910/gonzo/internal/linespeed"
 	"github.com/piwi3910/gonzo/internal/logring"
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"github.com/piwi3910/gonzo/internal/notify"
 	"github.com/piwi3910/gonzo/internal/outbound"
 	"github.com/piwi3910/gonzo/internal/passwordsrc"
@@ -224,6 +225,8 @@ type Options struct {
 	// OnNewsProxy runs after it is saved so the servers reconnect through it.
 	NewsProxy   *outbound.NewsProxy
 	OnNewsProxy func(context.Context) error
+	// GONZBD-343: DNS is the set of DNS servers outbound connections use; a saved change applies to it at once.
+	DNS *netdns.Set
 	// DSCP marks the traffic per class (GONZBD-258); the API sets it when an
 	// admin saves the Traffic marking section and reports whether it took effect.
 	DSCP *dscp.Marker
@@ -337,6 +340,7 @@ type API struct {
 	proxy               *outbound.Proxy
 	newsProxy           *outbound.NewsProxy
 	onNewsProxy         func(context.Context) error
+	dns                 *netdns.Set
 	dscp                *dscp.Marker
 	updates             *update.Checker
 	resetters           []StatsResetter
@@ -425,6 +429,7 @@ func New(o Options) *API {
 	a.pushActions = o.PushActions
 	a.runtime, a.proxy, a.updates = o.Runtime, o.OutboundProxy, o.Updates
 	a.newsProxy, a.onNewsProxy = o.NewsProxy, o.OnNewsProxy
+	a.dns = o.DNS
 	a.dscp = o.DSCP
 	a.resetters = o.StatsResetters
 	a.queuePolicy, a.lineSpeed = o.QueuePolicy, o.LineSpeed

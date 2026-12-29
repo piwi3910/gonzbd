@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"strconv"
 	"time"
+
+	"github.com/piwi3910/gonzo/internal/netdns"
 )
 
 // ConnInfo says how a connection was made, for connection tests.
@@ -267,7 +269,7 @@ func dialTransport(ctx context.Context, c Config) (net.Conn, ConnInfo, error) {
 		return nil, ConnInfo{}, fmt.Errorf("nntp: proxy: %w", err)
 	}
 	if proxy == nil {
-		nc, err := d.DialContext(ctx, network, net.JoinHostPort(c.Host, port))
+		nc, err := netdns.Dial(d)(ctx, network, net.JoinHostPort(c.Host, port))
 		if err != nil {
 			return nil, ConnInfo{}, err
 		}
@@ -284,7 +286,7 @@ func dialTransport(ctx context.Context, c Config) (net.Conn, ConnInfo, error) {
 	if c.IPVersion != 0 {
 		// The proxy cannot be told which family to use, so resolve the name
 		// here and hand it an address of the wanted family.
-		ips, err := net.DefaultResolver.LookupNetIP(ctx, "ip"+strconv.Itoa(c.IPVersion), c.Host)
+		ips, err := netdns.LookupNetIP(ctx, "ip"+strconv.Itoa(c.IPVersion), c.Host)
 		if err != nil {
 			return nil, info, err
 		}

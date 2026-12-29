@@ -17,6 +17,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"github.com/piwi3910/gonzo/internal/redact"
 )
 
@@ -205,7 +206,7 @@ func newDeliveryID() string {
 // sockets get the DSCP value of the API class (see SetDialControl).
 func viaTransport(proxy func(*http.Request) (*url.URL, error)) http.RoundTripper {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
-	tr.DialContext = (&net.Dialer{
+	tr.DialContext = netdns.Dial(&net.Dialer{
 		Timeout: 30 * time.Second, KeepAlive: 30 * time.Second,
 		Control: func(network, address string, c syscall.RawConn) error {
 			if f := dialControl.Load(); f != nil {
@@ -213,7 +214,7 @@ func viaTransport(proxy func(*http.Request) (*url.URL, error)) http.RoundTripper
 			}
 			return nil
 		},
-	}).DialContext
+	})
 	if proxy == nil {
 		return tr
 	}

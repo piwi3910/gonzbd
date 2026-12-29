@@ -20,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"github.com/piwi3910/gonzo/internal/redact"
 )
 
@@ -232,7 +233,7 @@ func (s *Sender) email(ctx context.Context, c Config, m Message) (err error) {
 		tlsCfg = s.TLS.Clone()
 		tlsCfg.ServerName = c.Host
 	}
-	conn, err := d.DialContext(ctx, "tcp", addr)
+	conn, err := netdns.Dial(&d)(ctx, "tcp", addr)
 	if err != nil {
 		return err
 	}

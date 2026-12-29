@@ -19,6 +19,10 @@ settings are on the BitTorrent tab of Sources, "Torrent network".
   address, route and kill switch: with the path down nothing is sent, and the lookup asks
   for the file list only, never for a piece of any file. It ends as soon as the list is
   there, after 3 minutes, or when you close the dialog.
+- **Name lookups** of the torrent client are not sent to the custom DNS servers of Settings, Network
+  (`dns_servers`). With an interface chosen the client resolves names from that interface's address, and
+  with a SOCKS5 proxy the proxy resolves them; the DNS servers you set for Gonzo's other connections are
+  never asked for torrent traffic, so no lookup leaves the chosen path.
 - **The DHT**, when it is on, publishes your address as a peer of the torrent.
 - While a torrent downloads, Gonzo also **uploads** the pieces it already has to
   other peers; that is how the protocol works. You share data while you download.

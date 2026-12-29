@@ -8,6 +8,8 @@ import (
 	"net/netip"
 	"net/url"
 	"syscall"
+
+	"github.com/piwi3910/gonzo/internal/netdns"
 )
 
 // Guard is the address policy of an outbound HTTP client (GONZBD-224): a request may not reach a
@@ -71,7 +73,7 @@ func (g Guard) ProxyFor(req *http.Request) (*url.URL, error) {
 	var ips []netip.Addr
 	if ip, err := netip.ParseAddr(host); err == nil {
 		ips = []netip.Addr{ip}
-	} else if found, err := net.DefaultResolver.LookupNetIP(req.Context(), "ip", host); err == nil {
+	} else if found, err := netdns.LookupNetIP(req.Context(), "ip", host); err == nil {
 		ips = found
 	}
 	for _, ip := range ips {
