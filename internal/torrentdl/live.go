@@ -137,3 +137,30 @@ func (r *run) pieceMap(cells int) (total, done int, out []int) {
 	}
 	return total, done, out
 }
+
+// Active is one torrent in the client with the counters the dashboard sums.
+type Active struct {
+	ID string
+	// Peers are the connections; Uploaded and Downloaded are the payload bytes moved since the torrent
+	// entered the client.
+	Peers                int
+	Uploaded, Downloaded int64
+}
+
+// Active lists every torrent in the client, downloading or seeding, so the totals of the dashboard cover
+// torrents that still download as well as those that seed.
+func (d *Downloader) Active() []Active {
+	d.mu.Lock()
+	tors := make([]*liveTorrent, 0, len(d.tors))
+	for _, lt := range d.tors {
+		tors = append(tors, lt)
+	}
+	d.mu.Unlock()
+	out := make([]Active, 0, len(tors))
+	for _, lt := range tors {
+		st := lt.t.Stats()
+		out = append(out, Active{ID: lt.id, Peers: st.ActivePeers,
+			Uploaded: st.BytesWrittenData.Int64(), Downloaded: st.BytesReadUsefulData.Int64()})
+	}
+	return out
+}

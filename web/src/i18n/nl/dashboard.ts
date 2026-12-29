@@ -206,12 +206,12 @@ export const nlDashboard = {
   "dashboard.protocols.volume.none": "In dit bereik is geen data verplaatst.",
   "dashboard.torrent.peers": "Peers",
   "dashboard.torrent.peersSub":
-    "{count, plural, one {bij # seedende torrent} other {bij # seedende torrents}}",
+    "{count, plural, one {bij # torrent} other {bij # torrents}} ({seeding} seedend)",
   "dashboard.torrent.upload": "Upload",
   "dashboard.torrent.uploadSub": "{size} in totaal geüpload",
   "dashboard.torrent.ratio": "Deelverhouding",
   "dashboard.torrent.ratioSub": "{up} geüpload van {size}",
-  "dashboard.torrent.ratioNone": "er wordt niets geseed",
+  "dashboard.torrent.ratioNone": "nog geen gegevens",
   "dashboard.torrent.seeding": "Seeden",
   "dashboard.torrent.seedingUnit":
     "{count, plural, one {torrent} other {torrents}}",

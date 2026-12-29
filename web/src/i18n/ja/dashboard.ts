@@ -199,12 +199,12 @@ export const jaDashboard = {
   "dashboard.protocols.volume.none": "この範囲ではデータが転送されていません。",
   "dashboard.torrent.peers": "ピア",
   "dashboard.torrent.peersSub":
-    "{count, plural, other {シード中のトレント # 件分}}",
+    "{count, plural, other {トレント # 件分}}（うちシード中 {seeding} 件）",
   "dashboard.torrent.upload": "アップロード",
   "dashboard.torrent.uploadSub": "合計 {size} をアップロード",
   "dashboard.torrent.ratio": "共有率",
   "dashboard.torrent.ratioSub": "{size} のうち {up} をアップロード済み",
-  "dashboard.torrent.ratioNone": "シード中のものはありません",
+  "dashboard.torrent.ratioNone": "まだデータがありません",
   "dashboard.torrent.seeding": "シード",
   "dashboard.torrent.seedingUnit": "{count, plural, other {件のトレント}}",
   "dashboard.torrent.seedingSub":

@@ -84,7 +84,7 @@ function TorrentFacts() {
       />
       <Fact
         label={t("dashboard.torrent.seeding")}
-        value={s ? formatNumber(s.jobs) : "—"}
+        value={s ? formatNumber(s.seeding) : "—"}
       />
     </div>
   );

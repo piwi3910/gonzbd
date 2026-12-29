@@ -59,22 +59,24 @@ export function useDebridJobs(enabled: boolean): QueueList["jobs"] {
   return jobs;
 }
 
-export interface SeedingTotals {
-  /** Torrents that upload now. */
+export interface TorrentTotals {
+  /** Torrents in the client, downloading or seeding. */
   jobs: number;
+  /** The ones of them that seed. */
+  seeding: number;
   peers: number;
   uploadedBytes: number;
   sizeBytes: number;
-  /** uploaded / size of the torrents that seed; null when none does. */
+  /** uploaded / size over every torrent with data; null when there is none. */
   ratio: number | null;
   /** Bytes per second uploaded between the last two polls; null until there are two. */
   uploadPerSecond: number | null;
 }
 
-/** What the torrents that seed give back, summed over GET /api/v1/seeding; null until it loads. */
-export function useSeedingTotals(enabled: boolean): SeedingTotals | null {
+/** What the torrents give back, downloading ones included, from GET /api/v1/seeding; null until it loads. */
+export function useSeedingTotals(enabled: boolean): TorrentTotals | null {
   const live = useLive();
-  const [totals, setTotals] = useState<SeedingTotals | null>(null);
+  const [totals, setTotals] = useState<TorrentTotals | null>(null);
   const last = useRef<{ at: number; uploaded: number } | null>(null);
   useEffect(() => {
     if (!enabled) return;
@@ -86,20 +88,30 @@ export function useSeedingTotals(enabled: boolean): SeedingTotals | null {
           const seeding = (r.jobs ?? []).filter(
             (j) => j.seeding.state === "seeding",
           );
-          const uploaded = seeding.reduce(
-            (a, j) => a + j.seeding.uploaded_bytes,
-            0,
-          );
-          const size = seeding.reduce((a, j) => a + j.seeding.size_bytes, 0);
+          // A server without the totals still answers for the torrents that seed.
+          const t = r.totals ?? {
+            torrents: seeding.length,
+            seeding: seeding.length,
+            peers: seeding.reduce((a, j) => a + j.seeding.peers, 0),
+            uploaded_bytes: seeding.reduce(
+              (a, j) => a + j.seeding.uploaded_bytes,
+              0,
+            ),
+            size_bytes: seeding.reduce((a, j) => a + j.seeding.size_bytes, 0),
+            ratio: null,
+          };
+          const uploaded = t.uploaded_bytes;
           const now = Date.now();
           const prev = last.current;
           last.current = { at: now, uploaded };
           setTotals({
-            jobs: seeding.length,
-            peers: seeding.reduce((a, j) => a + j.seeding.peers, 0),
+            jobs: t.torrents,
+            seeding: t.seeding,
+            peers: t.peers,
             uploadedBytes: uploaded,
-            sizeBytes: size,
-            ratio: size > 0 ? uploaded / size : null,
+            sizeBytes: t.size_bytes,
+            ratio:
+              t.ratio ?? (t.size_bytes > 0 ? uploaded / t.size_bytes : null),
             uploadPerSecond:
               prev && now > prev.at
                 ? Math.max(0, uploaded - prev.uploaded) /

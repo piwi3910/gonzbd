@@ -206,12 +206,12 @@ export const ruDashboard = {
   "dashboard.protocols.volume.none": "За этот период данные не передавались.",
   "dashboard.torrent.peers": "Пиры",
   "dashboard.torrent.peersSub":
-    "{count, plural, one {у # раздаваемого торрента} few {у # раздаваемых торрентов} many {у # раздаваемых торрентов} other {у # раздаваемого торрента}}",
+    "{count, plural, one {у # торрента} few {у # торрентов} many {у # торрентов} other {у # торрента}} ({seeding} раздаётся)",
   "dashboard.torrent.upload": "Отдача",
   "dashboard.torrent.uploadSub": "всего отдано {size}",
   "dashboard.torrent.ratio": "Коэффициент раздачи",
   "dashboard.torrent.ratioSub": "отдано {up} из {size}",
-  "dashboard.torrent.ratioNone": "ничего не раздаётся",
+  "dashboard.torrent.ratioNone": "данных пока нет",
   "dashboard.torrent.seeding": "Раздача",
   "dashboard.torrent.seedingUnit":
     "{count, plural, one {торрент} few {торрента} many {торрентов} other {торрента}}",

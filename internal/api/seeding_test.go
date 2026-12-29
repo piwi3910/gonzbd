@@ -10,6 +10,7 @@ import (
 
 	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/seeding"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
 )
 
 // fakeSeeding is the seeding manager as the API sees it. Every field is read by the API's goroutines
@@ -207,6 +208,54 @@ func TestSeedingEndpoints(t *testing.T) {
 	defer fake.mu.Unlock()
 	if len(fake.stopped) != 2 || fake.removed[0] || !fake.removed[1] {
 		t.Errorf("stops %v removing %v: the files are removed unless remove_files=false", fake.stopped, fake.removed)
+	}
+}
+
+// TestSeedingTotalsCoverDownloadingTorrents fails if the dashboard totals of the torrents count only the
+// ones that seed: a torrent that still downloads has peers and uploads too, and its data counts in the
+// share ratio.
+func TestSeedingTotalsCoverDownloadingTorrents(t *testing.T) {
+	se := newStorageEnv(t, 0)
+	fake := &fakeSeeding{keeps: true, live: map[string]seeding.Live{}, policy: seeding.Policy{Enabled: true}}
+	se.api.seeding = fake
+	se.api.torrent = &fakeTorrent{active: []torrentdl.Active{
+		{ID: "d1", Peers: 4, Uploaded: 100, Downloaded: 1000},
+		{ID: "d2", Peers: 6, Uploaded: 300, Downloaded: 1000},
+	}}
+	type totals struct {
+		Torrents      int      `json:"torrents"`
+		Seeding       int      `json:"seeding"`
+		Peers         int      `json:"peers"`
+		UploadedBytes int64    `json:"uploaded_bytes"`
+		SizeBytes     int64    `json:"size_bytes"`
+		Ratio         *float64 `json:"ratio"`
+	}
+	var list struct {
+		Totals totals `json:"totals"`
+	}
+	se.json(t, http.MethodGet, "/api/v1/seeding", "", http.StatusOK, &list)
+	got := list.Totals
+	if got.Torrents != 2 || got.Seeding != 0 || got.Peers != 10 || got.UploadedBytes != 400 || got.SizeBytes != 2000 || got.Ratio == nil || *got.Ratio != 0.2 {
+		t.Fatalf("two downloading torrents: %+v", got)
+	}
+
+	// One more seeds: it adds to the same totals, and is not counted twice if the client lists it too.
+	ctx := context.Background()
+	j := se.torrentJob(t, "s", 1000)
+	if err := se.jobs.StartSeed(ctx, j.ID, filepath.Join(se.inc, j.ID), 1000); err != nil {
+		t.Fatal(err)
+	}
+	fake.mu.Lock()
+	fake.live[j.ID] = seeding.Live{Uploaded: 600, Size: 1000, Peers: 2}
+	fake.mu.Unlock()
+	se.api.torrent = &fakeTorrent{active: []torrentdl.Active{
+		{ID: "d1", Peers: 4, Uploaded: 100, Downloaded: 1000},
+		{ID: j.ID, Peers: 2, Uploaded: 600},
+	}}
+	se.json(t, http.MethodGet, "/api/v1/seeding", "", http.StatusOK, &list)
+	got = list.Totals
+	if got.Torrents != 2 || got.Seeding != 1 || got.Peers != 6 || got.UploadedBytes != 700 || got.SizeBytes != 2000 {
+		t.Fatalf("one seeding, one downloading: %+v", got)
 	}
 }
 

@@ -208,12 +208,12 @@ export const esDashboard = {
   "dashboard.protocols.volume.none": "No se movieron datos en este intervalo.",
   "dashboard.torrent.peers": "Pares",
   "dashboard.torrent.peersSub":
-    "{count, plural, one {en # torrent en siembra} other {en # torrents en siembra}}",
+    "{count, plural, one {en # torrent} other {en # torrents}} ({seeding} en siembra)",
   "dashboard.torrent.upload": "Subida",
   "dashboard.torrent.uploadSub": "{size} subidos en total",
   "dashboard.torrent.ratio": "Ratio de compartición",
   "dashboard.torrent.ratioSub": "{up} subidos de {size}",
-  "dashboard.torrent.ratioNone": "no se está sembrando nada",
+  "dashboard.torrent.ratioNone": "aún no hay datos",
   "dashboard.torrent.seeding": "Siembra",
   "dashboard.torrent.seedingUnit":
     "{count, plural, one {torrent} other {torrents}}",

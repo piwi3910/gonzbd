@@ -101,17 +101,58 @@ func (a *API) listSeeding(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := make([]seedingJobDTO, 0, len(recs))
+	tot := seedingTotals{}
+	seeds := map[string]bool{}
 	for _, rec := range recs {
 		j, err := a.jobs.Get(r.Context(), rec.JobID)
 		if err != nil {
 			continue
 		}
-		out = append(out, seedingJobDTO{ID: j.ID, Name: j.Name, Category: j.Category, Seeding: a.toSeedingDTO(r.Context(), j, rec)})
+		d := a.toSeedingDTO(r.Context(), j, rec)
+		out = append(out, seedingJobDTO{ID: j.ID, Name: j.Name, Category: j.Category, Seeding: d})
+		seeds[j.ID] = true
+		tot.Torrents++
+		tot.Seeding++
+		tot.Peers += d.Peers
+		tot.UploadedBytes += d.UploadedBytes
+		tot.SizeBytes += d.SizeBytes
+	}
+	// A torrent that still downloads has peers and uploads too (to the peers that want the pieces it
+	// has), so it counts in the totals. Its data so far is what its share ratio is taken over.
+	if a.torrent != nil {
+		for _, t := range a.torrent.Active() {
+			if seeds[t.ID] {
+				continue
+			}
+			tot.Torrents++
+			tot.Peers += t.Peers
+			tot.UploadedBytes += t.Uploaded
+			tot.SizeBytes += t.Downloaded
+		}
+	}
+	if tot.SizeBytes > 0 {
+		ratio := float64(tot.UploadedBytes) / float64(tot.SizeBytes)
+		tot.Ratio = &ratio
 	}
 	writeJSON(w, http.StatusOK, struct {
-		Total int             `json:"total"`
-		Jobs  []seedingJobDTO `json:"jobs"`
-	}{len(out), out})
+		Total  int             `json:"total"`
+		Jobs   []seedingJobDTO `json:"jobs"`
+		Totals seedingTotals   `json:"totals"`
+	}{len(out), out, tot})
+}
+
+// seedingTotals sums the torrents in the client, those that seed and those that still download.
+type seedingTotals struct {
+	// Torrents is the number of torrents in the client and Seeding the ones of them that seed.
+	Torrents int `json:"torrents"`
+	Seeding  int `json:"seeding"`
+	// Peers are the connections of all of them.
+	Peers         int   `json:"peers"`
+	UploadedBytes int64 `json:"uploaded_bytes"`
+	// SizeBytes is the size of the torrents that seed plus what the others have downloaded so far; Ratio is
+	// uploaded over that, absent while there is no data.
+	SizeBytes int64    `json:"size_bytes"`
+	Ratio     *float64 `json:"ratio"`
 }
 
 // stopSeeding serves POST /api/v1/jobs/{id}/seeding/stop?remove_files=true|false (default true): the

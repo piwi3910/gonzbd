@@ -76,7 +76,7 @@ export function DownloadsCard() {
   );
 }
 
-/** BitTorrent: the peers of the torrents that seed. */
+/** BitTorrent: the peers of every torrent in the client, downloading or seeding. */
 export function TorrentPeersCard() {
   const s = useSeedingTotals(true);
   return (
@@ -86,7 +86,10 @@ export function TorrentPeersCard() {
       icon="users"
       sub={
         s
-          ? t("dashboard.torrent.peersSub", { count: s.jobs })
+          ? t("dashboard.torrent.peersSub", {
+              count: s.jobs,
+              seeding: s.seeding,
+            })
           : t("dashboard.dashboard.noData")
       }
     />
@@ -118,7 +121,7 @@ export function TorrentUploadCard() {
   );
 }
 
-/** BitTorrent: uploaded over the size of the torrents that seed. */
+/** BitTorrent: uploaded over the data of every torrent (the size of those that seed, what the others hold). */
 export function TorrentRatioCard() {
   const s = useSeedingTotals(true);
   return (
@@ -145,9 +148,9 @@ export function TorrentSeedingCard() {
   return (
     <StatCard
       label={t("dashboard.torrent.seeding")}
-      value={s ? formatNumber(s.jobs) : "—"}
+      value={s ? formatNumber(s.seeding) : "—"}
       unit={
-        s ? t("dashboard.torrent.seedingUnit", { count: s.jobs }) : undefined
+        s ? t("dashboard.torrent.seedingUnit", { count: s.seeding }) : undefined
       }
       icon="sprout"
       sub={t("dashboard.torrent.seedingSub", {

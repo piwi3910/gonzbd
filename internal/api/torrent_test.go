@@ -24,7 +24,11 @@ type fakeTorrent struct {
 	seq  map[string]bool
 	done map[int]int64
 	live *torrentdl.LiveStats
+	// active is what the client holds, for the dashboard totals.
+	active []torrentdl.Active
 }
+
+func (f *fakeTorrent) Active() []torrentdl.Active { return f.active }
 
 func (f *fakeTorrent) SetSequential(id string, on bool)  { f.seq[id] = on }
 func (f *fakeTorrent) FileProgress(string) map[int]int64 { return f.done }

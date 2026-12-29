@@ -304,6 +304,10 @@ once done (`ratio`, `time`, `user`, `removed` or `missing`), `uploaded_bytes`,
 `size_bytes`, `ratio`, `seconds` (since the publish, or until it ended), `peers`
 and the limits that apply now, `ratio_limit` and `minutes_limit` (0 is none).
 `GET /api/v1/seeding` lists the jobs that seed right now with the same object.
+Its `totals` object sums every torrent in the client, those that seed and those that still download:
+`torrents`, `seeding`, `peers`, `uploaded_bytes`, `size_bytes` (the size of the torrents that seed plus what the
+others have downloaded so far) and `ratio` (uploaded over `size_bytes`, null while there is no data). The
+BitTorrent section of the Dashboard reads it.
 `POST /api/v1/jobs/{id}/seeding/stop` stops one and, unless `remove_files=false`,
 removes the job's seeding files; the published output is never touched (409 for a
 job that does not seed). `seeding_enabled`, `seed_ratio_limit` and
