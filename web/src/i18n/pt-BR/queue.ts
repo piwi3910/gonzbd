@@ -265,6 +265,7 @@ export const ptBRQueue = {
   "queue.queue.order.between": "Entre usuários",
   "queue.queue.order.betweenHint":
     "Uma tarefa por usuário, depois o próximo usuário; os pesos vêm das configurações de franquia de cada usuário. Forçar e a prioridade Forçada ainda vão primeiro.",
+  "queue.queueTable.startPaused": "Adicionado pausado: retome para iniciar",
   "queue.queueTable.heldNetwork": "Pausado: VPN ou proxy fora ({reason})",
   "queue.queue.tab.seeding": "Semeadura",
   "queue.seeding.none": "Nenhum torrent está sendo semeado.",

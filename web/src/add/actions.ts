@@ -311,7 +311,8 @@ export function submitAll(
     form.append("post_process", String(o.post_process));
   if (o.password) form.append("password", o.password);
   if (o.output_dir) form.append("output_dir", o.output_dir);
-  if (o.start_paused) form.append("start_paused", "true");
+  if (o.start_paused !== undefined)
+    form.append("start_paused", String(o.start_paused));
   form.append("items", JSON.stringify(items));
   return api<SubmitResult>("/api/v1/jobs", { method: "POST", body: form });
 }
@@ -493,6 +494,6 @@ export function submitLinks(text: string, o: LinkListOptions) {
   if (o.post_process !== undefined) body.post_process = o.post_process;
   if (o.password) body.password = o.password;
   if (o.output_dir) body.output_dir = o.output_dir;
-  if (o.start_paused) body.start_paused = true;
+  if (o.start_paused !== undefined) body.start_paused = o.start_paused;
   return api<LinkListResult>("/api/v1/jobs/links", { method: "POST", body });
 }

@@ -25,6 +25,10 @@ export const frSettingsA = {
     "Utiliser le fuseau horaire de l'hôte du conteneur",
   "settings.general.useHost.hint":
     "Suit le fuseau de l'hôte ou du conteneur (la variable TZ, sinon /etc/localtime) au lieu d'en choisir un. Actuellement : {zone}",
+  "settings.general.startPaused":
+    "Démarrer les nouveaux téléchargements en pause",
+  "settings.general.startPaused.hint":
+    "Les téléchargements ajoutés depuis l'application web, l'extension de navigateur ou l'API native attendent dans la file jusqu'à ce que vous les repreniez, sauf si la requête en décide autrement. Les téléchargements ajoutés via les API compatibles SABnzbd et qBittorrent, les flux RSS et le dossier surveillé démarrent toujours immédiatement",
   "settings.general.baseUrl": "URL de base",
   "settings.general.baseUrl.provisioned":
     "Définie par GONZO_BASE_URL ou le fichier de configuration ; modifiez-la là",

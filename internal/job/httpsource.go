@@ -127,8 +127,8 @@ func (r *Repo) CompleteFetchAsHTTP(ctx context.Context, id string, src HTTPSourc
 			to = Paused
 		}
 		if _, err := tx.ExecContext(ctx,
-			`UPDATE jobs SET kind = ?, state = ?, explanation = '', updated_at = ? WHERE id = ?`,
-			string(KindHTTP), string(to), now, id); err != nil {
+			`UPDATE jobs SET kind = ?, state = ?, explanation = '', reason_code = ?, updated_at = ? WHERE id = ?`,
+			string(KindHTTP), string(to), startPausedCode(startPaused), now, id); err != nil {
 			return err
 		}
 		if err := insertHTTPTx(ctx, tx, id, src); err != nil {

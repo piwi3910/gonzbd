@@ -25,9 +25,18 @@ const (
 	// KeySpeedTestURL is the file the network speed test downloads (GONZBD-195).
 	// Unset means the default; stored empty turns the network test off.
 	KeySpeedTestURL = "speedtest_url"
+	// KeyStartPausedDefault is "true" while jobs added through the native API (the web app, the
+	// browser extension, scripts) are recorded paused when the request does not say (GONZBD-313). The
+	// SABnzbd and qBittorrent APIs, RSS and the watched folder never read it.
+	KeyStartPausedDefault = "start_paused_default"
 	// KeyLastVersion is the version that last ran against this database.
 	KeyLastVersion = "last_started_version"
 )
+
+// StartPausedDefault reports whether new downloads from the native API start paused.
+func (st *Store) StartPausedDefault(ctx context.Context) (bool, error) {
+	return st.getBool(ctx, KeyStartPausedDefault)
+}
 
 // DefaultInstanceName is shown until one is set.
 const DefaultInstanceName = "Gonzo"

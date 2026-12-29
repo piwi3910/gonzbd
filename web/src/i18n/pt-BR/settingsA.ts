@@ -22,6 +22,9 @@ export const ptBRSettingsA = {
   "settings.general.useHost": "Usar o fuso horário do host do contêiner",
   "settings.general.useHost.hint":
     "Seguir o fuso do host ou do contêiner (a variável TZ, senão /etc/localtime) em vez de escolher um. Agora é {zone}",
+  "settings.general.startPaused": "Iniciar novos downloads pausados",
+  "settings.general.startPaused.hint":
+    "Os downloads adicionados pelo aplicativo web, pela extensão do navegador ou pela API nativa ficam esperando na fila até você retomá-los, a menos que a requisição diga o contrário. Downloads adicionados pelas APIs compatíveis com SABnzbd e qBittorrent, feeds RSS e a pasta monitorada continuam começando na hora",
   "settings.general.baseUrl": "URL base",
   "settings.general.baseUrl.provisioned":
     "Definida com GONZO_BASE_URL ou no arquivo de configuração; altere lá",

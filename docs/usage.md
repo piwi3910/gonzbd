@@ -258,6 +258,15 @@ post-processing, the output folder and **Start paused** apply to every row. File
 dropped anywhere on a page (NZB, torrent or Metalink) and links pasted outside a
 text field (web, magnet or remote) open the dialog with them already listed.
 
+**Start paused** starts ticked while Settings, General, **Start new downloads
+paused** is on; untick it to start a download at once. That setting records
+every download added from the web app, the browser extension or the native API
+paused (a request that says `start_paused: false` still starts) and leaves
+downloads added through the SABnzbd and qBittorrent compatible APIs, RSS feeds
+and the watched folder alone, because Sonarr and Radarr expect a download to
+start. A job added paused says so in the queue ("Added paused: resume to
+start") until you resume it.
+
 ### Duplicates by kind
 
 A download is a duplicate when it is the same as a job that is not failed or

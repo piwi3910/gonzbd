@@ -23,6 +23,9 @@ export const svSettingsA = {
   "settings.general.useHost": "Använd containerns värdtidszon",
   "settings.general.useHost.hint":
     "Följ värdens eller containerns zon (variabeln TZ, annars /etc/localtime) i stället för att välja en. Den är {zone} just nu",
+  "settings.general.startPaused": "Starta nya nedladdningar pausade",
+  "settings.general.startPaused.hint":
+    "Nedladdningar som läggs till från webbappen, webbläsartillägget eller det inbyggda API:t väntar i kön tills du återupptar dem, om inte begäran anger något annat. Nedladdningar som läggs till via SABnzbd- och qBittorrent-kompatibla API:er, RSS-flöden och den bevakade mappen startar fortfarande direkt",
   "settings.general.baseUrl": "Bas-URL",
   "settings.general.baseUrl.provisioned":
     "Satt med GONZO_BASE_URL eller konfigurationsfilen; ändra den där",

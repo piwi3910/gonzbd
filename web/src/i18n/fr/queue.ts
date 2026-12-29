@@ -269,6 +269,7 @@ export const frQueue = {
   "queue.queue.order.between": "Entre utilisateurs",
   "queue.queue.order.betweenHint":
     "Une tâche par utilisateur, puis l'utilisateur suivant ; les poids viennent des paramètres de quota de chaque utilisateur. Forcer et la priorité Forcée passent toujours en premier.",
+  "queue.queueTable.startPaused": "Ajouté en pause : reprendre pour démarrer",
   "queue.queueTable.heldNetwork":
     "En pause : VPN ou proxy indisponible ({reason})",
   "queue.queue.tab.seeding": "Partage",

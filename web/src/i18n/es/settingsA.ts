@@ -23,6 +23,9 @@ export const esSettingsA = {
   "settings.general.useHost": "Usar la zona horaria del host del contenedor",
   "settings.general.useHost.hint":
     "Seguir la zona del host o del contenedor (la variable TZ o, si no existe, /etc/localtime) en lugar de elegir una. Ahora es {zone}",
+  "settings.general.startPaused": "Iniciar las descargas nuevas en pausa",
+  "settings.general.startPaused.hint":
+    "Las descargas añadidas desde la aplicación web, la extensión del navegador o la API nativa esperan en la cola hasta que las reanudes, salvo que la petición indique otra cosa. Las descargas añadidas mediante las API compatibles con SABnzbd y qBittorrent, los feeds RSS y la carpeta vigilada siguen empezando de inmediato",
   "settings.general.baseUrl": "URL base",
   "settings.general.baseUrl.provisioned":
     "Definida con GONZO_BASE_URL o el archivo de configuración; cámbiela allí",

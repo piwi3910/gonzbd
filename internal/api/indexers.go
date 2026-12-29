@@ -538,7 +538,7 @@ func (a *API) indexersResultHealth(w http.ResponseWriter, r *http.Request) {
 type resultAddIn struct {
 	Category       string `json:"category"`
 	Priority       *int   `json:"priority"`
-	Paused         bool   `json:"paused"`
+	Paused         *bool  `json:"paused"` // absent: the instance default (GONZBD-313)
 	AllowDuplicate bool   `json:"allow_duplicate"`
 	Name           string `json:"name"`
 }
@@ -583,7 +583,11 @@ func (a *API) indexersResultAdd(w http.ResponseWriter, r *http.Request) {
 	if cat == "" {
 		cat = a.intake.GuessFor(r.Context(), name, ref.Categories)
 	}
-	sub := intake.Submission{URL: ref.Link, Name: name, Category: cat, Priority: in.Priority, StartPaused: in.Paused,
+	paused := a.startPausedDefault(r.Context())
+	if in.Paused != nil {
+		paused = *in.Paused
+	}
+	sub := intake.Submission{URL: ref.Link, Name: name, Category: cat, Priority: in.Priority, StartPaused: paused,
 		AllowDuplicate: in.AllowDuplicate, ViaAPI: viaAPIKey(r), TrustHosts: ref.TrustHosts, Indexer: ref.Indexer, Size: ref.Size}
 	if ref.Protocol == indexers.ProtocolTorrent {
 		// The user picked this release on the Search page, which is asking for it: a torrent goes through the
@@ -631,5 +635,5 @@ func (a *API) indexersResultAdd(w http.ResponseWriter, r *http.Request) {
 	if a.bus != nil {
 		a.bus.Publish("jobs", j.ID, toDTO(j))
 	}
-	writeJSON(w, http.StatusCreated, resultAddOut{ID: j.ID, Name: j.Name, Category: j.Category, Paused: in.Paused})
+	writeJSON(w, http.StatusCreated, resultAddOut{ID: j.ID, Name: j.Name, Category: j.Category, Paused: paused})
 }

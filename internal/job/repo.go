@@ -147,10 +147,10 @@ func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte, cl
 	}
 	_, err := tx.ExecContext(ctx,
 		`INSERT INTO jobs(id, name, category, priority, state, explanation, password, bytes, position,
-		                  output_dir, post_process, source, nzb_hash, created_at, updated_at, post_date, via_api, owner_id, kind)
-		 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		                  output_dir, post_process, source, nzb_hash, created_at, updated_at, post_date, via_api, owner_id, kind, reason_code)
+		 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		j.ID, j.Name, j.Category, j.Priority, string(j.State), j.Password, j.Bytes, pos,
-		j.OutputDir, j.PostProcess, j.Source, j.NZBHash, ts(j.CreatedAt), ts(j.UpdatedAt), j.PostDate, b2i(j.ViaAPI), j.OwnerID, string(j.Kind))
+		j.OutputDir, j.PostProcess, j.Source, j.NZBHash, ts(j.CreatedAt), ts(j.UpdatedAt), j.PostDate, b2i(j.ViaAPI), j.OwnerID, string(j.Kind), string(j.Reason.Code))
 	if err != nil {
 		return err
 	}

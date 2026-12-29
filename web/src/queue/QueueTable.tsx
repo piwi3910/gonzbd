@@ -166,6 +166,9 @@ function notes(j: QueueJob, variant: Variant, f: ReturnType<typeof figures>) {
       warn: true,
     });
   }
+  if (j.state === "paused" && j.paused_reason === "start_paused") {
+    out.push({ text: t("queue.queueTable.startPaused") });
+  }
   if (j.held_by) {
     out.push({
       text: heldText(j.held_by),

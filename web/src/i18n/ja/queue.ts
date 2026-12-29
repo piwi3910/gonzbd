@@ -259,6 +259,7 @@ export const jaQueue = {
   "queue.queue.order.between": "ユーザー間",
   "queue.queue.order.betweenHint":
     "ユーザーごとに 1 ジョブずつ、次のユーザーへと進みます。重みは各ユーザーの使用量設定から決まります。強制と優先度「強制」は引き続き最優先です。",
+  "queue.queueTable.startPaused": "一時停止で追加済み：再開すると開始します",
   "queue.queueTable.heldNetwork":
     "一時停止：VPN またはプロキシが停止中（{reason}）",
   "queue.queue.tab.seeding": "シード",

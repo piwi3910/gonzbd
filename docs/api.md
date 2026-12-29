@@ -617,6 +617,16 @@ gave the end of its premium.
 sites, then the torrent network. Debrid accounts and remote sources have no switch of their own, so they are always
 `enabled`. A key that can only add NZBs, stream or show the widget gets 403.
 
+### Start paused by default
+
+`start_paused_default` of `GET`/`PUT /api/v1/settings/general` (off until set) records a new
+download paused when its request leaves `start_paused` out: `POST /api/v1/jobs`,
+`POST /api/v1/jobs/links` and the search result add (`paused`). A request that sends `false`
+starts the download as before. The SABnzbd and qBittorrent compatible APIs, RSS feeds and the
+watched folder never read it, because Sonarr and Radarr expect a download to start. A job recorded
+paused at intake has `paused_reason` `start_paused` in the job and queue answers until it is
+resumed; a job paused by hand has none.
+
 ### First-run setup
 
 `GET /api/v1/setup/state` (read scope) is what the setup wizard resumes from. `protocols` lists the

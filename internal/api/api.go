@@ -588,6 +588,10 @@ type jobDTO struct {
 	// Failure is why a failed job failed (and user.cancelled for a cancelled
 	// one), as a stable code with parameters and text; absent otherwise.
 	Failure *reasonDTO `json:"failure,omitempty"`
+	// PausedReason says why a paused job is paused when Gonzo recorded it paused at intake:
+	// "start_paused" (the request or the instance default asked for it). Absent for a job the
+	// user paused, a held job and every other state (GONZBD-313).
+	PausedReason string `json:"paused_reason,omitempty"`
 	// OwnerID is the user that added the job; 0 for the system: a job no person added (the
 	// watched folder, RSS, an app using a global key). Owner is the username, set in the lists
 	// and the job's detail, and absent for the system (GONZBD-241).
@@ -611,6 +615,9 @@ func toDTO(j job.Job) jobDTO {
 	}
 	if j.State == job.Failed || j.State == job.Cancelled {
 		d.Failure = toReasonDTO(j.Reason)
+	}
+	if j.State == job.Paused && j.Reason.Code == job.ReasonStartPaused {
+		d.PausedReason = string(job.ReasonStartPaused)
 	}
 	return d
 }

@@ -24,6 +24,9 @@ export const nlSettingsA = {
   "settings.general.useHost": "De tijdzone van de container-host gebruiken",
   "settings.general.useHost.hint":
     "Volg de zone van de host of container (de variabele TZ, anders /etc/localtime) in plaats van er zelf een te kiezen. Dat is nu {zone}",
+  "settings.general.startPaused": "Nieuwe downloads gepauzeerd starten",
+  "settings.general.startPaused.hint":
+    "Downloads die je toevoegt via de webapp, de browserextensie of de native API wachten in de wachtrij tot je ze hervat, tenzij het verzoek anders aangeeft. Downloads die via de SABnzbd- en qBittorrent-compatibele API's, RSS-feeds en de bewaakte map worden toegevoegd starten nog steeds direct",
   "settings.general.baseUrl": "Basis-URL",
   "settings.general.baseUrl.provisioned":
     "Ingesteld met GONZO_BASE_URL of het configuratiebestand; pas het daar aan",
