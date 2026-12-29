@@ -472,6 +472,8 @@ read the new column and ignores the new table.
 Schema 0585 adds `activity.params` (the values of an activity entry that a client words itself, empty for the
 entries that have none); an older version does not read the column.
 Schema 0595 adds `notification_events.code` and `params` (the code and values of a notification event that carries no sentence, `seeding.goal_reached` and `torrent.killswitch`; empty for every older row); an older version does not read them.
+Schema 0600 adds the table of the jobs a PAR2 repair saved (`stats_repair_save`, one row per
+job) and fills it from the jobs that finished after a repair. An older version ignores it.
 
 ### Rollback limits
 
