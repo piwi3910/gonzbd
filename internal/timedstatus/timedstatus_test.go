@@ -90,6 +90,7 @@ func TestTimedPauseExpires(t *testing.T) {
 	var fired []string
 	var fmu sync.Mutex
 	tm := New(Options{Settings: sets, Apply: ap, Clock: clock, OnExpired: func(_ context.Context, kind string) {
+		time.Sleep(50 * time.Millisecond) // a slow callback, as under load: the checks below must wait for it
 		fmu.Lock()
 		fired = append(fired, kind)
 		fmu.Unlock()
@@ -146,8 +147,10 @@ func TestTimedPauseExpires(t *testing.T) {
 	if _, ok, _ := sets.PausedUntil(ctx); ok {
 		t.Fatal("pause_until is still set")
 	}
+	// OnExpired runs after the switch was applied, so the wait above can end before it ran.
+	eventually(t, "the expiry callbacks", func() bool { fmu.Lock(); defer fmu.Unlock(); return len(fired) == 2 })
 	fmu.Lock()
-	if len(fired) != 2 || fired[0] != "limit" || fired[1] != "pause" {
+	if fired[0] != "limit" || fired[1] != "pause" {
 		t.Fatalf("expiry callbacks = %v", fired)
 	}
 	fmu.Unlock()

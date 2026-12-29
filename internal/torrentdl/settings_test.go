@@ -313,7 +313,9 @@ func TestTorrentFilePriority(t *testing.T) {
 		seedDir := t.TempDir()
 		raw, ih := writeTree(t, seedDir, "pri", big, pl, tr.announceURL())
 		reqs := &requestLog{}
-		sd := startSeeder(t, seedDir, raw, seedOpts{upLimit: 768 << 10, requests: reqs})
+		// TCP only: a uTP connection over loopback on a loaded runner can sit in its retransmit back-off for
+		// far longer than this test waits (see TestTorrentKillSwitch), and nothing here is about uTP.
+		sd := startSeeder(t, seedDir, raw, seedOpts{upLimit: 768 << 10, requests: reqs, transport: "tcp"})
 		tr.setPeers(sd.addr())
 		ctx := bounded(t, 90*time.Second)
 		e := newEnv(t)
@@ -326,10 +328,31 @@ func TestTorrentFilePriority(t *testing.T) {
 		var mu = make(chan struct{}, 1)
 		mu <- struct{}{}
 		req.Progress = func(p Progress) { <-mu; last = p; mu <- struct{}{} }
-		go func() { var err error; res, err = d.Run(ctx, req); done <- err }()
-		waitUntil(t, ctx, "the download to be under way", func() bool { return d.FileProgress(j.ID)[0] > 4*pl })
+		ended := make(chan struct{})
+		go func() { var err error; res, err = d.Run(ctx, req); done <- err; close(ended) }()
+		// A wait that gives up says where the download stood: whether the two clients ever met, and what moved.
+		defer func() {
+			if t.Failed() {
+				ls, ok := d.LiveStats(j.ID)
+				t.Logf("live %+v (running %v), the seeder's torrent %+v, %d announces", ls, ok, sd.t.Stats().ConnStats, tr.announces())
+			}
+		}()
+		// Run returns only when the download is over, which is after these waits: if it has returned, what
+		// they wait for will never come (FileProgress is empty once the job is not running).
+		wait := func(what string, cond func() bool) {
+			t.Helper()
+			waitUntil(t, ctx, what, func() bool {
+				select {
+				case <-ended:
+					t.Fatalf("the run ended while the test waited for %s", what)
+				default:
+				}
+				return cond()
+			})
+		}
+		wait("the download to be under way", func() bool { return d.FileProgress(j.ID)[0] > 4*pl })
 		// The live numbers of the running torrent: its seeder is a peer and the map covers the wanted pieces.
-		waitUntil(t, ctx, "the live numbers", func() bool { ls, ok := d.LiveStats(j.ID); return ok && ls.Peers > 0 && ls.PiecesDone > 0 })
+		wait("the live numbers", func() bool { ls, ok := d.LiveStats(j.ID); return ok && ls.Peers > 0 && ls.PiecesDone > 0 })
 		if ls, _ := d.LiveStats(j.ID); ls.Pieces != 144 || len(ls.Map) == 0 || ls.Map[0] < 0 || ls.Downloaded <= 0 {
 			t.Fatalf("live %+v", ls)
 		}
