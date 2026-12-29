@@ -15938,7 +15938,7 @@ components:
           additionalProperties: true
           description: >
             The values a client puts in the text of `type`, for the entries that have a code to word (for
-            example `audit.source.enabled`, `seeding.goal_reached`, `torrent.killswitch`); absent otherwise.
+            example `audit.source.enabled`, `seeding.goal_reached`, `torrent.killswitch`, `debrid.premium_expiring`); absent otherwise.
             An entry of those types has an empty `title` and `detail`: the client words it from `type` and
             `params` (GONZBD-327).
         read: { type: boolean }
@@ -16146,8 +16146,8 @@ components:
         code:
           type: string
           description: >
-            For an event that carries a code and no sentence (seeding.goal_reached, torrent.killswitch;
-            GONZBD-327): the code, which is the activity type; `subject` and `message` are then empty.
+            For an event that carries a code and no sentence (seeding.goal_reached, torrent.killswitch,
+            debrid.premium_expiring; GONZBD-327, GONZBD-328): the code, which is the activity type; `subject` and `message` are then empty.
         params:
           type: object
           additionalProperties: true
@@ -16156,6 +16156,8 @@ components:
             minutes and uploaded_bytes. torrent.killswitch has state (down or up) and, when down, reason (a
             code: no_interface, interfaces_unreadable, interface_down, interface_no_address,
             interface_missing, no_proxy, proxy_invalid, proxy_unreachable) with interface where it applies.
+            debrid.premium_expiring has account_id, name, service, expires_at, days_left and state (expiring
+            or ended).
         source_kind:
           type: string
           enum: [nzb, http, torrent, remote, debrid]
