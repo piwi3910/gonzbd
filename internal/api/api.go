@@ -97,6 +97,8 @@ type Options struct {
 	HTTP HTTPControl
 	// Debrid builds the clients of the debrid accounts (GONZBD-227); nil serves no accounts.
 	Debrid *debrid.Manager
+	// DebridRules holds the routing rules for debrid (GONZBD-294); nil serves none.
+	DebridRules *debrid.Rules
 	// Torrent controls the torrent downloader (GONZBD-228); nil leaves the live file progress and the
 	// download order of a running job out.
 	Torrent TorrentControl
@@ -273,6 +275,7 @@ type API struct {
 	intake        *intake.Service
 	httpSites     *httpdl.Sites
 	debrid        *debrid.Manager
+	debridRules   *debrid.Rules
 	http          HTTPControl
 	torrent       TorrentControl
 	seeding       SeedingControl                     // GONZBD-229
@@ -374,6 +377,7 @@ func New(o Options) *API {
 	a.intake = o.Intake
 	a.httpSites = o.HTTPSites
 	a.debrid = o.Debrid
+	a.debridRules = o.DebridRules
 	a.http = o.HTTP
 	a.torrent = o.Torrent
 	a.seeding = o.Seeding

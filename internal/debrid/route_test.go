@@ -26,6 +26,11 @@ func TestDebridDecide(t *testing.T) {
 	}
 	noTorrent := in(debrid.CacheNotCached, "", []debrid.Step{dc, tor}, nil)
 	noTorrent.TorrentAllowed = false
+	down := func(cache debrid.CacheState, routes ...debrid.Step) debrid.RouteInput {
+		i := in(cache, "", routes, nil)
+		i.TorrentPathDown = true
+		return i
+	}
 	for name, c := range map[string]struct {
 		in   debrid.RouteInput
 		want want
@@ -42,6 +47,10 @@ func TestDebridDecide(t *testing.T) {
 		"unknown, no hash, refuse":              {in(debrid.CacheUnknown, debrid.ReasonNoHash, nil, []debrid.Step{ref}), want{debrid.RouteRefuse, debrid.ReasonNoHash}},
 		"unknown without a reason is a failure": {in(debrid.CacheUnknown, "", nil, []debrid.Step{ref}), want{debrid.RouteRefuse, debrid.ReasonCheckFailed}},
 		"torrent step, client not allowed":      {noTorrent, want{debrid.RouteDebrid, debrid.ReasonTorrentUnavailable}},
+		"path down, a later step takes it":      {down(debrid.CacheNotCached, tor, du), want{debrid.RouteDebrid, debrid.ReasonTorrentPathDown}},
+		"path down, list used up":               {down(debrid.CacheNotCached, dc, tor), want{debrid.RouteDebrid, debrid.ReasonTorrentPathDown}},
+		"path down, cached is not affected":     {down(debrid.CacheCached, dc, tor), want{debrid.RouteDebrid, debrid.ReasonCached}},
+		"path down, refuse after the step":      {down(debrid.CacheNotCached, tor, ref), want{debrid.RouteDebrid, debrid.ReasonTorrentPathDown}},
 		"no question asked":                     {debrid.RouteInput{Service: debrid.TorBox}, want{debrid.RouteDebrid, debrid.ReasonCacheOff}},
 		"the account was named":                 {debrid.RouteInput{Service: debrid.TorBox, Chosen: true, Checked: true, Routes: []debrid.Step{ref}}, want{debrid.RouteDebrid, debrid.ReasonChosen}},
 	} {

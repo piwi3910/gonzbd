@@ -409,6 +409,8 @@ Multipart or urlencoded form. `urls` holds magnet links or addresses of `.torren
 | `sequentialDownload` (client setting)                                               | downloads in order                                                                |
 | `firstLastPiecePrio`, `contentLayout`, `savepath`, `ratioLimit`, `seedingTimeLimit` | accepted and ignored: Gonzo decides where output goes and when seeding ends (7.7) |
 
+A torrent added here follows its category's debrid route and the [debrid routing rules](usage.md#debrid-services) (GONZBD-294): the rule that matches decides the account, the steps and the wait, and the job records which rule it was. The indexer a rule can match is the host of the download address the client sent (a Prowlarr address names Prowlarr's host, not the indexer behind it); the size and the trackers come from the torrent itself.
+
 ### 7.6 Deleting a torrent
 
 `torrents/delete` has the semantics of the SABnzbd API's queue and history delete, so a client removing a finished torrent does what it does for a finished NZB.

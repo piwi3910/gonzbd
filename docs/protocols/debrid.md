@@ -27,6 +27,12 @@ only passes your request on and downloads the result.
   uncached at the service, refuse) globally and per category. Premiumize and TorBox have a cache check;
   Real-Debrid and AllDebrid do not, so theirs follow the "cannot say" setting.
   The job records the route and why.
+- Can **route by rules**: an ordered list that matches a download on its category, size,
+  indexer, tracker and kind (torrent file, magnet link, hoster link) and sends it to an
+  account group, to none, or only when the service has it cached; the first match wins and
+  the category stays the fallback. A job that waits too long for an uncached item moves
+  to the BitTorrent client or fails, and a torrent step is skipped while the torrent
+  network path is down. The job shows the rule that picked its route.
 - Can name a **group of accounts** per category, in priority order: a job goes to the
   first healthy account with a free slot, and a job whose account fails before its
   transfer starts moves to the next one. The Debrid tab shows each account's health
@@ -40,13 +46,13 @@ logs and diagnostics, sent to that service's host only, and sealed in backups.
 
 ## Where it is described and configured
 
-| Topic                                | Page                                           |
-| ------------------------------------ | ---------------------------------------------- |
-| TorBox Usenet for NZBs               | [TorBox Usenet](../usage.md#torbox-usenet)     |
+| Topic                                        | Page                                           |
+| -------------------------------------------- | ---------------------------------------------- |
+| TorBox Usenet for NZBs                       | [TorBox Usenet](../usage.md#torbox-usenet)     |
 | Accounts, sending, routing, groups, failover | [Debrid services](../usage.md#debrid-services) |
-| Accounts                             | **Debrid** tab of Sources                      |
-| API                                  | [API](../api.md#debrid-accounts)               |
-| Tokens and what a service sees       | [Security](../security.md)                     |
+| Accounts                                     | **Debrid** tab of Sources                      |
+| API                                          | [API](../api.md#debrid-accounts)               |
+| Tokens and what a service sees               | [Security](../security.md)                     |
 
 Compare [BitTorrent](bittorrent.md), where Gonzo downloads and seeds the torrent
 itself.

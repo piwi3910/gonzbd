@@ -7,7 +7,8 @@ are not part of a backup.
 
 ## What a backup contains
 
-- Settings, categories, schedules and the other runtime settings.
+- Settings, categories, schedules and the other runtime settings, including the
+  [debrid routing rules](usage.md#debrid-services).
 - Usenet servers (name, host, port, user) and the API key records.
 - The admin account and other users (the password hash, not the password).
 - Jobs, download checkpoints and history.

@@ -582,7 +582,7 @@ func (a *API) indexersResultAdd(w http.ResponseWriter, r *http.Request) {
 		cat = a.intake.GuessFor(r.Context(), name, ref.Categories)
 	}
 	sub := intake.Submission{URL: ref.Link, Name: name, Category: cat, Priority: in.Priority, StartPaused: in.Paused,
-		AllowDuplicate: in.AllowDuplicate, ViaAPI: viaAPIKey(r), TrustHosts: ref.TrustHosts}
+		AllowDuplicate: in.AllowDuplicate, ViaAPI: viaAPIKey(r), TrustHosts: ref.TrustHosts, Indexer: ref.Indexer, Size: ref.Size}
 	if ref.Protocol == indexers.ProtocolTorrent {
 		// The user picked this release on the Search page, which is asking for it: a torrent goes through the
 		// same intake as a magnet link pasted into the web interface, so a debrid category, the file checks, the

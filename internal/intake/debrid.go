@@ -12,6 +12,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/debrid"
 	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/owner"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
 )
 
 // Debrid routing (GONZBD-227, GONZBD-ADR-19). A torrent, a magnet link or a hoster link goes to a
@@ -36,16 +37,68 @@ type debridRoute struct {
 	Chosen bool
 	// Routes is the ordered list of routes of the category (its own, else the default category's, else
 	// debrid.DefaultRoutes); Unknown is the list for a torrent the check cannot place, empty to treat it
-	// as not cached.
+	// as not cached. A matching routing rule may have replaced both (GONZBD-294).
 	Routes, Unknown []debrid.Step
 	// Group is the accounts the category names in priority order, ID being the one chosen from them
 	// (GONZBD-295); a job fails over within it.
 	Group []string
+	// Rule is the routing rule that picked this route; nil when none matched. Direct says the rule sends
+	// the download to no debrid account.
+	Rule   *debrid.Rule
+	Direct bool
+	// Wait is how long, in seconds, a job sent to the service for an uncached item may wait for it; 0 is
+	// as long as it takes.
+	Wait int
+}
+
+// ruleItem describes sub for the routing rules: what it is, where it came from and, when a rule needs
+// it, what the torrent says of its size and trackers.
+func (s *Service) ruleItem(ctx context.Context, sub *Submission, category string, kind string, rs debrid.RuleSet) (debrid.Item, error) {
+	it := debrid.Item{Category: category, Size: -1, Kind: kind}
+	if sub.Size > 0 {
+		it.Size = sub.Size
+	}
+	if n := strings.TrimSpace(sub.Indexer); n != "" {
+		it.Indexers = append(it.Indexers, n)
+	}
+	raw := strings.TrimSpace(sub.URL)
+	if raw != "" && !torrentmeta.LooksLikeMagnet(raw) {
+		if h := debrid.HostOf(raw); h != "" {
+			it.Indexers = append(it.Indexers, h)
+		}
+	}
+	if kind != debrid.RuleKindHosterLink && rs.NeedsFacts() {
+		ti, err := s.torrentInfo(ctx, sub)
+		if err != nil {
+			return it, err
+		}
+		if it.Size < 0 {
+			it.Size = ti.Size
+		}
+		it.Trackers = ti.Trackers
+	}
+	return it, nil
+}
+
+// ruleKind says which kind of download a rule sees sub as; "" when no rule applies to it.
+func ruleKind(sub Submission) string {
+	switch {
+	case sub.Remote != nil:
+		return ""
+	case DetectKind(sub) == job.KindTorrent:
+		if torrentmeta.LooksLikeMagnet(strings.TrimSpace(sub.URL)) {
+			return debrid.RuleKindMagnet
+		}
+		return debrid.RuleKindTorrentFile
+	case sub.Kind == SubmitHTTP && debridable(sub) && len(sub.NZB) == 0 && !isMetalink(sub):
+		return debrid.RuleKindHosterLink
+	}
+	return ""
 }
 
 // debridTarget returns the account sub goes to, "" when it goes to none. A submission that names an
 // account the user may not use, or cannot go to debrid at all, is an InputError.
-func (s *Service) debridTarget(ctx context.Context, sub Submission) (debridRoute, error) {
+func (s *Service) debridTarget(ctx context.Context, sub *Submission) (debridRoute, error) {
 	if s.o.DebridAccounts == nil {
 		if sub.Debrid != "" {
 			return debridRoute{}, &InputError{Title: "debrid is not available", Detail: "no debrid accounts can be used here"}
@@ -63,18 +116,57 @@ func (s *Service) debridTarget(ctx context.Context, sub Submission) (debridRoute
 			}
 			return debridRoute{}, err
 		}
-		if !debridable(sub) {
+		if !debridable(*sub) {
 			return debridRoute{}, &InputError{Title: "not for a debrid service", Detail: "only a torrent, a magnet link or an http(s) link to a hoster can be sent to a debrid account"}
 		}
 		return debridRoute{ID: id, Chosen: true, Group: []string{id}}, nil
 	}
-	if DetectKind(sub) != job.KindTorrent {
+	kind := ruleKind(*sub)
+	if kind == "" {
 		return debridRoute{}, nil
 	}
-	_, cat, err := s.resolveCategory(ctx, sub, nil)
+	category, cat, err := s.resolveCategory(ctx, *sub, nil)
 	if err != nil {
 		return debridRoute{}, err
 	}
+	base := s.categoryRoute(ctx, cat)
+	var rs debrid.RuleSet
+	if s.o.DebridRules != nil {
+		var rerr error
+		if rs, rerr = s.o.DebridRules.Get(ctx); rerr != nil {
+			s.log.Warn("intake: cannot read the debrid routing rules, routing by category", "err", rerr)
+		}
+	}
+	it := debrid.Item{Category: category, Size: -1, Kind: kind}
+	if len(rs.Rules) > 0 {
+		if it, err = s.ruleItem(ctx, sub, category, kind, rs); err != nil {
+			return debridRoute{}, err
+		}
+	}
+	plan := planRoute(rs, it, base)
+	if plan.Direct {
+		return debridRoute{Rule: plan.Rule, Direct: true}, nil
+	}
+	if kind == debrid.RuleKindHosterLink && plan.Rule == nil {
+		return debridRoute{}, nil // only a rule sends a link to a hoster to an account
+	}
+	if plan.ID == "" || plan.ID == categories.DebridNone {
+		return debridRoute{}, nil
+	}
+	group := plan.Group
+	if len(group) == 0 {
+		group = []string{plan.ID}
+	}
+	id, err := s.pickDebrid(ctx, group)
+	if err != nil || id == "" {
+		return debridRoute{}, err // an empty id: every account of the group was removed, the route is gone
+	}
+	return debridRoute{ID: id, Group: group, Routes: plan.Routes, Unknown: plan.Unknown, Rule: plan.Rule, Wait: plan.Wait}, nil
+}
+
+// categoryRoute is what a category (or else the default category) says about debrid: the account, the
+// group of accounts in priority order, and the two route lists.
+func (s *Service) categoryRoute(ctx context.Context, cat categories.Category) routePlan {
 	id, routes, unknown, group := cat.DebridAccount, cat.DebridRoutes, cat.DebridUnknownRoutes, cat.DebridAccounts
 	if cat.Name != categories.Default && s.o.Categories != nil {
 		if def, derr := s.o.Categories.Get(ctx, ""); derr == nil {
@@ -89,17 +181,46 @@ func (s *Service) debridTarget(ctx context.Context, sub Submission) (debridRoute
 			}
 		}
 	}
-	if id == "" || id == categories.DebridNone {
-		return debridRoute{}, nil
+	return routePlan{ID: id, Group: group, Routes: debrid.Steps(routes), Unknown: debrid.Steps(unknown)}
+}
+
+// routePlan is where a download goes at a debrid service before an account is picked: the account and
+// the group it is picked from, the two route lists, and the routing rule that set them (GONZBD-294).
+type routePlan struct {
+	ID              string
+	Group           []string
+	Routes, Unknown []debrid.Step
+	// Rule is the first rule that matched, nil when none did; Pos is its position in the rule set.
+	Rule *debrid.Rule
+	Pos  int
+	// Direct says the rule sends the download to no account.
+	Direct bool
+	// Wait is the longest wait, in seconds, at a debrid_uncached step; 0 is no limit.
+	Wait int
+}
+
+// planRoute lays the first matching rule over what the category says: a rule's account group and route
+// list replace the category's when it has them, and what it leaves empty stays as the category had it.
+func planRoute(rs debrid.RuleSet, it debrid.Item, base routePlan) routePlan {
+	p := base
+	p.Pos, p.Wait = -1, rs.UncachedMaxWait
+	rule, pos, ok := rs.First(it)
+	if !ok {
+		return p
 	}
-	if len(group) == 0 {
-		group = []string{id}
+	p.Rule, p.Pos = &rule, pos
+	if rule.UncachedMaxWait > 0 {
+		p.Wait = rule.UncachedMaxWait
 	}
-	id, err = s.pickDebrid(ctx, group)
-	if err != nil || id == "" {
-		return debridRoute{}, err // an empty id: every account of the group was removed, the route is gone
+	if rule.Direct {
+		p.Direct = true
+		return p
 	}
-	return debridRoute{ID: id, Group: group, Routes: debrid.Steps(routes), Unknown: debrid.Steps(unknown)}, nil
+	if len(rule.Accounts) > 0 {
+		p.ID, p.Group = rule.Accounts[0], rule.Accounts
+	}
+	p.Routes, p.Unknown = rule.Lists(base.Routes, base.Unknown)
+	return p
 }
 
 // pickDebrid chooses the account of a group for a new job: the first healthy one with a free slot
@@ -160,7 +281,7 @@ func (s *Service) checkKinds(ctx context.Context, subs []Submission) error {
 // the job shows a redacted source.
 func (s *Service) prepareDebrid(ctx context.Context, sub Submission, acct string) (job.NewJob, error) {
 	raw := strings.TrimSpace(sub.URL)
-	src := job.DebridSource{AccountID: acct, Group: sub.DebridGroup}
+	src := job.DebridSource{AccountID: acct, Group: sub.DebridGroup, UncachedWait: sub.ruleWait, After: sub.ruleAfter}
 	display, name := "", ""
 	switch {
 	case len(sub.NZB) > 0:

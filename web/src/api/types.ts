@@ -472,11 +472,64 @@ export interface JobRoute {
     | "no_check"
     | "check_failed"
     | "no_hash"
-    | "torrent_unavailable";
+    | "torrent_unavailable"
+    | "torrent_path_down"
+    | "rule_direct"
+    | "rule"
+    | "uncached_wait_expired";
   /** The reason in English. */
   reason?: string;
   /** The debrid service's name. */
   service?: string;
+  /** The routing rule that picked the route (GONZBD-294); absent when none did. */
+  rule_id?: string;
+  rule_name?: string;
+}
+
+/** The kinds of download a routing rule can match (GONZBD-294). */
+export type RuleKind = "torrent_file" | "magnet" | "hoster_link";
+
+/** One routing rule for debrid (GONZBD-294). */
+export interface DebridRule {
+  id?: string;
+  name: string;
+  enabled: boolean;
+  match?: {
+    categories?: string[];
+    min_size?: number;
+    max_size?: number;
+    indexers?: string[];
+    trackers?: string[];
+    kinds?: RuleKind[];
+  };
+  only_when_cached?: boolean;
+  direct?: boolean;
+  accounts?: string[];
+  routes?: RouteStep[];
+  uncached_max_wait?: number;
+}
+
+export interface DebridRules {
+  rules: DebridRule[];
+  uncached_max_wait: number;
+}
+
+/** Where a sample download goes under the routing rules (GONZBD-294). */
+export interface DebridRuleTest {
+  source: "rule" | "category" | "none";
+  rule: DebridRule | null;
+  position: number;
+  category: string;
+  direct: boolean;
+  accounts: string[];
+  routes: string[];
+  unknown_routes: string[];
+  outcomes: {
+    cache?: "cached" | "not_cached" | "unknown";
+    route: "debrid" | "torrent" | "refuse";
+    reason_code: string;
+    wait?: number;
+  }[];
 }
 
 /** A debrid account (GONZBD-227); the token is always the mask. */

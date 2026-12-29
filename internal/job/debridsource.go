@@ -55,6 +55,13 @@ type DebridSource struct {
 	Group   []string
 	Tried   []string
 	Started bool
+	// UncachedWait is how long, in seconds, the job may wait at the service for an item the cache check
+	// found not cached (0 is as long as it takes); After are the steps of its route list behind the one
+	// that took it, for when the wait is over (GONZBD-294). AddedAt is when the item was added at the
+	// service; zero until it was.
+	UncachedWait int
+	After        []string
+	AddedAt      time.Time
 }
 
 // DebridHash identifies what a debrid job fetches, for duplicate detection.
@@ -104,8 +111,8 @@ func decodeIDs(s string) []string {
 
 func insertDebridTx(ctx context.Context, tx *sql.Tx, id string, src DebridSource, now time.Time) error {
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO job_debrid(job_id, account_id, input, source, torrent, group_ids, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		id, src.AccountID, src.Input, src.Magnet, base64.StdEncoding.EncodeToString(src.Torrent), encodeIDs(src.Group), ts(now)); err != nil {
+		`INSERT INTO job_debrid(job_id, account_id, input, source, torrent, group_ids, uncached_wait, after_steps, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		id, src.AccountID, src.Input, src.Magnet, base64.StdEncoding.EncodeToString(src.Torrent), encodeIDs(src.Group), max(src.UncachedWait, 0), encodeIDs(src.After), ts(now)); err != nil {
 		return err
 	}
 	_, err := tx.ExecContext(ctx, `UPDATE jobs SET nzb_hash = ? WHERE id = ? AND nzb_hash = ''`, DebridHash(src), id)
@@ -121,11 +128,11 @@ func (r *Repo) DebridSource(ctx context.Context, id string) (DebridSource, error
 		return DebridSource{}, err
 	}
 	var s DebridSource
-	var torrent, files, group, tried string
+	var torrent, files, group, tried, after, added string
 	var deleted, started int
 	err := r.s.Read().QueryRowContext(ctx,
-		`SELECT account_id, input, source, torrent, remote_id, remote_status, percent, files, file_idx, remote_deleted, group_ids, tried, started FROM job_debrid WHERE job_id = ?`, id).
-		Scan(&s.AccountID, &s.Input, &s.Magnet, &torrent, &s.RemoteID, &s.RemoteStatus, &s.Percent, &files, &s.FileIdx, &deleted, &group, &tried, &started)
+		`SELECT account_id, input, source, torrent, remote_id, remote_status, percent, files, file_idx, remote_deleted, group_ids, tried, started, uncached_wait, after_steps, added_at FROM job_debrid WHERE job_id = ?`, id).
+		Scan(&s.AccountID, &s.Input, &s.Magnet, &torrent, &s.RemoteID, &s.RemoteStatus, &s.Percent, &files, &s.FileIdx, &deleted, &group, &tried, &started, &s.UncachedWait, &after, &added)
 	if errors.Is(err, sql.ErrNoRows) {
 		return DebridSource{}, ErrNoDebridSource
 	}
@@ -143,7 +150,12 @@ func (r *Repo) DebridSource(ctx context.Context, id string) (DebridSource, error
 		}
 	}
 	s.RemoteDeleted, s.Started = deleted != 0, started != 0
-	s.Group, s.Tried = decodeIDs(group), decodeIDs(tried)
+	s.Group, s.Tried, s.After = decodeIDs(group), decodeIDs(tried), decodeIDs(after)
+	if added != "" {
+		if t, perr := time.Parse(time.RFC3339Nano, added); perr == nil {
+			s.AddedAt = t
+		}
+	}
 	return s, nil
 }
 
@@ -155,7 +167,7 @@ func (r *Repo) SetDebridAccount(ctx context.Context, id, accountID string, tried
 	moved := false
 	err := r.s.TxGroup(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx,
-			`UPDATE job_debrid SET account_id = ?, tried = ?, remote_id = '', remote_status = '', percent = 0, files = '[]', file_idx = 0, remote_deleted = 0, updated_at = ? WHERE job_id = ? AND started = 0`,
+			`UPDATE job_debrid SET account_id = ?, tried = ?, remote_id = '', remote_status = '', percent = 0, files = '[]', file_idx = 0, remote_deleted = 0, added_at = '', updated_at = ? WHERE job_id = ? AND started = 0`,
 			accountID, encodeIDs(tried), ts(r.now()), id)
 		if err != nil {
 			return err
@@ -200,9 +212,13 @@ func (r *Repo) DebridSlotsInUse(ctx context.Context) (map[string]int, error) {
 // the item (it was deleted at the service, or it failed there and a retry adds it anew).
 func (r *Repo) SetDebridRemote(ctx context.Context, id, remoteID string) error {
 	return r.s.TxGroup(ctx, func(tx *sql.Tx) error {
+		added := ""
+		if remoteID != "" {
+			added = ts(r.now())
+		}
 		_, err := tx.ExecContext(ctx,
-			`UPDATE job_debrid SET remote_id = ?, remote_status = '', percent = 0, files = '[]', file_idx = 0, remote_deleted = 0, updated_at = ? WHERE job_id = ?`,
-			remoteID, ts(r.now()), id)
+			`UPDATE job_debrid SET remote_id = ?, remote_status = '', percent = 0, files = '[]', file_idx = 0, remote_deleted = 0, added_at = ?, updated_at = ? WHERE job_id = ?`,
+			remoteID, added, ts(r.now()), id)
 		return err
 	})
 }
@@ -313,4 +329,41 @@ func (r *Repo) DebridCleanups(ctx context.Context, states ...State) ([]DebridCle
 		out = append(out, c)
 	}
 	return out, rows.Err()
+}
+
+// ConvertDebridToTorrent turns the debrid job id into a torrent job of the BitTorrent client
+// (GONZBD-294): the job waited at the service for an item that was not cached until its limit ran out
+// and the next step of its route list is the torrent step. The debrid source, and the web file the
+// service's address had made, are dropped; the route is replaced by route; the size and the duplicate
+// key are those of the torrent. The caller puts the job back in the queue.
+func (r *Repo) ConvertDebridToTorrent(ctx context.Context, id string, src TorrentSource, bytes int64, route Route) error {
+	if err := r.visible(ctx, id); err != nil {
+		return err
+	}
+	err := r.s.TxGroup(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `DELETE FROM job_debrid WHERE job_id = ?`, id)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return ErrNoDebridSource
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM job_http WHERE job_id = ?`, id); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE jobs SET kind = ?, bytes = ?, nzb_hash = '' WHERE id = ?`, string(KindTorrent), bytes, id); err != nil {
+			return err
+		}
+		if err := insertTorrentTx(ctx, tx, id, src, r.now()); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM job_route WHERE job_id = ?`, id); err != nil {
+			return err
+		}
+		return insertRouteTx(ctx, tx, id, route)
+	})
+	if err == nil {
+		r.changed(ctx, id)
+	}
+	return err
 }

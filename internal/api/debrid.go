@@ -25,6 +25,7 @@ func (a *API) debridRoutes(h func(string, http.HandlerFunc)) {
 	h("DELETE /api/v1/settings/debrid-accounts/{id}", a.deleteDebridAccount)
 	h("GET /api/v1/settings/routing", a.getRouting)
 	h("PUT /api/v1/settings/routing", a.putRouting)
+	a.debridRulesRoutes(h)
 }
 
 type debridAccountDTO struct {
@@ -376,13 +377,16 @@ type routeDTO struct {
 	Reason     string `json:"reason,omitempty"`
 	// Service is the debrid service's name.
 	Service string `json:"service,omitempty"`
+	// RuleID and RuleName are the routing rule (GONZBD-294) that picked the route; absent when none did.
+	RuleID   string `json:"rule_id,omitempty"`
+	RuleName string `json:"rule_name,omitempty"`
 }
 
 func toRouteDTO(r *job.Route) *routeDTO {
 	if r == nil {
 		return nil
 	}
-	return &routeDTO{Route: r.Route, Cache: r.Cache, ReasonCode: r.Code, Reason: r.Reason, Service: r.Service}
+	return &routeDTO{Route: r.Route, Cache: r.Cache, ReasonCode: r.Code, Reason: r.Reason, Service: r.Service, RuleID: r.RuleID, RuleName: r.RuleName}
 }
 
 // routingDTO is the routing of torrents that go to a debrid account (GONZBD-293): the ordered list of

@@ -418,12 +418,45 @@ A job that went through the decision has `route` in its detail
 (`GET /api/v1/jobs/{id}`, `detail.route`) and in each entry of `GET /api/v1/history`:
 `route` (`debrid` or `torrent`), `cache` (`cached`, `not_cached`, `unknown`), `reason_code`
 (`cache_off`, `chosen`, `cached`, `not_cached`, `no_check`, `check_failed`, `no_hash`,
-`torrent_unavailable`), `reason` in English and `service`.
+`torrent_unavailable`, `torrent_path_down`, `rule_direct`, `rule`, `uncached_wait_expired`),
+`reason` in English, `service` and, when a [routing rule](#routing-rules) picked the route,
+`rule_id` and `rule_name`.
 
 On the queue, a
 debrid job reports `remote` (`queued`, `downloading`, `ready`) and
 `remote_percent` while the service works, in the queue list and in the `job`
 events.
+
+#### Routing rules
+
+`GET /api/v1/settings/debrid-rules` (read scope) returns the ordered rules (GONZBD-294) that
+route a download on top of its category: `rules`, `uncached_max_wait` (the default wait,
+in seconds, at a `debrid_uncached` step; 0 is no limit) and the values a rule may use
+(`kinds`, `steps`). `PUT` (admin) replaces the whole list; the order of the array is the
+order of the rules, a rule without an `id` gets one, and an unknown account, kind or step,
+an upside-down size range or a negative wait is **400** with the cause. A rule has:
+
+- `name`, `enabled`;
+- `match`: `categories`, `min_size` and `max_size` (bytes, 0 for no bound; a download of
+  unknown size does not match a bound), `indexers`, `trackers` (host names, a subdomain
+  matches) and `kinds` (`torrent_file`, `magnet`, `hoster_link`); every condition that is set
+  must hold;
+- `direct` (no debrid account), or `accounts` (ids in priority order, empty follows the
+  category) with `routes` (steps as in the routing above, empty follows the category) and
+  `only_when_cached` (the list becomes `debrid_cached` followed by the fallback);
+- `uncached_max_wait`: seconds a job sent to the service at a `debrid_uncached` step waits
+  before it takes the next step of its list (`torrent`, which makes it a torrent job) or
+  fails; 0 follows the default.
+
+`POST /api/v1/settings/debrid-rules/test` (admin) takes `sample` (`category`, `size`,
+`indexer`, `trackers`, `kind`) and optionally `rules` (a draft, in the shape of the
+`PUT`, which is not saved) and answers where the sample goes: `source` (`rule`,
+`category` or `none`), the matching `rule` and its `position` (-1 for none), `accounts`,
+`routes`, `unknown_routes`, and one `outcomes` entry per answer of the cache check with the
+`route`, the `reason_code` and, for an uncached item sent to the service, the `wait` in
+seconds. Nothing is sent to a service. The rules live in the settings, so a backup holds
+them. `POST /api/v1/jobs` and `POST /api/v1/jobs/links` and the qBittorrent-compatible
+API all route through them.
 
 **TorBox Usenet.** `PUT /api/v1/categories/{name}` takes `torbox_usenet` (`""` to follow the
 default category, `off`, `fallback` or `always`) and `torbox_account` (the id of a TorBox

@@ -191,6 +191,15 @@ export const nlJob = {
     "De torrent heeft geen infohash om te controleren",
   "job.route.reason.torrent_unavailable":
     "Deze download mag de BitTorrent-client niet gebruiken en ging daarom naar {service}",
+  "job.route.reason.torrent_path_down":
+    "Het netwerkpad voor torrents is uitgevallen, dus de torrentstap is overgeslagen en het ging naar {service}",
+  "job.route.reason.rule_direct":
+    "Een routeringsregel stuurt het naar geen enkel debrid-account",
+  "job.route.reason.rule":
+    "Een routeringsregel heeft het naar {service} gestuurd",
+  "job.route.reason.uncached_wait_expired":
+    "{service} had het niet op tijd klaar, dus het ging door naar de BitTorrent-client",
+  "job.route.rule": "Routeringsregel",
   "job.source.debrid.account": "Account",
   "job.source.debrid.deleted": "Van de dienst verwijderd",
   "job.source.debrid.fetched": "Opgehaald",

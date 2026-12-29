@@ -193,6 +193,14 @@ export const plJob = {
     "Torrent nie ma skrótu informacyjnego do sprawdzenia",
   "job.route.reason.torrent_unavailable":
     "To pobieranie nie może używać klienta BitTorrent, więc trafiło do {service}",
+  "job.route.reason.torrent_path_down":
+    "Ścieżka sieciowa torrentów jest wyłączona, więc krok torrent pominięto i trafiło do {service}",
+  "job.route.reason.rule_direct":
+    "Reguła routingu nie wysyła tego do żadnego konta debrid",
+  "job.route.reason.rule": "Reguła routingu wysłała to do {service}",
+  "job.route.reason.uncached_wait_expired":
+    "{service} nie miał tego gotowego na czas, więc przeszło do klienta BitTorrent",
+  "job.route.rule": "Reguła routingu",
   "job.source.debrid.account": "Konto",
   "job.source.debrid.deleted": "Usunięte z usługi",
   "job.source.debrid.fetched": "Pobrano",

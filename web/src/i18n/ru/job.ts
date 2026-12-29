@@ -187,6 +187,14 @@ export const ruJob = {
   "job.route.reason.no_hash": "У торрента нет инфо-хэша для проверки",
   "job.route.reason.torrent_unavailable":
     "Эта загрузка не может использовать клиент BitTorrent, поэтому она ушла в {service}",
+  "job.route.reason.torrent_path_down":
+    "Сетевой путь торрентов недоступен, поэтому шаг torrent пропущен и загрузка ушла в {service}",
+  "job.route.reason.rule_direct":
+    "Правило маршрутизации не отправляет это ни в один аккаунт debrid",
+  "job.route.reason.rule": "Правило маршрутизации отправило это в {service}",
+  "job.route.reason.uncached_wait_expired":
+    "{service} не подготовил это вовремя, поэтому загрузка перешла к клиенту BitTorrent",
+  "job.route.rule": "Правило маршрутизации",
   "job.source.debrid.account": "Аккаунт",
   "job.source.debrid.deleted": "Удалён из сервиса",
   "job.source.debrid.fetched": "Получено",

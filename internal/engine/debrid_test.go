@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -11,10 +12,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/anacrolix/torrent"
+
 	"github.com/piwi3910/gonzo/internal/debrid"
 	"github.com/piwi3910/gonzo/internal/debrid/debridtest"
 	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/outbound"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
+	"github.com/piwi3910/gonzo/internal/torrentdl/torrenttest"
 )
 
 // remoteLog records the states the service reported while a job ran.
@@ -427,6 +432,91 @@ func TestDebridFailover(t *testing.T) {
 		}
 		if err := v.repo.SetDebridAccount(context.Background(), j.ID, ids[1], nil); !errors.Is(err, job.ErrDebridStarted) {
 			t.Errorf("moving a started job: %v", err)
+		}
+	})
+}
+
+// TestDebridUncachedWaitLimit (GONZBD-294): a job that was sent to the service for an item that is not
+// cached waits for it only as long as its limit says. Then the item is deleted at the service and the job
+// takes the next step of its route list: the BitTorrent client (the job becomes a torrent job, goes on
+// and completes, and its route says why), or it fails with a reason that names the service and the limit
+// when no step is left. A job without a limit keeps waiting.
+// Fails if the job waits for ever, is moved before its limit, keeps its item at the service, is lost when
+// the next step is the torrent client, or fails without saying so.
+func TestDebridUncachedWaitLimit(t *testing.T) {
+	t.Run("moves on to the BitTorrent client", func(t *testing.T) {
+		v := newEnv(t)
+		files := map[string][]byte{"ep1.mkv": remoteData(120_000, 51)}
+		sw := torrenttest.New(t, "Show", files, 32<<10)
+		fake := debridtest.New(t, debrid.TorBox)
+		fake.QueuedPolls = 100000 // the service never gets there
+		m, acct := v.debridEnv(debrid.TorBox, fake)
+		dl := v.torrentDownloader(func(o *torrentdl.Options) { o.Client = func(c *torrent.ClientConfig) { c.DisableIPv6 = true } })
+		start := time.Now()
+		js, err := v.repo.SubmitBatch(context.Background(), []job.NewJob{{
+			Name: "Show", Kind: job.KindDebrid,
+			Debrid: &job.DebridSource{AccountID: acct, Input: job.DebridTorrent, Torrent: sw.Torrent, UncachedWait: 1, After: []string{"torrent"}},
+			Route:  &job.Route{Route: "debrid", Cache: "not_cached", Code: "not_cached", Reason: "sent anyway", Service: "TorBox", RuleID: "rule_a", RuleName: "Big packs"},
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		eng := v.engine(func(o *Options) {
+			v.debridOptions(m, nil)(o)
+			o.Torrent = dl
+			o.Limits = func() SpeedLimits { return SpeedLimits{} }
+		})
+		v.start(eng)
+		done := v.waitState(js[0].ID, 30*time.Second, job.Completed, job.Failed)
+		if done.State != job.Completed {
+			t.Fatalf("state %s: %s", done.State, done.Explanation)
+		}
+		if took := time.Since(start); took < time.Second {
+			t.Errorf("the job moved on after %s, before its limit of 1s", took)
+		}
+		got, err := v.repo.Get(context.Background(), js[0].ID)
+		if err != nil || got.Kind != job.KindTorrent {
+			t.Errorf("the job is %s (%v), want a torrent job", got.Kind, err)
+		}
+		rt, ok, _ := v.repo.Route(context.Background(), js[0].ID)
+		if !ok || rt.Route != "torrent" || rt.Code != debrid.ReasonUncachedWaitExpired || rt.RuleName != "Big packs" || !strings.Contains(rt.Reason, "1s") {
+			t.Errorf("route %+v", rt)
+		}
+		if _, deleted := fake.Snapshot(); len(deleted) != 1 {
+			t.Errorf("the item at the service was not deleted: %v", deleted)
+		}
+		if _, err := v.repo.DebridSource(context.Background(), js[0].ID); !errors.Is(err, job.ErrNoDebridSource) {
+			t.Errorf("the moved job still has a debrid source: %v", err)
+		}
+		if b, err := os.ReadFile(filepath.Join(v.comp, "Show", "ep1.mkv")); err != nil || !bytes.Equal(b, files["ep1.mkv"]) {
+			t.Errorf("published file: %v", err)
+		}
+	})
+	t.Run("fails clearly when no step is left", func(t *testing.T) {
+		v := newEnv(t)
+		fake := debridtest.New(t, debrid.TorBox)
+		fake.QueuedPolls = 100000
+		m, acct := v.debridEnv(debrid.TorBox, fake)
+		j := v.submitDebrid("Stuck", job.DebridSource{AccountID: acct, Input: job.DebridMagnet, Magnet: "magnet:?xt=urn:btih:abc", UncachedWait: 1, After: []string{"refuse"}})
+		v.start(v.engine(v.debridOptions(m, nil)))
+		done := v.waitState(j.ID, 30*time.Second, job.Completed, job.Failed)
+		if done.State != job.Failed || !strings.Contains(done.Explanation, "TorBox") || !strings.Contains(done.Explanation, "1s") || !strings.Contains(done.Explanation, "route list") {
+			t.Errorf("state %s: %q", done.State, done.Explanation)
+		}
+		if _, deleted := fake.Snapshot(); len(deleted) != 1 {
+			t.Errorf("the item at the service was not deleted: %v", deleted)
+		}
+	})
+	t.Run("no limit keeps waiting", func(t *testing.T) {
+		v := newEnv(t)
+		fake := debridtest.New(t, debrid.TorBox)
+		fake.QueuedPolls = 100000
+		m, acct := v.debridEnv(debrid.TorBox, fake)
+		j := v.submitDebrid("Patient", job.DebridSource{AccountID: acct, Input: job.DebridMagnet, Magnet: "magnet:?xt=urn:btih:abc", After: []string{"refuse"}})
+		v.start(v.engine(v.debridOptions(m, nil)))
+		time.Sleep(1500 * time.Millisecond)
+		if got, _ := v.repo.Get(context.Background(), j.ID); got.State == job.Failed || got.State == job.Completed {
+			t.Errorf("a job without a limit ended: %s %q", got.State, got.Explanation)
 		}
 	})
 }
