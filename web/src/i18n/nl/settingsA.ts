@@ -1106,4 +1106,6 @@ export const nlSettingsA = {
   "settings.categoriesCard.debrid.fallback.add":
     "Een terugvalaccount toevoegen",
   "settings.categoriesCard.debrid.fallback.pick": "Kies een account",
+  "settings.debrid.premiumUnknown":
+    "De dienst geeft niet aan wanneer het premium eindigt.",
 } satisfies Record<keyof typeof settingsA, string>;

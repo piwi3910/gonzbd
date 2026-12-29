@@ -116,4 +116,10 @@ export const deActivity = {
     "Der SOCKS5-Proxy antwortet nicht.",
   "activity.coded.killSwitch.reason.unknown":
     "Der Netzwerkpfad ist nicht nutzbar.",
+  "activity.coded.debridPremium.ending":
+    "{name}: Das Premium endet in {days, plural, one {# Tag} other {# Tagen}}",
+  "activity.coded.debridPremium.today": "{name}: Das Premium endet heute",
+  "activity.coded.debridPremium.ended": "{name}: Das Premium ist abgelaufen",
+  "activity.coded.debridPremium.detail":
+    "{service}-Konto {name}, Premium bis {date}. Verlängern Sie es, damit Downloads weiter über dieses Konto laufen.",
 } satisfies Record<keyof typeof activity, string>;

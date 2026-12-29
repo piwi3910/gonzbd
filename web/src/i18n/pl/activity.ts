@@ -114,4 +114,10 @@ export const plActivity = {
     "Serwer proxy SOCKS5 nie odpowiada.",
   "activity.coded.killSwitch.reason.unknown":
     "Ścieżka sieciowa jest nieużyteczna.",
+  "activity.coded.debridPremium.ending":
+    "{name}: premium kończy się za {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+  "activity.coded.debridPremium.today": "{name}: premium kończy się dzisiaj",
+  "activity.coded.debridPremium.ended": "{name}: premium wygasło",
+  "activity.coded.debridPremium.detail":
+    "Konto {service} {name}, premium do {date}. Odnów je, aby pobieranie przez to konto trwało dalej.",
 } satisfies Record<keyof typeof activity, string>;

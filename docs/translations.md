@@ -125,7 +125,7 @@ feature.
 - A failure reason code needs a `history.reason.<code>` text in every language
   (for example `history.reason.download.checksum_mismatch` of the web file
   downloads, GONZBD-224).
-- An activity entry that carries a code and params instead of a sentence (`seeding.goal_reached`, `torrent.killswitch`; GONZBD-327) needs `activity.coded.<event>.*` texts in every language, put together by `codedText` in `activity/model.ts`; the notification log words its `code` the same way, and the server sends English text only to channels that cannot translate (ntfy, e-mail, chat, push).
+- An activity entry that carries a code and params instead of a sentence (`seeding.goal_reached`, `torrent.killswitch`, `debrid.premium_expiring`; GONZBD-327, GONZBD-328) needs `activity.coded.<event>.*` texts in every language, put together by `codedText` in `activity/model.ts`; the notification log words its `code` the same way, and the server sends English text only to channels that cannot translate (ntfy, e-mail, chat, push).
 - A message of the settings import needs an `importMsg.<code>` text in every language, the server code without its `import.` prefix (`importMsg.same_as_existing`, from `importMessages.ts`); the catalogue test lists the codes from `internal/clientimport`.
 - A key built at run time (a failure code, a state name) is declared where it
   is built with a comment `// i18n: history.failure.*`, so the unused-key check

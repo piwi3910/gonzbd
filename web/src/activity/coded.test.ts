@@ -63,3 +63,40 @@ describe("entries with a code and params (GONZBD-327)", () => {
     expect(codedText("job.failed", undefined)).toBeUndefined();
   });
 });
+
+describe("debrid premium entries (GONZBD-328)", () => {
+  const params = {
+    account_id: "deb_1",
+    name: "main",
+    service: "torbox",
+    expires_at: "2030-01-01T00:00:00Z",
+    days_left: 3,
+    state: "expiring",
+  };
+
+  it("words the warning, the last day and the end from the params", () => {
+    const warn = ev({ type: "debrid.premium_expiring", params });
+    expect(eventTitle(warn)).toBe("main: the premium ends in 3 days");
+    expect(eventDetail(warn)).toContain("TorBox account main, premium until");
+    const today = ev({
+      type: "debrid.premium_expiring",
+      params: { ...params, days_left: 0 },
+    });
+    expect(eventTitle(today)).toBe("main: the premium ends today");
+    const ended = ev({
+      type: "debrid.premium_expiring",
+      params: { ...params, days_left: -1, state: "ended" },
+    });
+    expect(eventTitle(ended)).toBe("main: the premium has ended");
+  });
+
+  it("keeps the sentence of an entry written before the event was coded", () => {
+    const old = ev({
+      type: "debrid.premium_expiring",
+      title: "main: the premium ends in 3 days",
+      detail: "old",
+    });
+    expect(eventTitle(old)).toBe("main: the premium ends in 3 days");
+    expect(eventDetail(old)).toBe("old");
+  });
+});

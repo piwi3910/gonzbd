@@ -83,6 +83,8 @@ function HealthDetails({ a }: { a: DebridAccount }) {
     );
   } else if (h.premium === false) {
     lines.push(t("settings.debrid.premiumNone"));
+  } else if (h.premium === true) {
+    lines.push(t("settings.debrid.premiumUnknown"));
   }
   if (h.slots > 0)
     lines.push(

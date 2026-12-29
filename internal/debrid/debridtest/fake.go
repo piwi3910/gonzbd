@@ -53,7 +53,10 @@ type Fake struct {
 	// Expiry is the end of the premium the account reports (2030-01-01 when zero); Free makes the
 	// account report no premium at all. Set them with SetPlan.
 	Expiry time.Time
-	Free   bool
+	// NoExpiry makes TorBox leave premium_expires_at out of the account call, as a service that does
+	// not say when the premium ends (GONZBD-328).
+	NoExpiry bool
+	Free     bool
 	// fault answers every request with an HTTP status instead of serving it (SetFault).
 	fault      int
 	retryAfter int
@@ -128,6 +131,13 @@ func (f *Fake) SetPlan(expiry time.Time, free bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.Expiry, f.Free = expiry, free
+}
+
+// SetNoExpiry makes TorBox leave the end of the premium out of its account call (or serve it again).
+func (f *Fake) SetNoExpiry(v bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.NoExpiry = v
 }
 
 // SetFault makes every request answer with HTTP status (429, 503 ...) and a Retry-After of
@@ -514,7 +524,11 @@ func (f *Fake) torBox(w http.ResponseWriter, r *http.Request) {
 		if f.Free {
 			plan = 0
 		}
-		tbOK(w, map[string]any{"id": 1, "email": "alice@example.org", "plan": plan, "premium_expires_at": f.expiry().UTC().Format(time.RFC3339)})
+		user := map[string]any{"id": 1, "email": "alice@example.org", "plan": plan}
+		if !f.NoExpiry {
+			user["premium_expires_at"] = f.expiry().UTC().Format(time.RFC3339)
+		}
+		tbOK(w, user)
 	case "/torrents/createtorrent":
 		if b := f.formFile(r, "file"); b != nil {
 			f.addedTorrent(b)

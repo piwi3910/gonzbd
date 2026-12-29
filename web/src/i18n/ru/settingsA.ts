@@ -1094,4 +1094,6 @@ export const ruSettingsA = {
     "Убрать этот резервный аккаунт",
   "settings.categoriesCard.debrid.fallback.add": "Добавить резервный аккаунт",
   "settings.categoriesCard.debrid.fallback.pick": "Выберите аккаунт",
+  "settings.debrid.premiumUnknown":
+    "Сервис не сообщает, когда закончится премиум.",
 } satisfies Record<keyof typeof settingsA, string>;

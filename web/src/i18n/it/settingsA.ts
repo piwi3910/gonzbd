@@ -1111,4 +1111,6 @@ export const itSettingsA = {
   "settings.categoriesCard.debrid.fallback.add":
     "Aggiungi un account di riserva",
   "settings.categoriesCard.debrid.fallback.pick": "Scegli un account",
+  "settings.debrid.premiumUnknown":
+    "Il servizio non indica quando termina il premium.",
 } satisfies Record<keyof typeof settingsA, string>;

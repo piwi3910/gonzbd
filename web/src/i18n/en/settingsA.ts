@@ -1062,4 +1062,6 @@ export const settingsA = {
   "settings.categoriesCard.debrid.fallback.remove": "Remove this fallback",
   "settings.categoriesCard.debrid.fallback.add": "Add a fallback account",
   "settings.categoriesCard.debrid.fallback.pick": "Choose an account",
+  "settings.debrid.premiumUnknown":
+    "The service does not say when the premium ends.",
 } as const;

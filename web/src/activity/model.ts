@@ -412,8 +412,40 @@ export function codedText(
       detail: t(key, { interface: text(p.interface) }),
     };
   }
+  // An entry from before GONZBD-328 holds a sentence and no params: it keeps its text.
+  if (type === "debrid.premium_expiring" && text(p.account_id)) {
+    const name = text(p.name);
+    const days = count(p.days_left);
+    const key =
+      text(p.state) === "ended"
+        ? "activity.coded.debridPremium.ended"
+        : days < 1
+          ? "activity.coded.debridPremium.today"
+          : "activity.coded.debridPremium.ending";
+    const end = new Date(text(p.expires_at));
+    return {
+      title: t(key, { name, days }),
+      detail: t("activity.coded.debridPremium.detail", {
+        service: DEBRID_SERVICES[text(p.service)] ?? text(p.service),
+        name,
+        date: Number.isNaN(end.getTime())
+          ? ""
+          : new Intl.DateTimeFormat(locale(), { dateStyle: "medium" }).format(
+              end,
+            ),
+      }),
+    };
+  }
   return undefined;
 }
+
+/** The names of the debrid services, which are product names and not translated. */
+const DEBRID_SERVICES: Record<string, string> = {
+  realdebrid: "Real-Debrid",
+  alldebrid: "AllDebrid",
+  premiumize: "Premiumize",
+  torbox: "TorBox",
+};
 
 /** The title of an activity entry: worded from its code, or as the server wrote it. */
 export const eventTitle = (e: ActivityEvent): string =>

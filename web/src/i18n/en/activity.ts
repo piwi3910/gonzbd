@@ -107,4 +107,10 @@ export const activity = {
   "activity.coded.killSwitch.reason.proxyUnreachable":
     "The SOCKS5 proxy does not answer.",
   "activity.coded.killSwitch.reason.unknown": "The network path is not usable.",
+  "activity.coded.debridPremium.ending":
+    "{name}: the premium ends in {days, plural, one {# day} other {# days}}",
+  "activity.coded.debridPremium.today": "{name}: the premium ends today",
+  "activity.coded.debridPremium.ended": "{name}: the premium has ended",
+  "activity.coded.debridPremium.detail":
+    "{service} account {name}, premium until {date}. Renew it to keep downloads going through this account.",
 } as const;

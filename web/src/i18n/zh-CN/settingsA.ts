@@ -1001,4 +1001,5 @@ export const zhCNSettingsA = {
   "settings.categoriesCard.debrid.fallback.remove": "移除此备用账户",
   "settings.categoriesCard.debrid.fallback.add": "添加备用账户",
   "settings.categoriesCard.debrid.fallback.pick": "选择账户",
+  "settings.debrid.premiumUnknown": "该服务未提供高级版的结束时间。",
 } satisfies Record<keyof typeof settingsA, string>;

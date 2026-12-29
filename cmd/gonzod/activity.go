@@ -348,30 +348,14 @@ func routeActivity(svc *activity.Service) func(context.Context, intake.RouteEven
 	}
 }
 
-// debridPremiumNotice records the notice of a debrid premium that ends within seven days or ended
-// (GONZBD-295): one activity entry for each end date, which reaches the bell and the notification
-// channels that subscribe to debrid.premium_expiring.
+// debridPremiumNotice records the notice of a debrid premium that nears its end or ended (GONZBD-295,
+// GONZBD-328): one activity entry for each, once for each end date, which reaches the bell and the
+// notification channels that subscribe to debrid.premium_expiring. The entry carries a code and
+// params, never a sentence.
 func debridPremiumNotice(svc *activity.Service) func(debrid.Notice) {
 	return func(n debrid.Notice) {
-		title := n.Account.Name + ": the premium ends in " + plural(n.DaysLeft, "day")
-		level := activity.LevelWarn
-		switch {
-		case n.DaysLeft < 0:
-			title, level = n.Account.Name+": the premium has ended", activity.LevelError
-		case n.DaysLeft == 0:
-			title = n.Account.Name + ": the premium ends today"
-		}
-		svc.Emit(activity.Event{Type: "debrid.premium_expiring", Source: activity.SourceSettings, Level: level, Title: title,
-			Detail:     n.Account.Service.Label() + " account " + n.Account.Name + ", premium until " + n.Expires.UTC().Format("2006-01-02") + ". Renew it to keep downloads going through this account.",
-			TargetType: "debrid_account", TargetID: n.Account.ID})
+		svc.Emit(notify.DebridPremiumEvent(n.Account.ID, n.Account.Name, string(n.Account.Service), n.Expires, n.DaysLeft, n.State == debrid.ExpiryEnded))
 	}
-}
-
-func plural(n int, unit string) string {
-	if n == 1 {
-		return "1 " + unit
-	}
-	return strconv.Itoa(n) + " " + unit + "s"
 }
 
 // debridFailoverNote records a debrid job moving to the next account of its group, with the reason.

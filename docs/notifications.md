@@ -131,8 +131,10 @@ time goal was reached, see [Usage](usage.md); sent once for each torrent, never 
 **Torrent kill switch** (`torrent.killswitch`: the torrent network path went down and the torrents are held
 back, or it is up again, see [Torrent network](torrents-network.md); one notification for each change of state, not
 one for each check of the path), **Debrid premium ending** (`debrid.premium_expiring`: a debrid account's premium ends
-within 7 days or has ended, see [Debrid services](usage.md#debrid-services); sent once for
-each end date), **Backup upload failed** (a backup could not be copied to a remote
+within the warning period (7 days unless you set another, `GET`/`PUT /api/v1/notifications/debrid-expiry`)
+or has ended, see [Debrid services](usage.md#debrid-services); sent once when the remaining time crosses
+the period and once more when it ended, for each end date, with the account id, name, service and end date as
+params and no sentence), **Backup upload failed** (a backup could not be copied to a remote
 destination, see [Remote destinations](backup.md#remote-destinations); sent once
 for each backup) and **Output not imported** (`job.not_imported`: a finished job's
 folder is still in the complete folder after the time you set and no app picked it
@@ -143,12 +145,14 @@ quota**).
 
 ### Events with a code instead of a sentence
 
-`seeding.goal_reached` and `torrent.killswitch` carry no text from the server. The Activity entry, the notification
+`seeding.goal_reached`, `torrent.killswitch` and `debrid.premium_expiring` carry no text from the server. The Activity entry, the notification
 log and a webhook call hold the event's `code` (the event key) and its `params`, and the web app words them in the
 language you use. `seeding.goal_reached` has `name`, `reason` (`ratio` or `time`), `ratio`, `minutes` and
 `uploaded_bytes`, and its target is the job. `torrent.killswitch` has `state` (`down` or `up`) and, when down, a
 `reason` code (`no_interface`, `interfaces_unreadable`, `interface_down`, `interface_no_address`,
-`interface_missing`, `no_proxy`, `proxy_invalid` or `proxy_unreachable`) with `interface` where it names one. A
+`interface_missing`, `no_proxy`, `proxy_invalid` or `proxy_unreachable`) with `interface` where it names one.
+`debrid.premium_expiring` has `account_id`, `name`, `service`, `expires_at`, `days_left` and `state` (`expiring` or
+`ended`), and its target is the debrid account. A
 webhook channel and a custom webhook get the same: the default body has `code` and `params` next to the other
 fields, with an empty `title`, and a payload template can use `{{code}}`. Every other channel (ntfy, e-mail, Apprise,
 the chat and push services, web push) needs words, so Gonzo makes an English title and detail at the moment it sends;

@@ -101,4 +101,10 @@ export const zhCNActivity = {
   "activity.coded.killSwitch.reason.proxyInvalid": "SOCKS5 代理地址无效。",
   "activity.coded.killSwitch.reason.proxyUnreachable": "SOCKS5 代理无响应。",
   "activity.coded.killSwitch.reason.unknown": "网络路径不可用。",
+  "activity.coded.debridPremium.ending":
+    "{name}：高级版将在{days, plural, other {#天}}后结束",
+  "activity.coded.debridPremium.today": "{name}：高级版今天结束",
+  "activity.coded.debridPremium.ended": "{name}：高级版已结束",
+  "activity.coded.debridPremium.detail":
+    "{service}账户 {name}，高级版有效期至 {date}。请续费以便下载继续通过此账户进行。",
 } satisfies Record<keyof typeof activity, string>;

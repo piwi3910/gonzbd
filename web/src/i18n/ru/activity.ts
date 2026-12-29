@@ -112,4 +112,10 @@ export const ruActivity = {
     "Прокси SOCKS5 не отвечает.",
   "activity.coded.killSwitch.reason.unknown":
     "Сетевой путь непригоден для использования.",
+  "activity.coded.debridPremium.ending":
+    "{name}: премиум закончится через {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+  "activity.coded.debridPremium.today": "{name}: премиум заканчивается сегодня",
+  "activity.coded.debridPremium.ended": "{name}: премиум закончился",
+  "activity.coded.debridPremium.detail":
+    "Аккаунт {service} {name}, премиум до {date}. Продлите его, чтобы загрузки продолжали идти через этот аккаунт.",
 } satisfies Record<keyof typeof activity, string>;

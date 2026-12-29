@@ -115,4 +115,10 @@ export const esActivity = {
     "El proxy SOCKS5 no responde.",
   "activity.coded.killSwitch.reason.unknown":
     "La ruta de red no se puede usar.",
+  "activity.coded.debridPremium.ending":
+    "{name}: el premium termina en {days, plural, one {# día} other {# días}}",
+  "activity.coded.debridPremium.today": "{name}: el premium termina hoy",
+  "activity.coded.debridPremium.ended": "{name}: el premium ha terminado",
+  "activity.coded.debridPremium.detail":
+    "Cuenta {service} {name}, premium hasta {date}. Renuévala para que las descargas sigan pasando por esta cuenta.",
 } satisfies Record<keyof typeof activity, string>;

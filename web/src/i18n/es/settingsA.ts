@@ -1119,4 +1119,6 @@ export const esSettingsA = {
     "Quitar esta cuenta de reserva",
   "settings.categoriesCard.debrid.fallback.add": "Añadir una cuenta de reserva",
   "settings.categoriesCard.debrid.fallback.pick": "Elige una cuenta",
+  "settings.debrid.premiumUnknown":
+    "El servicio no indica cuándo termina el premium.",
 } satisfies Record<keyof typeof settingsA, string>;

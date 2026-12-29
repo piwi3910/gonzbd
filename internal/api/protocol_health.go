@@ -204,6 +204,7 @@ func (a *API) debridHealth(ctx context.Context) *accountsHealth {
 	if a.debrid != nil {
 		list, err := a.debrid.Accounts().List(ctx)
 		status, _ := a.debrid.Statuses(ctx)
+		warn := time.Duration(a.debrid.Accounts().WarningDays(ctx)) * 24 * time.Hour
 		if err == nil {
 			for _, acc := range list {
 				d.Total++
@@ -226,7 +227,7 @@ func (a *API) debridHealth(ctx context.Context) *accountsHealth {
 				case debrid.StateExpired, debrid.StateDown, debrid.StateRateLimited:
 					d.Unavailable++
 				}
-				if st.PremiumKnown && st.Premium && !st.Expires.IsZero() && time.Until(st.Expires) <= debrid.ExpiryWarning {
+				if st.PremiumKnown && st.Premium && !st.Expires.IsZero() && time.Until(st.Expires) <= warn {
 					d.Expiring++
 				}
 			}

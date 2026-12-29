@@ -113,4 +113,10 @@ export const jaActivity = {
     "SOCKS5 プロキシが応答しません。",
   "activity.coded.killSwitch.reason.unknown":
     "ネットワーク経路を使用できません。",
+  "activity.coded.debridPremium.ending":
+    "{name}: プレミアムは{days, plural, other {#日}}後に終了します",
+  "activity.coded.debridPremium.today": "{name}: プレミアムは本日終了します",
+  "activity.coded.debridPremium.ended": "{name}: プレミアムは終了しました",
+  "activity.coded.debridPremium.detail":
+    "{service}アカウント {name}、プレミアムは{date}まで。このアカウント経由のダウンロードを続けるには更新してください。",
 } satisfies Record<keyof typeof activity, string>;

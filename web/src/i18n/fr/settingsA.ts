@@ -1129,4 +1129,6 @@ export const frSettingsA = {
     "Retirer ce compte de secours",
   "settings.categoriesCard.debrid.fallback.add": "Ajouter un compte de secours",
   "settings.categoriesCard.debrid.fallback.pick": "Choisir un compte",
+  "settings.debrid.premiumUnknown":
+    "Le service n'indique pas la fin du premium.",
 } satisfies Record<keyof typeof settingsA, string>;

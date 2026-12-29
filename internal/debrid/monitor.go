@@ -8,19 +8,18 @@ import (
 
 // Monitor checks every account now and then (GONZBD-295): it asks the service who the token belongs
 // to, which fills the account's health (token valid, premium days left) even while no job runs, and
-// it raises one notice for each account whose premium ends within ExpiryWarning.
+// it raises one notice for each account whose premium ends within the warning period (Accounts.WarningDays) and one more for each that ended.
 type Monitor struct {
 	o MonitorOptions
 }
-
-// ExpiryWarning is how long before the end of a premium the user is told.
-const ExpiryWarning = 7 * 24 * time.Hour
 
 // Notice says an account's premium ends soon (or ended).
 type Notice struct {
 	Account  Account
 	Expires  time.Time
 	DaysLeft int // negative once it ended
+	// State is ExpiryEnding for the warning and ExpiryEnded once the premium ended.
+	State string
 }
 
 // MonitorOptions configure a Monitor.
@@ -90,22 +89,28 @@ func (mo *Monitor) CheckAll(ctx context.Context) {
 	}
 }
 
-// expiry raises the notice of an account whose premium ends within ExpiryWarning, once for each end
-// date: a renewed premium has a new date and is announced again when it nears its end.
+// expiry raises the notices of an account's premium: one when the end comes within the warning
+// period and one more when it passed, each once for each end date (a renewed premium has a new date
+// and is announced again when it nears its end). An account whose service gives no end date raises
+// nothing.
 func (mo *Monitor) expiry(ctx context.Context, a Account, info UserInfo) {
 	if info.Expires.IsZero() {
 		return
 	}
 	left := info.Expires.Sub(mo.o.Now())
-	if left > ExpiryWarning {
+	if left > time.Duration(mo.o.Manager.o.Accounts.WarningDays(ctx))*24*time.Hour {
 		return
 	}
 	day := info.Expires.UTC().Format("2006-01-02")
-	if a.ExpiryNotified == day {
+	state, mark := ExpiryEnding, day
+	if left < 0 {
+		state, mark = ExpiryEnded, day+" ended"
+	}
+	if a.ExpiryNotified == mark || (state == ExpiryEnding && a.ExpiryNotified == day+" ended") {
 		return
 	}
 	// Record before telling: a failure to record means no notice rather than one at every check.
-	if err := mo.o.Manager.o.Accounts.markNotified(ctx, a.ID, day); err != nil {
+	if err := mo.o.Manager.o.Accounts.markNotified(ctx, a.ID, mark); err != nil {
 		mo.o.Logger.Warn("debrid: cannot record the premium notice", "account", a.Name, "err", err)
 		return
 	}
@@ -114,6 +119,6 @@ func (mo *Monitor) expiry(ctx context.Context, a Account, info UserInfo) {
 		days = -int((-left).Hours()/24) - 1
 	}
 	if mo.o.Notify != nil {
-		mo.o.Notify(Notice{Account: a, Expires: info.Expires, DaysLeft: days})
+		mo.o.Notify(Notice{Account: a, Expires: info.Expires, DaysLeft: days, State: state})
 	}
 }

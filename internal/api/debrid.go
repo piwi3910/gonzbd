@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -23,6 +24,8 @@ func (a *API) debridRoutes(h func(string, http.HandlerFunc)) {
 	h("POST /api/v1/settings/debrid-accounts/test", a.testDebridAccount)
 	h("PUT /api/v1/settings/debrid-accounts/{id}", a.updateDebridAccount)
 	h("DELETE /api/v1/settings/debrid-accounts/{id}", a.deleteDebridAccount)
+	h("GET /api/v1/notifications/debrid-expiry", a.getDebridExpiry)
+	h("PUT /api/v1/notifications/debrid-expiry", a.putDebridExpiry)
 	h("GET /api/v1/settings/routing", a.getRouting)
 	h("PUT /api/v1/settings/routing", a.putRouting)
 	a.debridRulesRoutes(h)
@@ -63,7 +66,7 @@ type debridHealthErrorDTO struct {
 	Message string `json:"message"`
 }
 
-func toHealthDTO(st debrid.AccountStatus) *debridHealthDTO {
+func toHealthDTO(st debrid.AccountStatus, warnDays int) *debridHealthDTO {
 	h := &debridHealthDTO{State: st.State, Token: st.Token, Username: st.Username, SlotsInUse: st.SlotsUsed, Slots: st.Slots, RecentErrors: []debridHealthErrorDTO{}}
 	if st.PremiumKnown {
 		p := st.Premium
@@ -71,7 +74,7 @@ func toHealthDTO(st debrid.AccountStatus) *debridHealthDTO {
 		if !st.Expires.IsZero() {
 			e, d := st.Expires.UTC().Format(time.RFC3339), st.DaysLeft
 			h.PremiumEndsAt, h.PremiumDays = &e, &d
-			h.ExpiringSoon = time.Until(st.Expires) <= debrid.ExpiryWarning
+			h.ExpiringSoon = time.Until(st.Expires) <= time.Duration(warnDays)*24*time.Hour
 		}
 	}
 	if !st.BackoffUntil.IsZero() {
@@ -129,10 +132,11 @@ func (a *API) listDebridAccounts(w http.ResponseWriter, r *http.Request) {
 			a.fail(w, err)
 			return
 		}
+		warnDays := a.debrid.Accounts().WarningDays(r.Context())
 		for _, acc := range list {
 			dto := toDebridDTO(acc)
 			if st, ok := status[acc.ID]; ok {
-				dto.Health = toHealthDTO(st)
+				dto.Health = toHealthDTO(st, warnDays)
 			}
 			resp.Accounts = append(resp.Accounts, dto)
 		}
@@ -488,4 +492,35 @@ func (a *API) putRouting(w http.ResponseWriter, r *http.Request) {
 	}
 	a.note(r, "settings.routing", "settings", "info", "Routing of torrents changed", strings.Join(def.DebridRoutes, ", "))
 	a.getRouting(w, r)
+}
+
+// debridExpiryDTO is when a debrid account's premium raises its warning (GONZBD-328).
+type debridExpiryDTO struct {
+	// WarningDays is how many days before the end of a premium the warning is raised, once; 1 to 90.
+	WarningDays int `json:"warning_days"`
+}
+
+func (a *API) getDebridExpiry(w http.ResponseWriter, r *http.Request) {
+	st := a.debridStore(w)
+	if st == nil {
+		return
+	}
+	writeJSON(w, http.StatusOK, debridExpiryDTO{WarningDays: st.WarningDays(r.Context())})
+}
+
+func (a *API) putDebridExpiry(w http.ResponseWriter, r *http.Request) {
+	st := a.debridStore(w)
+	if st == nil {
+		return
+	}
+	var in debridExpiryDTO
+	if !decodeBody(w, r, &in) {
+		return
+	}
+	if err := st.SetWarningDays(r.Context(), in.WarningDays); err != nil {
+		writeFieldErr(w, "invalid warning", err.Error(), "warning_days")
+		return
+	}
+	a.note(r, "settings.debrid_expiry", "settings", "info", "Debrid premium warning changed", strconv.Itoa(in.WarningDays)+" days")
+	writeJSON(w, http.StatusOK, debridExpiryDTO{WarningDays: in.WarningDays})
 }
