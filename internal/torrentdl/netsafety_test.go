@@ -572,7 +572,12 @@ func TestTorrentPort(t *testing.T) {
 		defer func() { _ = ln.Close() }()
 		return ln.Addr().(*net.TCPAddr).Port
 	}
+	// Two ports that differ: on Linux a port freed a moment ago is handed out again about once in
+	// 9,000 tries, and a "change" to the same port restarts nothing.
 	p1, p2 := free(), free()
+	for p2 == p1 {
+		p2 = free()
+	}
 	var port atomic.Int64
 	port.Store(int64(p1))
 	var mapping atomic.Bool

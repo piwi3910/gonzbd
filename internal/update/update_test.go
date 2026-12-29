@@ -170,10 +170,10 @@ func TestUpdateAvailableEvent(t *testing.T) {
 	var got, other atomic.Int32
 	var lastBody atomic.Value
 	hook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		got.Add(1)
 		var b map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&b)
 		lastBody.Store(b)
+		got.Add(1) // after the body is stored: the test reads the body once it sees the count
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	defer hook.Close()
