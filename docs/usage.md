@@ -28,9 +28,10 @@ The heading of a section links to the tab of the protocol on Sources.
 
 - **Usenet**: connections, article health, the servers, the volume per server and the block
   quota.
-- **BitTorrent**: the peers of the torrents that seed, the upload speed (measured between
-  two checks, every 10 seconds) and the total uploaded, the share ratio (uploaded over the
-  size of the torrents that seed) and the number of torrents seeding.
+- **BitTorrent**: the peers of every active torrent (those that download and those that seed),
+  the upload speed (measured between two checks, every 10 seconds) and the total uploaded, which
+  include torrents that still download, the share ratio (uploaded over the size of the torrents
+  that seed plus what the others have downloaded so far) and the number of torrents seeding.
 - **Debrid**: the jobs at the service that it has not finished (queued or converting) and those
   ready to download here, the bytes the debrid accounts delivered in the chosen range and how many
   accounts were valid at their last test.
@@ -158,8 +159,8 @@ what the queue is doing:
 
 Every screen shows a speed in the unit you chose under Settings, General, Speed units, and each quantity has one source:
 
-- **Download speed** (tab title, top bar, queue header, the Dashboard card "decoded"): the bytes per second the engine decoded, over all jobs, from the telemetry digest that arrives about every 2 seconds. Without a digest for 6 seconds it is the sum of the speeds of the jobs that report progress. It is 0 while downloads are paused.
-- **On the wire** (Dashboard card, Diagnostics "Network"): what crossed the network, over all servers. It is higher than the decoded rate by the protocol overhead.
+- **Download speed** (tab title, top bar, queue header, the Dashboard card "decoded"): the bytes per second written as payload, over all jobs of every protocol (Usenet, BitTorrent, debrid, web and remote files), from the telemetry digest that arrives about every 2 seconds. Without a digest for 6 seconds it is the sum of the speeds of the jobs that report progress. It is 0 while downloads are paused.
+- **On the wire** (Dashboard card, Diagnostics "Network"): what was received, over all servers and every other downloader. For Usenet it is higher than the decoded rate by the protocol overhead; for the other protocols the two are equal.
 - **yEnc decode** and **Write** (Diagnostics pipeline): the decoded rate and the rate the writers put on disk.
 - **Per server** (Dashboard servers, Servers): that server's wire rate from the same digest. A job's speed in the queue and on its page is that job's own figure; the jobs add up to the download speed only approximately, because each job averages over its own window.
 
