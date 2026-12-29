@@ -2021,6 +2021,7 @@
   "queue.queueTable.propagating": "Šíření",
   "queue.queueTable.propagation": "Čeká se na šíření",
   "queue.queueTable.propagationUntil": "Čeká se na šíření do {time}",
+  "queue.queueTable.protocolOff": "Pozastaveno: {protocol} je vypnutý",
   "queue.queueTable.remote.downloading": "U služby debrid {pct} %",
   "queue.queueTable.remote.queued": "Čeká u služby debrid",
   "queue.queueTable.removeMenu": "Odebrat…",

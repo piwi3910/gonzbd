@@ -88,6 +88,13 @@ func (r *Repo) Count(ctx context.Context, f ListFilter) (int, error) {
 // (submitted) followed by submitted -> queued, so history matches Create plus
 // Transition. The commit happens before it returns.
 func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
+	kinds := make([]Kind, len(jobs))
+	for i, n := range jobs {
+		kinds[i] = n.Kind
+	}
+	if err := r.admitKinds(ctx, kinds...); err != nil {
+		return nil, err
+	}
 	out := make([]Job, 0, len(jobs))
 	mode := r.placementMode(ctx)
 	err := r.s.TxGroup(ctx, func(tx *sql.Tx) error {

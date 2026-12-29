@@ -42,6 +42,10 @@ type LinkResult struct {
 	Job job.Job
 	// Reason says why a link is invalid, unsupported or a duplicate.
 	Reason string
+	// Code and Params say it as a code and its facts when the link is refused for a reason a client
+	// words itself (protocol_disabled, with the protocol); empty otherwise.
+	Code   string
+	Params map[string]string
 	// ExistingID and DuplicateAction describe a duplicate: the job it copies
 	// (empty for a repeat of an earlier line) and the action taken (refuse,
 	// allow, pause, fail or backup; empty for a repeated line).
@@ -233,6 +237,12 @@ func (s *Service) storeLink(ctx context.Context, n job.NewJob, allowDup bool) (L
 		}
 	}
 	stored, err := s.store(ctx, []job.NewJob{n})
+	var off *job.ProtocolDisabledError
+	if errors.As(err, &off) {
+		// The protocol of this line is switched off (GONZBD-308); the other lines of the list go on.
+		return LinkResult{Status: LinkInvalid, Reason: off.Error(), Code: string(job.ReasonProtocolDisabled),
+			Params: map[string]string{"protocol": string(off.Protocol)}}, nil
+	}
 	if err != nil {
 		return LinkResult{}, err
 	}

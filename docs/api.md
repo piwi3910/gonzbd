@@ -653,6 +653,33 @@ gave the end of its premium.
 sites, then the torrent network. Debrid accounts and remote sources have no switch of their own, so they are always
 `enabled`. A key that can only add NZBs, stream or show the widget gets 403.
 
+#### Turning a protocol off
+
+`GET /api/v1/settings/protocols` (read scope) and `PUT` (admin scope; GONZBD-308) hold one switch for each protocol:
+`nzb` (Usenet), `http`, `remote`, `debrid` and `torrent`, all on until one is switched off. The answer is
+`{"protocols": {"torrent": {"enabled": false}, ...}}`; a `PUT` names the protocols to change and the others keep their
+switch. A name that is not a protocol, an entry without `enabled` and an empty `protocols` answer 400 with the field and
+change nothing.
+
+- A new job of a protocol that is off is refused. The native API answers 422 with `reason` `protocol_disabled` and
+  `params.protocol` (for `POST /api/v1/jobs`, adding a search result and every other way to add a job). A line of
+  `POST /api/v1/jobs/links` is `invalid` with `reason_code` `protocol_disabled` and `params.protocol`, and the other lines
+  of the list are judged on their own. The SABnzbd and qBittorrent compatible APIs answer their usual failure (`status`
+  false, `Fails.`) and log the reason code and the protocol.
+- The queued and downloading jobs of the protocol are paused with `paused_reason` `protocol_disabled` and
+  `paused_params.protocol` (in the queue and job answers). Nothing is deleted and the files stay. A job the user paused
+  stays as it is, a job in post-processing runs on to its publish, and a torrent that is seeding keeps seeding (stop it in
+  the seeding list). A job that comes back to the queue anyway (resumed by hand, retried) waits with `held_by.kind`
+  `protocol_disabled`, `code` and `params.protocol`.
+- Switching the protocol on queues again exactly the jobs the switch paused, and no job the user paused.
+- The sources of the protocol (`GET /api/v1/sources`) are `enabled: false` in the state `disabled` with `state_reason`
+  `protocol_disabled` and `params.protocol`. A Usenet server that is off by its own switch keeps `switched_off`.
+- Each change is one audit entry and one Activity entry: `type` `audit.protocol.enabled`, `target_type` `protocol`,
+  `target_id` the protocol, `params` `protocol`, `enabled` and `jobs` (how many jobs it paused or resumed). A `PUT` that
+  names the value a protocol has records nothing.
+
+The switches are one stored setting, kept in backups, and survive a restart.
+
 #### Changing a source
 
 `PATCH /api/v1/sources/{id}` (GONZBD-305, admin scope) switches a source on or off and renames it with one call, so a

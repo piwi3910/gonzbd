@@ -266,6 +266,7 @@ export const ruQueue = {
   "queue.queueTable.startPaused": "Добавлено на паузе: возобновите для запуска",
   "queue.queueTable.heldNetwork":
     "Приостановлено: VPN или прокси недоступен ({reason})",
+  "queue.queueTable.protocolOff": "Приостановлено: {protocol} отключён",
   "queue.queue.tab.seeding": "Раздача",
   "queue.seeding.none": "Ни один торрент не раздаётся.",
   "queue.seeding.caption": "Торренты, раздаваемые из собственных файлов",

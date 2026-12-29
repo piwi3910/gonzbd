@@ -25,6 +25,10 @@ const (
 	// without more code, and it offers Open only, never Resume, because resuming would download
 	// past the allowance. The quota lifts the hold itself when the period renews.
 	HoldQuota = "quota"
+	// HoldProtocolDisabled is a job of a protocol the user switched off (GONZBD-308). Only that
+	// switch sets it, and switching the protocol back on resumes exactly the jobs that carry it:
+	// a job the user paused by hand stays paused. It is not announced, the user just did it.
+	HoldProtocolDisabled = "protocol_disabled"
 )
 
 // holdable are the states a hold can pause a job from: the ones before the
@@ -42,6 +46,11 @@ func holdable(s State) bool {
 // states too: the pipeline that holds the job stops on its own. The reason
 // becomes the job's explanation and is required.
 func (r *Repo) Hold(ctx context.Context, id, kind, reason string) error {
+	return r.hold(ctx, id, kind, reason, Reason{}, holdable)
+}
+
+// hold is Hold with a reason code recorded on the paused job and the states it may pause from.
+func (r *Repo) hold(ctx context.Context, id, kind, reason string, code Reason, from func(State) bool) error {
 	if strings.TrimSpace(reason) == "" {
 		return fmt.Errorf("%w: a hold", ErrExplanationRequired)
 	}
@@ -55,19 +64,19 @@ func (r *Repo) Hold(ctx context.Context, id, kind, reason string) error {
 		} else if err != nil {
 			return err
 		}
-		from := State(cur)
-		if !holdable(from) {
-			return fmt.Errorf("%w: %s -> %s", ErrInvalidTransition, from, Paused)
+		prev := State(cur)
+		if !from(prev) {
+			return fmt.Errorf("%w: %s -> %s", ErrInvalidTransition, prev, Paused)
 		}
 		now := ts(r.now())
 		if _, err := tx.ExecContext(ctx,
-			`UPDATE jobs SET state = ?, explanation = ?, updated_at = ?, failure_code = '', reason_code = '', reason_params = '', hold = ? WHERE id = ?`,
-			string(Paused), reason, now, kind, id); err != nil {
+			`UPDATE jobs SET state = ?, explanation = ?, updated_at = ?, failure_code = '', reason_code = ?, reason_params = ?, hold = ? WHERE id = ?`,
+			string(Paused), reason, now, string(code.Code), code.marshalParams(), kind, id); err != nil {
 			return err
 		}
 		_, err := tx.ExecContext(ctx,
 			`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, ?, ?, ?, ?)`,
-			id, string(from), string(Paused), reason, now)
+			id, string(prev), string(Paused), reason, now)
 		return err
 	})
 	if err == nil {

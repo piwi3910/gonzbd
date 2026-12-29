@@ -413,6 +413,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	jobs.SetPlacement(qOrder.placement)
 	// END queue order
 	sets := settings.New(st)
+	protocols := newProtocolSwitch(sets) // GONZBD-308: a protocol the user switched off takes no new job
+	jobs.SetGate(sets.ProtocolGate)
 	// GONZBD-289: the container environment names the torrent port
 	sets.FixTorrentListenPort(cfg.TorrentPort)
 	catRepo := categories.NewRepo(st) // GONZBD-137: shared by intake, the engine and direct unpack
@@ -739,7 +741,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	engOpts := engine.Options{
 		Torrent: torrentDL, Limits: speedLimits, SeedKeeps: seedMgr.Keeps,
 		// A torrent job whose network path is down stays queued instead of taking a slot (GONZBD-230).
-		Admitters: []engine.Admitter{engine.NetworkAdmitter(torrentDL.PathDown)},
+		Admitters: []engine.Admitter{engine.NetworkAdmitter(torrentDL.PathDown), engine.ProtocolAdmitter(protocols.Disabled)},
 		HTTP:      httpDL, Debrid: debridMgr, Remote: remoteDL, OnDebridFailover: debridFailoverNote(actv.svc),
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Articles: providers, Ranking: providers, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,

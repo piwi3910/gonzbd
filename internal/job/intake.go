@@ -16,6 +16,9 @@ import (
 // is created in the fetching_nzb state with no NZB; CompleteFetch or
 // Transition(Failed) ends that state.
 func (r *Repo) CreateFetching(ctx context.Context, n NewJob) (Job, error) {
+	if err := r.admitKinds(ctx, n.Kind); err != nil {
+		return Job{}, err
+	}
 	id, err := newID()
 	if err != nil {
 		return Job{}, err

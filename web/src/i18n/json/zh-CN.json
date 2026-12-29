@@ -2021,6 +2021,7 @@
   "queue.queueTable.propagating": "传播中",
   "queue.queueTable.propagation": "等待传播",
   "queue.queueTable.propagationUntil": "等待传播至 {time}",
+  "queue.queueTable.protocolOff": "已暂停：{protocol} 已关闭",
   "queue.queueTable.remote.downloading": "在 debrid 服务中 {pct}%",
   "queue.queueTable.remote.queued": "在 debrid 服务中等待",
   "queue.queueTable.removeMenu": "移除…",

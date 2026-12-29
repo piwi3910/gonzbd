@@ -274,6 +274,7 @@ export const deQueue = {
   "queue.queueTable.startPaused":
     "Pausiert hinzugefügt: zum Starten fortsetzen",
   "queue.queueTable.heldNetwork": "Pausiert: VPN oder Proxy aus ({reason})",
+  "queue.queueTable.protocolOff": "Pausiert: {protocol} ist ausgeschaltet",
   "queue.queue.tab.seeding": "Seeding",
   "queue.seeding.none": "Kein Torrent im Seeding.",
   "queue.seeding.caption": "Torrents, die aus ihren eigenen Dateien seeden",

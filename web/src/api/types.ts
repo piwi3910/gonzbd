@@ -27,7 +27,11 @@ export interface Job {
   state: JobState;
   explanation?: string;
   /** Why a job Gonzo recorded as paused at intake is paused: start_paused (GONZBD-313). Absent otherwise. */
-  paused_reason?: "start_paused";
+  paused_reason?: "start_paused" | "protocol_disabled";
+  /** For protocol_disabled: the protocol that was switched off (GONZBD-308). */
+  paused_params?: {
+    protocol: "nzb" | "http" | "remote" | "debrid" | "torrent";
+  };
   bytes: number;
   created_at: string;
   updated_at: string;
@@ -806,7 +810,8 @@ export interface JobHold {
     | "propagation"
     | "quota"
     | "user_limit"
-    | "network";
+    | "network"
+    | "protocol_disabled";
   /** For propagation: when the hold ends and the job may start; for quota, when the allowance renews. */
   until?: string;
   /** The allowance behind a quota or user_limit hold (GONZBD-242). */

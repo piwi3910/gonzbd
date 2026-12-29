@@ -106,6 +106,12 @@ func (a *API) add(w http.ResponseWriter, r *http.Request, mode string) {
 			writeErr(w, re.Error())
 			return
 		}
+		var off *job.ProtocolDisabledError
+		if errors.As(err, &off) { // GONZBD-308: the usual failure, with the reason in the log
+			a.log.Info("sabapi: add refused", "reason", string(job.ReasonProtocolDisabled), "protocol", string(off.Protocol))
+			writeErr(w, "could not add NZB: "+err.Error())
+			return
+		}
 		a.log.Error("sabapi: submit", "err", err)
 		writeErr(w, "could not add NZB: "+err.Error())
 		return

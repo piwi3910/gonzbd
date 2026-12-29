@@ -15,8 +15,14 @@ function setup() {
     "GET /api/v1/queue": queueList([
       queueJob("a", { state: "paused", paused_reason: "start_paused" }),
       queueJob("b", { state: "paused" }),
+      queueJob("c", {
+        state: "paused",
+        source_kind: "torrent",
+        paused_reason: "protocol_disabled",
+        paused_params: { protocol: "torrent" },
+      }),
     ]),
-    "GET /api/v1/queue/summary": queueSummary({ total: 2 }),
+    "GET /api/v1/queue/summary": queueSummary({ total: 3 }),
     "GET /api/v1/history": { total: 0, limit: 10, offset: 0, jobs: [] },
     "GET /api/v1/seeding": { total: 0, jobs: [] },
     "GET /api/v1/queue/order": {
@@ -68,5 +74,17 @@ describe("queue row of a job added paused (GONZBD-313)", () => {
     expect(
       within(row("Show b")).queryByText("Added paused: resume to start"),
     ).toBeNull();
+  });
+});
+
+describe("queue row of a job its protocol switch paused (GONZBD-308)", () => {
+  // Fails if a job paused by switching its protocol off does not say which protocol is off.
+  it("names the protocol that is switched off", async () => {
+    setup();
+    await screen.findByRole("link", { name: "Show c" });
+    expect(
+      within(row("Show c")).getByText("Paused: BitTorrent is switched off"),
+    ).toBeTruthy();
+    expect(within(row("Show b")).queryByText(/is switched off/)).toBeNull();
   });
 });

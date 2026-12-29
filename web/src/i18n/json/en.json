@@ -2021,6 +2021,7 @@
   "queue.queueTable.propagating": "Propagating",
   "queue.queueTable.propagation": "Waiting for propagation",
   "queue.queueTable.propagationUntil": "Waiting for propagation until {time}",
+  "queue.queueTable.protocolOff": "Paused: {protocol} is switched off",
   "queue.queueTable.remote.downloading": "At the debrid service {pct}%",
   "queue.queueTable.remote.queued": "Waiting at the debrid service",
   "queue.queueTable.removeMenu": "Remove…",
