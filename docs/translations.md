@@ -146,6 +146,9 @@ interface translates; the server does not read `Accept-Language`.
   writes the sentence from `history.reason.<code>` and the parameters; the
   server's English `failure.reason` text is shown unchanged for a code the
   interface does not know (a newer server).
+- A job Gonzo recorded as paused at intake carries `paused_reason` (`start_paused`,
+  GONZBD-313) and no text. The queue row writes the note from
+  `queue.queueTable.startPaused`.
 - A plugin that declares settings gives labels, help and validation texts per
   locale (`en`, `nl`, `pt-BR`, ...); English is required and is what a locale
   without its own text shows (see [Plugins](plugins.md)). These texts belong
