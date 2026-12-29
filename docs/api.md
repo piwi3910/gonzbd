@@ -1,4 +1,3 @@
-# API
 
 Gonzo has two HTTP APIs of its own and two compatibility layers on the same port.
 
@@ -687,6 +686,16 @@ starts the download as before. The SABnzbd and qBittorrent compatible APIs, RSS 
 watched folder never read it, because Sonarr and Radarr expect a download to start. A job recorded
 paused at intake has `paused_reason` `start_paused` in the job and queue answers until it is
 resumed; a job paused by hand has none.
+
+### Labelled backups
+
+`POST /api/v1/backups` (admin scope) takes an optional `label`: at most 40
+characters, letters, digits, dash and underscore (anything else answers 400
+for the field `label`). It is stored in the backup and returned as `label` by
+`GET /api/v1/backups`; the `kind` stays `manual`. The web app uses it for the
+Back up now action of About, which offers itself when the update check found a
+newer release (`GET /api/v1/about`, `updates.newer`). Gonzo never downloads or
+installs a release itself.
 
 ### Settings import
 
