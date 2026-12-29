@@ -456,6 +456,16 @@ is switched on, so a router must forward the port for incoming peers (downloadin
 works without). A change of the port takes effect by restarting the client, within
 a few seconds. `GONZO_TORRENT_PORT` fixes the port instead (see the environment table above).
 
+The peers of the torrent client (GONZBD-346) are settings of the same torrent network:
+`torrent_max_peers` (1 to 500, default 50, the most peers one torrent connects to; the job's own limit
+overrides it and a change reaches running torrents at once), `torrent_encryption` (`prefer`, the default:
+encryption asked for, plain peers still accepted; `require`: a peer without encryption is refused;
+`disable`: plain connections only) and `torrent_dht` and `torrent_pex` (both `true` by default). A
+private torrent never uses the DHT or peer exchange whatever the two switches say, so a private tracker
+needs neither switched off. Encryption, DHT and PEX apply when the client starts next, which is after
+the last torrent job has left it; the settings answer `restart_required` until then. The defaults are
+what the client did before these settings existed. They are part of every backup like other settings.
+
 Where torrent traffic goes is set on the BitTorrent tab of Sources, "Torrent network"
 (GONZBD-230): `torrent_net_mode` is `direct` (the default: the default route, the
 address is exposed), `interface` (bound to `torrent_net_interface`, for example a

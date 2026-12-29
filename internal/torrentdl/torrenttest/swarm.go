@@ -48,6 +48,23 @@ func New(t *testing.T, name string, files map[string][]byte, pieceLen int64) *Sw
 // download lasts long enough to be stopped half way.
 func NewLimited(t *testing.T, name string, files map[string][]byte, pieceLen, upBytes int64) *Swarm {
 	t.Helper()
+	return NewWith(t, name, files, pieceLen, Options{UpBytes: upBytes})
+}
+
+// Options shape a swarm.
+type Options struct {
+	// UpBytes limits the seeder's upload in bytes per second; 0 is no limit.
+	UpBytes int64
+	// Private marks the torrent private (BEP 27).
+	Private bool
+	// Seeder adjusts the seeder's client configuration before it starts (its encryption policy, say).
+	Seeder func(*torrent.ClientConfig)
+}
+
+// NewWith is NewLimited with the options.
+func NewWith(t *testing.T, name string, files map[string][]byte, pieceLen int64, o Options) *Swarm {
+	t.Helper()
+	upBytes := o.UpBytes
 	parent := t.TempDir()
 	root := filepath.Join(parent, name)
 	for rel, data := range files {
@@ -77,6 +94,9 @@ func NewLimited(t *testing.T, name string, files map[string][]byte, pieceLen, up
 	t.Cleanup(srv.Close)
 
 	info := metainfo.Info{PieceLength: pieceLen}
+	if o.Private {
+		info.Private = g.PtrTo(true)
+	}
 	if err := info.BuildFromFilePath(root); err != nil {
 		t.Fatal(err)
 	}
@@ -99,6 +119,9 @@ func NewLimited(t *testing.T, name string, files map[string][]byte, pieceLen, up
 	cfg.DefaultStorage = storage.NewFileOpts(storage.NewFileClientOpts{ClientBaseDir: parent, PieceCompletion: storage.NewMapPieceCompletion(), UsePartFiles: g.Some(false), DisableMmap: true})
 	if upBytes > 0 {
 		cfg.UploadRateLimiter = rate.NewLimiter(rate.Limit(upBytes), int(max(upBytes, 64<<10)))
+	}
+	if o.Seeder != nil {
+		o.Seeder(cfg)
 	}
 	cl, err := torrent.NewClient(cfg)
 	if err != nil {

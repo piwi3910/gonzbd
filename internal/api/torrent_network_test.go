@@ -3,11 +3,13 @@ package api
 import (
 	"context"
 	"net"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/settings"
 	"github.com/piwi3910/gonzo/internal/torrentdl"
 	"github.com/piwi3910/gonzo/internal/torrentnet"
 )
@@ -203,5 +205,100 @@ func TestTorrentPortFromEnv(t *testing.T) {
 	}
 	if n, _, _ := e.set.Get(ctx, "torrent_listen_port"); n != "52000" {
 		t.Errorf("the stored setting changed to %q", n)
+	}
+}
+
+// restartTorrentNet is a downloader whose running client was made with the peer settings it holds.
+type restartTorrentNet struct {
+	*fakeTorrentNet
+	running torrentdl.Peering
+}
+
+func (r *restartTorrentNet) RestartRequired(p torrentdl.Peering) bool {
+	return r.running.Encryption != p.Encryption || r.running.DHT != p.DHT || r.running.PEX != p.PEX
+}
+
+// TestTorrentNetworkPeerLimitAndEncryption: the peer limit (1 to 500), the encryption mode and the DHT
+// and PEX switches are validated, stored, and read back; a refused form changes nothing.
+func TestTorrentNetworkPeerLimitAndEncryption(t *testing.T) {
+	fake := &fakeTorrentNet{fakeTorrent: fakeTorrent{seq: map[string]bool{}}}
+	e := torrentEnv(t, fake)
+	const url = "/api/v1/settings/torrent-network"
+	for _, bad := range []string{
+		`{"max_peers_per_torrent":0}`, `{"max_peers_per_torrent":501}`, `{"max_peers_per_torrent":-3}`,
+		`{"encryption":"always"}`, `{"encryption":""}`, `{"dht":"yes"}`,
+	} {
+		e.json(t, "PUT", url, bad, 400, nil)
+	}
+	var got torrentNetworkDTO
+	e.json(t, "GET", url, "", 200, &got)
+	if got.MaxPeersPerTorrent != 50 || got.Encryption != "prefer" || !got.DHT || !got.PEX {
+		t.Fatalf("a refused form changed the peer settings: %+v", got)
+	}
+	for _, lim := range []int{1, 500} {
+		e.json(t, "PUT", url, `{"max_peers_per_torrent":`+strconv.Itoa(lim)+`}`, 200, &got)
+		if got.MaxPeersPerTorrent != lim {
+			t.Fatalf("limit %d: %+v", lim, got)
+		}
+	}
+	e.json(t, "PUT", url, `{"encryption":"require","dht":false,"pex":false}`, 200, &got)
+	if got.Encryption != "require" || got.DHT || got.PEX || got.MaxPeersPerTorrent != 500 {
+		t.Fatalf("stored %+v", got)
+	}
+	// A form that sets only the network leaves the peer settings alone.
+	e.json(t, "PUT", url, `{"port_mapping":true}`, 200, &got)
+	if got.Encryption != "require" || got.DHT || got.MaxPeersPerTorrent != 500 {
+		t.Fatalf("the network form changed the peer settings: %+v", got)
+	}
+	p, err := e.set.TorrentPeering(context.Background())
+	if err != nil || p != (settings.TorrentPeering{MaxPeers: 500, Encryption: "require"}) {
+		t.Fatalf("stored peering %+v %v", p, err)
+	}
+	e.json(t, "PUT", url, `{"encryption":"disable","dht":true}`, 200, &got)
+	if got.Encryption != "disable" || !got.DHT || got.PEX {
+		t.Fatalf("%+v", got)
+	}
+}
+
+// TestTorrentNetworkDefaultsUnchanged: until a setting is stored the answer holds what the client did
+// before the settings existed: 50 peers, encryption preferred, DHT and PEX on.
+func TestTorrentNetworkDefaultsUnchanged(t *testing.T) {
+	e := torrentEnv(t, &fakeTorrentNet{fakeTorrent: fakeTorrent{seq: map[string]bool{}}})
+	var got torrentNetworkDTO
+	e.json(t, "GET", "/api/v1/settings/torrent-network", "", 200, &got)
+	if got.MaxPeersPerTorrent != 50 || got.Encryption != "prefer" || !got.DHT || !got.PEX || got.RestartRequired {
+		t.Fatalf("defaults %+v", got)
+	}
+	// Saving only the network does not store the peer settings.
+	e.json(t, "PUT", "/api/v1/settings/torrent-network", `{"port_mapping":true}`, 200, &got)
+	for _, k := range []string{settings.KeyTorrentMaxPeers, settings.KeyTorrentEncryption, settings.KeyTorrentDHT, settings.KeyTorrentPEX} {
+		if _, ok, _ := e.set.Get(context.Background(), k); ok {
+			t.Errorf("%s was stored by a form that did not name it", k)
+		}
+	}
+}
+
+// TestTorrentLimitsRestartRequired: while the running client was made with other encryption, DHT or PEX
+// settings the answer says restart_required; a change of the peer limit alone does not (it applies at once).
+func TestTorrentLimitsRestartRequired(t *testing.T) {
+	fake := &restartTorrentNet{fakeTorrentNet: &fakeTorrentNet{fakeTorrent: fakeTorrent{seq: map[string]bool{}}}, running: torrentdl.Peering{Encryption: "prefer", DHT: true, PEX: true}}
+	e := torrentEnv(t, fake)
+	const url = "/api/v1/settings/torrent-network"
+	var got torrentNetworkDTO
+	e.json(t, "PUT", url, `{"max_peers_per_torrent":20}`, 200, &got)
+	if got.RestartRequired {
+		t.Fatal("a peer limit needs no restart")
+	}
+	e.json(t, "PUT", url, `{"encryption":"require"}`, 200, &got)
+	if !got.RestartRequired {
+		t.Fatal("encryption changed under a running client: restart_required is false")
+	}
+	e.json(t, "PUT", url, `{"encryption":"prefer","pex":false}`, 200, &got)
+	if !got.RestartRequired {
+		t.Fatal("PEX changed under a running client: restart_required is false")
+	}
+	e.json(t, "PUT", url, `{"pex":true}`, 200, &got)
+	if got.RestartRequired {
+		t.Fatal("back to what the client runs with: restart_required is true")
 	}
 }

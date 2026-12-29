@@ -57,7 +57,7 @@ type liveTorrent struct {
 	id       string
 	t        *torrent.Torrent
 	cl       *torrent.Client
-	defPeers int
+	defPeers func() int // the client's maximum of peers per torrent, read at every tick
 
 	limDown, limUp *rate.Limiter
 
@@ -72,7 +72,7 @@ type liveTorrent struct {
 func (d *Downloader) register(id string, t *torrent.Torrent, s *session, up int64, peers int) *liveTorrent {
 	d.mu.Lock()
 	lt := &liveTorrent{
-		id: id, t: t, cl: s.cl, defPeers: d.defPeers, jobUp: up, jobPeers: peers,
+		id: id, t: t, cl: s.cl, defPeers: d.defaultPeers, jobUp: up, jobPeers: peers,
 		limDown: rate.NewLimiter(rate.Inf, 1<<20), limUp: rate.NewLimiter(rate.Inf, 1<<20),
 	}
 	if d.tors == nil {
@@ -102,7 +102,7 @@ func (d *Downloader) liveOf(id string) *liveTorrent {
 // job's own or the client's, takes effect at once.
 func (lt *liveTorrent) apply(l Limits) {
 	lt.mu.Lock()
-	a := effectiveLimits(l, lt.jobUp, lt.jobPeers, lt.defPeers)
+	a := effectiveLimits(l, lt.jobUp, lt.jobPeers, lt.defPeers())
 	changed := a.Peers != lt.applied.Peers
 	lt.applied = a
 	lt.mu.Unlock()

@@ -57,6 +57,10 @@ type Options struct {
 	// applies to the direct route only.
 	PortMapping func() bool
 	Network     Network
+	// Peering returns the peer settings: peers per torrent, encryption, DHT and PEX (GONZBD-346); nil is
+	// the defaults of the client. The maximum of peers applies to running torrents at once; the other
+	// settings apply to the client when it starts next (RestartRequired says when they differ).
+	Peering func() Peering
 	// Path says where the traffic may go and whether that path is up (GONZBD-230); nil is the direct
 	// route. A path that is down stops the client (the kill switch) and keeps it from starting.
 	Path torrentnet.Path
@@ -282,8 +286,10 @@ func (d *Downloader) config(rt torrentnet.Route) *torrent.ClientConfig {
 	// Every torrent brings its own storage (below its job's folder); this one only keeps the library
 	// from opening a completion database of its own, which would be a writer outside Gonzo's hands.
 	cfg.DefaultStorage = storage.NewFileOpts(storage.NewFileClientOpts{ClientBaseDir: scratch, PieceCompletion: storage.NewMapPieceCompletion()})
-	cfg.NoDHT = d.o.NoDHT
-	cfg.DisablePEX = false
+	pg := d.peering()
+	cfg.NoDHT = d.o.NoDHT || !pg.DHT // a private torrent never uses the DHT: the library skips it (BEP 27)
+	cfg.DisablePEX = !pg.PEX         // nor PEX
+	cfg.EstablishedConnsPerTorrent = pg.MaxPeers
 	cfg.NoDefaultPortForwarding = true // no UPnP, no NAT-PMP (unless switched on, for the direct route: below)
 	cfg.DisableWebseeds = true         // an HTTP address a torrent names would bypass the outbound policy
 	cfg.DisableWebtorrent = true
@@ -293,7 +299,7 @@ func (d *Downloader) config(rt torrentnet.Route) *torrent.ClientConfig {
 	// announces is read from memory (announcelog.go) and nothing else is built.
 	cfg.Slogger = slog.New(d.ann.handler())
 	cfg.ExtendedHandshakeClientVersion = "gonzo"
-	cfg.HeaderObfuscationPolicy = torrent.HeaderObfuscationPolicy{Preferred: true} // encryption on, plain peers still accepted
+	cfg.HeaderObfuscationPolicy = pg.obfuscation()
 	cfg.ListenPort = 0
 	if d.o.ListenPort != nil {
 		cfg.ListenPort = d.o.ListenPort()

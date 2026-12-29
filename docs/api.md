@@ -298,6 +298,14 @@ setting as `torrent_listen_port`), `port_provisioned` (true when `GONZO_TORRENT_
 `400` naming the variable; the same port is accepted), `interfaces` (the interfaces of the machine with their
 `name`, `up` and `addresses`) and `status`: `state` is `direct`, `up` or `down` (the
 kill switch is active), with `reason`, `route` and `running`. A change applies at once.
+The peer settings (GONZBD-346) are `max_peers_per_torrent` (1 to 500, default 50; a job's own limit
+overrides it), `encryption` (`prefer`, the default, asks for encryption and still accepts plain peers;
+`require` refuses a peer without it; `disable` uses plain connections only) and the switches `dht`
+and `pex` (both on by default). A private torrent never uses the DHT or peer exchange, whatever the
+switches say. The peer limit reaches running torrents at once; encryption, `dht` and `pex` apply when
+the torrent client starts next (after the last torrent job has left it), and `restart_required` is
+`true` while the running client was made with other values. A value out of range or an unknown mode
+answers 400 for that field and changes nothing.
 `POST /api/v1/settings/torrent-network/check` answers what Gonzo can tell about the port
 without calling any outside service: `result` is `listening`, `free`, `in_use`,
 `no_listener`, `path_down` or `cannot_bind`, `inbound_seen` counts the peers that connected

@@ -677,6 +677,13 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			n, _ := sets.TorrentNet(ctx)
 			return n.PortMapping
 		},
+		Peering: cachedPeering(time.Second, func() torrentdl.Peering {
+			p, err := sets.TorrentPeering(ctx)
+			if err != nil { // an unreadable setting keeps the defaults
+				p = settings.DefaultTorrentPeering()
+			}
+			return torrentdl.Peering{MaxPeers: p.MaxPeers, Encryption: p.Encryption, DHT: p.DHT, PEX: p.PEX}
+		}),
 		Path: torrentPath,
 		// GONZBD-250: a magnet link added without a choice of files takes every file the unwanted-extension rules do not refuse.
 		Unwanted: func(ctx context.Context) func(string) bool {

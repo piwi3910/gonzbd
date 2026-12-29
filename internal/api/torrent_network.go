@@ -66,12 +66,25 @@ type torrentNetworkDTO struct {
 	Port int `json:"port"`
 	// PortCheckURL is the service of the test from the internet, with {port}; PortCheckHost is its host
 	// and PortCheckConfirmed whether the user confirmed that host (nothing is sent before).
-	PortCheckURL       string              `json:"port_check_url"`
-	PortCheckHost      string              `json:"port_check_host"`
-	PortCheckConfirmed bool                `json:"port_check_confirmed"`
-	PortProvisioned    bool                `json:"port_provisioned"`
-	Interfaces         []torrentIfaceDTO   `json:"interfaces"`
-	Status             torrentNetStatusDTO `json:"status"`
+	PortCheckURL       string `json:"port_check_url"`
+	PortCheckHost      string `json:"port_check_host"`
+	PortCheckConfirmed bool   `json:"port_check_confirmed"`
+	PortProvisioned    bool   `json:"port_provisioned"`
+	// MaxPeersPerTorrent is the most peers one torrent connects to (1 to 500; a torrent's own limit
+	// overrides it). It applies to running torrents at once.
+	MaxPeersPerTorrent int `json:"max_peers_per_torrent"`
+	// Encryption is "prefer", "require" (a peer without encryption is refused) or "disable".
+	Encryption string `json:"encryption"`
+	// DHT and PEX allow the distributed hash table and peer exchange as sources of peers. A private
+	// torrent never uses either, whatever these say.
+	DHT bool `json:"dht"`
+	PEX bool `json:"pex"`
+	// RestartRequired is true while the running client was made with other encryption, DHT or PEX
+	// settings than the stored ones; they apply when the client starts next (after the last torrent job
+	// has left it).
+	RestartRequired bool                `json:"restart_required"`
+	Interfaces      []torrentIfaceDTO   `json:"interfaces"`
+	Status          torrentNetStatusDTO `json:"status"`
 }
 
 var ifaceName = regexp.MustCompile(`^[A-Za-z0-9_.:@+-]{1,64}$`)
@@ -93,7 +106,7 @@ func (a *API) torrentNet() TorrentNetwork {
 }
 
 func (a *API) torrentNetworkDTO(ctx context.Context) (torrentNetworkDTO, error) {
-	d := torrentNetworkDTO{Mode: "direct", Port: settings.DefaultTorrentListenPort, PortCheckURL: settings.DefaultTorrentPortCheckURL, PortCheckHost: torrentdl.PortCheckHost(settings.DefaultTorrentPortCheckURL), Interfaces: []torrentIfaceDTO{}, Status: torrentNetStatusDTO{State: "direct"}}
+	d := torrentNetworkDTO{Mode: "direct", Port: settings.DefaultTorrentListenPort, PortCheckURL: settings.DefaultTorrentPortCheckURL, PortCheckHost: torrentdl.PortCheckHost(settings.DefaultTorrentPortCheckURL), MaxPeersPerTorrent: settings.DefaultTorrentMaxPeers, Encryption: settings.DefaultTorrentEncryption, DHT: true, PEX: true, Interfaces: []torrentIfaceDTO{}, Status: torrentNetStatusDTO{State: "direct"}}
 	if a.settings != nil {
 		n, err := a.settings.TorrentNet(ctx)
 		if err != nil {
@@ -111,6 +124,11 @@ func (a *API) torrentNetworkDTO(ctx context.Context) (torrentNetworkDTO, error) 
 			d.PortCheckConfirmed = d.PortCheckHost != "" && c == d.PortCheckHost
 		}
 		_, d.PortProvisioned = a.settings.TorrentListenPortFixed()
+		pg, err := a.settings.TorrentPeering(ctx)
+		if err != nil {
+			return d, err
+		}
+		d.MaxPeersPerTorrent, d.Encryption, d.DHT, d.PEX = pg.MaxPeers, pg.Encryption, pg.DHT, pg.PEX
 	}
 	list := torrentnet.SystemInterfaces
 	if a.torrentIfaces != nil {
@@ -128,6 +146,11 @@ func (a *API) torrentNetworkDTO(ctx context.Context) (torrentNetworkDTO, error) 
 	if tn := a.torrentNet(); tn != nil {
 		st := tn.Status(ctx)
 		d.Status = torrentNetStatusDTO{State: st.State, Reason: st.Reason, Route: st.Route, Running: st.Running}
+	}
+	if rr, ok := a.torrent.(interface {
+		RestartRequired(torrentdl.Peering) bool
+	}); ok {
+		d.RestartRequired = rr.RestartRequired(torrentdl.Peering{Encryption: d.Encryption, DHT: d.DHT, PEX: d.PEX})
 	}
 	return d, nil
 }
@@ -152,6 +175,12 @@ func (a *API) putTorrentNetwork(w http.ResponseWriter, r *http.Request) {
 		Proxy       *string `json:"proxy"`
 		PortMapping *bool   `json:"port_mapping"`
 		Port        *int    `json:"port"`
+		// MaxPeersPerTorrent (1 to 500), Encryption ("prefer", "require", "disable"), DHT and PEX are the
+		// peer settings of the client (GONZBD-346).
+		MaxPeersPerTorrent *int    `json:"max_peers_per_torrent"`
+		Encryption         *string `json:"encryption"`
+		DHT                *bool   `json:"dht"`
+		PEX                *bool   `json:"pex"`
 		// PortCheckURL is the service of the test from the internet; "" restores the default.
 		PortCheckURL *string `json:"port_check_url"`
 	}
@@ -210,6 +239,31 @@ func (a *API) putTorrentNetwork(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	peering, err := a.settings.TorrentPeering(ctx)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	if p := body.MaxPeersPerTorrent; p != nil {
+		if *p < settings.MinTorrentMaxPeers || *p > settings.MaxTorrentMaxPeers {
+			writeFieldErr(w, "invalid peer limit", "use "+strconv.Itoa(settings.MinTorrentMaxPeers)+" to "+strconv.Itoa(settings.MaxTorrentMaxPeers)+" peers per torrent", "max_peers_per_torrent")
+			return
+		}
+		peering.MaxPeers = *p
+	}
+	if e := body.Encryption; e != nil {
+		if !settings.ValidTorrentEncryption(*e) {
+			writeFieldErr(w, "invalid encryption", `use "prefer", "require" or "disable"`, "encryption")
+			return
+		}
+		peering.Encryption = *e
+	}
+	if body.DHT != nil {
+		peering.DHT = *body.DHT
+	}
+	if body.PEX != nil {
+		peering.PEX = *body.PEX
+	}
 	if refuseFixedTorrentPort(w, a.settings, body.Port, "port") {
 		return
 	}
@@ -230,6 +284,14 @@ func (a *API) putTorrentNetwork(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		detail += "; port " + strconv.Itoa(*p)
+	}
+	if body.MaxPeersPerTorrent != nil || body.Encryption != nil || body.DHT != nil || body.PEX != nil {
+		if err := a.settings.SetTorrentPeering(ctx, peering); err != nil {
+			a.fail(w, err)
+			return
+		}
+		detail += "; peers " + strconv.Itoa(peering.MaxPeers) + ", encryption " + peering.Encryption +
+			", DHT " + onOff(peering.DHT) + ", PEX " + onOff(peering.PEX)
 	}
 	if tn := a.torrentNet(); tn != nil {
 		tn.Refresh(context.WithoutCancel(ctx)) // a running client is restarted on the new route at once
@@ -324,4 +386,11 @@ func (a *API) checkTorrentPortExternal(w http.ResponseWriter, r *http.Request) {
 	c := tn.ExternalCheck(ctx, tmpl)
 	a.note(r, "settings.torrent_port_test", "settings", "info", "Torrent port tested from the internet", c.Result)
 	writeJSON(w, http.StatusOK, torrentPortExternalDTO{Port: c.Port, Result: c.Result, Reason: c.Reason, Detail: c.Detail, Address: c.Address, Host: c.Host})
+}
+
+func onOff(b bool) string {
+	if b {
+		return "on"
+	}
+	return "off"
 }

@@ -2171,7 +2171,11 @@ paths:
       summary: Change where torrent traffic goes
       description: >
         Fields left out keep their value. A running torrent client moves to the new route at
-        once. mode interface needs an interface and mode socks5 a proxy.
+        once. mode interface needs an interface and mode socks5 a proxy. The peer settings
+        (max_peers_per_torrent, encryption, dht, pex; GONZBD-346) are validated like the rest:
+        a refused form changes nothing. The peer limit reaches running torrents at once;
+        encryption, dht and pex apply when the client starts next, and restart_required says
+        so while the running client differs.
       requestBody:
         required: true
         content:
@@ -2192,6 +2196,10 @@ paths:
                     description: "UPnP and NAT-PMP, direct mode only.",
                   }
                 port: { type: integer, minimum: 1024, maximum: 65535 }
+                max_peers_per_torrent: { type: integer, minimum: 1, maximum: 500 }
+                encryption: { type: string, enum: [prefer, require, disable] }
+                dht: { type: boolean }
+                pex: { type: boolean }
                 port_check_url:
                   {
                     type: string,
@@ -13970,6 +13978,11 @@ components:
           port_mapping,
           port,
           port_provisioned,
+          max_peers_per_torrent,
+          encryption,
+          dht,
+          pex,
+          restart_required,
           interfaces,
           status,
         ]
@@ -13998,6 +14011,28 @@ components:
         port_provisioned:
           type: boolean
           description: True when GONZO_TORRENT_PORT sets the port; port is then that value and a PUT with another port is refused with 400 (the same port is accepted).
+        max_peers_per_torrent:
+          type: integer
+          minimum: 1
+          maximum: 500
+          default: 50
+          description: The most peers one torrent connects to. A torrent's own limit overrides it. It applies to running torrents at once.
+        encryption:
+          type: string
+          enum: [prefer, require, disable]
+          default: prefer
+          description: prefer asks peers for encryption and still accepts plain ones, require refuses a peer without it, disable uses plain connections only.
+        dht:
+          type: boolean
+          default: true
+          description: Whether the distributed hash table may be used to find peers. A private torrent (BEP 27) never uses it, whatever this says.
+        pex:
+          type: boolean
+          default: true
+          description: Whether peer exchange may be used to find peers. A private torrent never uses it, whatever this says.
+        restart_required:
+          type: boolean
+          description: True while the running torrent client was made with other encryption, dht or pex settings than the stored ones. They apply when the client starts next, after the last torrent job has left it. The peer limit never needs it.
         interfaces:
           type: array
           items:
