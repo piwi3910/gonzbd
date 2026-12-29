@@ -7,6 +7,7 @@ import { Box, type Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
 import { reauthBody, ReauthFields } from "./SignInDialogs.tsx";
+import { copyText } from "../clipboard";
 
 interface Revealed {
   key_id: string;
@@ -54,7 +55,7 @@ function KeyDialog({
   async function copy() {
     if (!shown) return;
     try {
-      await navigator.clipboard.writeText(shown.key);
+      await copyText(shown.key);
       push({ tone: "good", title: t("settings.backupKeyCard.copied") });
     } catch {
       push({

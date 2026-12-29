@@ -5,6 +5,7 @@ import { isCancelled, passkeyRegister } from "../auth/webauthn.ts";
 import { Button, Input, Modal } from "../ds/index.ts";
 import { errorText } from "./helpers.ts";
 import type { Push } from "./common.tsx";
+import { copyText } from "../clipboard";
 
 const Err = ({ text }: { text: string }) =>
   text ? (
@@ -337,7 +338,7 @@ export function EnrolTotp({
 
   async function copyCodes() {
     try {
-      await navigator.clipboard.writeText((codes ?? []).join("\n"));
+      await copyText((codes ?? []).join("\n"));
       push({ tone: "good", title: t("settings.signInDialogs.codesCopied") });
     } catch {
       push({

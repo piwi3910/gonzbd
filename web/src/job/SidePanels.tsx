@@ -26,6 +26,7 @@ import {
   timelineEntry,
   type PostSwitch,
 } from "./model.ts";
+import { copyText } from "../clipboard";
 
 const shortHash = (h: string) =>
   !h ? "—" : h.length > 20 ? `sha256:${h.slice(0, 4)}…${h.slice(-4)}` : h;
@@ -385,7 +386,7 @@ export function StageLogCard({ logs }: { logs: JobLogs | null }) {
           icon={copied ? "check" : "copy"}
           label={t("job.sidePanels.copyLog")}
           onClick={() => {
-            void navigator.clipboard?.writeText(code).then(() => {
+            void copyText(code).then(() => {
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);
             });

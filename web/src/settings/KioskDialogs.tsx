@@ -6,6 +6,7 @@ import { t } from "../i18n/index.ts";
 import type { Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import type { KioskToken, UserRow } from "./users.ts";
+import { copyText } from "../clipboard";
 
 /**
  * The sign-in link of a kiosk, once. Only a hash of the token is stored, so
@@ -25,7 +26,7 @@ export function ShownLink({
   const link = signInLink(shown.signInPath);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(link);
+      await copyText(link);
       push({ tone: "good", title: t("settings.kioskDialogs.linkCopied") });
     } catch {
       push({

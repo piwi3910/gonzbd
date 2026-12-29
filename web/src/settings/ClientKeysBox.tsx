@@ -20,6 +20,7 @@ import {
   type ClientScope,
   type UserRow,
 } from "./users.ts";
+import { copyText } from "../clipboard";
 
 /** The scopes a key a user owns can have: the ones that act on jobs. */
 const OWNED_SCOPES: ClientScope[] = [
@@ -49,7 +50,7 @@ function ShownKey({
 }) {
   async function copy() {
     try {
-      await navigator.clipboard.writeText(shown.key);
+      await copyText(shown.key);
       push({ tone: "good", title: t("settings.clientKeysBox.copied") });
     } catch {
       push({
