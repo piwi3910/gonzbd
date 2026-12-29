@@ -315,3 +315,31 @@ func TestRecordAnnouncesAfterCommit(t *testing.T) {
 		t.Fatalf("stored %d, %v", n, err)
 	}
 }
+
+// TestActivityParamsRoundTrip: the params of an event are stored and come back in the list, and an
+// audit entry with params is mirrored with them and a title that says what changed. Fails if the column
+// is not written or read, or if the mirror drops the params.
+func TestActivityParamsRoundTrip(t *testing.T) {
+	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "a.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	s := New(st)
+	ctx := context.Background()
+	s.FromAudit(audit.Entry{Actor: "user", Action: "source.enabled", TargetType: "nzb", TargetID: "server:1", Detail: `{"enabled":false}`, Params: map[string]any{"enabled": false}})
+	if _, err := s.Record(ctx, Event{Type: "x.plain", Source: SourceJob, Title: "plain"}); err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.List(ctx, Filter{})
+	if err != nil || len(p.Events) != 2 {
+		t.Fatalf("list = %+v, %v", p, err)
+	}
+	if e := p.Events[0]; e.Params != nil {
+		t.Errorf("plain event has params %v", e.Params)
+	}
+	e := p.Events[1]
+	if e.Type != "audit.source.enabled" || e.Params["enabled"] != false || e.Title != "Source switched off" || e.TargetID != "server:1" || e.Detail != "server:1" {
+		t.Errorf("mirrored entry = %+v", e)
+	}
+}

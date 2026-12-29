@@ -22,6 +22,9 @@ type Entry struct {
 	TargetType string    `json:"target_type"`
 	TargetID   string    `json:"target_id"`
 	Detail     string    `json:"detail"`
+	// Params are the values of the change for a client that words it itself. They are not stored in
+	// the audit table (Detail holds what is kept); the activity log mirror keeps them.
+	Params map[string]any `json:"-"`
 }
 
 // Log appends and reads audit entries.

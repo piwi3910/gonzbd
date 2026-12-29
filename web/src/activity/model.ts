@@ -17,6 +17,8 @@ export interface ActivityEvent {
   target_type?: string;
   target_id?: string;
   actor?: string;
+  /** Values for the text of `type`, for the entries that have a code to word. */
+  params?: Record<string, unknown>;
   read: boolean;
 }
 

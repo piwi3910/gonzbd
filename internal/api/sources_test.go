@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/piwi3910/gonzo/internal/activity"
 	"github.com/piwi3910/gonzo/internal/backup/remote"
 	"github.com/piwi3910/gonzo/internal/debrid"
 	"github.com/piwi3910/gonzo/internal/debrid/debridtest"
@@ -25,6 +26,23 @@ import (
 type srcServers struct {
 	fakeServers
 	stats map[string]servers.Stats
+}
+
+// Patch is the manager's switch and rename, on the snapshots the test holds.
+func (s *srcServers) Patch(_ context.Context, id string, enabled *bool, name *string) (servers.Server, error) {
+	for i := range s.snaps {
+		if s.snaps[i].ID != id {
+			continue
+		}
+		if enabled != nil {
+			s.snaps[i].Enabled = *enabled
+		}
+		if name != nil {
+			s.snaps[i].Name = *name
+		}
+		return servers.Server{ID: id}, nil
+	}
+	return servers.Server{}, servers.ErrNotFound
 }
 
 func (s *srcServers) Stats(id string) (servers.Stats, bool) {
@@ -86,7 +104,7 @@ func (f *sourcesFixture) build(t *testing.T) {
 	f.net.TorrentControl = torrentdl.New(torrentdl.Options{Jobs: f.e.jobs, StateDir: t.TempDir()})
 	f.e.api = New(Options{
 		Jobs: f.e.jobs, Control: f.e.ctl, Settings: f.e.set, Store: f.e.st, Debrid: mgr, Torrent: f.net, ServerSource: f.srv,
-		RemoteSources: remotedl.NewSources(f.e.st), HTTPSites: httpdl.NewSites(f.e.st),
+		RemoteSources: remotedl.NewSources(f.e.st), HTTPSites: httpdl.NewSites(f.e.st), Activity: activity.New(f.e.st),
 	})
 	f.e.mux = http.NewServeMux()
 	f.e.api.Routes(f.e.mux)
