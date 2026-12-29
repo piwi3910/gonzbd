@@ -647,3 +647,22 @@ func TestTorrentPort(t *testing.T) {
 		t.Errorf("SOCKS5: %+v", c)
 	}
 }
+
+// TestPathDownBeforeTheFirstLook fails if the kill switch lets a torrent start before the network path was
+// looked at once: a path that was never looked at is not known to be up, so PathDown holds until the first
+// look, and says nothing for direct traffic (GONZBD-230).
+func TestPathDownBeforeTheFirstLook(t *testing.T) {
+	d := New(Options{Path: newFakePath(torrentnet.Route{Mode: torrentnet.Direct})})
+	if why, down := d.PathDown(); !down || why == "" {
+		t.Fatalf("before the first look PathDown is %q %v: a job could start on a guess", why, down)
+	}
+	if _, err := d.resolve(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if why, down := d.PathDown(); down {
+		t.Errorf("after a look that found the path up PathDown is %q", why)
+	}
+	if _, down := New(Options{}).PathDown(); down {
+		t.Error("direct traffic without a path waits for a look")
+	}
+}

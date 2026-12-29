@@ -195,9 +195,13 @@ func TestTorrentReconcile(t *testing.T) {
 type enginePath struct {
 	mu   sync.Mutex
 	down string
+	gate chan struct{} // when set, Resolve waits for it to be closed: the first look is slow
 }
 
 func (p *enginePath) Resolve(context.Context) (torrentnet.Route, error) {
+	if p.gate != nil {
+		<-p.gate
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.down != "" {
@@ -250,6 +254,47 @@ func TestTorrentNetworkDown(t *testing.T) {
 		path.set("")
 		if done := v.waitState(j.ID, wait, job.Completed, job.Failed); done.State != job.Completed {
 			t.Fatalf("after the path came back: state %s: %s", done.State, done.Explanation)
+		}
+	})
+
+	// The engine may pick a job before the first look at the path came back: the job must not start on
+	// that guess (the flake of the subtest above, GONZBD-230).
+	t.Run("queued job waits for the first look", func(t *testing.T) {
+		v := newEnv(t)
+		sw := torrenttest.New(t, "Pack", files, 32<<10)
+		path := &enginePath{down: "interface wg0 is down", gate: make(chan struct{})}
+		dl := v.torrentDownloader(func(o *torrentdl.Options) {
+			o.Path, o.PollInterval = path, 20*time.Millisecond
+			o.Client = func(c *torrent.ClientConfig) { c.DisableIPv6 = true }
+		})
+		dl.Start(context.Background())
+		t.Cleanup(dl.Close)
+		release := sync.OnceFunc(func() { close(path.gate) })
+		t.Cleanup(release) // runs before dl.Close, so a failed check does not leave the look blocked
+		j := v.submitTorrent("Pack", job.TorrentSource{Input: job.TorrentFile, Torrent: sw.Torrent, InfoHash: sw.InfoHash})
+		eng := v.engine(func(o *Options) {
+			o.Torrent = dl
+			o.Limits = func() SpeedLimits { return SpeedLimits{} }
+			o.Admitters = append(o.Admitters, NetworkAdmitter(dl.PathDown))
+		})
+		v.start(eng)
+		time.Sleep(300 * time.Millisecond) // many engine ticks with the first look pending
+		if got, _ := v.repo.Get(context.Background(), j.ID); got.State != job.Queued {
+			t.Fatalf("state %s before the path was looked at: the job started on a guess", got.State)
+		}
+		release()
+		deadline := time.Now().Add(5 * time.Second)
+		for {
+			if h, held := eng.HeldBy(j); held && h.Kind == "network" && h.Reason == "interface wg0 is down" {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("the job is not held by the network after the look")
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		if got, _ := v.repo.Get(context.Background(), j.ID); got.State != job.Queued || dl.Running() {
+			t.Fatalf("state %s, client running %v", got.State, dl.Running())
 		}
 	})
 
