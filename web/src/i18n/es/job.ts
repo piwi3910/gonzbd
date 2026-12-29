@@ -191,6 +191,14 @@ export const esJob = {
     "El torrent no tiene hash de información que comprobar",
   "job.route.reason.torrent_unavailable":
     "Esta descarga no puede usar el cliente BitTorrent, así que fue a {service}",
+  "job.route.reason.torrent_path_down":
+    "La ruta de red de los torrents está caída, así que se omitió el paso de torrent y fue a {service}",
+  "job.route.reason.rule_direct":
+    "Una regla de enrutamiento no lo envía a ninguna cuenta debrid",
+  "job.route.reason.rule": "Una regla de enrutamiento lo envió a {service}",
+  "job.route.reason.uncached_wait_expired":
+    "{service} no lo tuvo listo a tiempo, así que pasó al cliente BitTorrent",
+  "job.route.rule": "Regla de enrutamiento",
   "job.source.debrid.account": "Cuenta",
   "job.source.debrid.deleted": "Eliminado del servicio",
   "job.source.debrid.fetched": "Descargado",

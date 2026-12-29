@@ -967,16 +967,19 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// END schedules
 
 	// ---- intake: categories, URL fetching, watched folder, duplicates ----
-	var checkOnIntake func(job.Job) // set once the native API exists (GONZBD-137)
+	debridRules := debrid.NewRules(sets) // GONZBD-294: the rules live in the settings, so every backup holds them
+	var checkOnIntake func(job.Job)      // set once the native API exists (GONZBD-137)
 	a.intake = intake.New(intake.Options{
 		Jobs: jobs, Categories: catRepo, CompleteDir: cfg.CompleteDir, Folders: folders, Logger: logger, Context: ctx,
-		Owners:         owner.NewCategories(st), // GONZBD-241: the categories each user may use
-		DebridAccounts: debridMgr.Accounts(),    // GONZBD-227
-		DebridCache:    debridMgr,               // GONZBD-293: ask the service whether a torrent is cached
-		OnRoute:        routeActivity(actv.svc), // GONZBD-293
-		DebridPicker:   debridMgr,               // GONZBD-295
-		Remote:         remoteSources,           // GONZBD-226: pasted remote addresses map onto saved sources
-		Torrents:       true,                    // GONZBD-228
+		Owners:          owner.NewCategories(st), // GONZBD-241: the categories each user may use
+		DebridAccounts:  debridMgr.Accounts(),    // GONZBD-227
+		DebridCache:     debridMgr,               // GONZBD-293: ask the service whether a torrent is cached
+		OnRoute:         routeActivity(actv.svc), // GONZBD-293
+		DebridPicker:    debridMgr,               // GONZBD-295
+		DebridRules:     debridRules,             // GONZBD-294: routing rules
+		TorrentPathDown: torrentDL.PathDown,      // GONZBD-294: a torrent step is skipped while the kill switch holds
+		Remote:          remoteSources,           // GONZBD-226: pasted remote addresses map onto saved sources
+		Torrents:        true,                    // GONZBD-228
 		// GONZBD-250: a torrent that comes without a choice of files leaves out what the unwanted-extension
 		// rules refuse, and a magnet link whose list was fetched in the add dialog is not fetched again.
 		UnwantedRules: func(ctx context.Context) unwanted.Rules { r, _ := sets.Unwanted(ctx); return r },
@@ -1193,7 +1196,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	})
 	nativeAPI := api.New(api.Options{
-		HTTPSites: httpDL.Sites(), HTTP: httpDL, Debrid: debridMgr, RemoteSources: remoteSources, RemoteEnv: remoteEnv, Torrent: torrentDL, Seeding: seedMgr,
+		HTTPSites: httpDL.Sites(), HTTP: httpDL, Debrid: debridMgr, DebridRules: debridRules, RemoteSources: remoteSources, RemoteEnv: remoteEnv, Torrent: torrentDL, Seeding: seedMgr,
 		Profiling: cfg.ProfilingEnabled,
 		Stream:    streamSvc, StreamSigner: authSvc.StreamSigner(), PushActions: authSvc,
 		Health: health, SpeedTests: speedTests, Plugins: pluginMgr,

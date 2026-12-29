@@ -186,6 +186,14 @@ export const csJob = {
   "job.route.reason.no_hash": "Torrent nemá info hash ke kontrole",
   "job.route.reason.torrent_unavailable":
     "Toto stahování nesmí použít klienta BitTorrent, proto šlo do {service}",
+  "job.route.reason.torrent_path_down":
+    "Síťová cesta torrentů je vypnutá, proto byl krok torrent přeskočen a šlo to do {service}",
+  "job.route.reason.rule_direct":
+    "Pravidlo směrování to neposílá do žádného účtu debrid",
+  "job.route.reason.rule": "Pravidlo směrování to poslalo do {service}",
+  "job.route.reason.uncached_wait_expired":
+    "{service} to nemělo včas připravené, proto se to přesunulo ke klientu BitTorrent",
+  "job.route.rule": "Pravidlo směrování",
   "job.source.debrid.account": "Účet",
   "job.source.debrid.deleted": "Odstraněno ze služby",
   "job.source.debrid.fetched": "Staženo",

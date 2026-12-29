@@ -185,6 +185,14 @@ export const jaJob = {
   "job.route.reason.no_hash": "torrent に確認できる情報ハッシュがありません",
   "job.route.reason.torrent_unavailable":
     "このダウンロードは BitTorrent クライアントを使えないため、{service} に送られました",
+  "job.route.reason.torrent_path_down":
+    "トレントのネットワーク経路が停止しているため、torrent の手順を飛ばして {service} に送られました",
+  "job.route.reason.rule_direct":
+    "ルーティングルールにより、どの debrid アカウントにも送られません",
+  "job.route.reason.rule": "ルーティングルールにより {service} に送られました",
+  "job.route.reason.uncached_wait_expired":
+    "{service} が時間内に用意できなかったため、BitTorrent クライアントに切り替わりました",
+  "job.route.rule": "ルーティングルール",
   "job.source.debrid.account": "アカウント",
   "job.source.debrid.deleted": "サービスから削除済み",
   "job.source.debrid.fetched": "取得済み",

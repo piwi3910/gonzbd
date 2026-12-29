@@ -105,6 +105,10 @@ type Submission struct {
 	// DebridGroup is the accounts the job may fail over to, in priority order, with Debrid chosen
 	// from it; the intake fills it in from the category (GONZBD-295).
 	DebridGroup []string
+	// Indexer names the indexer or feed this came from ("" when unknown) and Size is its size in bytes
+	// as the indexer gave it (0 when unknown); routing rules (GONZBD-294) match on them.
+	Indexer string
+	Size    int64
 	// Files, for a torrent (GONZBD-228), are the indexes of the files to download in the torrent's own
 	// file list; nil is every file.
 	Files []int
@@ -116,6 +120,11 @@ type Submission struct {
 	// planRoutes already fetched.
 	route   *job.Route
 	display string
+	// info is what torrentInfo read of a torrent; ruleWait and ruleAfter are what a job that is sent to
+	// the service at a debrid_uncached step carries (GONZBD-294).
+	info      *torrentInfo
+	ruleWait  int
+	ruleAfter []string
 }
 
 // RemoteRef names what a remote download pulls: a saved source and a path inside it.
@@ -284,6 +293,12 @@ type Options struct {
 	// OnRoute is told, after a torrent was recorded or refused, which route it took and why
 	// (the activity log). It must not block.
 	OnRoute func(ctx context.Context, e RouteEvent)
+	// DebridRules returns the routing rules (GONZBD-294); nil has none, and a download is routed by its
+	// category alone.
+	DebridRules DebridRuleSource
+	// TorrentPathDown reports whether the torrent network path is down (the kill switch holds torrents
+	// back) and why; a torrent step of a route list is then skipped (GONZBD-294). Nil means it is up.
+	TorrentPathDown func() (reason string, down bool)
 	// DebridPicker chooses the account of a group for a new job (debrid.Manager); nil takes the
 	// first account that exists (GONZBD-295).
 	DebridPicker DebridPicker
@@ -299,6 +314,11 @@ type Options struct {
 	// TorrentMeta returns the metainfo that was fetched for a magnet link before it was submitted
 	// (info hash in lower-case hex), so the job needs no second fetch from the swarm. Nil has none.
 	TorrentMeta func(infoHash string) ([]byte, bool)
+}
+
+// DebridRuleSource returns the routing rules (debrid.Rules does).
+type DebridRuleSource interface {
+	Get(ctx context.Context) (debrid.RuleSet, error)
 }
 
 // DebridPicker chooses the debrid account of a group: the first healthy one with a free slot.

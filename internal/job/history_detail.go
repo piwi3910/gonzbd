@@ -243,10 +243,10 @@ func (r *Repo) HistoryDetails(ctx context.Context, states map[string]State) (map
 		})
 	}
 	if err == nil {
-		err = run(ids, `SELECT job_id, route, cache, reason_code, reason, service FROM job_route WHERE job_id IN (?#)`, func(rows *sql.Rows) error {
+		err = run(ids, `SELECT job_id, route, cache, reason_code, reason, service, rule_id, rule_name FROM job_route WHERE job_id IN (?#)`, func(rows *sql.Rows) error {
 			var id string
 			var v Route
-			if err := rows.Scan(&id, &v.Route, &v.Cache, &v.Code, &v.Reason, &v.Service); err != nil {
+			if err := rows.Scan(&id, &v.Route, &v.Cache, &v.Code, &v.Reason, &v.Service, &v.RuleID, &v.RuleName); err != nil {
 				return err
 			}
 			d := out[id]

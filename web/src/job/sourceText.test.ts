@@ -44,4 +44,39 @@ describe("routeRows", () => {
     });
     expect(rows[1]?.value).toBe("something new");
   });
+
+  it("names the routing rule that picked the route and the new reasons (GONZBD-294)", () => {
+    // Fails if the rule is not shown on the job, or a rule, wait or kill-switch reason shows English
+    // from the server instead of the translated text.
+    expect(
+      routeRows({
+        route: "debrid",
+        cache: "not_cached",
+        reason_code: "torrent_path_down",
+        service: "TorBox",
+        rule_id: "rule_a",
+        rule_name: "Big packs",
+      }),
+    ).toEqual([
+      { label: "Route", value: "Sent to TorBox" },
+      {
+        label: "Why",
+        value:
+          "The torrent network path is down, so the torrent step was skipped and it went to TorBox",
+      },
+      { label: "Routing rule", value: "Big packs" },
+    ]);
+    expect(
+      routeRows({
+        route: "torrent",
+        reason_code: "uncached_wait_expired",
+        service: "TorBox",
+      })[1]?.value,
+    ).toBe(
+      "TorBox did not have it ready in time, so it moved to the BitTorrent client",
+    );
+    expect(
+      routeRows({ route: "torrent", reason_code: "rule_direct" })[1]?.value,
+    ).toBe("A routing rule sends it to no debrid account");
+  });
 });

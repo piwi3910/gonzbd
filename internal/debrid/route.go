@@ -57,26 +57,46 @@ func Steps(in []string) []Step {
 // walk returns the first step of list that handles a torrent in state cache (unknown counts as not
 // cached), and whether the list was used up. A torrent step that cannot be taken is skipped and noted.
 func walk(list []Step, cached, torrentAllowed bool) (step Step, skippedTorrent bool) {
-	for _, st := range list {
+	step, _, skippedTorrent = walkAt(list, cached, torrentAllowed)
+	return step, skippedTorrent
+}
+
+// walkAt is walk that also says where in the list the step was found, -1 when the list was used up.
+func walkAt(list []Step, cached, torrentAllowed bool) (step Step, at int, skippedTorrent bool) {
+	for i, st := range list {
 		switch st {
 		case StepDebridCached:
 			if cached {
-				return st, skippedTorrent
+				return st, i, skippedTorrent
 			}
 		case StepDebridUncached:
 			if !cached {
-				return st, skippedTorrent
+				return st, i, skippedTorrent
 			}
 		case StepTorrent:
 			if torrentAllowed {
-				return st, skippedTorrent
+				return st, i, skippedTorrent
 			}
 			skippedTorrent = true
 		case StepRefuse:
-			return st, skippedTorrent
+			return st, i, skippedTorrent
 		}
 	}
-	return StepRefuse, skippedTorrent
+	return StepRefuse, -1, skippedTorrent
+}
+
+// AfterUncached returns the steps of a route list behind its debrid_uncached step: where a job that waited
+// too long for the service goes next (GONZBD-294). An empty list is DefaultRoutes.
+func AfterUncached(routes []Step) []Step {
+	if len(routes) == 0 {
+		routes = DefaultRoutes
+	}
+	for i, st := range routes {
+		if st == StepDebridUncached {
+			return routes[i+1:]
+		}
+	}
+	return nil
 }
 
 // Why a route was taken: the stable codes a job records and the interface translates.
@@ -96,9 +116,20 @@ const (
 	// ReasonNoHash: the torrent's info hash is not known, so there was nothing to ask about.
 	ReasonNoHash = "no_hash"
 	// ReasonTorrentUnavailable: the policy says to download it directly but this submission may not
-	// start a BitTorrent download (a feed or the SABnzbd API, or a build without the client), so it
-	// goes to the service as before.
+	// start a BitTorrent download (a feed or the SABnzbd API, or a build without the client), so the step
+	// was skipped; a list with no later step that takes it refuses the download.
 	ReasonTorrentUnavailable = "torrent_unavailable"
+	// ReasonTorrentPathDown (GONZBD-294): the list has a torrent step but the torrent network path is down
+	// (the kill switch holds torrents back), so the step was skipped and the next one was tried; when the
+	// list had no other step that takes it the torrent is refused, as for ReasonTorrentUnavailable.
+	ReasonTorrentPathDown = "torrent_path_down"
+	// ReasonRuleDirect: a routing rule sends the download to no debrid account.
+	ReasonRuleDirect = "rule_direct"
+	// ReasonRuleSent: a routing rule sent a link to a debrid account; nothing was checked.
+	ReasonRuleSent = "rule"
+	// ReasonUncachedWaitExpired: the job waited at the service for an item that was not cached longer than
+	// the limit, and moved on to the next step of its list.
+	ReasonUncachedWaitExpired = "uncached_wait_expired"
 )
 
 // RouteInput is what Decide needs to know.
@@ -118,6 +149,9 @@ type RouteInput struct {
 	Routes, UnknownRoutes []Step
 	// TorrentAllowed says this submission may be downloaded by the BitTorrent client.
 	TorrentAllowed bool
+	// TorrentPathDown says the torrent network path is down (the kill switch holds torrents back), so a
+	// torrent step is skipped and the next step is tried (GONZBD-294).
+	TorrentPathDown bool
 }
 
 // Decision is the route taken and why.
@@ -131,6 +165,11 @@ type Decision struct {
 	Service string
 	// Reason is the decision in words, for the log and the API.
 	Reason string
+	// Step is the step of the list that took the torrent, "" when none did (it was not checked, or the
+	// download named its account); After are the steps behind it. A job sent to the service at a
+	// debrid_uncached step keeps After, for when it has waited too long (GONZBD-294).
+	Step  Step
+	After []Step
 }
 
 // NeedsCheck reports whether a category's lists make a cache check worth a request: when a cached, an
@@ -194,7 +233,12 @@ func Decide(in RouteInput) Decision {
 		}
 	}
 	d.Code = code
-	step, skipped := walk(routes, cached, in.TorrentAllowed)
+	allowed := in.TorrentAllowed && !in.TorrentPathDown
+	step, at, skipped := walkAt(routes, cached, allowed)
+	if at >= 0 {
+		d.Step, d.After = step, routes[at+1:]
+	}
+	pathDown := skipped && in.TorrentPathDown && in.TorrentAllowed
 	switch step {
 	case StepTorrent:
 		d.Route, d.Reason = RouteTorrent, what+": downloading it with the BitTorrent client"
@@ -204,13 +248,24 @@ func Decide(in RouteInput) Decision {
 		d.Route, d.Reason = RouteDebrid, what+": sent to "+svc+" anyway"
 	default:
 		if skipped {
-			// The list wanted the BitTorrent client and this download may not use it: the service takes it
-			// as before, rather than the torrent being lost.
-			d.Route, d.Code = RouteDebrid, ReasonTorrentUnavailable
-			d.Reason = what + ": this download may not use the BitTorrent client, sent to " + svc + " instead"
+			// The torrent step was skipped and no listed step after it takes the download: only the steps of
+			// the list are used, so it is refused, with the reason the step was skipped.
+			d.Route = RouteRefuse
+			if pathDown {
+				d.Code = ReasonTorrentPathDown
+				d.Reason = what + ": the torrent network path is down and no later step of the list takes it, so it was refused"
+			} else {
+				d.Code = ReasonTorrentUnavailable
+				d.Reason = what + ": this download may not use the BitTorrent client and no later step of the list takes it, so it was refused"
+			}
 			break
 		}
-		d.Route, d.Reason = RouteRefuse, what+": no route of the category's list takes it, so it was refused"
+		d.Route, d.Reason = RouteRefuse, what+": no route of the list takes it, so it was refused"
+	}
+	if pathDown && d.Route == RouteDebrid && d.Code != ReasonTorrentPathDown {
+		// A later step took it: say that the torrent step was skipped, and why.
+		d.Code = ReasonTorrentPathDown
+		d.Reason += " (the torrent step was skipped: the torrent network path is down)"
 	}
 	return d
 }

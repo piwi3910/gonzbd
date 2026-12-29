@@ -2135,6 +2135,103 @@ paths:
               schema: { $ref: "#/components/schemas/Routing" }
         "400": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/debrid-rules:
+    get:
+      x-required-scope: read
+      summary: The routing rules for debrid
+      description: >
+        An ordered list of rules (GONZBD-294) that decide where a download goes, on top of the
+        category settings. The first enabled rule whose conditions all hold supplies its account
+        group, its route list (the steps of /settings/routing) or "direct" (no debrid account); what
+        it leaves empty follows the category, then the default list. A download no rule matches is
+        routed by its category as before. uncached_max_wait is the default wait, in seconds, at a
+        debrid_uncached step before the job moves to the next step of its list, or fails when none is
+        left; 0 waits as long as the service takes.
+      responses:
+        "200":
+          description: The rules in order, and the values a rule may use.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DebridRules" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      x-required-scope: admin
+      summary: Replace the routing rules
+      description: >
+        Replaces the whole list; the order of the array is the order of the rules. A rule without an
+        id gets one. An unknown account, kind or step, a size range that is upside down or a
+        negative wait is refused (400) and nothing is changed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rules]
+              properties:
+                rules:
+                  type: array
+                  maxItems: 100
+                  items: { $ref: "#/components/schemas/DebridRule" }
+                uncached_max_wait:
+                  { type: integer, minimum: 0, maximum: 2592000 }
+      responses:
+        "200":
+          description: The rules after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DebridRules" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/debrid-rules/test:
+    post:
+      x-required-scope: admin
+      summary: Test a sample download against the routing rules
+      description: >
+        Says where a download with the given category, size, indexer, trackers and kind would go:
+        the first rule that matches, the account group and lists that apply, and for each answer of
+        the cache check the route and the reason. Without rules in the body the saved rules are
+        used; with them a draft is tested and nothing is saved. Nothing is sent to a service.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sample]
+              properties:
+                sample:
+                  type: object
+                  properties:
+                    category: { type: string }
+                    size:
+                      {
+                        type: integer,
+                        format: int64,
+                        description: Bytes; 0 is unknown.,
+                      }
+                    indexer: { type: string }
+                    trackers: { type: array, items: { type: string } }
+                    kind:
+                      {
+                        type: string,
+                        enum: [torrent_file, magnet, hoster_link],
+                      }
+                rules:
+                  type: object
+                  properties:
+                    rules:
+                      type: array
+                      items: { $ref: "#/components/schemas/DebridRule" }
+                    uncached_max_wait: { type: integer, minimum: 0 }
+      responses:
+        "200":
+          description: Where the sample goes.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DebridRuleTest" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/settings/debrid-accounts:
     get:
       x-required-scope: read
@@ -12968,6 +13065,136 @@ components:
                   items: { $ref: "#/components/schemas/RouteStep" },
                 }
         steps: { type: array, items: { type: string } }
+    DebridRule:
+      type: object
+      required: [name, enabled]
+      properties:
+        id:
+          {
+            type: string,
+            description: Made by the server for a rule that has none.,
+          }
+        name: { type: string, maxLength: 200 }
+        enabled: { type: boolean }
+        match:
+          type: object
+          description: Every condition that is set must hold; an empty list or a size of 0 is not a condition.
+          properties:
+            categories:
+              {
+                type: array,
+                items: { type: string },
+                description: Category names,
+                any case.,
+              }
+            min_size:
+              {
+                type: integer,
+                format: int64,
+                description: Bytes; a download of unknown size does not match.,
+              }
+            max_size: { type: integer, format: int64 }
+            indexers:
+              {
+                type: array,
+                items: { type: string },
+                description: The indexer or feed name,
+                or the host of the address.,
+              }
+            trackers:
+              {
+                type: array,
+                items: { type: string },
+                description: Host names; a subdomain matches.,
+              }
+            kinds:
+              {
+                type: array,
+                items:
+                  { type: string, enum: [torrent_file, magnet, hoster_link] },
+              }
+        only_when_cached:
+          type: boolean
+          description: >
+            The list is debrid_cached followed by the fallback (the rule's own steps without the debrid
+            ones, else the category's, else torrent); an item the service cannot place counts as not cached.
+        direct:
+          type: boolean
+          description: No debrid account; a torrent goes to the BitTorrent client, a link is a web file.
+        accounts:
+          {
+            type: array,
+            items: { type: string },
+            description: Account ids in priority order; empty follows the category.,
+          }
+        routes:
+          {
+            type: array,
+            items: { $ref: "#/components/schemas/RouteStep" },
+            description: Empty follows the category's list.,
+          }
+        uncached_max_wait:
+          {
+            type: integer,
+            minimum: 0,
+            description: Seconds; 0 follows the default.,
+          }
+    DebridRules:
+      type: object
+      required: [rules, uncached_max_wait, kinds, steps]
+      properties:
+        rules:
+          { type: array, items: { $ref: "#/components/schemas/DebridRule" } }
+        uncached_max_wait: { type: integer, minimum: 0 }
+        kinds: { type: array, items: { type: string } }
+        steps: { type: array, items: { type: string } }
+    DebridRuleTest:
+      type: object
+      required:
+        [
+          source,
+          rule,
+          position,
+          category,
+          direct,
+          accounts,
+          routes,
+          unknown_routes,
+          outcomes,
+        ]
+      properties:
+        source:
+          type: string
+          enum: [rule, category, none]
+          description: What decided; none means no debrid account applies.
+        rule:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/DebridRule" }]
+        position:
+          {
+            type: integer,
+            description: Index of the rule in the list,
+            -1 when none matched.,
+          }
+        category: { type: string }
+        direct: { type: boolean }
+        accounts: { type: array, items: { type: string } }
+        routes: { type: array, items: { type: string } }
+        unknown_routes: { type: array, items: { type: string } }
+        outcomes:
+          type: array
+          items:
+            type: object
+            required: [route, reason_code]
+            properties:
+              cache: { type: string, enum: [cached, not_cached, unknown] }
+              route: { type: string, enum: [debrid, torrent, refuse] }
+              reason_code: { type: string }
+              wait:
+                {
+                  type: integer,
+                  description: Seconds the service may take for an uncached item.,
+                }
     JobRoute:
       type: object
       required: [route]
@@ -12997,14 +13224,29 @@ components:
               check_failed,
               no_hash,
               torrent_unavailable,
+              torrent_path_down,
+              rule_direct,
+              rule,
+              uncached_wait_expired,
             ]
           description: >
             Why: cache_off (the category asks nothing), chosen (the download named the account),
             cached, not_cached, no_check (the service has no cache check), check_failed (the check
             failed or timed out), no_hash (no readable info hash) or torrent_unavailable (the
-            policy says torrent but this route may not use the BitTorrent client).
+            torrent step was skipped because this route may not use the BitTorrent client and no later step
+            took it; such a download is refused, so this code is in the refusal), torrent_path_down
+            (the torrent step was skipped because the torrent network path is down), rule_direct (a
+            routing rule sends it to no account), rule (a routing rule sent a link to an account) or
+            uncached_wait_expired (the service did not have the item and was not ready within the
+            limit, so the job moved to the BitTorrent client).
         reason: { type: string, description: The reason in English. }
         service: { type: string, description: The debrid service's name. }
+        rule_id:
+          {
+            type: string,
+            description: The routing rule (GONZBD-294) that picked the route; absent when none did.,
+          }
+        rule_name: { type: string }
     DebridAccount:
       type: object
       required: [id, name, service, token]

@@ -406,7 +406,7 @@ const ErrTorrentOff = "this is a torrent and the feed is not set to take torrent
 // category's debrid route, the file checks, the duplicate check and, later, the kill switch of the torrent
 // downloader apply to it.
 func (s *Service) submission(ctx context.Context, f Feed, it Item, d Decision) (intake.Submission, error) {
-	sub := intake.Submission{URL: it.Link, Name: it.Title, Category: f.Category, Priority: f.Priority, StartPaused: d.Pause}
+	sub := intake.Submission{URL: it.Link, Name: it.Title, Category: f.Category, Priority: f.Priority, StartPaused: d.Pause, Indexer: f.Name, Size: it.Size}
 	if d.SetCategory != "" {
 		sub.Category = d.SetCategory
 	}

@@ -190,6 +190,14 @@ export const deJob = {
   "job.route.reason.no_hash": "Der Torrent hat keinen Info-Hash zum Prüfen",
   "job.route.reason.torrent_unavailable":
     "Dieser Download darf den BitTorrent-Client nicht verwenden und ging deshalb an {service}",
+  "job.route.reason.torrent_path_down":
+    "Der Netzwerkpfad für Torrents ist unterbrochen, deshalb wurde der Torrent-Schritt übersprungen und es ging an {service}",
+  "job.route.reason.rule_direct":
+    "Eine Routing-Regel schickt es an kein Debrid-Konto",
+  "job.route.reason.rule": "Eine Routing-Regel hat es an {service} geschickt",
+  "job.route.reason.uncached_wait_expired":
+    "{service} hatte es nicht rechtzeitig bereit, deshalb wechselte es zum BitTorrent-Client",
+  "job.route.rule": "Routing-Regel",
   "job.source.debrid.account": "Konto",
   "job.source.debrid.deleted": "Beim Dienst entfernt",
   "job.source.debrid.fetched": "Geladen",

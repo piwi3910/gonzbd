@@ -178,6 +178,13 @@ export const zhCNJob = {
   "job.route.reason.no_hash": "种子没有可检查的信息哈希",
   "job.route.reason.torrent_unavailable":
     "此下载不能使用 BitTorrent 客户端，因此已发送到 {service}",
+  "job.route.reason.torrent_path_down":
+    "种子网络路径已断开，因此跳过了 torrent 步骤，改为发送到 {service}",
+  "job.route.reason.rule_direct": "路由规则不会将其发送到任何 debrid 账户",
+  "job.route.reason.rule": "已由路由规则发送到 {service}",
+  "job.route.reason.uncached_wait_expired":
+    "{service} 未能及时准备好，因此转交给了 BitTorrent 客户端",
+  "job.route.rule": "路由规则",
   "job.source.debrid.account": "账户",
   "job.source.debrid.deleted": "已从服务中移除",
   "job.source.debrid.fetched": "已获取",

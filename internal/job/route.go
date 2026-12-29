@@ -31,12 +31,16 @@ type Route struct {
 	Reason string `json:"reason,omitempty"`
 	// Service is the debrid service's name as its site writes it.
 	Service string `json:"service,omitempty"`
+	// RuleID and RuleName are the routing rule (GONZBD-294) that picked the route; empty when none did.
+	RuleID   string `json:"rule_id,omitempty"`
+	RuleName string `json:"rule_name,omitempty"`
 }
 
 func insertRouteTx(ctx context.Context, tx *sql.Tx, id string, r Route) error {
 	_, err := tx.ExecContext(ctx,
-		`INSERT INTO job_route(job_id, route, cache, reason_code, reason, service) VALUES (?, ?, ?, ?, ?, ?)`,
-		id, r.Route, clipText(r.Cache, routeCacheMax), clipText(r.Code, routeCodeMax), clipText(r.Reason, routeMaxLen), clipText(r.Service, 100))
+		`INSERT INTO job_route(job_id, route, cache, reason_code, reason, service, rule_id, rule_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		id, r.Route, clipText(r.Cache, routeCacheMax), clipText(r.Code, routeCodeMax), clipText(r.Reason, routeMaxLen), clipText(r.Service, 100),
+		clipText(r.RuleID, 40), clipText(r.RuleName, 200))
 	return err
 }
 
@@ -54,8 +58,8 @@ func (r *Repo) Route(ctx context.Context, id string) (Route, bool, error) {
 	}
 	var out Route
 	err := r.s.Read().QueryRowContext(ctx,
-		`SELECT route, cache, reason_code, reason, service FROM job_route WHERE job_id = ?`, id).
-		Scan(&out.Route, &out.Cache, &out.Code, &out.Reason, &out.Service)
+		`SELECT route, cache, reason_code, reason, service, rule_id, rule_name FROM job_route WHERE job_id = ?`, id).
+		Scan(&out.Route, &out.Cache, &out.Code, &out.Reason, &out.Service, &out.RuleID, &out.RuleName)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Route{}, false, nil
 	}

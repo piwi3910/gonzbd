@@ -183,6 +183,14 @@ export const job = {
   "job.route.reason.no_hash": "The torrent has no info hash to check",
   "job.route.reason.torrent_unavailable":
     "This download may not use the BitTorrent client, so it went to {service}",
+  "job.route.reason.torrent_path_down":
+    "The torrent network path is down, so the torrent step was skipped and it went to {service}",
+  "job.route.reason.rule_direct":
+    "A routing rule sends it to no debrid account",
+  "job.route.reason.rule": "A routing rule sent it to {service}",
+  "job.route.reason.uncached_wait_expired":
+    "{service} did not have it ready in time, so it moved to the BitTorrent client",
+  "job.route.rule": "Routing rule",
   "job.source.debrid.account": "Account",
   "job.source.debrid.deleted": "Removed from the service",
   "job.source.debrid.fetched": "Fetched",

@@ -191,6 +191,14 @@ export const frJob = {
     "Le torrent n'a pas de hash d'information à vérifier",
   "job.route.reason.torrent_unavailable":
     "Ce téléchargement ne peut pas utiliser le client BitTorrent, il est donc parti chez {service}",
+  "job.route.reason.torrent_path_down":
+    "Le chemin réseau des torrents est coupé : l'étape torrent a été ignorée et il est parti chez {service}",
+  "job.route.reason.rule_direct":
+    "Une règle de routage ne l'envoie à aucun compte debrid",
+  "job.route.reason.rule": "Une règle de routage l'a envoyé à {service}",
+  "job.route.reason.uncached_wait_expired":
+    "{service} ne l'avait pas prêt à temps : il est passé au client BitTorrent",
+  "job.route.rule": "Règle de routage",
   "job.source.debrid.account": "Compte",
   "job.source.debrid.deleted": "Supprimé du service",
   "job.source.debrid.fetched": "Récupéré",

@@ -192,6 +192,14 @@ export const ptBRJob = {
     "O torrent não tem hash de informação para verificar",
   "job.route.reason.torrent_unavailable":
     "Este download não pode usar o cliente BitTorrent, então foi para {service}",
+  "job.route.reason.torrent_path_down":
+    "O caminho de rede dos torrents está inativo, então a etapa de torrent foi ignorada e foi para {service}",
+  "job.route.reason.rule_direct":
+    "Uma regra de roteamento não o envia para nenhuma conta debrid",
+  "job.route.reason.rule": "Uma regra de roteamento o enviou para {service}",
+  "job.route.reason.uncached_wait_expired":
+    "{service} não o teve pronto a tempo, então passou para o cliente BitTorrent",
+  "job.route.rule": "Regra de roteamento",
   "job.source.debrid.account": "Conta",
   "job.source.debrid.deleted": "Removido do serviço",
   "job.source.debrid.fetched": "Obtido",

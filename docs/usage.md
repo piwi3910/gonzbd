@@ -542,8 +542,12 @@ _Custom order_. The `torrent` route makes an ordinary [torrent](#torrents) job: 
 torrent network settings and the kill switch apply to it like to any torrent. It is
 only taken when the route may start a BitTorrent download (the web interface, the
 native API, the qBittorrent-compatible API and the link list; not a feed or the
-SABnzbd API, and not a build without the client); otherwise the torrent goes to the
-service and the job says so. _Refuse_ adds nothing: the web interface and the API
+SABnzbd API, and not a build without the client). Only the steps of the list are
+used: where the `torrent` step cannot be taken it is skipped and the **next listed
+step** is tried, and if that is `refuse` or the list ends, the torrent is refused with
+the reason (_this download may not use the BitTorrent client_). A torrent goes to the
+service only if a debrid step is in its list; the built-in list has them, so a setup
+that never changed it behaves as before. _Refuse_ adds nothing: the web interface and the API
 answer with the reason, and the activity log has an entry. The check never holds a
 job: it is one request that is given up after 15 seconds, and the answer is a route
 at once.
@@ -594,6 +598,64 @@ that end date: the activity entry `debrid.premium_expiring`, which the event **D
 premium ending** of notification channels, webhooks and push devices carries
 ([Notifications](notifications.md#events)). The sidebar's debrid line adds the accounts
 that are skipped and the premiums that end soon.
+
+**Routing rules.** A category decides where a torrent goes; **rules** decide by more
+than its category. On the **Debrid** tab, under the accounts, **Routing rules** is an
+ordered list. For each download the first rule that is on and whose conditions all hold
+wins; a download no rule matches is routed by its category exactly as before. A rule
+matches on any of these (an empty field is no condition):
+
+| Condition              | Matches                                                                                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Categories             | the category the download is filed under, any case                                                                                                                              |
+| Smallest, largest size | the size in GiB: from the indexer or feed, else the torrent file, else the `xl` of a magnet link. A download whose size is not known does not match a rule that limits the size |
+| Indexers or feeds      | the name of the indexer or feed it came from (Search, RSS), or the host of its address                                                                                          |
+| Trackers               | a host name; a tracker on a subdomain of it matches too. Only the host is compared, never the passkey in the address                                                            |
+| Kind of download       | a `.torrent` file, a magnet link, or a link to a file hoster                                                                                                                    |
+
+What a matching rule does is what it sets; what it leaves empty follows the category,
+then the default category:
+
+- **Send to** the category's account, **these debrid accounts** in priority order (a
+  group with failover, as for a category), or **no debrid account (direct)**: a torrent is
+  downloaded by Gonzo's own BitTorrent client, a link as a web file.
+- **Steps**: the order of routes of [Only when it is cached](#only-when-it-is-cached)
+  for this rule.
+- **Only when cached**: the rule's list is `debrid_cached` followed by a fallback, which
+  is the rule's own steps or else the category's without their debrid steps, or else the
+  BitTorrent client. The cache check is the one above (one request, never holding a job),
+  and an item the service cannot place counts as not cached. When the fallback is the
+  BitTorrent client and it cannot be used (see below), the download is refused with
+  the reason: a rule's list has no debrid step after it.
+- **Longest wait for an uncached item**, see below.
+
+A link to a file hoster goes to a debrid account **only when a rule says so** (kind
+_Link to a file hoster_, on a link added as a web file); without a rule it is a web file
+as before.
+
+A job sent to the service for an item that is **not cached** waits there until the
+service has fetched it, which can take hours. The **longest wait** (per rule, else the
+**default** under the rules; 0 waits as long as the service takes) bounds that. When it
+is over and the item is still not ready, Gonzo deletes the item at the service and
+the job takes the next step of its list: with the `torrent` step it becomes an ordinary
+[torrent](#torrents) job (with the kill switch and the other torrent rules) and the
+route says so, and without one, or when the BitTorrent client cannot take it (a link
+to a hoster, or a build without the client), it fails with a reason that names the
+service and the wait.
+
+While the **torrent network path is down** (the kill switch holds torrents back) a
+`torrent` step is skipped and the next step is tried; the route then reads _The torrent
+network path is down, so the torrent step was skipped and it went to {service}_. A list
+with no later step that takes the torrent, or with `refuse` next, refuses it with the
+reason, exactly as for a submission that may not use the BitTorrent client at all.
+
+**Test a sample download** under the rules: give a category, a size, an indexer, a
+tracker and a kind, and the screen says which rule matches (or that the category's
+setting applies), the accounts, and for each answer of the cache check where the
+download goes. Nothing is sent to a service. The job's details and the history show
+the **Routing rule** that picked the route next to the route and why. The rules are
+settings: they are part of a [backup](backup.md) and are restored with it. Through the
+API see [Routing rules](api.md#routing-rules).
 
 **What the queue shows.** A debrid job is downloading from the moment it starts.
 While the service works its bar is the service's own progress: _Waiting at the

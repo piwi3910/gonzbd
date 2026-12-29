@@ -3,6 +3,7 @@ import { Button, EmptyState } from "../ds/index.ts";
 import { t, type MessageKey } from "../i18n/index.ts";
 import { navigate, type RouteKey } from "../router.ts";
 import { Servers } from "../servers/Servers.tsx";
+import { DebridRules } from "../settings/DebridRules.tsx";
 import { DebridSection } from "../settings/DebridSection.tsx";
 import { IndexersPane } from "../settings/IndexersPane.tsx";
 import { RemoteSourcesSection } from "../settings/RemoteSourcesSection.tsx";
@@ -156,7 +157,12 @@ export function BitTorrentPage() {
 export function DebridPage() {
   return (
     <ProtocolPage kind={KINDS.debrid} route="debrid">
-      {(push) => <DebridSection push={push} />}
+      {(push) => (
+        <>
+          <DebridSection push={push} />
+          <DebridRules push={push} />
+        </>
+      )}
     </ProtocolPage>
   );
 }

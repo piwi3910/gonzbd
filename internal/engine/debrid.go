@@ -10,6 +10,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/debrid"
 	"github.com/piwi3910/gonzo/internal/httpdl"
 	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/torrentmeta"
 )
 
 // Jobs of source kind debrid (GONZBD-227, GONZBD-ADR-19) run through the engine like the others: the
@@ -130,6 +131,11 @@ func (e *Engine) runDebrid(ctx, bg context.Context, j job.Job) {
 	// The service works: add the item once, then poll it until its files are ready.
 	if len(src.Files) == 0 {
 		if err := e.debridAwait(ctx, bg, j, cl, &src, link, wait, r); err != nil {
+			var late *uncachedWaitError
+			if errors.As(err, &late) && ctx.Err() == nil {
+				e.debridMoveOn(ctx, bg, j, cl, src, late)
+				return
+			}
 			if ctx.Err() == nil && e.debridFailover(ctx, bg, j, src, cl, err) {
 				e.runDebrid(ctx, bg, j)
 				return
@@ -333,7 +339,7 @@ func (e *Engine) debridAwait(ctx, bg context.Context, j job.Job, cl debrid.Clien
 		if err := e.o.Jobs.SetDebridRemote(bg, j.ID, added.RemoteID); err != nil {
 			return fmt.Errorf("cannot record the item: %w", err)
 		}
-		src.RemoteID = added.RemoteID
+		src.RemoteID, src.AddedAt = added.RemoteID, time.Now()
 		e.log.Info("engine: item added at the debrid service", "job", j.ID, "service", cl.Service())
 	}
 	var lastState debrid.State
@@ -365,6 +371,9 @@ func (e *Engine) debridAwait(ctx, bg context.Context, j job.Job, cl debrid.Clien
 			return errors.New(msg)
 		}
 		show(string(st.State), st.Percent)
+		if limit := time.Duration(src.UncachedWait) * time.Second; limit > 0 && !src.AddedAt.IsZero() && time.Since(src.AddedAt) >= limit {
+			return &uncachedWaitError{limit: limit, service: cl.Service()}
+		}
 		if st.State == lastState && st.Percent == lastPct {
 			wait.unchanged()
 		} else {
@@ -386,5 +395,74 @@ func (e *Engine) forgetRemote(bg context.Context, id string, cl debrid.Client, r
 	}
 	if err := e.o.Jobs.SetDebridRemote(bg, id, ""); err != nil {
 		e.log.Warn("engine: cannot forget the failed item", "job", id, "err", err)
+	}
+}
+
+// uncachedWaitError is the end of the wait a job was allowed at the service for an item that was not
+// cached (GONZBD-294).
+type uncachedWaitError struct {
+	limit   time.Duration
+	service debrid.Service
+}
+
+func (u *uncachedWaitError) Error() string {
+	return fmt.Sprintf("the item was not ready at %s after %s", u.service.Label(), u.limit)
+}
+
+// debridMoveOn is what a job does when the item it waits for at the service, which was not cached, is
+// still not ready after the limit of its rule or of the default (GONZBD-294): the item is deleted at the
+// service and the job takes the next step of the route list behind the debrid_uncached step, which is
+// the BitTorrent client, or it fails with the reason when the list has no step that takes it (the
+// refuse step, a list that is used up, or a build or an item the client cannot take).
+func (e *Engine) debridMoveOn(ctx, bg context.Context, j job.Job, cl debrid.Client, src job.DebridSource, late *uncachedWaitError) {
+	e.forgetRemote(bg, j.ID, cl, src.RemoteID, src.Input == job.DebridLink)
+	why := late.Error()
+	fail := func(detail string) {
+		msg := why + ", and " + detail
+		e.log.Warn("engine: debrid job waited too long for an uncached item", "job", j.ID, "after", late.limit)
+		e.failJob(bg, j.ID, job.Reason{Code: job.ReasonDownloadFailed}, msg)
+	}
+	next := ""
+	for _, st := range src.After {
+		if st == string(debrid.StepTorrent) || st == string(debrid.StepRefuse) {
+			next = st
+			break
+		}
+	}
+	if next != string(debrid.StepTorrent) {
+		fail("no further step of the route list takes it")
+		return
+	}
+	if e.o.Torrent == nil || src.Input == job.DebridLink {
+		fail("it cannot be downloaded with the BitTorrent client here")
+		return
+	}
+	ts := job.TorrentSource{Input: job.TorrentMagnet, Magnet: src.Magnet, InfoHash: job.MagnetHash(src.Magnet)}
+	var bytes int64
+	if src.Input == job.DebridTorrent {
+		_, sum, err := torrentmeta.ParseTorrent(src.Torrent, torrentmeta.Limits{})
+		if err != nil {
+			fail("the torrent file cannot be read: " + err.Error())
+			return
+		}
+		ts = job.TorrentSource{Input: job.TorrentFile, Torrent: src.Torrent, InfoHash: sum.InfoHash}
+		for _, f := range sum.Files {
+			ts.Files = append(ts.Files, job.TorrentFileInfo{Index: f.Index, Path: f.Path, Size: f.Size})
+		}
+		bytes = sum.Total
+	}
+	rt := job.Route{Route: job.RouteTorrent, Cache: string(debrid.CacheNotCached), Code: debrid.ReasonUncachedWaitExpired, Service: late.service.Label(),
+		Reason: why + ": downloading it with the BitTorrent client"}
+	if old, ok, err := e.o.Jobs.Route(bg, j.ID); err == nil && ok {
+		rt.RuleID, rt.RuleName = old.RuleID, old.RuleName
+	}
+	if err := e.o.Jobs.ConvertDebridToTorrent(bg, j.ID, ts, bytes, rt); err != nil {
+		e.log.Error("engine: cannot move the debrid job to the BitTorrent client", "job", j.ID, "err", err)
+		fail("it could not be moved to the BitTorrent client: " + err.Error())
+		return
+	}
+	e.log.Info("engine: debrid job moved to the BitTorrent client after the wait limit", "job", j.ID, "after", late.limit)
+	if err := e.o.Jobs.Transition(bg, j.ID, job.Queued, ""); err != nil {
+		e.log.Warn("engine: cannot requeue the job moved to the BitTorrent client", "job", j.ID, "err", err)
 	}
 }

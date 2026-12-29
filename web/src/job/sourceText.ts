@@ -104,6 +104,10 @@ export function routeRows(r: JobRoute | undefined) {
     "check_failed",
     "no_hash",
     "torrent_unavailable",
+    "torrent_path_down",
+    "rule_direct",
+    "rule",
+    "uncached_wait_expired",
   ];
   const why =
     r.reason_code && known.includes(r.reason_code)
@@ -113,5 +117,8 @@ export function routeRows(r: JobRoute | undefined) {
   return [
     { label: t("job.route.title"), value: route },
     ...(why ? [{ label: t("job.route.why"), value: why }] : []),
+    ...(r.rule_name
+      ? [{ label: t("job.route.rule"), value: r.rule_name }]
+      : []),
   ];
 }

@@ -49,7 +49,12 @@ rules:
     docs: [docs/api.md, docs/api-reference.md]
 
   - name: debrid services
-    code: [internal/debrid/**, web/src/settings/DebridSection.tsx]
+    code:
+      [
+        internal/debrid/**,
+        web/src/settings/DebridSection.tsx,
+        web/src/settings/DebridRules.tsx,
+      ]
     docs: [docs/usage.md, docs/security.md]
 
   - name: SABnzbd API

@@ -272,15 +272,22 @@ func TestDebridCacheUnknown(t *testing.T) {
 		}
 	})
 	t.Run("the BitTorrent client is not available", func(t *testing.T) {
+		// Only the steps of the list are used: a torrent step that cannot be taken is skipped, and with no
+		// debrid step after it the download is refused; with one it goes to the service.
 		ce := newCacheEnv(t, debrid.TorBox, false)
 		ce.category(t, "torrent", "")
+		_, err := ce.submit(t, hashUncached)
+		var in *InputError
+		if !errors.As(err, &in) || in.Code != CodeDebridRefused || !strings.Contains(in.Detail, "BitTorrent client") {
+			t.Fatalf("a list without a debrid step after the torrent step: %v", err)
+		}
+		ce.category(t, "debrid", "")
 		j, err := ce.submit(t, hashUncached)
 		if err != nil {
 			t.Fatal(err)
 		}
-		rt, _, _ := ce.jobs.Route(context.Background(), j.ID)
-		if j.Kind != job.KindDebrid || rt.Code != debrid.ReasonTorrentUnavailable {
-			t.Errorf("kind %s, route %+v", j.Kind, rt)
+		if rt, _, _ := ce.jobs.Route(context.Background(), j.ID); j.Kind != job.KindDebrid || rt.Code != debrid.ReasonCacheOff {
+			t.Errorf("a list with a debrid step: kind %s, route %+v", j.Kind, rt)
 		}
 	})
 	t.Run("the default category's policy applies to a category that says nothing", func(t *testing.T) {

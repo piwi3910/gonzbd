@@ -191,6 +191,15 @@ export const itJob = {
     "Il torrent non ha un hash informativo da controllare",
   "job.route.reason.torrent_unavailable":
     "Questo download non può usare il client BitTorrent, quindi è andato a {service}",
+  "job.route.reason.torrent_path_down":
+    "Il percorso di rete dei torrent è inattivo, quindi il passaggio torrent è stato saltato ed è andato a {service}",
+  "job.route.reason.rule_direct":
+    "Una regola di instradamento non lo invia ad alcun account debrid",
+  "job.route.reason.rule":
+    "Una regola di instradamento lo ha inviato a {service}",
+  "job.route.reason.uncached_wait_expired":
+    "{service} non lo aveva pronto in tempo, quindi è passato al client BitTorrent",
+  "job.route.rule": "Regola di instradamento",
   "job.source.debrid.account": "Account",
   "job.source.debrid.deleted": "Rimosso dal servizio",
   "job.source.debrid.fetched": "Scaricato",

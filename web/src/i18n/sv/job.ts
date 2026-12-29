@@ -184,6 +184,14 @@ export const svJob = {
   "job.route.reason.no_hash": "Torrenten har ingen infohash att kontrollera",
   "job.route.reason.torrent_unavailable":
     "Den här nedladdningen får inte använda BitTorrent-klienten och gick därför till {service}",
+  "job.route.reason.torrent_path_down":
+    "Nätverksvägen för torrenter är nere, så torrentsteget hoppades över och den gick till {service}",
+  "job.route.reason.rule_direct":
+    "En dirigeringsregel skickar den inte till något debrid-konto",
+  "job.route.reason.rule": "En dirigeringsregel skickade den till {service}",
+  "job.route.reason.uncached_wait_expired":
+    "{service} hade den inte klar i tid, så den gick vidare till BitTorrent-klienten",
+  "job.route.rule": "Dirigeringsregel",
   "job.source.debrid.account": "Konto",
   "job.source.debrid.deleted": "Borttagen från tjänsten",
   "job.source.debrid.fetched": "Hämtad",
