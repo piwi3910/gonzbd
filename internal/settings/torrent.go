@@ -103,6 +103,93 @@ func (st *Store) SetTorrentNet(ctx context.Context, n TorrentNet) error {
 	return nil
 }
 
+// The peers of the torrent client (GONZBD-346): how many peers one torrent connects to, whether peers
+// must use encryption, and whether the DHT and peer exchange (PEX) may be used to find peers. A private
+// torrent (BEP 27) never uses the DHT or PEX whatever these say; a private tracker is the only source of
+// its peers.
+const (
+	// KeyTorrentMaxPeers is the most peers one torrent connects to (a torrent's own limit overrides it).
+	KeyTorrentMaxPeers = "torrent_max_peers"
+	// KeyTorrentEncryption is "prefer", "require" or "disable".
+	KeyTorrentEncryption = "torrent_encryption"
+	// KeyTorrentDHT and KeyTorrentPEX switch the DHT and peer exchange; both are on until stored.
+	KeyTorrentDHT = "torrent_dht"
+	KeyTorrentPEX = "torrent_pex"
+)
+
+// Bounds and defaults of the peers of the torrent client. The default equals what the client did before
+// these settings existed.
+const (
+	MinTorrentMaxPeers     = 1
+	MaxTorrentMaxPeers     = 500
+	DefaultTorrentMaxPeers = 50
+	// DefaultTorrentEncryption makes the client ask for encryption and still accept plain peers.
+	DefaultTorrentEncryption = "prefer"
+)
+
+// ValidTorrentEncryption reports whether s is an encryption mode.
+func ValidTorrentEncryption(s string) bool { return s == "prefer" || s == "require" || s == "disable" }
+
+// TorrentPeering is the stored peer configuration of the torrent client.
+type TorrentPeering struct {
+	MaxPeers   int
+	Encryption string
+	DHT, PEX   bool
+}
+
+// DefaultTorrentPeering is what holds until a setting is stored.
+func DefaultTorrentPeering() TorrentPeering {
+	return TorrentPeering{MaxPeers: DefaultTorrentMaxPeers, Encryption: DefaultTorrentEncryption, DHT: true, PEX: true}
+}
+
+// TorrentPeering returns the peer configuration; a damaged value keeps its default.
+func (st *Store) TorrentPeering(ctx context.Context) (TorrentPeering, error) {
+	out := DefaultTorrentPeering()
+	n, err := st.getInt(ctx, KeyTorrentMaxPeers, DefaultTorrentMaxPeers)
+	if err != nil {
+		return out, err
+	}
+	if n >= MinTorrentMaxPeers && n <= MaxTorrentMaxPeers {
+		out.MaxPeers = n
+	}
+	enc, err := st.String(ctx, KeyTorrentEncryption, DefaultTorrentEncryption)
+	if err != nil {
+		return out, err
+	}
+	if ValidTorrentEncryption(enc) {
+		out.Encryption = enc
+	}
+	for key, dst := range map[string]*bool{KeyTorrentDHT: &out.DHT, KeyTorrentPEX: &out.PEX} {
+		v, ok, err := st.Get(ctx, key)
+		if err != nil {
+			return out, err
+		}
+		if ok {
+			*dst = v == "true"
+		}
+	}
+	return out, nil
+}
+
+// SetTorrentPeering stores the peer configuration.
+func (st *Store) SetTorrentPeering(ctx context.Context, p TorrentPeering) error {
+	if p.MaxPeers < MinTorrentMaxPeers || p.MaxPeers > MaxTorrentMaxPeers {
+		return fmt.Errorf("settings: %d peers per torrent is outside %d to %d", p.MaxPeers, MinTorrentMaxPeers, MaxTorrentMaxPeers)
+	}
+	if !ValidTorrentEncryption(p.Encryption) {
+		return fmt.Errorf("settings: unknown encryption mode %q", p.Encryption)
+	}
+	for k, v := range map[string]string{
+		KeyTorrentMaxPeers: strconv.Itoa(p.MaxPeers), KeyTorrentEncryption: p.Encryption,
+		KeyTorrentDHT: strconv.FormatBool(p.DHT), KeyTorrentPEX: strconv.FormatBool(p.PEX),
+	} {
+		if err := st.Set(ctx, k, v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Seeding of finished torrents (GONZBD-229). A category can override the limits (its own ratio and
 // seed time, 0 for no limit); the settings are the defaults of every category that does not.
 const (

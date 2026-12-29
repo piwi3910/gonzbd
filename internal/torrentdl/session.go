@@ -22,7 +22,8 @@ type session struct {
 	route   torrentnet.Route
 	port    int
 	mapping bool
-	refs    int // guarded by Downloader.mu
+	peering Peering // what the client was made with; it differs from the settings after a change (RestartRequired)
+	refs    int     // guarded by Downloader.mu
 
 	once sync.Once
 	// dead is closed when the client is closed; why (read after dead) is the *pathError of a stop
@@ -239,7 +240,7 @@ func (d *Downloader) newSession(rt torrentnet.Route) (*session, error) {
 		return nil, err
 	}
 	return &session{
-		cl: cl, route: rt, port: d.listenPort(), mapping: d.mapping(rt), dead: make(chan struct{}),
+		cl: cl, route: rt, port: d.listenPort(), mapping: d.mapping(rt), peering: d.peering(), dead: make(chan struct{}),
 		log: func(err error) { d.log.Debug("torrentdl: closing the client", "err", err) },
 	}, nil
 }

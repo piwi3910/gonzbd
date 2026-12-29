@@ -9,6 +9,7 @@ import (
 
 	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/seeding"
+	"github.com/piwi3910/gonzo/internal/torrentdl"
 )
 
 // cachedInt64 returns f, read at most once every ttl: the web file downloads ask for their limits
@@ -18,6 +19,22 @@ func cachedInt64(ttl time.Duration, f func() int64) func() int64 {
 	var at time.Time
 	var v int64
 	return func() int64 {
+		mu.Lock()
+		defer mu.Unlock()
+		if at.IsZero() || time.Since(at) >= ttl {
+			v, at = f(), time.Now()
+		}
+		return v
+	}
+}
+
+// cachedPeering is the same for the peer settings of the torrent client, which the running torrents read at
+// every tick.
+func cachedPeering(ttl time.Duration, f func() torrentdl.Peering) func() torrentdl.Peering {
+	var mu sync.Mutex
+	var at time.Time
+	var v torrentdl.Peering
+	return func() torrentdl.Peering {
 		mu.Lock()
 		defer mu.Unlock()
 		if at.IsZero() || time.Since(at) >= ttl {

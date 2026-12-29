@@ -304,6 +304,26 @@ Gonzo cannot test your VPN for you. After setting it up, add a torrent and check
 which address your tracker or a peer sees, and test the kill switch by stopping
 the VPN container: the torrents must show "Paused: VPN or proxy down".
 
+## Peers, encryption, DHT and PEX
+
+The torrent network settings (`PUT /api/v1/settings/torrent-network`, [API](api.md#torrents)) also
+hold how the client deals with peers (GONZBD-346):
+
+- **Peers per torrent** (`max_peers_per_torrent`, 1 to 500, default 50) is the most peers one torrent
+  connects to. A torrent's own limit overrides it. A change reaches running torrents within a second.
+- **Encryption** (`encryption`): `prefer` (the default) asks every peer for encryption and still talks
+  to peers that offer none; `require` refuses a peer without encryption, so fewer peers qualify;
+  `disable` uses plain connections only.
+- **DHT** and **peer exchange** (`dht`, `pex`, both on by default) let the client find peers without a
+  tracker. A **private torrent** (the `private` flag of the .torrent file, BEP 27) never uses either
+  of them whatever the switches say: its peers come from its tracker only. Switching them off is for
+  public torrents when you want trackers as the only source.
+
+Encryption, DHT and PEX apply when the client starts next, after the last torrent job has left it.
+Until then the answer has `restart_required: true`. Pause or finish the running torrents to apply them
+sooner. Encryption hides what is transferred from the network between you and the peer; it does not
+hide that you use BitTorrent, and it is no replacement for the route (VPN or proxy) above.
+
 ## Status
 
 `GET /api/v1/settings/torrent-network` returns the mode, the interface, the proxy
