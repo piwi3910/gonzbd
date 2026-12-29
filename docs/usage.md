@@ -579,6 +579,10 @@ say" and follow that setting. A download that names its account itself (the
 **Debrid account** choice of Add download, or `debrid` in the API) goes to that
 account without a check.
 
+The same check marks the torrent results of [Search](indexers.md) as cached or not
+cached at the account of the category, in a call of its own that never holds the
+list, at most 100 hashes per request and 12 requests a minute per account.
+
 Every torrent that went through this decision records the route and the reason:
 the job's details and the history show **Route** (_Sent to Premiumize_ or
 _BitTorrent client_) and **Why** (for example _Not cached at TorBox_), and the
