@@ -37,6 +37,11 @@ export const zhCNImportMessages = {
   "importMsg.server_differs":
     "具有此地址和用户的服务器 {existing} 在 {fields} 上不同；导入会替换这些设置。",
   "importMsg.setting_not_supported": "{name} 在这里没有对应项，不会导入。",
+  "importMsg.new_key_needed":
+    "无法导入 {user} 的 Web 登录密码。请在此为曾使用它的应用创建新的 API 密钥。",
+  "importMsg.port_fixed": "监听端口由此服务器的环境固定，因此不会更改。",
+  "importMsg.setting_differs":
+    "此处正在使用另一个值（{current}）；导入将替换它。",
   "importMsg.too_many_items": "文件包含的设置超过 {limit} 项。",
   "importMsg.torrents_not_imported": "不会导入种子，无论是否带有续传数据。",
   "importMsg.unknown_client": "无法导入此客户端的设置。",

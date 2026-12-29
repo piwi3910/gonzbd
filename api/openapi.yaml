@@ -6965,8 +6965,12 @@ paths:
         as supported, unsupported or changed (it differs from what is in use
         here, with a conflict), and the response carries a token valid for 15
         minutes that /apply needs. Only settings are mapped: servers,
-        credentials, API keys (scopes kept apart), categories and folders. The
-        queue, partial downloads, history and torrents are never imported and
+        credentials, API keys (scopes kept apart), categories, folders and, for
+        a torrent client, a few named settings (speed limits, seeding limits,
+        the listening port). The qBittorrent client (id `qbittorrent`) takes
+        qBittorrent.conf and categories.json as two "file" parts of the same
+        request (or one file with both, or a zip holding them). The queue,
+        partial downloads, history and torrents are never imported and
         scripts are never read or run; they are listed as unsupported. Passwords
         are never returned and keys are masked to their last 4 characters.
         Warnings and unsupported items are a code plus parameters, which the web

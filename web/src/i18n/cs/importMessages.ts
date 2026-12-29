@@ -42,6 +42,12 @@ export const csImportMessages = {
   "importMsg.server_differs":
     "Server {existing} se stejnou adresou a uživatelem se liší v: {fields}; import tato nastavení nahradí.",
   "importMsg.setting_not_supported": "{name} tu nemá obdobu a neimportuje se.",
+  "importMsg.new_key_needed":
+    "Heslo webového přihlášení uživatele {user} nelze importovat. Vytvořte zde nový klíč API pro aplikace, které ho používaly.",
+  "importMsg.port_fixed":
+    "Port pro naslouchání je pevně dán prostředím tohoto serveru, proto se nemění.",
+  "importMsg.setting_differs":
+    "Zde se používá jiná hodnota ({current}); import ji nahradí.",
   "importMsg.too_many_items": "Soubor obsahuje více než {limit} nastavení.",
   "importMsg.torrents_not_imported":
     "Torrenty, s daty pro obnovení i bez nich, se neimportují.",
