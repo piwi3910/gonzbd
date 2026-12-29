@@ -248,19 +248,10 @@ export const svShell = {
   "customize.customize.moved":
     "{name} flyttades till plats {position} av {total}",
   "customize.customize.saveError": "Det gick inte att spara layouten",
-  "customize.customize.title": "Anpassa översikten",
-  "customize.customize.banner":
-    "Anpassar översikten · dra för att flytta, välj en bredd, dölj det du inte använder",
   "customize.customize.reset": "Återställ till standard",
-  "customize.customize.cardsAria": "Översiktskort",
   "customize.customize.move": "Flytta {name}",
   "customize.customize.width": "Bredd på {name}",
-  "customize.customize.show": "Visa {name}",
   "customize.customize.hide": "Dölj {name}",
-  "customize.customize.noCards":
-    "Översikten har inga kort. Lägg till några från listan.",
-  "customize.customize.addCards": "Lägg till kort",
-  "customize.customize.dragOnto": "Dra till översikten",
   "customize.customize.allAdded": "Alla kort finns på översikten.",
   "customize.customize.addCard": "Lägg till {name}",
   "ds.data.chart": "Diagram",

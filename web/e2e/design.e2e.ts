@@ -795,7 +795,11 @@ const screens: Screen[] = [
   {
     name: "customize",
     hash: "#/customize",
-    ready: heading("Customize dashboard"),
+    // Edit mode of the live dashboard.
+    ready: async (p) =>
+      void (await expect(
+        p.getByRole("button", { name: "Done" }),
+      ).toBeVisible()),
   },
   { name: "states", hash: "#/states", ready: heading("States") },
 ];
@@ -2280,7 +2284,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await shot(page, "setup", theme);
   });
 
-  test(`customize / ${theme} saves the layout with Done and the dashboard follows it`, async ({
+  test(`customize / ${theme} edits the live dashboard in place, saves with Done and follows the layout`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -2289,9 +2293,21 @@ for (const theme of ["dark", "light"] as Theme[]) {
       theme,
     );
     const writes = await mockApi(page);
-    await page.goto("/#/customize");
-    await expect(page.getByText(/Customizing the dashboard/)).toBeVisible();
+    await page.goto("/#/dashboard");
+    await expect(
+      page.getByRole("heading", { name: "Throughput" }),
+    ).toBeVisible();
+    const grid = (name: string) =>
+      page.locator(`.gz-card[data-card="${name}"]`);
+    const real = await grid("throughput").boundingBox();
+    await page.getByRole("button", { name: "Customize" }).click();
+    await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+    // The same grid: the card keeps its size and column in edit mode.
+    const editing = await grid("throughput").boundingBox();
+    expect(Math.abs(editing!.x - real!.x)).toBeLessThan(2);
+    expect(Math.abs(editing!.width - real!.width)).toBeLessThan(2);
     await page.getByRole("button", { name: "Hide Servers" }).click();
+    await page.getByRole("button", { name: /^Add card/ }).click();
     await page.getByRole("button", { name: "Add Bottleneck" }).click();
     await audit(page);
     await page.getByRole("button", { name: "Done" }).click();
@@ -2311,6 +2327,42 @@ for (const theme of ["dark", "light"] as Theme[]) {
         w.body?.includes("dashboard"),
     );
     expect(JSON.parse(put!.body!).dashboard.cards).toHaveLength(21);
+  });
+
+  test(`customize / ${theme} drags a card to a new place with the pointer and Cancel restores the layout`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzo.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    await page.goto("/#/customize");
+    await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+    const ids = () =>
+      page
+        .locator('[data-group="neutral"] > .gz-card')
+        .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.card));
+    const before = await ids();
+    const grip = page.getByRole("button", { name: "Move Download speed" });
+    const target = page.locator('.gz-card[data-card="storage"]');
+    const g = (await grip.boundingBox())!;
+    const t = (await target.boundingBox())!;
+    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(g.x + 20, g.y + 20, { steps: 4 });
+    await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2, { steps: 12 });
+    await shot(page, "customize-dragging", theme);
+    await page.mouse.up();
+    // dnd-kit swallows the click that follows a drop for a moment.
+    await page.waitForTimeout(150);
+    const after = await ids();
+    expect(after).not.toEqual(before);
+    expect(after.indexOf("speed")).toBeGreaterThan(before.indexOf("speed"));
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page).toHaveURL(/#\/dashboard$/);
+    await expect.poll(ids).toEqual(before);
   });
 
   test(`command palette / ${theme} lists server results by group and is axe clean`, async ({

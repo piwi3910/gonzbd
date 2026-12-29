@@ -249,19 +249,10 @@ export const nlShell = {
   "customize.customize.moved":
     "{name} verplaatst naar positie {position} van {total}",
   "customize.customize.saveError": "Kon de indeling niet opslaan",
-  "customize.customize.title": "Dashboard aanpassen",
-  "customize.customize.banner":
-    "Dashboard aanpassen · sleep om te verplaatsen, kies een breedte, verberg wat je niet gebruikt",
   "customize.customize.reset": "Standaard herstellen",
-  "customize.customize.cardsAria": "Dashboardkaarten",
   "customize.customize.move": "{name} verplaatsen",
   "customize.customize.width": "Breedte van {name}",
-  "customize.customize.show": "{name} tonen",
   "customize.customize.hide": "{name} verbergen",
-  "customize.customize.noCards":
-    "Het dashboard heeft geen kaarten. Voeg er een paar toe uit de lijst.",
-  "customize.customize.addCards": "Kaarten toevoegen",
-  "customize.customize.dragOnto": "Sleep naar het dashboard",
   "customize.customize.allAdded": "Alle kaarten staan op het dashboard.",
   "customize.customize.addCard": "{name} toevoegen",
   "ds.data.chart": "Grafiek",

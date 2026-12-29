@@ -6,6 +6,10 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 ## [Unreleased]
 
+### Changed
+
+- Customize edits the real dashboard in place. Clicking Customize turns the dashboard itself into edit mode: the same grid, the same live cards at the same sizes and places, instead of a separate three-column preview. Each card gets a drag handle, a width choice and Hide; drag a card to a new place and the grid reflows as you go (with the keyboard, focus the handle and press the arrow keys), and Add card lists every hidden card, the protocol cards included, with a description. Done saves, Cancel restores the layout from before, Reset to default brings the standard layout back. Saved layouts are unchanged, and the old Customize address opens the dashboard in edit mode.
+
 ## [0.22.1] - 2026-12-29
 
 ### Changed

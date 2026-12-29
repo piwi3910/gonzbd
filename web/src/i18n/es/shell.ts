@@ -249,19 +249,10 @@ export const esShell = {
   "customize.customize.moved":
     "{name} movido a la posición {position} de {total}",
   "customize.customize.saveError": "No se pudo guardar la disposición",
-  "customize.customize.title": "Personalizar panel",
-  "customize.customize.banner":
-    "Personalizando el panel · arrastre para mover, elija un ancho y oculte lo que no use",
   "customize.customize.reset": "Restablecer valores predeterminados",
-  "customize.customize.cardsAria": "Tarjetas del panel",
   "customize.customize.move": "Mover {name}",
   "customize.customize.width": "Ancho de {name}",
-  "customize.customize.show": "Mostrar {name}",
   "customize.customize.hide": "Ocultar {name}",
-  "customize.customize.noCards":
-    "El panel no tiene tarjetas. Añada algunas desde la lista.",
-  "customize.customize.addCards": "Añadir tarjetas",
-  "customize.customize.dragOnto": "Arrastre al panel",
   "customize.customize.allAdded": "Todas las tarjetas están en el panel.",
   "customize.customize.addCard": "Añadir {name}",
   "ds.data.chart": "Gráfico",

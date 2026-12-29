@@ -249,19 +249,10 @@ export const ptBRShell = {
   "customize.customize.moved":
     "{name} movido para a posição {position} de {total}",
   "customize.customize.saveError": "Não foi possível salvar o layout",
-  "customize.customize.title": "Personalizar painel",
-  "customize.customize.banner":
-    "Personalizando o painel · arraste para mover, escolha uma largura, oculte o que você não usa",
   "customize.customize.reset": "Restaurar o padrão",
-  "customize.customize.cardsAria": "Cartões do painel",
   "customize.customize.move": "Mover {name}",
   "customize.customize.width": "Largura de {name}",
-  "customize.customize.show": "Mostrar {name}",
   "customize.customize.hide": "Ocultar {name}",
-  "customize.customize.noCards":
-    "O painel não tem cartões. Adicione alguns pela lista.",
-  "customize.customize.addCards": "Adicionar cartões",
-  "customize.customize.dragOnto": "Arraste para o painel",
   "customize.customize.allAdded": "Todos os cartões estão no painel.",
   "customize.customize.addCard": "Adicionar {name}",
   "ds.data.chart": "Gráfico",
