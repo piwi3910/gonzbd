@@ -73,6 +73,9 @@ type Category struct {
 // second, the ratio is uploaded/size, the time is minutes after the publish;
 // 0 is no limit.
 const (
+	// SettingSpeedUsenet is the download limit of the Usenet target (NZBGet's
+	// DownloadRate).
+	SettingSpeedUsenet       = "speed.usenet"
 	SettingSpeedTorrent      = "speed.torrent"
 	SettingSpeedTorrentUp    = "speed.torrent_up"
 	SettingAltSpeedTorrent   = "alt_speed.torrent"
