@@ -352,6 +352,8 @@ signing secret, categories and events (as triggers).
 
 ## API
 
+Calls to indexers and integrations look their host up at the DNS servers set in Settings, Network (`dns_servers`) when there are any, else the system resolver.
+
 The integrations are served at `/api/v1/integrations` (the list also carries
 the schema of every app and the triggers), `/api/v1/integrations/{id}`,
 `/api/v1/integrations/{id}/test`, `/api/v1/integrations/test` (the unsaved

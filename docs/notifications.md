@@ -49,7 +49,7 @@ Matrix, Home Assistant, Microsoft Teams, Google Chat, Mattermost and Rocket.Chat
 
 Webhook and integration calls are marked with the DSCP value of the "Indexer and
 integration calls" class when traffic marking is on; see
-[network-qos.md](network-qos.md).
+[network-qos.md](network-qos.md). Webhooks, push services and e-mail look their host up at the DNS servers set in Settings, Network (`dns_servers`) when there are any, else the system resolver.
 
 Every channel has its own typed settings, a name, an on/off switch, the events it
 receives and a **Test** button that sends a message at once. Settings marked
