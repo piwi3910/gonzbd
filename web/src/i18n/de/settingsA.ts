@@ -1129,4 +1129,6 @@ export const deSettingsA = {
     "Dieses Ausweichkonto entfernen",
   "settings.categoriesCard.debrid.fallback.add": "Ausweichkonto hinzufügen",
   "settings.categoriesCard.debrid.fallback.pick": "Konto wählen",
+  "settings.debrid.premiumUnknown":
+    "Der Dienst gibt nicht an, wann das Premium endet.",
 } satisfies Record<keyof typeof settingsA, string>;

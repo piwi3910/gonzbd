@@ -1089,4 +1089,6 @@ export const jaSettingsA = {
   "settings.categoriesCard.debrid.fallback.remove": "この予備アカウントを削除",
   "settings.categoriesCard.debrid.fallback.add": "予備アカウントを追加",
   "settings.categoriesCard.debrid.fallback.pick": "アカウントを選択",
+  "settings.debrid.premiumUnknown":
+    "サービスはプレミアムの終了日を返しません。",
 } satisfies Record<keyof typeof settingsA, string>;

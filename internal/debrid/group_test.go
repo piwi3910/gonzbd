@@ -171,3 +171,138 @@ func TestDebridPremiumExpiryNotice(t *testing.T) {
 	// The record survives a new monitor (a restart).
 	debrid.NewMonitor(debrid.MonitorOptions{Manager: m, Notify: func(debrid.Notice) { t.Error("announced again after a restart") }}).CheckAll(ctx)
 }
+
+// expiryRig is a TorBox account, a monitor with a clock the test sets and what the monitor announced.
+type expiryRig struct {
+	fake    *debridtest.Fake
+	acc     *debrid.Accounts
+	mgr     *debrid.Manager
+	mon     *debrid.Monitor
+	account debrid.Account
+	now     time.Time
+	notices []debrid.Notice
+}
+
+func newExpiryRig(t *testing.T) *expiryRig {
+	t.Helper()
+	acc, _ := openAccounts(t)
+	r := &expiryRig{fake: debridtest.New(t, debrid.TorBox), acc: acc, now: time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)}
+	m := managerFor(t, acc, r.fake)
+	a, err := acc.Create(context.Background(), debrid.Account{Name: "main", Service: debrid.TorBox, Token: debridtest.Token})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.account, r.mgr = a, m
+	r.mon = debrid.NewMonitor(debrid.MonitorOptions{Manager: m, Now: func() time.Time { return r.now },
+		Notify: func(n debrid.Notice) { r.notices = append(r.notices, n) }})
+	return r
+}
+
+func (r *expiryRig) at(d time.Duration)     { r.now = r.now.Add(d) }
+func (r *expiryRig) check()                 { r.mon.CheckAll(context.Background()) }
+func (r *expiryRig) endsIn(d time.Duration) { r.fake.SetPlan(r.now.Add(d), false) }
+
+// TestDebridExpiryEvents: the warning is raised once when the remaining time crosses the configured
+// number of days (the default is 7, and a change applies), and once more when the premium has ended.
+// Fails if the warning comes early or late, if the setting is ignored or if the end is not announced.
+func TestDebridExpiryEvents(t *testing.T) {
+	ctx := context.Background()
+	r := newExpiryRig(t)
+	if d := r.acc.WarningDays(ctx); d != 7 {
+		t.Fatalf("default warning = %d days", d)
+	}
+	end := 10 * 24 * time.Hour
+	r.endsIn(end)
+	r.check()
+	if len(r.notices) != 0 {
+		t.Fatalf("10 days left is before the 7-day warning: %+v", r.notices)
+	}
+	r.at(2*24*time.Hour + time.Hour) // 7 days and 23 hours left: not yet, 6 days 23 hours: yes
+	r.check()
+	if len(r.notices) != 0 {
+		t.Fatalf("a warning at 7 days 23 hours: %+v", r.notices)
+	}
+	r.at(24 * time.Hour)
+	r.check()
+	if len(r.notices) != 1 || r.notices[0].State != debrid.ExpiryEnding || r.notices[0].DaysLeft != 6 {
+		t.Fatalf("crossing 7 days: %+v", r.notices)
+	}
+	// The end itself is a second event.
+	r.at(7 * 24 * time.Hour)
+	r.check()
+	if len(r.notices) != 2 || r.notices[1].State != debrid.ExpiryEnded || r.notices[1].DaysLeft >= 0 {
+		t.Fatalf("at the end: %+v", r.notices)
+	}
+
+	// A longer warning period raises the warning earlier, for the next end date.
+	if err := r.acc.SetWarningDays(ctx, 30); err != nil {
+		t.Fatal(err)
+	}
+	if r.acc.WarningDays(ctx) != 30 {
+		t.Fatal("the warning period was not stored")
+	}
+	for _, bad := range []int{0, -1, 91} {
+		if r.acc.SetWarningDays(ctx, bad) == nil {
+			t.Errorf("a warning of %d days was accepted", bad)
+		}
+	}
+	r.endsIn(25 * 24 * time.Hour)
+	r.check()
+	if len(r.notices) != 3 || r.notices[2].State != debrid.ExpiryEnding || r.notices[2].DaysLeft != 25 {
+		t.Fatalf("with a 30-day warning: %+v", r.notices)
+	}
+}
+
+// TestDebridExpiryEventOnceOnly: the notice carries the account id, the service and the end, and a
+// poll that finds the same end date again raises nothing, not even after a restart. Fails if a notice
+// repeats or loses a field.
+func TestDebridExpiryEventOnceOnly(t *testing.T) {
+	r := newExpiryRig(t)
+	r.endsIn(3*24*time.Hour + time.Hour)
+	for range 5 {
+		r.check()
+		r.at(30 * time.Minute)
+	}
+	if len(r.notices) != 1 {
+		t.Fatalf("%d notices for one end date, want 1", len(r.notices))
+	}
+	n := r.notices[0]
+	if n.Account.ID != r.account.ID || n.Account.Service != debrid.TorBox || n.Expires.IsZero() || n.DaysLeft != 3 {
+		t.Fatalf("notice = %+v", n)
+	}
+	// After the end: one more, then silence.
+	r.at(4 * 24 * time.Hour)
+	for range 3 {
+		r.check()
+	}
+	if len(r.notices) != 2 || r.notices[1].State != debrid.ExpiryEnded {
+		t.Fatalf("after the end: %d notices, %+v", len(r.notices), r.notices[len(r.notices)-1])
+	}
+	// A restart (a new monitor over the same store) announces neither again.
+	m := managerFor(t, r.acc, r.fake)
+	debrid.NewMonitor(debrid.MonitorOptions{Manager: m, Now: func() time.Time { return r.now },
+		Notify: func(debrid.Notice) { t.Error("announced again after a restart") }}).CheckAll(context.Background())
+}
+
+// TestDebridExpiryUnknown: a service that does not return the end of the premium raises nothing,
+// however often it is checked, and its health says no end date (the API leaves it out, the UI shows
+// "unknown"). Fails if a notice is raised for an account without an end date.
+func TestDebridExpiryUnknown(t *testing.T) {
+	r := newExpiryRig(t)
+	r.fake.SetNoExpiry(true)
+	for range 3 {
+		r.check()
+		r.at(24 * time.Hour)
+	}
+	if len(r.notices) != 0 {
+		t.Fatalf("notices without an end date: %+v", r.notices)
+	}
+	st, err := r.mgr.Statuses(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := st[r.account.ID]
+	if !s.PremiumKnown || !s.Premium || !s.Expires.IsZero() {
+		t.Fatalf("status = %+v, want a premium without an end date", s)
+	}
+}

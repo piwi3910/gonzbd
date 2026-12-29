@@ -117,4 +117,10 @@ export const nlActivity = {
     "De SOCKS5-proxy antwoordt niet.",
   "activity.coded.killSwitch.reason.unknown":
     "Het netwerkpad is niet bruikbaar.",
+  "activity.coded.debridPremium.ending":
+    "{name}: het premium eindigt over {days, plural, one {# dag} other {# dagen}}",
+  "activity.coded.debridPremium.today": "{name}: het premium eindigt vandaag",
+  "activity.coded.debridPremium.ended": "{name}: het premium is afgelopen",
+  "activity.coded.debridPremium.detail":
+    "{service}-account {name}, premium tot {date}. Verleng het zodat downloads via dit account blijven lopen.",
 } satisfies Record<keyof typeof activity, string>;

@@ -431,8 +431,9 @@ Gonzo's (GONZBD-295).
 30 minutes, kept in memory (absent data reads as `unknown` after a restart): `state`
 (`ok`, `unknown`, `refused`, `expired`, `down`, `rate_limited` or `full`), `token`
 (`valid`, `refused`, `unknown`), `username`, `premium`, `premium_expires_at`,
-`premium_days_left` (negative once it ended), `premium_expiring` (the end is within 7
-days), `slots_in_use`, `slots`, `backoff_until` (when a failing or rate-limited service is
+`premium_days_left` (negative once it ended), `premium_expiring` (the end is within the
+warning period, 7 days by default; `GET`/`PUT /api/v1/notifications/debrid-expiry`, `{"warning_days"}` 1 to 90).
+A service that does not say when the premium ends leaves `premium_expires_at` out (shown as unknown, and no event is raised), `slots_in_use`, `slots`, `backoff_until` (when a failing or rate-limited service is
 tried again), `checked_at` and `recent_errors` (the last five: `at` and `message`; a
 message never holds the token). A job is sent only to an account whose state is `ok` or
 `unknown`. `POST /api/v1/settings/debrid-accounts/test`
@@ -679,7 +680,9 @@ Each change is one audit entry and one entry of the Activity log (also in the Au
 have an optional `params` object for the entries a client words itself. Two types carry no title or detail at all and are
 worded from `type` and `params` (GONZBD-327): `seeding.goal_reached` (`params.name`, `reason` `ratio` or `time`, `ratio`,
 `minutes`, `uploaded_bytes`; target the job) and `torrent.killswitch` (`params.state` `down` or `up`, and when down
-`reason` and `interface`); they replace the former `torrent.path_down` and `torrent.path_up` entries. The same code and
+`reason` and `interface`); they replace the former `torrent.path_down` and `torrent.path_up` entries. A third,
+`debrid.premium_expiring` (GONZBD-328), carries `params.account_id`, `name`, `service`, `expires_at`, `days_left` and
+`state` (`expiring` or `ended`); target the debrid account. Entries of it written before that keep their sentence. The same code and
 params are in `GET /api/v1/notifications/log` (`code`, `params`) and in the body of a webhook call.
 
 ### Plugin permissions

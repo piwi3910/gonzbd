@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/piwi3910/gonzo/internal/categories"
 	"github.com/piwi3910/gonzo/internal/debrid"
@@ -399,5 +400,46 @@ func TestDebridGroupRoute(t *testing.T) {
 	e.json(t, http.MethodGet, "/api/v1/categories/tv", "", http.StatusOK, &cat)
 	if len(cat.DebridAccounts) != 1 || cat.DebridAccounts[0] != good || cat.DebridAccount != good {
 		t.Errorf("after removing an account: %+v", cat)
+	}
+}
+
+// TestDebridExpirySettingAPI (GONZBD-328): the warning period is 7 days until set, is stored, is refused
+// outside 1 to 90, and decides the premium_expiring flag of an account's health.
+func TestDebridExpirySettingAPI(t *testing.T) {
+	e, fake := debridEnv(t)
+	var got struct {
+		Days int `json:"warning_days"`
+	}
+	e.json(t, http.MethodGet, "/api/v1/notifications/debrid-expiry", "", http.StatusOK, &got)
+	if got.Days != 7 {
+		t.Fatalf("default = %d", got.Days)
+	}
+	e.json(t, http.MethodPut, "/api/v1/notifications/debrid-expiry", `{"warning_days":0}`, http.StatusBadRequest, nil)
+	e.json(t, http.MethodPut, "/api/v1/notifications/debrid-expiry", `{"warning_days":91}`, http.StatusBadRequest, nil)
+
+	id := e.createAccount(t, "main")
+	fake.SetPlan(time.Now().Add(20*24*time.Hour), false)
+	e.json(t, http.MethodPost, "/api/v1/settings/debrid-accounts/test", `{"id":"`+id+`","token":"********"}`, http.StatusOK, nil)
+	expiring := func() bool {
+		var out struct {
+			Accounts []struct {
+				Health struct {
+					Expiring bool `json:"premium_expiring"`
+				} `json:"health"`
+			} `json:"accounts"`
+		}
+		e.json(t, http.MethodGet, "/api/v1/settings/debrid-accounts", "", http.StatusOK, &out)
+		if len(out.Accounts) != 1 {
+			t.Fatalf("accounts = %+v", out)
+		}
+		return out.Accounts[0].Health.Expiring
+	}
+	if expiring() {
+		t.Fatal("20 days left is expiring with the 7-day warning")
+	}
+	e.json(t, http.MethodPut, "/api/v1/notifications/debrid-expiry", `{"warning_days":30}`, http.StatusOK, &got)
+	e.json(t, http.MethodGet, "/api/v1/notifications/debrid-expiry", "", http.StatusOK, &got)
+	if got.Days != 30 || !expiring() {
+		t.Fatalf("after setting 30: %+v, expiring %v", got, expiring())
 	}
 }

@@ -1079,4 +1079,5 @@ export const csSettingsA = {
     "Odebrat tento záložní účet",
   "settings.categoriesCard.debrid.fallback.add": "Přidat záložní účet",
   "settings.categoriesCard.debrid.fallback.pick": "Vyberte účet",
+  "settings.debrid.premiumUnknown": "Služba neuvádí, kdy premium končí.",
 } satisfies Record<keyof typeof settingsA, string>;

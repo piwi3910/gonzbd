@@ -28,6 +28,12 @@ const (
 	KillSwitchUp   = "up"
 )
 
+// States of a debrid premium (the state param of debrid.premium_expiring).
+const (
+	DebridExpiring = "expiring"
+	DebridEnded    = "ended"
+)
+
 // codedText words a coded event in English for the channels that need words: the title and the
 // detail. The keys are the codes, which are the activity types.
 var codedText = map[string]func(p map[string]any) (title, detail string){
@@ -38,12 +44,42 @@ var codedText = map[string]func(p map[string]any) (title, detail string){
 		}
 		return title, "Ratio " + strconv.FormatFloat(num(p, "ratio"), 'f', 2, 64) + " reached."
 	},
+	EventDebridPremium: func(p map[string]any) (string, string) {
+		name := str(p, "name")
+		title := name + ": the premium ends in " + plural(num(p, "days_left"), "day")
+		switch {
+		case str(p, "state") == DebridEnded:
+			title = name + ": the premium has ended"
+		case num(p, "days_left") < 1:
+			title = name + ": the premium ends today"
+		}
+		end := str(p, "expires_at")
+		if t, err := time.Parse(time.RFC3339, end); err == nil {
+			end = t.UTC().Format("2006-01-02")
+		}
+		return title, serviceLabel(str(p, "service")) + " account " + name + ", premium until " + end + ". Renew it to keep downloads going through this account."
+	},
 	EventKillSwitch: func(p map[string]any) (string, string) {
 		if str(p, "state") != KillSwitchDown {
 			return "Torrent network is back: torrents continue", ""
 		}
 		return "Torrent network down: torrents are paused", killSwitchReason(p)
 	},
+}
+
+// serviceLabel is the name of a debrid service as its own page writes it.
+func serviceLabel(id string) string {
+	switch id {
+	case "realdebrid":
+		return "Real-Debrid"
+	case "alldebrid":
+		return "AllDebrid"
+	case "premiumize":
+		return "Premiumize"
+	case "torbox":
+		return "TorBox"
+	}
+	return id
 }
 
 // killSwitchReason is the English wording of a reason code of the torrent network path.
@@ -109,6 +145,21 @@ func KillSwitchEvent(down bool, reason string, params map[string]any) activity.E
 		e.Level = activity.LevelWarn
 	}
 	return e
+}
+
+// DebridPremiumEvent is the activity entry of a debrid account's premium nearing its end (state
+// DebridExpiring) or having ended (DebridEnded). The params are the account id and name, the service
+// id, the end as an RFC 3339 time and the whole days left (negative once it ended).
+func DebridPremiumEvent(accountID, name, service string, expires time.Time, daysLeft int, ended bool) activity.Event {
+	state, level := DebridExpiring, activity.LevelWarn
+	if ended {
+		state, level = DebridEnded, activity.LevelError
+	}
+	return activity.Event{
+		Type: EventDebridPremium, Source: activity.SourceSettings, Level: level,
+		TargetType: "debrid_account", TargetID: accountID,
+		Params: map[string]any{"account_id": accountID, "name": name, "service": service, "expires_at": expires.UTC().Format(time.RFC3339), "days_left": daysLeft, "state": state},
+	}
 }
 
 // MessageOf is the notification of an activity entry: for a coded event it carries the code and the

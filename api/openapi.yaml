@@ -2476,6 +2476,38 @@ paths:
                   error: { type: string }
         "400": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /api/v1/notifications/debrid-expiry:
+    get:
+      x-required-scope: read
+      summary: How many days before its end a debrid premium raises its warning
+      description: >
+        The event debrid.premium_expiring is raised once for each end date when
+        the remaining time crosses this many days (default 7) and once more when
+        the premium has ended. Its params are account_id, name, service,
+        expires_at, days_left and state (expiring or ended); it has no text.
+      responses:
+        "200":
+          description: The setting.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DebridExpirySettings" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      x-required-scope: admin
+      summary: Set the warning period of a debrid premium
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DebridExpirySettings" }
+      responses:
+        "200":
+          description: The stored setting.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DebridExpirySettings" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/settings/debrid-accounts/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
@@ -14128,6 +14160,11 @@ components:
             a job picks an account from a group.
         created_at: { type: string, format: date-time }
         health: { $ref: "#/components/schemas/DebridAccountHealth" }
+    DebridExpirySettings:
+      type: object
+      required: [warning_days]
+      properties:
+        warning_days: { type: integer, minimum: 1, maximum: 90, default: 7 }
     DebridAccountHealth:
       type: object
       description: >
@@ -14144,11 +14181,19 @@ components:
         token: { type: string, enum: [valid, refused, unknown] }
         username: { type: string }
         premium: { type: boolean }
-        premium_expires_at: { type: string, format: date-time }
+        premium_expires_at:
+          type: string
+          format: date-time
+          description: >
+            Absent when the service does not say when the premium ends; with
+            premium true that is shown as unknown and raises no expiry event.
         premium_days_left:
           { type: integer, description: Negative once the premium ended. }
         premium_expiring:
-          { type: boolean, description: The premium ends within 7 days. }
+          {
+            type: boolean,
+            description: The premium ends within the warning period (7 days by default).,
+          }
         slots_in_use: { type: integer }
         slots: { type: integer }
         backoff_until:

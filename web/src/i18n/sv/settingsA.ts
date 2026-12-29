@@ -1091,4 +1091,5 @@ export const svSettingsA = {
     "Ta bort det här reservkontot",
   "settings.categoriesCard.debrid.fallback.add": "Lägg till ett reservkonto",
   "settings.categoriesCard.debrid.fallback.pick": "Välj ett konto",
+  "settings.debrid.premiumUnknown": "Tjänsten anger inte när premiumen upphör.",
 } satisfies Record<keyof typeof settingsA, string>;

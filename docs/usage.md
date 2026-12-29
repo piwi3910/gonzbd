@@ -618,7 +618,8 @@ and the days left, the slots in use, when a failing or rate-limited service is t
 again and its last errors. Gonzo learns this from the calls it makes and from a check of
 each account about every 30 minutes (one call to the service's account endpoint); the
 health is kept in memory, so after a restart an account reads as not checked until the
-next check. A premium that ends within 7 days, or has ended, raises one notification for
+next check. A premium that ends within the warning period (7 days; `PUT /api/v1/notifications/debrid-expiry`
+sets 1 to 90), and again when it has ended, raises one notification for
 that end date: the activity entry `debrid.premium_expiring`, which the event **Debrid
 premium ending** of notification channels, webhooks and push devices carries
 ([Notifications](notifications.md#events)). The sidebar's debrid line adds the accounts

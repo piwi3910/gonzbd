@@ -110,4 +110,10 @@ export const csActivity = {
   "activity.coded.killSwitch.reason.proxyUnreachable":
     "Proxy server SOCKS5 neodpovídá.",
   "activity.coded.killSwitch.reason.unknown": "Síťovou cestu nelze použít.",
+  "activity.coded.debridPremium.ending":
+    "{name}: premium končí za {days, plural, one {# den} few {# dny} many {# dne} other {# dní}}",
+  "activity.coded.debridPremium.today": "{name}: premium končí dnes",
+  "activity.coded.debridPremium.ended": "{name}: premium skončilo",
+  "activity.coded.debridPremium.detail":
+    "Účet {service} {name}, premium do {date}. Obnovte ho, aby stahování přes tento účet pokračovalo.",
 } satisfies Record<keyof typeof activity, string>;

@@ -1098,4 +1098,6 @@ export const ptBRSettingsA = {
     "Remover esta conta reserva",
   "settings.categoriesCard.debrid.fallback.add": "Adicionar uma conta reserva",
   "settings.categoriesCard.debrid.fallback.pick": "Escolha uma conta",
+  "settings.debrid.premiumUnknown":
+    "O serviço não informa quando o premium termina.",
 } satisfies Record<keyof typeof settingsA, string>;

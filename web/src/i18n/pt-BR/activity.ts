@@ -114,4 +114,10 @@ export const ptBRActivity = {
     "O proxy SOCKS5 não responde.",
   "activity.coded.killSwitch.reason.unknown":
     "O caminho de rede não pode ser usado.",
+  "activity.coded.debridPremium.ending":
+    "{name}: o premium termina em {days, plural, one {# dia} other {# dias}}",
+  "activity.coded.debridPremium.today": "{name}: o premium termina hoje",
+  "activity.coded.debridPremium.ended": "{name}: o premium terminou",
+  "activity.coded.debridPremium.detail":
+    "Conta {service} {name}, premium até {date}. Renove-a para que os downloads continuem passando por esta conta.",
 } satisfies Record<keyof typeof activity, string>;

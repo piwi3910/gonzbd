@@ -131,8 +131,10 @@ time goal was reached, see [Usage](usage.md); sent once for each torrent, never 
 **Torrent kill switch** (`torrent.killswitch`: the torrent network path went down and the torrents are held
 back, or it is up again, see [Torrent network](torrents-network.md); one notification for each change of state, not
 one for each check of the path), **Debrid premium ending** (`debrid.premium_expiring`: a debrid account's premium ends
-within 7 days or has ended, see [Debrid services](usage.md#debrid-services); sent once for
-each end date), **Backup upload failed** (a backup could not be copied to a remote
+within the warning period (7 days unless you set another, `GET`/`PUT /api/v1/notifications/debrid-expiry`)
+or has ended, see [Debrid services](usage.md#debrid-services); sent once when the remaining time crosses
+the period and once more when it ended, for each end date, with the account id, name, service and end date as
+params and no sentence), **Backup upload failed** (a backup could not be copied to a remote
 destination, see [Remote destinations](backup.md#remote-destinations); sent once
 for each backup) and **Output not imported** (`job.not_imported`: a finished job's
 folder is still in the complete folder after the time you set and no app picked it

@@ -279,11 +279,11 @@ func TestExistingEventPayloadsUnchanged(t *testing.T) {
 		want[parts[0]+" "+parts[1]] = parts[2]
 		n++
 	}
-	if n != 28 {
+	if n != 26 {
 		t.Fatalf("golden has %d lines", n)
 	}
 	for _, e := range WebhookEvents {
-		if e == EventSeedingGoal || e == EventKillSwitch {
+		if e == EventSeedingGoal || e == EventKillSwitch || e == EventDebridPremium { // coded since GONZBD-327/328
 			continue
 		}
 		m, j := SampleMessage(e, codedNow)

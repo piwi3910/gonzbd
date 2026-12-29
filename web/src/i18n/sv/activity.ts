@@ -112,4 +112,10 @@ export const svActivity = {
     "SOCKS5-proxyn svarar inte.",
   "activity.coded.killSwitch.reason.unknown":
     "Nätverksvägen kan inte användas.",
+  "activity.coded.debridPremium.ending":
+    "{name}: premiumen upphör om {days, plural, one {# dag} other {# dagar}}",
+  "activity.coded.debridPremium.today": "{name}: premiumen upphör i dag",
+  "activity.coded.debridPremium.ended": "{name}: premiumen har upphört",
+  "activity.coded.debridPremium.detail":
+    "{service}-konto {name}, premium till {date}. Förnya det så att nedladdningarna fortsätter via kontot.",
 } satisfies Record<keyof typeof activity, string>;

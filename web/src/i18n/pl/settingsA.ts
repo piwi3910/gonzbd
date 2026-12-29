@@ -1098,4 +1098,6 @@ export const plSettingsA = {
   "settings.categoriesCard.debrid.fallback.remove": "Usuń to konto zapasowe",
   "settings.categoriesCard.debrid.fallback.add": "Dodaj konto zapasowe",
   "settings.categoriesCard.debrid.fallback.pick": "Wybierz konto",
+  "settings.debrid.premiumUnknown":
+    "Usługa nie podaje, kiedy kończy się premium.",
 } satisfies Record<keyof typeof settingsA, string>;
