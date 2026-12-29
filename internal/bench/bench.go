@@ -463,6 +463,11 @@ func (h *Harness) Run(ctx context.Context) (Result, error) {
 	res.HeapInusePeak, res.HeapSysPeak = int64(peak.inuse), int64(peak.sys) //nolint:gosec // heap sizes fit int64
 	res.Mallocs, res.AllocBytes = m1.Mallocs-m0.Mallocs, m1.TotalAlloc-m0.TotalAlloc
 
+	// The engine publishes a job's last progress after the state change that
+	// ends the wait above, and a short run ends before the first tick, so
+	// that event is the only one the sink gets. The job's goroutine is gone
+	// once it is published.
+	waitJobGone(rctx, eng)
 	sink.mu.Lock()
 	res.Articles, res.Missing, res.Failed = sink.last.ArticlesTotal, sink.last.ArticlesMissing, sink.last.ArticlesFailed
 	sink.mu.Unlock()
@@ -547,6 +552,21 @@ func waitFor(ctx context.Context, repo *job.Repo, id string, done func(job.State
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-t.C:
+		}
+	}
+}
+
+// waitJobGone waits, for a few seconds at most, until the engine runs no job:
+// its last progress event is published before the job's goroutine ends.
+func waitJobGone(ctx context.Context, eng *engine.Engine) {
+	deadline := time.After(5 * time.Second)
+	for eng.Stats().ActiveJobs > 0 {
+		select {
+		case <-ctx.Done():
+			return
+		case <-deadline:
+			return
+		case <-time.After(time.Millisecond):
 		}
 	}
 }

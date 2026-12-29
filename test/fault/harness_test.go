@@ -118,10 +118,48 @@ type proc struct {
 	c      *client
 }
 
+// startMu serialises the choice of a port with the start of the process that
+// takes it. The port is found by listening on :0 and closing again, so two
+// tests that do so at the same moment can be handed the same port: one
+// process then fails to bind, and the other test's readiness check, setup
+// and login reach the first test's server instead.
+var startMu sync.Mutex
+
 // start launches gonzod serve on a fresh port, waits until it is ready and
 // returns it with a signed-in client. extra overrides the site's environment.
 func (s *site) start(extra ...string) *proc {
 	s.t.Helper()
+	var p *proc
+	for attempt := 1; ; attempt++ {
+		var taken bool
+		p, taken = s.launch(extra)
+		// Tests of other packages can still take the port in between.
+		if !taken || attempt == 5 {
+			break
+		}
+	}
+	addr := p.addr
+	jar, _ := cookiejar.New(nil)
+	p.c = &client{t: s.t, base: "http://" + addr, hc: &http.Client{Jar: jar, Timeout: 20 * time.Second}}
+	creds := map[string]string{"username": "admin", "password": "correct horse"}
+	if !s.setup {
+		if code := p.c.json("POST", "/api/v1/auth/setup", creds, nil); code >= 300 {
+			s.t.Fatalf("setup = %d", code)
+		}
+		s.setup = true
+	} else if code := p.c.json("POST", "/api/v1/auth/login", creds, nil); code >= 300 {
+		s.t.Fatalf("login = %d", code)
+	}
+	p.c.refreshCSRF()
+	return p
+}
+
+// launch starts one process and waits until it is ready; taken reports that it
+// could not bind its port.
+func (s *site) launch(extra []string) (p *proc, taken bool) {
+	s.t.Helper()
+	startMu.Lock()
+	defer startMu.Unlock()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		s.t.Fatal(err)
@@ -137,7 +175,7 @@ func (s *site) start(extra ...string) *proc {
 	if err := cmd.Start(); err != nil {
 		s.t.Fatal(err)
 	}
-	p := &proc{s: s, cmd: cmd, addr: addr, logs: logs, exited: make(chan struct{})}
+	p = &proc{s: s, cmd: cmd, addr: addr, logs: logs, exited: make(chan struct{})}
 	s.last = p
 	go func() { _ = cmd.Wait(); close(p.exited) }()
 	s.t.Cleanup(func() {
@@ -154,8 +192,16 @@ func (s *site) start(extra ...string) *proc {
 	waitFor(s.t, "Gonzo ready", 30*time.Second, func() bool {
 		select {
 		case <-p.exited:
+			if strings.Contains(logs.String(), "address already in use") {
+				taken = true
+				return true
+			}
 			s.t.Fatalf("Gonzo exited during startup:\n%s", logs)
 		default:
+		}
+		// Another Gonzo on the same address would answer too: this one says it is ready itself.
+		if !strings.Contains(logs.String(), `"msg":"ready"`) {
+			return false
 		}
 		resp, err := http.Get("http://" + addr + "/healthz/ready")
 		if err != nil {
@@ -164,19 +210,7 @@ func (s *site) start(extra ...string) *proc {
 		_ = resp.Body.Close()
 		return resp.StatusCode == http.StatusOK
 	})
-	jar, _ := cookiejar.New(nil)
-	p.c = &client{t: s.t, base: "http://" + addr, hc: &http.Client{Jar: jar, Timeout: 20 * time.Second}}
-	creds := map[string]string{"username": "admin", "password": "correct horse"}
-	if !s.setup {
-		if code := p.c.json("POST", "/api/v1/auth/setup", creds, nil); code >= 300 {
-			s.t.Fatalf("setup = %d", code)
-		}
-		s.setup = true
-	} else if code := p.c.json("POST", "/api/v1/auth/login", creds, nil); code >= 300 {
-		s.t.Fatalf("login = %d", code)
-	}
-	p.c.refreshCSRF()
-	return p
+	return p, taken
 }
 
 func (p *proc) running() bool {
