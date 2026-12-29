@@ -222,7 +222,7 @@ stored, so it cannot be shown again; rotate it to get a new one. Revoking ends
 a key for good; the switch in the list turns it off and on. The two API
 keys (the Full API key and the NZB key) stay as they were: the Full API key counts as `full` and the NZB key as an
 add-only key (it adds NZBs and nothing else), with their reveal flow on the
-Sonarr and Radarr page, so existing Sonarr and Radarr setups keep working.
+Sonarr and Radarr page, so existing Sonarr and Radarr setups keep working. Showing or copying them works for as long as you are signed in as an admin.
 
 ### Keys a user owns
 

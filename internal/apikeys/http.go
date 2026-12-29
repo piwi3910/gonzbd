@@ -33,7 +33,7 @@ var descriptions = map[Scope]string{
 
 // Handlers serves the key-management API. Guard runs before the reveal
 // route and must return false after writing its refusal unless the request
-// carries a fresh session and CSRF token.
+// carries a signed-in session and its CSRF token.
 type Handlers struct {
 	Repo   *Repo
 	Guard  func(w http.ResponseWriter, r *http.Request) bool
@@ -51,7 +51,7 @@ type Handlers struct {
 //
 //	GET  /api/v1/apikeys                     keys, masked, with scopes
 //	POST /api/v1/apikeys/{scope}/regenerate  replace a key with a new random one (masked reply)
-//	GET  /api/v1/apikeys/{scope}/reveal      the full key; needs a fresh session and X-CSRF-Token
+//	GET  /api/v1/apikeys/{scope}/reveal      the full key; needs a signed-in session and X-CSRF-Token
 //	POST /api/v1/apikeys                     create a client key (the key is in the reply, once)
 //	POST /api/v1/apikeys/{id}/rotate         replace a client key's secret (the new key is in the reply, once)
 //	POST /api/v1/apikeys/{id}/revoke         end a client key

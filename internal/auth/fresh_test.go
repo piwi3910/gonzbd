@@ -7,13 +7,14 @@ import (
 	"time"
 )
 
-// TestRequireFresh fails if a secret-revealing guard passes without the CSRF
-// token, or for a session older than the window, or refuses a fresh one.
-func TestRequireFresh(t *testing.T) {
+// TestRequireSession fails if a secret-revealing guard passes without the CSRF
+// token, or refuses a valid session because it signed in long ago (a signed-in
+// user can always reveal a key), or passes after the session is signed out.
+func TestRequireSession(t *testing.T) {
 	e := newEnv(t, Options{})
 	cookie, csrf := e.setup()
 	guarded := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if e.svc.RequireFresh(w, r, FreshWindow) {
+		if e.svc.RequireSession(w, r) {
 			w.WriteHeader(http.StatusOK)
 		}
 	})
@@ -37,10 +38,10 @@ func TestRequireFresh(t *testing.T) {
 		t.Errorf("wrong CSRF = %d, want 403", got)
 	}
 	if got := get(withCookie(cookie), withCSRF(csrf)); got != http.StatusOK {
-		t.Errorf("fresh session with CSRF = %d, want 200", got)
+		t.Errorf("session with CSRF = %d, want 200", got)
 	}
-	e.now = e.now.Add(FreshWindow + time.Minute)
-	if got := get(withCookie(cookie), withCSRF(csrf)); got != http.StatusForbidden {
-		t.Errorf("stale session = %d, want 403", got)
+	e.now = e.now.Add(2 * time.Hour)
+	if got := get(withCookie(cookie), withCSRF(csrf)); got != http.StatusOK {
+		t.Errorf("session signed in 2 h ago = %d, want 200", got)
 	}
 }

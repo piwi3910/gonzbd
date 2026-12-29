@@ -65,7 +65,7 @@ func (r *recorder) String() string {
 // through serve (server password, API keys from the environment, URL tokens
 // in submissions, SAB API keys in query and form) never appear in the logs or
 // in any API response, except the explicit reveal endpoint, which needs a
-// fresh session and the CSRF token. The keys API is masked by default.
+// signed-in session and the CSRF token. The keys API is masked by default.
 // Fails if: a code path logs or returns a credential, the masked key shows
 // more than its last four characters, or reveal works without CSRF.
 func TestSecretRedactionAndAuth(t *testing.T) {

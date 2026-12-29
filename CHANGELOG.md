@@ -6,6 +6,10 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 ## [Unreleased]
 
+### Changed
+
+- Showing or copying the Full API key or the NZB key works for as long as you are signed in. It used to need a sign-in within the last 10 minutes and asked you to sign in again after that. The request still needs the session's CSRF token.
+
 ### Fixed
 
 - The download speed, the throughput chart (and its history and longer ranges), the peak, average and downloaded totals, the tab title and the other speed figures counted only Usenet: with torrents, web files, remote files or debrid downloads running and no Usenet job they stayed at 0. They are now the sum over every protocol (network is what was received, decoded the payload written, which equals what was received outside Usenet); the per-protocol split is unchanged.

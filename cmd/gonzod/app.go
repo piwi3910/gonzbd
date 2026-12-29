@@ -1238,7 +1238,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	actv.svc.OnRecord(mqttMgr.Notify)
 	(&apikeys.Handlers{
 		Repo:         keys,
-		Guard:        func(w http.ResponseWriter, r *http.Request) bool { return authSvc.RequireFresh(w, r, auth.FreshWindow) },
+		Guard:        func(w http.ResponseWriter, r *http.Request) bool { return authSvc.RequireSession(w, r) },
 		Logger:       logger,
 		OnRegenerate: actv.onKeyRegenerated, // GONZBD-135
 		OnClient:     actv.onClientKey,      // GONZBD-138
