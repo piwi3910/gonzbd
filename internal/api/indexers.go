@@ -12,6 +12,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/indexers"
 	"github.com/piwi3910/gonzo/internal/intake"
 	"github.com/piwi3910/gonzo/internal/jobview"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // indexerRoutes registers the Newznab indexers and the search over them
@@ -25,6 +26,7 @@ func (a *API) indexerRoutes(h func(string, http.HandlerFunc)) {
 	h("POST /api/v1/indexers/prowlarr/list", a.indexersProwlarrList)
 	h("POST /api/v1/indexers/prowlarr/import", a.indexersProwlarrImport)
 	h("GET /api/v1/indexers/search", a.indexersSearch)
+	h("GET /api/v1/indexers/results/cached", a.indexersResultsCached)
 	h("POST /api/v1/indexers/results/{id}/health", a.indexersResultHealth)
 	h("POST /api/v1/indexers/results/{id}/add", a.indexersResultAdd)
 	h("GET /api/v1/indexers/{id}", a.indexersGet)
@@ -418,7 +420,12 @@ func (a *API) indexersSearch(w http.ResponseWriter, r *http.Request) {
 	}
 	qv := r.URL.Query()
 	q := indexers.Query{Type: qv.Get("type"), Q: qv.Get("q"), IMDB: qv.Get("imdbid"), TVDB: qv.Get("tvdbid"),
-		Sort: qv.Get("sort"), Ascending: qv.Get("order") == "asc", IndexerIDs: splitList(qv.Get("indexer"))}
+		Sort: qv.Get("sort"), Ascending: qv.Get("order") == "asc", IndexerIDs: splitList(qv.Get("indexer")),
+		Account: strings.TrimSpace(qv.Get("account")), Category: strings.TrimSpace(qv.Get("category"))}
+	if q.Account != "" && a.accountScoped(r) {
+		writeErr(w, http.StatusForbidden, "debrid account not allowed", "An admin decides which debrid account fetches downloads: torrents follow the category's setting.")
+		return
+	}
 	for _, f := range []struct {
 		name string
 		dst  *int64
@@ -460,6 +467,39 @@ func (a *API) indexersSearch(w http.ResponseWriter, r *http.Request) {
 	}
 	for i := range out.Indexers {
 		out.Indexers[i].Error = intake.RedactText(out.Indexers[i].Error)
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, out)
+}
+
+// accountScoped says the caller is a user with a scope of its own, who may not choose a debrid account.
+func (a *API) accountScoped(r *http.Request) bool {
+	_, scoped := owner.Scope(r.Context())
+	return scoped
+}
+
+// indexersResultsCached serves GET /api/v1/indexers/results/cached (GONZBD-317): which of the torrents
+// behind the result ids (comma separated, at most 500) the debrid account's service has cached. The
+// search never waits for this; the list calls it for the ids it shows and fills in the answers.
+func (a *API) indexersResultsCached(w http.ResponseWriter, r *http.Request) {
+	if a.indexersUnavailable(w) {
+		return
+	}
+	qv := r.URL.Query()
+	account := strings.TrimSpace(qv.Get("account"))
+	if account != "" && a.accountScoped(r) {
+		writeErr(w, http.StatusForbidden, "debrid account not allowed", "An admin decides which debrid account fetches downloads: torrents follow the category's setting.")
+		return
+	}
+	ids := splitList(qv.Get("ids"))
+	if len(ids) == 0 {
+		writeFieldErr(w, "invalid ids", "ids is a comma separated list of result ids", "ids")
+		return
+	}
+	out, err := a.indexers.CheckCached(r.Context(), account, strings.TrimSpace(qv.Get("category")), ids)
+	if err != nil {
+		a.indexersFail(w, err)
+		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, out)

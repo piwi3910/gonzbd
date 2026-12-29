@@ -248,3 +248,32 @@ func TestIndexersAPI(t *testing.T) {
 	d.json(t, "DELETE", "/api/v1/indexers/"+ix.ID, "", 204, nil)
 	d.json(t, "GET", "/api/v1/indexers/"+ix.ID, "", 404, nil)
 }
+
+// TestIndexersResultsCachedAPI: GET /indexers/results/cached answers one entry per result id (unknown for
+// an id that expired), needs ids, refuses an account that does not exist with a field error, and never
+// shows a debrid token; the search takes the same account parameter.
+// Fails if an id is left out of the answer, ids is optional, or an unknown account is accepted.
+func TestIndexersResultsCachedAPI(t *testing.T) {
+	d := healthURLEnv(t, nil, true, 0)
+	d.api.indexers = indexers.New(indexers.Options{Repo: indexers.NewRepo(d.st), Fetcher: d.api.intake})
+	var got struct {
+		Results map[string]string `json:"results"`
+	}
+	d.json(t, "GET", "/api/v1/indexers/results/cached?ids=gone1,gone2", "", 200, &got)
+	if len(got.Results) != 2 || got.Results["gone1"] != "unknown" || got.Results["gone2"] != "unknown" {
+		t.Errorf("answer: %v", got.Results)
+	}
+	var bad struct{ Field string }
+	d.json(t, "GET", "/api/v1/indexers/results/cached", "", 400, &bad)
+	if bad.Field != "ids" {
+		t.Errorf("missing ids: %+v", bad)
+	}
+	d.json(t, "GET", "/api/v1/indexers/results/cached?ids=a&account=nope", "", 400, &bad)
+	if bad.Field != "account" {
+		t.Errorf("unknown account: %+v", bad)
+	}
+	d.json(t, "GET", "/api/v1/indexers/search?q=x&account=nope", "", 400, &bad)
+	if bad.Field != "account" {
+		t.Errorf("search with an unknown account: %+v", bad)
+	}
+}

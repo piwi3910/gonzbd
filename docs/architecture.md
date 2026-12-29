@@ -418,7 +418,7 @@ The code is one Go package per component under `internal/`: `nntp`, `nzb`,
 enter), `api`, `apispec` and `httpserver` (native API), `sabapi` and
 `sabimport` (SABnzbd compatibility and import), `clientimport` (the one preview, apply, rollback flow every client's settings import shares; its rollback copies are rows of the `client_imports` table, SABnzbd keeps `sab_imports`), `auth`, `apikeys`, `owner` and
 `quota` (users, keys and allowances), `servers`, `tuning`, `schedule`, `rss`,
-`indexers`, `sorting`, `forecast`, `retention`, `stats`, `events` (the
+`indexers` (the release search; it marks cached debrid torrents through a small interface that `cmd/gonzod` wires to the debrid manager and never waits for it), `sorting`, `forecast`, `retention`, `stats`, `events` (the
 aggregated live stream), `notify`, `webpush`, `plugins`, `mcp`, `stream`,
 `metrics`, `syshealth`, `backup` and `web` (the embedded frontend).
 `cmd/gonzod` is the single binary: `serve`, plus the modes `repair` and

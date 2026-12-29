@@ -16,6 +16,8 @@ export interface Hit {
   /** nzb or torrent (GONZBD-316); the list shows both kinds together. */
   kind?: "nzb" | "torrent";
   age_seconds?: number;
+  /** A torrent: whether the debrid account's service has it (GONZBD-317); unknown until a check answers. */
+  cached?: "cached" | "not_cached" | "unknown";
   /** Grabs of an NZB or seeds of a torrent, when the indexer reports it. */
   popularity?: { kind: "grabs" | "seeds"; value: number };
   /** The last health check of this release, when one was made; never started by a search. */

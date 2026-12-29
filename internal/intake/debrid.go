@@ -360,3 +360,21 @@ func cleanName(n string) string {
 	}
 	return n
 }
+
+// CategoryDebridAccount returns the debrid account a category sends its torrents to: the category's
+// own, else the default category's. The default category is used for an empty or unknown name. It
+// returns "" when torrents go to no account (GONZBD-317 marks search results for it).
+func (s *Service) CategoryDebridAccount(ctx context.Context, category string) string {
+	if s.o.Categories == nil {
+		return ""
+	}
+	_, cat, err := s.resolveCategory(ctx, Submission{Category: category}, nil)
+	if err != nil {
+		return ""
+	}
+	id := s.categoryRoute(ctx, cat).ID
+	if id == categories.DebridNone {
+		return ""
+	}
+	return id
+}

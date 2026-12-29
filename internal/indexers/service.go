@@ -42,6 +42,15 @@ type Options struct {
 	Prowlarrs func(ctx context.Context) ([]ProwlarrConfig, error)
 	// OnProwlarrSync is told how a sync went, so the integration can show it; optional.
 	OnProwlarrSync func(ctx context.Context, c ProwlarrConfig, res SyncResult, err error, scheduled bool)
+	// Debrid says which debrid account a search marks cached torrents for and asks its service (GONZBD-317);
+	// nil marks every torrent unknown.
+	Debrid DebridChecker
+	// CacheTTL is how long an answer of the service is kept (default 10 minutes), CacheCalls the requests a
+	// minute one account's service is asked (default 12) and CacheTimeout the time one check may take
+	// (default 15 s).
+	CacheTTL     time.Duration
+	CacheCalls   int
+	CacheTimeout time.Duration
 }
 
 // Service reads caps and searches the indexers.
@@ -55,6 +64,7 @@ type Service struct {
 	down    map[string]bool      // Prowlarr address -> it did not answer the last time (logged once per outage)
 	refs    *refStore
 	health  *healthStore
+	cache   *cacheMarks
 }
 
 // New returns a Service.
@@ -74,7 +84,7 @@ func New(o Options) *Service {
 	if o.MaxBody <= 0 {
 		o.MaxBody = 8 << 20
 	}
-	return &Service{o: o, log: o.Logger, blocked: map[string]time.Time{}, down: map[string]bool{}, refs: newRefStore(o.Now), health: newHealthStore()}
+	return &Service{o: o, log: o.Logger, blocked: map[string]time.Time{}, down: map[string]bool{}, refs: newRefStore(o.Now), health: newHealthStore(), cache: newCacheMarks()}
 }
 
 // Repo returns the repository.

@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/piwi3910/gonzo/internal/debrid"
 	"github.com/piwi3910/gonzo/internal/intake"
 )
 
@@ -47,6 +48,9 @@ type Query struct {
 	Limit                    int
 	// Offset skips results; only a search through Prowlarr passes it on (Prowlarr's SearchResource.Offset).
 	Offset int
+	// Account is the debrid account whose cache the torrent results are marked for (GONZBD-317); empty
+	// takes the account of Category, or of the default category when that is empty too.
+	Account, Category string
 }
 
 // Validate checks and normalises the query.
@@ -110,20 +114,24 @@ type Result struct {
 	Popularity *Popularity `json:"popularity,omitempty"`
 	// Health is the last health check of this release, when one was made in the last 45 minutes; a search never
 	// makes one.
-	Health     *ResultHealth    `json:"health,omitempty"`
-	Seeders    *int             `json:"seeders,omitempty"`
-	Peers      *int             `json:"peers,omitempty"`
-	Size       int64            `json:"size"`
-	Grabs      int              `json:"grabs"`
-	Files      int              `json:"files,omitempty"`
-	Published  time.Time        `json:"published,omitzero"`
-	Indexers   []IndexerRef     `json:"indexers"`
-	Categories []ResultCategory `json:"categories"`
-	Details    string           `json:"details_url,omitempty"` // the indexer's own page for it, key removed
-	Season     string           `json:"season,omitempty"`
-	Episode    string           `json:"episode,omitempty"`
-	IMDB       string           `json:"imdb,omitempty"`
-	TVDB       string           `json:"tvdb,omitempty"`
+	Health *ResultHealth `json:"health,omitempty"`
+	// Cached says whether the debrid account's service has the torrent: cached, not_cached or unknown
+	// (GONZBD-317). Only a torrent has it. A search answers what an earlier check found, else unknown;
+	// GET /indexers/results/cached fills in the rest.
+	Cached     debrid.CacheState `json:"cached,omitempty"`
+	Seeders    *int              `json:"seeders,omitempty"`
+	Peers      *int              `json:"peers,omitempty"`
+	Size       int64             `json:"size"`
+	Grabs      int               `json:"grabs"`
+	Files      int               `json:"files,omitempty"`
+	Published  time.Time         `json:"published,omitzero"`
+	Indexers   []IndexerRef      `json:"indexers"`
+	Categories []ResultCategory  `json:"categories"`
+	Details    string            `json:"details_url,omitempty"` // the indexer's own page for it, key removed
+	Season     string            `json:"season,omitempty"`
+	Episode    string            `json:"episode,omitempty"`
+	IMDB       string            `json:"imdb,omitempty"`
+	TVDB       string            `json:"tvdb,omitempty"`
 }
 
 // Popularity kinds.
@@ -251,6 +259,8 @@ type Outcome struct {
 	Indexers []IndexerStatus `json:"indexers"`
 	// Total is how many results the indexers returned before the list was cut to the limit.
 	Total int `json:"total"`
+	// Debrid is the account the cached marks are for (GONZBD-317); absent when there is none.
+	Debrid *DebridAccount `json:"debrid_account,omitempty"`
 }
 
 // Search asks the enabled indexers in parallel, each under its own limits and
@@ -258,6 +268,23 @@ type Outcome struct {
 // indexer that fails or has used up its limit is reported in Indexers; the
 // others still answer.
 func (s *Service) Search(ctx context.Context, q Query) (Outcome, error) {
+	acct, ok, err := s.debridFor(ctx, strings.TrimSpace(q.Account), q.Category)
+	if err != nil {
+		if errors.Is(err, ErrNoDebridAccount) {
+			return Outcome{}, &FieldError{"account", "the debrid account does not exist"}
+		}
+		s.log.Warn("indexers: reading the debrid account for cache marks", "err", intake.RedactText(err.Error()))
+		ok = false
+	}
+	out, err := s.search(ctx, q)
+	if err != nil {
+		return out, err
+	}
+	s.markCached(acct, ok, &out)
+	return out, nil
+}
+
+func (s *Service) search(ctx context.Context, q Query) (Outcome, error) {
 	if cfg, ok := s.searchConfig(ctx); ok {
 		return s.searchProwlarr(ctx, cfg, q)
 	}
