@@ -225,7 +225,7 @@ func TestPatchSourceDisableDrainsServer(t *testing.T) {
 	if got, _ := repo.Get(ctx, srv.ID); got.Enabled {
 		t.Errorf("stored server still enabled")
 	}
-	var snap []servers.Snapshot = mgr.Snapshots()
+	snap := mgr.Snapshots()
 	if len(snap) != 1 || snap[0].Enabled {
 		t.Errorf("snapshots = %+v, want the server disabled", snap)
 	}

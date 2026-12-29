@@ -481,6 +481,11 @@ fetching does not apply to remote sources: the server they name is one you
 entered yourself in Settings. Remote sources, like the backup destinations, are an
 admin's: a user of the user role cannot add remote downloads.
 
+A server's **Enabled** switch and name can also be changed with `PATCH /api/v1/sources/{id}` (id `server:<id>`), the
+same call that renames a debrid account or a remote source ([Changing a source](api.md#changing-a-source)). It makes the
+same change as saving the server with the switch off: the server leaves the pool the engine fetches from and its
+connections are let go. Each change is recorded once in the activity log.
+
 ### Server endpoints
 
 A provider with a US and an EU front end is one server entry with two
