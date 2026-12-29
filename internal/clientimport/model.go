@@ -19,6 +19,9 @@ const (
 	// KindSetting is one of the few named settings of the torrent client:
 	// speed limits, seeding limits and the listening port (see Setting).
 	KindSetting = "setting"
+	// KindSchedule is one scheduler rule that switches the alternative speeds
+	// on for a window (see Schedule). No other rule action is importable.
+	KindSchedule = "schedule"
 )
 
 // Status of an item in a preview.
@@ -99,6 +102,15 @@ type Setting struct {
 	Float float64
 }
 
+// Schedule is a window in which the alternative speeds are on: the scheduler
+// rule an import adds. Days are mon..sun, From and Until are HH:MM in the
+// schedule's time zone (an Until at or before From runs overnight).
+type Schedule struct {
+	Days  []string
+	From  string
+	Until string
+}
+
 // APIKey is a key of one scope ("main" or "nzb"; scopes stay separate).
 type APIKey struct {
 	Scope string
@@ -126,6 +138,7 @@ type Item struct {
 	APIKey   *APIKey
 	Folder   *Folder
 	Setting  *Setting
+	Schedule *Schedule
 	Messages []Message
 }
 
@@ -150,7 +163,7 @@ type Parser interface {
 // allowedKind reports whether kind is a setting the engine applies.
 func allowedKind(kind string) bool {
 	switch kind {
-	case KindServer, KindCategory, KindAPIKey, KindFolder, KindSetting:
+	case KindServer, KindCategory, KindAPIKey, KindFolder, KindSetting, KindSchedule:
 		return true
 	}
 	return false

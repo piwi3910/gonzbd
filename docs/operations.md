@@ -7,18 +7,19 @@ details of the image are in [container.md](container.md).
 
 Related guides:
 
-| Topic                                         | Document                                             |
-| --------------------------------------------- | ---------------------------------------------------- |
-| Every setting and environment variable        | [configuration.md](configuration.md)                 |
-| Reverse proxy, base path, trusted proxies     | [reverse-proxy.md](reverse-proxy.md)                 |
-| Sonarr and Radarr download client, categories | [sonarr-radarr.md](sonarr-radarr.md)                 |
-| Moving from SABnzbd                           | [sabnzbd-migration.md](sabnzbd-migration.md)         |
-| Moving from qBittorrent                       | [qbittorrent-migration.md](qbittorrent-migration.md) |
-| Moving from NZBGet                            | [nzbget-migration.md](nzbget-migration.md)           |
-| Moving from JDownloader                       | [jdownloader-migration.md](jdownloader-migration.md) |
-| Backup format, restore, secrets               | [backup.md](backup.md)                               |
-| Prometheus metrics, logs, Diagnostics view    | [metrics.md](metrics.md)                             |
-| User, PUID/PGID, read-only root filesystem    | [container.md](container.md)                         |
+| Topic                                         | Document                                               |
+| --------------------------------------------- | ------------------------------------------------------ |
+| Every setting and environment variable        | [configuration.md](configuration.md)                   |
+| Reverse proxy, base path, trusted proxies     | [reverse-proxy.md](reverse-proxy.md)                   |
+| Sonarr and Radarr download client, categories | [sonarr-radarr.md](sonarr-radarr.md)                   |
+| Moving from SABnzbd                           | [sabnzbd-migration.md](sabnzbd-migration.md)           |
+| Moving from qBittorrent                       | [qbittorrent-migration.md](qbittorrent-migration.md)   |
+| Moving from NZBGet                            | [nzbget-migration.md](nzbget-migration.md)             |
+| Moving from JDownloader                       | [jdownloader-migration.md](jdownloader-migration.md)   |
+| Moving from Transmission                      | [transmission-migration.md](transmission-migration.md) |
+| Backup format, restore, secrets               | [backup.md](backup.md)                                 |
+| Prometheus metrics, logs, Diagnostics view    | [metrics.md](metrics.md)                               |
+| User, PUID/PGID, read-only root filesystem    | [container.md](container.md)                           |
 
 ## 1. Quick start with Docker Compose
 

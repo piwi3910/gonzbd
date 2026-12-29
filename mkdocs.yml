@@ -73,6 +73,7 @@ nav:
       - Moving from qBittorrent: qbittorrent-migration.md
       - Moving from NZBGet: nzbget-migration.md
       - Moving from JDownloader: jdownloader-migration.md
+      - Moving from Transmission: transmission-migration.md
       - Indexers and search: indexers.md
       - Forecast and server ranking: forecast-and-ranking.md
       - RSS feeds: rss.md

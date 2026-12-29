@@ -2,7 +2,8 @@
 // download client: preview, apply with a rollback copy, rollback.
 //
 // Settings only, for every client (AGENTS.md): servers, credentials, API keys
-// (scopes kept apart), categories and folders. The queue, partial downloads,
+// (scopes kept apart), categories, folders and, for a torrent client, a few
+// named settings and the scheduler rule of its alternative speed schedule. The queue, partial downloads,
 // history and torrents (with or without resume data) are never taken, and a
 // script is never read or run. Each client is a Parser that maps an uploaded
 // file to Items; this package does the rest: it marks every item supported,

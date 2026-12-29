@@ -59,11 +59,13 @@ func plan(m Mapping, cur state, foldersOK bool) *held {
 				planFolder(&it, &pi, h, cur, foldersOK)
 			case KindSetting:
 				planSetting(&it, &pi, h, cur)
+			case KindSchedule:
+				planSchedule(&it, &pi, h, cur)
 			}
 		}
 		if pi.Status == StatusUnsupported {
 			// Whatever it carried is not kept.
-			it.Server, it.Category, it.APIKey, it.Folder, it.Setting = nil, nil, nil, nil, nil
+			it.Server, it.Category, it.APIKey, it.Folder, it.Setting, it.Schedule = nil, nil, nil, nil, nil, nil
 			pi.Details = nil
 		}
 		pi.Selected = pi.Status == StatusSupported && !h.same[it.Key]

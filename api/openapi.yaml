@@ -7300,7 +7300,11 @@ paths:
         zip of it): the default download folder, the speed limit (the http
         limit) and the simultaneous downloads (the http jobs-at-once cap,
         at most 8); encrypted accounts and Usenet servers are never
-        decrypted and are listed as unsupported with a code. The queue,
+        decrypted and are listed as unsupported with a code.
+        The Transmission
+        client (id `transmission`) takes settings.json (or a zip of its
+        configuration folder); its alternative speed schedule is an item of
+        kind `schedule`, which adds one alt_speed rule to the scheduler. The queue,
         partial downloads, history and torrents are never imported and
         scripts are never read or run; they are listed as unsupported. Passwords
         are never returned and keys are masked to their last 4 characters.

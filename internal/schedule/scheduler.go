@@ -263,6 +263,20 @@ func (s *Scheduler) Set(ctx context.Context, c Config) (State, error) {
 	return s.State(ctx)
 }
 
+// Reload reads the stored schedule again and has the scheduler apply the
+// state it implies right away. It is for a change made in the database by
+// other code than Set, such as a settings import.
+func (s *Scheduler) Reload(ctx context.Context) error {
+	if err := s.load(ctx); err != nil {
+		return err
+	}
+	select {
+	case s.wake <- struct{}{}:
+	default:
+	}
+	return nil
+}
+
 // SetUseHost switches between the host's time zone and the chosen one and has
 // the scheduler apply the state that implies right away.
 func (s *Scheduler) SetUseHost(ctx context.Context, on bool) (State, error) {

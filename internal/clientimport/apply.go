@@ -97,15 +97,16 @@ func (f *Flow) Apply(ctx context.Context, body json.RawMessage) (any, error) {
 		res.Backup = name
 	}
 	var next *storage.Settings
+	touchedSchedule := false
 	err = f.o.Store.Tx(ctx, func(tx *sql.Tx) error {
-		res.Items, next = res.Items[:0], nil
+		res.Items, next, touchedSchedule = res.Items[:0], nil, false
 		snap, err := takeSnapshot(ctx, tx)
 		if err != nil {
 			return err
 		}
 		repo := servers.NewRepo(f.o.Store)
 		// Folders last: a failure before them leaves nothing to undo.
-		for _, kind := range []string{KindServer, KindCategory, KindAPIKey, KindSetting, KindFolder} {
+		for _, kind := range []string{KindServer, KindCategory, KindAPIKey, KindSetting, KindSchedule, KindFolder} {
 			for i, it := range h.items {
 				if it.Kind != kind {
 					continue
@@ -133,6 +134,9 @@ func (f *Flow) Apply(ctx context.Context, body json.RawMessage) (any, error) {
 					ai, err = applyKey(ctx, tx, it, pi)
 				case KindSetting:
 					ai, err = applySetting(ctx, tx, it, pi)
+				case KindSchedule:
+					ai, err = applySchedule(ctx, tx, it, pi, &snap)
+					touchedSchedule = true
 				case KindFolder:
 					ai, err = f.applyFolder(ctx, tx, it, pi, &next, &snap)
 				}
@@ -168,6 +172,12 @@ func (f *Flow) Apply(ctx context.Context, body json.RawMessage) (any, error) {
 		f.o.Folders.Set(*next) // new jobs use the folders; running jobs keep theirs
 	}
 	res.RollbackAvailable = true
+	if touchedSchedule && f.o.OnSchedule != nil {
+		if err := f.o.OnSchedule(ctx); err != nil {
+			f.o.Logger.Warn("settings import: the imported schedule rules were saved but could not be loaded", "client", f.p.Client(), "err", err)
+			res.Warnings = append(res.Warnings, Msg("import.reload_failed"))
+		}
+	}
 	if f.o.OnChange != nil {
 		if err := f.o.OnChange(ctx); err != nil {
 			f.o.Logger.Warn("settings import: the imported servers were saved but could not be loaded", "client", f.p.Client(), "err", scrub(err.Error(), h.items))
