@@ -820,7 +820,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	quotas.engineOptions(&engOpts, qOrder.fairOrder)
 	// GONZBD-296: a category's NZBs go to TorBox Usenet when the own servers lack articles, or always.
-	engOpts.TorboxUsenet = torboxPolicy(catRepo, debridMgr.Accounts())
+	engOpts.TorboxUsenet = torboxPolicy(catRepo, debridMgr)
 	engOpts.OnTorboxFallback = func(id string) { du.Cancel(id) }
 	if engineOptionsHook != nil {
 		engineOptionsHook(&engOpts)

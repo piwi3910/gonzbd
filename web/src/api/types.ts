@@ -436,6 +436,7 @@ export interface Category {
    */
   torbox_usenet?: "" | "off" | "fallback" | "always";
   torbox_account?: string;
+  /**
    * The group of debrid accounts in priority order (GONZBD-295): a new job goes to the first healthy
    * account with a free slot, and a job whose account fails before its transfer starts moves to the
    * next one. A single account is a group of one; debrid_account is its first member.

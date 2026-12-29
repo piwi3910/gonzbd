@@ -335,3 +335,34 @@ func (m *Manager) Check(ctx context.Context, id string) (UserInfo, error) {
 	}
 	return cl.Verify(ctx)
 }
+
+// observedUsenet is observed for a service that also has a Usenet downloader (TorBox): its calls
+// report to the account's health too.
+type observedUsenet struct {
+	*observed
+	uc UsenetClient
+}
+
+func (o *observedUsenet) UsenetAdd(ctx context.Context, nzb []byte, name string) (string, error) {
+	id, err := o.uc.UsenetAdd(ctx, nzb, name)
+	o.h.result(o.id, err)
+	return id, err
+}
+
+func (o *observedUsenet) UsenetStatus(ctx context.Context, id string) (Status, error) {
+	s, err := o.uc.UsenetStatus(ctx, id)
+	o.h.result(o.id, err)
+	return s, err
+}
+
+func (o *observedUsenet) UsenetResolve(ctx context.Context, id string, f File) (string, error) {
+	u, err := o.uc.UsenetResolve(ctx, id, f)
+	o.h.result(o.id, err)
+	return u, err
+}
+
+func (o *observedUsenet) UsenetDelete(ctx context.Context, id string) error {
+	err := o.uc.UsenetDelete(ctx, id)
+	o.h.result(o.id, err)
+	return err
+}

@@ -335,5 +335,9 @@ func (m *Manager) For(a Account) (Client, error) {
 	if a.ID == "" {
 		return cl, nil // an account of a form: its calls say nothing about a stored account
 	}
-	return &observed{Client: cl, id: a.ID, h: m.health}, nil
+	o := &observed{Client: cl, id: a.ID, h: m.health}
+	if uc, ok := cl.(UsenetClient); ok {
+		return &observedUsenet{observed: o, uc: uc}, nil
+	}
+	return o, nil
 }
