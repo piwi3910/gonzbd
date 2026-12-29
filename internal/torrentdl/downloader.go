@@ -186,6 +186,7 @@ type Downloader struct {
 	meta     metaCache               // file lists fetched before a job exists (GONZBD-250)
 	pathDown string                  // why the path is down, "" while it is up or not known to be down
 	pathAt   time.Time
+	tc       trackerChecker // the check of all trackers (trackercheck.go)
 	watching bool
 	watchCtx context.Context
 	stop     context.CancelFunc

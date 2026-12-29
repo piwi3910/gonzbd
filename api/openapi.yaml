@@ -7962,6 +7962,42 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DiagnosticsVerdict" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/diagnostics/trackers:
+    get:
+      x-required-scope: read
+      summary: The kept result of the last check of the trackers of the active torrents
+      description: >
+        Sends nothing. state is never (no check since start), checked or skipped. The hosts are the
+        trackers of the torrents in the client grouped by scheme, host and port, with the number of
+        torrents on each and the result of the last try; the announce path and its passkey are never
+        kept or shown. Everything is a code (state, reason, result) for the client to word.
+      responses:
+        "200":
+          description: The last check.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrackerCheck" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/diagnostics/trackers/check:
+    post:
+      x-required-scope: admin
+      summary: Check the trackers of the active torrents now
+      description: >
+        Tries every tracker host of the torrents in the client once (GONZBD-347): an HTTP or HTTPS
+        tracker gets a HEAD request to the root of its origin, a UDP tracker the connect request of
+        BEP 15. The tries go the way the client's tracker requests go: bound to the interface of the
+        torrent network, through its SOCKS5 proxy (UDP trackers are then not_checkable), or by the
+        default route in direct mode; under the address policy; at most 8 at a time, 8 seconds each,
+        at most 64 hosts. While the kill switch holds, nothing is sent and the answer is skipped with
+        the reason path_down. Within 30 seconds of the last check that sent something, the kept result
+        is answered with cached true.
+      responses:
+        "200":
+          description: The check, new or kept.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrackerCheck" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/diagnostics/bundle:
     get:
       x-required-scope: read
@@ -16204,6 +16240,72 @@ components:
               path: { type: string }
               reason: { type: string }
         errors: { type: array, items: { type: string } }
+    TrackerCheck:
+      type: object
+      required: [state, cached, torrents, unchecked, summary, hosts]
+      properties:
+        state: { type: string, enum: [never, checked, skipped] }
+        reason:
+          type: string
+          enum: [path_down]
+          description: Why the check was skipped; params holds the mode of the path (interface or socks5).
+        params:
+          type: object
+          additionalProperties: { type: string }
+        checked_at: { type: string, format: date-time }
+        next_check_at:
+          type: string
+          format: date-time
+          description: The earliest time a new check sends anything again.
+        cached:
+          {
+            type: boolean,
+            description: True when this is the kept result of an earlier check.,
+          }
+        torrents:
+          type: integer
+          description: Active torrents that have a tracker that was looked at.
+        unchecked:
+          type: integer
+          description: Hosts left out because of the cap of 64 per check.
+        summary:
+          type: object
+          required:
+            [reachable, timed_out, refused, unresolved, failed, not_checkable]
+          properties:
+            reachable: { type: integer }
+            timed_out: { type: integer }
+            refused: { type: integer }
+            unresolved: { type: integer }
+            failed: { type: integer }
+            not_checkable: { type: integer }
+        hosts:
+          type: array
+          description: The hosts that do not answer first.
+          items:
+            type: object
+            required: [scheme, host, port, torrents, result]
+            properties:
+              scheme: { type: string, enum: [http, https, udp] }
+              host: { type: string }
+              port: { type: integer }
+              torrents:
+                {
+                  type: integer,
+                  description: Active torrents with a tracker on this host.,
+                }
+              result:
+                type: string
+                enum:
+                  [
+                    reachable,
+                    timed_out,
+                    refused,
+                    unresolved,
+                    failed,
+                    not_checkable,
+                  ]
+              checked_at: { type: string, format: date-time }
     DiagnosticsVerdict:
       type: object
       required:
