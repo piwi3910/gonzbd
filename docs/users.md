@@ -34,6 +34,10 @@ A user may also look at the file list of a torrent before adding it
 the lookup of a magnet link goes through the same torrent client and network path as
 a torrent job, creates no job and lists nothing of anyone else's.
 
+A user may also inspect pasted or dropped items before adding them (`POST /api/v1/jobs/inspect`,
+GONZBD-314): it needs the same scope as adding a job, stores nothing, and a duplicate answer lists only
+the jobs the user may see.
+
 What a user cannot do: change settings, servers, categories, other users,
 plugins, backups, indexers, RSS feeds or integrations; read the activity log,
 the logs, the metrics or the storage settings; pause all downloads; read a
