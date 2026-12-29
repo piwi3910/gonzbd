@@ -50,6 +50,7 @@ func speedSpec(target string, alt bool) settingSpec {
 
 func settingSpecs() map[string]settingSpec {
 	return map[string]settingSpec{
+		SettingSpeedUsenet:       speedSpec(settings.TargetUsenet, false),
 		SettingSpeedTorrent:      speedSpec(settings.TargetTorrent, false),
 		SettingSpeedTorrentUp:    speedSpec(settings.TargetTorrentUp, false),
 		SettingAltSpeedTorrent:   speedSpec(settings.TargetTorrent, true),

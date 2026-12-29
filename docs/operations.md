@@ -14,6 +14,7 @@ Related guides:
 | Sonarr and Radarr download client, categories | [sonarr-radarr.md](sonarr-radarr.md)         |
 | Moving from SABnzbd                           | [sabnzbd-migration.md](sabnzbd-migration.md) |
 | Moving from qBittorrent                       | [qbittorrent-migration.md](qbittorrent-migration.md) |
+| Moving from NZBGet                            | [nzbget-migration.md](nzbget-migration.md)           |
 | Backup format, restore, secrets               | [backup.md](backup.md)                       |
 | Prometheus metrics, logs, Diagnostics view    | [metrics.md](metrics.md)                     |
 | User, PUID/PGID, read-only root filesystem    | [container.md](container.md)                 |
