@@ -721,4 +721,6 @@ export const jaSettingsC = {
   "settings.quota.restore": "{name} の保留を元に戻す",
   "settings.quota.remove": "{name} の制限を削除",
   "settings.webhooks.event.debridPremium": "debridのプレミアムが終了間近",
+  "settings.webhooks.event.seedingGoal": "シード目標に到達しました",
+  "settings.webhooks.event.killSwitch": "トレントのキルスイッチ",
 } satisfies Record<keyof typeof settingsC, string>;

@@ -131,7 +131,7 @@ func (d *Dispatcher) Notify(e activity.Event) {
 	if key == "" {
 		return
 	}
-	d.fanOut(key, Message{Type: e.Type, At: e.At, Level: e.Level, Source: e.Source, Title: e.Title, Detail: e.Detail, TargetType: e.TargetType, TargetID: e.TargetID})
+	d.fanOut(key, MessageOf(e))
 }
 
 // JobAdded tells the channels that subscribe to job.added about a new job.

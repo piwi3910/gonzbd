@@ -84,4 +84,27 @@ export const activity = {
   "activity.bell.open": "Open the activity log",
   "activity.bell.view": "View activity",
   "activity.event.debridPremium": "Debrid premium ending",
+  "activity.event.seedingGoal": "Seeding goal reached",
+  "activity.event.killSwitch": "Torrent kill switch",
+  "activity.coded.seedingGoal.title": "{name} reached its seeding goal",
+  "activity.coded.seedingGoal.ratio": "Ratio {ratio} reached.",
+  "activity.coded.seedingGoal.time": "Seeded for {minutes} min.",
+  "activity.coded.killSwitch.down": "Torrent network down: torrents are paused",
+  "activity.coded.killSwitch.up": "Torrent network is back: torrents continue",
+  "activity.coded.killSwitch.reason.noInterface":
+    "No network interface is chosen.",
+  "activity.coded.killSwitch.reason.interfacesUnreadable":
+    "The network interfaces cannot be listed.",
+  "activity.coded.killSwitch.reason.interfaceDown":
+    "Interface {interface} is down.",
+  "activity.coded.killSwitch.reason.interfaceNoAddress":
+    "Interface {interface} has no address.",
+  "activity.coded.killSwitch.reason.interfaceMissing":
+    "Interface {interface} does not exist.",
+  "activity.coded.killSwitch.reason.noProxy": "No SOCKS5 proxy is set.",
+  "activity.coded.killSwitch.reason.proxyInvalid":
+    "The SOCKS5 proxy address is invalid.",
+  "activity.coded.killSwitch.reason.proxyUnreachable":
+    "The SOCKS5 proxy does not answer.",
+  "activity.coded.killSwitch.reason.unknown": "The network path is not usable.",
 } as const;

@@ -775,4 +775,6 @@ export const svSettingsB = {
     "Ändringar gäller när de sparas; varje avsnitt visar vad det påverkar",
   "settings.settings.title": "Inställningar",
   "settings.notifLog.event.debridPremium": "Debrid-premium upphör",
+  "settings.notifLog.event.seedingGoal": "Seedningsmålet uppnått",
+  "settings.notifLog.event.killSwitch": "Torrent-nödstopp",
 } satisfies Record<keyof typeof settingsB, string>;

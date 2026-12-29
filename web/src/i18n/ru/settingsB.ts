@@ -772,4 +772,6 @@ export const ruSettingsB = {
     "Изменения применяются при сохранении; каждый раздел показывает, на что он влияет",
   "settings.settings.title": "Настройки",
   "settings.notifLog.event.debridPremium": "Премиум debrid заканчивается",
+  "settings.notifLog.event.seedingGoal": "Цель раздачи достигнута",
+  "settings.notifLog.event.killSwitch": "Аварийный выключатель торрентов",
 } satisfies Record<keyof typeof settingsB, string>;

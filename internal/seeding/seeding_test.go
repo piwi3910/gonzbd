@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -351,4 +352,117 @@ func TestSeedPolicy(t *testing.T) {
 	if got := PolicyFor(settings.SeedingDefaults{}, categories.Category{}); got.Enabled {
 		t.Error("seeding is on while the setting is off")
 	}
+}
+
+// goals collects what OnGoal is told.
+type goals struct {
+	mu sync.Mutex
+	l  []Goal
+}
+
+func (g *goals) add(x Goal) { g.mu.Lock(); g.l = append(g.l, x); g.mu.Unlock() }
+func (g *goals) all() []Goal {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return append([]Goal(nil), g.l...)
+}
+
+// TestSeedGoalReportedOnce fails if OnGoal is not called exactly once, after the end is recorded,
+// with the ratio and the job when a ratio or a time goal ends a seed; or if it is called for a seed
+// the user stopped, or again when the manager starts again (GONZBD-327).
+func TestSeedGoalReportedOnce(t *testing.T) {
+	files := map[string][]byte{"a.bin": payload(200<<10, 1)}
+
+	t.Run("ratio", func(t *testing.T) {
+		f := newFixture(t, files)
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		var got goals
+		m := f.manager(ctx, func(o *Options) {
+			g := settings.SeedingDefaults{Enabled: true, Ratio: 0.75}
+			o.Policy = func(context.Context, job.Job) Policy { return PolicyFor(g, categories.Category{}) }
+			o.OnGoal = func(x Goal) {
+				if rec, _ := f.jobs.Seed(context.Background(), x.JobID); rec.State != job.SeedDone {
+					t.Errorf("OnGoal ran before the end was recorded: %+v", rec)
+				}
+				got.add(x)
+			}
+		})
+		if err := m.Begin(ctx, f.j, f.ownFolder(), f.size); err != nil {
+			t.Fatal(err)
+		}
+		f.leech(t)
+		f.waitEnded(t)
+		deadline := time.Now().Add(5 * time.Second)
+		for len(got.all()) == 0 && time.Now().Before(deadline) {
+			time.Sleep(10 * time.Millisecond)
+		}
+		time.Sleep(200 * time.Millisecond)
+		l := got.all()
+		if len(l) != 1 || l[0].JobID != f.j.ID || l[0].Name != f.j.Name || l[0].Reason != job.SeedReasonRatio || l[0].Ratio < 0.75 || l[0].Uploaded < f.size*3/4 {
+			t.Fatalf("goals = %+v", l)
+		}
+		cancel()
+		m.Wait()
+		// Another start of the manager finds nothing to seed and tells nothing.
+		ctx2, cancel2 := context.WithCancel(context.Background())
+		defer cancel2()
+		m2 := f.manager(ctx2, func(o *Options) { o.OnGoal = got.add })
+		if err := m2.Start(ctx2); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(100 * time.Millisecond)
+		if n := len(got.all()); n != 1 {
+			t.Errorf("a restart told %d goals", n)
+		}
+	})
+
+	t.Run("time", func(t *testing.T) {
+		f := newFixture(t, files)
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		var got goals
+		var skew atomic.Int64
+		mins := 90
+		cat := categories.Category{Name: "tv", SeedMinutes: &mins}
+		zero := 0.0
+		cat.SeedRatio = &zero
+		m := f.manager(ctx, func(o *Options) {
+			o.Now = func() time.Time { return time.Now().Add(time.Duration(skew.Load())) }
+			o.Policy = func(context.Context, job.Job) Policy { return PolicyFor(settings.SeedingDefaults{Enabled: true}, cat) }
+			o.OnGoal = got.add
+		})
+		if err := m.Begin(ctx, f.j, f.ownFolder(), f.size); err != nil {
+			t.Fatal(err)
+		}
+		skew.Store(int64(91 * time.Minute))
+		f.waitEnded(t)
+		deadline := time.Now().Add(5 * time.Second)
+		for len(got.all()) == 0 && time.Now().Before(deadline) {
+			time.Sleep(10 * time.Millisecond)
+		}
+		if l := got.all(); len(l) != 1 || l[0].Reason != job.SeedReasonTime || l[0].Minutes < 90 {
+			t.Fatalf("goals = %+v", l)
+		}
+		cancel()
+		m.Wait()
+	})
+
+	t.Run("the user stops it", func(t *testing.T) {
+		f := newFixture(t, files)
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		var got goals
+		m := f.manager(ctx, func(o *Options) { o.OnGoal = got.add })
+		if err := m.Begin(ctx, f.j, f.ownFolder(), f.size); err != nil {
+			t.Fatal(err)
+		}
+		if err := m.Stop(ctx, f.j.ID, true); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(100 * time.Millisecond)
+		if l := got.all(); len(l) != 0 {
+			t.Errorf("a stopped seed told a goal: %+v", l)
+		}
+	})
 }

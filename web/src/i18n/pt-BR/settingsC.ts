@@ -734,4 +734,6 @@ export const ptBRSettingsC = {
   "settings.quota.restore": "Restaurar a retenção de {name}",
   "settings.quota.remove": "Remover os limites de {name}",
   "settings.webhooks.event.debridPremium": "Premium do debrid terminando",
+  "settings.webhooks.event.seedingGoal": "Meta de semeadura atingida",
+  "settings.webhooks.event.killSwitch": "Kill switch de torrents",
 } satisfies Record<keyof typeof settingsC, string>;

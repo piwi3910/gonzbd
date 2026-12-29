@@ -158,7 +158,7 @@ var reservedHeaders = []string{"host", "content-length", "transfer-encoding", "c
 
 // templateFields are the placeholders of a payload template.
 var templateFields = []string{
-	"event", "at", "level", "source", "title", "detail", "target_id",
+	"event", "at", "level", "source", "title", "detail", "code", "target_id",
 	"job.id", "job.name", "job.category", "job.state", "job.bytes", "job.output_path", "job.took_seconds", "job.repaired",
 }
 
@@ -272,7 +272,10 @@ type body struct {
 	Source string    `json:"source"`
 	Title  string    `json:"title"`
 	Detail string    `json:"detail,omitempty"`
-	Job    *JobInfo  `json:"job,omitempty"`
+	// Code and Params are present for the events that carry no sentence (GONZBD-327).
+	Code   string         `json:"code,omitempty"`
+	Params map[string]any `json:"params,omitempty"`
+	Job    *JobInfo       `json:"job,omitempty"`
 }
 
 // RenderPayload builds the body of a call. Without a template it is the
@@ -282,7 +285,7 @@ type body struct {
 // and booleans are written as they are. Nothing else is interpreted.
 func RenderPayload(w Webhook, m Message, job *JobInfo) []byte {
 	if w.PayloadTemplate == "" {
-		b, _ := json.Marshal(body{Event: m.Type, At: m.At.UTC(), Level: m.Level, Source: m.Source, Title: m.Title, Detail: m.Detail, Job: job})
+		b, _ := json.Marshal(body{Event: m.Type, At: m.At.UTC(), Level: m.Level, Source: m.Source, Title: m.Title, Detail: m.Detail, Code: m.Code, Params: m.Params, Job: job})
 		return b
 	}
 	var j JobInfo
@@ -295,7 +298,7 @@ func RenderPayload(w Webhook, m Message, job *JobInfo) []byte {
 	}
 	vals := map[string]string{
 		"event": esc(m.Type), "at": m.At.UTC().Format(time.RFC3339), "level": esc(m.Level), "source": esc(m.Source),
-		"title": esc(m.Title), "detail": esc(m.Detail), "target_id": esc(m.TargetID),
+		"title": esc(m.Title), "detail": esc(m.Detail), "code": esc(m.Code), "target_id": esc(m.TargetID),
 		"job.id": esc(j.ID), "job.name": esc(j.Name), "job.category": esc(j.Category), "job.state": esc(j.State),
 		"job.bytes": strconv.FormatInt(j.Bytes, 10), "job.output_path": esc(j.OutputPath),
 		"job.took_seconds": strconv.FormatInt(j.TookSeconds, 10), "job.repaired": strconv.FormatBool(j.Repaired),
@@ -337,6 +340,12 @@ func SampleMessage(event string, now time.Time) (Message, *JobInfo) {
 		m.Source, m.Level, m.Title, m.Detail, m.TargetType, m.TargetID, job = "queue", "info", "Queue paused", "Timed pause until 22:00", "", "", nil
 	case EventQueueResumed:
 		m.Source, m.Level, m.Title, m.Detail, m.TargetType, m.TargetID, job = "queue", "success", "Queue resumed", "The timed pause ended", "", "", nil
+	case EventSeedingGoal:
+		m = SeedingGoalMessage(now, "job_sample", "Cosmos.Laundromat.2160p", SeedGoalRatio, 2.01, 0, 26036928000)
+		job = nil
+	case EventKillSwitch:
+		m = KillSwitchMessage(now, true, "interface_down", map[string]any{"interface": "wg0"})
+		job = nil
 	case "test":
 		m.Title, m.Detail, m.Type = "Gonzo test webhook", "If you can read this, the webhook works.", "test"
 		m.Source, m.Level, m.TargetType, m.TargetID, job = "notification", "info", "", "", nil

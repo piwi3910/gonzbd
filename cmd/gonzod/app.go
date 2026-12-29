@@ -684,14 +684,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			}
 			return r.UnwantedListed
 		},
-		OnPath: func(down bool, why string) {
-			if down {
-				actv.svc.Note(ctx, activity.Event{Type: "torrent.path_down", Source: activity.SourceSettings, Level: activity.LevelWarn,
-					Title: "Torrent network down: torrents are paused", Detail: why})
-				return
-			}
-			actv.svc.Note(ctx, activity.Event{Type: "torrent.path_up", Source: activity.SourceSettings, Level: activity.LevelInfo,
-				Title: "Torrent network is back: torrents continue"})
+		// GONZBD-327: the kill switch changing state is one coded activity entry (and so one notification).
+		OnPath: func(c torrentdl.PathChange) {
+			actv.svc.Note(ctx, notify.KillSwitchEvent(c.Down, c.Code, c.Params))
 		},
 		Network: torrentdl.Network{
 			Control:   webGuard.Control,
@@ -715,6 +710,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// folder until its category's or the global ratio or seed time limit; the client stays up meanwhile.
 	seedMgr := seeding.New(ctx, seeding.Options{
 		Jobs: jobs, Torrents: torrentDL, Folders: folders, Logger: logger,
+		// GONZBD-327: a seed that reached its goal is one coded activity entry (and so one notification).
+		OnGoal: func(g seeding.Goal) {
+			actv.svc.Note(ctx, notify.SeedingGoalEvent(g.JobID, g.Name, g.Reason, g.Ratio, g.Minutes, g.Uploaded))
+		},
 		// The upload numbers of a seeding torrent go out on topic "job" with every check (GONZBD-309).
 		OnTick: func(j job.Job) {
 			p := qstate.View(j).Progress

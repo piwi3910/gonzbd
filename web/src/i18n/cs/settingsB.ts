@@ -764,4 +764,6 @@ export const csSettingsB = {
     "Změny se projeví po uložení; každá sekce ukazuje, čeho se týká",
   "settings.settings.title": "Nastavení",
   "settings.notifLog.event.debridPremium": "Brzy končí debrid premium",
+  "settings.notifLog.event.seedingGoal": "Dosaženo cíle seedování",
+  "settings.notifLog.event.killSwitch": "Nouzový vypínač torrentů",
 } satisfies Record<keyof typeof settingsB, string>;

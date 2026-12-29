@@ -718,4 +718,6 @@ export const svSettingsC = {
   "settings.quota.restore": "Återställ hållningen för {name}",
   "settings.quota.remove": "Ta bort gränser för {name}",
   "settings.webhooks.event.debridPremium": "Debrid-premium upphör",
+  "settings.webhooks.event.seedingGoal": "Seedningsmålet uppnått",
+  "settings.webhooks.event.killSwitch": "Torrent-nödstopp",
 } satisfies Record<keyof typeof settingsC, string>;

@@ -319,6 +319,7 @@ type PushMessage struct {
 
 // PushFor builds the push message of an event.
 func PushFor(m Message) PushMessage {
+	m = Texted(m)
 	p := PushMessage{Title: m.Title, Body: m.Detail, Event: m.Type, URL: "#/activity", Tag: m.Type}
 	if m.TargetType == "job" && m.TargetID != "" {
 		p.URL = "#/job/" + url.PathEscape(m.TargetID)

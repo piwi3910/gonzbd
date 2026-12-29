@@ -739,4 +739,6 @@ export const itSettingsC = {
   "settings.quota.restore": "Ripristina il blocco di {name}",
   "settings.quota.remove": "Rimuovi i limiti di {name}",
   "settings.webhooks.event.debridPremium": "Premium debrid in scadenza",
+  "settings.webhooks.event.seedingGoal": "Obiettivo di seeding raggiunto",
+  "settings.webhooks.event.killSwitch": "Kill switch dei torrent",
 } satisfies Record<keyof typeof settingsC, string>;

@@ -19,6 +19,8 @@ import { useActivityList, useLogs } from "./hooks.ts";
 import {
   activityCsv,
   clockSeconds,
+  eventDetail,
+  eventTitle,
   groupByDay,
   logLine,
   lookOf,
@@ -66,7 +68,7 @@ function EntryRow({
         <button
           type="button"
           className="gz-actrow__dotbtn"
-          aria-label={t("activity.row.markRead.aria", { title: e.title })}
+          aria-label={t("activity.row.markRead.aria", { title: eventTitle(e) })}
           onClick={() => onRead(e.id)}
         >
           <span className="az-dot" />
@@ -76,8 +78,8 @@ function EntryRow({
         <Icon name={look.icon} size={16} />
       </span>
       <div className="gz-actrow__text">
-        <b>{e.title}</b>
-        {e.detail && <span>{e.detail}</span>}
+        <b>{eventTitle(e)}</b>
+        {eventDetail(e) && <span>{eventDetail(e)}</span>}
       </div>
       <div className="gz-actrow__meta">
         <time className="gz-mono" dateTime={e.at}>

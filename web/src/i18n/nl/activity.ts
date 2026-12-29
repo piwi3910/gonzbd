@@ -90,4 +90,31 @@ export const nlActivity = {
   "activity.bell.open": "Het activiteitenlogboek openen",
   "activity.bell.view": "Activiteit bekijken",
   "activity.event.debridPremium": "Debrid-premium loopt af",
+  "activity.event.seedingGoal": "Seeddoel bereikt",
+  "activity.event.killSwitch": "Torrent-killswitch",
+  "activity.coded.seedingGoal.title": "{name} heeft zijn seeddoel bereikt",
+  "activity.coded.seedingGoal.ratio": "Ratio {ratio} bereikt.",
+  "activity.coded.seedingGoal.time": "{minutes} min. geseed.",
+  "activity.coded.killSwitch.down":
+    "Torrent-netwerk is uitgevallen: torrents zijn gepauzeerd",
+  "activity.coded.killSwitch.up":
+    "Torrent-netwerk is terug: torrents gaan door",
+  "activity.coded.killSwitch.reason.noInterface":
+    "Er is geen netwerkinterface gekozen.",
+  "activity.coded.killSwitch.reason.interfacesUnreadable":
+    "De netwerkinterfaces kunnen niet worden opgesomd.",
+  "activity.coded.killSwitch.reason.interfaceDown":
+    "Interface {interface} is uit.",
+  "activity.coded.killSwitch.reason.interfaceNoAddress":
+    "Interface {interface} heeft geen adres.",
+  "activity.coded.killSwitch.reason.interfaceMissing":
+    "Interface {interface} bestaat niet.",
+  "activity.coded.killSwitch.reason.noProxy":
+    "Er is geen SOCKS5-proxy ingesteld.",
+  "activity.coded.killSwitch.reason.proxyInvalid":
+    "Het adres van de SOCKS5-proxy is ongeldig.",
+  "activity.coded.killSwitch.reason.proxyUnreachable":
+    "De SOCKS5-proxy antwoordt niet.",
+  "activity.coded.killSwitch.reason.unknown":
+    "Het netwerkpad is niet bruikbaar.",
 } satisfies Record<keyof typeof activity, string>;

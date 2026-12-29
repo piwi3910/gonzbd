@@ -87,4 +87,31 @@ export const ptBRActivity = {
   "activity.bell.open": "Abrir o registro de atividades",
   "activity.bell.view": "Ver atividade",
   "activity.event.debridPremium": "Premium do debrid terminando",
+  "activity.event.seedingGoal": "Meta de semeadura atingida",
+  "activity.event.killSwitch": "Kill switch de torrents",
+  "activity.coded.seedingGoal.title": "{name} atingiu sua meta de semeadura",
+  "activity.coded.seedingGoal.ratio": "Razão {ratio} atingida.",
+  "activity.coded.seedingGoal.time": "Semeado por {minutes} min.",
+  "activity.coded.killSwitch.down":
+    "Rede de torrents fora do ar: os torrents estão pausados",
+  "activity.coded.killSwitch.up":
+    "A rede de torrents voltou: os torrents continuam",
+  "activity.coded.killSwitch.reason.noInterface":
+    "Nenhuma interface de rede foi escolhida.",
+  "activity.coded.killSwitch.reason.interfacesUnreadable":
+    "Não foi possível listar as interfaces de rede.",
+  "activity.coded.killSwitch.reason.interfaceDown":
+    "A interface {interface} está desativada.",
+  "activity.coded.killSwitch.reason.interfaceNoAddress":
+    "A interface {interface} não tem endereço.",
+  "activity.coded.killSwitch.reason.interfaceMissing":
+    "A interface {interface} não existe.",
+  "activity.coded.killSwitch.reason.noProxy":
+    "Nenhum proxy SOCKS5 foi definido.",
+  "activity.coded.killSwitch.reason.proxyInvalid":
+    "O endereço do proxy SOCKS5 é inválido.",
+  "activity.coded.killSwitch.reason.proxyUnreachable":
+    "O proxy SOCKS5 não responde.",
+  "activity.coded.killSwitch.reason.unknown":
+    "O caminho de rede não pode ser usado.",
 } satisfies Record<keyof typeof activity, string>;

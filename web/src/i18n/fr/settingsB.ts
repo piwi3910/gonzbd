@@ -799,4 +799,6 @@ export const frSettingsB = {
     "Les modifications s'appliquent à l'enregistrement ; chaque section indique ce qu'elle affecte",
   "settings.settings.title": "Paramètres",
   "settings.notifLog.event.debridPremium": "Fin prochaine du premium debrid",
+  "settings.notifLog.event.seedingGoal": "Objectif de partage atteint",
+  "settings.notifLog.event.killSwitch": "Coupe-circuit torrent",
 } satisfies Record<keyof typeof settingsB, string>;

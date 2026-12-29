@@ -65,12 +65,13 @@ func (d *Downloader) resolve(ctx context.Context) (torrentnet.Route, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	rt, err := d.o.Path.Resolve(ctx)
-	why := ""
+	why, code := "", ""
+	var params map[string]any
 	if err != nil {
-		why = err.Error()
+		why, code = err.Error(), "unknown"
 		var de *torrentnet.DownError
 		if errors.As(err, &de) {
-			why = de.Reason
+			why, code, params = de.Reason, de.Code, de.Params
 		}
 	}
 	d.mu.Lock()
@@ -78,7 +79,7 @@ func (d *Downloader) resolve(ctx context.Context) (torrentnet.Route, error) {
 	d.pathDown, d.pathAt = why, time.Now()
 	d.mu.Unlock()
 	if (was == "") != (why == "") && d.o.OnPath != nil {
-		d.o.OnPath(why != "", why)
+		d.o.OnPath(PathChange{Down: why != "", Reason: why, Code: code, Params: params})
 	}
 	return rt, err
 }

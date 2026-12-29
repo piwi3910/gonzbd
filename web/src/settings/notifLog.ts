@@ -39,6 +39,9 @@ export interface LogEvent {
   message?: string;
   target_type?: string;
   target_id?: string;
+  /** The code and params of an event that carries no sentence; subject and message are then empty. */
+  code?: string;
+  params?: Record<string, unknown>;
   /** The protocol of the job the event is about, when it still exists. */
   source_kind?: Protocol;
   deliveries: LogDelivery[];
@@ -110,6 +113,12 @@ export const LOG_EVENT_LABELS: Record<string, string> = {
   },
   get "debrid.premium_expiring"() {
     return t("settings.notifLog.event.debridPremium");
+  },
+  get "seeding.goal_reached"() {
+    return t("settings.notifLog.event.seedingGoal");
+  },
+  get "torrent.killswitch"() {
+    return t("settings.notifLog.event.killSwitch");
   },
   get "job.held"() {
     return t("settings.notifLog.event.jobHeld");

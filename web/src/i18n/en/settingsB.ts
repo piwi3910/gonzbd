@@ -752,4 +752,6 @@ export const settingsB = {
     "Changes apply when saved; each section shows what it affects",
   "settings.settings.title": "Settings",
   "settings.notifLog.event.debridPremium": "Debrid premium ending",
+  "settings.notifLog.event.seedingGoal": "Seeding goal reached",
+  "settings.notifLog.event.killSwitch": "Torrent kill switch",
 } as const;

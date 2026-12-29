@@ -86,4 +86,32 @@ export const itActivity = {
   "activity.bell.open": "Apri il registro attività",
   "activity.bell.view": "Vedi attività",
   "activity.event.debridPremium": "Premium debrid in scadenza",
+  "activity.event.seedingGoal": "Obiettivo di seeding raggiunto",
+  "activity.event.killSwitch": "Kill switch dei torrent",
+  "activity.coded.seedingGoal.title":
+    "{name} ha raggiunto il suo obiettivo di seeding",
+  "activity.coded.seedingGoal.ratio": "Rapporto {ratio} raggiunto.",
+  "activity.coded.seedingGoal.time": "In seeding per {minutes} min.",
+  "activity.coded.killSwitch.down":
+    "Rete torrent non disponibile: i torrent sono in pausa",
+  "activity.coded.killSwitch.up":
+    "La rete torrent è tornata: i torrent riprendono",
+  "activity.coded.killSwitch.reason.noInterface":
+    "Nessuna interfaccia di rete è selezionata.",
+  "activity.coded.killSwitch.reason.interfacesUnreadable":
+    "Impossibile elencare le interfacce di rete.",
+  "activity.coded.killSwitch.reason.interfaceDown":
+    "L'interfaccia {interface} è inattiva.",
+  "activity.coded.killSwitch.reason.interfaceNoAddress":
+    "L'interfaccia {interface} non ha un indirizzo.",
+  "activity.coded.killSwitch.reason.interfaceMissing":
+    "L'interfaccia {interface} non esiste.",
+  "activity.coded.killSwitch.reason.noProxy":
+    "Nessun proxy SOCKS5 è impostato.",
+  "activity.coded.killSwitch.reason.proxyInvalid":
+    "L'indirizzo del proxy SOCKS5 non è valido.",
+  "activity.coded.killSwitch.reason.proxyUnreachable":
+    "Il proxy SOCKS5 non risponde.",
+  "activity.coded.killSwitch.reason.unknown":
+    "Il percorso di rete non è utilizzabile.",
 } satisfies Record<keyof typeof activity, string>;

@@ -89,4 +89,31 @@ export const deActivity = {
   "activity.bell.open": "Aktivitätsprotokoll öffnen",
   "activity.bell.view": "Aktivität anzeigen",
   "activity.event.debridPremium": "Debrid-Premium läuft aus",
+  "activity.event.seedingGoal": "Seeding-Ziel erreicht",
+  "activity.event.killSwitch": "Torrent-Kill-Switch",
+  "activity.coded.seedingGoal.title": "{name} hat sein Seeding-Ziel erreicht",
+  "activity.coded.seedingGoal.ratio": "Verhältnis {ratio} erreicht.",
+  "activity.coded.seedingGoal.time": "{minutes} Min. geseedet.",
+  "activity.coded.killSwitch.down":
+    "Torrent-Netzwerk ausgefallen: Torrents sind pausiert",
+  "activity.coded.killSwitch.up":
+    "Torrent-Netzwerk ist wieder da: Torrents laufen weiter",
+  "activity.coded.killSwitch.reason.noInterface":
+    "Es ist keine Netzwerkschnittstelle gewählt.",
+  "activity.coded.killSwitch.reason.interfacesUnreadable":
+    "Die Netzwerkschnittstellen können nicht aufgelistet werden.",
+  "activity.coded.killSwitch.reason.interfaceDown":
+    "Schnittstelle {interface} ist ausgefallen.",
+  "activity.coded.killSwitch.reason.interfaceNoAddress":
+    "Schnittstelle {interface} hat keine Adresse.",
+  "activity.coded.killSwitch.reason.interfaceMissing":
+    "Schnittstelle {interface} existiert nicht.",
+  "activity.coded.killSwitch.reason.noProxy":
+    "Es ist kein SOCKS5-Proxy gesetzt.",
+  "activity.coded.killSwitch.reason.proxyInvalid":
+    "Die Adresse des SOCKS5-Proxys ist ungültig.",
+  "activity.coded.killSwitch.reason.proxyUnreachable":
+    "Der SOCKS5-Proxy antwortet nicht.",
+  "activity.coded.killSwitch.reason.unknown":
+    "Der Netzwerkpfad ist nicht nutzbar.",
 } satisfies Record<keyof typeof activity, string>;

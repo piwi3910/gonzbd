@@ -746,4 +746,6 @@ export const frSettingsC = {
   "settings.quota.restore": "Rétablir la retenue de {name}",
   "settings.quota.remove": "Retirer les limites de {name}",
   "settings.webhooks.event.debridPremium": "Fin prochaine du premium debrid",
+  "settings.webhooks.event.seedingGoal": "Objectif de partage atteint",
+  "settings.webhooks.event.killSwitch": "Coupe-circuit torrent",
 } satisfies Record<keyof typeof settingsC, string>;

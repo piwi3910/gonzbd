@@ -704,4 +704,6 @@ export const zhCNSettingsB = {
   "settings.settings.sub": "更改在保存时生效；每个部分都会显示它影响的内容",
   "settings.settings.title": "设置",
   "settings.notifLog.event.debridPremium": "debrid 会员即将到期",
+  "settings.notifLog.event.seedingGoal": "已达到做种目标",
+  "settings.notifLog.event.killSwitch": "种子终止开关",
 } satisfies Record<keyof typeof settingsB, string>;
