@@ -528,6 +528,7 @@ func (a *API) Routes(mux interface {
 	a.torrentRoutes(h)      // GONZBD-228
 	a.torrentFilesRoutes(h) // GONZBD-250
 	a.seedingRoutes(h)      // GONZBD-229
+	a.peerCountryRoutes(h)  // GONZBD-334
 	a.streamRoutes(h)       // GONZBD-205
 	a.historyRoutes(h)
 	h("GET /api/v1/jobs/{id}/logs", a.jobLogs)

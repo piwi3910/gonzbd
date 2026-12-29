@@ -434,6 +434,14 @@ by the BitTorrent limits and the global limit ([Settings](configuration.md#speed
 is only added from Add download and the native API: the SABnzbd API, the feeds and
 the watched folder never start one.
 
+#### Where your torrent peers are
+
+Gonzo can count the peers of the torrents that run now by country, with the speed to and from each country
+(`GET /api/v1/torrents/peers/countries`, also on the event stream; see the [API](api.md#peers-by-country)). The
+country comes from the bundled DB-IP database, in memory, without any outside request. Only counts are kept: no
+peer's address is stored, logged or shown, and the counts are empty while no torrent runs or the torrent network
+path is down. Peers that cannot be placed (private addresses) are counted as unknown.
+
 #### Seeding finished torrents
 
 A finished torrent is **published and completed first**, then it keeps uploading.

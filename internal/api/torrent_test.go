@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/netip"
 	"strings"
 	"testing"
 
@@ -26,7 +27,11 @@ type fakeTorrent struct {
 	live *torrentdl.LiveStats
 	// active is what the client holds, for the dashboard totals.
 	active []torrentdl.Active
+	// peers is what the client counts by country.
+	peers []torrentdl.PeerCountry
 }
+
+func (f *fakeTorrent) PeerCountries(func(netip.Addr) string) []torrentdl.PeerCountry { return f.peers }
 
 func (f *fakeTorrent) Active() []torrentdl.Active { return f.active }
 

@@ -113,5 +113,7 @@ in a country without asking an outside service. IP geolocation by
   without the file starts normally; `GET /api/v1/about` then reports
   `geo.available` as `false`. `GONZO_GEO_DB` points to a database elsewhere
   (see [Configuration](configuration.md)).
+- The torrent peers by country (`GET /api/v1/torrents/peers/countries`) are placed with it; an address is looked
+  up in memory and dropped, never stored or logged.
 - The data is the lite edition: country accuracy is limited, and private,
   loopback and link-local addresses have no country.

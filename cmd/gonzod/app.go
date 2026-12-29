@@ -1545,6 +1545,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		return nil
 	})
 	a.goRun(logger, "job-timers", func() error { return nativeAPI.RunJobTimers(ctx) }) // GONZBD-129
+	a.goRun(logger, "peer-countries", func() error { return nativeAPI.RunPeerCountries(ctx) }) // GONZBD-334
 	a.goRun(logger, "timed-status", func() error { return timer.Run(ctx) })            // GONZBD-126
 	a.goRun(logger, "queue-summary", func() error { return qstate.Run(ctx) })          // GONZBD-126
 	a.goRun(logger, "tuning", func() error { return a.tuner.Run(ctx) })                // GONZBD-77
