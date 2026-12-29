@@ -49,7 +49,10 @@ flowchart LR
   decoded data in flight is limited by a memory budget. Telemetry and UI
   events are aggregated, never emitted per article. The upload numbers of a
   torrent job ride on the same per-job `job` events (a seeding torrent adds one
-  about every 10 seconds, which the bus coalesces), never one per piece.
+  about every 10 seconds, which the bus coalesces), never one per piece. The torrent peers by
+  country are one aggregate item (`torrents.peer_countries`), counted about every 2 seconds and only while an event
+  stream is open; a peer's address is looked up in memory and dropped, never stored, logged or sent, and never
+  one event per peer.
 - **One writer.** Only the main process writes SQLite. Workers report results
   back over their pipes and never open the database.
 - **Chart history.** The ten-second telemetry slots behind the Dashboard,
