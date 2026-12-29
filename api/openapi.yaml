@@ -6843,6 +6843,183 @@ paths:
                       rollback_available: { type: boolean }
                       summary: { type: object }
                   rollback_available: { type: boolean }
+  /api/v1/import/clients:
+    get:
+      x-required-scope: admin
+      summary: The clients whose settings can be imported
+      description: >
+        Every client registered with the shared import flow (GONZBD-336), by
+        the id that names it in /api/v1/import/{client}/....
+      responses:
+        "200":
+          description: The clients.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  clients:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+  /api/v1/import/{client}/preview:
+    post:
+      x-required-scope: admin
+      summary: Preview the settings of another client
+      description: >
+        One flow for every client (GONZBD-336); SABnzbd answers here too, with
+        its own richer preview. Upload the client's settings file in the
+        multipart field "file". It is size-bounded, parsed in memory and never
+        stored; nothing in the configuration changes. Every setting comes back
+        as supported, unsupported or changed (it differs from what is in use
+        here, with a conflict), and the response carries a token valid for 15
+        minutes that /apply needs. Only settings are mapped: servers,
+        credentials, API keys (scopes kept apart), categories and folders. The
+        queue, partial downloads, history and torrents are never imported and
+        scripts are never read or run; they are listed as unsupported. Passwords
+        are never returned and keys are masked to their last 4 characters.
+        Warnings and unsupported items are a code plus parameters, which the web
+        app renders in the user's language.
+      parameters:
+        - { name: client, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: The preview.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientImportPreview" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/import/{client}/apply:
+    post:
+      x-required-scope: admin
+      summary: Apply a previewed import
+      description: >
+        Applies the preview in one transaction after saving a rollback copy of
+        the servers, categories, API keys and folders it can change (and a
+        backup first, when the server makes one; if that fails nothing is
+        imported). A failed apply leaves the configuration as it was. Without
+        "items" the default selection is imported: the supported items that are
+        not already here; "replace" adds the changed ones. Naming an item in
+        "items" imports it, a changed one by replacing the one in use. The body of
+        a SABnzbd apply is the one documented at /api/v1/import/sabnzbd/apply.
+      parameters:
+        - { name: client, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+                items:
+                  type: array
+                  description: Item keys from the preview (items[].key).
+                  items: { type: string }
+                replace: { type: boolean }
+      responses:
+        "200":
+          description: What was applied.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientImportResult" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/import/{client}/cancel:
+    post:
+      x-required-scope: admin
+      summary: Discard a preview
+      parameters:
+        - { name: client, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        "200":
+          description: The preview was discarded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cancelled: { type: boolean }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/import/{client}/rollback:
+    post:
+      x-required-scope: admin
+      summary: Restore the configuration saved before the last import
+      description: >
+        Restores servers, categories, API keys and folders exactly as they were
+        before the import (changes made since are discarded). Only the most
+        recent import can be rolled back, once. The body is optional; "id" must
+        name the latest import when given.
+      parameters:
+        - { name: client, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id: { type: string }
+      responses:
+        "200":
+          description: Rolled back.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  import_id: { type: string }
+                  rolled_back_at: { type: string, format: date-time }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/import/{client}:
+    get:
+      x-required-scope: admin
+      summary: The last import of a client and whether it can be rolled back
+      parameters:
+        - { name: client, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The last import, or null.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  last:
+                    nullable: true
+                    type: object
+                    properties:
+                      id: { type: string }
+                      applied_at: { type: string, format: date-time }
+                      rolled_back_at: { type: string }
+                      rollback_available: { type: boolean }
+                      summary: { type: object }
+                  rollback_available: { type: boolean }
+        "404": { $ref: "#/components/responses/Error" }
   /api/v1/diagnostics/benchmark:
     get:
       x-required-scope: read
@@ -12323,6 +12500,9 @@ components:
         reason:
           type: string
           description: A stable machine code for a refusal, for example on 409 from /jobs/{id}/force.
+        code:
+          type: string
+          description: On an import error, the code the web app renders in the user's language (with params, whose values there can also be numbers or lists); error stays the English text.
         params:
           type: object
           additionalProperties: { type: string }
@@ -15274,6 +15454,71 @@ components:
             supported: { type: integer }
             unsupported: { type: integer }
             changed: { type: integer }
+    ClientImportMessage:
+      type: object
+      description: >
+        Text for the user as a code and parameters (never a secret); the web
+        app renders it in the user's language.
+      required: [code]
+      properties:
+        code: { type: string }
+        params: { type: object, additionalProperties: true }
+    ClientImportPreview:
+      type: object
+      properties:
+        client: { type: string }
+        token: { type: string }
+        expires_at: { type: string, format: date-time }
+        counts:
+          type: object
+          properties:
+            supported: { type: integer }
+            changed: { type: integer }
+            unsupported: { type: integer }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              kind:
+                type: string
+                description: server, category, api_key or folder for a setting; anything else is listed unsupported and never imported.
+              name: { type: string }
+              status: { type: string, enum: [supported, unsupported, changed] }
+              selected: { type: boolean, description: Whether the default selection imports it. }
+              conflict:
+                allOf: [{ $ref: "#/components/schemas/ClientImportMessage" }]
+                description: For a changed item, what differs here (field names, never values).
+              details:
+                type: object
+                additionalProperties: true
+                description: >
+                  The item's non-secret values. A password is only has_password;
+                  an API key's value is masked to its last 4 characters.
+              messages:
+                type: array
+                items: { $ref: "#/components/schemas/ClientImportMessage" }
+    ClientImportResult:
+      type: object
+      properties:
+        import_id: { type: string }
+        client: { type: string }
+        backup: { type: string }
+        rollback_available: { type: boolean }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              kind: { type: string }
+              name: { type: string }
+              action: { type: string, enum: [created, updated, skipped] }
+              message: { $ref: "#/components/schemas/ClientImportMessage" }
+        warnings:
+          type: array
+          items: { $ref: "#/components/schemas/ClientImportMessage" }
     SabImportResult:
       type: object
       properties:

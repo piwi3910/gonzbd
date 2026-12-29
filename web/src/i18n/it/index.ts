@@ -10,6 +10,7 @@ import { itFailureReasons } from "./failureReasons.ts";
 import { itForecast } from "./forecast.ts";
 import { itFormat } from "./format.ts";
 import { itHealth } from "./health.ts";
+import { itImportMessages } from "./importMessages.ts";
 import { itHistory } from "./history.ts";
 import { itIndexers } from "./indexers.ts";
 import { itJob } from "./job.ts";
@@ -42,6 +43,7 @@ const it = {
   ...itFormat,
   ...itHealth,
   ...itHistory,
+  ...itImportMessages,
   ...itIndexers,
   ...itJob,
   ...itPluginManager,

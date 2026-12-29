@@ -27,6 +27,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/backup/remote"
 	"github.com/piwi3910/gonzo/internal/buildinfo"
 	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/clientimport"
 	"github.com/piwi3910/gonzo/internal/clients"
 	"github.com/piwi3910/gonzo/internal/config"
 	"github.com/piwi3910/gonzo/internal/debrid"
@@ -1132,15 +1133,21 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	backups.SetOnCreated(func(backup.Item) { uploader.Kick() })
 	clientSeen := clients.New(st)
 	// END settings panes
-	// BEGIN sabimport (GONZBD-66, -67, -68)
-	sabimport.New(sabimport.Options{
+	// BEGIN sabimport (GONZBD-66, -67, -68; GONZBD-336)
+	// One hub serves /api/v1/import/{client}/...; each client registers its
+	// engine (SABnzbd here, the others one parser each).
+	importHub := clientimport.NewHub(logger)
+	sabImporter := sabimport.New(sabimport.Options{
 		Store: st, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders, Logger: logger,
 		OnChange: mgr.Reload,
 		BackupFirst: func(ctx context.Context) (string, error) {
 			it, err := backups.Create(ctx, backup.KindBeforeImport)
 			return it.Name, err
 		},
-	}).Routes(srv)
+	})
+	importHub.Register(sabimport.Client, sabImporter.Engine())
+	sabImporter.Routes(srv) // /api/v1/import/sabnzbd/*, documented on its own
+	importHub.Routes(srv)   // /api/v1/import/{client}/*
 	// END sabimport
 	backupHandler := &backup.Handler{Store: st, AppVersion: buildinfo.Version, TempDir: cfg.TempDir, Logger: logger, Key: backupKey}
 	backupHandler.Routes(srv)

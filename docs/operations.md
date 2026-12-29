@@ -350,6 +350,10 @@ and history you can afford to lose. For a disaster-recovery copy of the
 whole state directory, stop Gonzo first; copying a live `gonzo.db` alone
 is not a backup (WAL).
 
+### Settings imports and rollback copies
+
+Every settings import (SABnzbd and the other clients) makes a backup first when the server can, and keeps one rollback copy of the servers, accounts, categories, API keys and folders it can change: the newest import of each client keeps its copy, older ones are blanked, and a rollback restores it once. The copies are in the database, so they are part of every backup. See [Settings import](api.md#settings-import).
+
 ### Queue order, line speed and folder import
 
 - **Queue order** (Queue page, `GET/PUT /api/v1/queue/order`): new jobs go

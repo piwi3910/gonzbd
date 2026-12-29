@@ -10,6 +10,7 @@ import { svFailureReasons } from "./failureReasons.ts";
 import { svForecast } from "./forecast.ts";
 import { svFormat } from "./format.ts";
 import { svHealth } from "./health.ts";
+import { svImportMessages } from "./importMessages.ts";
 import { svHistory } from "./history.ts";
 import { svIndexers } from "./indexers.ts";
 import { svJob } from "./job.ts";
@@ -42,6 +43,7 @@ const sv = {
   ...svFormat,
   ...svHealth,
   ...svHistory,
+  ...svImportMessages,
   ...svIndexers,
   ...svJob,
   ...svPluginManager,

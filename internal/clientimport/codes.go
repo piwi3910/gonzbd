@@ -1,0 +1,23 @@
+package clientimport
+
+// Message codes a Parser attaches to the items it cannot import. They are the
+// shared vocabulary of every client: the web app words each of them (the
+// catalogue test keeps the two lists equal), so a parser uses these instead of
+// inventing prose. A parser that needs another adds the code here and its
+// text to the catalogues.
+const (
+	// CodeScriptNeverRun is for a script, hook or external program: never
+	// read, imported or run.
+	CodeScriptNeverRun = "import.script_never_run"
+	// CodeQueueNotImported is for the other client's queue.
+	CodeQueueNotImported = "import.queue_not_imported"
+	// CodeHistoryNotImported is for the other client's history.
+	CodeHistoryNotImported = "import.history_not_imported"
+	// CodePartialNotImported is for partial downloads.
+	CodePartialNotImported = "import.partial_not_imported"
+	// CodeTorrentsNotImported is for torrents, with or without resume data.
+	CodeTorrentsNotImported = "import.torrents_not_imported"
+	// CodeSettingNotSupported is for a setting with no equivalent here;
+	// params: name.
+	CodeSettingNotSupported = "import.setting_not_supported"
+)

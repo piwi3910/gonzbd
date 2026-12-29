@@ -3,9 +3,7 @@ package sabimport
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +15,7 @@ import (
 
 	"github.com/piwi3910/gonzo/internal/apikeys"
 	"github.com/piwi3910/gonzo/internal/categories"
+	"github.com/piwi3910/gonzo/internal/clientimport"
 	"github.com/piwi3910/gonzo/internal/servers"
 	"github.com/piwi3910/gonzo/internal/settings"
 	"github.com/piwi3910/gonzo/internal/storage"
@@ -66,14 +65,8 @@ type Options struct {
 // it is applied, cancelled or expires.
 type Importer struct {
 	o       Options
-	mu      sync.Mutex
-	pending map[string]*pending
+	pending *clientimport.Pending[Preview]
 	applyMu sync.Mutex
-}
-
-type pending struct {
-	pv    Preview
-	timer *time.Timer
 }
 
 // New returns an Importer.
@@ -87,23 +80,15 @@ func New(o Options) *Importer {
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
-	return &Importer{o: o, pending: map[string]*pending{}}
+	return &Importer{o: o, pending: clientimport.NewPending[Preview](o.TTL)}
 }
 
-func newID() string {
-	b := make([]byte, 12)
-	_, _ = rand.Read(b)
-	return hex.EncodeToString(b)
-}
+func newID() string { return clientimport.NewToken() }
 
 func nowStr() string { return time.Now().UTC().Format(time.RFC3339Nano) }
 
 // Pending returns the number of previews waiting to be applied.
-func (im *Importer) Pending() int {
-	im.mu.Lock()
-	defer im.mu.Unlock()
-	return len(im.pending)
-}
+func (im *Importer) Pending() int { return im.pending.Len() }
 
 // LoadState reads the current configuration without changing anything and
 // without generating API keys that do not exist yet.
@@ -207,14 +192,8 @@ func (im *Importer) Preview(ctx context.Context, file []byte) (string, Preview, 
 	}
 	pv := Plan(ctx, parsed, cur)
 	detach(&pv)
-	token := newID()
-	exp := time.Now().Add(im.o.TTL)
+	token, exp := im.pending.Put(pv)
 	pv.Token, pv.ExpiresAt = token, exp.UTC().Format(time.RFC3339)
-	p := &pending{pv: pv}
-	p.timer = time.AfterFunc(im.o.TTL, func() { im.drop(token) })
-	im.mu.Lock()
-	im.pending[token] = p
-	im.mu.Unlock()
 	return token, publicCopy(pv), nil
 }
 
@@ -257,19 +236,8 @@ func detach(pv *Preview) {
 	}
 }
 
-func (im *Importer) drop(token string) bool {
-	im.mu.Lock()
-	defer im.mu.Unlock()
-	p, ok := im.pending[token]
-	if ok {
-		p.timer.Stop()
-		delete(im.pending, token)
-	}
-	return ok
-}
-
 // Cancel discards a preview. It reports whether the token existed.
-func (im *Importer) Cancel(token string) bool { return im.drop(token) }
+func (im *Importer) Cancel(token string) bool { return im.pending.Drop(token) }
 
 // Choices selects what an apply imports. A nil slice or pointer means the
 // preview's default selection; an empty non-nil slice means none.
@@ -389,13 +357,10 @@ func pick(sel []string, all []string, def func(string) bool, what string) (map[s
 func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyResult, error) {
 	im.applyMu.Lock()
 	defer im.applyMu.Unlock()
-	im.mu.Lock()
-	p, ok := im.pending[token]
-	im.mu.Unlock()
+	pv, ok := im.pending.Get(token)
 	if !ok {
 		return ApplyResult{}, ErrUnknownToken
 	}
-	pv := p.pv
 
 	var skeys, ckeys []string
 	for _, s := range pv.Servers {
@@ -517,7 +482,7 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 	if err != nil {
 		return ApplyResult{}, fmt.Errorf("sabimport: apply: %w", err)
 	}
-	im.drop(token)
+	im.pending.Drop(token)
 	if newDirs != nil {
 		im.o.Folders.Set(*newDirs) // new jobs use the folders; running jobs keep theirs
 	}

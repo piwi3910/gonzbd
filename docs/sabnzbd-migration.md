@@ -4,6 +4,11 @@ Gonzo can import the **configuration** of a SABnzbd installation from its
 `sabnzbd.ini`. It never migrates the queue, partial downloads or history, and
 it never runs or copies SABnzbd's scripts.
 
+The import runs on the flow every client's settings import shares (preview,
+apply with a rollback copy, rollback; see [Settings import](api.md#settings-import)
+in the API reference), and its routes under `/api/v1/import/sabnzbd/` answer
+what they always did.
+
 ## What is imported
 
 | From `sabnzbd.ini`                                                                                                         | Becomes in Gonzo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |

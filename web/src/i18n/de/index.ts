@@ -10,6 +10,7 @@ import { deFailureReasons } from "./failureReasons.ts";
 import { deForecast } from "./forecast.ts";
 import { deFormat } from "./format.ts";
 import { deHealth } from "./health.ts";
+import { deImportMessages } from "./importMessages.ts";
 import { deHistory } from "./history.ts";
 import { deIndexers } from "./indexers.ts";
 import { deJob } from "./job.ts";
@@ -42,6 +43,7 @@ const de = {
   ...deFormat,
   ...deHealth,
   ...deHistory,
+  ...deImportMessages,
   ...deIndexers,
   ...deJob,
   ...dePluginManager,

@@ -10,6 +10,7 @@ import { zhCNFailureReasons } from "./failureReasons.ts";
 import { zhCNForecast } from "./forecast.ts";
 import { zhCNFormat } from "./format.ts";
 import { zhCNHealth } from "./health.ts";
+import { zhCNImportMessages } from "./importMessages.ts";
 import { zhCNHistory } from "./history.ts";
 import { zhCNIndexers } from "./indexers.ts";
 import { zhCNJob } from "./job.ts";
@@ -42,6 +43,7 @@ const zhCN = {
   ...zhCNFormat,
   ...zhCNHealth,
   ...zhCNHistory,
+  ...zhCNImportMessages,
   ...zhCNIndexers,
   ...zhCNJob,
   ...zhCNPluginManager,

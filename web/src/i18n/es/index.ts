@@ -10,6 +10,7 @@ import { esFailureReasons } from "./failureReasons.ts";
 import { esForecast } from "./forecast.ts";
 import { esFormat } from "./format.ts";
 import { esHealth } from "./health.ts";
+import { esImportMessages } from "./importMessages.ts";
 import { esHistory } from "./history.ts";
 import { esIndexers } from "./indexers.ts";
 import { esJob } from "./job.ts";
@@ -42,6 +43,7 @@ const es = {
   ...esFormat,
   ...esHealth,
   ...esHistory,
+  ...esImportMessages,
   ...esIndexers,
   ...esJob,
   ...esPluginManager,

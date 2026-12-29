@@ -94,27 +94,9 @@ func (r *Repo) Create(ctx context.Context, s Server) (Server, error) {
 	if err := s.normalize(); err != nil {
 		return Server{}, err
 	}
-	s.ID = newID()
-	s.CreatedAt = r.now().UTC()
-	s.UpdatedAt = s.CreatedAt
-	resolveEndpoints(&s, nil)
-	s.EndpointMode = s.Mode()
-	on, distinct := s.TuneEndpoints(), s.DistinctSpools()
-	s.EndpointTuning, s.EndpointDistinctSpools = &on, &distinct
-	err := r.st.Tx(ctx, func(tx *sql.Tx) error {
-		if err := resolveAccount(ctx, tx, &s); err != nil {
-			return err
-		}
-		amt, cur, per := costArgs(s.Cost)
-		_, err := tx.ExecContext(ctx, `INSERT INTO servers (`+cols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-			s.ID, s.Name, s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth, s.Priority,
-			s.Role, s.Enabled, s.RetentionDays, s.SkipPastRetention, s.Required, s.Optional, s.ProviderGroup, s.IPVersion, s.Proxy, s.AccountID, s.QuotaBytes, s.QuotaPeriod,
-			s.QuotaResetDay, amt, cur, per, s.CreatedAt.Format(time.RFC3339Nano), s.UpdatedAt.Format(time.RFC3339Nano),
-			s.EndpointMode, on, distinct)
-		if err != nil {
-			return err
-		}
-		return storeEndpoints(ctx, tx, s.ID, s.Endpoints)
+	err := r.st.Tx(ctx, func(tx *sql.Tx) (err error) {
+		s, err = r.CreateTx(ctx, tx, s)
+		return err
 	})
 	var ve *ValidationError
 	if errors.As(err, &ve) {
@@ -122,6 +104,37 @@ func (r *Repo) Create(ctx context.Context, s Server) (Server, error) {
 	}
 	if err != nil {
 		return Server{}, fmt.Errorf("servers: create: %w", err)
+	}
+	return s, nil
+}
+
+// CreateTx validates and stores s inside tx, assigning its ID, so a caller
+// can write several things (the client import) in one transaction.
+func (r *Repo) CreateTx(ctx context.Context, tx *sql.Tx, s Server) (Server, error) {
+	if err := s.normalize(); err != nil {
+		return Server{}, err
+	}
+	s.ID = newID()
+	s.CreatedAt = r.now().UTC()
+	s.UpdatedAt = s.CreatedAt
+	resolveEndpoints(&s, nil)
+	s.EndpointMode = s.Mode()
+	on, distinct := s.TuneEndpoints(), s.DistinctSpools()
+	s.EndpointTuning, s.EndpointDistinctSpools = &on, &distinct
+	if err := resolveAccount(ctx, tx, &s); err != nil {
+		return Server{}, err
+	}
+	amt, cur, per := costArgs(s.Cost)
+	_, err := tx.ExecContext(ctx, `INSERT INTO servers (`+cols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		s.ID, s.Name, s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth, s.Priority,
+		s.Role, s.Enabled, s.RetentionDays, s.SkipPastRetention, s.Required, s.Optional, s.ProviderGroup, s.IPVersion, s.Proxy, s.AccountID, s.QuotaBytes, s.QuotaPeriod,
+		s.QuotaResetDay, amt, cur, per, s.CreatedAt.Format(time.RFC3339Nano), s.UpdatedAt.Format(time.RFC3339Nano),
+		s.EndpointMode, on, distinct)
+	if err != nil {
+		return Server{}, err
+	}
+	if err := storeEndpoints(ctx, tx, s.ID, s.Endpoints); err != nil {
+		return Server{}, err
 	}
 	return s, nil
 }
@@ -165,6 +178,21 @@ func (r *Repo) Get(ctx context.Context, id string) (Server, error) {
 	return one[0], nil
 }
 
+// GetTx is Get inside tx.
+func (r *Repo) GetTx(ctx context.Context, tx *sql.Tx, id string) (Server, error) {
+	s, err := scan(tx.QueryRowContext(ctx, `SELECT `+selectCols+fromServers+` WHERE s.id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Server{}, ErrNotFound
+	}
+	if err != nil {
+		return Server{}, fmt.Errorf("servers: get: %w", err)
+	}
+	if err := attachEndpointsTx(ctx, tx, &s); err != nil {
+		return Server{}, err
+	}
+	return s, nil
+}
+
 // List returns all servers ordered by priority, then creation.
 func (r *Repo) List(ctx context.Context) ([]Server, error) {
 	rows, err := r.st.Read().QueryContext(ctx, `SELECT `+selectCols+fromServers+` ORDER BY s.priority, s.created_at, s.id`)
@@ -198,49 +226,9 @@ func (r *Repo) Update(ctx context.Context, s Server) (Server, error) {
 	if err := s.normalize(); err != nil {
 		return Server{}, err
 	}
-	err := r.st.Tx(ctx, func(tx *sql.Tx) error {
-		cur, err := scan(tx.QueryRowContext(ctx, `SELECT `+selectCols+fromServers+` WHERE s.id = ?`, s.ID))
-		if errors.Is(err, sql.ErrNoRows) {
-			return ErrNotFound
-		}
-		if err != nil {
-			return err
-		}
-		if err := attachEndpointsTx(ctx, tx, &cur); err != nil {
-			return err
-		}
-		resolveEndpoints(&s, cur.Endpoints)
-		s.Host, s.Port, s.TLS = s.Endpoints[0].Host, s.Endpoints[0].Port, s.Endpoints[0].TLS
-		if s.EndpointMode == "" {
-			s.EndpointMode = cur.Mode()
-		}
-		if s.EndpointTuning == nil {
-			s.EndpointTuning = cur.EndpointTuning
-		}
-		if s.EndpointDistinctSpools == nil {
-			s.EndpointDistinctSpools = cur.EndpointDistinctSpools
-		}
-		if err := resolveAccount(ctx, tx, &s); err != nil {
-			return err
-		}
-		if s.Password == "" {
-			s.Password = cur.Password
-		}
-		s.Proxy = outbound.KeepPassword(s.Proxy, cur.Proxy)
-		s.CreatedAt = cur.CreatedAt
-		s.UpdatedAt = r.now().UTC()
-		amt, cost, per := costArgs(s.Cost)
-		_, err = tx.ExecContext(ctx, `UPDATE servers SET name=?, host=?, port=?, tls=?, username=?, password=?,
-			max_conns=?, pipeline_depth=?, priority=?, role=?, enabled=?, retention_days=?, skip_past_retention=?, required=?, optional=?, provider_group=?, ip_version=?, proxy=?, account_id=?,
-			quota_bytes=?, quota_period=?, quota_reset_day=?, cost_amount=?, cost_currency=?, cost_per=?,
-			updated_at=?, endpoint_mode=?, endpoint_tuning=?, endpoint_distinct_spools=? WHERE id=?`,
-			s.Name, s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth, s.Priority,
-			s.Role, s.Enabled, s.RetentionDays, s.SkipPastRetention, s.Required, s.Optional, s.ProviderGroup, s.IPVersion, s.Proxy, s.AccountID, s.QuotaBytes, s.QuotaPeriod,
-			s.QuotaResetDay, amt, cost, per, s.UpdatedAt.Format(time.RFC3339Nano), s.EndpointMode, s.TuneEndpoints(), s.DistinctSpools(), s.ID)
-		if err != nil {
-			return err
-		}
-		return storeEndpoints(ctx, tx, s.ID, s.Endpoints)
+	err := r.st.Tx(ctx, func(tx *sql.Tx) (err error) {
+		s, err = r.UpdateTx(ctx, tx, s)
+		return err
 	})
 	var ve *ValidationError
 	if errors.Is(err, ErrNotFound) || errors.As(err, &ve) {
@@ -248,6 +236,58 @@ func (r *Repo) Update(ctx context.Context, s Server) (Server, error) {
 	}
 	if err != nil {
 		return Server{}, fmt.Errorf("servers: update: %w", err)
+	}
+	return s, nil
+}
+
+// UpdateTx is Update inside tx.
+func (r *Repo) UpdateTx(ctx context.Context, tx *sql.Tx, s Server) (Server, error) {
+	if err := s.normalize(); err != nil {
+		return Server{}, err
+	}
+	cur, err := scan(tx.QueryRowContext(ctx, `SELECT `+selectCols+fromServers+` WHERE s.id = ?`, s.ID))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Server{}, ErrNotFound
+	}
+	if err != nil {
+		return Server{}, err
+	}
+	if err := attachEndpointsTx(ctx, tx, &cur); err != nil {
+		return Server{}, err
+	}
+	resolveEndpoints(&s, cur.Endpoints)
+	s.Host, s.Port, s.TLS = s.Endpoints[0].Host, s.Endpoints[0].Port, s.Endpoints[0].TLS
+	if s.EndpointMode == "" {
+		s.EndpointMode = cur.Mode()
+	}
+	if s.EndpointTuning == nil {
+		s.EndpointTuning = cur.EndpointTuning
+	}
+	if s.EndpointDistinctSpools == nil {
+		s.EndpointDistinctSpools = cur.EndpointDistinctSpools
+	}
+	if err := resolveAccount(ctx, tx, &s); err != nil {
+		return Server{}, err
+	}
+	if s.Password == "" {
+		s.Password = cur.Password
+	}
+	s.Proxy = outbound.KeepPassword(s.Proxy, cur.Proxy)
+	s.CreatedAt = cur.CreatedAt
+	s.UpdatedAt = r.now().UTC()
+	amt, cost, per := costArgs(s.Cost)
+	_, err = tx.ExecContext(ctx, `UPDATE servers SET name=?, host=?, port=?, tls=?, username=?, password=?,
+		max_conns=?, pipeline_depth=?, priority=?, role=?, enabled=?, retention_days=?, skip_past_retention=?, required=?, optional=?, provider_group=?, ip_version=?, proxy=?, account_id=?,
+		quota_bytes=?, quota_period=?, quota_reset_day=?, cost_amount=?, cost_currency=?, cost_per=?,
+		updated_at=?, endpoint_mode=?, endpoint_tuning=?, endpoint_distinct_spools=? WHERE id=?`,
+		s.Name, s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth, s.Priority,
+		s.Role, s.Enabled, s.RetentionDays, s.SkipPastRetention, s.Required, s.Optional, s.ProviderGroup, s.IPVersion, s.Proxy, s.AccountID, s.QuotaBytes, s.QuotaPeriod,
+		s.QuotaResetDay, amt, cost, per, s.UpdatedAt.Format(time.RFC3339Nano), s.EndpointMode, s.TuneEndpoints(), s.DistinctSpools(), s.ID)
+	if err != nil {
+		return Server{}, err
+	}
+	if err := storeEndpoints(ctx, tx, s.ID, s.Endpoints); err != nil {
+		return Server{}, err
 	}
 	return s, nil
 }

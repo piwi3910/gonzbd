@@ -1,99 +1,49 @@
 package sabimport
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
-	"io"
-	"mime"
 	"net/http"
+
+	"github.com/piwi3910/gonzo/internal/clientimport"
 )
 
-// maxUpload bounds an uploaded sabnzbd.ini; real files are a few KiB.
-const maxUpload = maxIniSize + 64<<10
+// Client is the id of this import in /api/v1/import/{client}/....
+const Client = "sabnzbd"
 
-// Routes registers the import API. The caller applies authentication, which
-// includes CSRF protection for the POST routes.
+// Routes registers this importer's API at /api/v1/import/sabnzbd/*, served by
+// the shared flow. The caller applies authentication, which includes CSRF
+// protection for the POST routes. The server also routes the generic
+// /api/v1/import/{client}/... calls through the clientimport.Hub, where this
+// importer is registered as "sabnzbd".
 func (im *Importer) Routes(mux interface {
 	Handle(pattern string, h http.Handler)
 }) {
-	mux.Handle("POST /api/v1/import/sabnzbd/preview", http.HandlerFunc(im.handlePreview))
-	mux.Handle("POST /api/v1/import/sabnzbd/apply", http.HandlerFunc(im.handleApply))
-	mux.Handle("POST /api/v1/import/sabnzbd/cancel", http.HandlerFunc(im.handleCancel))
-	mux.Handle("POST /api/v1/import/sabnzbd/rollback", http.HandlerFunc(im.handleRollback))
-	mux.Handle("GET /api/v1/import/sabnzbd", http.HandlerFunc(im.handleLast))
+	hub := clientimport.NewHub(im.o.Logger)
+	hub.Register(Client, im.Engine())
+	hub.RoutesFor(mux, Client)
 }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
+// Engine returns the importer as a clientimport.Engine, which is how the
+// shared routes drive it. The flow and its answers are the importer's own.
+func (im *Importer) Engine() clientimport.Engine { return engine{im} }
 
-func writeErr(w http.ResponseWriter, code int, msg string) {
-	writeJSON(w, code, map[string]string{"error": msg})
-}
+type engine struct{ im *Importer }
 
-func (im *Importer) fail(w http.ResponseWriter, err error) {
-	switch {
-	case errors.Is(err, ErrUnknownToken), errors.Is(err, ErrNoImport):
-		writeErr(w, http.StatusNotFound, err.Error())
-	case errors.Is(err, ErrBadChoice):
-		writeErr(w, http.StatusBadRequest, err.Error())
-	case errors.Is(err, ErrNotLatest), errors.Is(err, ErrAlreadyRolledBack), errors.Is(err, ErrNoSnapshot):
-		writeErr(w, http.StatusConflict, err.Error())
-	case errors.Is(err, ErrNotSabIni):
-		writeErr(w, http.StatusUnprocessableEntity, err.Error())
-	default:
-		im.o.Logger.Error("sabnzbd import failed", "err", err)
-		writeErr(w, http.StatusInternalServerError, "internal error")
-	}
-}
+// PlainErrors keeps the importer's error answers as they always were: the
+// text alone, without the codes the newer clients carry.
+func (engine) PlainErrors() bool { return true }
 
-// readUpload streams the "file" part of a multipart request into memory;
-// nothing is written to disk.
-func readUpload(w http.ResponseWriter, r *http.Request) ([]byte, error) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxUpload)
-	mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	if err != nil || mt != "multipart/form-data" {
-		return nil, errors.New("send the file as multipart/form-data in the field \"file\"")
-	}
-	mr, err := r.MultipartReader()
+// MaxFile bounds an uploaded sabnzbd.ini; real files are a few KiB.
+func (engine) MaxFile() int64 { return maxIniSize }
+
+func (e engine) Preview(ctx context.Context, file []byte) (any, error) {
+	_, pv, err := e.im.Preview(ctx, file)
 	if err != nil {
-		return nil, errors.New("the upload is not valid multipart/form-data")
+		return nil, mapErr(err)
 	}
-	for {
-		part, err := mr.NextPart()
-		if errors.Is(err, io.EOF) {
-			return nil, errors.New("the upload has no \"file\" field")
-		}
-		if err != nil {
-			return nil, errors.New("the upload could not be read (is it larger than 2 MiB?)")
-		}
-		if part.FormName() != "file" {
-			_ = part.Close()
-			continue
-		}
-		data, err := io.ReadAll(part)
-		if err != nil {
-			return nil, errors.New("the upload could not be read (is it larger than 2 MiB?)")
-		}
-		return data, nil
-	}
-}
-
-func (im *Importer) handlePreview(w http.ResponseWriter, r *http.Request) {
-	data, err := readUpload(w, r)
-	if err != nil {
-		writeErr(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	_, pv, err := im.Preview(r.Context(), data)
-	if err != nil {
-		im.fail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, pv)
+	return pv, nil
 }
 
 type applyBody struct {
@@ -101,61 +51,53 @@ type applyBody struct {
 	Choices
 }
 
-func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(v); err != nil {
-		writeErr(w, http.StatusBadRequest, "the request body is not valid JSON")
-		return false
-	}
-	return true
-}
-
-func (im *Importer) handleApply(w http.ResponseWriter, r *http.Request) {
+func (e engine) Apply(ctx context.Context, body json.RawMessage) (any, error) {
 	var b applyBody
-	if !decodeBody(w, r, &b) {
-		return
+	if err := json.Unmarshal(body, &b); err != nil {
+		return nil, clientimport.NewProblem(http.StatusBadRequest, "", "the request body is not valid JSON", nil)
 	}
-	res, err := im.Apply(r.Context(), b.Token, b.Choices)
+	res, err := e.im.Apply(ctx, b.Token, b.Choices)
 	if err != nil {
-		im.fail(w, err)
-		return
+		return nil, mapErr(err)
 	}
-	writeJSON(w, http.StatusOK, res)
+	return res, nil
 }
 
-func (im *Importer) handleCancel(w http.ResponseWriter, r *http.Request) {
-	var b struct {
-		Token string `json:"token"`
+func (e engine) Cancel(_ context.Context, token string) error {
+	if !e.im.Cancel(token) {
+		return mapErr(ErrUnknownToken)
 	}
-	if !decodeBody(w, r, &b) {
-		return
-	}
-	if !im.Cancel(b.Token) {
-		im.fail(w, ErrUnknownToken)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]bool{"cancelled": true})
+	return nil
 }
 
-func (im *Importer) handleRollback(w http.ResponseWriter, r *http.Request) {
-	var b struct {
-		ID string `json:"id"`
-	}
-	if r.ContentLength != 0 && !decodeBody(w, r, &b) {
-		return
-	}
-	res, err := im.Rollback(r.Context(), b.ID)
+func (e engine) Rollback(ctx context.Context, id string) (any, error) {
+	res, err := e.im.Rollback(ctx, id)
 	if err != nil {
-		im.fail(w, err)
-		return
+		return nil, mapErr(err)
 	}
-	writeJSON(w, http.StatusOK, res)
+	return res, nil
 }
 
-func (im *Importer) handleLast(w http.ResponseWriter, r *http.Request) {
-	rec, err := im.Last(r.Context())
+func (e engine) Last(ctx context.Context) (any, error) {
+	rec, err := e.im.Last(ctx)
 	if err != nil {
-		im.fail(w, err)
-		return
+		return nil, mapErr(err)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"last": rec, "rollback_available": rec != nil && rec.RollbackAvailable})
+	return map[string]any{"last": rec, "rollback_available": rec != nil && rec.RollbackAvailable}, nil
+}
+
+// mapErr gives the importer's errors the status the API answers them with;
+// the text stays the importer's own.
+func mapErr(err error) error {
+	switch {
+	case errors.Is(err, ErrUnknownToken), errors.Is(err, ErrNoImport):
+		return clientimport.Wrap(err, http.StatusNotFound, "")
+	case errors.Is(err, ErrBadChoice):
+		return clientimport.Wrap(err, http.StatusBadRequest, "")
+	case errors.Is(err, ErrNotLatest), errors.Is(err, ErrAlreadyRolledBack), errors.Is(err, ErrNoSnapshot):
+		return clientimport.Wrap(err, http.StatusConflict, "")
+	case errors.Is(err, ErrNotSabIni):
+		return clientimport.Wrap(err, http.StatusUnprocessableEntity, "")
+	}
+	return err
 }

@@ -10,6 +10,7 @@ import { ptBRFailureReasons } from "./failureReasons.ts";
 import { ptBRForecast } from "./forecast.ts";
 import { ptBRFormat } from "./format.ts";
 import { ptBRHealth } from "./health.ts";
+import { ptBRImportMessages } from "./importMessages.ts";
 import { ptBRHistory } from "./history.ts";
 import { ptBRIndexers } from "./indexers.ts";
 import { ptBRJob } from "./job.ts";
@@ -42,6 +43,7 @@ const ptBR = {
   ...ptBRFormat,
   ...ptBRHealth,
   ...ptBRHistory,
+  ...ptBRImportMessages,
   ...ptBRIndexers,
   ...ptBRJob,
   ...ptBRPluginManager,

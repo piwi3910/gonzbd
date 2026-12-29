@@ -74,6 +74,12 @@ rules:
     code: [internal/sabimport/**]
     docs: [docs/sabnzbd-migration.md]
 
+  - name: Settings import from other clients
+    code:
+      - internal/clientimport/**
+      - web/src/settings/importMessage.ts
+    docs: [docs/api.md, docs/sabnzbd-migration.md]
+
   - name: download engine
     code:
       - internal/engine/**

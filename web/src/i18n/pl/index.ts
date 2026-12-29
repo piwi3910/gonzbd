@@ -10,6 +10,7 @@ import { plFailureReasons } from "./failureReasons.ts";
 import { plForecast } from "./forecast.ts";
 import { plFormat } from "./format.ts";
 import { plHealth } from "./health.ts";
+import { plImportMessages } from "./importMessages.ts";
 import { plHistory } from "./history.ts";
 import { plIndexers } from "./indexers.ts";
 import { plJob } from "./job.ts";
@@ -42,6 +43,7 @@ const pl = {
   ...plFormat,
   ...plHealth,
   ...plHistory,
+  ...plImportMessages,
   ...plIndexers,
   ...plJob,
   ...plPluginManager,
