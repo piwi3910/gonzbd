@@ -100,6 +100,12 @@ type Seen struct {
 	Detail   string    `json:"detail,omitempty"`
 	At       time.Time `json:"at"`
 	LastSeen time.Time `json:"-"`
+	// Size, Published, Torrent and Matched are what the Discover card shows of an item (GONZBD-331):
+	// Matched says a rule accepted the item, so a seen or failed item that matched was not added.
+	Size      int64     `json:"-"`
+	Published time.Time `json:"-"`
+	Torrent   bool      `json:"-"`
+	Matched   bool      `json:"-"`
 }
 
 // States of a remembered item.
@@ -492,8 +498,8 @@ func (r *Repo) Remember(ctx context.Context, rows []Seen, now time.Time) error {
 	return r.st.Tx(ctx, func(tx *sql.Tx) error {
 		for _, s := range rows {
 			if _, err := tx.ExecContext(ctx,
-				`INSERT OR IGNORE INTO rss_seen(feed_id, key, title, state, job_id, rule, detail, at, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				s.FeedID, s.Key, clip(s.Title), s.State, s.JobID, s.Rule, s.Detail, ts(now), ts(now)); err != nil {
+				`INSERT OR IGNORE INTO rss_seen(feed_id, key, title, state, job_id, rule, detail, at, last_seen, size, published, torrent, matched) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				s.FeedID, s.Key, clip(s.Title), s.State, s.JobID, s.Rule, s.Detail, ts(now), ts(now), s.Size, ts(s.Published), b2i(s.Torrent), b2i(s.Matched)); err != nil {
 				return err
 			}
 		}
@@ -550,4 +556,51 @@ func (r *Repo) History(ctx context.Context, feedID string, limit int) ([]Seen, e
 		out = append(out, s)
 	}
 	return out, rows.Err()
+}
+
+// Candidate is an item a feed offered that matched one of its rules and was not added (GONZBD-331): the
+// seen items of a feed's first fetch and the ones that failed to be taken.
+type Candidate struct {
+	FeedID   string
+	FeedName string
+	Title    string
+	Size     int64
+	Torrent  bool
+	// At is when the item was published, else when the feed first listed it.
+	At time.Time
+}
+
+// Candidates lists the newest matched items that were not added, from the feeds that are on, newest first.
+func (r *Repo) Candidates(ctx context.Context, limit int) ([]Candidate, error) {
+	rows, err := r.st.Read().QueryContext(ctx,
+		`SELECT s.feed_id, f.name, s.title, s.size, s.torrent, s.published, s.at FROM rss_seen s JOIN rss_feeds f ON f.id = s.feed_id
+		 WHERE s.matched = 1 AND s.state IN ('seen', 'failed') AND f.enabled = 1
+		 ORDER BY COALESCE(NULLIF(s.published, ''), s.at) DESC, s.key LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []Candidate
+	for rows.Next() {
+		var c Candidate
+		var tor int
+		var pub, at string
+		if err := rows.Scan(&c.FeedID, &c.FeedName, &c.Title, &c.Size, &tor, &pub, &at); err != nil {
+			return nil, err
+		}
+		c.Torrent = tor == 1
+		c.At = parseTS(pub)
+		if c.At.IsZero() {
+			c.At = parseTS(at)
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+// EnabledFeeds counts the feeds that are on.
+func (r *Repo) EnabledFeeds(ctx context.Context) (int, error) {
+	var n int
+	err := r.st.Read().QueryRowContext(ctx, `SELECT COUNT(*) FROM rss_feeds WHERE enabled = 1`).Scan(&n)
+	return n, err
 }

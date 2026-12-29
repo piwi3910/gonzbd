@@ -34,6 +34,10 @@ export const esDashboard = {
   "dashboard.dashboard.completedToday": "Completadas hoy",
   "dashboard.dashboard.connections": "Conexiones",
   "dashboard.dashboard.customize": "Personalizar",
+  "dashboard.discover.empty": "No hay coincidencias nuevas en tus feeds.",
+  "dashboard.discover.error": "No se pudo cargar la lista.",
+  "dashboard.discover.link": "Buscar",
+  "dashboard.discover.title": "Descubrir",
   "dashboard.edit.bar": "Personalizar el panel",
   "dashboard.edit.banner":
     "Personalizando el panel. Arrastra una tarjeta por su asa, o enfoca el asa y usa las flechas. Elige un ancho u oculta lo que no uses.",

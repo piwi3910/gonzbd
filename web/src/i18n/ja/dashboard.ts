@@ -33,6 +33,10 @@ export const jaDashboard = {
   "dashboard.dashboard.completedToday": "今日の完了",
   "dashboard.dashboard.connections": "接続",
   "dashboard.dashboard.customize": "カスタマイズ",
+  "dashboard.discover.empty": "フィードに新しい一致はありません。",
+  "dashboard.discover.error": "リストを読み込めませんでした。",
+  "dashboard.discover.link": "検索",
+  "dashboard.discover.title": "見つける",
   "dashboard.edit.bar": "ダッシュボードをカスタマイズ",
   "dashboard.edit.banner":
     "ダッシュボードをカスタマイズ中です。カードのハンドルをドラッグするか、ハンドルにフォーカスして矢印キーを押します。幅を選んだり、使わないカードを非表示にできます。",

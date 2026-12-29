@@ -231,6 +231,13 @@ export const CARD_DEFS: CardDef[] = [
     "server",
     "s",
   ),
+  card(
+    "discover-feed",
+    "prefs.cards.discoverFeed.label",
+    "prefs.cards.discoverFeed.sub",
+    "compass",
+    "m",
+  ),
 ];
 
 export const cardDef = (id: string): CardDef | undefined =>

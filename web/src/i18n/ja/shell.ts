@@ -322,6 +322,9 @@ export const jaShell = {
   "prefs.cards.completed.sub": "昨日と比べたジョブ数とバイト数",
   "prefs.cards.health.label": "記事の正常性",
   "prefs.cards.health.sub": "見つかった記事の割合",
+  "prefs.cards.discoverFeed.label": "発見フィード",
+  "prefs.cards.discoverFeed.sub":
+    "一致したが追加されていない新しいフィード項目",
   "prefs.cards.downloads.label": "プロトコル別のアクティブ",
   "prefs.cards.downloads.sub": "各プロトコルのダウンロードと速度",
   "prefs.cards.protocolVolume.label": "プロトコル別の転送量",

@@ -641,6 +641,16 @@ include `downloads`, `protocol-volume`, `server-volume`, `torrent-peers`, `torre
 lists all of them. The stored layout has a `dashboard.version` (read only): a layout saved at version 0 gets the new cards
 once, where the default layout has them, when it is read, and a card removed afterwards stays removed.
 
+### Discover feed card
+
+The dashboard card id `discover-feed` (GONZBD-331) is accepted in `dashboard.cards` and `dashboard.layouts`; it is not in the
+default layout, the user adds it under Customize. `GET /api/v1/dashboard/discover?limit=10` (read scope, `limit` 1..25)
+lists the newest items the RSS feeds that are on offered that matched one of their rules and were not added: what the first
+fetch of a feed took as the past, and what could not be taken (a torrent from a feed that takes none, a refusal). Each item
+has `kind` (`nzb` or `torrent`), `title` (at most 200 characters), `size` in bytes, `indexer` (the name of the feed),
+`feed_id`, `at` and `age_seconds`. It reads what the feeds stored and calls no indexer. `available` is false while no indexer
+and no RSS feed is on, and the dashboard then does not show the card. Saved searches do not exist yet, so only feeds are listed.
+
 ### Dashboard layout per screen size
 
 The dashboard layout in `/api/v1/me/preferences` (GONZBD-330) is kept per size class: `dashboard.layouts` holds a card

@@ -33,6 +33,10 @@ export const frDashboard = {
   "dashboard.dashboard.completedToday": "Terminées aujourd'hui",
   "dashboard.dashboard.connections": "Connexions",
   "dashboard.dashboard.customize": "Personnaliser",
+  "dashboard.discover.empty": "Aucune nouvelle correspondance dans vos flux.",
+  "dashboard.discover.error": "La liste n'a pas pu être chargée.",
+  "dashboard.discover.link": "Rechercher",
+  "dashboard.discover.title": "Découvrir",
   "dashboard.edit.bar": "Personnaliser le tableau de bord",
   "dashboard.edit.banner":
     "Personnalisation du tableau de bord. Faites glisser une carte par sa poignée, ou placez le focus sur la poignée et utilisez les flèches. Choisissez une largeur ou masquez ce que vous n'utilisez pas.",

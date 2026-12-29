@@ -326,6 +326,9 @@ export const itShell = {
   "prefs.cards.completed.sub": "Job e byte rispetto a ieri",
   "prefs.cards.health.label": "Integrità degli articoli",
   "prefs.cards.health.sub": "Quota di articoli trovati",
+  "prefs.cards.discoverFeed.label": "Feed Scopri",
+  "prefs.cards.discoverFeed.sub":
+    "Nuovi elementi dei feed che corrispondono e non sono stati aggiunti",
   "prefs.cards.downloads.label": "Attivi per protocollo",
   "prefs.cards.downloads.sub": "Download e velocità di ogni protocollo",
   "prefs.cards.protocolVolume.label": "Volume per protocollo",

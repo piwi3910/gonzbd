@@ -11,3 +11,5 @@ Settings, RSS feeds polls RSS and Atom feeds of NZB links, and of torrents when 
 - The history lists what each fetch did to each item and why. The API is under `/api/v1/rss` (`feeds`, `feeds/{id}/rules`, `fetch`, `preview`, `history`; see `api/openapi.yaml`). The SABnzbd API's `rss_now` mode fetches every feed (main and full keys only). Feeds and filters of a sabnzbd.ini are imported with the rest of the configuration; see [Moving from SABnzbd](sabnzbd-migration.md#rss-filters).
 
 The API is under `/api/v1/rss`, documented in `api/openapi.yaml`.
+
+The dashboard can show a **Discover feed** card (add it under Customize): the newest items of your feeds that matched a rule and were not added, such as what the first fetch of a feed took as the past or a torrent from a feed that takes none. It shows the title, the kind, the size, the feed and the age, and reads what the feeds already stored, so it asks no indexer. It does not show while no feed or indexer exists.

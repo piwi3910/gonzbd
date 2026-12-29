@@ -33,6 +33,10 @@ export const ptBRDashboard = {
   "dashboard.dashboard.completedToday": "Concluídas hoje",
   "dashboard.dashboard.connections": "Conexões",
   "dashboard.dashboard.customize": "Personalizar",
+  "dashboard.discover.empty": "Nenhuma correspondência nova nos seus feeds.",
+  "dashboard.discover.error": "Não foi possível carregar a lista.",
+  "dashboard.discover.link": "Buscar",
+  "dashboard.discover.title": "Descobrir",
   "dashboard.edit.bar": "Personalizar o painel",
   "dashboard.edit.banner":
     "Personalizando o painel. Arraste um cartão pela alça, ou foque a alça e use as setas. Escolha uma largura ou oculte o que você não usa.",

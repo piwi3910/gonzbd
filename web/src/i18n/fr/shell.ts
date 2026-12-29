@@ -330,6 +330,9 @@ export const frShell = {
   "prefs.cards.completed.sub": "Tâches et octets par rapport à hier",
   "prefs.cards.health.label": "Santé des articles",
   "prefs.cards.health.sub": "Part des articles trouvés",
+  "prefs.cards.discoverFeed.label": "Flux Découvrir",
+  "prefs.cards.discoverFeed.sub":
+    "Nouveaux éléments de flux correspondants, non ajoutés",
   "prefs.cards.downloads.label": "Actifs par protocole",
   "prefs.cards.downloads.sub": "Téléchargements et vitesse de chaque protocole",
   "prefs.cards.protocolVolume.label": "Volume par protocole",

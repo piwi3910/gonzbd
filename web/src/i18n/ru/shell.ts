@@ -325,6 +325,9 @@ export const ruShell = {
   "prefs.cards.completed.sub": "Задания и байты в сравнении со вчера",
   "prefs.cards.health.label": "Состояние статей",
   "prefs.cards.health.sub": "Доля найденных статей",
+  "prefs.cards.discoverFeed.label": "Лента «Обзор»",
+  "prefs.cards.discoverFeed.sub":
+    "Новые элементы лент, которые подошли и не были добавлены",
   "prefs.cards.downloads.label": "Активные по протоколам",
   "prefs.cards.downloads.sub": "Загрузки и скорость каждого протокола",
   "prefs.cards.protocolVolume.label": "Объём по протоколам",

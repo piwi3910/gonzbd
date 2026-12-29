@@ -34,6 +34,10 @@ export const svDashboard = {
   "dashboard.dashboard.completedToday": "Klara i dag",
   "dashboard.dashboard.connections": "Anslutningar",
   "dashboard.dashboard.customize": "Anpassa",
+  "dashboard.discover.empty": "Inga nya träffar i dina flöden.",
+  "dashboard.discover.error": "Listan kunde inte läsas in.",
+  "dashboard.discover.link": "Sök",
+  "dashboard.discover.title": "Upptäck",
   "dashboard.edit.bar": "Anpassa översikten",
   "dashboard.edit.banner":
     "Anpassar översikten. Dra ett kort i handtaget, eller fokusera handtaget och använd piltangenterna. Välj en bredd eller dölj det du inte använder.",

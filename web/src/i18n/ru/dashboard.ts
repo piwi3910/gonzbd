@@ -34,6 +34,10 @@ export const ruDashboard = {
   "dashboard.dashboard.completedToday": "Завершено сегодня",
   "dashboard.dashboard.connections": "Соединения",
   "dashboard.dashboard.customize": "Настроить",
+  "dashboard.discover.empty": "Новых совпадений в ваших лентах нет.",
+  "dashboard.discover.error": "Не удалось загрузить список.",
+  "dashboard.discover.link": "Поиск",
+  "dashboard.discover.title": "Обзор",
   "dashboard.edit.bar": "Настроить панель",
   "dashboard.edit.banner":
     "Настройка панели. Перетащите карточку за ручку или поставьте фокус на ручку и нажимайте стрелки. Выберите ширину или скройте то, чем не пользуетесь.",
