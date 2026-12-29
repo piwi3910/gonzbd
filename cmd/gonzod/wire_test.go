@@ -96,7 +96,7 @@ func seedMigratedDB(t *testing.T, stateDir string) {
 	if err := os.MkdirAll(stateDir, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(stateDir, backup.DBFile), b, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(stateDir, backup.DBFile), b, 0o600); err != nil { //nolint:gosec // stateDir is the test's own temp dir
 		t.Fatal(err)
 	}
 }
