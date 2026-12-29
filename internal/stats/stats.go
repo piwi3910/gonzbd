@@ -77,6 +77,10 @@ type Options struct {
 	// of its jobs (GONZBD-223); nil when there is none. The Usenet bytes are the servers' (Servers),
 	// counted under nzb. Like the servers' counters, a value that goes down is a counter that was reset.
 	Protocols func() map[job.Kind]int64
+	// Uploads reports the cumulative bytes each downloader has uploaded, by the kind of its jobs
+	// (GONZBD-323); nil when there is none. Read like Protocols: a value that goes down is a counter
+	// that was reset.
+	Uploads func() map[job.Kind]int64
 	// Now is the clock (default time.Now). Rollup days are dates in its
 	// location.
 	Now           func() time.Time
@@ -96,6 +100,7 @@ type Service struct {
 	seen     map[string]job.State // last state observed per job, for the duplicate guard
 	prev     map[string]ServerInfo
 	prevKind map[job.Kind]int64 // the last reading of Options.Protocols
+	prevUp   map[job.Kind]int64 // the last reading of Options.Uploads
 	havePrev bool
 	prevAt   time.Time // when the last Sample was taken
 	pruned   string    // day of the last prune
@@ -115,7 +120,7 @@ func New(o Options) *Service {
 	if o.SampleEvery <= 0 {
 		o.SampleEvery = defaultSample
 	}
-	return &Service{o: o, pend: newPending(), seen: map[string]job.State{}, prev: map[string]ServerInfo{}, prevKind: map[job.Kind]int64{}}
+	return &Service{o: o, pend: newPending(), seen: map[string]job.State{}, prev: map[string]ServerInfo{}, prevKind: map[job.Kind]int64{}, prevUp: map[job.Kind]int64{}}
 }
 
 func (s *Service) day(t time.Time) string { return t.In(s.o.Now().Location()).Format(DayFmt) }
@@ -207,6 +212,10 @@ func (s *Service) Sample() {
 	if s.o.Protocols != nil {
 		kinds = s.o.Protocols()
 	}
+	var ups map[job.Kind]int64
+	if s.o.Uploads != nil {
+		ups = s.o.Uploads()
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if bps > 0 {
@@ -244,7 +253,25 @@ func (s *Service) Sample() {
 			s.pend.transferred(day, kind, delta(cur, prev))
 		}
 	}
+	for kind, cur := range ups {
+		prev, known := s.prevUp[kind]
+		s.prevUp[kind] = cur
+		if s.havePrev {
+			if !known {
+				prev = 0
+			}
+			s.pend.uploaded(day, kind, delta(cur, prev))
+		}
+	}
 	s.havePrev = true
+}
+
+// ObserveSeedEnd is job.Repo.OnSeedEnd: it counts the ratio of a seed that ended on the day it
+// ended. It does no I/O.
+func (s *Service) ObserveSeedEnd(e job.SeedEnd) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.pend.seedEnded(s.day(e.At), e.Ratio)
 }
 
 // delta is the growth of a cumulative counter; a counter that went down was

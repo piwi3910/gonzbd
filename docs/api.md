@@ -574,6 +574,16 @@ protocol, which is the kind of the jobs: `GET /api/v1/stats/protocols`,
 /api/v1/metrics/series/protocols`. The SABnzbd-compatible API lists the `nzb`
 jobs only.
 
+What was uploaded is counted too (GONZBD-323): each row of `GET /api/v1/stats/protocols`
+has `uploaded_bytes` (0 for all protocols but `torrent`) and `avg_ratio`, the mean
+ratio of the seeds that ended in the range (`null` when none did; a seed whose size
+was not recorded is left out of the mean, not counted as 0), and `GET
+/api/v1/stats/summary` has `uploaded_bytes` over the range. A torrent that stops
+seeding keeps `uploaded_bytes` and `ratio` on its row in `GET /api/v1/history`; the
+fields are absent for other kinds, for a torrent that still seeds and for a seed
+that ended before Gonzo recorded them with no size. A statistics reset clears the
+counts like the others.
+
 ### Speed limits
 
 `GET /api/v1/settings/speed-limits` answers `{limits, alt, alt_active, effective, effective_source}`

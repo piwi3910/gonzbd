@@ -51,6 +51,15 @@ func (a *app) protocolBytes() map[job.Kind]int64 {
 	return out
 }
 
+// protocolUploads is what the downloaders have uploaded, by the kind of their jobs: BitTorrent is
+// the only protocol that uploads (the hook of the statistics, GONZBD-323).
+func (a *app) protocolUploads() map[job.Kind]int64 {
+	if a.torrentDL == nil {
+		return nil
+	}
+	return map[job.Kind]int64{job.KindTorrent: a.torrentDL.Uploaded()}
+}
+
 // seedProxy hands the post-processing stages the seeding manager, which is built after them (it needs
 // the torrent downloader). Until it exists no job seeds.
 type seedProxy struct {

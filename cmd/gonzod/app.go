@@ -1174,7 +1174,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	backupHandler := &backup.Handler{Store: st, AppVersion: buildinfo.Version, TempDir: cfg.TempDir, Logger: logger, Key: backupKey}
 	backupHandler.Routes(srv)
 	// BEGIN statistics (GONZBD-133)
-	statsSvc, err := newStats(ctx, st, jobs, mgr, tele, a.protocolBytes, logger)
+	statsSvc, err := newStats(ctx, st, jobs, mgr, tele, a.protocolBytes, a.protocolUploads, logger)
 	if err != nil {
 		return nil, err
 	}

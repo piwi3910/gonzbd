@@ -124,16 +124,65 @@ func (r *Repo) SetSeedUploaded(ctx context.Context, id string, uploaded int64) e
 	})
 }
 
-// EndSeed records that job id stopped seeding, with the total uploaded and why. It changes nothing
-// for a job that is not seeding.
+// SeedEnd is what a seed that just ended leaves in the history (GONZBD-323).
+type SeedEnd struct {
+	JobID string
+	// Uploaded is the payload bytes uploaded in total.
+	Uploaded int64
+	// Ratio is Uploaded / the bytes of the selected files; nil when the size is not known.
+	Ratio *float64
+	At    time.Time
+}
+
+// OnSeedEnd registers f to run after a seed ended and its record is durable. f must be cheap and
+// must not call back into the Repo synchronously.
+func (r *Repo) OnSeedEnd(f func(SeedEnd)) {
+	r.obsMu.Lock()
+	defer r.obsMu.Unlock()
+	r.seedObs = append(r.seedObs, f)
+}
+
+// EndSeed records that job id stopped seeding, with the total uploaded and why, and keeps the total
+// and the ratio on the job's own row for the history. It changes nothing for a job that is not
+// seeding.
 func (r *Repo) EndSeed(ctx context.Context, id string, uploaded int64, reason string) error {
+	var end *SeedEnd
 	err := r.s.Tx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `UPDATE job_seed SET state = 'done', uploaded = MAX(uploaded, ?), ended_at = ?, reason = ? WHERE job_id = ? AND state = 'seeding'`,
-			uploaded, ts(r.now()), reason, id)
-		return err
+		at := r.now()
+		res, err := tx.ExecContext(ctx, `UPDATE job_seed SET state = 'done', uploaded = MAX(uploaded, ?), ended_at = ?, reason = ? WHERE job_id = ? AND state = 'seeding'`,
+			uploaded, ts(at), reason, id)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return nil
+		}
+		var up, size int64
+		if err := tx.QueryRowContext(ctx, `SELECT uploaded, size FROM job_seed WHERE job_id = ?`, id).Scan(&up, &size); err != nil {
+			return err
+		}
+		e := SeedEnd{JobID: id, Uploaded: up, At: at}
+		var ratio any
+		if size > 0 {
+			v := float64(up) / float64(size)
+			e.Ratio, ratio = &v, v
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE jobs SET uploaded_bytes = ?, ratio = ? WHERE id = ?`, up, ratio, id); err != nil {
+			return err
+		}
+		end = &e
+		return nil
 	})
 	if err != nil {
 		return fmt.Errorf("job: end seeding %s: %w", id, err)
+	}
+	if end != nil {
+		r.obsMu.RLock()
+		obs := r.seedObs
+		r.obsMu.RUnlock()
+		for _, f := range obs {
+			f(*end)
+		}
 	}
 	r.changed(ctx, id)
 	return nil

@@ -30,6 +30,7 @@ type Repo struct {
 
 	obsMu     sync.RWMutex
 	observers []func(Job)
+	seedObs   []func(SeedEnd)
 }
 
 // OnChange registers f to run after every committed change to a job's

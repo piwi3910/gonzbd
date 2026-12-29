@@ -6037,6 +6037,12 @@ paths:
                       nullable: true,
                       description: fallback_articles over articles.,
                     }
+                  uploaded_bytes:
+                    {
+                      type: integer,
+                      format: int64,
+                      description: Bytes uploaded by every protocol in the range (BitTorrent; counted while torrents download and seed).,
+                    }
         "400": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/stats/volume:
@@ -6225,6 +6231,10 @@ paths:
         of the protocol transferred (for nzb, what the Usenet servers delivered);
         the job counts are the outcomes of the jobs of that kind. nzb is always
         listed, first; the other protocols are listed once they have data.
+        `uploaded_bytes` is what the protocol uploaded (0 for all but torrent) and
+        `avg_ratio` the mean ratio of the seeds that ended in the range; seeds
+        without a recorded ratio are left out of the mean, and it is null when
+        none has one (GONZBD-323).
       parameters:
         - $ref: "#/components/parameters/StatsFrom"
         - $ref: "#/components/parameters/StatsTo"
@@ -6258,6 +6268,8 @@ paths:
                         failed:
                           { type: integer, description: Failed and cancelled. }
                         success_rate: { type: number, nullable: true }
+                        uploaded_bytes: { type: integer, format: int64 }
+                        avg_ratio: { type: number, nullable: true }
         "400": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/stats/categories:
@@ -13205,6 +13217,19 @@ components:
                 share of its segments recorded as written); for any other job,
                 what its servers delivered in total. 0 when that was not
                 recorded.
+            uploaded_bytes:
+              type: integer
+              format: int64
+              description: >
+                A torrent that finished seeding: the payload bytes it uploaded in
+                total. Absent for other kinds and for a torrent that still seeds
+                (GONZBD-323).
+            ratio:
+              type: number
+              description: >
+                A torrent that finished seeding: uploaded_bytes over the size of
+                the selected files. Absent as uploaded_bytes is, and when the size
+                was not recorded.
             kept:
               nullable: true
               description: >

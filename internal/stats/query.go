@@ -529,6 +529,11 @@ type ProtocolRow struct {
 	Failed    int64 `json:"failed"` // failed and cancelled
 	// SuccessRate is Succeeded / Jobs; null without jobs.
 	SuccessRate *float64 `json:"success_rate"`
+	// UploadedBytes is what the protocol uploaded (BitTorrent; 0 for the others). AvgRatio is the
+	// mean ratio of the seeds that ended in the range; null without any (seeds that ended without
+	// a recorded ratio are left out, not counted as 0).
+	UploadedBytes int64    `json:"uploaded_bytes"`
+	AvgRatio      *float64 `json:"avg_ratio"`
 }
 
 // ProtocolsResult is the bytes and the job outcomes of every protocol over the range, nzb first.
@@ -544,7 +549,7 @@ func (s *Service) Protocols(ctx context.Context, r Range) (ProtocolsResult, erro
 		return ProtocolsResult{}, err
 	}
 	res := ProtocolsResult{From: r.From, To: r.To, Protocols: []ProtocolRow{}}
-	rows, err := s.o.Store.Read().QueryContext(ctx, `SELECT protocol, SUM(bytes), SUM(jobs_ok), SUM(jobs_failed + jobs_cancelled)
+	rows, err := s.o.Store.Read().QueryContext(ctx, `SELECT protocol, SUM(bytes), SUM(jobs_ok), SUM(jobs_failed + jobs_cancelled), SUM(uploaded_bytes), SUM(ratio_sum), SUM(ratio_n)
 		FROM stats_day_protocol WHERE day BETWEEN ? AND ? GROUP BY protocol`, r.From, r.To)
 	if err != nil {
 		return res, fmt.Errorf("stats: protocols: %w", err)
@@ -552,8 +557,14 @@ func (s *Service) Protocols(ctx context.Context, r Range) (ProtocolsResult, erro
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var p ProtocolRow
-		if err := rows.Scan(&p.Protocol, &p.Bytes, &p.Succeeded, &p.Failed); err != nil {
+		var ratioSum float64
+		var ratioN int64
+		if err := rows.Scan(&p.Protocol, &p.Bytes, &p.Succeeded, &p.Failed, &p.UploadedBytes, &ratioSum, &ratioN); err != nil {
 			return res, fmt.Errorf("stats: protocols: %w", err)
+		}
+		if ratioN > 0 {
+			v := ratioSum / float64(ratioN)
+			p.AvgRatio = &v
 		}
 		res.Protocols = append(res.Protocols, p)
 	}
@@ -607,6 +618,8 @@ type SummaryResult struct {
 	FallbackArticles int64    `json:"fallback_articles"`
 	FallbackBytes    int64    `json:"fallback_bytes"`
 	FallbackShare    *float64 `json:"fallback_share"`
+	// UploadedBytes is what every protocol uploaded in the range (GONZBD-323).
+	UploadedBytes int64 `json:"uploaded_bytes"`
 }
 
 // Summary returns the headline numbers of the range.
@@ -644,6 +657,10 @@ func (s *Service) Summary(ctx context.Context, r Range) (SummaryResult, error) {
 	if res.Articles > 0 {
 		v := float64(res.FallbackArticles) / float64(res.Articles)
 		res.FallbackShare = &v
+	}
+	if err := db.QueryRowContext(ctx, `SELECT COALESCE(SUM(uploaded_bytes),0) FROM stats_day_protocol WHERE day BETWEEN ? AND ?`,
+		r.From, r.To).Scan(&res.UploadedBytes); err != nil {
+		return res, fmt.Errorf("stats: summary: %w", err)
 	}
 	var sum float64
 	var n int64
