@@ -23,6 +23,7 @@ import {
   type ApiToken,
   type TokenScope,
 } from "./tokens.ts";
+import { copyText } from "../clipboard";
 
 interface Shown {
   name: string;
@@ -44,7 +45,7 @@ function ShownToken({
 }) {
   async function copy(text: string, what: string, lower: string) {
     try {
-      await navigator.clipboard.writeText(text);
+      await copyText(text);
       push({
         tone: "good",
         title: t("settings.apiTokensBox.copied", { what }),

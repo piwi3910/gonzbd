@@ -3,6 +3,7 @@ import { t } from "../i18n/index.ts";
 import { IconButton } from "./actions.tsx";
 import { Icon } from "./Icon.tsx";
 import { cx, type Styled } from "./util.ts";
+import { copyText } from "../clipboard";
 
 export interface LegendItem {
   label: ReactNode;
@@ -52,8 +53,7 @@ export function CodeBlock({
 }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
-    if (navigator.clipboard)
-      navigator.clipboard.writeText(code).catch(() => undefined);
+    copyText(code).catch(() => undefined);
     setCopied(true);
     setTimeout(() => setCopied(false), 1400);
   };

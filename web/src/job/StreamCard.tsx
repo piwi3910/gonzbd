@@ -4,6 +4,7 @@ import { api, apiUrl } from "../api/client.ts";
 import { Alert, Badge, Button } from "../ds/index.ts";
 import { formatBytes } from "../format.ts";
 import type { JobState } from "../api/types.ts";
+import { copyText } from "../clipboard";
 
 /** One media file of a job that can be played (GET /api/v1/jobs/{id}/stream). */
 export interface StreamFile {
@@ -112,7 +113,7 @@ export function StreamCard({
     setBusy(name);
     try {
       const link = await fetchStreamLink(jobId, name);
-      await navigator.clipboard.writeText(link.absolute_url);
+      await copyText(link.absolute_url);
       notify({
         tone: "good",
         title: t("job.stream.copied"),

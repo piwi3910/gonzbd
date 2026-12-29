@@ -70,6 +70,7 @@ import { useRowKeys } from "../shell/useRowKeys.ts";
 import { useHistoryData } from "./useHistoryData.ts";
 import "../queue/queue.css";
 import "./history.css";
+import { copyText } from "../clipboard";
 
 const PAGE = 10;
 const SEARCH_DEBOUNCE_MS = 250;
@@ -428,7 +429,7 @@ export function History() {
   }
 
   function copyPath(j: HistoryJob) {
-    void navigator.clipboard?.writeText(j.output_path).then(
+    void copyText(j.output_path).then(
       () =>
         push({
           tone: "good",

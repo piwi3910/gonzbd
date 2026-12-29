@@ -51,6 +51,7 @@ import {
 import "./setup.css";
 import { PathInput } from "../ui/PathInput.tsx";
 import { useToasts } from "../ui/toasts.tsx";
+import { copyText } from "../clipboard";
 
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : t("common.somethingWentWrong");
@@ -548,7 +549,7 @@ function CopyValue({
   const [failed, setFailed] = useState(false);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(value);
+      await copyText(value);
       setFailed(false);
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
@@ -590,7 +591,7 @@ function CopyApiKey() {
       const d = await api<{ key?: string; value?: string }>(
         "/api/v1/apikeys/main/reveal",
       );
-      await navigator.clipboard.writeText(String(d.key ?? d.value ?? ""));
+      await copyText(String(d.key ?? d.value ?? ""));
       setFailed(false);
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);

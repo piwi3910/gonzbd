@@ -4,6 +4,7 @@ import { api, ApiError } from "../api/client.ts";
 import { Button, IconButton, Input, Modal, SettingsRow } from "../ds/index.ts";
 import { errorText, listFrom } from "./helpers.ts";
 import type { Push } from "./common.tsx";
+import { copyText } from "../clipboard";
 
 export interface KeyInfo {
   scope: string;
@@ -123,7 +124,7 @@ export function useKeys(push: Push): KeysState {
     const key = shown[scope] ?? (await revealed(scope));
     if (key === null) return;
     try {
-      await navigator.clipboard.writeText(key);
+      await copyText(key);
       push({ tone: "good", title: t("settings.keys.copied") });
     } catch {
       push({

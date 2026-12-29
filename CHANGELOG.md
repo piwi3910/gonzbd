@@ -6,6 +6,10 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 ## [Unreleased]
 
+### Fixed
+
+- Copy buttons (API keys, links, paths, codes) work when Gonzo is opened over plain HTTP, where browsers hide the clipboard API: they fall back to the older copy command.
+
 ## [0.22.0] - 2026-12-28
 
 ### Added
