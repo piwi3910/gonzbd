@@ -416,7 +416,7 @@ The code is one Go package per component under `internal/`: `nntp`, `nzb`,
 `directunpack`, `postproc` and `stages` (post-processing), `worker`
 (subprocess supervision), `store` (SQLite and migrations), `intake` (how NZBs
 enter), `api`, `apispec` and `httpserver` (native API), `sabapi` and
-`sabimport` (SABnzbd compatibility and import), `auth`, `apikeys`, `owner` and
+`sabimport` (SABnzbd compatibility and import), `clientimport` (the one preview, apply, rollback flow every client's settings import shares; its rollback copies are rows of the `client_imports` table, SABnzbd keeps `sab_imports`), `auth`, `apikeys`, `owner` and
 `quota` (users, keys and allowances), `servers`, `tuning`, `schedule`, `rss`,
 `indexers`, `sorting`, `forecast`, `retention`, `stats`, `events` (the
 aggregated live stream), `notify`, `webpush`, `plugins`, `mcp`, `stream`,

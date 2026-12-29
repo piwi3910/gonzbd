@@ -125,6 +125,7 @@ feature.
 - A failure reason code needs a `history.reason.<code>` text in every language
   (for example `history.reason.download.checksum_mismatch` of the web file
   downloads, GONZBD-224).
+- A message of the settings import needs an `importMsg.<code>` text in every language, the server code without its `import.` prefix (`importMsg.same_as_existing`, from `importMessages.ts`); the catalogue test lists the codes from `internal/clientimport`.
 - A key built at run time (a failure code, a state name) is declared where it
   is built with a comment `// i18n: history.failure.*`, so the unused-key check
   knows the family is used.
