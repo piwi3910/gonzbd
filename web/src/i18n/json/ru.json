@@ -2118,6 +2118,8 @@
   "scheduler.model.action.pause.verb": "приостанавливает загрузки",
   "scheduler.model.action.pausepp": "Приостановить постобработку",
   "scheduler.model.action.pausepp.verb": "приостанавливает постобработку",
+  "scheduler.model.action.pauseseeding": "Приостановить раздачу",
+  "scheduler.model.action.pauseseeding.verb": "приостанавливает раздачу",
   "scheduler.model.action.refresh": "Обновить списки паролей",
   "scheduler.model.action.refresh.verb": "обновляет списки паролей",
   "scheduler.model.action.resume": "Продолжить загрузки",

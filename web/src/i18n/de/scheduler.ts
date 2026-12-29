@@ -141,6 +141,8 @@ export const deScheduler = {
   "scheduler.model.action.targetLimit.verb": "begrenzt {name} auf {limit}",
   "scheduler.model.action.targetFull": "{name}: kein Limit",
   "scheduler.model.action.targetFull.verb": "hebt das Limit für {name} auf",
+  "scheduler.model.action.pauseseeding": "Seeding pausieren",
+  "scheduler.model.action.pauseseeding.verb": "pausiert das Seeding",
   "scheduler.model.action.altspeed": "Alternative Geschwindigkeiten",
   "scheduler.model.action.altspeed.verb":
     "schaltet die alternativen Geschwindigkeiten ein",

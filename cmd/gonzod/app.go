@@ -972,6 +972,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			queueChanged(ctx)
 			publishStatus(ctx, sets, bus)
 		},
+		OnSeeding: func(ctx context.Context) { publishStatus(ctx, sets, bus) }, // GONZBD-322
 		OnScopes: func(schedule.Scopes) {
 			// What holds a queued job changed: clients look at the queue again.
 			bus.Publish("schedule", "scopes", map[string]string{"event": "scopes_changed"})

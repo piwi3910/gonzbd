@@ -98,3 +98,34 @@ func TestSeedingPausedPersistsAndPublishes(t *testing.T) {
 		t.Errorf("stored flag = %v, %v", v, err)
 	}
 }
+
+// TestManualSeedingPauseTakesOverFromSchedule (GONZBD-322): a pause of uploading that a rule set stays the
+// schedule's while a request leaves it as it is, and becomes the user's when a request changes it; the
+// schedule is told that switch was changed by hand.
+// Fails if: an untouched pause loses its mark, a changed one keeps it, or the schedule is not told.
+func TestManualSeedingPauseTakesOverFromSchedule(t *testing.T) {
+	q := newQueueEnv(t)
+	ctl := &dimControl{}
+	q.api = New(Options{Jobs: q.jobs, Control: ctl, Settings: q.set, Queue: q.qs})
+	q.mux = http.NewServeMux()
+	q.api.Routes(q.mux)
+	ctx := context.Background()
+	if ch, err := q.set.ScheduleSeedingPause(ctx, true); err != nil || !ch {
+		t.Fatalf("rule pause: %v %v", ch, err)
+	}
+	q.json(t, "PUT", "/api/v1/status", `{"seeding_paused":true}`, 200, nil) // already paused: no change
+	if on, _ := q.set.ScheduledSeedingPause(ctx); !on {
+		t.Error("a request that left the pause as it is took it from the schedule")
+	}
+	if m, _ := ctl.seen(); len(m) != 0 {
+		t.Errorf("manual marks %v, want none", m)
+	}
+	q.json(t, "PUT", "/api/v1/status", `{"seeding_paused":false}`, 200, nil)
+	q.json(t, "PUT", "/api/v1/status", `{"seeding_paused":true}`, 200, nil)
+	if on, _ := q.set.ScheduledSeedingPause(ctx); on {
+		t.Error("a pause set by hand is still the schedule's")
+	}
+	if m, _ := ctl.seen(); len(m) != 2 || m[0] != "seeding" {
+		t.Errorf("manual marks %v, want seeding twice", m)
+	}
+}

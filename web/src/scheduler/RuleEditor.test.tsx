@@ -299,6 +299,19 @@ describe("RuleEditor limit per protocol and alternative speeds", () => {
     });
   });
 
+  // GONZBD-322. Fails if a pause_seeding rule opens as another action and is saved as one.
+  it("opens and saves a pause_seeding rule without changing its action", async () => {
+    const onSave = setup(
+      emptyRule({ name: "Quiet", action: "pause_seeding", until: "07:00" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0]![0]).toMatchObject({
+      action: "pause_seeding",
+      until: "07:00",
+    });
+  });
+
   it("saves the alternative speeds as an action without value, percent or categories", async () => {
     const onSave = setup(
       emptyRule({

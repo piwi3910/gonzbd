@@ -2118,6 +2118,8 @@
   "scheduler.model.action.pause.verb": "wstrzymuje pobieranie",
   "scheduler.model.action.pausepp": "Wstrzymaj przetwarzanie końcowe",
   "scheduler.model.action.pausepp.verb": "wstrzymuje przetwarzanie końcowe",
+  "scheduler.model.action.pauseseeding": "Wstrzymaj seedowanie",
+  "scheduler.model.action.pauseseeding.verb": "wstrzymuje seedowanie",
   "scheduler.model.action.refresh": "Odśwież listy haseł",
   "scheduler.model.action.refresh.verb": "odświeża listy haseł",
   "scheduler.model.action.resume": "Wznów pobieranie",

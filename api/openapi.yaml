@@ -13744,6 +13744,7 @@ components:
               resume,
               bandwidth,
               alt_speed,
+              pause_seeding,
               pause_postprocessing,
               resume_postprocessing,
               disable_server,
@@ -13752,7 +13753,15 @@ components:
           description: >
             alt_speed switches the alternative speeds on for the window of the
             rule and off at its end (GONZBD-251); it takes no value, percent or
-            categories. refresh_passwords fetches the archive password list sources
+            categories. pause_seeding (GONZBD-322) pauses uploading
+            (seeding_paused of PUT /api/v1/status) for the window of the rule
+            and lets it go on at its end; it needs until and takes no value,
+            percent, target, servers or categories, and downloads are not
+            affected. The rule lifts only a pause it set itself: a pause of
+            uploading by hand stays after the window, and a change by hand
+            (PUT /api/v1/status seeding_paused) outranks the rule until its
+            next boundary. The seed time of a torrent leaves the window out,
+            like any pause of seeding. refresh_passwords fetches the archive password list sources
             (GONZBD-235) at from on the days of the rule, once. It is an event,
             not a state: it takes no until, value, percent, servers or
             categories, and never changes a switch of the schedule. A time that
@@ -13867,7 +13876,7 @@ components:
               items:
                 {
                   type: string,
-                  description: "downloads, bandwidth, postprocessing, bandwidth.<target>, altspeed or protocolpause.<protocol>",
+                  description: "downloads, bandwidth, postprocessing, bandwidth.<target>, altspeed, seeding or protocolpause.<protocol>",
                 }
             next:
               type: object
@@ -13930,6 +13939,11 @@ components:
               state: { type: string, enum: [paused, full] }
               rule_id: { type: string }
               rule_name: { type: string }
+        seeding_paused:
+          type: boolean
+          description: >
+            A pause_seeding rule holds uploading in this hour (GONZBD-322). The
+            hour's own state is that of the downloads and is not affected.
         disabled_servers:
           type: array
           description: >
@@ -13975,7 +13989,7 @@ components:
               dimension:
                 {
                   type: string,
-                  description: "downloads, bandwidth, postprocessing, bandwidth.<target> or protocolpause.<protocol>",
+                  description: "downloads, bandwidth, postprocessing, bandwidth.<target>, seeding or protocolpause.<protocol>",
                 }
               rule_id: { type: string }
               rule_name: { type: string }
@@ -14019,7 +14033,7 @@ components:
             dimension:
               {
                 type: string,
-                description: "downloads, bandwidth, postprocessing, bandwidth.<target> or protocolpause.<protocol>",
+                description: "downloads, bandwidth, postprocessing, bandwidth.<target>, seeding or protocolpause.<protocol>",
               }
             rule_id: { type: string }
             rule_name: { type: string }

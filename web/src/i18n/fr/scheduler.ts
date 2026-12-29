@@ -140,6 +140,8 @@ export const frScheduler = {
   "scheduler.model.action.targetLimit.verb": "limite {name} à {limit}",
   "scheduler.model.action.targetFull": "{name} : aucune limite",
   "scheduler.model.action.targetFull.verb": "lève la limite de {name}",
+  "scheduler.model.action.pauseseeding": "Mettre le partage en pause",
+  "scheduler.model.action.pauseseeding.verb": "met le partage en pause",
   "scheduler.model.action.altspeed": "Vitesses alternatives",
   "scheduler.model.action.altspeed.verb": "active les vitesses alternatives",
   "scheduler.model.action.pause": "Mettre les téléchargements en pause",

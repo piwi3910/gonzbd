@@ -2118,6 +2118,8 @@
   "scheduler.model.action.pause.verb": "pausar nedladdningar",
   "scheduler.model.action.pausepp": "Pausa efterbearbetning",
   "scheduler.model.action.pausepp.verb": "pausar efterbearbetning",
+  "scheduler.model.action.pauseseeding": "Pausa seedning",
+  "scheduler.model.action.pauseseeding.verb": "pausar seedningen",
   "scheduler.model.action.refresh": "Uppdatera lösenordslistor",
   "scheduler.model.action.refresh.verb": "uppdaterar lösenordslistorna",
   "scheduler.model.action.resume": "Återuppta nedladdningar",

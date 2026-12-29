@@ -2118,6 +2118,8 @@
   "scheduler.model.action.pause.verb": "ダウンロードを一時停止します",
   "scheduler.model.action.pausepp": "後処理を一時停止",
   "scheduler.model.action.pausepp.verb": "後処理を一時停止します",
+  "scheduler.model.action.pauseseeding": "シードを一時停止",
+  "scheduler.model.action.pauseseeding.verb": "シードを一時停止します",
   "scheduler.model.action.refresh": "パスワードリストを更新",
   "scheduler.model.action.refresh.verb": "パスワードリストを更新します",
   "scheduler.model.action.resume": "ダウンロードを再開",

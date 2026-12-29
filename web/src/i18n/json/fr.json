@@ -2118,6 +2118,8 @@
   "scheduler.model.action.pause.verb": "met les téléchargements en pause",
   "scheduler.model.action.pausepp": "Mettre le post-traitement en pause",
   "scheduler.model.action.pausepp.verb": "met le post-traitement en pause",
+  "scheduler.model.action.pauseseeding": "Mettre le partage en pause",
+  "scheduler.model.action.pauseseeding.verb": "met le partage en pause",
   "scheduler.model.action.refresh": "Actualiser les listes de mots de passe",
   "scheduler.model.action.refresh.verb": "actualise les listes de mots de passe",
   "scheduler.model.action.resume": "Reprendre les téléchargements",

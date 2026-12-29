@@ -130,6 +130,8 @@ export const scheduler = {
   "scheduler.model.action.targetLimit.verb": "limits {name} to {limit}",
   "scheduler.model.action.targetFull": "{name}: no limit",
   "scheduler.model.action.targetFull.verb": "lifts the limit of {name}",
+  "scheduler.model.action.pauseseeding": "Pause seeding",
+  "scheduler.model.action.pauseseeding.verb": "pauses seeding",
   "scheduler.model.action.altspeed": "Alternative speeds",
   "scheduler.model.action.altspeed.verb": "switches the alternative speeds on",
   "scheduler.model.action.pause": "Pause downloads",

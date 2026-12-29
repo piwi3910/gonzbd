@@ -12,8 +12,8 @@ import (
 var dimensions = []string{DimDownloads, DimBandwidth, DimPostProcessing}
 
 // resolveDims are the dimensions the effective week resolves: the three of the grid, then the
-// limits and pauses of the protocols, whose rules it reports with their target (GONZBD-321).
-var resolveDims = slices.Concat(dimensions, limitDims, pauseDims)
+// limits and pauses of the protocols, whose rules it reports with their target (GONZBD-321) and the switch of uploading (GONZBD-322).
+var resolveDims = slices.Concat(dimensions, limitDims, pauseDims, []string{DimSeeding})
 
 // lookback is how far before a moment the evaluation reads rules: a rule
 // that started up to a week ago and has no end is still in force.
@@ -280,6 +280,9 @@ type Cell struct {
 	// Protocols lists the protocols a pause or resume rule with a target holds in this hour
 	// (GONZBD-321); State above is the global state and is not affected.
 	Protocols []ProtocolCell `json:"protocols,omitempty"`
+	// SeedingPaused is true while a pause_seeding rule holds uploading in this hour (GONZBD-322);
+	// State above is the state of the downloads and is not affected.
+	SeedingPaused bool `json:"seeding_paused,omitempty"`
 }
 
 // ProtocolCell is the state a pause or resume rule with a target puts in force for one protocol:
@@ -457,6 +460,7 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 		limit       int64
 		scoped      string
 		protocols   string
+		seeding     bool
 	}
 	bp := tl.breakpoints(ws, we)
 	starts := append([]time.Time{ws}, bp...)
@@ -486,7 +490,8 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 				c.Scoped = scopedCells(rules, tl.scopedRules(at))
 				c.DisabledServers = serverCells(rules, tl.serversAt(at))
 				c.Protocols = protocolCells(rules, tl.resolve(at))
-				k := key{c.State, c.RuleID, c.Limit, scopedID(c.Scoped) + "|" + serverCellsID(c.DisabledServers), protocolCellsID(c.Protocols)}
+				c.SeedingPaused = tl.resolve(at)[DimSeeding] != nil
+				k := key{c.State, c.RuleID, c.Limit, scopedID(c.Scoped) + "|" + serverCellsID(c.DisabledServers), protocolCellsID(c.Protocols), c.SeedingPaused}
 				cells[k] = c
 				if _, ok := held[k]; !ok {
 					order = append(order, k)
@@ -512,6 +517,7 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 	curScoped := tl.scopedRules(now)
 	eff.Current.Scoped = scopedCells(rules, curScoped)
 	eff.Current.Protocols = protocolCells(rules, cur)
+	eff.Current.SeedingPaused = cur[DimSeeding] != nil
 	for _, d := range resolveDims {
 		sp := cur[d]
 		if sp == nil {

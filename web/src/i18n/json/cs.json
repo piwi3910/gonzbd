@@ -2118,6 +2118,8 @@
   "scheduler.model.action.pause.verb": "pozastavuje stahování",
   "scheduler.model.action.pausepp": "Pozastavit následné zpracování",
   "scheduler.model.action.pausepp.verb": "pozastavuje následné zpracování",
+  "scheduler.model.action.pauseseeding": "Pozastavit seedování",
+  "scheduler.model.action.pauseseeding.verb": "pozastavuje seedování",
   "scheduler.model.action.refresh": "Obnovit seznamy hesel",
   "scheduler.model.action.refresh.verb": "obnovuje seznamy hesel",
   "scheduler.model.action.resume": "Obnovit stahování",

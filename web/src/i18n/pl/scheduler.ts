@@ -135,6 +135,8 @@ export const plScheduler = {
   "scheduler.model.action.targetLimit.verb": "ogranicza {name} do {limit}",
   "scheduler.model.action.targetFull": "{name}: bez limitu",
   "scheduler.model.action.targetFull.verb": "zdejmuje limit dla {name}",
+  "scheduler.model.action.pauseseeding": "Wstrzymaj seedowanie",
+  "scheduler.model.action.pauseseeding.verb": "wstrzymuje seedowanie",
   "scheduler.model.action.altspeed": "Prędkości alternatywne",
   "scheduler.model.action.altspeed.verb": "włącza prędkości alternatywne",
   "scheduler.model.action.pause": "Wstrzymaj pobieranie",

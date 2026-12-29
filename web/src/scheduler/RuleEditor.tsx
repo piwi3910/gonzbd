@@ -147,7 +147,7 @@ function ruleOf(
     rule.target = base.target;
     rule.categories = [];
   }
-  if (action === "alt_speed") {
+  if (action === "alt_speed" || action === "pause_seeding") {
     rule.categories = [];
   }
   if (action === "bandwidth") {
@@ -383,6 +383,7 @@ export function RuleEditor({
         {d.choice !== "disable" &&
           d.choice !== "refresh" &&
           d.choice !== "altspeed" &&
+          d.choice !== "pauseseed" &&
           !(
             (d.choice === "limit" || d.choice === "full") &&
             d.target !== "global"
@@ -405,7 +406,8 @@ export function RuleEditor({
         )}
         {d.choice !== "disable" &&
           d.choice !== "refresh" &&
-          d.choice !== "altspeed" && (
+          d.choice !== "altspeed" &&
+          d.choice !== "pauseseed" && (
             <Checkbox
               label={t("scheduler.editor.ignoreForce")}
               checked={d.ignoreForce}

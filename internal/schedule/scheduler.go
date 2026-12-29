@@ -15,7 +15,7 @@ import (
 
 // driven are the dimensions the scheduler applies: the three of the schedule grid, the alternative
 // speeds and the limit of each protocol and group (GONZBD-251, GONZBD-306).
-var driven = slices.Concat(dimensions, []string{DimAltSpeed}, limitDims, pauseDims)
+var driven = slices.Concat(dimensions, []string{DimAltSpeed, DimSeeding}, limitDims, pauseDims)
 
 // limitDims are the limits of the protocols and groups, one dimension each.
 var limitDims = []string{
@@ -36,6 +36,10 @@ var pauseDims = func() []string {
 // actionAltSpeedOff is what the scheduler applies when no alt_speed rule holds any more; it is not
 // an action a rule can have.
 const actionAltSpeedOff = "alt_speed_off"
+
+// actionSeedingOff is what the scheduler applies when no pause_seeding rule holds any more: it lets
+// go of the pause a rule set, and only that one.
+const actionSeedingOff = "seeding_off"
 
 // isCore reports whether dim is one of the dimensions of the schedule grid.
 func isCore(dim string) bool { return slices.Contains(dimensions, dim) }
@@ -121,6 +125,9 @@ type Options struct {
 	// OnProtocols runs after a rule paused or resumed a protocol, so the queue and the status
 	// are published again.
 	OnProtocols func(ctx context.Context)
+	// OnSeeding runs after a rule paused or resumed uploading, so the status is published again
+	// (GONZBD-322).
+	OnSeeding func(ctx context.Context)
 	// Servers turns servers on and off for the disable_server rules; nil leaves
 	// those rules unenforced (GONZBD-157).
 	Servers ServerSwitch
@@ -569,6 +576,8 @@ func (s *Scheduler) applyDefault(ctx context.Context, dim string) bool {
 		return s.apply(ctx, Rule{ID: "default", Action: ActionResumePostProcess})
 	case DimAltSpeed:
 		return s.apply(ctx, Rule{ID: "default", Action: actionAltSpeedOff})
+	case DimSeeding:
+		return s.apply(ctx, Rule{ID: "default", Action: actionSeedingOff})
 	default:
 		if t, ok := strings.CutPrefix(dim, "protocolpause."); ok {
 			return s.apply(ctx, Rule{ID: "default", Action: ActionResume, Target: t})
@@ -603,6 +612,16 @@ func (s *Scheduler) apply(ctx context.Context, r Rule) bool {
 		}
 		if err == nil {
 			s.o.Apply.PausePostProcessing(p)
+		}
+	case ActionPauseSeeding, actionSeedingOff:
+		// Precedence: a pause of uploading by hand is the user's and no rule lifts it; a rule that
+		// finds uploading paused already leaves it as it is; a change by hand (PUT /status) takes
+		// the pause out of the schedule's hands until the next boundary of its rules.
+		if s.o.Settings != nil {
+			var changed bool
+			if changed, err = s.o.Settings.ScheduleSeedingPause(ctx, r.Action == ActionPauseSeeding); err == nil && changed && s.o.OnSeeding != nil {
+				defer s.o.OnSeeding(ctx)
+			}
 		}
 	case ActionAltSpeed, actionAltSpeedOff:
 		// A rule switches the alternative speeds on; the default, when the window of the last one

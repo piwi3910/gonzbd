@@ -2118,6 +2118,8 @@
   "scheduler.model.action.pause.verb": "pausa las descargas",
   "scheduler.model.action.pausepp": "Pausar posprocesamiento",
   "scheduler.model.action.pausepp.verb": "pausa el posprocesamiento",
+  "scheduler.model.action.pauseseeding": "Pausar la siembra",
+  "scheduler.model.action.pauseseeding.verb": "pausa la siembra",
   "scheduler.model.action.refresh": "Actualizar listas de contraseñas",
   "scheduler.model.action.refresh.verb": "actualiza las listas de contraseñas",
   "scheduler.model.action.resume": "Reanudar descargas",

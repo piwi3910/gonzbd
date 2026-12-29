@@ -136,6 +136,8 @@ export const ruScheduler = {
   "scheduler.model.action.targetLimit.verb": "ограничивает {name} до {limit}",
   "scheduler.model.action.targetFull": "{name}: без лимита",
   "scheduler.model.action.targetFull.verb": "снимает лимит для {name}",
+  "scheduler.model.action.pauseseeding": "Приостановить раздачу",
+  "scheduler.model.action.pauseseeding.verb": "приостанавливает раздачу",
   "scheduler.model.action.altspeed": "Альтернативные скорости",
   "scheduler.model.action.altspeed.verb": "включает альтернативные скорости",
   "scheduler.model.action.pause": "Приостановить загрузки",
