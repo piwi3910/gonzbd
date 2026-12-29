@@ -17,6 +17,7 @@ var resetStatements = []string{
 	`DELETE FROM stats_day_protocol`,
 	`DELETE FROM stats_hour_server`,
 	`DELETE FROM stats_repair_save`,
+	`DELETE FROM stats_debrid_cache`,
 }
 
 // Reset forgets the statistics: every rollup table is emptied and what was

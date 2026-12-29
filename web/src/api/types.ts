@@ -1459,6 +1459,11 @@ export interface StatsProtocols {
   from: string;
   to: string;
   protocols: StatsProtocol[];
+  /** Torrents sent to a debrid service that it already had; the rate leaves unknown checks out and is null without an answered check. */
+  cache_hits: number;
+  cache_checks: number;
+  cache_unknown: number;
+  cache_rate: number | null;
 }
 
 export interface StatsCategories {

@@ -299,6 +299,10 @@ type Options struct {
 	// OnRoute is told, after a torrent was recorded or refused, which route it took and why
 	// (the activity log). It must not block.
 	OnRoute func(ctx context.Context, e RouteEvent)
+	// OnCacheCheck is told the answer of every cache check made for a torrent that was meant for a debrid
+	// account, whatever route it then took, including one that was refused (GONZBD-325). state is
+	// "cached", "not_cached" or "unknown". Nil to ignore.
+	OnCacheCheck func(ctx context.Context, accountID, state string)
 	// DebridRules returns the routing rules (GONZBD-294); nil has none, and a download is routed by its
 	// category alone.
 	DebridRules DebridRuleSource

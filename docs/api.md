@@ -591,7 +591,13 @@ only, also after a redirect. `GET`/`PUT /api/v1/settings/downloads` gained
 protocol, which is the kind of the jobs: `GET /api/v1/stats/protocols`,
 `by=protocol` on `GET /api/v1/stats/volume` and `GET
 /api/v1/metrics/series/protocols`. The SABnzbd-compatible API lists the `nzb`
-jobs only.
+jobs only. `GET /api/v1/stats/protocols` also answers the debrid cache hit rate
+(GONZBD-325): `cache_hits`, `cache_checks` (the checks that got an answer),
+`cache_unknown` and `cache_rate` (hits over checks, `null` when the range has no
+answered check, never 0). Every torrent or magnet checked against a debrid
+account records `cached`, `not_cached` or `unknown` with the account and the
+time, also when it is then refused or sent to the BitTorrent client; unknown
+checks stay out of the rate. A statistics reset clears the counts.
 
 What was uploaded is counted too (GONZBD-323): each row of `GET /api/v1/stats/protocols`
 has `uploaded_bytes` (0 for all protocols but `torrent`) and `avg_ratio`, the mean
