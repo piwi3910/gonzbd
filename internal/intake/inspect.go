@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/piwi3910/gonzo/internal/backup/remote"
+	"github.com/piwi3910/gonzo/internal/debrid"
 	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/torrentmeta"
 )
@@ -31,8 +32,9 @@ import (
 //     torrent file); for any other file only the headers are read and the connection is closed, so a
 //     large web file is not downloaded. A redirect to a magnet link is answered as that magnet link.
 //
-// A debrid service is never asked. Which routes an item could take (cached at a debrid service, own
-// BitTorrent client, ...) is GONZBD-315: it belongs next to the kind in Inspected and is not here.
+// A debrid service is never asked here. The routes an item could take (cached at a debrid service,
+// own BitTorrent client, ...) are listed by PlanRoutes (inspect_routes.go), which asks the service
+// one bounded cache question per account.
 
 // CodeFetchFailed is the machine code of a link that could not be fetched to be inspected.
 const CodeFetchFailed = "fetch_failed"
@@ -63,6 +65,9 @@ type Inspected struct {
 	// Magnet is the magnet link when the item is one (also one a link redirected to) and its file
 	// list is not known; the caller may ask the torrent client for the metadata.
 	Magnet string
+	// Trackers are the hosts of the trackers of a torrent or magnet link (never the addresses, which
+	// can carry a passkey); the routing rules match on them (GONZBD-315).
+	Trackers []string
 }
 
 // InspectItem inspects one item as POST /api/v1/jobs would take it (Kind auto), refusing it with the
@@ -136,6 +141,9 @@ func (s *Service) inspectMagnet(ctx context.Context, sub Submission, cands []job
 		return out, err
 	}
 	out.Preview, out.InfoHash, out.Magnet = p, strings.ToLower(m.InfoHash), sub.URL
+	for _, t := range m.Trackers {
+		out.Trackers = append(out.Trackers, debrid.HostOf(t))
+	}
 	return out, nil
 }
 
@@ -155,9 +163,14 @@ func (s *Service) inspectBody(ctx context.Context, sub Submission, cands []job.C
 		if err != nil {
 			return out, err
 		}
-		_, sum, err := torrentmeta.ParseTorrent(sub.NZB, s.o.TorrentLimits)
+		mi, sum, err := torrentmeta.ParseTorrent(sub.NZB, s.o.TorrentLimits)
 		if err != nil {
 			return out, &InputError{Title: "invalid torrent file", Detail: err.Error()}
+		}
+		for _, tier := range mi.UpvertedAnnounceList() {
+			for _, t := range tier {
+				out.Trackers = append(out.Trackers, debrid.HostOf(t))
+			}
 		}
 		out.Preview, out.InfoHash, out.Files, out.BytesKnown = p, strings.ToLower(sum.InfoHash), sum.Files, true
 	default:

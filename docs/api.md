@@ -193,16 +193,28 @@ same web or remote address once normalised, error "duplicate address") or `name`
 `POST /api/v1/jobs/inspect` tells what pasted or dropped items are before any of them is added: per item the
 `kind`, the name, the size when known, the file list of a torrent and the duplicate answer of
 `check-duplicates`. It takes files (`nzb`), links (`url`) and pasted text (`text`) as a form, or JSON
-`{"links": [...], "text": "...", "fetch_metadata": false}`, up to 200 items (more is a 400 with
+`{"links": [...], "text": "...", "fetch_metadata": false, "category": ""}`, up to 200 items (more is a 400 with
 `reason: "too_many_items"` and `params.max`), and needs the scope that adds a job. It stores nothing.
 It fetches an http(s) link once, under the same guards as a URL submission (the body only of an NZB, a
 Metalink or a `.torrent` file, so a web file is not downloaded), asks a magnet link's swarm for
 metadata only when `fetch_metadata` is true (then an item whose metadata does not arrive in 20 seconds
-is `metadata_pending`, with its name and info hash), and never asks a debrid service. An item
+is `metadata_pending`, with its name and info hash), and asks a debrid service only the cache question below. An item
 that `POST /api/v1/jobs` would refuse is `refused` with the same `reason` code and `params` (for
 example `kind_not_supported` with `kind`; the 422 of `POST /jobs` carries `params` too), and items the
-30-second deadline did not reach are `pending` (`complete` is false). The routes an item could take
-(debrid cached or not, own BitTorrent client) are not part of it yet.
+30-second deadline did not reach are `pending` (`complete` is false).
+
+Each inspected item also carries `routes`, the routes it could take in the order they are tried: a list
+of `{route, available, selected, reason, cached}`, where `reason` is a code with `params` (never text),
+`selected` marks the route a submission would take now and `cached` is `cached`, `not_cached` or
+`unknown` on the two routes that depend on the cache check of a debrid service. An NZB lists `usenet`
+and, when its category uses TorBox Usenet and a TorBox account exists, `torbox_usenet`. A torrent lists
+the steps of the route list that applies to it (the first matching routing rule, else its category, else
+the default), exactly as listed: a torrent goes to a debrid service only through a debrid step, `refuse`
+refuses, and a list that is used up ends in `refuse` with the reason `list_used_up`. The `torrent` route is
+unavailable with `torrent_path_down` while the kill switch holds torrents back. The routes follow
+`category` of the request, else the item's `category_guess`. The cache question is one request per debrid
+account for all the torrents of the call and is given up after 5 seconds: a slow service leaves `cached`
+`unknown` with the reason `check_failed`, and never delays the response.
 
 Two options go with the submission, as form fields for the whole request or in
 an entry of `items`: `files`, a JSON array of file indexes (`[0,2]`, the place of

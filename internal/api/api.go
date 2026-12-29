@@ -353,6 +353,7 @@ type API struct {
 	checkSlots          chan struct{} // health checks on intake running (bounded)
 	inspectDeadline     time.Duration // how long POST /jobs/inspect works (GONZBD-314); 0 is the default
 	inspectMetadata     time.Duration // how long it waits for the metadata of a magnet link; 0 is the default
+	inspectCache        time.Duration // how long its cache questions to debrid services may take in all; 0 is the default
 	checkWaiting        atomic.Int32  // ... running or waiting
 	preSlots            chan struct{} // pre-submit health checks running (GONZBD-158, bounded)
 
