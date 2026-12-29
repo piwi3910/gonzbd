@@ -67,8 +67,12 @@ func TestSabapiTorboxFallbackJob(t *testing.T) {
 				return
 			default:
 			}
-			q := sabGet(t, r.addr, url.Values{"mode": {"queue"}, "output": {"json"}, "apikey": {testMainKey}})
+			// History first, then the queue. They are two requests, so a job that completes between
+			// them moves from the queue to the history. Read in this order a move is seen as "in
+			// neither" at worst, never as "in both"; the other order would count the moved job twice.
+			// Within one response a job must appear once: each response is one snapshot.
 			h := sabGet(t, r.addr, url.Values{"mode": {"history"}, "output": {"json"}, "apikey": {testMainKey}})
+			q := sabGet(t, r.addr, url.Values{"mode": {"queue"}, "output": {"json"}, "apikey": {testMainKey}})
 			inQueue, inHistory := 0, 0
 			qs, _ := q["queue"].(map[string]any)
 			slots, _ := qs["slots"].([]any)
@@ -97,7 +101,9 @@ func TestSabapiTorboxFallbackJob(t *testing.T) {
 			}
 			mu.Lock()
 			seenQueue = seenQueue || inQueue > 0
-			doubled = doubled || inQueue+inHistory > 1
+			// Listed twice in one view, or in the history and then still in the queue (a job only
+			// moves from the queue to the history).
+			doubled = doubled || inQueue > 1 || inHistory > 1 || (inQueue > 0 && inHistory > 0)
 			done = completed
 			mu.Unlock()
 			if completed {
