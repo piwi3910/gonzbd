@@ -3,8 +3,36 @@
 .gz-cards {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 18px;
+  gap: 12px;
   align-items: stretch;
+}
+/* The dashboard is dense: the stat cards and panels of the grid are compact, and the page uses the
+   width of a wide screen instead of stopping at the usual content width. */
+.gz-content:has(.gz-cards) {
+  max-width: 2400px;
+}
+.gz-cards .az-stat {
+  padding: 12px 14px;
+}
+.gz-cards .az-stat__value {
+  font-size: 24px;
+  margin-top: 6px;
+}
+.gz-cards .az-stat__sub {
+  margin-top: 3px;
+}
+.gz-cards .az-stat__spark {
+  margin-top: 8px;
+}
+.gz-cards .gz-panel {
+  padding: 14px 16px;
+  gap: 10px;
+}
+.gz-cards .gz-panel__sub {
+  margin-top: 2px;
+}
+.gz-cards .gz-chartfoot {
+  padding-top: 8px;
 }
 .gz-card {
   min-width: 0;
@@ -15,6 +43,9 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+.gz-card--stat {
+  align-self: start;
+}
 .gz-card--s {
   grid-column: span 2;
 }
@@ -23,6 +54,36 @@
 }
 .gz-card--l {
   grid-column: span 6;
+}
+/* Wide screens: twelve columns, so three small cards (four from 1600 px) or two medium ones share a
+   row. Dense packing fills the gap a card that does not fit leaves. */
+@media (min-width: 1101px) {
+  .gz-cards {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+  }
+  .gz-card--s {
+    grid-column: span 4;
+  }
+  .gz-card--m {
+    grid-column: span 8;
+  }
+  .gz-card--l {
+    grid-column: span 12;
+  }
+  /* The two tall small cards take two rows, so the stat cards and the chart sit beside them. */
+  .gz-card[data-card="downloads"],
+  .gz-card[data-card="storage"] {
+    grid-row: span 2;
+  }
+}
+@media (min-width: 1600px) {
+  .gz-card--s {
+    grid-column: span 3;
+  }
+  .gz-card--m {
+    grid-column: span 6;
+  }
 }
 @media (max-width: 1100px) {
   .gz-card--s {
@@ -51,20 +112,20 @@
 
 /* The sections of the protocols in use below the protocol-neutral cards (GONZBD-281). */
 .gz-protosection {
-  margin-top: 28px;
+  margin-top: 12px;
 }
 .gz-protosection__head {
   display: flex;
   align-items: baseline;
   gap: 16px;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
 }
 .gz-protosection__title {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
 }
 .gz-protosection__title a {

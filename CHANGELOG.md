@@ -10,6 +10,7 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 - Showing or copying the Full API key or the NZB key works for as long as you are signed in. It used to need a sign-in within the last 10 minutes and asked you to sign in again after that. The request still needs the session's CSRF token.
 - The backup key (Settings, Backup and import) is shown and copied the same way, for as long as you are signed in, without asking for your password or two-factor code again. A bearer token or API key still does not get it.
+- The dashboard is more compact, so it takes less scrolling: smaller stat cards and panels, a denser grid (three small cards per row, four from 1600 px wide, and the page uses the width of a wide screen), a shorter throughput chart, and tighter protocol sections. Saved card layouts are unchanged.
 
 ### Fixed
 
