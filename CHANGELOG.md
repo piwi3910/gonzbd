@@ -78,6 +78,7 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 ### Fixed
 
+- A temporary extraction file (`.gonzo-<id>.part`) could end up in a published folder after a kill and restart. A worker whose supervisor was killed kept running on platforms without a parent-death signal (macOS, the BSDs; Linux was not affected), wrote into the job's folder while the restarted app extracted the same archive again, and its half-written file was published with the rest. A worker now stops when its supervisor dies, and assembling the output never takes a temporary file of an interrupted extraction.
 - An instance name still at the old default `gonzbd`, stored by an install that saved its General settings before the
   rename, is renamed to `Gonzo` once at startup, so the browser tab title no longer shows the old name. A name you
   chose is left alone.

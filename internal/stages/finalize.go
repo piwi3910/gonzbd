@@ -199,7 +199,16 @@ func (s *Set) assemble(src, stage string, cleanup bool) (int, error) {
 		return nil
 	}
 	if extracted {
-		if err := walkFiles(unpacked, func(p, rel string) error { return link(p, rel) }); err != nil {
+		err := walkFiles(unpacked, func(p, rel string) error {
+			if archive.IsTempName(filepath.Base(p)) {
+				// Half-written output of an extraction that was killed (or of a
+				// worker that outlived its supervisor): never published.
+				s.log.Warn("not publishing a temporary file of an interrupted extraction", "file", rel)
+				return nil
+			}
+			return link(p, rel)
+		})
+		if err != nil {
 			return 0, err
 		}
 	}

@@ -390,7 +390,8 @@ limit on concurrent tasks per kind (`repair_workers`, `extract_workers`, see
 [Operations](operations.md)). On cancel the group gets SIGTERM and, after a
 grace period of 5 seconds, SIGKILL; on Linux the kernel also kills a worker
 when its supervisor dies (`Pdeathsig`), so a crash of the main process leaves no
-orphan. Cancelling or deleting a job stops its post-processing and its direct
+orphan; elsewhere (macOS, the BSDs) a worker notices that its parent process
+changed, cancels its task and exits. Cancelling or deleting a job stops its post-processing and its direct
 unpack and waits until their worker process groups are gone before the job's
 files are removed, so the request returns with no worker left. As a safety net
 the supervisor checks every 15 seconds that each running worker's job still
