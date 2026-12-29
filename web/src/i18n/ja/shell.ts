@@ -247,19 +247,10 @@ export const jaShell = {
   "customize.customize.moved":
     "{name} を {total} 件中 {position} 番目に移動しました",
   "customize.customize.saveError": "レイアウトを保存できませんでした",
-  "customize.customize.title": "ダッシュボードをカスタマイズ",
-  "customize.customize.banner":
-    "ダッシュボードをカスタマイズ中 · ドラッグで移動、幅を選択、使わないものは非表示にできます",
   "customize.customize.reset": "既定に戻す",
-  "customize.customize.cardsAria": "ダッシュボードのカード",
   "customize.customize.move": "{name} を移動",
   "customize.customize.width": "{name} の幅",
-  "customize.customize.show": "{name} を表示",
   "customize.customize.hide": "{name} を非表示",
-  "customize.customize.noCards":
-    "ダッシュボードにカードがありません。リストから追加してください。",
-  "customize.customize.addCards": "カードを追加",
-  "customize.customize.dragOnto": "ダッシュボードにドラッグ",
   "customize.customize.allAdded": "すべてのカードがダッシュボードにあります。",
   "customize.customize.addCard": "{name} を追加",
   "ds.data.chart": "グラフ",

@@ -251,19 +251,10 @@ export const itShell = {
   "customize.customize.moved":
     "{name} spostato alla posizione {position} di {total}",
   "customize.customize.saveError": "Impossibile salvare il layout",
-  "customize.customize.title": "Personalizza la dashboard",
-  "customize.customize.banner":
-    "Personalizzazione della dashboard · trascinare per spostare, scegliere una larghezza, nascondere ciò che non si usa",
   "customize.customize.reset": "Ripristina il predefinito",
-  "customize.customize.cardsAria": "Schede della dashboard",
   "customize.customize.move": "Sposta {name}",
   "customize.customize.width": "Larghezza di {name}",
-  "customize.customize.show": "Mostra {name}",
   "customize.customize.hide": "Nascondi {name}",
-  "customize.customize.noCards":
-    "La dashboard non ha schede. Aggiungerne dall’elenco.",
-  "customize.customize.addCards": "Aggiungi schede",
-  "customize.customize.dragOnto": "Trascinare sulla dashboard",
   "customize.customize.allAdded": "Ogni scheda è sulla dashboard.",
   "customize.customize.addCard": "Aggiungi {name}",
   "ds.data.chart": "Grafico",

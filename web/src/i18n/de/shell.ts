@@ -256,19 +256,10 @@ export const deShell = {
   "customize.customize.moved":
     "{name} auf Position {position} von {total} verschoben",
   "customize.customize.saveError": "Das Layout konnte nicht gespeichert werden",
-  "customize.customize.title": "Dashboard anpassen",
-  "customize.customize.banner":
-    "Dashboard anpassen · zum Verschieben ziehen, eine Breite wählen, Ungenutztes ausblenden",
   "customize.customize.reset": "Auf Standard zurücksetzen",
-  "customize.customize.cardsAria": "Dashboard-Karten",
   "customize.customize.move": "{name} verschieben",
   "customize.customize.width": "Breite von {name}",
-  "customize.customize.show": "{name} anzeigen",
   "customize.customize.hide": "{name} ausblenden",
-  "customize.customize.noCards":
-    "Das Dashboard hat keine Karten. Fügen Sie welche aus der Liste hinzu.",
-  "customize.customize.addCards": "Karten hinzufügen",
-  "customize.customize.dragOnto": "Auf das Dashboard ziehen",
   "customize.customize.allAdded": "Jede Karte ist auf dem Dashboard.",
   "customize.customize.addCard": "{name} hinzufügen",
   "ds.data.chart": "Diagramm",

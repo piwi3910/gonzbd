@@ -52,7 +52,7 @@ printf '\n## ParPar GF(2^16) kernels (third_party/parpar)\n\nLicence: public dom
 
 block "UnRAR (third_party/unrar)" "UnRAR licence (freeware)" third_party/unrar/license.txt
 
-for p in react react-dom scheduler; do
+for p in react react-dom scheduler @dnd-kit/core @dnd-kit/accessibility @dnd-kit/utilities; do
 	v=$(node -p "require('./web/node_modules/$p/package.json').version")
 	block "$p $v (web interface)" "MIT" "web/node_modules/$p/LICENSE"
 done

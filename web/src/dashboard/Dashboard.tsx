@@ -36,7 +36,7 @@ import { QueueTable } from "../queue/QueueTable.tsx";
 import { useQueueActions } from "../queue/useQueueActions.tsx";
 import { useQueueData } from "../queue/useQueueData.ts";
 import "../queue/queue.css";
-import { hrefFor, navigate } from "../router.ts";
+import { hrefFor, navigate, useRoute } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { EmptyQueue, LoadingBlock } from "../states/States.tsx";
 import {
@@ -48,8 +48,8 @@ import {
   useStatus,
   useStorage,
 } from "./hooks.ts";
-import { knownCards } from "../prefs/cards.ts";
-import { usePrefs } from "../prefs/prefs.tsx";
+import { usePrefs, type CardPlacement } from "../prefs/prefs.tsx";
+import { LayoutEditor, PlacedCard } from "./CardEditor.tsx";
 import {
   ActivityCard,
   BottleneckCard,
@@ -72,7 +72,12 @@ import {
 } from "./ProtocolCards.tsx";
 import { ProtocolSection } from "./ProtocolSection.tsx";
 import { ProtocolVolume } from "./ProtocolVolume.tsx";
-import { sectionOfCard, sectionRoutes, SECTIONS } from "./sections.ts";
+import {
+  sectionOfCard,
+  sectionRoutes,
+  SECTIONS,
+  type SectionId,
+} from "./sections.ts";
 import { ServerVolume } from "./ServerVolume.tsx";
 import { useProtocolHealth } from "../protocols/health.tsx";
 import { incompleteVolume, StorageCard } from "./StorageCard.tsx";
@@ -721,22 +726,20 @@ export function Dashboard() {
     bottleneck: () => <BottleneckCard />,
     quota: () => <QuotaCard />,
   };
-  const layout = knownCards(prefs.dashboard.cards).filter((c) => !c.hidden);
-  // The protocol-neutral cards come first, then a section for each protocol in use with its own cards.
-  const neutral = layout.filter((c) => !sectionOfCard(c.id));
-  const sections = SECTIONS.map((def) => ({
-    def,
-    routes: sectionRoutes(def.id, health),
-    cards: layout.filter((c) => sectionOfCard(c.id)?.id === def.id),
-  })).filter((s) => s.routes.length > 0 && s.cards.length > 0);
-  const place = (c: (typeof layout)[number]) => (
-    <div
+  const editing = useRoute() === "customize";
+  const sectionRoutesOf = (id: SectionId) => sectionRoutes(id, health);
+  /** Whether the cards of a group show on the dashboard: the neutral ones always, a section when its protocol is in use. */
+  const inUse = (group: string) =>
+    group === "neutral" || sectionRoutesOf(group as SectionId).length > 0;
+  const place = (c: CardPlacement) => (
+    <PlacedCard
       key={c.id}
-      className={`gz-card gz-card--${c.width}${STAT_CARDS.has(c.id) ? " gz-card--stat" : ""}`}
-      data-card={c.id}
+      id={c.id}
+      width={c.width}
+      stat={STAT_CARDS.has(c.id)}
     >
       {render[c.id]?.()}
-    </div>
+    </PlacedCard>
   );
 
   return (
@@ -763,14 +766,16 @@ export function Dashboard() {
               mono
               aria-label={t("dashboard.dashboard.timeRange")}
             />
-            <Button
-              variant="secondary"
-              size="sm"
-              icon="layers"
-              onClick={() => navigate("customize")}
-            >
-              {t("dashboard.dashboard.customize")}
-            </Button>
+            {!editing && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon="layers"
+                onClick={() => navigate("customize")}
+              >
+                {t("dashboard.dashboard.customize")}
+              </Button>
+            )}
           </>
         }
       />
@@ -787,15 +792,35 @@ export function Dashboard() {
           rows={0}
         />
       )}
-      {loaded && neutral.length > 0 && (
-        <div className="gz-cards">{neutral.map(place)}</div>
-      )}
-      {loaded &&
-        sections.map((s) => (
-          <ProtocolSection key={s.def.id} def={s.def} routes={s.routes}>
-            <div className="gz-cards">{s.cards.map(place)}</div>
-          </ProtocolSection>
-        ))}
+      <LayoutEditor inUse={inUse}>
+        {({ cards, editing: on }) => {
+          const layout = cards.filter((c) => !c.hidden);
+          // The protocol-neutral cards come first, then a section for each protocol in use with its own cards.
+          const neutral = layout.filter((c) => !sectionOfCard(c.id));
+          const sections = SECTIONS.map((def) => ({
+            def,
+            routes: sectionRoutesOf(def.id),
+            cards: layout.filter((c) => sectionOfCard(c.id)?.id === def.id),
+          })).filter((s) => s.routes.length > 0 && s.cards.length > 0);
+          return (
+            <>
+              {loaded && (neutral.length > 0 || on) && (
+                <div className="gz-cards" data-group="neutral">
+                  {neutral.map(place)}
+                </div>
+              )}
+              {loaded &&
+                sections.map((s) => (
+                  <ProtocolSection key={s.def.id} def={s.def} routes={s.routes}>
+                    <div className="gz-cards" data-group={s.def.id}>
+                      {s.cards.map(place)}
+                    </div>
+                  </ProtocolSection>
+                ))}
+            </>
+          );
+        }}
+      </LayoutEditor>
       {loaded && (
         <div className="gz-plugin-dash">
           <PluginPanels slot="dashboard" />

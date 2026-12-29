@@ -39,13 +39,27 @@ The heading of a section links to the tab of the protocol on Sources.
   sources that were reachable at their last test and the sites with headers or a cookie of their own.
   Its heading links to both pages when both protocols are in use.
 
-Until the state of the protocols has arrived, only the Usenet section is shown. **Customize**
-lets you drag the cards, choose their width and hide or add cards (every card above is one of them, and
-a section whose cards are all hidden disappears); **Reset to default** brings the standard layout back.
-The order of the cards decides the order inside the top cards and inside each section. A layout you saved before the
+Until the state of the protocols has arrived, only the Usenet section is shown.
+
+**Customize** switches the dashboard itself into edit mode (the address is `#/customize`; an old
+link or bookmark to it opens the dashboard in edit mode). It is the same grid with the same live
+cards at their real sizes and places, not a preview. Every card gets a bar above it with a drag
+handle, the width (S, M or L) and **Hide**. Drag a card by its handle and the other cards make room
+as you go; the card you are holding stays in the grid as a highlighted outline that shows where it
+will land. With the keyboard, focus the handle and press the arrow keys to move the card one place
+(the move is announced to screen readers); on a phone or a touch screen the bar also has move
+earlier and later buttons. A card moves among the cards of its own grid: the cards that count every
+protocol, or the cards of one protocol section. **Add card** lists every card that is hidden or not
+yet on the dashboard, with a short description, including the cards of the protocols; a card of a
+protocol that is not in use is listed with a note that it shows once the protocol is in use. An added
+card goes to the end of its grid. **Done** saves the layout to your preferences and **Cancel** drops the
+changes and restores the layout from before; **Reset to default** brings the standard layout back
+into the editor, and **Done** saves it. A section whose cards are all hidden disappears. The order of
+the cards decides the order inside the top cards and inside each section. A layout you saved before the
 protocol cards existed gets them once, in the places the default layout has them; a card you remove
 afterwards stays removed. The phone layout has
-its own dashboard, with the same split, and a bottom navigation bar ([Phone and desktop app](mobile.md)).
+its own dashboard, with the same split, and a bottom navigation bar ([Phone and desktop app](mobile.md)); its
+Customize entry edits the same layout, with the cards in one column.
 
 The charts (Dashboard, Servers, Diagnostics) keep history across a restart or an
 upgrade: 24 hours in 10-second steps, 7 days in 1-minute steps and 31 days in

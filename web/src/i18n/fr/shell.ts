@@ -254,19 +254,10 @@ export const frShell = {
   "customize.customize.moved":
     "{name} déplacé à la position {position} sur {total}",
   "customize.customize.saveError": "Impossible d'enregistrer la disposition",
-  "customize.customize.title": "Personnaliser le tableau de bord",
-  "customize.customize.banner":
-    "Personnalisation du tableau de bord · faites glisser pour déplacer, choisissez une largeur, masquez ce que vous n'utilisez pas",
   "customize.customize.reset": "Rétablir les valeurs par défaut",
-  "customize.customize.cardsAria": "Cartes du tableau de bord",
   "customize.customize.move": "Déplacer {name}",
   "customize.customize.width": "Largeur de {name}",
-  "customize.customize.show": "Afficher {name}",
   "customize.customize.hide": "Masquer {name}",
-  "customize.customize.noCards":
-    "Le tableau de bord n'a aucune carte. Ajoutez-en depuis la liste.",
-  "customize.customize.addCards": "Ajouter des cartes",
-  "customize.customize.dragOnto": "Faire glisser sur le tableau de bord",
   "customize.customize.allAdded":
     "Toutes les cartes sont sur le tableau de bord.",
   "customize.customize.addCard": "Ajouter {name}",

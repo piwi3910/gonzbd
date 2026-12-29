@@ -22,7 +22,6 @@ import "../settings/settings.css";
 import { StatesPage } from "../states/StatesPage.tsx";
 import { PageHead } from "./PageHead.tsx";
 import { Statistics } from "../statistics/Statistics.tsx";
-import { Customize } from "../customize/Customize.tsx";
 
 /**
  * API and keys; for an account of the user role (GONZBD-ADR-20) its own sign-in and tokens, the
@@ -88,7 +87,9 @@ export function Page({ route, param }: { route: Route; param: string }) {
     case "activity":
       return <Activity />;
     case "customize":
-      return <Customize />;
+      // Edit mode of the dashboard: the same page, with its cards movable (also on a phone, where
+      // the cards of the layout stack in one column).
+      return <Dashboard />;
     case "plugin":
       return <PluginPage param={param} />;
     case "setup":

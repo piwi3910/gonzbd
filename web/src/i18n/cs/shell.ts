@@ -246,19 +246,10 @@ export const csShell = {
   "customize.customize.moved":
     "{name} přesunuto na pozici {position} z {total}",
   "customize.customize.saveError": "Rozložení se nepodařilo uložit",
-  "customize.customize.title": "Přizpůsobit přehled",
-  "customize.customize.banner":
-    "Přizpůsobení přehledu · přetahujte, vyberte šířku, skryjte, co nepoužíváte",
   "customize.customize.reset": "Obnovit výchozí",
-  "customize.customize.cardsAria": "Karty přehledu",
   "customize.customize.move": "Přesunout {name}",
   "customize.customize.width": "Šířka: {name}",
-  "customize.customize.show": "Zobrazit {name}",
   "customize.customize.hide": "Skrýt {name}",
-  "customize.customize.noCards":
-    "Přehled nemá žádné karty. Přidejte je ze seznamu.",
-  "customize.customize.addCards": "Přidat karty",
-  "customize.customize.dragOnto": "Přetáhněte na přehled",
   "customize.customize.allAdded": "Všechny karty jsou na přehledu.",
   "customize.customize.addCard": "Přidat {name}",
   "ds.data.chart": "Graf",

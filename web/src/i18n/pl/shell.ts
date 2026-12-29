@@ -250,18 +250,10 @@ export const plShell = {
   "customize.customize.moved":
     "{name} przeniesiono na pozycję {position} z {total}",
   "customize.customize.saveError": "Nie udało się zapisać układu",
-  "customize.customize.title": "Dostosuj panel",
-  "customize.customize.banner":
-    "Dostosowywanie panelu · przeciągnij, aby przenieść, wybierz szerokość, ukryj to, czego nie używasz",
   "customize.customize.reset": "Przywróć domyślne",
-  "customize.customize.cardsAria": "Karty panelu",
   "customize.customize.move": "Przenieś: {name}",
   "customize.customize.width": "Szerokość: {name}",
-  "customize.customize.show": "Pokaż: {name}",
   "customize.customize.hide": "Ukryj: {name}",
-  "customize.customize.noCards": "Panel nie ma kart. Dodaj je z listy.",
-  "customize.customize.addCards": "Dodaj karty",
-  "customize.customize.dragOnto": "Przeciągnij na panel",
   "customize.customize.allAdded": "Wszystkie karty są na panelu.",
   "customize.customize.addCard": "Dodaj: {name}",
   "ds.data.chart": "Wykres",

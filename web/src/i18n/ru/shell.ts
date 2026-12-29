@@ -250,19 +250,10 @@ export const ruShell = {
   "customize.customize.moved":
     "{name} перемещено на позицию {position} из {total}",
   "customize.customize.saveError": "Не удалось сохранить раскладку",
-  "customize.customize.title": "Настройка панели",
-  "customize.customize.banner":
-    "Настройка панели · перетаскивайте, выбирайте ширину, скрывайте ненужное",
   "customize.customize.reset": "Сбросить по умолчанию",
-  "customize.customize.cardsAria": "Карточки панели",
   "customize.customize.move": "Переместить {name}",
   "customize.customize.width": "Ширина: {name}",
-  "customize.customize.show": "Показать {name}",
   "customize.customize.hide": "Скрыть {name}",
-  "customize.customize.noCards":
-    "На панели нет карточек. Добавьте их из списка.",
-  "customize.customize.addCards": "Добавить карточки",
-  "customize.customize.dragOnto": "Перетащите на панель",
   "customize.customize.allAdded": "Все карточки уже на панели.",
   "customize.customize.addCard": "Добавить {name}",
   "ds.data.chart": "График",
