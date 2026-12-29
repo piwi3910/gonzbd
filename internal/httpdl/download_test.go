@@ -208,25 +208,38 @@ func TestHTTPResume(t *testing.T) {
 	if !bytes.Equal(readFile(t, res.Path), data) {
 		t.Fatal("the resumed file differs from the served one")
 	}
-	fetched := 0
-	for _, r := range srv.fileRequests() {
-		if r.rng == "bytes=0-0" {
-			continue // the probe
-		}
-		fetched++
+	// The server logs a request when its handler starts, which can be after the client of the first
+	// run cancelled it: such a late request of the interrupted run (a chunk that was in flight) lands
+	// in the log before the probe of this run. Only what follows the probe belongs to this run.
+	reqs := srv.fileRequests()
+	for len(reqs) > 0 && reqs[0].rng != "bytes=0-0" {
+		reqs = reqs[1:]
+	}
+	if len(reqs) == 0 {
+		t.Fatal("the resumed run sent no probe")
+	}
+	seen := map[int]bool{}
+	for _, r := range reqs[1:] { // reqs[0] is the probe
 		var from, to int
 		if _, err := fmt.Sscanf(r.rng, "bytes=%d-%d", &from, &to); err != nil {
 			t.Fatalf("range %q: %v", r.rng, err)
 		}
-		if bitSet(st.Done, from/(128<<10)) {
+		c := from / (128 << 10)
+		if bitSet(st.Done, c) {
 			t.Errorf("a chunk that was checkpointed as finished was requested again: %s", r.rng)
 		}
+		if seen[c] {
+			t.Errorf("chunk %d was requested twice by the resumed run", c)
+		}
+		seen[c] = true
 		if r.ifRange != `"v1"` {
 			t.Errorf("a ranged request without If-Range: %+v", r)
 		}
 	}
-	if fetched != 8-finished {
-		t.Errorf("the resumed run fetched %d chunks, want the %d that were missing", fetched, 8-finished)
+	for c := 0; c < 8; c++ {
+		if !bitSet(st.Done, c) && !seen[c] {
+			t.Errorf("chunk %d was missing and not requested", c)
+		}
 	}
 
 	t.Run("remote file changed", func(t *testing.T) {
