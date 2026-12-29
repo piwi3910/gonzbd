@@ -390,3 +390,39 @@ func TestStopRemovesProbeFile(t *testing.T) {
 		t.Fatalf("the temp folder holds %v after the stop, want nothing", entries)
 	}
 }
+
+// TestWriteProbeLeavesNoNamedFile: while a write probe runs, and after a kill
+// during it, the folder holds no ".gonzo-health-*" file. The probe unlinks its
+// file as soon as it has it open, so a listing of the incomplete folder (a
+// test, a file manager, a user) never shows one and a kill -9 cannot leave
+// one. Fails if: a probe file is visible in the folder at any moment while the
+// probe writes (it was, for the whole write, and a test that listed the
+// incomplete folder just after a restart saw it).
+func TestWriteProbeLeavesNoNamedFile(t *testing.T) {
+	dir := t.TempDir()
+	done := make(chan DiskFigure, 1)
+	go func() {
+		fig, _ := writeProbe(context.Background(), dir, 1<<40, 600*time.Millisecond)
+		done <- fig
+	}()
+	time.Sleep(100 * time.Millisecond) // past the instant between creating the file and unlinking it
+	var seen []string
+loop:
+	for {
+		select {
+		case fig := <-done:
+			if fig.Bytes == 0 {
+				t.Fatal("the probe wrote nothing, so the test proved nothing")
+			}
+			break loop
+		default:
+		}
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			seen = append(seen, e.Name())
+		}
+	}
+	if len(seen) != 0 {
+		t.Fatalf("the folder held %v while the probe ran", seen[:min(len(seen), 3)])
+	}
+}
