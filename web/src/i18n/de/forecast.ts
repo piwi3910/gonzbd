@@ -24,7 +24,7 @@ export const deForecast = {
     "PAR2 deckt {coverage_pct} % ab und {missing_pct} % scheinen zu fehlen",
   "forecast.reason.par2_none": "Keine PAR2-Wiederherstellungsdaten",
   "forecast.reason.par2_unknown":
-    "PAR2 recovery data is there, but its size is not known yet",
+    "PAR2-Wiederherstellungsdaten sind vorhanden, ihre Größe ist aber noch nicht bekannt",
   "forecast.reason.age_rate":
     "Vor {age} gepostet; Ihre Server haben in diesem Alter {rate_pct} % Erfolg",
   "forecast.reason.age_old":

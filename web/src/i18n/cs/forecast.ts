@@ -24,7 +24,7 @@ export const csForecast = {
     "PAR2 pokrývá {coverage_pct} % a zdá se, že chybí {missing_pct} %",
   "forecast.reason.par2_none": "Žádná obnovovací data PAR2",
   "forecast.reason.par2_unknown":
-    "PAR2 recovery data is there, but its size is not known yet",
+    "Data pro obnovu PAR2 jsou k dispozici, ale jejich velikost zatím není známa",
   "forecast.reason.age_rate":
     "Zveřejněno před {age}; vaše servery mají v tomto stáří úspěšnost {rate_pct} %",
   "forecast.reason.age_old":

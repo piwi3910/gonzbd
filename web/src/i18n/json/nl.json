@@ -1100,7 +1100,7 @@
   "forecast.reason.par2_covers": "PAR2 dekt {coverage_pct} % en {missing_pct} % lijkt te ontbreken",
   "forecast.reason.par2_none": "Geen PAR2-herstelgegevens",
   "forecast.reason.par2_short": "PAR2 dekt {coverage_pct} % maar {missing_pct} % lijkt te ontbreken",
-  "forecast.reason.par2_unknown": "PAR2 recovery data is there, but its size is not known yet",
+  "forecast.reason.par2_unknown": "Er zijn PAR2-herstelgegevens, maar hun grootte is nog niet bekend",
   "forecast.reason.sample_complete": "Alle {sampled} gecontroleerde artikelen staan op een server",
   "forecast.reason.sample_missing": "{missing} van de {sampled} gecontroleerde artikelen ontbreken op alle servers",
   "forecast.reason.sample_unavailable": "Er kon nu geen server over deze NZB worden bevraagd",

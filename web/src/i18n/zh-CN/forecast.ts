@@ -22,8 +22,7 @@ export const zhCNForecast = {
   "forecast.reason.par2_covers":
     "PAR2 覆盖 {coverage_pct} %，看起来缺失 {missing_pct} %",
   "forecast.reason.par2_none": "没有 PAR2 恢复数据",
-  "forecast.reason.par2_unknown":
-    "PAR2 recovery data is there, but its size is not known yet",
+  "forecast.reason.par2_unknown": "有 PAR2 恢复数据，但其大小尚不清楚",
   "forecast.reason.age_rate":
     "发布于 {age}前；您的服务器在该时间段的成功率为 {rate_pct} %",
   "forecast.reason.age_old": "发布于 {age}前；尚未测得该时间段的成功率",

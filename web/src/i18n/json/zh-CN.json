@@ -1100,7 +1100,7 @@
   "forecast.reason.par2_covers": "PAR2 覆盖 {coverage_pct} %，看起来缺失 {missing_pct} %",
   "forecast.reason.par2_none": "没有 PAR2 恢复数据",
   "forecast.reason.par2_short": "PAR2 覆盖 {coverage_pct} %，但看起来缺失 {missing_pct} %",
-  "forecast.reason.par2_unknown": "PAR2 recovery data is there, but its size is not known yet",
+  "forecast.reason.par2_unknown": "有 PAR2 恢复数据，但其大小尚不清楚",
   "forecast.reason.sample_complete": "全部 {sampled} 篇抽样文章都在某个服务器上",
   "forecast.reason.sample_missing": "{sampled} 篇抽样文章中有 {missing} 篇在所有服务器上缺失",
   "forecast.reason.sample_unavailable": "目前无法向任何服务器查询此 NZB",

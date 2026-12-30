@@ -1100,7 +1100,7 @@
   "forecast.reason.par2_covers": "PAR2 は {coverage_pct} % をカバーし、{missing_pct} % が欠落していると見られます",
   "forecast.reason.par2_none": "PAR2 の復旧データなし",
   "forecast.reason.par2_short": "PAR2 は {coverage_pct} % をカバーしますが、{missing_pct} % が欠落していると見られます",
-  "forecast.reason.par2_unknown": "PAR2 recovery data is there, but its size is not known yet",
+  "forecast.reason.par2_unknown": "PAR2 リカバリデータはありますが、そのサイズはまだわかりません",
   "forecast.reason.sample_complete": "サンプリングした {sampled} 件の記事はすべてサーバー上にあります",
   "forecast.reason.sample_missing": "サンプリングした {sampled} 件中 {missing} 件の記事がすべてのサーバーで欠落",
   "forecast.reason.sample_unavailable": "現在、この NZB について問い合わせできるサーバーがありません",

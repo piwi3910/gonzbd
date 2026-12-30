@@ -24,7 +24,7 @@ export const jaForecast = {
     "PAR2 は {coverage_pct} % をカバーし、{missing_pct} % が欠落していると見られます",
   "forecast.reason.par2_none": "PAR2 の復旧データなし",
   "forecast.reason.par2_unknown":
-    "PAR2 recovery data is there, but its size is not known yet",
+    "PAR2 リカバリデータはありますが、そのサイズはまだわかりません",
   "forecast.reason.age_rate":
     "{age}前に投稿。この経過期間でのサーバーの成功率は {rate_pct} % です",
   "forecast.reason.age_old":

@@ -24,7 +24,7 @@ export const svForecast = {
     "PAR2 täcker {coverage_pct} % och {missing_pct} % verkar saknas",
   "forecast.reason.par2_none": "Inga PAR2-återställningsdata",
   "forecast.reason.par2_unknown":
-    "PAR2 recovery data is there, but its size is not known yet",
+    "PAR2-återställningsdata finns, men storleken är ännu inte känd",
   "forecast.reason.age_rate":
     "Postades för {age} sedan; dina servrar har {rate_pct} % lyckade hämtningar vid den åldern",
   "forecast.reason.age_old":
