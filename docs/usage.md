@@ -655,6 +655,12 @@ premium ending** of notification channels, webhooks and push devices carries
 ([Notifications](notifications.md#events)). The sidebar's debrid line adds the accounts
 that are skipped and the premiums that end soon.
 
+A debrid account, a remote source or a site that goes down, and one that works again, raises one
+notification for each change: the activity entries `source.down` and `source.up`, which the event
+**Source down or back** of notification channels, webhooks and push devices carries
+([Notifications](notifications.md#events)). Gonzo reads the state of the sources every 30 seconds; a source that
+stays down or is switched off says nothing, and the state at startup is not announced.
+
 **Routing rules.** A category decides where a torrent goes; **rules** decide by more
 than its category. On the **Debrid** tab, under the accounts, **Routing rules** is an
 ordered list. For each download the first rule that is on and whose conditions all hold
