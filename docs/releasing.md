@@ -34,6 +34,14 @@ because pages that describe an older behaviour are the most common defect of a r
    `compare` workflows are green on the commit to tag.
 7. **Tag.** `git tag -a v<version> -m "gonzo <version>"` and push the tag.
 
+## Country data
+
+The image carries one month of the DB-IP IP to Country Lite database (CC BY 4.0), pinned in the
+`Dockerfile` (`GEO_MONTH`, `GEO_SHA256`). The workflow `geo-data.yml` runs on the 3rd of each month and
+opens a pull request for the new month; it never commits to `main`. Merge that pull request before a
+release to ship the current month. A pull request opened with the workflow token does not start the
+checks: close and reopen it (the image build verifies the checksum).
+
 ## Docs in every change
 
 Each pull request already answers for its docs: the `docs-map` workflow fails

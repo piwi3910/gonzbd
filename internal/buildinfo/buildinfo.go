@@ -62,6 +62,7 @@ func Licences() []Licence {
 	return []Licence{
 		{Name: "SQLite (through go-sqlite3)", Licence: "Public domain; go-sqlite3 is MIT"},
 		{Name: "golang.org/x/crypto", Licence: "BSD-3-Clause"},
+		{Name: "github.com/oschwald/maxminddb-golang/v2", Licence: "ISC", Note: "reads the country database"},
 		{Name: "golang.org/x/sys", Licence: "BSD-3-Clause"},
 		{Name: "gopkg.in/yaml.v3", Licence: "MIT and Apache-2.0"},
 		{Name: "github.com/bodgit/sevenzip", Licence: "BSD-3-Clause", Note: "7z extraction"},
@@ -71,6 +72,7 @@ func Licences() []Licence {
 		{Name: "rapidyenc", Licence: "Public domain (CC0)", Note: "yEnc decoding"},
 		{Name: "ParPar GF(2^16) kernels", Licence: "Public domain (CC0)", Note: "PAR2 repair"},
 		{Name: "UnRAR", Licence: "UnRAR licence (freeware)", Note: "RAR extraction; may not be used to create RAR archives"},
+		{Name: "IP Geolocation by DB-IP (IP to Country Lite database)", Licence: "CC BY 4.0", Note: "https://db-ip.com; places torrent peers in a country"},
 		{Name: "React and React DOM", Licence: "MIT", Note: "the web interface"},
 	}
 }

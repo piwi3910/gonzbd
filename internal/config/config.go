@@ -74,6 +74,9 @@ type Config struct {
 	// moved to WatchDir/.processed (or .failed). A sub-folder names the
 	// category. Empty turns the watcher off.
 	WatchDir string `json:"watch_dir"`
+	// GeoDB is the IP-to-country database (MMDB). Empty means the file the
+	// image carries; a missing file only turns the country lookup off.
+	GeoDB string `json:"geo_db"`
 	// APIKey and NZBKey, when set, replace the stored SABnzbd-style main and
 	// NZB API keys at startup (provisioning, tests). Empty keeps the stored
 	// keys, generated on first use. They are secrets and are masked in logs.
@@ -262,6 +265,7 @@ func Load(path string, environ []string) (Config, error) {
 		"GONZO_BASE_URL":       &c.BaseURL,
 		"GONZO_PUBLIC_URL":     &c.PublicURL,
 		"GONZO_WATCH_DIR":      &c.WatchDir,
+		"GONZO_GEO_DB":         &c.GeoDB,
 		"GONZO_API_KEY":        &c.APIKey,
 		"GONZO_NZB_KEY":        &c.NZBKey,
 	} {
@@ -527,6 +531,7 @@ func (c Config) LogValue() slog.Value {
 		slog.Int("extract_workers", c.ExtractWorkers),
 		slog.Int("worker_nice", c.WorkerNice),
 		slog.String("watch_dir", c.WatchDir),
+		slog.String("geo_db", c.GeoDB),
 		slog.Bool("url_fetch_allow_private", c.URLFetchAllowPrivate),
 		slog.String("trusted_proxies", strings.Join(c.TrustedProxies, ",")),
 		slog.Duration("shutdown_timeout", c.ShutdownTimeout.Std()),

@@ -91,3 +91,27 @@ The image carries the licence of every third-party component it includes at
 `third_party/llsqlite-stub` before `go mod download`, because `go.mod` replaces the torrent library's
 SQLite adapter with that stub (a second copy of the SQLite C library would not link next to the one
 Gonzo uses).
+
+### IP-to-country database
+
+The image carries the free DB-IP "IP to Country Lite" database
+(`/usr/share/gonzo/geo/dbip-country-lite.mmdb`, read-only, about 8 MB: a 4 MB
+download, so the image grows by that much compressed). It places an IP address
+in a country without asking an outside service. IP geolocation by
+[DB-IP](https://db-ip.com), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the credit is in
+`THIRD_PARTY_NOTICES.md`, on Settings, About and in the licence list of
+`GET /api/v1/about`.
+
+- The file is fetched at image build time, never at run time. `Dockerfile` pins
+  one month (`GEO_MONTH`) and the SHA-256 of that month's `.mmdb.gz`
+  (`GEO_SHA256`); the build fails when the checksum differs.
+- A monthly workflow (`.github/workflows/geo-data.yml`) looks for the next
+  month's file and opens a pull request that moves both pins. It never commits
+  to `main`; the new month reaches users with the next release.
+- Lookups read the file only and open no network connection. A binary or image
+  without the file starts normally; `GET /api/v1/about` then reports
+  `geo.available` as `false`. `GONZO_GEO_DB` points to a database elsewhere
+  (see [Configuration](configuration.md)).
+- The data is the lite edition: country accuracy is limited, and private,
+  loopback and link-local addresses have no country.

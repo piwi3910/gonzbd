@@ -95,6 +95,15 @@ export const plSettingsA = {
   "settings.aboutPane.buildDate": "Data kompilacji",
   "settings.aboutPane.goVersion": "Wersja Go",
   "settings.aboutPane.platform": "Platforma",
+  "settings.aboutPane.data.title": "Źródła danych",
+  "settings.aboutPane.data.description":
+    "Dane dołączone do Gonzo wraz z uznaniem autorstwa, którego wymaga ich licencja.",
+  "settings.aboutPane.geoCredit": "Geolokalizacja IP przez {source}",
+  "settings.aboutPane.geo": "IP na kraj",
+  "settings.aboutPane.geo.hint":
+    "Przypisuje peery torrentów do kraju bez pytania zewnętrznej usługi. Licencja CC BY 4.0.",
+  "settings.aboutPane.geoBuilt": "Baza z {month}",
+  "settings.aboutPane.geoMissing": "Brak w tej wersji",
   "settings.aboutPane.updates.title": "Aktualizacje",
   "settings.aboutPane.updates.description":
     "Dowiedz się, kiedy zostanie opublikowane nowe wydanie",

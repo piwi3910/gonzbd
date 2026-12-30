@@ -294,3 +294,5 @@ Gonzo is licensed under the [Apache License 2.0](LICENSE); see
 [NOTICE](NOTICE). The licences of every bundled third-party component are in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which the container image
 also carries at `/usr/share/doc/gonzo/THIRD_PARTY_NOTICES.md`.
+
+IP geolocation uses the free IP to Country Lite database by [DB-IP](https://db-ip.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (IP Geolocation by DB-IP, https://db-ip.com).

@@ -92,6 +92,15 @@ export const settingsA = {
   "settings.aboutPane.buildDate": "Build date",
   "settings.aboutPane.goVersion": "Go version",
   "settings.aboutPane.platform": "Platform",
+  "settings.aboutPane.data.title": "Data credits",
+  "settings.aboutPane.data.description":
+    "Data that ships with Gonzo, with the credit its licence asks for.",
+  "settings.aboutPane.geoCredit": "IP Geolocation by {source}",
+  "settings.aboutPane.geo": "IP to country",
+  "settings.aboutPane.geo.hint":
+    "Places torrent peers in a country without asking an outside service. Licensed under CC BY 4.0.",
+  "settings.aboutPane.geoBuilt": "Database of {month}",
+  "settings.aboutPane.geoMissing": "Not in this build",
   "settings.aboutPane.updates.title": "Updates",
   "settings.aboutPane.updates.description":
     "Find out when a new release is published",

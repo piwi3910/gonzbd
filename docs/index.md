@@ -44,6 +44,8 @@ Gonzo is licensed under the
 licences of the bundled components are in
 [THIRD_PARTY_NOTICES.md](https://github.com/piwi3910/gonzo/blob/main/THIRD_PARTY_NOTICES.md).
 
+IP geolocation uses the free IP to Country Lite database by [DB-IP](https://db-ip.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (IP Geolocation by DB-IP, https://db-ip.com).
+
 ## What it does
 
 Every feature family below has its own page; `docs/features.yml` lists them and

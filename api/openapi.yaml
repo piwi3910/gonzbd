@@ -14273,6 +14273,7 @@ components:
         - arch
         - licences
         - updates
+        - geo
       properties:
         version: { type: string }
         commit: { type: string }
@@ -14290,6 +14291,21 @@ components:
               licence: { type: string }
               note: { type: string }
         updates: { $ref: "#/components/schemas/UpdateStatus" }
+        geo:
+          type: object
+          description: >
+            The IP-to-country database the image carries (DB-IP IP to Country
+            Lite, CC BY 4.0) and the credit its licence asks for. A build
+            without the file starts normally and reports available false.
+          required: [available, source, source_url, licence]
+          properties:
+            available: { type: boolean }
+            source: { type: string, example: DB-IP }
+            source_url: { type: string, example: "https://db-ip.com" }
+            licence: { type: string, example: CC BY 4.0 }
+            built:
+              type: string
+              description: Month of the DB-IP release (YYYY-MM). Absent when unavailable.
     TorrentNetwork:
       type: object
       required:

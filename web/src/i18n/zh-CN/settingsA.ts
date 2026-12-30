@@ -90,6 +90,15 @@ export const zhCNSettingsA = {
   "settings.aboutPane.buildDate": "构建日期",
   "settings.aboutPane.goVersion": "Go 版本",
   "settings.aboutPane.platform": "平台",
+  "settings.aboutPane.data.title": "数据来源",
+  "settings.aboutPane.data.description":
+    "随 Gonzo 一起提供的数据，以及其许可证要求的署名。",
+  "settings.aboutPane.geoCredit": "IP 地理定位由 {source} 提供",
+  "settings.aboutPane.geo": "IP 转国家",
+  "settings.aboutPane.geo.hint":
+    "无需询问外部服务，即可将种子对等端归到某个国家。许可证为 CC BY 4.0。",
+  "settings.aboutPane.geoBuilt": "{month} 版数据库",
+  "settings.aboutPane.geoMissing": "此版本未包含",
   "settings.aboutPane.updates.title": "更新",
   "settings.aboutPane.updates.description": "了解新版本何时发布",
   "settings.aboutPane.check": "检查新版本",

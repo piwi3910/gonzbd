@@ -196,6 +196,13 @@ const about = {
     { name: "React and React DOM", licence: "MIT" },
   ],
   updates: { enabled: false, newer: false, ok: false },
+  geo: {
+    available: true,
+    source: "DB-IP",
+    source_url: "https://db-ip.com",
+    licence: "CC BY 4.0",
+    built: "2026-12",
+  },
 };
 const body = (api: ReturnType<typeof mockApi>, method: string, path: string) =>
   JSON.parse(
@@ -598,6 +605,36 @@ describe("About pane", () => {
     expect(screen.getByText("linux/amd64")).toBeTruthy();
     expect(screen.queryByText("Licences")).toBeNull();
     expect(screen.queryByText("UnRAR")).toBeNull();
+  });
+
+  // GONZBD-332: the DB-IP data is CC BY 4.0 and the credit with a link to db-ip.com is mandatory.
+  it("credits DB-IP with a link and says which database it has", async () => {
+    setup(
+      { route: "settings", param: "about" },
+      { "GET /api/v1/about": about },
+    );
+    const link = await screen.findByRole("link", {
+      name: "IP Geolocation by DB-IP",
+    });
+    expect(link.getAttribute("href")).toBe("https://db-ip.com");
+    expect(screen.getByText(/CC BY 4\.0/)).toBeTruthy();
+    expect(screen.getByText("Database of 2026-12")).toBeTruthy();
+  });
+
+  it("says when the build has no country database, and still credits DB-IP", async () => {
+    setup(
+      { route: "settings", param: "about" },
+      {
+        "GET /api/v1/about": {
+          ...about,
+          geo: { ...about.geo, available: false, built: undefined },
+        },
+      },
+    );
+    expect(await screen.findByText("Not in this build")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "IP Geolocation by DB-IP" }),
+    ).toBeTruthy();
   });
 
   // Off by default; turning it on is the admin's decision and the pane says what is sent.

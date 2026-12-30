@@ -94,6 +94,15 @@ export const svSettingsA = {
   "settings.aboutPane.buildDate": "Byggdatum",
   "settings.aboutPane.goVersion": "Go-version",
   "settings.aboutPane.platform": "Plattform",
+  "settings.aboutPane.data.title": "Datakällor",
+  "settings.aboutPane.data.description":
+    "Data som följer med Gonzo, med den källhänvisning som licensen kräver.",
+  "settings.aboutPane.geoCredit": "IP-geolokalisering av {source}",
+  "settings.aboutPane.geo": "IP till land",
+  "settings.aboutPane.geo.hint":
+    "Placerar torrent-peers i ett land utan att fråga en extern tjänst. Licens CC BY 4.0.",
+  "settings.aboutPane.geoBuilt": "Databas från {month}",
+  "settings.aboutPane.geoMissing": "Finns inte i den här versionen",
   "settings.aboutPane.updates.title": "Uppdateringar",
   "settings.aboutPane.updates.description":
     "Ta reda på när en ny version publiceras",
