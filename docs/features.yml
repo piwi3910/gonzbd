@@ -176,7 +176,7 @@ features:
     readme: true
   - name: "Reverse proxy"
     doc: docs/reverse-proxy.md
-    keywords: [proxy]
+    keywords: [proxy, "Let's Encrypt"]
     mention: "reverse proxy"
     readme: true
   - name: "DSCP traffic marking"

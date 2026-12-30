@@ -23,6 +23,7 @@ package httpserver
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -62,6 +63,7 @@ type Server struct {
 	trusted  []netip.Prefix
 	drain    atomic.Bool
 	onAccept atomic.Pointer[func(net.Conn)]
+	acme     atomic.Pointer[http.Handler] // answers /.well-known/acme-challenge/ while HTTPS is on
 
 	patMu    sync.Mutex
 	patterns []string // what Handle registered, for Patterns
@@ -141,6 +143,11 @@ func (s *Server) prefixed(pattern string) string {
 // Handler returns the full handler including logging and recovery.
 func (s *Server) Handler() http.Handler {
 	routed := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// The certificate authority's HTTP-01 request comes before sign-in and the base path.
+		if h := s.acme.Load(); h != nil && strings.HasPrefix(r.URL.Path, acmeChallengePath) {
+			(*h).ServeHTTP(w, r)
+			return
+		}
 		if h := s.wrapped.Load(); h != nil {
 			(*h).ServeHTTP(w, r)
 			return
@@ -148,6 +155,19 @@ func (s *Server) Handler() http.Handler {
 		s.mux.ServeHTTP(w, r)
 	})
 	return s.resolveClients(s.logRequests(s.recoverPanics(s.refuseWhileDraining(routed))))
+}
+
+// acmeChallengePath is where a certificate authority fetches an HTTP-01 answer (RFC 8555 section 8.3).
+const acmeChallengePath = "/.well-known/acme-challenge/"
+
+// SetACMEChallenge makes h answer the certificate authority's HTTP-01 requests on this server, ahead
+// of authentication; nil, the default, leaves the path to the normal routes (GONZBD-350).
+func (s *Server) SetACMEChallenge(h http.Handler) {
+	if h == nil {
+		s.acme.Store(nil)
+		return
+	}
+	s.acme.Store(&h)
 }
 
 // SetMiddleware wraps every route (probes and UI included) in mw from now
@@ -257,6 +277,37 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	case <-ctx.Done():
 	}
 	s.SetReady(false)
+	endRequests()
+	shutCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
+	defer cancel()
+	if err := srv.Shutdown(shutCtx); err != nil {
+		_ = srv.Close()
+		return err
+	}
+	if err := <-errc; err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}
+
+// ServeTLS serves the same handler on a second listener, over TLS with cfg, until ctx ends (GONZBD-350).
+// Unlike Serve it leaves the readiness probe alone: this listener comes and goes with a setting.
+func (s *Server) ServeTLS(ctx context.Context, ln net.Listener, cfg *tls.Config) error {
+	baseCtx, endRequests := context.WithCancel(context.WithoutCancel(ctx))
+	defer endRequests()
+	srv := &http.Server{
+		Handler:           s.Handler(),
+		ReadHeaderTimeout: 10 * time.Second,
+		TLSConfig:         cfg,
+		BaseContext:       func(net.Listener) context.Context { return baseCtx },
+	}
+	errc := make(chan error, 1)
+	go func() { errc <- srv.ServeTLS(acceptHook{ln, s}, "", "") }()
+	select {
+	case err := <-errc:
+		return err
+	case <-ctx.Done():
+	}
 	endRequests()
 	shutCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 	defer cancel()

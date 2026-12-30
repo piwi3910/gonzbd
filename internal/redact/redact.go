@@ -139,11 +139,18 @@ var (
 	bearerInText = lazyre.New(`(?i)\b(bearer|basic)\s+[a-z0-9._~+/=-]{8,}`)
 )
 
+// pemKeyInText matches a PEM private key block, such as the account key of the certificate
+// authority or the key of a certificate (GONZBD-350); an unterminated block runs to the end.
+var pemKeyInText = regexp.MustCompile(`(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)`)
+
 // String removes credentials from free text that may quote URLs, headers or
 // configuration, such as an error message.
 func String(s string) string {
 	if s == "" {
 		return s
+	}
+	if strings.Contains(s, "PRIVATE KEY-----") {
+		s = pemKeyInText.ReplaceAllString(s, Mask)
 	}
 	s = queryInText.ReplaceAllString(s, "${1}"+Mask)
 	s = userinfoInText.ReplaceAllString(s, "${1}"+Mask+"@")

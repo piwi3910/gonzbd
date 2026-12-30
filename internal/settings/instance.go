@@ -27,6 +27,9 @@ const (
 	// KeyDSCP is the DSCP marking per traffic class (GONZBD-258), JSON written
 	// by the dscp package; empty means off.
 	KeyDSCP = "dscp"
+	// KeyACME is the HTTPS certificate setting (GONZBD-350), JSON written by the acmetls package;
+	// empty means off. Keys and certificates are files under the state directory, not in here.
+	KeyACME = "acme"
 	// KeyUpdateCheck is "true" once an admin turned the release check on.
 	KeyUpdateCheck = "update_check_enabled"
 	// KeySpeedTestURL is the file the network speed test downloads (GONZBD-195).

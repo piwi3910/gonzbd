@@ -97,7 +97,9 @@ Both formats pass through the redacting handler of `internal/redact`:
 attributes whose key names a secret (`password`, `token`, `api_key`,
 `authorization`, `cookie`, ...) are replaced with `REDACTED`, and URL user
 info, secret query parameters (`apikey`, `r`, `token`, ...), `key=value`
-secrets and bearer tokens inside message text and error strings are masked.
+secrets, bearer tokens and PEM private keys (such as the account key and the
+certificate key of the HTTPS certificate) inside message text and error strings
+are masked.
 This is pattern matching, not a guarantee; do not log secrets on purpose.
 
 The activity log (the bell and the Activity page) is written with the next batch of
