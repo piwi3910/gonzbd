@@ -1,9 +1,13 @@
 {
-  "defaultdownloadfolder" : "/downloads/jd",
-  "maxsimultanedownloads" : 3,
-  "maxsimultanedownloadsperhost" : 1,
-  "downloadspeedlimit" : 2097152,
-  "downloadspeedlimitenabled" : true,
-  "autostartdownloadsonstartup" : false,
-  "iflfilenameexists" : "ASK_FOR_EACH_FILE"
+  "autostartdownloadsonstartup": false,
+  "defaultdownloadfolder": "/downloads/jd",
+  "downloadspeedlimit": 2097152,
+  "downloadspeedlimitenabled": true,
+  "downloadspeedlimitrememberedenabled": true,
+  "iflfilenameexists": "ASK_FOR_EACH_FILE",
+  "maxchunksperfile": 1,
+  "maxforceddownloads": 5,
+  "maxpluginretries": 3,
+  "maxsimultanedownloads": 3,
+  "maxsimultanedownloadsperhost": 1
 }

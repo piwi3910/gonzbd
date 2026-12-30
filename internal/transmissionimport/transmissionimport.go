@@ -151,6 +151,26 @@ var known = []string{
 
 type conf map[string]json.RawMessage
 
+// canonical renames the keys to the kebab-case spelling the rest of this file
+// reads. Transmission 4.1 can save settings.json in snake_case (the default of
+// Transmission 5, TR_SAVE_VERSION_FORMAT=5), and there the two ratio keys got
+// new names too (ratio-limit became seed_ratio_limit, ratio-limit-enabled
+// became seed_ratio_limited): libtransmission/api-compat.cc.
+func (c conf) canonical() conf {
+	out := make(conf, len(c))
+	for k, v := range c {
+		k = strings.ReplaceAll(k, "_", "-")
+		switch k {
+		case "seed-ratio-limit":
+			k = "ratio-limit"
+		case "seed-ratio-limited":
+			k = "ratio-limit-enabled"
+		}
+		out[k] = v
+	}
+	return out
+}
+
 func (c conf) has(k string) bool { _, ok := c[k]; return ok }
 
 func (c conf) str(k string) string {
@@ -182,6 +202,7 @@ func mapSettings(b []byte) (clientimport.Mapping, bool, error) {
 	if err := json.Unmarshal(b, &c); err != nil || c == nil {
 		return m, false, nil
 	}
+	c = c.canonical()
 	recognised := false
 	for _, k := range known {
 		if c.has(k) {

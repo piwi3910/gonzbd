@@ -422,3 +422,37 @@ func (queueParser) Parse([]byte) (clientimport.Mapping, error) {
 		{Key: "q", Kind: "queue", Name: "q"}, {Key: "h", Kind: "history", Name: "h"}, {Key: "p", Kind: "partial", Name: "p"},
 	}}, nil
 }
+
+// TestTransmissionImportSettingsFormats imports settings.json files in both
+// spellings Transmission saves: kebab-case (4.0, the default of 4.x) and
+// snake_case (TR_SAVE_VERSION_FORMAT=5, the default of 5). Key names, the
+// kB/s of 1000 bytes, the schedule bit mask and the two renamed ratio keys
+// match docs/Editing-Configuration-Files.md (current and 4.0.6) and
+// libtransmission/{session-settings.h,api-compat.cc,utils.cc} in
+// https://github.com/transmission/transmission.
+func TestTransmissionImportSettingsFormats(t *testing.T) {
+	for _, dir := range []string{"v4.0", "v4.1-snake"} {
+		t.Run(dir, func(t *testing.T) {
+			b, err := os.ReadFile(filepath.Join("testdata", dir, "settings.json")) //nolint:gosec // fixtures of this package
+			if err != nil {
+				t.Fatal(err)
+			}
+			e := newEnv(t)
+			got := byKey(e.preview(t, e.withRoot(t, b)))
+			for id, v := range map[string]string{
+				clientimport.SettingSpeedTorrent: "10000000", clientimport.SettingSpeedTorrentUp: "1000000",
+				clientimport.SettingAltSpeedTorrent: "2000000", clientimport.SettingAltSpeedTorrentUp: "500000",
+				clientimport.SettingSeedRatio: "2.5", clientimport.SettingSeedMinutes: "45", clientimport.SettingTorrentPort: "51413",
+			} {
+				if got[id].Details["value"] != v {
+					t.Errorf("%s = %v, want %s", id, got[id].Details["value"], v)
+				}
+			}
+			for _, k := range []string{"folder:complete", "folder:incomplete", "alt_speed_schedule", "rpc:login", "script", "peer-limit-global"} {
+				if _, ok := got[k]; !ok {
+					t.Errorf("%s missing", k)
+				}
+			}
+		})
+	}
+}

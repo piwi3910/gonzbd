@@ -19,6 +19,12 @@ is read from a zip: the `torrents/` and `resume/` folders and every `.torrent`,
 torrents are not imported. Stop Transmission before you copy the file: it
 rewrites `settings.json` when it quits.
 
+Transmission 4 saves the keys in kebab-case (`download-dir`); Transmission 4.1
+can save them in snake_case (`download_dir`, the default of Transmission 5).
+Both are read. The two ratio keys also have new names in snake_case:
+`ratio-limit` is `seed_ratio_limit` and `ratio-limit-enabled` is
+`seed_ratio_limited`. The tables below use the kebab-case names.
+
 ## What is imported
 
 | From Transmission                                   | Becomes in Gonzo                                                                                                                                                                                                                                                                                                |
