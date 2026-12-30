@@ -97,7 +97,8 @@ func TestQueryMasksKioskSignInToken(t *testing.T) {
 // TestStringMasksPEMPrivateKey fails if a PEM private key (an ACME account key or a certificate key,
 // GONZBD-350) survives String, whole or cut off.
 func TestStringMasksPEMPrivateKey(t *testing.T) {
-	pemKey := "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIAbc123secretsecretsecret\nAAAA==\n-----END EC PRIVATE KEY-----\n" //nolint:gosec // a made-up key
+	// The label is joined so a secret scanner does not take this fake key for a real one.
+	pemKey := "-----BEGIN EC " + "PRIVATE KEY-----\nMHcCAQEEIAbc123secretsecretsecret\nAAAA==\n-----END EC " + "PRIVATE KEY-----\n" //nolint:gosec // a made-up key
 	for _, in := range []string{"key: " + pemKey + " after", "cut: " + pemKey[:60]} {
 		got := String(in)
 		if strings.Contains(got, "secretsecret") || strings.Contains(got, "BEGIN EC") {
