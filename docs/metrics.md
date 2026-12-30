@@ -297,7 +297,12 @@ the wire. `GET /api/v1/metrics/series/servers?window=&step=` returns the same
 per server (and the global figures to compare), which feeds the "Downloaded per
 server" view of the Dashboard and the Usenet tab of Sources. A gap (Gonzo was not
 running) counts as zero bytes. The Statistics view's daily totals come from
-their own tables and are unchanged. The Dashboard picks the step of the bars by
+their own tables and are unchanged. The debrid cache hit rate (GONZBD-325) is
+one more of them: each cache check made for a torrent meant for a debrid account
+is a row in `stats_debrid_cache` (time, account, `cached`, `not_cached` or
+`unknown`), shown as `cache_hits`, `cache_checks` and `cache_rate` of
+`GET /api/v1/stats/protocols`; unknown answers are left out of the rate, and a
+statistics reset and the 13-month retention delete the rows. The Dashboard picks the step of the bars by
 range: 1 minute for 1h, 5 minutes for 6h, 15 minutes for 24h, 1 hour for 7d,
 1 day for 30d.
 

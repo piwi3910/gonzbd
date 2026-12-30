@@ -6294,6 +6294,14 @@ paths:
         `avg_ratio` the mean ratio of the seeds that ended in the range; seeds
         without a recorded ratio are left out of the mean, and it is null when
         none has one (GONZBD-323).
+        The answer also holds the debrid cache hit rate of the range (GONZBD-325):
+        every torrent or magnet that was checked against a debrid account records
+        whether the service had it (`cached`), had not (`not_cached`) or gave no
+        answer (`unknown`: the service has no cache check, the check failed, or the
+        item has no info hash), also when the torrent was then refused or sent to
+        the BitTorrent client. Items sent to a named account, or in a category that
+        asks nothing, are not checked and not counted. A statistics reset clears
+        the counts and the retention removes old ones.
       parameters:
         - $ref: "#/components/parameters/StatsFrom"
         - $ref: "#/components/parameters/StatsTo"
@@ -6307,6 +6315,21 @@ paths:
                 properties:
                   from: { type: string }
                   to: { type: string }
+                  cache_hits:
+                    { type: integer, description: Checks that found the torrent cached. }
+                  cache_checks:
+                    {
+                      type: integer,
+                      description: Checks that got an answer, cached or not cached. The denominator of the rate; unknown checks are not in it.,
+                    }
+                  cache_unknown:
+                    { type: integer, description: Checks that got no answer. }
+                  cache_rate:
+                    {
+                      type: number,
+                      nullable: true,
+                      description: cache_hits / cache_checks; null (not 0) when the range has no answered check.,
+                    }
                   protocols:
                     type: array
                     items:

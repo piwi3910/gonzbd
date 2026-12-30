@@ -217,6 +217,9 @@ func (s *Service) planRoutes(ctx context.Context, subs []Submission) []error {
 		default:
 			in.Why = debrid.ReasonCheckFailed
 		}
+		if s.o.OnCacheCheck != nil {
+			s.o.OnCacheCheck(ctx, a.rt.ID, string(in.Cache))
+		}
 		d := debrid.Decide(in)
 		s.log.Info("intake: debrid route", "service", string(a.acct.Service), "route", string(d.Route), "reason", d.Code)
 		rec := withRule(routeOf(d), a.rt.Rule)

@@ -558,6 +558,13 @@ than 15 seconds, or the torrent has no readable info hash. Without that second l
 such a torrent is treated as **not cached**. A list in which a cached, an uncached
 and an unplaced torrent all go to the service asks the service nothing.
 
+Each cache check is counted for the statistics (GONZBD-325): `cached`, `not cached` or
+`unknown` with the account and the time, also when the torrent is then refused. The
+**cache hit rate** is the cached share of the checks that got an answer; unknown
+answers (Real-Debrid and AllDebrid have no cache check) are left out of it, and a range
+without an answered check shows no rate rather than 0 percent. It is part of
+`GET /api/v1/stats/protocols`, and resetting the statistics clears it.
+
 In Settings, Categories, the choices **If it is not cached** and **If the service
 cannot say** offer the usual orders (_Send to debrid anyway_, _Download with the
 BitTorrent client_, _Refuse_); any other order, set through the API

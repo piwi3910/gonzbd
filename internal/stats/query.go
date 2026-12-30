@@ -541,6 +541,8 @@ type ProtocolsResult struct {
 	From      string        `json:"from"`
 	To        string        `json:"to"`
 	Protocols []ProtocolRow `json:"protocols"`
+	// DebridCache is the share of the torrents sent to a debrid service that it already had (GONZBD-325).
+	DebridCache
 }
 
 // Protocols returns the bytes and the job outcomes per protocol over the range. nzb is always listed.
@@ -573,6 +575,10 @@ func (s *Service) Protocols(ctx context.Context, r Range) (ProtocolsResult, erro
 	}
 	if !slices.ContainsFunc(res.Protocols, func(p ProtocolRow) bool { return p.Protocol == string(job.KindNZB) }) {
 		res.Protocols = append(res.Protocols, ProtocolRow{Protocol: string(job.KindNZB)})
+	}
+	var err2 error
+	if res.DebridCache, err2 = s.DebridCache(ctx, r); err2 != nil {
+		return res, err2
 	}
 	for i := range res.Protocols {
 		p := &res.Protocols[i]

@@ -335,6 +335,7 @@ var pruneStatements = []string{
 	`DELETE FROM stats_day_heat WHERE day < ?`,
 	`DELETE FROM stats_day_protocol WHERE day < ?`,
 	`DELETE FROM stats_repair_save WHERE day < ?`,
+	`DELETE FROM stats_debrid_cache WHERE day < ?`,
 }
 
 // HourRetention is how long the per-server hourly rows are kept: enough for the
