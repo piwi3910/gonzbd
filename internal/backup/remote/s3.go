@@ -7,6 +7,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"io"
 	"net"
 	"net/http"
@@ -60,7 +61,7 @@ func newHTTPClient(c Config, env Env) *http.Client {
 	tc, _ := tlsConfig("", c, env)
 	return &http.Client{Transport: &http.Transport{
 		Proxy:                 proxy,
-		DialContext:           (&net.Dialer{Timeout: env.timeout()}).DialContext,
+		DialContext:           netdns.Dial(&net.Dialer{Timeout: env.timeout()}),
 		TLSClientConfig:       tc,
 		TLSHandshakeTimeout:   env.timeout(),
 		ResponseHeaderTimeout: 2 * env.timeout(),

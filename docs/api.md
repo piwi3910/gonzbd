@@ -97,6 +97,14 @@ each server's last outcome as a code (`dns_timeout`, `dns_unreachable`, `dns_ser
 A change applies to the next lookup, with no restart. The BitTorrent client never uses these servers, see
 [torrents-network.md](torrents-network.md).
 
+`PUT /api/v1/settings/network` also takes `ipv6` (GONZBD-344): `enabled` (default), `prefer_ipv4` or `disabled`, for
+networks where IPv6 is broken. With `prefer_ipv4` a name's IPv4 addresses are tried first and the IPv6 ones after; with
+`disabled` no outbound connection uses `tcp6`, `udp6` or an IPv6 address, and a news server set to IPv6 only fails with
+a clear error. It applies to the next connection, with no restart, to every connection Gonzo opens itself (news
+servers, indexers, debrid, web downloads, remote sources, webhooks, push services, e-mail, plugins, backup targets,
+the update check). The BitTorrent client follows `/settings/torrent-network` instead, and the listener of Gonzo's own
+web server and API is not changed.
+
 The native API under `/api/v1/` is public and supported, next to the
 SABnzbd-compatible one (GONZBD-ADR-18). The web interface uses the same
 endpoints, so everything Gonzo can do is available to scripts and other tools,

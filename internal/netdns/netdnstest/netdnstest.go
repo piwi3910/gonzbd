@@ -24,6 +24,13 @@ func (s *Server) Queries() int { return int(s.queries.Load()) }
 // queries with an empty answer, and any other name with NXDOMAIN. It stops with the test.
 func Serve(t *testing.T, hosts map[string]string) *Server {
 	t.Helper()
+	return ServeDual(t, hosts, nil)
+}
+
+// ServeDual is Serve that also answers AAAA queries from aaaa (name without the trailing dot to an
+// IPv6 address); a name missing there gets an empty AAAA answer.
+func ServeDual(t *testing.T, hosts, aaaa map[string]string) *Server {
+	t.Helper()
 	pc, err := net.ListenPacket("udp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -49,6 +56,11 @@ func Serve(t *testing.T, hosts map[string]string) *Server {
 			switch {
 			case !ok:
 				resp.RCode = dnsmessage.RCodeNameError
+			case q.Type == dnsmessage.TypeAAAA:
+				if v6, ok := aaaa[name[:len(name)-1]]; ok {
+					a := netip.MustParseAddr(v6).As16()
+					resp.Answers = []dnsmessage.Resource{{Header: dnsmessage.ResourceHeader{Name: q.Name, Type: dnsmessage.TypeAAAA, Class: dnsmessage.ClassINET, TTL: 1}, Body: &dnsmessage.AAAAResource{AAAA: a}}}
+				}
 			case q.Type == dnsmessage.TypeA:
 				a := netip.MustParseAddr(ip).As4()
 				resp.Answers = []dnsmessage.Resource{{Header: dnsmessage.ResourceHeader{Name: q.Name, Type: dnsmessage.TypeA, Class: dnsmessage.ClassINET, TTL: 1}, Body: &dnsmessage.AResource{A: a}}}

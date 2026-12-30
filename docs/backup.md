@@ -246,6 +246,10 @@ environment variables. SFTP, FTP, SMB and a mounted folder connect directly:
 their protocols are not carried by an HTTP proxy, so the container needs a
 route to them.
 
+S3, WebDAV, SFTP, FTP and SMB look up the name of the destination with the DNS servers and the IPv6 setting of
+Settings, Network and proxy (`dns_servers`, `ipv6`). With IPv6 disabled an FTP connection, including its data
+connections, uses no IPv6 socket.
+
 ### NFS and SMB as a mounted folder
 
 Gonzo runs as an unprivileged user in a container with a read-only root file

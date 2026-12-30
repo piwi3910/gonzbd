@@ -457,6 +457,14 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			logger.Warn("ignoring the stored DNS servers", "err", err)
 		}
 	}
+	// GONZBD-344: the IPv6 mode of outbound connections; unset means enabled.
+	if v, _, err := sets.Get(ctx, settings.KeyIPv6Mode); err == nil && v != "" {
+		if m, err := netdns.ParseIPv6Mode(v); err == nil {
+			netdns.Default.SetIPv6(m)
+		} else {
+			logger.Warn("ignoring the stored IPv6 mode", "err", err)
+		}
+	}
 	// GONZBD-258: DSCP marking per traffic class, off unless an admin turned it on.
 	marker := dscp.New(logger)
 	if v, _, err := sets.Get(ctx, settings.KeyDSCP); err == nil {

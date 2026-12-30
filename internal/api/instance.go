@@ -313,6 +313,10 @@ type networkDTO struct {
 	// DNSStatus is the last outcome per DNS server: code is empty when it answered, else
 	// dns_timeout, dns_unreachable or dns_servfail.
 	DNSStatus []netdns.Status `json:"dns_status"`
+	// IPv6 is how outbound connections treat IPv6: enabled (default), prefer_ipv4 (IPv4 addresses
+	// first, IPv6 after) or disabled (no tcp6, udp6 or IPv6 address). The torrent client follows
+	// /settings/torrent-network and the listener is unaffected.
+	IPv6 string `json:"ipv6"`
 	// Listen is the address the server listens on; it is set with
 	// GONZO_LISTEN and cannot be changed here.
 	Listen string `json:"listen"`
@@ -328,7 +332,7 @@ type networkDTO struct {
 }
 
 func (a *API) network(ctx context.Context) (networkDTO, error) {
-	d := networkDTO{TrustedProxies: []string{}, Provisioned: []string{}, Listen: a.runtime.Listen, DNSServers: []string{}, DNSStatus: []netdns.Status{}}
+	d := networkDTO{TrustedProxies: []string{}, Provisioned: []string{}, Listen: a.runtime.Listen, DNSServers: []string{}, DNSStatus: []netdns.Status{}, IPv6: string(netdns.IPv6Enabled)}
 	d.Running.TrustedProxies = append([]string{}, a.runtime.TrustedProxies...)
 	d.Running.PublicURL = a.runtime.PublicURL
 	if a.settings == nil {
@@ -362,6 +366,11 @@ func (a *API) network(ctx context.Context) (networkDTO, error) {
 	}
 	if a.dns != nil {
 		d.DNSStatus = a.dns.Status()
+	}
+	if raw, err := a.settings.String(ctx, settings.KeyIPv6Mode, ""); err != nil {
+		return d, err
+	} else if m, err := netdns.ParseIPv6Mode(raw); err == nil {
+		d.IPv6 = string(m)
 	}
 	for _, k := range []string{"trusted_proxies", "public_url"} {
 		if a.runtime.Provisioned[k] {
@@ -398,6 +407,7 @@ func (a *API) putNetwork(w http.ResponseWriter, r *http.Request) {
 		OutboundProxy  *string   `json:"outbound_proxy"`
 		NewsProxy      *string   `json:"news_proxy"`
 		DNSServers     *[]string `json:"dns_servers"`
+		IPv6           *string   `json:"ipv6"`
 	}
 	if !decodeBody(w, r, &body) {
 		return
@@ -406,6 +416,14 @@ func (a *API) putNetwork(w http.ResponseWriter, r *http.Request) {
 	var proxies []string
 	var public, out, news string
 	var dnsList []string
+	var ipv6 netdns.IPv6Mode
+	if body.IPv6 != nil {
+		var err error
+		if ipv6, err = netdns.ParseIPv6Mode(*body.IPv6); err != nil {
+			writeFieldErr(w, "invalid IPv6 mode", err.Error(), "ipv6")
+			return
+		}
+	}
 	if body.DNSServers != nil {
 		var err error
 		if dnsList, err = netdns.Normalize(*body.DNSServers); err != nil {
@@ -504,6 +522,15 @@ func (a *API) putNetwork(w http.ResponseWriter, r *http.Request) {
 		}
 		if a.dns != nil {
 			_ = a.dns.Set(dnsList)
+		}
+	}
+	if body.IPv6 != nil {
+		if err := a.settings.Set(ctx, settings.KeyIPv6Mode, string(ipv6)); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if a.dns != nil {
+			a.dns.SetIPv6(ipv6)
 		}
 	}
 	a.note(r, "settings.network", activity.SourceSettings, activity.LevelInfo, "Network settings changed", "")

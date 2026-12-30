@@ -2,6 +2,7 @@ package netdns_test
 
 import (
 	"context"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -188,5 +189,99 @@ func TestDNSSettingReadOnlyFS(t *testing.T) {
 	entries, err := os.ReadDir(dir)
 	if err != nil || len(entries) != 0 {
 		t.Fatalf("directory has %v (%v), want it untouched", entries, err)
+	}
+}
+
+// recordingDial records what a Set.Wrap'd dialer asks the base dialer to dial, and fails every
+// dial so that the whole list of candidates is walked.
+type recordingDial struct {
+	seen []string
+	fail bool
+}
+
+func (r *recordingDial) dial(_ context.Context, network, addr string) (net.Conn, error) {
+	r.seen = append(r.seen, network+" "+addr)
+	if r.fail {
+		return nil, &net.OpError{Op: "dial", Err: os.ErrDeadlineExceeded}
+	}
+	c, _ := net.Pipe()
+	return c, nil
+}
+
+// TestOutboundDialerIPv6Modes covers GONZBD-344: with disabled no dial uses tcp6, udp6 or an IPv6
+// address; with prefer_ipv4 the IPv4 addresses of a name are tried first and the IPv6 ones follow.
+// Fails if: disabled lets tcp6, udp6 or an IPv6 literal or answer through, plain tcp is not pinned to
+// tcp4, prefer_ipv4 tries an IPv6 address before an IPv4 one or never falls back to IPv6, or enabled
+// changes what the dial does.
+func TestOutboundDialerIPv6Modes(t *testing.T) {
+	var set netdns.Set
+	fake := netdnstest.ServeDual(t, map[string]string{"dual.example": "192.0.2.7"}, map[string]string{"dual.example": "2001:db8::7"})
+	if err := set.Set([]string{fake.Addr}); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	run := func(mode netdns.IPv6Mode, network, addr string) ([]string, error) {
+		set.SetIPv6(mode)
+		r := &recordingDial{fail: true}
+		_, err := set.Wrap(r.dial)(ctx, network, addr)
+		return r.seen, err
+	}
+
+	// disabled
+	for _, c := range []struct{ network, addr string }{
+		{"tcp6", "dual.example:443"}, {"udp6", "dual.example:53"}, {"tcp", "[2001:db8::1]:443"}, {"tcp6", "192.0.2.1:80"},
+	} {
+		seen, err := run(netdns.IPv6Disabled, c.network, c.addr)
+		if !errors.Is(err, netdns.ErrIPv6Disabled) || len(seen) != 0 {
+			t.Errorf("disabled %s %s: err=%v dialed=%v, want a refusal before any dial", c.network, c.addr, err, seen)
+		}
+	}
+	seen, _ := run(netdns.IPv6Disabled, "tcp", "dual.example:443")
+	if got := strings.Join(seen, ","); got != "tcp4 192.0.2.7:443" {
+		t.Errorf("disabled, dual-stack name: dialed %q, want only the IPv4 address on tcp4", got)
+	}
+	seen, _ = run(netdns.IPv6Disabled, "udp", "dual.example:53")
+	if got := strings.Join(seen, ","); got != "udp4 192.0.2.7:53" {
+		t.Errorf("disabled udp: dialed %q", got)
+	}
+	// Without DNS servers plain tcp is pinned to tcp4 for the system resolver too.
+	var sys netdns.Set
+	sys.SetIPv6(netdns.IPv6Disabled)
+	r := &recordingDial{fail: true}
+	_, _ = sys.Wrap(r.dial)(ctx, "tcp", "host.invalid:80")
+	if got := strings.Join(r.seen, ","); got != "tcp4 host.invalid:80" {
+		t.Errorf("disabled, system resolver: dialed %q, want tcp4", got)
+	}
+
+	// prefer_ipv4: the answer holds an AAAA first in some resolvers; IPv4 still goes first.
+	seen, _ = run(netdns.IPv6PreferIPv4, "tcp", "dual.example:443")
+	if got := strings.Join(seen, ","); got != "tcp 192.0.2.7:443,tcp [2001:db8::7]:443" {
+		t.Errorf("prefer_ipv4: dialed %q, want IPv4 first then IPv6", got)
+	}
+	// An IPv4 address that connects ends it: IPv6 is never touched.
+	set.SetIPv6(netdns.IPv6PreferIPv4)
+	ok := &recordingDial{}
+	c, err := set.Wrap(ok.dial)(ctx, "tcp", "dual.example:443")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = c.Close()
+	if len(ok.seen) != 1 || !strings.Contains(ok.seen[0], "192.0.2.7") {
+		t.Errorf("prefer_ipv4 with a working IPv4: dialed %v", ok.seen)
+	}
+
+	// enabled: what the family of the network says, unchanged.
+	seen, _ = run(netdns.IPv6Enabled, "tcp6", "dual.example:443")
+	if got := strings.Join(seen, ","); got != "tcp6 [2001:db8::7]:443" {
+		t.Errorf("enabled tcp6: dialed %q", got)
+	}
+	// Lookups follow the mode too (news servers and the SOCKS5 path look names up themselves).
+	set.SetIPv6(netdns.IPv6Disabled)
+	if _, err := set.LookupNetIP(ctx, "ip6", "dual.example"); err == nil {
+		t.Error("disabled: an ip6 lookup succeeded")
+	}
+	ips, err := set.LookupNetIP(ctx, "ip", "dual.example")
+	if err != nil || len(ips) != 1 || !ips[0].Is4() {
+		t.Errorf("disabled: lookup = %v, %v, want the IPv4 address only", ips, err)
 	}
 }

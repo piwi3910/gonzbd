@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"io"
 	"io/fs"
 	"net"
@@ -109,7 +110,7 @@ func dialSFTP(ctx context.Context, c Config, s Secrets, env Env) (*sftp.Client, 
 	}
 	addr := hostPort(c.Host, c.Port, 22)
 	d := net.Dialer{Timeout: env.timeout()}
-	conn, err := d.DialContext(ctx, "tcp", addr)
+	conn, err := netdns.Dial(&d)(ctx, "tcp", addr)
 	if err != nil {
 		return nil, nil, err
 	}

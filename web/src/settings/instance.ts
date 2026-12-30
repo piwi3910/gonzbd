@@ -33,6 +33,7 @@ export interface NetworkSettings {
   /** The SOCKS5 proxy news server connections use unless a server has its own. */
   news_proxy: string;
   dns_servers: string[];
+  ipv6: "enabled" | "prefer_ipv4" | "disabled";
   dns_status: { server: string; code?: string; at: string }[];
   listen: string;
   running: { trusted_proxies: string[]; public_url: string };

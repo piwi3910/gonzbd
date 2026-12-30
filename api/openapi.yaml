@@ -2719,6 +2719,8 @@ paths:
         downloads, webhooks and the update check look names up at (empty means
         the system resolver); dns_status is the last outcome per server. The
         torrent client bound to an interface or a SOCKS5 proxy never uses them.
+        ipv6 is enabled, prefer_ipv4 or disabled and applies to new outbound
+        connections only; the torrent client and the listener are not affected.
         listen is read-only (GONZO_LISTEN).
       responses:
         "200":
@@ -2740,7 +2742,11 @@ paths:
         applies to the next lookup, no restart needed, and a server that does
         not answer falls through to the next. The failure of a server is
         reported as a code in dns_status (dns_timeout, dns_unreachable,
-        dns_servfail).
+        dns_servfail). ipv6 is enabled (default), prefer_ipv4 (IPv4 addresses
+        are tried first, IPv6 after) or disabled (no outbound connection uses
+        tcp6, udp6 or an IPv6 address); it applies to the next connection, no
+        restart needed. The torrent client follows /settings/torrent-network
+        and the listener is unaffected.
       requestBody:
         required: true
         content:
@@ -2753,6 +2759,7 @@ paths:
                 outbound_proxy: { type: string }
                 news_proxy: { type: string }
                 dns_servers: { type: array, maxItems: 4, items: { type: string } }
+                ipv6: { type: string, enum: [enabled, prefer_ipv4, disabled] }
       responses:
         "200":
           description: The settings now stored.
@@ -14128,6 +14135,7 @@ components:
         - news_proxy
         - dns_servers
         - dns_status
+        - ipv6
         - listen
         - running
         - provisioned
@@ -14138,6 +14146,10 @@ components:
         outbound_proxy: { type: string }
         news_proxy: { type: string }
         dns_servers: { type: array, items: { type: string } }
+        ipv6:
+          type: string
+          enum: [enabled, prefer_ipv4, disabled]
+          description: How outbound connections treat IPv6; not the torrent client or the listener.
         dns_status:
           type: array
           description: The last outcome per configured DNS server, in list order.

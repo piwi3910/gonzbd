@@ -9,7 +9,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -478,7 +480,7 @@ func redactURL(raw string) string {
 func (m *Manager) httpClient() *http.Client {
 	return &http.Client{
 		Timeout: fetchTimeout,
-		Transport: &http.Transport{Proxy: m.o.Proxy.Func(nil), DisableKeepAlives: true, TLSHandshakeTimeout: 15 * time.Second,
+		Transport: &http.Transport{Proxy: m.o.Proxy.Func(nil), DialContext: netdns.Dial(&net.Dialer{Timeout: 30 * time.Second}), DisableKeepAlives: true, TLSHandshakeTimeout: 15 * time.Second,
 			ResponseHeaderTimeout: 30 * time.Second},
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {

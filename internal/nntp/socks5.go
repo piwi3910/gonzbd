@@ -94,7 +94,7 @@ var socksReplies = map[byte]string{
 // bound to for the target connection (invalid when unspecified).
 func dialSOCKS5(ctx context.Context, d *net.Dialer, proxy *url.URL, host string, port int) (net.Conn, netip.Addr, error) {
 	paddr := net.JoinHostPort(proxy.Hostname(), portOr(proxy.Port(), "1080"))
-	nc, err := d.DialContext(ctx, "tcp", paddr)
+	nc, err := netdns.Dial(d)(ctx, "tcp", paddr)
 	if err != nil {
 		return nil, netip.Addr{}, &ProxyError{Proxy: proxyLabel(proxy), Err: err}
 	}
