@@ -31,6 +31,7 @@ const DriverName = "sqlite3_gonzo"
 
 func init() {
 	sql.Register(DriverName, &sqlite3.SQLiteDriver{ConnectHook: func(c *sqlite3.SQLiteConn) error {
+		observeQueries(c)
 		_, err := c.Exec(`PRAGMA temp_store = MEMORY`, nil)
 		return err
 	}})

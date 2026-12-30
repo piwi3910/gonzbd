@@ -57,6 +57,15 @@ export const frQueue = {
     "Aucune explication n'a été enregistrée pour cette tâche.",
   "queue.explanation.start": "début",
   "queue.explanation.technical": "Détails techniques",
+  "queue.facts.articles_ok_percent": "{percent} % des articles",
+  "queue.facts.cached":
+    "{cached, select, cached {en cache} not_cached {pas en cache} other {cache inconnu}}",
+  "queue.facts.host": "depuis {host}",
+  "queue.facts.mirrors": "{count, plural, one {# miroir} other {# miroirs}}",
+  "queue.facts.peers": "{count, plural, one {# pair} other {# pairs}}",
+  "queue.facts.seeds": "{count, plural, one {# seed} other {# seeds}}",
+  "queue.facts.servers": "{count, plural, one {# serveur} other {# serveurs}}",
+  "queue.facts.service": "via {service}",
   "queue.importFolder.description":
     "Ajoute tous les fichiers NZB d’un dossier du serveur, y compris compressés ou zippés. Les torrents et les autres fichiers sont laissés de côté. Les fichiers restent où ils sont, sauf s’il s’agit du dossier surveillé.",
   "queue.importFolder.folder": "Dossier sur le serveur",

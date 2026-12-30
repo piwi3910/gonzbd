@@ -76,6 +76,8 @@ type UploadStats struct {
 	Rate int64
 	// Uploaded and Downloaded are the payload bytes moved since the torrent entered the client.
 	Uploaded, Downloaded int64
+	// Peers are the connections, Seeds the ones of them that have every piece (GONZBD-310).
+	Peers, Seeds int
 }
 
 // UploadStats reports the upload numbers of the torrent of job id; false when it is not in the client.
@@ -89,7 +91,8 @@ func (d *Downloader) UploadStats(id string) (UploadStats, bool) {
 		return UploadStats{}, false
 	}
 	st := lt.t.Stats()
-	out := UploadStats{Downloaded: st.BytesReadUsefulData.Int64(), Uploaded: st.BytesWrittenData.Int64()}
+	out := UploadStats{Downloaded: st.BytesReadUsefulData.Int64(), Uploaded: st.BytesWrittenData.Int64(),
+		Peers: st.ActivePeers, Seeds: st.ConnectedSeeders}
 	lt.mu.Lock()
 	_, out.Rate = lt.rates.sample(time.Now(), out.Downloaded, out.Uploaded)
 	lt.mu.Unlock()

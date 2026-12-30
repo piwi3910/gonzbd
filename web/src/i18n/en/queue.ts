@@ -51,6 +51,15 @@ export const queue = {
   "queue.explanation.none": "No explanation was recorded for this job.",
   "queue.explanation.start": "start",
   "queue.explanation.technical": "Technical details",
+  "queue.facts.articles_ok_percent": "{percent}% of articles",
+  "queue.facts.cached":
+    "{cached, select, cached {cached} not_cached {not cached} other {cache unknown}}",
+  "queue.facts.host": "from {host}",
+  "queue.facts.mirrors": "{count, plural, one {# mirror} other {# mirrors}}",
+  "queue.facts.peers": "{count, plural, one {# peer} other {# peers}}",
+  "queue.facts.seeds": "{count, plural, one {# seed} other {# seeds}}",
+  "queue.facts.servers": "{count, plural, one {# server} other {# servers}}",
+  "queue.facts.service": "via {service}",
   "queue.importFolder.description":
     "Adds every NZB file in a folder on the server, also zipped or compressed ones. Torrents and other files are left alone. The files stay where they are, unless it is the watched folder.",
   "queue.importFolder.folder": "Folder on the server",

@@ -54,6 +54,19 @@ export const ruQueue = {
   "queue.explanation.none": "Для этого задания пояснений не записано.",
   "queue.explanation.start": "начало",
   "queue.explanation.technical": "Технические подробности",
+  "queue.facts.articles_ok_percent": "{percent}% статей",
+  "queue.facts.cached":
+    "{cached, select, cached {в кеше} not_cached {не в кеше} other {кеш неизвестен}}",
+  "queue.facts.host": "с {host}",
+  "queue.facts.mirrors":
+    "{count, plural, one {# зеркало} few {# зеркала} many {# зеркал} other {# зеркала}}",
+  "queue.facts.peers":
+    "{count, plural, one {# пир} few {# пира} many {# пиров} other {# пира}}",
+  "queue.facts.seeds":
+    "{count, plural, one {# сид} few {# сида} many {# сидов} other {# сида}}",
+  "queue.facts.servers":
+    "{count, plural, one {# сервер} few {# сервера} many {# серверов} other {# сервера}}",
+  "queue.facts.service": "через {service}",
   "queue.importFolder.description":
     "Добавляет все файлы NZB из папки на сервере, в том числе сжатые. Торренты и другие файлы не затрагиваются. Файлы остаются на месте, если это не отслеживаемая папка.",
   "queue.importFolder.folder": "Папка на сервере",

@@ -49,6 +49,15 @@ export const zhCNQueue = {
   "queue.explanation.none": "没有为此任务记录说明。",
   "queue.explanation.start": "开始",
   "queue.explanation.technical": "技术细节",
+  "queue.facts.articles_ok_percent": "{percent}% 的文章",
+  "queue.facts.cached":
+    "{cached, select, cached {已缓存} not_cached {未缓存} other {缓存状态未知}}",
+  "queue.facts.host": "来自 {host}",
+  "queue.facts.mirrors": "{count, plural, other {# 个镜像}}",
+  "queue.facts.peers": "{count, plural, other {# 个对等端}}",
+  "queue.facts.seeds": "{count, plural, other {# 个做种者}}",
+  "queue.facts.servers": "{count, plural, other {# 台服务器}}",
+  "queue.facts.service": "通过 {service}",
   "queue.importFolder.description":
     "添加服务器上某个文件夹中的每个 NZB 文件，包括压缩的。种子和其他文件不会处理。文件保留在原处，除非它是监视文件夹。",
   "queue.importFolder.folder": "服务器上的文件夹",

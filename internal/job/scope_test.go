@@ -23,6 +23,7 @@ var scopedMethods = []string{
 	"History", "HistoryBatch", "HistoryDetails", "HistoryTargets", "HistoryVersion", "Hold", "HoldOf", "HoldReleased", "List",
 	"ListHistory", "Move", "NZB", "NZBReader", "Note", "OutputFiles", "OutputPath", "Owners", "Kinds", "LeftFailed", "Origin", "Pause", "PausedUntil", "QueueOrder",
 	"ConvertDebridToTorrent", "QueueTotals", "QueueTotalsByKind", "Resume", "Route", "Seed", "Seeds", "SetPausedUntil", "SetPriority", "SetTorrentSequential", "SetTorrentFiles", "SetTorrentLimits", "SetTorrentTrackers", "TorrentSource", "Summary", "StartTorbox", "SubmitBatch", "TorboxRoute", "Transition", "TransitionLazy", "Update", "WasRetried",
+	"RowSources",
 }
 
 var exemptMethods = map[string]string{

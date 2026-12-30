@@ -54,6 +54,19 @@ export const csQueue = {
     "Pro tuto úlohu nebylo zaznamenáno žádné vysvětlení.",
   "queue.explanation.start": "start",
   "queue.explanation.technical": "Technické podrobnosti",
+  "queue.facts.articles_ok_percent": "{percent} % článků",
+  "queue.facts.cached":
+    "{cached, select, cached {v cache} not_cached {není v cache} other {cache neznámá}}",
+  "queue.facts.host": "z {host}",
+  "queue.facts.mirrors":
+    "{count, plural, one {# zrcadlo} few {# zrcadla} many {# zrcadla} other {# zrcadel}}",
+  "queue.facts.peers":
+    "{count, plural, one {# peer} few {# peery} many {# peeru} other {# peerů}}",
+  "queue.facts.seeds":
+    "{count, plural, one {# seed} few {# seedy} many {# seedu} other {# seedů}}",
+  "queue.facts.servers":
+    "{count, plural, one {# server} few {# servery} many {# serveru} other {# serverů}}",
+  "queue.facts.service": "přes {service}",
   "queue.importFolder.description":
     "Přidá každý soubor NZB ve složce na serveru, i zabalený nebo komprimovaný. Torrenty a ostatní soubory se nechají být. Soubory zůstanou, kde jsou, pokud nejde o sledovanou složku.",
   "queue.importFolder.folder": "Složka na serveru",

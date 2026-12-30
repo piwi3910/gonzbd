@@ -707,6 +707,28 @@ are dropped from every list on a read, and a layout of an older version gets the
 document stays within 8 KiB (all three layouts with every card take about 3 KiB); a larger one is refused with a 400
 whose field is `body`.
 
+### Row facts
+
+Every row of `GET /api/v1/queue` and `GET /api/v1/history` (and the job's `progress` in its detail) carries `facts`
+(GONZBD-310): the secondary line of the row as data, an array of `{code, params}`. The server writes no sentence
+for it. The web app renders each code from its translation catalogue in the language in force and ignores a code it
+does not know, so a client may too. The params are numbers and identifiers, never text. A row has the facts of
+its protocol that are known: a fact is left out until it is (a Usenet job that has not fetched yet has no `servers`),
+and the array is empty when there is none. The facts come from what the row already reads, a fixed number of queries
+for the page and none per row. The event stream's `job` and `jobs` topics do not carry them: a client that wants
+them fresh reloads the page, as the web app does.
+
+| Code                  | Protocol    | Params                                         | Meaning                                                                                                                             |
+| --------------------- | ----------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `servers`             | Usenet      | `count` (integer)                              | Servers that delivered bytes of the job: those of the current run in the queue, over the job's life in the history.                 |
+| `articles_ok_percent` | Usenet      | `percent` (number, 0 to 100, one decimal)      | The share of the articles the servers resolved that were written. Queue rows only: a finished job does not keep its article health. |
+| `seeds`               | BitTorrent  | `count` (integer)                              | Connected peers that have every piece. Queue rows, while the torrent is in the client.                                              |
+| `peers`               | BitTorrent  | `count` (integer)                              | Connected peers. Queue rows, while the torrent is in the client.                                                                    |
+| `service`             | Debrid      | `service` (identifier)                         | `realdebrid`, `alldebrid`, `premiumize` or `torbox`.                                                                                |
+| `cached`              | Debrid      | `cached` (`cached`, `not_cached` or `unknown`) | What the cache check said when the item was added, the same words as the job's `cache`; absent when no check was made.              |
+| `mirrors`             | Web file    | `count` (integer)                              | Mirrors of a Metalink file; absent for a plain address.                                                                             |
+| `host`                | Remote file | `host` (host name)                             | The host of the saved remote source (for S3 the host of its endpoint).                                                              |
+
 ### Protocol health
 
 `GET /api/v1/protocols/health` (GONZBD-280, read scope) is the state of every protocol in use in one answer, the

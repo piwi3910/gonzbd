@@ -54,6 +54,15 @@ export const nlQueue = {
   "queue.explanation.none": "Voor deze taak is geen uitleg vastgelegd.",
   "queue.explanation.start": "start",
   "queue.explanation.technical": "Technische details",
+  "queue.facts.articles_ok_percent": "{percent}% van de artikelen",
+  "queue.facts.cached":
+    "{cached, select, cached {in cache} not_cached {niet in cache} other {cache onbekend}}",
+  "queue.facts.host": "van {host}",
+  "queue.facts.mirrors": "{count, plural, one {# mirror} other {# mirrors}}",
+  "queue.facts.peers": "{count, plural, one {# peer} other {# peers}}",
+  "queue.facts.seeds": "{count, plural, one {# seed} other {# seeds}}",
+  "queue.facts.servers": "{count, plural, one {# server} other {# servers}}",
+  "queue.facts.service": "via {service}",
   "queue.importFolder.description":
     "Voegt elk NZB-bestand in een map op de server toe, ook gezipte of gecomprimeerde. Torrents en andere bestanden blijven met rust. De bestanden blijven waar ze zijn, tenzij het de bewaakte map is.",
   "queue.importFolder.folder": "Map op de server",

@@ -89,6 +89,10 @@ type historyJobDTO struct {
 	// and for a seed that ended without them.
 	UploadedBytes *int64   `json:"uploaded_bytes,omitempty"`
 	Ratio         *float64 `json:"ratio,omitempty"`
+
+	// Facts are the row's secondary line as data (GONZBD-310): codes with params, per protocol; an empty
+	// array when the row has none.
+	Facts []factDTO `json:"facts"`
 }
 
 func toHistoryDTO(j job.Job, d job.HistoryDetail) historyJobDTO {
@@ -245,7 +249,7 @@ func (a *API) history(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	rows, err := a.historyRows(r.Context(), js)
+	rows, err := a.historyRows(r.Context(), js, true)
 	if err != nil {
 		a.fail(w, err)
 		return
@@ -254,8 +258,8 @@ func (a *API) history(w http.ResponseWriter, r *http.Request) {
 }
 
 // historyRows adds the detail fields to a page of jobs in a fixed number of
-// queries, not one per row.
-func (a *API) historyRows(ctx context.Context, js []job.Job) ([]historyJobDTO, error) {
+// queries, not one per row; with facts it adds the row facts too (the list does, the export does not).
+func (a *API) historyRows(ctx context.Context, js []job.Job, facts bool) ([]historyJobDTO, error) {
 	states := make(map[string]job.State, len(js))
 	for _, j := range js {
 		states[j.ID] = j.State
@@ -296,6 +300,9 @@ func (a *API) historyRows(ctx context.Context, js []job.Job) ([]historyJobDTO, e
 		}
 	}
 	a.fillKept(ctx, js, rows)
+	if facts {
+		a.fillHistoryFacts(ctx, js, rows, det)
+	}
 	return rows, nil
 }
 
@@ -627,7 +634,7 @@ func (a *API) historyExport(w http.ResponseWriter, r *http.Request) {
 			a.log.Error("api: history export", "err", err)
 			return // the status is already sent; a short file is the signal
 		}
-		rows, err := a.historyRows(ctx, js)
+		rows, err := a.historyRows(ctx, js, false)
 		if err != nil {
 			a.log.Error("api: history export", "err", err)
 			return

@@ -33,7 +33,7 @@ func (a *API) uploadStatsOf(id string) (torrentdl.UploadStats, bool) {
 		return r.UploadStats(id)
 	}
 	ls, ok := a.torrent.LiveStats(id)
-	return torrentdl.UploadStats{Rate: ls.UpRate, Uploaded: ls.Uploaded, Downloaded: ls.Downloaded}, ok
+	return torrentdl.UploadStats{Rate: ls.UpRate, Uploaded: ls.Uploaded, Downloaded: ls.Downloaded, Peers: ls.Peers, Seeds: ls.Seeds}, ok
 }
 
 // uploadView is the upload part of the row of j; nil when j is not a torrent job.
@@ -66,6 +66,7 @@ func (a *API) uploadView(j job.Job) *engine.Upload {
 	}
 	if st, ok := a.uploadStatsOf(j.ID); ok {
 		u.UploadSpeed = st.Rate
+		u.Peers, u.Seeds, u.Swarm = st.Peers, st.Seeds, true
 		if !seeds { // still downloading: the ratio is over what it has downloaded so far
 			u.UploadedBytes = st.Uploaded
 			if st.Downloaded > 0 {
@@ -112,6 +113,7 @@ func (a *API) seedingRows(ctx context.Context, f job.ListFilter, states []job.St
 		d.Owner = names[j.OwnerID]
 		out = append(out, d)
 	}
+	a.fillQueueFacts(ctx, out)
 	return out, nil
 }
 

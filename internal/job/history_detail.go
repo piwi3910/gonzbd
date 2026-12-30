@@ -49,6 +49,8 @@ type HistoryDetail struct {
 	// written when it stopped. For any other job: what its servers delivered
 	// in total (job_servers), 0 when that was never recorded.
 	DownloadedBytes int64
+	// Servers is how many servers delivered bytes of the job (GONZBD-310); 0 when that was never recorded.
+	Servers int
 	// Route is the route a torrent took and why (GONZBD-293); nil for a job that went through no
 	// route decision.
 	Route *Route
@@ -302,14 +304,15 @@ func (r *Repo) HistoryDetails(ctx context.Context, states map[string]State) (map
 		})
 	}
 	if err == nil && len(others) > 0 {
-		err = run(others, `SELECT job_id, SUM(bytes) FROM job_servers WHERE job_id IN (?#) GROUP BY job_id`, func(rows *sql.Rows) error {
+		err = run(others, `SELECT job_id, SUM(bytes), SUM(bytes > 0) FROM job_servers WHERE job_id IN (?#) GROUP BY job_id`, func(rows *sql.Rows) error {
 			var id string
 			var n int64
-			if err := rows.Scan(&id, &n); err != nil {
+			var servers int
+			if err := rows.Scan(&id, &n, &servers); err != nil {
 				return err
 			}
 			d := out[id]
-			d.DownloadedBytes = n
+			d.DownloadedBytes, d.Servers = n, servers
 			out[id] = d
 			return nil
 		})

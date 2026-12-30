@@ -42,10 +42,14 @@ func (a *API) duplicatesOf(ctx context.Context, ids []string) map[string]job.Dup
 	return m
 }
 
-// withDuplicate returns d with its duplicate record, when the job has one.
+// withDuplicate returns d with its duplicate record, when the job has one, and its facts.
 func (a *API) withDuplicate(ctx context.Context, d queueJobDTO) queueJobDTO {
 	if r, ok := a.duplicatesOf(ctx, []string{d.ID})[d.ID]; ok {
 		d.Duplicate = toDuplicateDTO(r)
 	}
+	// The single row of the job's detail and of an action's answer carries its facts like a list row.
+	rows := []queueJobDTO{d}
+	a.fillQueueFacts(ctx, rows)
+	d.Facts = rows[0].Facts
 	return d
 }

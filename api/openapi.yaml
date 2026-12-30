@@ -13570,6 +13570,64 @@ components:
         cross_retry_off:
           type: boolean
           description: The cross-protocol retry is off for the category's jobs, whatever the general setting says (GONZBD-318).
+
+    RowFact:
+      type: object
+      description: >
+        One fact of the secondary line of a queue or history row (GONZBD-310),
+        as a code with params. The server writes no sentence for a row: the
+        client renders each code in the language in force and ignores a code it
+        does not know. Params are numbers and identifiers, never text. A
+        row's facts follow its protocol and leave out what is not known yet; the
+        array is empty when there is none. `x-fact-params` lists the params of
+        each code.
+      required: [code, params]
+      x-fact-params:
+        servers: [count]
+        articles_ok_percent: [percent]
+        seeds: [count]
+        peers: [count]
+        service: [service]
+        cached: [cached]
+        mirrors: [count]
+        host: [host]
+      properties:
+        code:
+          type: string
+          enum:
+            - servers
+            - articles_ok_percent
+            - seeds
+            - peers
+            - service
+            - cached
+            - mirrors
+            - host
+          description: |
+            Usenet (nzb) rows
+            - `servers`: how many servers delivered bytes of the job. Param `count`, an integer. Queue rows count the servers of the current run; history rows the servers that delivered over the job's life.
+            - `articles_ok_percent`: the share of the articles the servers resolved that were written, 0 to 100 with one decimal. Param `percent`, a number. Queue rows only (the article health of a finished job is not kept).
+
+            Torrent rows (queue rows only, while the torrent is in the client)
+            - `seeds`: the peers connected that have every piece. Param `count`, an integer.
+            - `peers`: the peers connected. Param `count`, an integer.
+
+            Debrid rows
+            - `service`: the debrid service. Param `service`, an identifier: realdebrid, alldebrid, premiumize or torbox.
+            - `cached`: what the cache check said when the item was added. Param `cached`, one of `cached`, `not_cached` or `unknown` (the check could not tell); absent when no check was made.
+
+            Web file (http) rows
+            - `mirrors`: how many mirrors the Metalink file has; absent for a plain address. Param `count`, an integer.
+
+            Remote file rows
+            - `host`: the host of the saved remote source (for S3 the host of its endpoint); absent when the source names none. Param `host`, a host name.
+        params:
+          type: object
+          additionalProperties:
+            oneOf:
+              - { type: number }
+              - { type: boolean }
+              - { type: string }
     JobDuplicate:
       type: object
       nullable: true
@@ -13615,6 +13673,13 @@ components:
             postprocess_seconds: { type: integer }
             duplicate:
               $ref: "#/components/schemas/JobDuplicate"
+            facts:
+              type: array
+              description: >
+                The row's secondary line as data (GONZBD-310): facts per
+                protocol, as codes with params for the client to render.
+              items:
+                $ref: "#/components/schemas/RowFact"
             archived:
               type: boolean
               description: The job is in the history archive.
@@ -15365,6 +15430,13 @@ components:
                 The minutes after the publish at which seeding stops, from the
                 category's rule, else the global one; 0 is none. Absent for a
                 job of another kind.
+            facts:
+              type: array
+              description: >
+                The row's secondary line as data (GONZBD-310): facts per
+                protocol, as codes with params for the client to render.
+              items:
+                $ref: "#/components/schemas/RowFact"
             stage_progress:
               type: number
               description: >

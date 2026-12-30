@@ -449,6 +449,10 @@ Nothing waits for the seeding: the job is completed in the history as soon as it
 output is published, and the history, the notifications and the plugins see an
 ordinary completed job.
 
+- **What the row says of its protocol.** Under a job's name the queue and the history show a short line in your
+  language: the servers and the share of articles written for Usenet, seeds and peers for a torrent, the service and
+  whether it was cached for a debrid job, the mirrors of a Metalink file, the host of a remote source. The server
+  sends these as codes, so they follow the interface language; a line shows only what is known yet.
 - **Upload and ratio on the row.** A torrent's row in the queue shows the upload speed, what it has uploaded, the
   ratio and the goal that applies (the category's rule, else the global one). A torrent that reaches its goal raises one notification, **Seeding goal reached** ([Notifications](notifications.md#events)). A torrent that seeds is a completed
   job, so it is a queue row only where a client asks for it (`GET /api/v1/queue?include=seeding`); Sonarr, Radarr

@@ -1,3 +1,4 @@
+import { factTexts } from "./JobRowFacts.tsx";
 import { jobSpeed } from "../metrics/rates.ts";
 import { Speed } from "../ui/SpeedUnit.tsx";
 import { t } from "../i18n/index.ts";
@@ -187,6 +188,8 @@ export function duplicateNote(d: JobDuplicate): {
 /** Second line under the name: what the design puts after the category chip. */
 function notes(j: QueueJob, variant: Variant, f: ReturnType<typeof figures>) {
   const out: { text: string; warn?: boolean; title?: string }[] = [];
+  // What the protocol knows of the job (servers, seeds, mirrors, ...), worded from the server's codes.
+  for (const text of factTexts(j.facts)) out.push({ text });
   if (j.state === "waiting_for_space" && j.needs_space_bytes > 0) {
     out.push({
       text: t("queue.queueTable.needsSpace", {

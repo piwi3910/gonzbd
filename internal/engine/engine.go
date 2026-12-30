@@ -334,6 +334,12 @@ type Upload struct {
 	// one; 0 is none.
 	RatioLimit   float64 `json:"ratio_limit"`
 	MinutesLimit int     `json:"minutes_limit"`
+
+	// Peers and Seeds are the connections of the torrent in the client and the ones of them that have
+	// every piece; Swarm says they are known (the torrent is in the client). They feed the row's facts
+	// (GONZBD-310) and are not part of the row.
+	Peers, Seeds int  `json:"-"`
+	Swarm        bool `json:"-"`
 }
 
 // ProgressHealth is the article health of a running job.
