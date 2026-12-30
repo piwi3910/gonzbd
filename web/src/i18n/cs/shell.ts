@@ -180,7 +180,7 @@ export const csShell = {
   "states.states.resumeAnyway": "Přesto obnovit",
   "states.states.pausePostProcessing": "Pozastavit následné zpracování",
   "states.states.changeThreshold": "Změnit práh",
-  "mobile.bottomNav.home": "Domů",
+  "mobile.bottomNav.home": "Přehled",
   "mobile.bottomNav.aria": "Hlavní",
   "mobile.bottomNav.more": "Více",
   "mobile.bottomNav.customize": "Přizpůsobit přehled",

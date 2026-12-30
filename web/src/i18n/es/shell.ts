@@ -183,7 +183,7 @@ export const esShell = {
   "states.states.resumeAnyway": "Reanudar de todos modos",
   "states.states.pausePostProcessing": "Pausar el posprocesamiento",
   "states.states.changeThreshold": "Cambiar umbral",
-  "mobile.bottomNav.home": "Inicio",
+  "mobile.bottomNav.home": "Resumen",
   "mobile.bottomNav.aria": "Principal",
   "mobile.bottomNav.more": "Más",
   "mobile.bottomNav.customize": "Personalizar el resumen",

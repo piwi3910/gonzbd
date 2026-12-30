@@ -50,8 +50,8 @@ PAGE_ICONS["settings-webhooks"] = "webhook";
 PAGE_ICONS.customize = "layers";
 
 const GO_HINTS: Partial<Record<Route, string>> = {
-  dashboard: "G D",
-  queue: "G Q",
+  dashboard: "G O",
+  queue: "G D",
   history: "G H",
   sources: "G S",
   settings: "G ,",

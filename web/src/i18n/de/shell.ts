@@ -187,7 +187,7 @@ export const deShell = {
   "states.states.resumeAnyway": "Trotzdem fortsetzen",
   "states.states.pausePostProcessing": "Nachbearbeitung pausieren",
   "states.states.changeThreshold": "Schwelle ändern",
-  "mobile.bottomNav.home": "Start",
+  "mobile.bottomNav.home": "Übersicht",
   "mobile.bottomNav.aria": "Hauptnavigation",
   "mobile.bottomNav.more": "Mehr",
   "mobile.bottomNav.customize": "Übersicht anpassen",

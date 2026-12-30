@@ -178,7 +178,7 @@ export const shell = {
   "states.states.resumeAnyway": "Resume anyway",
   "states.states.pausePostProcessing": "Pause post-processing",
   "states.states.changeThreshold": "Change threshold",
-  "mobile.bottomNav.home": "Home",
+  "mobile.bottomNav.home": "Overview",
   "mobile.bottomNav.aria": "Main",
   "mobile.bottomNav.more": "More",
   "mobile.bottomNav.customize": "Customize overview",

@@ -183,7 +183,7 @@ export const svShell = {
   "states.states.resumeAnyway": "Återuppta ändå",
   "states.states.pausePostProcessing": "Pausa efterbearbetning",
   "states.states.changeThreshold": "Ändra tröskel",
-  "mobile.bottomNav.home": "Hem",
+  "mobile.bottomNav.home": "Översikt",
   "mobile.bottomNav.aria": "Huvudmeny",
   "mobile.bottomNav.more": "Mer",
   "mobile.bottomNav.customize": "Anpassa översikten",
