@@ -290,7 +290,7 @@ func (m *Manager) run(ctx context.Context, s *seed, rec job.Seed) {
 	})
 	bg := context.WithoutCancel(ctx)
 	// The time since the last check was seeding too, unless uploading was paused.
-	if now := m.o.Now(); now.Sub(lastCheck) <= maxGap && !wasPaused && !(m.o.Paused != nil && m.o.Paused()) {
+	if now := m.o.Now(); now.Sub(lastCheck) <= maxGap && !wasPaused && (m.o.Paused == nil || !m.o.Paused()) {
 		unrecorded += now.Sub(lastCheck)
 	}
 	recordSeconds(bg)
