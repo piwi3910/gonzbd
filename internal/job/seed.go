@@ -34,23 +34,26 @@ type Seed struct {
 	// Size is the bytes of the selected files, the base of the ratio.
 	Size int64
 	// Uploaded is the payload bytes uploaded in total, as of the last record.
-	Uploaded  int64
-	StartedAt time.Time
-	EndedAt   time.Time // zero while seeding
-	Reason    string    // why it ended; "" while seeding
+	Uploaded int64
+	// PausedSeconds is the time seeding was paused since the publish (GONZBD-312), as of the last
+	// record; it does not count toward the seed time.
+	PausedSeconds int64
+	StartedAt     time.Time
+	EndedAt       time.Time // zero while seeding
+	Reason        string    // why it ended; "" while seeding
 }
 
 // ErrNoSeed means the job has no seeding record.
 var ErrNoSeed = errors.New("job: no seeding record")
 
-const seedCols = `job_id, state, dir, size, uploaded, started_at, ended_at, reason`
+const seedCols = `job_id, state, dir, size, uploaded, started_at, ended_at, reason, paused_seconds`
 
 type rowScanner interface{ Scan(...any) error }
 
 func scanSeed(sc rowScanner) (Seed, error) {
 	var s Seed
 	var started, ended string
-	if err := sc.Scan(&s.JobID, &s.State, &s.Dir, &s.Size, &s.Uploaded, &started, &ended, &s.Reason); err != nil {
+	if err := sc.Scan(&s.JobID, &s.State, &s.Dir, &s.Size, &s.Uploaded, &started, &ended, &s.Reason, &s.PausedSeconds); err != nil {
 		return Seed{}, err
 	}
 	s.StartedAt, _ = time.Parse(timeFmt, started)
@@ -120,6 +123,14 @@ func (r *Repo) Seeds(ctx context.Context, state string) ([]Seed, error) {
 func (r *Repo) SetSeedUploaded(ctx context.Context, id string, uploaded int64) error {
 	return r.s.TxGroup(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `UPDATE job_seed SET uploaded = MAX(uploaded, ?) WHERE job_id = ? AND state = 'seeding'`, uploaded, id)
+		return err
+	})
+}
+
+// SetSeedPaused records the seconds seeding was paused so far (GONZBD-312). It never lowers the number.
+func (r *Repo) SetSeedPaused(ctx context.Context, id string, seconds int64) error {
+	return r.s.TxGroup(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `UPDATE job_seed SET paused_seconds = MAX(paused_seconds, ?) WHERE job_id = ? AND state = 'seeding'`, seconds, id)
 		return err
 	})
 }

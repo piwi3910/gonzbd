@@ -503,6 +503,7 @@ func (r *run) applyLimits() {
 		l = r.req.Limits()
 	}
 	r.lt.apply(l)
+	r.lt.applyUploadPause(r.d.uploadPaused())
 	r.d.applyClientLimits(l.ClientDown, l.ClientUp)
 }
 

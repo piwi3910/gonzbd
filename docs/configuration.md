@@ -386,6 +386,13 @@ yourself stays paused. A pause can end by itself at a time you give (`protocol_p
 wins over it and is the only one the SABnzbd and qBittorrent compatible APIs report. The state is stored with the other
 settings, so it survives a restart and is part of a backup.
 
+#### Pausing seeding
+
+`seeding_paused` of `PUT /api/v1/status` (GONZBD-312) stops uploading for a while without stopping downloads, for
+instance for a video call or a backup: no torrent sends data while it is set, the ones that seed and the ones that
+download. The time of the pause does not count toward a seed time goal, so a torrent is not stopped by a pause. It is
+separate from the downloads pause, is stored with the other settings, survives a restart and is part of a backup.
+
 #### Speed limits
 
 There is one **global limit** over everything that downloads (`bandwidth_limit`, the one in the top bar,

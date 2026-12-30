@@ -39,6 +39,8 @@ type fixture struct {
 	raw   []byte
 	size  int64
 	state string
+	// paused is the seeding pause (GONZBD-312) the downloader and the manager read.
+	paused atomic.Bool
 }
 
 func newFixture(t *testing.T, files map[string][]byte) *fixture {
@@ -53,7 +55,8 @@ func newFixture(t *testing.T, files map[string][]byte) *fixture {
 	sw := torrenttest.New(t, "pack", files, 32<<10)
 	f := &fixture{t: t, jobs: jobs, inc: filepath.Join(tmp, "incomplete"), comp: filepath.Join(tmp, "complete"), raw: sw.Torrent, state: filepath.Join(tmp, "state")}
 	f.dl = torrentdl.New(torrentdl.Options{
-		Jobs: jobs, StateDir: f.state, NoDHT: true, MetadataTimeout: 20 * time.Second,
+		UploadPaused: f.paused.Load,
+		Jobs:         jobs, StateDir: f.state, NoDHT: true, MetadataTimeout: 20 * time.Second,
 		Network: torrentdl.Network{ListenHost: func(string) string { return "127.0.0.1" }},
 		Client:  func(c *torrent.ClientConfig) { c.DisableIPv6 = true },
 	})
@@ -89,7 +92,7 @@ func newFixture(t *testing.T, files map[string][]byte) *fixture {
 func (f *fixture) manager(ctx context.Context, mod func(*Options)) *Manager {
 	o := Options{
 		Jobs: f.jobs, Torrents: f.dl, Folders: storage.NewFolders(storage.Settings{IncompleteDir: f.inc, CompleteDir: f.comp}),
-		Interval: 20 * time.Millisecond, RecordEvery: 50 * time.Millisecond,
+		Interval: 20 * time.Millisecond, RecordEvery: 50 * time.Millisecond, Paused: f.paused.Load,
 	}
 	if mod != nil {
 		mod(&o)

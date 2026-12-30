@@ -685,7 +685,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		return torrentnet.Config{Mode: torrentnet.Mode(n.Mode), Interface: n.Interface, Proxy: n.Proxy}
 	}}
 	torrentDL := torrentdl.New(torrentdl.Options{
-		Jobs: jobs, StateDir: filepath.Join(cfg.StateDir, "torrent"), Logger: logger,
+		Jobs: jobs, StateDir: filepath.Join(cfg.StateDir, "torrent"), Logger: logger, UploadPaused: sets.SeedingPausedCached,
 		ListenPort: cachedInt(time.Second, func() int {
 			n, _ := sets.TorrentListenPort(ctx)
 			return n
@@ -735,7 +735,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// BEGIN seeding (GONZBD-229): a finished torrent is published like any job and keeps uploading from its own
 	// folder until its category's or the global ratio or seed time limit; the client stays up meanwhile.
 	seedMgr := seeding.New(ctx, seeding.Options{
-		Jobs: jobs, Torrents: torrentDL, Folders: folders, Logger: logger,
+		Jobs: jobs, Torrents: torrentDL, Folders: folders, Logger: logger, Paused: sets.SeedingPausedCached,
 		// GONZBD-327: a seed that reached its goal is one coded activity entry (and so one notification).
 		OnGoal: func(g seeding.Goal) {
 			actv.svc.Note(ctx, notify.SeedingGoalEvent(g.JobID, g.Name, g.Reason, g.Ratio, g.Minutes, g.Uploaded))

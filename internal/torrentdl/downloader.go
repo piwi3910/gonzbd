@@ -74,6 +74,10 @@ type Options struct {
 	NoDHT bool
 	// MetadataTimeout is how long a magnet link may wait for its metadata; default 3 minutes.
 	MetadataTimeout time.Duration
+	// UploadPaused reports that uploading is paused (GONZBD-312): every torrent in the client, the
+	// ones that download and the ones that seed, stops sending data to peers while it returns true.
+	// Receiving is not touched. It is read at every tick, so it should be cheap; nil is never paused.
+	UploadPaused func() bool
 	// Limits bound the files and the size of a torrent.
 	Limits torrentmeta.Limits
 	// Unwanted, when set, returns the test of the unwanted-extension rules: a job that names no files
