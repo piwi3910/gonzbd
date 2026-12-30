@@ -30,7 +30,7 @@ export const plDashboard = {
   "dashboard.dashboard.average": "Średnia",
   "dashboard.dashboard.caption": "Zadania w kolejce",
   "dashboard.dashboard.chartLabel":
-    "Przepustowość sieci i zdekodowana, {range}",
+    "Przepustowość sieci i zdekodowana, w {unit}, {range}",
   "dashboard.dashboard.completedToday": "Ukończone dzisiaj",
   "dashboard.dashboard.connections": "Połączenia",
   "dashboard.dashboard.customize": "Dostosuj",

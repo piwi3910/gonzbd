@@ -61,7 +61,7 @@ export const ptBRScheduler = {
   "scheduler.editor.action": "Ação",
   "scheduler.editor.target": "Limite para",
   "scheduler.editor.limit.hintTarget":
-    "Uma velocidade, por exemplo 40 MiB/s. O limite de um protocolo nunca passa do limite global.",
+    "Uma velocidade, por exemplo {example}. O limite de um protocolo nunca passa do limite global.",
   "scheduler.editor.altspeed.hint":
     "Enquanto a regra valer, as velocidades alternativas de Configurações, Downloads ficam ativadas.",
   "scheduler.editor.limit": "Limite de velocidade",

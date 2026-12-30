@@ -30,7 +30,7 @@ export const esDashboard = {
   "dashboard.dashboard.average": "Promedio",
   "dashboard.dashboard.caption": "Tareas en la cola",
   "dashboard.dashboard.chartLabel":
-    "Rendimiento de red y decodificado, {range}",
+    "Rendimiento de red y decodificado en {unit}, {range}",
   "dashboard.dashboard.completedToday": "Completadas hoy",
   "dashboard.dashboard.connections": "Conexiones",
   "dashboard.dashboard.customize": "Personalizar",

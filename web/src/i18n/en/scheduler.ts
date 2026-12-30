@@ -60,7 +60,7 @@ export const scheduler = {
   "scheduler.editor.action": "Action",
   "scheduler.editor.target": "Limit for",
   "scheduler.editor.limit.hintTarget":
-    "A speed, e.g. 40 MiB/s. A protocol limit is never above the global limit.",
+    "A speed, e.g. {example}. A protocol limit is never above the global limit.",
   "scheduler.editor.altspeed.hint":
     "While the rule holds, the alternative speeds of Settings, Downloads are on.",
   "scheduler.editor.limit": "Speed limit",

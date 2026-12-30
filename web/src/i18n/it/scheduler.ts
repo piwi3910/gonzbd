@@ -62,7 +62,7 @@ export const itScheduler = {
   "scheduler.editor.action": "Azione",
   "scheduler.editor.target": "Limite per",
   "scheduler.editor.limit.hintTarget":
-    "Una velocità, ad esempio 40 MiB/s. Il limite di un protocollo non supera mai il limite globale.",
+    "Una velocità, ad esempio {example}. Il limite di un protocollo non supera mai il limite globale.",
   "scheduler.editor.altspeed.hint":
     "Finché la regola è attiva, le velocità alternative di Impostazioni, Download sono attive.",
   "scheduler.editor.limit": "Limite di velocità",

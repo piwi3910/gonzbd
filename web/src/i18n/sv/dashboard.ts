@@ -30,7 +30,7 @@ export const svDashboard = {
   "dashboard.dashboard.average": "Genomsnitt",
   "dashboard.dashboard.caption": "Jobb i kön",
   "dashboard.dashboard.chartLabel":
-    "Nätverks- och avkodad genomströmning, {range}",
+    "Nätverks- och avkodad genomströmning i {unit}, {range}",
   "dashboard.dashboard.completedToday": "Klara i dag",
   "dashboard.dashboard.connections": "Anslutningar",
   "dashboard.dashboard.customize": "Anpassa",

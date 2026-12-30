@@ -27,7 +27,12 @@ import {
   useSpeedMode,
 } from "../format.ts";
 import { limitPresets } from "../shell/limit.tsx";
-import { DEFAULT_UNIT, type SpeedMode } from "../settings/units.ts";
+import {
+  DEFAULT_UNIT,
+  SPEED_UNITS_OF,
+  speedExample,
+  type SpeedMode,
+} from "../settings/units.ts";
 import { navigate, useHashParam } from "../router.ts";
 import { pasteKey } from "../shell/incoming.ts";
 import { useNextChange } from "../scheduler/hooks.ts";
@@ -126,7 +131,7 @@ function limitOptions(mode: SpeedMode) {
         i < presets.length - 1
           ? String(p.amount)
           : mode === "bits" && p.amount >= 1000
-            ? `${p.amount / 1000} Gbit/s`
+            ? `${p.amount / 1000} ${SPEED_UNITS_OF.bits[2].label}`
             : p.label,
     })),
     { value: "custom", label: t("queue.queue.limit.custom") },
@@ -729,7 +734,7 @@ export function Queue() {
                 mono
                 label={t("queue.queue.limit.customLabel")}
                 placeholder={t("queue.queue.limit.placeholder", {
-                  example: mode === "bits" ? "300 Mbit/s" : "75 MiB/s",
+                  example: speedExample(mode, 75),
                 })}
                 hint={t("queue.queue.limit.hint", { unit: DEFAULT_UNIT[mode] })}
                 error={limitError || undefined}

@@ -29,7 +29,8 @@ export const frDashboard = {
   "dashboard.dashboard.alert.review": "Examiner le stockage",
   "dashboard.dashboard.average": "Moyenne",
   "dashboard.dashboard.caption": "Tâches dans la file d'attente",
-  "dashboard.dashboard.chartLabel": "Débit réseau et décodé, {range}",
+  "dashboard.dashboard.chartLabel":
+    "Débit réseau et décodé, en {unit}, {range}",
   "dashboard.dashboard.completedToday": "Terminées aujourd'hui",
   "dashboard.dashboard.connections": "Connexions",
   "dashboard.dashboard.customize": "Personnaliser",

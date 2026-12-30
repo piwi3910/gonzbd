@@ -6,4 +6,9 @@ export const ptBRFormat = {
   "format.duration.hm": "{h}h {m}min",
   "format.duration.ms": "{m}min {s}s",
   "format.duration.s": "{s}s",
+  "format.speed.spoken.B": "bytes por segundo",
+  "format.speed.spoken.KiB": "kibibytes por segundo",
+  "format.speed.spoken.MiB": "mebibytes por segundo",
+  "format.speed.spoken.GiB": "gibibytes por segundo",
+  "format.speed.spoken.TiB": "tebibytes por segundo",
 } satisfies Record<keyof typeof format, string>;

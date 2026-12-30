@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { SpeedUnit } from "../ui/SpeedUnit.tsx";
 import { api } from "../api/client.ts";
 import type { QueueJob, ServerEntry } from "../api/types.ts";
 import { QueueForecastBadge } from "../forecast/ForecastView.tsx";
@@ -203,7 +204,9 @@ export function MobileDashboard() {
         </span>
         <span className="gz-md__speed">
           {speedNum}
-          <span className="gz-md__unit">{speedUnit}</span>
+          <span className="gz-md__unit">
+            <SpeedUnit unit={speedUnit} />
+          </span>
         </span>
         <span className="gz-md__sub">
           {finish ? (

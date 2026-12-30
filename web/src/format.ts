@@ -119,6 +119,56 @@ export function localizeRates(
   );
 }
 
+const BYTE_SPOKEN: Record<string, string> = {
+  B: "format.speed.spoken.B",
+  KiB: "format.speed.spoken.KiB",
+  MiB: "format.speed.spoken.MiB",
+  GiB: "format.speed.spoken.GiB",
+  TiB: "format.speed.spoken.TiB",
+};
+const BIT_SPOKEN: Record<string, string> = {
+  bit: "bit",
+  Kbit: "kilobit",
+  Mbit: "megabit",
+  Gbit: "gigabit",
+  Tbit: "terabit",
+};
+
+/**
+ * A speed unit as a screen reader should say it: "MiB/s" is "mebibytes per
+ * second", "Mbit/s" is "megabits per second". Bit units come from Intl, in the
+ * language in force; byte units are binary, which Intl has no names for, so
+ * they come from the catalogues. A text that is no unit comes back as it is.
+ */
+export function speedUnitSpoken(unit: string): string {
+  const prefix = unit.replace(/\/s$/, "");
+  if (prefix in BYTE_SPOKEN)
+    return t(BYTE_SPOKEN[prefix] as "format.speed.spoken.MiB");
+  const bit = BIT_SPOKEN[prefix];
+  if (!bit) return unit;
+  const parts = new Intl.NumberFormat(locale(), {
+    style: "unit",
+    unit: `${bit}-per-second`,
+    unitDisplay: "long",
+  }).formatToParts(2);
+  const name = parts
+    .filter((p) => p.type === "unit" || p.type === "literal")
+    .map((p) => p.value)
+    .join("")
+    .trim();
+  return name || unit;
+}
+
+/** A speed as a screen reader says it: "12.5 mebibytes per second". */
+export function formatSpeedSpoken(
+  bps: number,
+  mode: SpeedMode = speedMode,
+): string {
+  const text = formatSpeed(bps, mode);
+  const i = text.lastIndexOf(" ");
+  return `${text.slice(0, i)} ${speedUnitSpoken(text.slice(i + 1))}`;
+}
+
 /** The unit and size (bytes per second in one unit) charts plot rates in. */
 export function speedChartUnit(mode: SpeedMode = speedMode): {
   unit: string;

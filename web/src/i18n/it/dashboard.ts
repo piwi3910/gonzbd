@@ -30,7 +30,7 @@ export const itDashboard = {
   "dashboard.dashboard.average": "Media",
   "dashboard.dashboard.caption": "Job in coda",
   "dashboard.dashboard.chartLabel":
-    "Throughput di rete e decodificato, {range}",
+    "Throughput di rete e decodificato in {unit}, {range}",
   "dashboard.dashboard.completedToday": "Completati oggi",
   "dashboard.dashboard.connections": "Connessioni",
   "dashboard.dashboard.customize": "Personalizza",

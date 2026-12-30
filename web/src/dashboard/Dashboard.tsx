@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { SpeedUnit } from "../ui/SpeedUnit.tsx";
 import {
   Alert,
   Badge,
@@ -22,6 +23,7 @@ import {
   formatFixed,
   formatNumber,
   formatSpeed,
+  speedUnitSpoken,
   speedChartUnit,
   useSpeedMode,
 } from "../format.ts";
@@ -366,7 +368,7 @@ export function Dashboard() {
       <StatCard
         label={t("dashboard.dashboard.speed")}
         value={speedNum}
-        unit={speedUnit}
+        unit={<SpeedUnit unit={speedUnit} />}
         icon="arrow-down"
         sub={
           network > 0
@@ -521,7 +523,10 @@ export function Dashboard() {
         </div>
         {series && n > 1 ? (
           <LineChart
-            label={t("dashboard.dashboard.chartLabel", { range: rangeText })}
+            label={t("dashboard.dashboard.chartLabel", {
+              unit: speedUnitSpoken(chart.unit),
+              range: rangeText,
+            })}
             series={[
               { data: net },
               { data: dec },

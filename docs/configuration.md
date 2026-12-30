@@ -365,7 +365,7 @@ environment sets wins where the section above says so.
 | Remote sources (FTP, FTPS, SFTP, WebDAV, S3): address, login, start folder, parallel transfers, watched folder                                      | Downloads                 | none, 2 transfers, off                               | `/api/v1/remote-sources`                                                    |
 | Speed limits per protocol and their alternative values, the alternative speeds switch                                                               | Downloads, top bar        | none, off                                            | `/api/v1/settings/speed-limits`                                             |
 
-The speed unit applies to every speed in the app. Each quantity (download speed, wire speed, write speed, per server) has one source and shows the same figure on every screen; see [Which speed is which](usage.md#which-speed-is-which).
+The speed unit applies to every speed in the app, including the limit fields, the examples in hints and placeholders, and the labels of the charts; screen readers say the unit in full. Each quantity (download speed, wire speed, write speed, per server) has one source and shows the same figure on every screen; see [Which speed is which](usage.md#which-speed-is-which).
 
 #### Protocols on and off
 

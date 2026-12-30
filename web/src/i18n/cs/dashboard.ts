@@ -29,7 +29,8 @@ export const csDashboard = {
   "dashboard.dashboard.alert.review": "Zkontrolovat úložiště",
   "dashboard.dashboard.average": "Průměr",
   "dashboard.dashboard.caption": "Úlohy ve frontě",
-  "dashboard.dashboard.chartLabel": "Síťová a dekódovaná propustnost, {range}",
+  "dashboard.dashboard.chartLabel":
+    "Síťová a dekódovaná propustnost v jednotkách {unit}, {range}",
   "dashboard.dashboard.completedToday": "Dnes dokončeno",
   "dashboard.dashboard.connections": "Připojení",
   "dashboard.dashboard.customize": "Přizpůsobit",

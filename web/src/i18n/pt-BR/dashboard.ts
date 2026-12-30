@@ -29,7 +29,8 @@ export const ptBRDashboard = {
   "dashboard.dashboard.alert.review": "Revisar armazenamento",
   "dashboard.dashboard.average": "Média",
   "dashboard.dashboard.caption": "Tarefas na fila",
-  "dashboard.dashboard.chartLabel": "Vazão de rede e decodificada, {range}",
+  "dashboard.dashboard.chartLabel":
+    "Vazão de rede e decodificada em {unit}, {range}",
   "dashboard.dashboard.completedToday": "Concluídas hoje",
   "dashboard.dashboard.connections": "Conexões",
   "dashboard.dashboard.customize": "Personalizar",
