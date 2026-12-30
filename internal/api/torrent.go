@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/netip"
 	"strconv"
 
 	"github.com/piwi3910/gonzo/internal/job"
@@ -31,6 +32,9 @@ type TorrentControl interface {
 	LiveStats(id string) (torrentdl.LiveStats, bool)
 	// Active lists every torrent in the client, downloading or seeding, with its peers and bytes moved.
 	Active() []torrentdl.Active
+	// PeerCountries counts the live peers of every torrent by country, placing each address with lookup and
+	// keeping none (GONZBD-333).
+	PeerCountries(lookup func(netip.Addr) string) []torrentdl.PeerCountry
 	SetFilePriorities(ctx context.Context, id string, changes map[int]torrentdl.FilePriority) error
 	SetJobLimits(ctx context.Context, id string, up int64, maxPeers int) error
 }

@@ -407,6 +407,20 @@ job that does not seed). `seeding_enabled`, `seed_ratio_limit` and
 /api/v1/storage` has `seeding` (the number of jobs and their bytes) and
 `seeding_bytes` per volume.
 
+#### Peers by country
+
+`GET /api/v1/torrents/peers/countries` (read scope; not open to a user account, because it spans every
+torrent) counts the peers connected to the torrents in the client by country (GONZBD-333, GONZBD-334). The answer is
+`countries`, a list of `{country, peers, up_bps, down_bps}` with the most peers first (bytes per second, as everywhere
+in the API), and `attribution`, the credit of the data (the `geo` object of `GET /api/v1/about`: DB-IP, CC BY 4.0).
+`country` is the upper-case ISO 3166-1 alpha-2 code; peers that cannot be placed (a private address, an address the
+data does not know, a build without the data) are counted under the empty code. The server never names a country: the
+web app renders the name in the user's language (`Intl.DisplayNames`). The list is empty while no torrent runs and
+while the torrent network path is down, and has at most 300 entries. Only counts are kept or returned: the address of a
+peer is looked up in memory and dropped in the same step, and is never stored, logged or sent. The event stream carries the
+same body as one item of the `torrents.peer_countries` topic (key `global`) about every 2 seconds, only when it changed, and
+only while a client is connected.
+
 An `ftp`, `ftps`, `sftp`, `webdav`, `webdavs` or `s3` URL is a remote
 
 file only with `kind` `auto` or `remote` (below); without a kind it is still
@@ -1016,7 +1030,9 @@ against the rate limit however long it stays open. Revoking the credential
 closes the stream. The `storage` topic's `forecast_crossing` and `forecast_cleared`
 events are damped: a forecast must hold for 2 minutes (and a clear must keep
 5 % of the floor of margin) before it is announced; `intake_paused` and
-`intake_resumed` are immediate ([Operations](operations.md)).
+`intake_resumed` are immediate ([Operations](operations.md)). The `torrents.peer_countries`
+topic is one item with the counts of all countries, sent only while a stream is open
+([Peers by country](#peers-by-country)).
 
 ```sh
 curl -N -H "Authorization: Bearer $GONZO_TOKEN" https://gonzo.example.com/api/v1/events

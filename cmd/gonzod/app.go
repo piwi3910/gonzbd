@@ -1551,6 +1551,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	if budgetCtl != nil {
 		a.goRun(logger, "memory-budget", func() error { budgetCtl.Run(ctx); return nil }) // GONZBD-259
 	}
+	// The peers by country, counted only while an event stream is open (GONZBD-334).
+	a.goRun(logger, "peer-countries", func() error { return nativeAPI.RunPeerCountries(ctx) })
 	a.goRun(logger, "endpoint-tuning", func() error { return a.etuner.Run(ctx) }) // GONZBD-247
 	a.goRun(logger, "provider-hours", func() error { return a.htuner.Run(ctx) })  // GONZBD-243
 	// BEGIN history retention (GONZBD-75)

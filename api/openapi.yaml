@@ -1516,6 +1516,27 @@ paths:
                         name: { type: string }
                         category: { type: string }
                         seeding: { $ref: "#/components/schemas/Seeding" }
+  /api/v1/torrents/peers/countries:
+    get:
+      x-required-scope: read
+      summary: The live torrent peers by country (GONZBD-334)
+      description: >
+        Counts the peers connected to the torrents in the client by country,
+        with the bytes per second sent to and received from them, most peers
+        first. Only counts: no peer address is returned, stored or logged. The
+        list is empty while no torrent runs and while the torrent network path
+        is down. A peer that cannot be placed (a private address, an address the
+        data does not know, or a build without the data) counts under the empty
+        country. The attribution of the data (DB-IP, CC BY 4.0) is part of the
+        answer; country names are rendered by the client, never by the server.
+        At most 300 entries are returned. The same body is on the event stream
+        as topic "torrents.peer_countries".
+      responses:
+        "200":
+          description: The peers by country.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PeerCountries" }
   /api/v1/jobs/{id}/seeding/stop:
     parameters:
       - { $ref: "#/components/parameters/JobID" }
@@ -7056,6 +7077,11 @@ paths:
         floor) and forecast_crossing or forecast_cleared (the storage forecast
         starts or stops crossing it within 90 minutes). It is checked every 10
         seconds and coalesced by the batching, never sent per write.
+        Topic "torrents.peer_countries" (key "global", a PeerCountries, the
+        same body as GET /api/v1/torrents/peers/countries) is sent about every
+        2 seconds, only when the counts changed and only while a client is
+        connected; it is one item for all countries, never one per peer, and
+        an account that only sees its own jobs does not receive it.
       responses:
         "200":
           description: An event stream.
@@ -14297,6 +14323,38 @@ components:
             The IP-to-country database the image carries (DB-IP IP to Country
             Lite, CC BY 4.0) and the credit its licence asks for. A build
             without the file starts normally and reports available false.
+          required: [available, source, source_url, licence]
+          properties:
+            available: { type: boolean }
+            source: { type: string, example: DB-IP }
+            source_url: { type: string, example: "https://db-ip.com" }
+            licence: { type: string, example: CC BY 4.0 }
+            built:
+              type: string
+              description: Month of the DB-IP release (YYYY-MM). Absent when unavailable.
+    PeerCountries:
+      type: object
+      required: [countries, attribution]
+      properties:
+        countries:
+          type: array
+          maxItems: 300
+          items:
+            type: object
+            required: [country, peers, up_bps, down_bps]
+            properties:
+              country:
+                type: string
+                description: >
+                  ISO 3166-1 alpha-2 code in upper case; empty for peers that
+                  could not be placed.
+                example: BE
+              peers: { type: integer, minimum: 1 }
+              up_bps: { type: integer, description: Bytes per second sent to the peers there. }
+              down_bps: { type: integer, description: Bytes per second received from the peers there. }
+        attribution:
+          type: object
+          description: The data the countries come from and the credit its licence asks for.
           required: [available, source, source_url, licence]
           properties:
             available: { type: boolean }
