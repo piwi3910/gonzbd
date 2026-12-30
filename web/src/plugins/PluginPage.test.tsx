@@ -393,8 +393,8 @@ describe("the bridge", () => {
 
   it("opens a screen of the interface for navigate, and nothing else", async () => {
     const { win, replies } = await ready();
-    send(win, call("n1", "navigate", { path: "queue" }));
-    await waitFor(() => expect(window.location.hash).toBe("#/queue"));
+    send(win, call("n1", "navigate", { path: "downloads" }));
+    await waitFor(() => expect(window.location.hash).toBe("#/downloads"));
     for (const [i, bad] of [
       "https://evil.example/",
       "//evil.example",
@@ -410,7 +410,7 @@ describe("the bridge", () => {
       (r) => r.id !== "n1",
     );
     expect(errs.every((r) => r.error?.code === "bad_request")).toBe(true);
-    expect(window.location.hash).toBe("#/queue");
+    expect(window.location.hash).toBe("#/downloads");
   });
 
   it("opens a web address for open, in a tab with no opener, and nothing else", async () => {

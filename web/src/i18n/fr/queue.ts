@@ -189,7 +189,7 @@ export const frQueue = {
   "queue.queue.tab.paused": "En pause",
   "queue.queue.tab.postprocessing": "Post-traitement",
   "queue.queue.tab.queued": "En attente",
-  "queue.queue.title": "File d'attente",
+  "queue.queue.title": "Téléchargements",
   "queue.queue.totals": "Totaux :",
   "queue.queueTable.aScheduleRule": "une règle du planning",
   "queue.queueTable.actions": "Actions",
@@ -268,7 +268,8 @@ export const frQueue = {
   "queue.queueTable.heldQuotaUntil": "quota épuisé jusqu'à {time}",
   "queue.queueTable.heldUserLimit":
     "en attente : {count, plural, one {# tâche} other {# tâches}} à la fois",
-  "queue.queueTable.heldProtocolFull": "en attente : {protocol} a atteint sa limite de {limit} à la fois",
+  "queue.queueTable.heldProtocolFull":
+    "en attente : {protocol} a atteint sa limite de {limit} à la fois",
   "queue.queueTable.order.force": "Démarre en premier (forcée)",
   "queue.queueTable.order.turn":
     "Démarrage n° {rank} : tour du propriétaire, poids {weight}",

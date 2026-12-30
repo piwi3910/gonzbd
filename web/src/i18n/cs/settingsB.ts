@@ -351,7 +351,7 @@ export const csSettingsB = {
   "settings.verifyTls.save": "Uložit kontrolu certifikátů",
   "settings.verifyTls.saved": "Kontrola certifikátů uložena",
   "settings.verifyTls.footerNote":
-    "Služby debrid, kontrola aktualizací, instalace zásuvných modulů a cíle záloh vždy ověřují. Každá změna se zapíše do protokolu aktivity.",
+    "Služby debrid, kontrola aktualizací, instalace zásuvných modulů a cíle záloh vždy ověřují. Každá změna se zaznamená na stránce Aktivita.",
   "settings.verifyTls.warning.title": "Kontrola certifikátů je vypnutá",
   "settings.verifyTls.warning.body":
     "Certifikáty se neověřují pro {classes}. {count, plural, other {Tato volání přijmou jakýkoli certifikát, dokud kontrolu znovu nezapnete.}}",
@@ -442,7 +442,7 @@ export const csSettingsB = {
   "settings.notificationsSection.enabled.aria": "{name} zapnuto",
   "settings.notificationsSection.failed": "Selhalo {time}",
   "settings.notificationsSection.footerNote":
-    "Doručení se několikrát zopakuje; selhání se zobrazí v protokolu aktivity.",
+    "Doručení se několikrát zopakuje; selhání se zobrazí na stránce Aktivita.",
   "settings.notificationsSection.from": "Od",
   "settings.notificationsSection.optional": "{label} (volitelné)",
   "settings.notificationsSection.password": "Heslo",

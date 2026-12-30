@@ -57,7 +57,7 @@ export const deSetup = {
   "setup.done.stepDone": "Fertig",
   "setup.done.stepSkipped": "Übersprungen",
   "setup.done.stepNotDone": "Nicht erledigt",
-  "setup.done.open": "Das Dashboard öffnen",
+  "setup.done.open": "Die Übersicht öffnen",
   "setup.account.exists": "Das Administratorkonto existiert",
   "setup.account.signedInAs": "Sie sind als {username} angemeldet.",
   "setup.account.body":

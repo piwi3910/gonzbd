@@ -67,7 +67,7 @@ test("the page links a manifest that is installable: JSON, icons that load, rela
     expect(r.headers()["content-type"]).toBe("image/png");
   }
   expect(m.shortcuts.map((s: { name: string }) => s.name)).toEqual([
-    "Queue",
+    "Downloads",
     "History",
     "Add download",
   ]);

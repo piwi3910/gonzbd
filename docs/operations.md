@@ -51,10 +51,10 @@ code 0 on SIGTERM) and removes everything. CI runs it for changes under
 
 ## 2. Volume layout
 
-| Container path | Holds                                                                   | Needs                                        |
-| -------------- | ----------------------------------------------------------------------- | -------------------------------------------- |
+| Container path | Holds                                                                                      | Needs                                        |
+| -------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------- |
 | `/config`      | **State**: `gonzo.db` (SQLite, WAL), `gonzo.lock`, `acme/` (HTTPS keys), restore leftovers | Local, durable disk; backed up (section 6)   |
-| `/downloads`   | `incomplete/`, `complete/`, `tmp/` (default temp dir), optional `watch` | Large; `incomplete` and `complete` on one fs |
+| `/downloads`   | `incomplete/`, `complete/`, `tmp/` (default temp dir), optional `watch`                    | Large; `incomplete` and `complete` on one fs |
 
 - **State** (`state_dir`, `GONZO_STATE_DIR`, `/config`): settings, servers
   and their passwords, API keys, the admin account, jobs, download
@@ -364,7 +364,7 @@ Every settings import (SABnzbd and the other clients) makes a backup first when 
 
 ### Queue order, line speed and folder import
 
-- **Queue order** (Queue page, `GET/PUT /api/v1/queue/order`): new jobs go
+- **Queue order** (Downloads page, `GET/PUT /api/v1/queue/order`): new jobs go
   by priority then oldest (the default), to the bottom, to the top, or by size
   with the smallest first. "Start small jobs first" lets a job that finishes
   within the set time at the measured line speed start ahead of the larger jobs
@@ -376,7 +376,7 @@ Every settings import (SABnzbd and the other clients) makes a backup first when 
   downloading, leaves out idle windows and windows held back by the bandwidth
   limit, and blends it into a stored figure that survives a restart. The first
   figure needs three sustained windows. Until then a limit given as a percent
-  of the line speed (Queue speed limit, or a schedule rule) does nothing, and
+  of the line speed (Downloads speed limit, or a schedule rule) does nothing, and
   the page says so; it takes effect when the figure arrives and follows it as
   it moves.
 - **Import NZB folder** (`POST /api/v1/queue/import-folder`): reads a folder

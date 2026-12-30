@@ -342,7 +342,7 @@ export const settingsB = {
   "settings.verifyTls.save": "Save certificate checks",
   "settings.verifyTls.saved": "Certificate checks saved",
   "settings.verifyTls.footerNote":
-    "Debrid services, the update check, plugin installs and backup destinations always verify. Every change is recorded in the Activity log.",
+    "Debrid services, the update check, plugin installs and backup destinations always verify. Every change is recorded in Activity.",
   "settings.verifyTls.warning.title": "Certificate checks are off",
   "settings.verifyTls.warning.body":
     "Certificates are not verified for {classes}. {count, plural, one {That call accepts} other {Those calls accept}} any certificate until you switch the check back on.",
@@ -433,7 +433,7 @@ export const settingsB = {
   "settings.notificationsSection.enabled.aria": "{name} enabled",
   "settings.notificationsSection.failed": "Failed {time}",
   "settings.notificationsSection.footerNote":
-    "Deliveries are retried a few times; a failure shows up in the activity log.",
+    "Deliveries are retried a few times; a failure shows up in Activity.",
   "settings.notificationsSection.from": "From",
   "settings.notificationsSection.optional": "{label} (optional)",
   "settings.notificationsSection.password": "Password",

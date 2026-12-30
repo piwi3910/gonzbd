@@ -185,7 +185,7 @@ export const svQueue = {
   "queue.queue.tab.paused": "Pausade",
   "queue.queue.tab.postprocessing": "Efterbearbetning",
   "queue.queue.tab.queued": "I kö",
-  "queue.queue.title": "Kö",
+  "queue.queue.title": "Nedladdningar",
   "queue.queue.totals": "Totalt:",
   "queue.queueTable.aScheduleRule": "en schemaregel",
   "queue.queueTable.actions": "Åtgärder",
@@ -262,7 +262,8 @@ export const svQueue = {
   "queue.queueTable.heldQuotaUntil": "kvoten är förbrukad till {time}",
   "queue.queueTable.heldUserLimit":
     "väntar: {count, plural, one {# jobb} other {# jobb}} åt gången",
-  "queue.queueTable.heldProtocolFull": "väntar: {protocol} har nått sin gräns på {limit} åt gången",
+  "queue.queueTable.heldProtocolFull":
+    "väntar: {protocol} har nått sin gräns på {limit} åt gången",
   "queue.queueTable.order.force": "Startar först (tvingat)",
   "queue.queueTable.order.turn": "Start #{rank}: ägarens tur, vikt {weight}",
   "queue.queueTable.order.queue": "Start #{rank}: köordning",

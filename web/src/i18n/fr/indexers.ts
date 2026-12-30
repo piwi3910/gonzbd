@@ -2,7 +2,7 @@ import type { indexers } from "../en/indexers.ts";
 
 // French. Typed against the English keys: a key missing here fails tsc.
 export const frIndexers = {
-  "app.route.search": "Recherche",
+  "app.route.search": "Découvrir",
   "settings.indexers.what": "les indexeurs",
   "settings.indexers.title": "Indexeurs",
   "settings.indexers.add": "Ajouter un indexeur",
@@ -94,7 +94,7 @@ export const frIndexers = {
     "{count, plural, one {# indexeur importé} other {# indexeurs importés}}",
   "settings.prowlarr.failed": "Prowlarr n'a pas pu être lu",
   "search.eyebrow": "Indexeurs",
-  "search.title": "Recherche",
+  "search.title": "Découvrir",
   "search.loading": "Chargement des indexeurs",
   "search.sub":
     "{count, plural, one {Recherche dans # indexeur} other {Recherche dans # indexeurs}} à la fois",
@@ -208,7 +208,7 @@ export const frIndexers = {
     "Prowlarr, Paramètres, Général, Sécurité. Stockée chiffrée ; jamais réaffichée.",
   "settings.prowlarr.field.mode.label": "Mode",
   "settings.prowlarr.field.mode.help":
-    "Synchroniser les indexeurs ajoute, met à jour et désactive les indexeurs propres à Gonzo pour qu'ils correspondent à ceux de Prowlarr. Rechercher via Prowlarr envoie les recherches de la page Recherche à Prowlarr et laisse de côté les indexeurs propres à Gonzo.",
+    "Synchroniser les indexeurs ajoute, met à jour et désactive les indexeurs propres à Gonzo pour qu'ils correspondent à ceux de Prowlarr. Rechercher via Prowlarr envoie les recherches de la page Découvrir à Prowlarr et laisse de côté les indexeurs propres à Gonzo.",
   "settings.prowlarr.field.syncEvery.label": "Synchroniser toutes les",
   "settings.prowlarr.field.syncEvery.help":
     "Seulement en mode synchronisation. Une synchronisation a aussi lieu quand vous enregistrez l'intégration et quand vous appuyez sur Synchroniser maintenant.",
@@ -222,7 +222,7 @@ export const frIndexers = {
   "settings.prowlarr.editor.hint.sync":
     "Les indexeurs usenet et torrent activés de Prowlarr deviennent des indexeurs de Gonzo, marqués Depuis Prowlarr (Newznab pour l'usenet, Torznab pour les torrents). Un indexeur que Prowlarr désactive ou supprime est désactivé ici, jamais supprimé. Les indexeurs que vous avez ajoutés vous-même ne sont pas touchés.",
   "settings.prowlarr.editor.hint.search":
-    "La page Recherche interroge Prowlarr en une seule requête et indique de quel indexeur provient chaque résultat. Les propres indexeurs de Gonzo ne sont pas interrogés, et les limites de requêtes sont celles de Prowlarr.",
+    "La page Découvrir interroge Prowlarr en une seule requête et indique de quel indexeur provient chaque résultat. Les propres indexeurs de Gonzo ne sont pas interrogés, et les limites de requêtes sont celles de Prowlarr.",
   "settings.prowlarr.test.hint":
     "Lit l'état système de Prowlarr et sa liste d'indexeurs ; rien n'est modifié.",
   "settings.prowlarr.syncNow": "Synchroniser maintenant",
@@ -241,9 +241,9 @@ export const frIndexers = {
   "search.sub.prowlarr": "Recherche via {name}, qui interroge ses indexeurs",
   "search.prowlarr.failed": "{name} n'a pas répondu à la recherche",
   "settings.indexers.sub.newznab":
-    "Les indexeurs Newznab que Gonzo interroge lui-même, depuis la page Recherche. La clé d'API d'un indexeur est traitée comme le mot de passe d'un serveur de news : masquée ici, scellée dans les sauvegardes et exclue des journaux.",
+    "Les indexeurs Newznab que Gonzo interroge lui-même, depuis la page Découvrir. La clé d'API d'un indexeur est traitée comme le mot de passe d'un serveur de news : masquée ici, scellée dans les sauvegardes et exclue des journaux.",
   "settings.indexers.sub.torznab":
-    "Les indexeurs Torznab que Gonzo interroge lui-même pour chercher des torrents, depuis la page Recherche. La clé d'API d'un indexeur est traitée comme le mot de passe d'un serveur de news : masquée ici, scellée dans les sauvegardes et exclue des journaux.",
+    "Les indexeurs Torznab que Gonzo interroge lui-même pour chercher des torrents, depuis la page Découvrir. La clé d'API d'un indexeur est traitée comme le mot de passe d'un serveur de news : masquée ici, scellée dans les sauvegardes et exclue des journaux.",
   "settings.indexers.empty.newznab":
     "Aucun indexeur Newznab pour l'instant. Ajoutez-en un avec son adresse d'API et sa clé, ou importez-les depuis Prowlarr.",
   "settings.indexers.empty.torznab":

@@ -11,7 +11,7 @@ export const plugins = {
   "plugins.page.missing.title": "This plugin page is not available",
   "plugins.page.missing.body":
     "The plugin is switched off, was removed, or does not have this page.",
-  "plugins.page.missing.back": "Back to the dashboard",
+  "plugins.page.missing.back": "Back to the overview",
   "plugins.panel.aria": "{title}, from the plugin {plugin}",
   "plugins.panel.by": "Plugin: {plugin}",
 

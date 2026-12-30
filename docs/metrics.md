@@ -102,7 +102,7 @@ certificate key of the HTTPS certificate) inside message text and error strings
 are masked.
 This is pattern matching, not a guarantee; do not log secrets on purpose.
 
-The activity log (the bell and the Activity page) is written with the next batch of
+Activity (the bell and the Activity page) is written with the next batch of
 database writes and announced to open pages once that write has committed, up to about
 50 ms after the event. If the write fails, a `WARN` line says `activity: record failed, not announced`.
 
@@ -254,7 +254,7 @@ estimates that never understate. The keys are listed in
 ## Series for charts
 
 `GET /api/v1/metrics/series?window=1h&step=60s` serves the last day of the
-snapshot's numbers for the charts of the Dashboard, Servers and Diagnostics
+snapshot's numbers for the charts of the Overview, Servers and Diagnostics
 views: network and decoded bytes per second, active connections, process CPU
 percent, the CPU percent of the repair and extract workers, resident memory
 and the write backlog. `?server=<id>` returns that
@@ -297,14 +297,14 @@ agree for the same bytes. `/api/v1/metrics/series` returns `decoded_bytes`,
 downloaded (the article data after decoding); network bytes are what crossed
 the wire. `GET /api/v1/metrics/series/servers?window=&step=` returns the same
 per server (and the global figures to compare), which feeds the "Downloaded per
-server" view of the Dashboard and the Usenet tab of Sources. A gap (Gonzo was not
+server" view of the Overview and the Usenet tab of Sources. A gap (Gonzo was not
 running) counts as zero bytes. The Statistics view's daily totals come from
 their own tables and are unchanged. The debrid cache hit rate (GONZBD-325) is
 one more of them: each cache check made for a torrent meant for a debrid account
 is a row in `stats_debrid_cache` (time, account, `cached`, `not_cached` or
 `unknown`), shown as `cache_hits`, `cache_checks` and `cache_rate` of
 `GET /api/v1/stats/protocols`; unknown answers are left out of the rate, and a
-statistics reset and the 13-month retention delete the rows. The Dashboard picks the step of the bars by
+statistics reset and the 13-month retention delete the rows. The Overview picks the step of the bars by
 range: 1 minute for 1h, 5 minutes for 6h, 15 minutes for 24h, 1 hour for 7d,
 1 day for 30d.
 

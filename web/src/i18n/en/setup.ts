@@ -66,7 +66,7 @@ export const setup = {
   "setup.done.stepDone": "Done",
   "setup.done.stepSkipped": "Skipped",
   "setup.done.stepNotDone": "Not done",
-  "setup.done.open": "Open the dashboard",
+  "setup.done.open": "Open the overview",
   "setup.account.exists": "The administrator account exists",
   "setup.account.signedInAs": "You are signed in as {username}.",
   "setup.account.body": "Keys are managed under Settings, Users.",

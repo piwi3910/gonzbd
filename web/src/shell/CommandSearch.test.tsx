@@ -95,7 +95,7 @@ function setup(search = true) {
 beforeEach(() => {
   FakeEventSource.reset();
   vi.stubGlobal("EventSource", FakeEventSource);
-  window.location.hash = "#/dashboard";
+  window.location.hash = "#/overview";
   setCsrfToken("tok");
 });
 afterEach(() => {

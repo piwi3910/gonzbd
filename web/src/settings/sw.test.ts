@@ -124,7 +124,7 @@ describe("service worker", () => {
   it("focuses and navigates a window of the app that is already open", async () => {
     const w = load();
     const win = {
-      url: "https://gonzo.lan/app/#/queue",
+      url: "https://gonzo.lan/app/#/downloads",
       focus: vi.fn(async () => win),
       navigate: vi.fn(async () => undefined),
     };
@@ -404,7 +404,7 @@ describe("notification actions", () => {
     await w.fire("push", {
       data: pushData({
         title: "Queue paused",
-        url: "#/queue",
+        url: "#/downloads",
         actions: [{ action: "resume", token: "t-rs" }, { action: "open" }],
       }),
     });

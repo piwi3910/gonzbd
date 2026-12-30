@@ -2,7 +2,7 @@ import type { activity } from "../en/activity.ts";
 
 // Spanish. Typed against the English keys: a key missing here fails tsc.
 export const esActivity = {
-  "activity.hooks.loadFailed": "No se pudo cargar el registro de actividad",
+  "activity.hooks.loadFailed": "No se pudo cargar Actividad",
   "activity.hooks.markFailed": "No se pudieron marcar las entradas como leídas",
   "activity.hooks.logFailed": "No se pudo cargar el registro",
   "activity.hooks.levelFailed": "No se pudo cambiar el nivel de registro",
@@ -76,14 +76,14 @@ export const esActivity = {
   "activity.tabs.errors": "Errores",
   "activity.tabs.audit": "Auditoría",
   "activity.page.eyebrow": "Sistema",
-  "activity.page.title": "Registro de actividad",
+  "activity.page.title": "Actividad",
   "activity.page.sub":
     "Todo lo que hizo Gonzo y todo lo que se le hizo, lo más reciente primero. Los secretos se ocultan",
   "activity.page.follow": "Seguir en directo",
   "activity.page.markAllRead": "Marcar todo como leído",
   "activity.page.export": "Exportar",
   "activity.list.aria": "Actividad",
-  "activity.list.loading": "Cargando el registro de actividad",
+  "activity.list.loading": "Cargando Actividad",
   "activity.list.loadEarlier": "Cargar eventos anteriores",
   "activity.filters.search": "Buscar eventos",
   "activity.filters.source": "Origen",
@@ -107,7 +107,7 @@ export const esActivity = {
   "activity.bell.panel.aria": "Última actividad",
   "activity.bell.empty": "Aún no hay nada.",
   "activity.bell.list.aria": "Últimas entradas",
-  "activity.bell.open": "Abrir el registro de actividad",
+  "activity.bell.open": "Abrir Actividad",
   "activity.bell.view": "Ver actividad",
   "activity.event.debridPremium": "El premium de debrid termina",
   "activity.event.seedingGoal": "Objetivo de siembra alcanzado",

@@ -2,7 +2,7 @@ import type { activity } from "../en/activity.ts";
 
 // Swedish. Typed against the English keys: a key missing here fails tsc.
 export const svActivity = {
-  "activity.hooks.loadFailed": "Det gick inte att läsa in aktivitetsloggen",
+  "activity.hooks.loadFailed": "Det gick inte att läsa in Aktivitet",
   "activity.hooks.markFailed": "Det gick inte att markera posterna som lästa",
   "activity.hooks.logFailed": "Det gick inte att läsa in loggen",
   "activity.hooks.levelFailed": "Det gick inte att ändra loggnivån",
@@ -76,14 +76,14 @@ export const svActivity = {
   "activity.tabs.errors": "Fel",
   "activity.tabs.audit": "Granskning",
   "activity.page.eyebrow": "System",
-  "activity.page.title": "Aktivitetslogg",
+  "activity.page.title": "Aktivitet",
   "activity.page.sub":
     "Allt Gonzo har gjort och allt som har gjorts med det, nyast först. Hemligheter är maskerade",
   "activity.page.follow": "Följ live",
   "activity.page.markAllRead": "Markera alla som lästa",
   "activity.page.export": "Exportera",
   "activity.list.aria": "Aktivitet",
-  "activity.list.loading": "Läser in aktivitetsloggen",
+  "activity.list.loading": "Läser in Aktivitet",
   "activity.list.loadEarlier": "Läs in tidigare händelser",
   "activity.filters.search": "Sök händelser",
   "activity.filters.source": "Källa",
@@ -106,7 +106,7 @@ export const svActivity = {
   "activity.bell.panel.aria": "Senaste aktivitet",
   "activity.bell.empty": "Inget ännu.",
   "activity.bell.list.aria": "Senaste posterna",
-  "activity.bell.open": "Öppna aktivitetsloggen",
+  "activity.bell.open": "Öppna Aktivitet",
   "activity.bell.view": "Visa aktivitet",
   "activity.event.debridPremium": "Debrid-premium upphör",
   "activity.event.seedingGoal": "Seedningsmålet uppnått",

@@ -2,7 +2,7 @@ import type { activity } from "../en/activity.ts";
 
 // Czech. Typed against the English keys: a key missing here fails tsc.
 export const csActivity = {
-  "activity.hooks.loadFailed": "Protokol aktivity se nepodařilo načíst",
+  "activity.hooks.loadFailed": "Aktivitu se nepodařilo načíst",
   "activity.hooks.markFailed": "Záznamy se nepodařilo označit jako přečtené",
   "activity.hooks.logFailed": "Protokol se nepodařilo načíst",
   "activity.hooks.levelFailed": "Úroveň protokolu se nepodařilo změnit",
@@ -73,14 +73,14 @@ export const csActivity = {
   "activity.tabs.errors": "Chyby",
   "activity.tabs.audit": "Audit",
   "activity.page.eyebrow": "Systém",
-  "activity.page.title": "Protokol aktivity",
+  "activity.page.title": "Aktivita",
   "activity.page.sub":
     "Vše, co Gonzo udělal, i vše, co se s ním dělo, od nejnovějších. Tajné údaje jsou skryty",
   "activity.page.follow": "Sledovat živě",
   "activity.page.markAllRead": "Označit vše jako přečtené",
   "activity.page.export": "Exportovat",
   "activity.list.aria": "Aktivita",
-  "activity.list.loading": "Načítání protokolu aktivity",
+  "activity.list.loading": "Načítání aktivity",
   "activity.list.loadEarlier": "Načíst starší události",
   "activity.filters.search": "Hledat události",
   "activity.filters.source": "Zdroj",
@@ -103,7 +103,7 @@ export const csActivity = {
   "activity.bell.panel.aria": "Poslední aktivita",
   "activity.bell.empty": "Zatím nic.",
   "activity.bell.list.aria": "Poslední záznamy",
-  "activity.bell.open": "Otevřít protokol aktivity",
+  "activity.bell.open": "Otevřít aktivitu",
   "activity.bell.view": "Zobrazit aktivitu",
   "activity.event.debridPremium": "Brzy končí debrid premium",
   "activity.event.seedingGoal": "Dosaženo cíle seedování",

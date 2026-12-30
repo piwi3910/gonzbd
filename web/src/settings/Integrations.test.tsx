@@ -784,7 +784,7 @@ describe("TestProwlarrIntegration: Prowlarr among the 3rd-party integrations", (
       await screen.findByRole("button", { name: "Edit Prowlarr" }),
     );
     expect(
-      await screen.findByText(/The Search page asks Prowlarr in one request/),
+      await screen.findByText(/The Discover page asks Prowlarr in one request/),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
   });

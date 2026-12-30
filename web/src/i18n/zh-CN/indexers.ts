@@ -2,7 +2,7 @@ import type { indexers } from "../en/indexers.ts";
 
 // Chinese (Simplified). Typed against the English keys: a key missing here fails tsc.
 export const zhCNIndexers = {
-  "app.route.search": "搜索",
+  "app.route.search": "发现",
   "settings.indexers.what": "索引器",
   "settings.indexers.title": "索引器",
   "settings.indexers.add": "添加索引器",
@@ -88,7 +88,7 @@ export const zhCNIndexers = {
   "settings.prowlarr.imported": "已导入 {count, plural, other {# 个索引器}}",
   "settings.prowlarr.failed": "无法读取 Prowlarr",
   "search.eyebrow": "索引器",
-  "search.title": "搜索",
+  "search.title": "发现",
   "search.loading": "正在加载索引器",
   "search.sub": "同时搜索 {count, plural, other {# 个索引器}}",
   "search.error": "搜索失败",
@@ -197,7 +197,7 @@ export const zhCNIndexers = {
     "Prowlarr 的“设置”>“通用”>“安全”。加密存储；不再显示。",
   "settings.prowlarr.field.mode.label": "模式",
   "settings.prowlarr.field.mode.help":
-    "同步索引器会添加、更新并停用 Gonzo 自己的索引器，使其与 Prowlarr 的索引器一致。通过 Prowlarr 搜索会把“搜索”页面的搜索发送给 Prowlarr，不再使用 Gonzo 自己的索引器。",
+    "同步索引器会添加、更新并停用 Gonzo 自己的索引器，使其与 Prowlarr 的索引器一致。通过 Prowlarr 搜索会把“发现”页面的搜索发送给 Prowlarr，不再使用 Gonzo 自己的索引器。",
   "settings.prowlarr.field.syncEvery.label": "同步间隔",
   "settings.prowlarr.field.syncEvery.help":
     "仅在同步模式下有效。保存集成以及点击“立即同步”时也会同步。",
@@ -211,7 +211,7 @@ export const zhCNIndexers = {
   "settings.prowlarr.editor.hint.sync":
     "Prowlarr 中已启用的 usenet 和 torrent 索引器会成为 Gonzo 的索引器，并标记为“来自 Prowlarr”（usenet 用 Newznab，torrent 用 Torznab）。Prowlarr 停用或删除的索引器在这里会被停用，但不会被删除。你自己添加的索引器不受影响。",
   "settings.prowlarr.editor.hint.search":
-    "搜索页面通过一次请求询问 Prowlarr，并显示每条结果来自其哪个索引器。不会询问 Gonzo 自己的索引器，请求限制以 Prowlarr 的为准。",
+    "“发现”页面通过一次请求询问 Prowlarr，并显示每条结果来自其哪个索引器。不会询问 Gonzo 自己的索引器，请求限制以 Prowlarr 的为准。",
   "settings.prowlarr.test.hint":
     "读取 Prowlarr 的系统状态和索引器列表；不会更改任何内容。",
   "settings.prowlarr.syncNow": "立即同步",
@@ -229,9 +229,9 @@ export const zhCNIndexers = {
   "search.sub.prowlarr": "通过 {name} 搜索，由其询问其索引器",
   "search.prowlarr.failed": "{name} 没有响应此搜索",
   "settings.indexers.sub.newznab":
-    "Gonzo 在搜索页面中自行搜索的 Newznab 索引器。索引器的 API 密钥与新闻服务器密码一样处理：此处遮蔽显示，备份中加密封存，日志中不出现。",
+    "Gonzo 在“发现”页面中自行搜索的 Newznab 索引器。索引器的 API 密钥与新闻服务器密码一样处理：此处遮蔽显示，备份中加密封存，日志中不出现。",
   "settings.indexers.sub.torznab":
-    "Gonzo 在搜索页面中自行搜索种子的 Torznab 索引器。索引器的 API 密钥与新闻服务器密码一样处理：此处遮蔽显示，备份中加密封存，日志中不出现。",
+    "Gonzo 在“发现”页面中自行搜索种子的 Torznab 索引器。索引器的 API 密钥与新闻服务器密码一样处理：此处遮蔽显示，备份中加密封存，日志中不出现。",
   "settings.indexers.empty.newznab":
     "还没有 Newznab 索引器。使用 API 地址和密钥添加一个，或从 Prowlarr 导入。",
   "settings.indexers.empty.torznab":

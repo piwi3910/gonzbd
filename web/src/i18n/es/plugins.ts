@@ -12,7 +12,7 @@ export const esPlugins = {
   "plugins.page.missing.title": "Esta página del plugin no está disponible",
   "plugins.page.missing.body":
     "El plugin está desactivado, se eliminó o no tiene esta página.",
-  "plugins.page.missing.back": "Volver al panel",
+  "plugins.page.missing.back": "Volver al resumen",
   "plugins.panel.aria": "{title}, del plugin {plugin}",
   "plugins.panel.by": "Plugin: {plugin}",
   "plugins.settings.what": "la configuración de {plugin}",

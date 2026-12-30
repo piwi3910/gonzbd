@@ -103,7 +103,7 @@ const row = (name: string) =>
 beforeEach(() => {
   FakeEventSource.reset();
   vi.stubGlobal("EventSource", FakeEventSource);
-  window.location.hash = "#/queue";
+  window.location.hash = "#/downloads";
   setCsrfToken("tok");
 });
 afterEach(() => {
@@ -206,7 +206,7 @@ describe("Queue screen", () => {
     );
     await waitFor(() => expect(screen.queryByText("Show n")).toBeNull());
     expect(screen.getByText("Show t")).toBeTruthy();
-    expect(window.location.hash).toBe("#/queue?kind=torrent");
+    expect(window.location.hash).toBe("#/downloads?kind=torrent");
 
     // A reload: the same address gives the same filter, before anything is chosen.
     cleanup();
@@ -224,12 +224,12 @@ describe("Queue screen", () => {
       screen.getByRole("combobox", { name: "Protocol" }),
       "",
     );
-    await waitFor(() => expect(window.location.hash).toBe("#/queue"));
+    await waitFor(() => expect(window.location.hash).toBe("#/downloads"));
     expect(await screen.findByText("Show n")).toBeTruthy();
   });
 
   it("lists every protocol even when the server has jobs of one only, and ignores a kind that does not exist", async () => {
-    window.location.hash = "#/queue?kind=bogus";
+    window.location.hash = "#/downloads?kind=bogus";
     const { calls } = setup();
     await screen.findByRole("link", { name: "Show b" });
     const select = screen.getByRole("combobox", {
@@ -1194,7 +1194,7 @@ describe("Queue empty and loading states", () => {
       "GET /api/v1/queue": queueList([]),
       "GET /api/v1/queue/summary": queueSummary({ total: 0, counts: {} }),
     });
-    expect(await screen.findByText("Nothing in the queue")).toBeTruthy();
+    expect(await screen.findByText("No downloads yet")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
   });
 
@@ -1730,7 +1730,7 @@ describe("Queue for the user role (GONZBD-ADR-20)", () => {
     );
     await screen.findByRole("link", { name: "Show a" });
     const nav = screen.getByRole("navigation", { name: /main|primary/i });
-    expect(within(nav).getByText("Queue")).toBeTruthy();
+    expect(within(nav).getByText("Downloads")).toBeTruthy();
     expect(within(nav).getByText("History")).toBeTruthy();
     expect(within(nav).getByText("Account")).toBeTruthy();
     for (const hidden of ["Servers", "Settings", "Dashboard", "Statistics"])
@@ -1738,7 +1738,7 @@ describe("Queue for the user role (GONZBD-ADR-20)", () => {
     expect(screen.queryByRole("button", { name: /Pause all/ })).toBeNull();
     // A page that is not theirs sends them to the queue.
     window.location.hash = "#/settings";
-    await waitFor(() => expect(window.location.hash).toBe("#/queue"));
+    await waitFor(() => expect(window.location.hash).toBe("#/downloads"));
     expect(screen.queryByRole("combobox", { name: "Owner" })).toBeNull();
     // The shell never asks for what the server refuses them.
     expect(api.calls.some((c) => c.path === "/api/v1/users")).toBe(false);

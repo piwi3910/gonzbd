@@ -50,7 +50,7 @@ negative number, a number out of range, a payload of more than 32 bytes or an
 unknown command topic changes nothing and is listed as a failed command in the
 history. Retained messages on the command topics are the broker replaying an old
 command and are not run. At most 20 commands in 10 seconds are run. A command
-goes through the same code as `PUT /api/v1/status`, so the activity log records
+goes through the same code as `PUT /api/v1/status`, so Activity records
 it (the source reads "mqtt"), the timer and the live views follow, and a refusal
 comes back in the history in the app's words. Only run commands you trust the
 broker's other clients to send: anyone who may publish on the command topics can

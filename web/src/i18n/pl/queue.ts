@@ -187,7 +187,7 @@ export const plQueue = {
   "queue.queue.tab.paused": "Wstrzymane",
   "queue.queue.tab.postprocessing": "Przetwarzanie końcowe",
   "queue.queue.tab.queued": "W kolejce",
-  "queue.queue.title": "Kolejka",
+  "queue.queue.title": "Pobrania",
   "queue.queue.totals": "Suma:",
   "queue.queueTable.aScheduleRule": "regułę harmonogramu",
   "queue.queueTable.actions": "Akcje",
@@ -265,7 +265,8 @@ export const plQueue = {
   "queue.queueTable.heldQuotaUntil": "limit wykorzystany do {time}",
   "queue.queueTable.heldUserLimit":
     "oczekiwanie: jednocześnie {count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}}",
-  "queue.queueTable.heldProtocolFull": "oczekiwanie: {protocol} osiągnął limit {limit} jednocześnie",
+  "queue.queueTable.heldProtocolFull":
+    "oczekiwanie: {protocol} osiągnął limit {limit} jednocześnie",
   "queue.queueTable.order.force": "Startuje jako pierwsze (wymuszone)",
   "queue.queueTable.order.turn":
     "Start #{rank}: kolej właściciela, waga {weight}",

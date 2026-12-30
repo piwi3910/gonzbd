@@ -20,7 +20,7 @@ describe("states", () => {
     const onAdd = vi.fn();
     const { container } = render(<EmptyQueue onAdd={onAdd} />);
     expect(
-      screen.getByRole("heading", { name: "Nothing in the queue" }),
+      screen.getByRole("heading", { name: "No downloads yet" }),
     ).toBeTruthy();
     expect(container.querySelector(".az-empty i.icon-inbox")).toBeTruthy();
     expect(screen.getByText(/Drop files here, paste a link with/)).toBeTruthy();

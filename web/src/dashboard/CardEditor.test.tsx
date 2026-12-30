@@ -74,7 +74,7 @@ beforeEach(() => {
   vi.stubGlobal("EventSource", FakeEventSource);
   window.localStorage.clear();
   setCsrfToken("tok");
-  window.location.hash = "#/dashboard";
+  window.location.hash = "#/overview";
 });
 afterEach(() => {
   cleanup();
@@ -97,31 +97,31 @@ async function enter() {
   await userEvent.click(
     await screen.findByRole("button", { name: "Customize" }),
   );
-  await screen.findByRole("region", { name: "Customize the dashboard" });
+  await screen.findByRole("region", { name: "Customize the overview" });
   expect(window.location.hash).toBe("#/customize");
 }
 
 describe("dashboard edit mode", () => {
   it("edits the real dashboard in place: the same cards, in the same order, each with its controls", async () => {
     setup();
-    await screen.findByRole("heading", { name: "Queue" });
+    await screen.findByRole("heading", { name: "Downloads" });
     const before = order();
     await enter();
     expect(order()).toEqual(before);
     // The cards are the live ones, not a placeholder: the queue card still has its table area.
-    expect(screen.getByRole("heading", { name: "Queue" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Downloads" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Customize" })).toBeNull();
-    const queue = screen.getByRole("toolbar", { name: "Edit Queue" });
+    const queue = screen.getByRole("toolbar", { name: "Edit Downloads" });
     expect(
       within(queue)
         .getByRole("radio", { name: "L" })
         .getAttribute("aria-checked"),
     ).toBe("true");
     expect(
-      within(queue).getByRole("button", { name: "Move Queue" }),
+      within(queue).getByRole("button", { name: "Move Downloads" }),
     ).toBeTruthy();
     expect(
-      within(queue).getByRole("button", { name: "Hide Queue" }),
+      within(queue).getByRole("button", { name: "Hide Downloads" }),
     ).toBeTruthy();
     // The card itself cannot be used while editing: a click must not follow its links.
     expect(
@@ -134,13 +134,13 @@ describe("dashboard edit mode", () => {
   it("opens in edit mode from the old customize address", async () => {
     window.location.hash = "#/customize";
     setup();
-    await screen.findByRole("region", { name: "Customize the dashboard" });
+    await screen.findByRole("region", { name: "Customize the overview" });
     expect(order().length).toBeGreaterThan(5);
   });
 
   it("moves a card with the arrow keys on its handle, announces it and keeps focus on the handle", async () => {
     setup();
-    await screen.findByRole("heading", { name: "Queue" });
+    await screen.findByRole("heading", { name: "Downloads" });
     await enter();
     const first = neutral().slice(0, 3);
     const grip = screen.getByRole("button", { name: "Move Download speed" });
@@ -257,7 +257,7 @@ describe("dashboard edit mode", () => {
     const cards = saved(api)[0].dashboard.layouts.compact as CardPlacement[];
     expect(cards.map((c) => c.id).slice(0, 2)).toEqual(["remaining", "speed"]);
     expect(cards.find((c) => c.id === "servers")?.hidden).toBe(true);
-    await waitFor(() => expect(window.location.hash).toBe("#/dashboard"));
+    await waitFor(() => expect(window.location.hash).toBe("#/overview"));
     expect(screen.queryByRole("toolbar")).toBeNull();
     expect(order()).not.toContain("servers");
     expect(order()[0]).toBe("remaining");
@@ -265,7 +265,7 @@ describe("dashboard edit mode", () => {
 
   it("restores the layout from before on Cancel and saves nothing", async () => {
     const api = setup();
-    await screen.findByRole("heading", { name: "Queue" });
+    await screen.findByRole("heading", { name: "Downloads" });
     const before = order();
     await enter();
     await userEvent.click(screen.getByRole("button", { name: "Hide Servers" }));
@@ -274,7 +274,7 @@ describe("dashboard edit mode", () => {
     );
     expect(order()).not.toEqual(before);
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(window.location.hash).toBe("#/dashboard"));
+    await waitFor(() => expect(window.location.hash).toBe("#/overview"));
     expect(saved(api)).toHaveLength(0);
     expect(order()).toEqual(before);
     // Entering again starts from the saved layout, not from the dropped draft.
@@ -287,7 +287,7 @@ describe("dashboard edit mode", () => {
       { id: "queue", width: "l", hidden: false },
       { id: "speed", width: "m", hidden: true },
     ]);
-    await screen.findByRole("heading", { name: "Queue" });
+    await screen.findByRole("heading", { name: "Downloads" });
     await enter();
     expect(order()).toEqual(["queue"]);
     await userEvent.click(
@@ -337,7 +337,7 @@ describe("dashboard edit mode", () => {
       { id: "from-the-future", width: "s", hidden: false },
       { id: "bottleneck", width: "s", hidden: false },
     ]);
-    await screen.findByRole("heading", { name: "Queue" });
+    await screen.findByRole("heading", { name: "Downloads" });
     expect(order()).toEqual(["queue", "speed", "bottleneck"]);
     await enter();
     expect(order()).toEqual(["queue", "speed", "bottleneck"]);
@@ -371,7 +371,7 @@ describe("dashboard cards from the preferences", () => {
       { id: "servers", width: "s", hidden: true },
       { id: "bottleneck", width: "s", hidden: false },
     ]);
-    await screen.findByRole("heading", { name: "Queue" });
+    await screen.findByRole("heading", { name: "Downloads" });
     const cards = [...document.querySelectorAll<HTMLElement>(".gz-card")];
     expect(cards.map((c) => c.dataset.card)).toEqual([
       "queue",

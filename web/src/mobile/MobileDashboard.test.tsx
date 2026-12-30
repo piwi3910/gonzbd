@@ -112,7 +112,7 @@ const sections = () =>
   );
 
 beforeEach(() => {
-  window.location.hash = "#/dashboard";
+  window.location.hash = "#/overview";
   setCsrfToken("tok");
 });
 afterEach(() => {

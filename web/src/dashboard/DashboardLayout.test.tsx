@@ -77,7 +77,7 @@ beforeEach(() => {
   FakeEventSource.reset();
   vi.stubGlobal("EventSource", FakeEventSource);
   setCsrfToken("tok");
-  window.location.hash = "#/dashboard";
+  window.location.hash = "#/overview";
 });
 afterEach(() => {
   cleanup();
@@ -111,7 +111,7 @@ describe("dashboard layout per size", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Customize" }),
     );
-    await screen.findByRole("region", { name: "Customize the dashboard" });
+    await screen.findByRole("region", { name: "Customize the overview" });
     await userEvent.click(
       screen.getAllByRole("button", { name: /^Hide / })[0]!,
     );

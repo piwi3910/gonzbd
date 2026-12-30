@@ -35,7 +35,7 @@ export const frJob = {
   "job.detail.added": "ajoutée {ago}",
   "job.detail.addedLabel": "Ajoutée",
   "job.detail.articleHealth": "Santé des articles",
-  "job.detail.backToQueue": "Retour à la file d'attente",
+  "job.detail.backToQueue": "Retour à Téléchargements",
   "job.detail.by": "par {client}",
   "job.detail.bytesByServer": "Octets par serveur",
   "job.detail.bytesOf": "{done} sur {total}",

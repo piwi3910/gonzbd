@@ -171,7 +171,7 @@ export function Queue() {
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
   const [owner, setOwner] = useState("");
-  // The protocol filter is in the address ("#/queue?kind=torrent"), so a reload keeps it.
+  // The protocol filter is in the address ("#/downloads?kind=torrent"), so a reload keeps it.
   const [kindParam, setKind] = useHashParam("kind");
   const kind = asProtocol(kindParam);
   const [sort, setSort] = useState("position");

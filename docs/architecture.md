@@ -58,7 +58,7 @@ flowchart LR
   at most one query per protocol for the whole page, never one per row.
 - **One writer.** Only the main process writes SQLite. Workers report results
   back over their pipes and never open the database.
-- **Chart history.** The ten-second telemetry slots behind the Dashboard,
+- **Chart history.** The ten-second telemetry slots behind the Overview,
   Servers and Diagnostics charts are kept in memory rings in three tiers
   (10 s for 24 hours, 1 min for 7 days, 10 min for 31 days) and written to
   SQLite in one batch a minute and at shutdown, so a restart keeps all of them
@@ -404,7 +404,7 @@ the supervisor checks every 15 seconds that each running worker's job still
 exists and is in the stage the worker belongs to; a worker that fails the check
 twice in a row is killed (SIGTERM, then SIGKILL) with a warning in the log. The
 number of worker processes is exported as `gonzo_workers_live` and shown on the
-Dashboard as "Workers busy", so a worker that outlived its job is visible. A
+Overview as "Workers busy", so a worker that outlived its job is visible. A
 worker that crashes is retried by the post-processing pipeline (three
 attempts by default) with its log kept for each attempt. Direct unpack
 (`internal/directunpack`) starts the extract worker while the download still

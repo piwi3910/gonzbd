@@ -57,7 +57,7 @@ export const frSetup = {
   "setup.done.stepDone": "Terminé",
   "setup.done.stepSkipped": "Passé",
   "setup.done.stepNotDone": "Non fait",
-  "setup.done.open": "Ouvrir le tableau de bord",
+  "setup.done.open": "Ouvrir la vue d'ensemble",
   "setup.account.exists": "Le compte administrateur existe",
   "setup.account.signedInAs": "Vous êtes connecté en tant que {username}.",
   "setup.account.body": "Les clés se gèrent dans Paramètres, Utilisateurs.",

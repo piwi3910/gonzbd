@@ -15,7 +15,7 @@ async function open(page: Page, theme: Theme, width: number, height: number) {
     theme,
   );
   await mockApi(page);
-  await page.goto("/#/dashboard");
+  await page.goto("/#/overview");
 }
 
 async function audit(page: Page) {

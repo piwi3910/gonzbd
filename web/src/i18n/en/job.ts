@@ -32,7 +32,7 @@ export const job = {
   "job.detail.added": "added {ago}",
   "job.detail.addedLabel": "Added",
   "job.detail.articleHealth": "Article health",
-  "job.detail.backToQueue": "Back to the queue",
+  "job.detail.backToQueue": "Back to Downloads",
   "job.detail.by": "by {client}",
   "job.detail.bytesByServer": "Bytes by server",
   "job.detail.bytesOf": "{done} of {total}",

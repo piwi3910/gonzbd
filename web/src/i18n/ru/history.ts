@@ -92,7 +92,7 @@ export const ruHistory = {
     "Вкл.: удаление через SABnzbd API переносит завершённые задания в архив. Выкл.: удаляет их насовсем",
   "history.retention.keepFailed": "Хранить неудавшиеся задания до обработки",
   "history.details.rerunStarted":
-    "Постобработка запущена снова по загруженным файлам. Следите за ней в очереди.",
+    "Постобработка запущена снова по загруженным файлам. Следите за ней в «Загрузках».",
   "history.details.stageAttempt": "{stage} · попытка {attempt} из {total}",
   "history.details.tookDownload": "загрузка: {time}",
   "history.details.tookPostprocess": "постобработка: {time}",
@@ -165,7 +165,7 @@ export const ruHistory = {
     "Не удалось повторить {failed} из {total} {total, plural, one {задания} few {заданий} many {заданий} other {заданий}}",
   "history.page.retried":
     "Снова в очереди: {count, plural, one {# задание} few {# задания} many {# заданий} other {# задания}}",
-  "history.page.retriedBody": "Следите за ними в очереди.",
+  "history.page.retriedBody": "Следите за ними в «Загрузках».",
   "history.page.retryError": "Не удалось повторить",
   "history.page.markPartial":
     "Не удалось отметить {failed} из {total} {total, plural, one {задания} few {заданий} many {заданий} other {заданий}}",

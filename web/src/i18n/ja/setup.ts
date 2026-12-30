@@ -57,7 +57,7 @@ export const jaSetup = {
   "setup.done.stepDone": "完了",
   "setup.done.stepSkipped": "スキップ",
   "setup.done.stepNotDone": "未完了",
-  "setup.done.open": "ダッシュボードを開く",
+  "setup.done.open": "概要を開く",
   "setup.account.exists": "管理者アカウントは作成済みです",
   "setup.account.signedInAs": "{username} としてログインしています。",
   "setup.account.body": "キーは、設定のユーザーで管理します。",

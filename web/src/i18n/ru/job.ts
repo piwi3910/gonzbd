@@ -34,7 +34,7 @@ export const ruJob = {
   "job.detail.added": "добавлено {ago}",
   "job.detail.addedLabel": "Добавлено",
   "job.detail.articleHealth": "Состояние статей",
-  "job.detail.backToQueue": "Назад к очереди",
+  "job.detail.backToQueue": "Назад к «Загрузкам»",
   "job.detail.by": "от {client}",
   "job.detail.bytesByServer": "Байты по серверам",
   "job.detail.bytesOf": "{done} из {total}",

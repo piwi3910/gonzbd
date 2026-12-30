@@ -113,9 +113,9 @@ for (const theme of ["dark", "light"] as Theme[]) {
   test(`queue / ${theme} / 390px has touch targets of 44 px, no overflow and no serious axe violations`, async ({
     page,
   }) => {
-    await open(page, theme, "#/queue");
+    await open(page, theme, "#/downloads");
     await expect(
-      page.getByRole("heading", { name: "Queue", level: 1 }),
+      page.getByRole("heading", { name: "Downloads", level: 1 }),
     ).toBeVisible();
     await expect(
       page.getByText("Example.Show.S01E01.1080p.WEB-DL").first(),

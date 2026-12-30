@@ -182,7 +182,7 @@ export const jaQueue = {
   "queue.queue.tab.paused": "一時停止中",
   "queue.queue.tab.postprocessing": "後処理",
   "queue.queue.tab.queued": "待機中",
-  "queue.queue.title": "キュー",
+  "queue.queue.title": "ダウンロード",
   "queue.queue.totals": "合計:",
   "queue.queueTable.aScheduleRule": "スケジュールルール",
   "queue.queueTable.actions": "操作",
@@ -259,7 +259,8 @@ export const jaQueue = {
   "queue.queueTable.heldQuotaUntil": "{time} まで使用量の上限に到達",
   "queue.queueTable.heldUserLimit":
     "待機中: 同時に {count, plural, other {# 件のジョブ}}",
-  "queue.queueTable.heldProtocolFull": "待機中: {protocol} は同時実行数の上限 {limit} に達しています",
+  "queue.queueTable.heldProtocolFull":
+    "待機中: {protocol} は同時実行数の上限 {limit} に達しています",
   "queue.queueTable.order.force": "最初に開始（強制）",
   "queue.queueTable.order.turn": "開始 #{rank}: 所有者の番、重み {weight}",
   "queue.queueTable.order.queue": "開始 #{rank}: キューの順序",

@@ -56,7 +56,7 @@ export const ruSetup = {
   "setup.done.stepDone": "Готово",
   "setup.done.stepSkipped": "Пропущено",
   "setup.done.stepNotDone": "Не выполнено",
-  "setup.done.open": "Открыть панель",
+  "setup.done.open": "Открыть главную",
   "setup.account.exists": "Учётная запись администратора существует",
   "setup.account.signedInAs": "Вы вошли как {username}.",
   "setup.account.body":

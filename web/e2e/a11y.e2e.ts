@@ -46,7 +46,7 @@ const views: View[] = [
   {
     name: "queue",
     session: "authenticated",
-    hash: "#/queue",
+    hash: "#/downloads",
     ready: async (p) => {
       await expect(p.getByRole("table")).toBeVisible();
       await expect(
@@ -63,7 +63,7 @@ const views: View[] = [
   {
     name: "queue with cancel dialog",
     session: "authenticated",
-    hash: "#/queue",
+    hash: "#/downloads",
     ready: async (p) => {
       await p
         .getByRole("button", { name: /^More actions for Example.Show.S01E02/ })
@@ -491,9 +491,9 @@ test("follows prefers-color-scheme until the user toggles, and remembers the cho
   // Ignoring the OS preference, the toggle, or its persistence would fail one of these steps.
   await page.emulateMedia({ colorScheme: "dark" });
   await mockApi(page);
-  await page.goto("/#/queue");
+  await page.goto("/#/downloads");
   await expect(
-    page.getByRole("heading", { name: "Queue", exact: true }),
+    page.getByRole("heading", { name: "Downloads", exact: true }),
   ).toBeVisible();
   const bg = () =>
     page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -514,7 +514,7 @@ test("shell shows speed from the stream, the bandwidth limit and a reconnect ind
 }) => {
   // Dropping the SSE speed, the /status limit, or the reconnecting state would fail here.
   await mockApi(page);
-  await page.goto("/#/queue");
+  await page.goto("/#/downloads");
   const status = page.getByRole("group", { name: "Download status" });
   await expect(status.getByText("40.0 MiB/s")).toBeVisible();
   await expect(status.getByText("Limit 50.0 MiB/s")).toBeVisible();
@@ -527,7 +527,7 @@ test("a speed is read with its full unit, not the abbreviation", async ({
 }) => {
   // GONZBD-354. Fails if the speed is exposed as "MiB/s" to assistive technology.
   await mockApi(page);
-  await page.goto("/#/queue");
+  await page.goto("/#/downloads");
   const status = page.getByRole("group", { name: "Download status" });
   await expect(status.getByText("40.0 MiB/s")).toBeVisible();
   const tree = await status.locator(".gz-speed").ariaSnapshot();
@@ -540,7 +540,7 @@ test("the header limit opens a menu of limits and a custom limit, axe clean", as
 }) => {
   // A badge that cannot be clicked, a menu without presets or a custom limit that is not sent would fail here.
   const writes = await mockApi(page);
-  await page.goto("/#/queue");
+  await page.goto("/#/downloads");
   const status = page.getByRole("group", { name: "Download status" });
   await status.getByRole("button", { name: "Limit 50.0 MiB/s" }).click();
   const menu = page.getByRole("menu");

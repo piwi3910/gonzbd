@@ -34,7 +34,7 @@ export const zhCNJob = {
   "job.detail.added": "{ago}添加",
   "job.detail.addedLabel": "添加时间",
   "job.detail.articleHealth": "文章健康度",
-  "job.detail.backToQueue": "返回队列",
+  "job.detail.backToQueue": "返回下载",
   "job.detail.by": "来自 {client}",
   "job.detail.bytesByServer": "各服务器字节数",
   "job.detail.bytesOf": "{done} / {total}",

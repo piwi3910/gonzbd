@@ -2,7 +2,7 @@ import type { indexers } from "../en/indexers.ts";
 
 // Czech. Typed against the English keys: a key missing here fails tsc.
 export const csIndexers = {
-  "app.route.search": "Hledání",
+  "app.route.search": "Objevovat",
   "settings.indexers.what": "indexery",
   "settings.indexers.title": "Indexery",
   "settings.indexers.add": "Přidat indexer",
@@ -93,7 +93,7 @@ export const csIndexers = {
     "{count, plural, one {Importován # indexer} few {Importovány # indexery} many {Importováno # indexeru} other {Importováno # indexerů}}",
   "settings.prowlarr.failed": "Prowlarr se nepodařilo přečíst",
   "search.eyebrow": "Indexery",
-  "search.title": "Hledání",
+  "search.title": "Objevovat",
   "search.loading": "Načítání indexerů",
   "search.sub":
     "{count, plural, one {Hledá se najednou v # indexeru} few {Hledá se najednou ve # indexerech} many {Hledá se najednou v # indexeru} other {Hledá se najednou v # indexerech}}",
@@ -207,7 +207,7 @@ export const csIndexers = {
     "Prowlarr, Nastavení, Obecné, Zabezpečení. Uložen zapečetěný; už se nikdy nezobrazí.",
   "settings.prowlarr.field.mode.label": "Režim",
   "settings.prowlarr.field.mode.help":
-    "Synchronizovat indexery přidává, aktualizuje a vypíná vlastní indexery Gonzo tak, aby odpovídaly indexerům Prowlarru. Hledat přes Prowlarr posílá hledání ze stránky Hledat do Prowlarru a vlastní indexery Gonzo vynechává.",
+    "Synchronizovat indexery přidává, aktualizuje a vypíná vlastní indexery Gonzo tak, aby odpovídaly indexerům Prowlarru. Hledat přes Prowlarr posílá hledání ze stránky Objevovat do Prowlarru a vlastní indexery Gonzo vynechává.",
   "settings.prowlarr.field.syncEvery.label": "Synchronizovat každých",
   "settings.prowlarr.field.syncEvery.help":
     "Jen v režimu synchronizace. Synchronizace proběhne také při uložení integrace a po stisknutí Synchronizovat hned.",
@@ -221,7 +221,7 @@ export const csIndexers = {
   "settings.prowlarr.editor.hint.sync":
     "Zapnuté indexery usenet a torrent z Prowlarru se stanou indexery Gonzo, označenými Z Prowlarru (Newznab pro usenet, Torznab pro torrenty). Indexer, který Prowlarr vypne nebo odstraní, se zde vypne a nikdy nesmaže. Indexery, které jste přidali sami, zůstanou beze změny.",
   "settings.prowlarr.editor.hint.search":
-    "Stránka Hledání se ptá Prowlarr jedním požadavkem a ukazuje, z kterého jeho indexeru každý výsledek pochází. Vlastní indexery Gonzo se nedotazují a limity požadavků jsou limity Prowlarr.",
+    "Stránka Objevovat se ptá Prowlarr jedním požadavkem a ukazuje, z kterého jeho indexeru každý výsledek pochází. Vlastní indexery Gonzo se nedotazují a limity požadavků jsou limity Prowlarr.",
   "settings.prowlarr.test.hint":
     "Přečte stav systému Prowlarr a jeho seznam indexerů; nic se nemění.",
   "settings.prowlarr.syncNow": "Synchronizovat hned",
@@ -240,9 +240,9 @@ export const csIndexers = {
   "search.sub.prowlarr": "Hledá se přes {name}, který se ptá svých indexerů",
   "search.prowlarr.failed": "{name} na hledání neodpověděl",
   "settings.indexers.sub.newznab":
-    "Indexery Newznab, které Gonzo prohledává sám ze stránky Hledání. API klíč indexeru se uchovává jako heslo zpravodajského serveru: zde je maskovaný, v zálohách zapečetěný a z protokolů vynechaný.",
+    "Indexery Newznab, které Gonzo prohledává sám ze stránky Objevovat. API klíč indexeru se uchovává jako heslo zpravodajského serveru: zde je maskovaný, v zálohách zapečetěný a z protokolů vynechaný.",
   "settings.indexers.sub.torznab":
-    "Indexery Torznab, které Gonzo prohledává sám při hledání torrentů ze stránky Hledání. API klíč indexeru se uchovává jako heslo zpravodajského serveru: zde je maskovaný, v zálohách zapečetěný a z protokolů vynechaný.",
+    "Indexery Torznab, které Gonzo prohledává sám při hledání torrentů ze stránky Objevovat. API klíč indexeru se uchovává jako heslo zpravodajského serveru: zde je maskovaný, v zálohách zapečetěný a z protokolů vynechaný.",
   "settings.indexers.empty.newznab":
     "Zatím žádné indexery Newznab. Přidejte jeden s adresou API a klíčem nebo je importujte z Prowlarru.",
   "settings.indexers.empty.torznab":

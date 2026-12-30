@@ -213,7 +213,7 @@ key of your Prowlarr once, under **Indexers** in the Add dialog, and choose a mo
   Settings, Indexers. The sync runs when you save the integration, on a schedule
   (every hour unless you pick 15 or 30 minutes, 6 or 24 hours) and when you press
   **Sync now**; its API is `POST /api/v1/integrations/{id}/sync`.
-- **Search through Prowlarr** sends the searches of the Search page to Prowlarr
+- **Search through Prowlarr** sends the searches of the Discover page to Prowlarr
   as one request, `GET /api/v1/search`, and shows each result with the Prowlarr
   indexer it came from. Gonzo's own indexers are not asked in this mode, and the
   per-indexer request limits are Prowlarr's (set them in Prowlarr). A TV search
@@ -243,7 +243,7 @@ their settings, and are yours from then on.
 
 A Prowlarr that is down, or answers an error, is shown with Prowlarr's own
 message on the integration (last result, and in the history of runs), in the
-editor and, for the search mode, on the Search page; it is logged once when it
+editor and, for the search mode, on the Discover page; it is logged once when it
 stops answering and once when it answers again, not on every request. A failed
 sync changes nothing: the indexers stay as the last good sync left them, and the
 editor says when that was.

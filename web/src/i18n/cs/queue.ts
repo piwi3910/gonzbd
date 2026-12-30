@@ -189,7 +189,7 @@ export const csQueue = {
   "queue.queue.tab.paused": "Pozastaveno",
   "queue.queue.tab.postprocessing": "Následné zpracování",
   "queue.queue.tab.queued": "Ve frontě",
-  "queue.queue.title": "Fronta",
+  "queue.queue.title": "Stahování",
   "queue.queue.totals": "Celkem:",
   "queue.queueTable.aScheduleRule": "pravidlo plánu",
   "queue.queueTable.actions": "Akce",
@@ -267,7 +267,8 @@ export const csQueue = {
   "queue.queueTable.heldQuotaUntil": "kvóta vyčerpána do {time}",
   "queue.queueTable.heldUserLimit":
     "čeká: najednou {count, plural, one {# úloha} few {# úlohy} many {# úlohy} other {# úloh}}",
-  "queue.queueTable.heldProtocolFull": "čeká: {protocol} dosáhl limitu {limit} najednou",
+  "queue.queueTable.heldProtocolFull":
+    "čeká: {protocol} dosáhl limitu {limit} najednou",
   "queue.queueTable.order.force": "Spustí se první (vynuceno)",
   "queue.queueTable.order.turn":
     "Start #{rank}: řada na vlastníkovi, váha {weight}",

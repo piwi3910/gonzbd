@@ -2,7 +2,7 @@ import type { indexers } from "../en/indexers.ts";
 
 // Brazilian Portuguese. Typed against the English keys: a key missing here fails tsc.
 export const ptBRIndexers = {
-  "app.route.search": "Pesquisa",
+  "app.route.search": "Descobrir",
   "settings.indexers.what": "os indexadores",
   "settings.indexers.title": "Indexadores",
   "settings.indexers.add": "Adicionar indexador",
@@ -95,7 +95,7 @@ export const ptBRIndexers = {
     "{count, plural, one {# indexador importado} other {# indexadores importados}}",
   "settings.prowlarr.failed": "Não foi possível ler o Prowlarr",
   "search.eyebrow": "Indexadores",
-  "search.title": "Pesquisa",
+  "search.title": "Descobrir",
   "search.loading": "Carregando os indexadores",
   "search.sub":
     "{count, plural, one {Pesquisando # indexador} other {Pesquisando # indexadores}} ao mesmo tempo",
@@ -210,7 +210,7 @@ export const ptBRIndexers = {
     "Prowlarr, Settings, General, Security. Guardada protegida; nunca é exibida novamente.",
   "settings.prowlarr.field.mode.label": "Modo",
   "settings.prowlarr.field.mode.help":
-    "Sincronizar indexadores adiciona, atualiza e desativa os indexadores próprios do Gonzo para que correspondam aos do Prowlarr. Buscar pelo Prowlarr envia as buscas da página Buscar ao Prowlarr e deixa de fora os indexadores próprios do Gonzo.",
+    "Sincronizar indexadores adiciona, atualiza e desativa os indexadores próprios do Gonzo para que correspondam aos do Prowlarr. Buscar pelo Prowlarr envia as buscas da página Descobrir ao Prowlarr e deixa de fora os indexadores próprios do Gonzo.",
   "settings.prowlarr.field.syncEvery.label": "Sincronizar a cada",
   "settings.prowlarr.field.syncEvery.help":
     "Somente no modo de sincronização. Uma sincronização também ocorre quando você salva a integração e quando você pressiona Sincronizar agora.",
@@ -224,7 +224,7 @@ export const ptBRIndexers = {
   "settings.prowlarr.editor.hint.sync":
     "Os indexadores usenet e torrent ativados do Prowlarr viram indexadores do Gonzo, marcados Do Prowlarr (Newznab para usenet, Torznab para torrents). Um que o Prowlarr desativa ou remove é desativado aqui, nunca excluído. Os indexadores que você mesmo adicionou ficam como estão.",
   "settings.prowlarr.editor.hint.search":
-    "A página Pesquisa consulta o Prowlarr em uma única requisição e mostra de qual dos indexadores dele cada resultado veio. Os indexadores do próprio Gonzo não são consultados, e os limites de requisição são os do Prowlarr.",
+    "A página Descobrir consulta o Prowlarr em uma única requisição e mostra de qual dos indexadores dele cada resultado veio. Os indexadores do próprio Gonzo não são consultados, e os limites de requisição são os do Prowlarr.",
   "settings.prowlarr.test.hint":
     "Lê o status do sistema do Prowlarr e a lista de indexadores dele; nada é alterado.",
   "settings.prowlarr.syncNow": "Sincronizar agora",
@@ -244,9 +244,9 @@ export const ptBRIndexers = {
     "Pesquisando por meio de {name}, que consulta os indexadores dele",
   "search.prowlarr.failed": "{name} não respondeu à pesquisa",
   "settings.indexers.sub.newznab":
-    "Os indexadores Newznab que o Gonzo consulta por conta própria, na página Pesquisar. A chave de API de um indexador é tratada como a senha de um servidor de notícias: mascarada aqui, selada nos backups e omitida dos logs.",
+    "Os indexadores Newznab que o Gonzo consulta por conta própria, na página Descobrir. A chave de API de um indexador é tratada como a senha de um servidor de notícias: mascarada aqui, selada nos backups e omitida dos logs.",
   "settings.indexers.sub.torznab":
-    "Os indexadores Torznab que o Gonzo consulta por conta própria para buscar torrents, na página Pesquisar. A chave de API de um indexador é tratada como a senha de um servidor de notícias: mascarada aqui, selada nos backups e omitida dos logs.",
+    "Os indexadores Torznab que o Gonzo consulta por conta própria para buscar torrents, na página Descobrir. A chave de API de um indexador é tratada como a senha de um servidor de notícias: mascarada aqui, selada nos backups e omitida dos logs.",
   "settings.indexers.empty.newznab":
     "Ainda não há indexadores Newznab. Adicione um com o endereço da API e a chave, ou importe-os do Prowlarr.",
   "settings.indexers.empty.torznab":

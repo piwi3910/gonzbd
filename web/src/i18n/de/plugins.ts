@@ -12,7 +12,7 @@ export const dePlugins = {
   "plugins.page.missing.title": "Diese Plugin-Seite ist nicht verfügbar",
   "plugins.page.missing.body":
     "Das Plugin ist ausgeschaltet, wurde entfernt oder hat diese Seite nicht.",
-  "plugins.page.missing.back": "Zurück zum Dashboard",
+  "plugins.page.missing.back": "Zurück zur Übersicht",
   "plugins.panel.aria": "{title}, vom Plugin {plugin}",
   "plugins.panel.by": "Plugin: {plugin}",
   "plugins.settings.what": "die Einstellungen von {plugin}",

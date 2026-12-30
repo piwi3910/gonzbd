@@ -2,7 +2,7 @@ import type { indexers } from "../en/indexers.ts";
 
 // Dutch. Typed against the English keys: a key missing here fails tsc.
 export const nlIndexers = {
-  "app.route.search": "Zoeken",
+  "app.route.search": "Ontdekken",
 
   "settings.indexers.what": "de indexers",
   "settings.indexers.title": "Indexers",
@@ -98,7 +98,7 @@ export const nlIndexers = {
   "settings.prowlarr.failed": "Prowlarr kon niet worden gelezen",
 
   "search.eyebrow": "Indexers",
-  "search.title": "Zoeken",
+  "search.title": "Ontdekken",
   "search.loading": "De indexers worden geladen",
   "search.sub":
     "{count, plural, one {# indexer} other {# indexers}} tegelijk doorzocht",
@@ -213,7 +213,7 @@ export const nlIndexers = {
     "Prowlarr, Instellingen, Algemeen, Beveiliging. Wordt versleuteld bewaard en nooit meer getoond.",
   "settings.prowlarr.field.mode.label": "Modus",
   "settings.prowlarr.field.mode.help":
-    "Indexers synchroniseren voegt de eigen indexers van Gonzo toe, werkt ze bij en schakelt ze uit zodat ze overeenkomen met de indexers van Prowlarr. Zoeken via Prowlarr stuurt de zoekopdrachten van de pagina Zoeken naar Prowlarr en laat de eigen indexers van Gonzo erbuiten.",
+    "Indexers synchroniseren voegt de eigen indexers van Gonzo toe, werkt ze bij en schakelt ze uit zodat ze overeenkomen met de indexers van Prowlarr. Zoeken via Prowlarr stuurt de zoekopdrachten van de pagina Ontdekken naar Prowlarr en laat de eigen indexers van Gonzo erbuiten.",
   "settings.prowlarr.field.syncEvery.label": "Synchroniseren elke",
   "settings.prowlarr.field.syncEvery.help":
     "Alleen in de synchronisatiemodus. Er wordt ook gesynchroniseerd als je de integratie opslaat en als je op Nu synchroniseren drukt.",
@@ -227,7 +227,7 @@ export const nlIndexers = {
   "settings.prowlarr.editor.hint.sync":
     "De ingeschakelde usenet- en torrent-indexers van Prowlarr worden indexers van Gonzo, gemarkeerd als Van Prowlarr (Newznab voor usenet, Torznab voor torrents). Een indexer die Prowlarr uitschakelt of verwijdert, wordt hier uitgeschakeld en nooit verwijderd. Indexers die je zelf hebt toegevoegd blijven met rust.",
   "settings.prowlarr.editor.hint.search":
-    "De zoekpagina vraagt het aan Prowlarr in één verzoek en toont van welke indexer van Prowlarr elk resultaat komt. De eigen indexers van Gonzo worden niet gevraagd en de limieten voor verzoeken zijn die van Prowlarr.",
+    "De pagina Ontdekken vraagt het aan Prowlarr in één verzoek en toont van welke indexer van Prowlarr elk resultaat komt. De eigen indexers van Gonzo worden niet gevraagd en de limieten voor verzoeken zijn die van Prowlarr.",
   "settings.prowlarr.test.hint":
     "Leest de systeemstatus en de indexerlijst van Prowlarr; er wordt niets gewijzigd.",
   "settings.prowlarr.syncNow": "Nu synchroniseren",
@@ -246,9 +246,9 @@ export const nlIndexers = {
   "search.sub.prowlarr": "Zoeken via {name}, dat zijn indexers bevraagt",
   "search.prowlarr.failed": "{name} gaf geen antwoord op de zoekopdracht",
   "settings.indexers.sub.newznab":
-    "De Newznab-indexers die Gonzo zelf doorzoekt, vanaf de pagina Zoeken. De API-sleutel van een indexer wordt behandeld als het wachtwoord van een nieuwsserver: hier gemaskeerd, verzegeld in back-ups en weggelaten uit logs.",
+    "De Newznab-indexers die Gonzo zelf doorzoekt, vanaf de pagina Ontdekken. De API-sleutel van een indexer wordt behandeld als het wachtwoord van een nieuwsserver: hier gemaskeerd, verzegeld in back-ups en weggelaten uit logs.",
   "settings.indexers.sub.torznab":
-    "De Torznab-indexers die Gonzo zelf doorzoekt naar torrents, vanaf de pagina Zoeken. De API-sleutel van een indexer wordt behandeld als het wachtwoord van een nieuwsserver: hier gemaskeerd, verzegeld in back-ups en weggelaten uit logs.",
+    "De Torznab-indexers die Gonzo zelf doorzoekt naar torrents, vanaf de pagina Ontdekken. De API-sleutel van een indexer wordt behandeld als het wachtwoord van een nieuwsserver: hier gemaskeerd, verzegeld in back-ups en weggelaten uit logs.",
   "settings.indexers.empty.newznab":
     "Nog geen Newznab-indexers. Voeg er een toe met API-adres en sleutel, of importeer ze uit Prowlarr.",
   "settings.indexers.empty.torznab":

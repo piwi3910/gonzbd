@@ -35,7 +35,7 @@ export const itJob = {
   "job.detail.added": "aggiunto {ago}",
   "job.detail.addedLabel": "Aggiunto",
   "job.detail.articleHealth": "Integrità degli articoli",
-  "job.detail.backToQueue": "Torna alla coda",
+  "job.detail.backToQueue": "Torna a Download",
   "job.detail.by": "da {client}",
   "job.detail.bytesByServer": "Byte per server",
   "job.detail.bytesOf": "{done} di {total}",

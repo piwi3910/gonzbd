@@ -2,7 +2,7 @@ import type { activity } from "../en/activity.ts";
 
 // Japanese. Typed against the English keys: a key missing here fails tsc.
 export const jaActivity = {
-  "activity.hooks.loadFailed": "アクティビティログを読み込めませんでした",
+  "activity.hooks.loadFailed": "アクティビティを読み込めませんでした",
   "activity.hooks.markFailed": "エントリを既読にできませんでした",
   "activity.hooks.logFailed": "ログを読み込めませんでした",
   "activity.hooks.levelFailed": "ログレベルを変更できませんでした",
@@ -80,14 +80,14 @@ export const jaActivity = {
   "activity.tabs.errors": "エラー",
   "activity.tabs.audit": "監査",
   "activity.page.eyebrow": "システム",
-  "activity.page.title": "アクティビティログ",
+  "activity.page.title": "アクティビティ",
   "activity.page.sub":
     "Gonzo の動作と Gonzo への操作をすべて新しい順に表示します。機密情報は伏せ字になります",
   "activity.page.follow": "ライブ追従",
   "activity.page.markAllRead": "すべて既読にする",
   "activity.page.export": "エクスポート",
   "activity.list.aria": "アクティビティ",
-  "activity.list.loading": "アクティビティログを読み込み中",
+  "activity.list.loading": "アクティビティを読み込み中",
   "activity.list.loadEarlier": "以前のイベントを読み込む",
   "activity.filters.search": "イベントを検索",
   "activity.filters.source": "ソース",
@@ -110,7 +110,7 @@ export const jaActivity = {
   "activity.bell.panel.aria": "最新のアクティビティ",
   "activity.bell.empty": "まだありません。",
   "activity.bell.list.aria": "最新のエントリ",
-  "activity.bell.open": "アクティビティログを開く",
+  "activity.bell.open": "アクティビティを開く",
   "activity.bell.view": "アクティビティを表示",
   "activity.event.debridPremium": "debridのプレミアムが終了間近",
   "activity.event.seedingGoal": "シード目標に到達しました",

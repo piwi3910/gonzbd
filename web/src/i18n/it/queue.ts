@@ -185,7 +185,7 @@ export const itQueue = {
   "queue.queue.tab.paused": "In pausa",
   "queue.queue.tab.postprocessing": "Post-elaborazione",
   "queue.queue.tab.queued": "In coda",
-  "queue.queue.title": "Coda",
+  "queue.queue.title": "Download",
   "queue.queue.totals": "Totali:",
   "queue.queueTable.aScheduleRule": "una regola di pianificazione",
   "queue.queueTable.actions": "Azioni",
@@ -263,7 +263,8 @@ export const itQueue = {
   "queue.queueTable.heldQuotaUntil": "quota esaurita fino alle {time}",
   "queue.queueTable.heldUserLimit":
     "in attesa: {count, plural, one {# job} other {# job}} alla volta",
-  "queue.queueTable.heldProtocolFull": "in attesa: {protocol} ha raggiunto il limite di {limit} alla volta",
+  "queue.queueTable.heldProtocolFull":
+    "in attesa: {protocol} ha raggiunto il limite di {limit} alla volta",
   "queue.queueTable.order.force": "Parte per primo (forzato)",
   "queue.queueTable.order.turn":
     "Avvio n. {rank}: turno del proprietario, peso {weight}",

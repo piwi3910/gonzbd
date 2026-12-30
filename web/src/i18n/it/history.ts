@@ -94,7 +94,7 @@ export const itHistory = {
   "history.retention.keepFailed":
     "Mantieni i job non riusciti finché non gestiti",
   "history.details.rerunStarted":
-    "La post-elaborazione è ripartita dai file scaricati. Seguirla nella coda.",
+    "La post-elaborazione è ripartita dai file scaricati. Seguirla in Download.",
   "history.details.stageAttempt": "{stage} · tentativo {attempt} di {total}",
   "history.details.tookDownload": "{time} di download",
   "history.details.tookPostprocess": "{time} di post-elaborazione",
@@ -168,7 +168,7 @@ export const itHistory = {
     "{failed} su {total} {total, plural, one {job non è stato riprovato} other {job non sono stati riprovati}}",
   "history.page.retried":
     "{count, plural, one {# job rimesso in coda} other {# job rimessi in coda}}",
-  "history.page.retriedBody": "Seguirli nella coda.",
+  "history.page.retriedBody": "Seguirli in Download.",
   "history.page.retryError": "Impossibile riprovare",
   "history.page.markPartial":
     "{failed} su {total} {total, plural, one {job non è stato segnato} other {job non sono stati segnati}}",

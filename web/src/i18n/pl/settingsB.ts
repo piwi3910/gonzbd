@@ -351,7 +351,7 @@ export const plSettingsB = {
   "settings.verifyTls.save": "Zapisz sprawdzanie certyfikatów",
   "settings.verifyTls.saved": "Zapisano sprawdzanie certyfikatów",
   "settings.verifyTls.footerNote":
-    "Usługi debrid, sprawdzanie aktualizacji, instalacje wtyczek i cele kopii zapasowych zawsze weryfikują. Każda zmiana trafia do dziennika aktywności.",
+    "Usługi debrid, sprawdzanie aktualizacji, instalacje wtyczek i cele kopii zapasowych zawsze weryfikują. Każda zmiana trafia do Aktywności.",
   "settings.verifyTls.warning.title": "Sprawdzanie certyfikatów jest wyłączone",
   "settings.verifyTls.warning.body":
     "Certyfikaty nie są weryfikowane dla {classes}. {count, plural, other {Te wywołania akceptują każdy certyfikat, dopóki nie włączysz sprawdzania ponownie.}}",
@@ -447,7 +447,7 @@ export const plSettingsB = {
   "settings.notificationsSection.enabled.aria": "Włączono: {name}",
   "settings.notificationsSection.failed": "Niepowodzenie {time}",
   "settings.notificationsSection.footerNote":
-    "Dostarczenia są ponawiane kilka razy; niepowodzenie pojawia się w dzienniku aktywności.",
+    "Dostarczenia są ponawiane kilka razy; niepowodzenie pojawia się w Aktywności.",
   "settings.notificationsSection.from": "Od",
   "settings.notificationsSection.optional": "{label} (opcjonalnie)",
   "settings.notificationsSection.password": "Hasło",

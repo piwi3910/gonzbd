@@ -103,7 +103,7 @@ When the path is down:
    the DHT, the tracker requests and every peer connection. Nothing is sent
    through the default route, because there is no client left to send it.
 2. **Torrent jobs show "Paused: VPN or proxy down (reason)"** in the queue and on
-   the job, and the Settings page shows "Kill switch active". The activity log
+   the job, and the Settings page shows "Kill switch active". The Activity
    gets one entry when the path goes down and one when it is back (`torrent.killswitch` with `params.state` `down` or `up`,
    and a `reason` code when down); a path that stays down adds nothing, and the event goes to the notification channels
    that tick **Torrent kill switch** ([Notifications](notifications.md#events)). The jobs stay

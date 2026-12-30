@@ -34,7 +34,7 @@ export const csJob = {
   "job.detail.added": "přidáno {ago}",
   "job.detail.addedLabel": "Přidáno",
   "job.detail.articleHealth": "Stav článků",
-  "job.detail.backToQueue": "Zpět do fronty",
+  "job.detail.backToQueue": "Zpět na Stahování",
   "job.detail.by": "od {client}",
   "job.detail.bytesByServer": "Bajty podle serveru",
   "job.detail.bytesOf": "{done} z {total}",

@@ -57,7 +57,7 @@ export const ptBRSetup = {
   "setup.done.stepDone": "Concluído",
   "setup.done.stepSkipped": "Ignorado",
   "setup.done.stepNotDone": "Não concluído",
-  "setup.done.open": "Abrir o painel",
+  "setup.done.open": "Abrir a visão geral",
   "setup.account.exists": "A conta de administrador existe",
   "setup.account.signedInAs": "Você entrou como {username}.",
   "setup.account.body": "As chaves são gerenciadas em Configurações, Usuários.",

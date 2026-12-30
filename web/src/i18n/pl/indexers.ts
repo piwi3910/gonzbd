@@ -2,7 +2,7 @@ import type { indexers } from "../en/indexers.ts";
 
 // Polish. Typed against the English keys: a key missing here fails tsc.
 export const plIndexers = {
-  "app.route.search": "Wyszukiwanie",
+  "app.route.search": "Odkrywaj",
   "settings.indexers.what": "indeksatory",
   "settings.indexers.title": "Indeksatory",
   "settings.indexers.add": "Dodaj indeksator",
@@ -94,7 +94,7 @@ export const plIndexers = {
     "Zaimportowano {count, plural, one {# indeksator} few {# indeksatory} many {# indeksatorów} other {# indeksatora}}",
   "settings.prowlarr.failed": "Nie udało się odczytać Prowlarr",
   "search.eyebrow": "Indeksatory",
-  "search.title": "Wyszukiwanie",
+  "search.title": "Odkrywaj",
   "search.loading": "Ładowanie indeksatorów",
   "search.sub":
     "Jednocześnie przeszukiwane: {count, plural, one {# indeksator} few {# indeksatory} many {# indeksatorów} other {# indeksatora}}",
@@ -208,7 +208,7 @@ export const plIndexers = {
     "Prowlarr, Settings, General, Security. Przechowywany zaszyfrowany; nigdy więcej nie jest pokazywany.",
   "settings.prowlarr.field.mode.label": "Tryb",
   "settings.prowlarr.field.mode.help":
-    "Synchronizuj indeksery dodaje, aktualizuje i wyłącza własne indeksery Gonzo, tak aby odpowiadały indekserom Prowlarra. Szukaj przez Prowlarra wysyła wyszukiwania ze strony Szukaj do Prowlarra i pomija własne indeksery Gonzo.",
+    "Synchronizuj indeksery dodaje, aktualizuje i wyłącza własne indeksery Gonzo, tak aby odpowiadały indekserom Prowlarra. Szukaj przez Prowlarra wysyła wyszukiwania ze strony Odkrywaj do Prowlarra i pomija własne indeksery Gonzo.",
   "settings.prowlarr.field.syncEvery.label": "Synchronizuj co",
   "settings.prowlarr.field.syncEvery.help":
     "Tylko w trybie synchronizacji. Synchronizacja uruchamia się też po zapisaniu integracji i po naciśnięciu Synchronizuj teraz.",
@@ -222,7 +222,7 @@ export const plIndexers = {
   "settings.prowlarr.editor.hint.sync":
     "Włączone indeksery usenet i torrent Prowlarra stają się indekserami Gonzo, oznaczonymi Z Prowlarra (Newznab dla usenetu, Torznab dla torrentów). Indekser, który Prowlarr wyłączy lub usunie, jest tu wyłączany, nigdy usuwany. Indeksery dodane przez Ciebie pozostają nietknięte.",
   "settings.prowlarr.editor.hint.search":
-    "Strona Wyszukiwanie pyta Prowlarr jednym żądaniem i pokazuje, z którego indeksatora pochodzi każdy wynik. Własne indeksatory Gonzo nie są pytane, a limity żądań to limity Prowlarr.",
+    "Strona Odkrywaj pyta Prowlarr jednym żądaniem i pokazuje, z którego indeksatora pochodzi każdy wynik. Własne indeksatory Gonzo nie są pytane, a limity żądań to limity Prowlarr.",
   "settings.prowlarr.test.hint":
     "Odczytuje stan systemu Prowlarr i listę jego indeksatorów; nic nie jest zmieniane.",
   "settings.prowlarr.syncNow": "Synchronizuj teraz",
@@ -242,9 +242,9 @@ export const plIndexers = {
     "Wyszukiwanie przez {name}, który pyta swoje indeksatory",
   "search.prowlarr.failed": "{name} nie odpowiedział na wyszukiwanie",
   "settings.indexers.sub.newznab":
-    "Indeksery Newznab, które Gonzo przeszukuje samodzielnie, ze strony Szukaj. Klucz API indeksera jest traktowany jak hasło serwera newsów: tutaj zamaskowany, zaszyfrowany w kopiach zapasowych i pomijany w logach.",
+    "Indeksery Newznab, które Gonzo przeszukuje samodzielnie, ze strony Odkrywaj. Klucz API indeksera jest traktowany jak hasło serwera newsów: tutaj zamaskowany, zaszyfrowany w kopiach zapasowych i pomijany w logach.",
   "settings.indexers.sub.torznab":
-    "Indeksery Torznab, które Gonzo przeszukuje samodzielnie w poszukiwaniu torrentów, ze strony Szukaj. Klucz API indeksera jest traktowany jak hasło serwera newsów: tutaj zamaskowany, zaszyfrowany w kopiach zapasowych i pomijany w logach.",
+    "Indeksery Torznab, które Gonzo przeszukuje samodzielnie w poszukiwaniu torrentów, ze strony Odkrywaj. Klucz API indeksera jest traktowany jak hasło serwera newsów: tutaj zamaskowany, zaszyfrowany w kopiach zapasowych i pomijany w logach.",
   "settings.indexers.empty.newznab":
     "Brak indekserów Newznab. Dodaj jeden z adresem API i kluczem lub zaimportuj je z Prowlarr.",
   "settings.indexers.empty.torznab":

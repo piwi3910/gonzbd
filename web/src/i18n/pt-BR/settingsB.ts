@@ -365,7 +365,7 @@ export const ptBRSettingsB = {
   "settings.verifyTls.save": "Salvar verificação de certificados",
   "settings.verifyTls.saved": "Verificação de certificados salva",
   "settings.verifyTls.footerNote":
-    "Serviços debrid, a verificação de atualizações, instalações de plugins e destinos de backup sempre verificam. Cada alteração fica no registro de atividade.",
+    "Serviços debrid, a verificação de atualizações, instalações de plugins e destinos de backup sempre verificam. Cada alteração fica em Atividade.",
   "settings.verifyTls.warning.title":
     "A verificação de certificados está desativada",
   "settings.verifyTls.warning.body":
@@ -459,7 +459,7 @@ export const ptBRSettingsB = {
   "settings.notificationsSection.enabled.aria": "{name} ativado",
   "settings.notificationsSection.failed": "Falhou {time}",
   "settings.notificationsSection.footerNote":
-    "As entregas são tentadas de novo algumas vezes; uma falha aparece no registro de atividades.",
+    "As entregas são tentadas de novo algumas vezes; uma falha aparece em Atividade.",
   "settings.notificationsSection.from": "De",
   "settings.notificationsSection.optional": "{label} (opcional)",
   "settings.notificationsSection.password": "Senha",

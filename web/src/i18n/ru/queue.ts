@@ -188,7 +188,7 @@ export const ruQueue = {
   "queue.queue.tab.paused": "Приостановлены",
   "queue.queue.tab.postprocessing": "Постобработка",
   "queue.queue.tab.queued": "В очереди",
-  "queue.queue.title": "Очередь",
+  "queue.queue.title": "Загрузки",
   "queue.queue.totals": "Итого:",
   "queue.queueTable.aScheduleRule": "правило расписания",
   "queue.queueTable.actions": "Действия",
@@ -266,7 +266,8 @@ export const ruQueue = {
   "queue.queueTable.heldQuotaUntil": "квота исчерпана до {time}",
   "queue.queueTable.heldUserLimit":
     "ожидание: одновременно {count, plural, one {# задание} few {# задания} many {# заданий} other {# задания}}",
-  "queue.queueTable.heldProtocolFull": "ожидание: {protocol} достиг лимита {limit} одновременно",
+  "queue.queueTable.heldProtocolFull":
+    "ожидание: {protocol} достиг лимита {limit} одновременно",
   "queue.queueTable.order.force": "Запускается первым (принудительно)",
   "queue.queueTable.order.turn":
     "Запуск №{rank}: очередь владельца, вес {weight}",

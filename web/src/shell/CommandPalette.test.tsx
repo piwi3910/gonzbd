@@ -59,7 +59,7 @@ function setup() {
 beforeEach(() => {
   FakeEventSource.reset();
   vi.stubGlobal("EventSource", FakeEventSource);
-  window.location.hash = "#/dashboard";
+  window.location.hash = "#/overview";
   setCsrfToken("tok");
 });
 afterEach(() => {
@@ -210,7 +210,7 @@ describe("shortcuts", () => {
     ).toBeTruthy();
     expect(
       [...dlg.querySelectorAll(".az-eyebrow")].map((e) => e.textContent),
-    ).toEqual(["Anywhere", "Queue and history", "Go to"]);
+    ).toEqual(["Anywhere", "Downloads and history", "Go to"]);
     expect(within(dlg).getByText("Command palette")).toBeTruthy();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -220,8 +220,8 @@ describe("shortcuts", () => {
     setup();
     const go = SHORTCUT_GROUPS.find((g) => g.title === "Go to")!;
     const hashes: Record<string, string> = {
-      Dashboard: "#/dashboard",
-      Queue: "#/queue",
+      Overview: "#/overview",
+      Downloads: "#/downloads",
       History: "#/history",
       Sources: "#/sources",
       Settings: "#/settings",
@@ -246,7 +246,7 @@ describe("shortcuts", () => {
     await userEvent.keyboard("p");
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
     await userEvent.keyboard("{Escape}");
-    expect(window.location.hash).toBe("#/dashboard");
+    expect(window.location.hash).toBe("#/overview");
     expect(screen.queryByRole("dialog", { name: "Add download" })).toBeNull();
     await userEvent.keyboard("p");
     await screen.findByRole("button", { name: "Resume all" });
@@ -259,6 +259,6 @@ describe("shortcuts", () => {
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     const box = await screen.findByRole("textbox");
     await userEvent.type(box, "n");
-    expect(window.location.hash).toBe("#/dashboard");
+    expect(window.location.hash).toBe("#/overview");
   });
 });

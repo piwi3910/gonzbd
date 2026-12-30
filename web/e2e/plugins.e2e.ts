@@ -92,7 +92,7 @@ for (const theme of themes) {
         url: baseURL!,
       },
     ]);
-    const seen = await open(page, theme, "#/dashboard");
+    const seen = await open(page, theme, "#/overview");
     const nav = page.getByRole("navigation", { name: "Primary" });
     await expect(nav.getByRole("link", { name: "Hello page" })).toBeVisible();
     // A plugin that is off adds nothing.
@@ -224,7 +224,7 @@ for (const theme of themes) {
         path: `${process.env.DESIGN_SHOTS}/plugin-job-panel-card-${theme}.png`,
       });
 
-    await page.goto("/#/dashboard");
+    await page.goto("/#/overview");
     await expect(
       page.getByRole("region", { name: /Hello dashboard panel/ }),
     ).toBeVisible();
@@ -334,7 +334,7 @@ test("plugin pages are in the More sheet on a phone, and a missing page says so"
   await page.setViewportSize({ width: 390, height: 844 });
   await mockApi(page);
   await installPlugins(page);
-  await page.goto("/#/dashboard");
+  await page.goto("/#/overview");
   await page.getByRole("button", { name: "More" }).click();
   const sheet = page.getByRole("dialog", { name: "More" });
   await expect(sheet.getByRole("link", { name: "Hello page" })).toBeVisible();

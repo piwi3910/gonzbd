@@ -12,7 +12,7 @@ export const itPlugins = {
   "plugins.page.missing.title": "Questa pagina del plugin non è disponibile",
   "plugins.page.missing.body":
     "Il plugin è disattivato, è stato rimosso oppure non ha questa pagina.",
-  "plugins.page.missing.back": "Torna alla dashboard",
+  "plugins.page.missing.back": "Torna alla panoramica",
   "plugins.panel.aria": "{title}, dal plugin {plugin}",
   "plugins.panel.by": "Plugin: {plugin}",
   "plugins.settings.what": "le impostazioni di {plugin}",

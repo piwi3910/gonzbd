@@ -91,7 +91,7 @@ export const csHistory = {
     "Zapnuto: smazání přes API SABnzbd přesune dokončené úlohy do archivu. Vypnuto: odstraní je natrvalo",
   "history.retention.keepFailed": "Neúspěšné úlohy ponechat, dokud se nevyřídí",
   "history.details.rerunStarted":
-    "Následné zpracování začalo znovu ze stažených souborů. Sledujte ho ve frontě.",
+    "Následné zpracování začalo znovu ze stažených souborů. Sledujte ho na stránce Stahování.",
   "history.details.stageAttempt": "{stage} · pokus {attempt} z {total}",
   "history.details.tookDownload": "stahování {time}",
   "history.details.tookPostprocess": "následné zpracování {time}",
@@ -165,7 +165,7 @@ export const csHistory = {
     "Nepodařilo se zopakovat {failed} z {total} {total, plural, one {úlohy} few {úloh} many {úloh} other {úloh}}",
   "history.page.retried":
     "{count, plural, one {# úloha znovu zařazena} few {# úlohy znovu zařazeny} many {# úlohy znovu zařazeny} other {# úloh znovu zařazeno}} do fronty",
-  "history.page.retriedBody": "Sledujte je ve frontě.",
+  "history.page.retriedBody": "Sledujte je na stránce Stahování.",
   "history.page.retryError": "Opakování se nezdařilo",
   "history.page.markPartial":
     "Nepodařilo se označit {failed} z {total} {total, plural, one {úlohy} few {úloh} many {úloh} other {úloh}}",

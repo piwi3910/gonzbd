@@ -48,7 +48,7 @@ for (const theme of ["light", "dark"] as Theme[]) {
       theme,
     );
     await mockApi(page);
-    await page.goto("/#/queue");
+    await page.goto("/#/downloads");
     await expect(page.getByRole("table")).toBeVisible();
     const table = page.getByRole("table");
     for (const [kind, name] of Object.entries(names)) {
@@ -82,7 +82,7 @@ test("protocol filter / the queue filters by protocol, keeps it in the address o
   // A filter that does not narrow the rows, is lost on reload or fails the axe audit fails here.
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockApi(page);
-  await page.goto("/#/queue");
+  await page.goto("/#/downloads");
   const table = page.getByRole("table");
   await expect(table.locator("[data-protocol]")).toHaveCount(5);
   const filter = page.getByRole("combobox", { name: "Protocol" });
@@ -96,7 +96,7 @@ test("protocol filter / the queue filters by protocol, keeps it in the address o
   ]);
   await filter.selectOption("torrent");
   await expect(table.locator("[data-protocol]")).toHaveCount(1);
-  await expect(page).toHaveURL(/#\/queue\?kind=torrent$/);
+  await expect(page).toHaveURL(/#\/downloads\?kind=torrent$/);
   await shot(page, "queue-protocol-filter", "light");
   await audit(page);
   await page.reload();

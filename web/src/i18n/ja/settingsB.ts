@@ -350,7 +350,7 @@ export const jaSettingsB = {
   "settings.verifyTls.save": "証明書の確認を保存",
   "settings.verifyTls.saved": "証明書の確認を保存しました",
   "settings.verifyTls.footerNote":
-    "debrid サービス、更新の確認、プラグインのインストール、バックアップ先は常に確認します。変更はすべてアクティビティログに記録されます。",
+    "debrid サービス、更新の確認、プラグインのインストール、バックアップ先は常に確認します。変更はすべてアクティビティに記録されます。",
   "settings.verifyTls.warning.title": "証明書の確認がオフです",
   "settings.verifyTls.warning.body":
     "{classes} では証明書を確認していません。{count, plural, other {確認をオンに戻すまで、これらの呼び出しはどの証明書も受け入れます。}}",
@@ -443,7 +443,7 @@ export const jaSettingsB = {
   "settings.notificationsSection.enabled.aria": "{name} を有効化",
   "settings.notificationsSection.failed": "{time} に失敗",
   "settings.notificationsSection.footerNote":
-    "配信は数回再試行されます。失敗はアクティビティログに表示されます。",
+    "配信は数回再試行されます。失敗はアクティビティに表示されます。",
   "settings.notificationsSection.from": "送信元",
   "settings.notificationsSection.optional": "{label} (任意)",
   "settings.notificationsSection.password": "パスワード",

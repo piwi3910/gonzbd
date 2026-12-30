@@ -588,7 +588,7 @@ A plugin's log keeps the last 200 lines. Lines a plugin writes are limited to 10
 second (a burst of 30) and 500 characters, credentials in them are masked, and
 what is dropped is counted. Gonzo adds its own lines: failures, refused calls,
 switching a plugin off. Warnings and errors also reach the
-[activity log](usage.md), at most one entry in 30 seconds for each plugin.
+[Activity](usage.md), at most one entry in 30 seconds for each plugin.
 
 ## The interface of a plugin
 
@@ -717,7 +717,7 @@ is the page's side: `gonzoUI.ready()`, `gonzoUI.call(method, params)` and `gonzo
 | `hello`, `info`                               | nothing     | The plugin, its capabilities, the methods it may call, `kind` (`page` or `panel`), `page` (the id), `context` (a panel of a job page gets `{ "job": "<id>" }`), `locale`, `theme` and `tokens`.     |
 | `theme.get`, `locale.get`                     | nothing     | `{ theme, tokens }` and `{ locale }`.                                                                                                                                                               |
 | `resize` `{ height }`                         | nothing     | A panel's height in pixels (40 to 1200). A page fills the space and ignores it.                                                                                                                     |
-| `navigate` `{ path }`                         | nothing     | Opens a screen of the interface, for example `queue` or `job/<id>`. Never an address outside it.                                                                                                    |
+| `navigate` `{ path }`                         | nothing     | Opens a screen of the interface, for example `downloads` or `job/<id>`; the earlier `queue`, `dashboard` and `search` still work. Never an address outside it.                                      |
 | `open` `{ url }`                              | nothing     | Asks the browser to open an `http://` or `https://` address (no credentials, at most 2000 characters) in a new tab with no opener. The browser allows it only as the result of a click in the page. |
 | `jobs.get` `{ id }`                           | `job.read`  | `{ id, name, category, state, priority, bytes }`.                                                                                                                                                   |
 | `jobs.change` `{ id, change }`                | `job.write` | The `change` of a hook's reply: name, category, priority, pause, fail.                                                                                                                              |
@@ -813,7 +813,7 @@ plugin's name.
 A plugin that returns an error, throws, panics, crashes, answers late or invalidly
 is **skipped and logged**; the job continues. After **5 failures in a row** Gonzo
 switches the plugin off and records why: `disabled_reason` in the API, a line in
-its log and an entry in the activity log. The reason survives a restart. Enabling
+its log and an entry in Activity. The reason survives a restart. Enabling
 the plugin again clears it. One success ends a streak.
 
 | Limit                     | JavaScript                         | WebAssembly                                        | Remote                   |

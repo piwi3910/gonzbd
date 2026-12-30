@@ -91,7 +91,7 @@ export const jaHistory = {
     "オン: SABnzbd API 経由の削除で、完了したジョブをアーカイブに移動します。オフ: 完全に削除します",
   "history.retention.keepFailed": "失敗したジョブを対応するまで保持",
   "history.details.rerunStarted":
-    "ダウンロード済みのファイルから後処理を再開しました。キューで進行状況を確認できます。",
+    "ダウンロード済みのファイルから後処理を再開しました。ダウンロードで進行状況を確認できます。",
   "history.details.stageAttempt": "{stage} · {total} 回中 {attempt} 回目",
   "history.details.tookDownload": "ダウンロード {time}",
   "history.details.tookPostprocess": "後処理 {time}",
@@ -163,7 +163,7 @@ export const jaHistory = {
     "ジョブ {total, plural, other {# 件}}中 {failed} 件は再試行されませんでした",
   "history.page.retried":
     "{count, plural, other {# 件のジョブ}}を再びキューに入れました",
-  "history.page.retriedBody": "キューで進行状況を確認できます。",
+  "history.page.retriedBody": "ダウンロードで進行状況を確認できます。",
   "history.page.retryError": "再試行できませんでした",
   "history.page.markPartial":
     "ジョブ {total, plural, other {# 件}}中 {failed} 件はマークされませんでした",

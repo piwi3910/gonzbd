@@ -6,6 +6,7 @@ import { t } from "../i18n/index.ts";
 import { fetchQueue, pauseForMinutes } from "../queue/actions.ts";
 import { STATE_LABEL } from "../queue/model.ts";
 import {
+  formerPaths,
   navigate,
   NAV,
   ROUTE_TABLE,
@@ -121,7 +122,10 @@ export function buildItems(actions: CommandActions, jobs: Job[]): Cmd[] {
       icon: PAGE_ICONS[r.route] ?? "file-text",
       hint:
         GO_HINTS[r.route] ?? (r.crumbs.length > 1 ? r.crumbs[0] : undefined),
-      keywords: t("shell.commandMenu.goTo", { path: r.path }),
+      keywords: [
+        t("shell.commandMenu.goTo", { path: r.path }),
+        ...formerPaths(r.path),
+      ].join(" "),
       run: () => navigate(r.route),
     });
     // Each protocol opens its own tab of the Sources page (GONZBD-288).

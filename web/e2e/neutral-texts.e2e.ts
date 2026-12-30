@@ -28,7 +28,7 @@ async function emptyQueue(page: Page) {
       },
     }),
   );
-  await page.goto("/#/queue");
+  await page.goto("/#/downloads");
 }
 
 for (const [locale, text] of [

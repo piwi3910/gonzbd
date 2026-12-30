@@ -493,7 +493,7 @@ describe("Scheduler screen", () => {
 describe("Next rule on the queue page", () => {
   it("shows the next rule under the speed limit", async () => {
     // Fails if the speed-limit card does not say which rule comes next, at what speed and when.
-    setup({}, "#/queue");
+    setup({}, "#/downloads");
     const card = (
       await screen.findByRole("heading", { name: "Speed limit" })
     ).closest("section")!;
@@ -508,7 +508,7 @@ describe("Next rule on the queue page", () => {
     // Fails if an empty answer leaves a dangling "Next rule:" line.
     setup(
       { "GET /api/v1/schedules/effective": effective({ next: null }) },
-      "#/queue",
+      "#/downloads",
     );
     const card = (
       await screen.findByRole("heading", { name: "Speed limit" })

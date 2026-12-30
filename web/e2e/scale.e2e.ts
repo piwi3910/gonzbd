@@ -206,7 +206,7 @@ test.describe("TestUILiveAndScale", () => {
     page,
   }, info) => {
     const t0 = Date.now();
-    await page.goto("/#/queue");
+    await page.goto("/#/downloads");
     await expect(
       page.getByRole("heading", { name: /^Downloads/ }),
     ).toContainText(/5[,.]?0\d\d/);
@@ -342,7 +342,7 @@ test.describe("TestUILiveAndScale", () => {
   });
 
   test("all five views update live without a reload", async ({ page }) => {
-    await page.goto("/#/queue");
+    await page.goto("/#/downloads");
     await page.evaluate(
       () => ((window as unknown as { __noReload: boolean }).__noReload = true),
     );
@@ -436,7 +436,7 @@ test.describe("TestUILiveAndScale", () => {
     request,
     baseURL,
   }) => {
-    await page.goto("/#/queue");
+    await page.goto("/#/downloads");
     const info = () =>
       request
         .get("/__uiscale/info")
@@ -507,9 +507,9 @@ test.describe("TestUILiveAndScale", () => {
         (t) => window.localStorage.setItem("gonzo.theme", t),
         theme,
       );
-      await page.goto("/#/queue");
+      await page.goto("/#/downloads");
       await expect(
-        page.getByRole("heading", { name: "Queue", level: 1 }),
+        page.getByRole("heading", { name: "Downloads", level: 1 }),
       ).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       const nav = page.getByRole("navigation", { name: "Primary" });
