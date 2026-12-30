@@ -103,6 +103,9 @@ export interface JobSettings {
   torbox?: TorboxInfo;
   /** The route a torrent took and why (GONZBD-293); absent when there was no route decision. */
   route?: JobRoute;
+  /** The failed job this one was added to replace, and the jobs added in place of it (GONZBD-320). */
+  retry_of?: RetryLink | null;
+  retried_as?: RetryLink[];
   /** Whether the job extracts while it downloads (its own setting, the category's or the default). */
   direct_unpack?: boolean;
   /** The job's own setting; null follows the category and the default. */
@@ -468,6 +471,20 @@ export interface Category {
 export type RouteStep =
   "debrid_cached" | "torrent" | "debrid_uncached" | "refuse";
 
+/**
+ * The other end of a retry (GONZBD-320): for a job added by the cross-protocol retry the failed job it
+ * replaces, for the failed job the job added in its place. `code` says how the retry came about and
+ * `params` carry the values for its text; a deleted job is still named.
+ */
+export interface RetryLink {
+  job_id: string;
+  name: string;
+  source_kind: string;
+  deleted: boolean;
+  code: string;
+  params: { from_kind?: string; to_kind?: string; release?: string };
+}
+
 /** The route a torrent took and why (GONZBD-293), in the job's detail and the history. */
 export interface JobRoute {
   route: "debrid" | "torrent";
@@ -640,6 +657,9 @@ export interface HistoryJob extends Job {
   reported_to: string;
   /** The route a torrent took and why (GONZBD-293); absent when there was no route decision. */
   route?: JobRoute;
+  /** The failed job this one was added to replace, and the jobs added in place of it (GONZBD-320). */
+  retry_of?: RetryLink | null;
+  retried_as?: RetryLink[];
   /** What the job's bytes cost on servers with a block price; null without one. */
   cost: number | null;
   currency?: string;
@@ -1387,6 +1407,8 @@ export interface StatsSummary {
   jobs: number;
   succeeded: number;
   failed: number;
+  /** Chains that failed and were recovered by a retry in another protocol; counted once, not in succeeded or failed (GONZBD-320). */
+  recovered?: number;
   success_rate: number | null;
   avg_mbps: number | null;
   repaired: number;
@@ -1451,6 +1473,7 @@ export interface StatsCategory {
   jobs: number;
   succeeded: number;
   failed: number;
+  recovered?: number;
   success_rate: number | null;
 }
 

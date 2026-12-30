@@ -31,6 +31,8 @@ export const svStatistics = {
   "statistics.cards.jobsFinished": "Avslutade jobb",
   "statistics.cards.noneInRange": "inga i det här intervallet",
   "statistics.cards.succeeded": "{rate} lyckades",
+  "statistics.cards.succeededRecovered":
+    "{rate} lyckades, {recovered} återställdes i ett annat protokoll",
   "statistics.cards.avgSpeed": "Medelhastighet",
   "statistics.cards.noSamples": "inga nedladdningar har provtagits ännu",
   "statistics.cards.whileDownloading": "under nedladdning",

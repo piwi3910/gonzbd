@@ -33,6 +33,7 @@ import {
   tookText,
 } from "./model.ts";
 import { kindRows } from "./kindRows.tsx";
+import { retryRows } from "../job/RetryChain.tsx";
 import { routeRows } from "../job/sourceText.ts";
 
 const message = (e: unknown) =>
@@ -192,6 +193,10 @@ export function Details({
     { label: t("history.details.finished"), value: formatDate(job.updated_at) },
     ...kindRows(kind, detail?.detail),
     ...routeRows(detail?.detail?.route ?? job.route),
+    ...retryRows(
+      detail?.detail?.retry_of ?? job.retry_of,
+      detail?.detail?.retried_as ?? job.retried_as,
+    ),
     ...(job.archived
       ? [
           {

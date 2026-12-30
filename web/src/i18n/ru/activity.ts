@@ -6,6 +6,28 @@ export const ruActivity = {
   "activity.hooks.markFailed": "Не удалось отметить записи как прочитанные",
   "activity.hooks.logFailed": "Не удалось загрузить журнал",
   "activity.hooks.levelFailed": "Не удалось изменить уровень журнала",
+  "activity.retry.added": "{name}: сбой; другой релиз добавлен как {to}",
+  "activity.retry.none": "{name}: сбой; другой релиз не добавлен",
+  "activity.retry.openNew": "Открыть новое задание",
+  "activity.retry.reason.no_indexers":
+    "Для поиска не настроен ни один индексатор",
+  "activity.retry.reason.indexers_failed": "Ни один индексатор не ответил",
+  "activity.retry.reason.no_results": "Индексаторы ничего не нашли",
+  "activity.retry.reason.no_match": "Ни один результат не был тем же релизом",
+  "activity.retry.reason.search_failed": "Поиск не удался",
+  "activity.retry.reason.result_expired":
+    "Результат устарел до того, как его удалось добавить",
+  "activity.retry.reason.torrents_off": "BitTorrent здесь не включён",
+  "activity.retry.reason.fetch_failed": "Не удалось получить торрент",
+  "activity.retry.reason.duplicate": "Этот релиз уже является заданием",
+  "activity.retry.reason.route_refused":
+    "Маршрутизация категории отклонила торрент",
+  "activity.retry.reason.add_refused": "Gonzo отказался добавлять релиз",
+  "activity.retry.reason.add_failed": "Не удалось добавить релиз",
+  "activity.retry.reason.interrupted": "Gonzo остановился во время поиска",
+  "activity.retry.reason.shutting_down": "Gonzo завершал работу",
+  "activity.retry.reason.protocol_tried":
+    "Этот релиз уже пробовали в этом протоколе",
   "activity.source.all": "Все источники",
   "activity.source.job": "Задание",
   "activity.source.server": "Сервер",

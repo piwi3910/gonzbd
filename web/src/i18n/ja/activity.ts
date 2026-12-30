@@ -6,6 +6,33 @@ export const jaActivity = {
   "activity.hooks.markFailed": "エントリを既読にできませんでした",
   "activity.hooks.logFailed": "ログを読み込めませんでした",
   "activity.hooks.levelFailed": "ログレベルを変更できませんでした",
+  "activity.retry.added":
+    "{name} は失敗しました。別のリリースを {to} として追加しました",
+  "activity.retry.none":
+    "{name} は失敗しました。ほかのリリースは追加されませんでした",
+  "activity.retry.openNew": "新しいジョブを開く",
+  "activity.retry.reason.no_indexers":
+    "検索用のインデクサーが設定されていません",
+  "activity.retry.reason.indexers_failed":
+    "どのインデクサーも応答しませんでした",
+  "activity.retry.reason.no_results":
+    "インデクサーは何も見つけられませんでした",
+  "activity.retry.reason.no_match": "同じリリースの結果はありませんでした",
+  "activity.retry.reason.search_failed": "検索に失敗しました",
+  "activity.retry.reason.result_expired":
+    "追加する前に結果の有効期限が切れました",
+  "activity.retry.reason.torrents_off":
+    "ここでは BitTorrent が有効ではありません",
+  "activity.retry.reason.fetch_failed": "トレントを取得できませんでした",
+  "activity.retry.reason.duplicate": "そのリリースはすでにジョブです",
+  "activity.retry.reason.route_refused":
+    "カテゴリのルーティングがトレントを拒否しました",
+  "activity.retry.reason.add_refused": "Gonzo がリリースの追加を拒否しました",
+  "activity.retry.reason.add_failed": "リリースの追加に失敗しました",
+  "activity.retry.reason.interrupted": "検索中に Gonzo が停止しました",
+  "activity.retry.reason.shutting_down": "Gonzo は停止中でした",
+  "activity.retry.reason.protocol_tried":
+    "このリリースはそのプロトコルですでに試されています",
   "activity.source.all": "すべてのソース",
   "activity.source.job": "ジョブ",
   "activity.source.server": "サーバー",

@@ -442,6 +442,8 @@ const USENET_SECTIONS: Record<string, string> = {
 
 /** The other strings that say one of the words, each with the reason it has to. */
 const USENET_OK: Record<string, string> = {
+  // The name of a protocol, as the retry chain says which one failed and which one was tried.
+  "job.retry.kind.nzb": "the name of the Usenet protocol in the retry chain",
   // The row is an NZB, or an archive of NZBs.
   "add.dup.byHash": "the match of an NZB is by its content hash",
   "add.kind.nzb": "the kind of an NZB row",

@@ -32,6 +32,8 @@ export const csStatistics = {
   "statistics.cards.jobsFinished": "Dokončené úlohy",
   "statistics.cards.noneInRange": "v tomto rozsahu žádné",
   "statistics.cards.succeeded": "úspěšných: {rate}",
+  "statistics.cards.succeededRecovered":
+    "{rate} úspěšných, {recovered} obnoveno v jiném protokolu",
   "statistics.cards.avgSpeed": "Průměrná rychlost",
   "statistics.cards.noSamples": "zatím nevzorkováno žádné stahování",
   "statistics.cards.whileDownloading": "během stahování",

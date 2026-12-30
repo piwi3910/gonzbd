@@ -6251,11 +6251,16 @@ paths:
                   jobs: { type: integer }
                   succeeded: { type: integer }
                   failed: { type: integer, description: Failed and cancelled. }
+                  recovered:
+                    {
+                      type: integer,
+                      description: "Chains that failed and were recovered by a retry in another protocol (GONZBD-320). A chain counts once, here: its failed job is not in failed and the job that replaced it is not in succeeded. The count is capped at the failures in the range.",
+                    }
                   success_rate:
                     {
                       type: number,
                       nullable: true,
-                      description: Succeeded over jobs; null without jobs.,
+                      description: (succeeded + recovered) over jobs; null without jobs.,
                     }
                   avg_mbps:
                     {
@@ -6600,6 +6605,11 @@ paths:
                           }
                         succeeded: { type: integer }
                         failed: { type: integer }
+                        recovered:
+                          {
+                            type: integer,
+                            description: "Chains that failed and were recovered by a retry in another protocol, counted once (GONZBD-320).",
+                          }
                         success_rate: { type: number, nullable: true }
         "400": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
@@ -11160,6 +11170,28 @@ components:
         new_job_id: { type: string, description: The job that was added; absent when none was, or it was deleted since. }
         title: { type: string, description: The release that was added. }
         at: { type: string, format: date-time }
+    RetryLink:
+      type: object
+      description: >
+        The other end of a retry (GONZBD-320): for a job added by the cross-protocol retry, the failed job it
+        replaces; for the failed job, a job added in its place. The link outlives either job: deleting one
+        neither deletes the other nor removes the link, and a deleted job is still named.
+      required: [job_id, name, source_kind, deleted, code, params]
+      properties:
+        job_id: { type: string }
+        name: { type: string, description: The job's name; what it was when it was deleted. }
+        source_kind: { type: string, enum: [nzb, http, torrent, remote, debrid] }
+        deleted: { type: boolean }
+        code:
+          type: string
+          enum: [cross_protocol]
+          description: How the retry came about; the interface words it from this and params.
+        params:
+          type: object
+          properties:
+            from_kind: { type: string, description: The protocol of the failed job. }
+            to_kind: { type: string, description: The protocol of the job that was added. }
+            release: { type: string, description: The release that was added. }
     CrossRetry:
       type: object
       required: [attempts, retry_of]
@@ -11386,6 +11418,14 @@ components:
       properties:
         route:
           $ref: "#/components/schemas/JobRoute"
+        retry_of:
+          nullable: true
+          description: The failed job this one was added to replace (GONZBD-320); null for any other job.
+          allOf: [{ $ref: "#/components/schemas/RetryLink" }]
+        retried_as:
+          type: array
+          description: The jobs added in place of this one when it failed (GONZBD-320); empty for any other job.
+          items: { $ref: "#/components/schemas/RetryLink" }
         output_dir: { type: string }
         post_process: { type: integer, minimum: 0, maximum: 3 }
         has_password: { type: boolean }
@@ -13807,6 +13847,14 @@ components:
               description: The SABnzbd-API client that added the job (from its User-Agent); empty when unknown.
             route:
               $ref: "#/components/schemas/JobRoute"
+            retry_of:
+              nullable: true
+              description: The failed job this one was added to replace (GONZBD-320); null for any other job.
+              allOf: [{ $ref: "#/components/schemas/RetryLink" }]
+            retried_as:
+              type: array
+              description: The jobs added in place of this one when it failed (GONZBD-320); empty for any other job.
+              items: { $ref: "#/components/schemas/RetryLink" }
             cost:
               type: number
               nullable: true

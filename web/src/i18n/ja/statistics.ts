@@ -31,6 +31,8 @@ export const jaStatistics = {
   "statistics.cards.jobsFinished": "完了ジョブ",
   "statistics.cards.noneInRange": "この期間にはありません",
   "statistics.cards.succeeded": "成功率 {rate}",
+  "statistics.cards.succeededRecovered":
+    "{rate} 成功、{recovered} 件は別のプロトコルで回復",
   "statistics.cards.avgSpeed": "平均速度",
   "statistics.cards.noSamples":
     "サンプリングされたダウンロードはまだありません",

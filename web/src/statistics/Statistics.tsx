@@ -250,7 +250,12 @@ function Cards({
         sub={
           s.success_rate == null
             ? t("statistics.cards.noneInRange")
-            : t("statistics.cards.succeeded", { rate: pct(s.success_rate) })
+            : s.recovered
+              ? t("statistics.cards.succeededRecovered", {
+                  rate: pct(s.success_rate),
+                  recovered: s.recovered,
+                })
+              : t("statistics.cards.succeeded", { rate: pct(s.success_rate) })
         }
       />
       <StatCard

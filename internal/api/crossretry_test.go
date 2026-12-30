@@ -145,3 +145,105 @@ func TestJobCrossRetryEndpoint(t *testing.T) {
 	}
 	e.json(t, "GET", "/api/v1/jobs/missing/cross-retry", "", 404, nil)
 }
+
+// TestJobRetryLinkFields (GONZBD-320): the job detail and the history list link a retried job to its
+// origin and back, with a code and params the web app words; a job outside a chain has none; a deleted
+// end is still named.
+// Fails if retry_of or retried_as is missing from the detail or a history row, the code or params are
+// absent, the two ends are swapped, or a deleted job drops out of the link.
+func TestJobRetryLinkFields(t *testing.T) {
+	e, _, _ := instanceEnv(t, Runtime{})
+	e.api.crossRetry = crossretry.NewAttempts(e.st)
+	ctx := context.Background()
+	failed, err := e.jobs.Create(ctx, job.NewJob{Name: "Show.S01E01", Kind: job.KindNZB})
+	if err != nil {
+		t.Fatal(err)
+	}
+	added, err := e.jobs.Create(ctx, job.NewJob{Name: "Show.S01E01.torrent", Kind: job.KindTorrent})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, err := e.jobs.Create(ctx, job.NewJob{Name: "Other"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{failed.ID, added.ID, plain.ID} {
+		if err := e.jobs.FailReason(ctx, id, job.NewReason(job.ReasonArticlesMissing), "failed"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	at := e.api.crossRetry
+	if ok, err := at.Claim(ctx, failed.ID, "torrent"); err != nil || !ok {
+		t.Fatal(ok, err)
+	}
+	if err := at.Finish(ctx, failed.ID, "torrent", crossretry.StateAdded, "", nil, added.ID, "Show.S01E01.1080p"); err != nil {
+		t.Fatal(err)
+	}
+
+	type detail struct {
+		Detail struct {
+			RetryOf   *crossretry.Link  `json:"retry_of"`
+			RetriedAs []crossretry.Link `json:"retried_as"`
+		} `json:"detail"`
+	}
+	var d detail
+	e.json(t, "GET", "/api/v1/jobs/"+added.ID, "", 200, &d)
+	if l := d.Detail.RetryOf; l == nil || l.JobID != failed.ID || l.Name != "Show.S01E01" || l.Kind != "nzb" || l.Deleted ||
+		l.Code != "cross_protocol" || l.Params["from_kind"] != "nzb" || l.Params["to_kind"] != "torrent" || l.Params["release"] != "Show.S01E01.1080p" {
+		t.Fatalf("detail of the added job: retry_of = %+v", l)
+	}
+	e.json(t, "GET", "/api/v1/jobs/"+failed.ID, "", 200, &d)
+	if d.Detail.RetryOf != nil || len(d.Detail.RetriedAs) != 1 || d.Detail.RetriedAs[0].JobID != added.ID || d.Detail.RetriedAs[0].Name != "Show.S01E01.torrent" || d.Detail.RetriedAs[0].Code != "cross_protocol" {
+		t.Fatalf("detail of the failed job: %+v", d.Detail)
+	}
+	var raw map[string]any
+	e.json(t, "GET", "/api/v1/jobs/"+plain.ID, "", 200, &raw)
+	dt, _ := raw["detail"].(map[string]any)
+	if v, ok := dt["retry_of"]; !ok || v != nil {
+		t.Errorf("a job outside a chain: retry_of = %v (present %v), want null", v, ok)
+	}
+	if v, ok := dt["retried_as"].([]any); !ok || len(v) != 0 {
+		t.Errorf("a job outside a chain: retried_as = %v, want []", dt["retried_as"])
+	}
+
+	var h struct {
+		Jobs []struct {
+			ID        string            `json:"id"`
+			RetryOf   *crossretry.Link  `json:"retry_of"`
+			RetriedAs []crossretry.Link `json:"retried_as"`
+		} `json:"jobs"`
+	}
+	e.json(t, "GET", "/api/v1/history", "", 200, &h)
+	seen := 0
+	for _, r := range h.Jobs {
+		switch r.ID {
+		case added.ID:
+			seen++
+			if r.RetryOf == nil || r.RetryOf.JobID != failed.ID || r.RetryOf.Code != "cross_protocol" {
+				t.Errorf("history row of the added job: %+v", r.RetryOf)
+			}
+		case failed.ID:
+			seen++
+			if len(r.RetriedAs) != 1 || r.RetriedAs[0].JobID != added.ID || r.RetriedAs[0].Params["to_kind"] != "torrent" {
+				t.Errorf("history row of the failed job: %+v", r.RetriedAs)
+			}
+		case plain.ID:
+			seen++
+			if r.RetryOf != nil || r.RetriedAs == nil || len(r.RetriedAs) != 0 {
+				t.Errorf("history row outside a chain: %+v %+v", r.RetryOf, r.RetriedAs)
+			}
+		}
+	}
+	if seen != 3 {
+		t.Fatalf("history lists %d of the 3 jobs", seen)
+	}
+
+	// Deleting the added job leaves the failed one with a named, deleted link.
+	if _, err := e.jobs.DeleteHistory(ctx, []string{added.ID}); err != nil {
+		t.Fatal(err)
+	}
+	e.json(t, "GET", "/api/v1/jobs/"+failed.ID, "", 200, &d)
+	if len(d.Detail.RetriedAs) != 1 || !d.Detail.RetriedAs[0].Deleted || d.Detail.RetriedAs[0].Name != "Show.S01E01.torrent" {
+		t.Errorf("after deleting the added job: %+v", d.Detail.RetriedAs)
+	}
+}

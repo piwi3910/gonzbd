@@ -14,6 +14,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/activity"
 	"github.com/piwi3910/gonzo/internal/apikeys"
 	"github.com/piwi3910/gonzo/internal/auth"
+	"github.com/piwi3910/gonzo/internal/crossretry"
 	"github.com/piwi3910/gonzo/internal/debrid"
 	"github.com/piwi3910/gonzo/internal/events"
 	"github.com/piwi3910/gonzo/internal/intake"
@@ -344,6 +345,36 @@ func routeActivity(svc *activity.Service) func(context.Context, intake.RouteEven
 		if e.JobID != "" {
 			ev.TargetType, ev.TargetID = "job", e.JobID
 		}
+		svc.Emit(ev)
+	}
+}
+
+// crossRetryActivity is the activity log's entry for a finished attempt of the cross-protocol retry
+// (GONZBD-320): job.retry_added when another release was added, job.retry_none when none was, with the
+// code of why and the values for the text in params; the web app words both. The title and detail are
+// the English fallback for a client that does not. The event is queued, never written here.
+func crossRetryActivity(svc *activity.Service) func(context.Context, job.Job, crossretry.Attempt) {
+	return func(_ context.Context, failed job.Job, a crossretry.Attempt) {
+		params := map[string]any{"name": failed.Name, "from_kind": string(failed.Kind.OrNZB()), "to_kind": a.Target}
+		for k, v := range a.Params {
+			params[k] = v
+		}
+		ev := activity.Event{Source: activity.SourceJob, TargetType: "job", TargetID: failed.ID, Params: params}
+		if a.State == crossretry.StateAdded {
+			params["new_job_id"], params["release"] = a.NewJobID, a.Title
+			ev.Type, ev.Level = "job.retry_added", activity.LevelInfo
+			ev.Title = failed.Name + " failed; another release was added"
+			ev.Detail = "Added " + a.Title + " as " + a.Target + "."
+			svc.Emit(ev)
+			return
+		}
+		params["code"] = a.Code
+		ev.Type, ev.Level = "job.retry_none", activity.LevelInfo
+		if a.State == crossretry.StateError {
+			ev.Level = activity.LevelWarn
+		}
+		ev.Title = failed.Name + " failed; no other release was added"
+		ev.Detail = "Looked in " + a.Target + ": " + strings.ReplaceAll(a.Code, "_", " ") + "."
 		svc.Emit(ev)
 	}
 }

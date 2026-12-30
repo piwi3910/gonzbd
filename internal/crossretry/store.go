@@ -46,8 +46,9 @@ func NewAttempts(st *store.Store) *Attempts { return &Attempts{st: st, now: time
 func (a *Attempts) Claim(ctx context.Context, jobID, target string) (bool, error) {
 	var claimed bool
 	err := a.st.Tx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO cross_retry(job_id, target, state, created_at) VALUES (?, ?, ?, ?)`,
-			jobID, target, StateSearching, a.now().Unix())
+		res, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO cross_retry(job_id, target, state, created_at, job_name, job_kind)
+			VALUES (?, ?, ?, ?, COALESCE((SELECT name FROM jobs WHERE id = ?), ''), COALESCE((SELECT kind FROM jobs WHERE id = ?), 'nzb'))`,
+			jobID, target, StateSearching, a.now().Unix(), jobID, jobID)
 		if err != nil {
 			return err
 		}
@@ -69,8 +70,10 @@ func (a *Attempts) Finish(ctx context.Context, jobID, target, state, code string
 		nj = newJobID
 	}
 	return a.st.Tx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `UPDATE cross_retry SET state = ?, code = ?, params = ?, new_job_id = ?, title = ? WHERE job_id = ? AND target = ?`,
-			state, code, string(b), nj, title, jobID, target)
+		_, err := tx.ExecContext(ctx, `UPDATE cross_retry SET state = ?, code = ?, params = ?, new_job_id = ?, title = ?,
+			new_name = COALESCE((SELECT name FROM jobs WHERE id = ?), ''), new_kind = COALESCE((SELECT kind FROM jobs WHERE id = ?), '')
+			WHERE job_id = ? AND target = ?`,
+			state, code, string(b), nj, title, nj, nj, jobID, target)
 		return err
 	})
 }

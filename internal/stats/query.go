@@ -451,13 +451,16 @@ func (s *Service) Failures(ctx context.Context, r Range) (FailuresResult, error)
 
 // CategoryRow is one category's totals over the range.
 type CategoryRow struct {
-	Category  string   `json:"category"` // "" for jobs without one
-	Label     string   `json:"label"`
-	Bytes     int64    `json:"bytes"`
-	Share     float64  `json:"share"` // of all bytes in the range, 0..1
-	Jobs      int64    `json:"jobs"`  // finished: completed, failed and cancelled
-	Succeeded int64    `json:"succeeded"`
-	Failed    int64    `json:"failed"` // failed and cancelled
+	Category  string  `json:"category"` // "" for jobs without one
+	Label     string  `json:"label"`
+	Bytes     int64   `json:"bytes"`
+	Share     float64 `json:"share"` // of all bytes in the range, 0..1
+	Jobs      int64   `json:"jobs"`  // finished: completed, failed and cancelled; a retry chain counts once
+	Succeeded int64   `json:"succeeded"`
+	Failed    int64   `json:"failed"` // failed and cancelled
+	// Recovered counts the chains that failed and were recovered by a cross-protocol retry (GONZBD-320):
+	// each is one job here, not a failure plus a success. They count as successes in the rate.
+	Recovered int64    `json:"recovered"`
 	Success   *float64 `json:"success_rate"`
 }
 
@@ -478,7 +481,7 @@ func (s *Service) Categories(ctx context.Context, r Range) (CategoriesResult, er
 		return s.ownedCategories(ctx, r, uid)
 	}
 	res := CategoriesResult{From: r.From, To: r.To, Categories: []CategoryRow{}}
-	rows, err := s.o.Store.Read().QueryContext(ctx, `SELECT category, SUM(bytes), SUM(jobs_ok), SUM(jobs_failed + jobs_cancelled)
+	rows, err := s.o.Store.Read().QueryContext(ctx, `SELECT category, SUM(bytes), SUM(jobs_ok), SUM(jobs_failed), SUM(jobs_cancelled), SUM(jobs_recovered)
 		FROM stats_day_category WHERE day BETWEEN ? AND ? GROUP BY category`, r.From, r.To)
 	if err != nil {
 		return res, fmt.Errorf("stats: categories: %w", err)
@@ -487,15 +490,12 @@ func (s *Service) Categories(ctx context.Context, r Range) (CategoriesResult, er
 	var total int64
 	for rows.Next() {
 		var c CategoryRow
-		if err := rows.Scan(&c.Category, &c.Bytes, &c.Succeeded, &c.Failed); err != nil {
+		var failed, cancelled, recovered int64
+		if err := rows.Scan(&c.Category, &c.Bytes, &c.Succeeded, &failed, &cancelled, &recovered); err != nil {
 			return res, fmt.Errorf("stats: categories: %w", err)
 		}
 		c.Label = categoryLabel(c.Category)
-		c.Jobs = c.Succeeded + c.Failed
-		if c.Jobs > 0 {
-			v := float64(c.Succeeded) / float64(c.Jobs)
-			c.Success = &v
-		}
+		c.fill(failed, cancelled, recovered)
 		total += c.Bytes
 		res.Categories = append(res.Categories, c)
 	}
@@ -631,6 +631,9 @@ type SummaryResult struct {
 	// even when it ran again. RepairedBytes is what those jobs downloaded (GONZBD-326).
 	RepairsSaved  int64 `json:"repairs_saved"`
 	RepairedBytes int64 `json:"repaired_bytes"`
+	// Recovered counts the chains that failed and were recovered by a cross-protocol retry (GONZBD-320):
+	// one job each, not counted again in Succeeded and Failed.
+	Recovered int64 `json:"recovered"`
 	// FallbackArticles and Articles count delivered articles; FallbackShare is
 	// their ratio (null without articles) and FallbackBytes what fallback
 	// servers delivered.
@@ -665,15 +668,13 @@ func (s *Service) Summary(ctx context.Context, r Range) (SummaryResult, error) {
 		prevFrom.Format(DayFmt), prevTo.Format(DayFmt)).Scan(&res.PreviousBytes); err != nil {
 		return res, fmt.Errorf("stats: summary: %w", err)
 	}
-	if err := db.QueryRowContext(ctx, `SELECT COALESCE(SUM(jobs_ok),0), COALESCE(SUM(jobs_failed + jobs_cancelled),0), COALESCE(SUM(repaired),0)
-		FROM stats_day_category WHERE day BETWEEN ? AND ?`, r.From, r.To).Scan(&res.Succeeded, &res.Failed, &res.Repaired); err != nil {
+	var failed, cancelled, recovered int64
+	if err := db.QueryRowContext(ctx, `SELECT COALESCE(SUM(jobs_ok),0), COALESCE(SUM(jobs_failed),0), COALESCE(SUM(jobs_cancelled),0),
+		COALESCE(SUM(repaired),0), COALESCE(SUM(jobs_recovered),0)
+		FROM stats_day_category WHERE day BETWEEN ? AND ?`, r.From, r.To).Scan(&res.Succeeded, &failed, &cancelled, &res.Repaired, &recovered); err != nil {
 		return res, fmt.Errorf("stats: summary: %w", err)
 	}
-	res.Jobs = res.Succeeded + res.Failed
-	if res.Jobs > 0 {
-		v := float64(res.Succeeded) / float64(res.Jobs)
-		res.SuccessRate = &v
-	}
+	res.fill(failed, cancelled, recovered)
 	if res.Articles > 0 {
 		v := float64(res.FallbackArticles) / float64(res.Articles)
 		res.FallbackShare = &v
@@ -697,4 +698,31 @@ func (s *Service) Summary(ctx context.Context, r Range) (SummaryResult, error) {
 		res.AvgMBps = &v
 	}
 	return res, nil
+}
+
+// chainCounts turns what the rollups hold (completed, failed, cancelled and recovered jobs) into counts that
+// show a retry chain once (GONZBD-320): a recovered chain was counted as a failed job and a completed
+// one, so both are taken back and it is counted as one recovered job. More recovered than failed in
+// the range (the failure was on an earlier day) is capped at the failures, so no count goes below zero.
+func chainCounts(ok, failed, cancelled, recovered int64) (succeeded, failedTotal, rec int64) {
+	rec = min(recovered, ok, failed)
+	return ok - rec, failed - rec + cancelled, rec
+}
+
+func (c *CategoryRow) fill(failed, cancelled, recovered int64) {
+	c.Succeeded, c.Failed, c.Recovered = chainCounts(c.Succeeded, failed, cancelled, recovered)
+	c.Jobs = c.Succeeded + c.Failed + c.Recovered
+	if c.Jobs > 0 {
+		v := float64(c.Succeeded+c.Recovered) / float64(c.Jobs)
+		c.Success = &v
+	}
+}
+
+func (r *SummaryResult) fill(failed, cancelled, recovered int64) {
+	r.Succeeded, r.Failed, r.Recovered = chainCounts(r.Succeeded, failed, cancelled, recovered)
+	r.Jobs = r.Succeeded + r.Failed + r.Recovered
+	if r.Jobs > 0 {
+		v := float64(r.Succeeded+r.Recovered) / float64(r.Jobs)
+		r.SuccessRate = &v
+	}
 }

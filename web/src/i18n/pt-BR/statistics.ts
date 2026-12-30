@@ -31,6 +31,8 @@ export const ptBRStatistics = {
   "statistics.cards.jobsFinished": "Tarefas concluídas",
   "statistics.cards.noneInRange": "nenhuma neste período",
   "statistics.cards.succeeded": "{rate} com sucesso",
+  "statistics.cards.succeededRecovered":
+    "{rate} bem-sucedidos, {recovered} recuperados em outro protocolo",
   "statistics.cards.avgSpeed": "Velocidade média",
   "statistics.cards.noSamples": "nenhum download amostrado ainda",
   "statistics.cards.whileDownloading": "durante o download",

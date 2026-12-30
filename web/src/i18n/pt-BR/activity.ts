@@ -7,6 +7,29 @@ export const ptBRActivity = {
   "activity.hooks.markFailed": "Não foi possível marcar as entradas como lidas",
   "activity.hooks.logFailed": "Não foi possível carregar o log",
   "activity.hooks.levelFailed": "Não foi possível alterar o nível do log",
+  "activity.retry.added":
+    "{name} falhou; outra versão foi adicionada como {to}",
+  "activity.retry.none": "{name} falhou; nenhuma outra versão foi adicionada",
+  "activity.retry.openNew": "Abrir o novo trabalho",
+  "activity.retry.reason.no_indexers":
+    "Nenhum indexador está configurado para pesquisar",
+  "activity.retry.reason.indexers_failed": "Nenhum indexador respondeu",
+  "activity.retry.reason.no_results": "Os indexadores não encontraram nada",
+  "activity.retry.reason.no_match": "Nenhum resultado era a mesma versão",
+  "activity.retry.reason.search_failed": "A pesquisa falhou",
+  "activity.retry.reason.result_expired":
+    "O resultado expirou antes de poder ser adicionado",
+  "activity.retry.reason.torrents_off": "O BitTorrent não está ativado aqui",
+  "activity.retry.reason.fetch_failed": "Não foi possível obter o torrent",
+  "activity.retry.reason.duplicate": "Essa versão já é um trabalho",
+  "activity.retry.reason.route_refused":
+    "O roteamento da categoria recusou o torrent",
+  "activity.retry.reason.add_refused": "O Gonzo recusou adicionar a versão",
+  "activity.retry.reason.add_failed": "Falha ao adicionar a versão",
+  "activity.retry.reason.interrupted": "O Gonzo parou durante a pesquisa",
+  "activity.retry.reason.shutting_down": "O Gonzo estava sendo encerrado",
+  "activity.retry.reason.protocol_tried":
+    "Esta versão já foi tentada nesse protocolo",
   "activity.source.all": "Todas as origens",
   "activity.source.job": "Tarefa",
   "activity.source.server": "Servidor",

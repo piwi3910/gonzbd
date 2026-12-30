@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/piwi3910/gonzo/internal/crossretry"
 	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/stats"
 	"github.com/piwi3910/gonzo/internal/storage"
@@ -93,6 +94,11 @@ type historyJobDTO struct {
 	// Facts are the row's secondary line as data (GONZBD-310): codes with params, per protocol; an empty
 	// array when the row has none.
 	Facts []factDTO `json:"facts"`
+
+	// RetryOf and RetriedAs link the job to the failed job it replaces and to the jobs added in place
+	// of it (GONZBD-320); null and empty for a job outside a retry chain.
+	RetryOf   *crossretry.Link  `json:"retry_of"`
+	RetriedAs []crossretry.Link `json:"retried_as"`
 }
 
 func toHistoryDTO(j job.Job, d job.HistoryDetail) historyJobDTO {
@@ -285,8 +291,18 @@ func (a *API) historyRows(ctx context.Context, js []job.Job, facts bool) ([]hist
 	}
 	dups := a.duplicatesOf(ctx, allIDs)
 	names := a.ownerNames(ctx)
+	var links map[string]crossretry.Links
+	if a.crossRetry != nil && len(allIDs) > 0 {
+		if links, err = a.crossRetry.LinksFor(ctx, allIDs); err != nil {
+			return nil, err
+		}
+	}
 	for i, j := range js {
 		rows[i] = toHistoryDTO(j, det[j.ID])
+		rows[i].RetryOf, rows[i].RetriedAs = links[j.ID].Of, links[j.ID].As
+		if rows[i].RetriedAs == nil {
+			rows[i].RetriedAs = []crossretry.Link{}
+		}
 		rows[i].Owner = names[j.OwnerID]
 		if j.MarkedCompleted && rows[i].OutputPath == "" {
 			// Marked by hand without a published output: the job folder, as it is.

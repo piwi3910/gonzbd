@@ -31,6 +31,8 @@ export const esStatistics = {
   "statistics.cards.jobsFinished": "Tareas finalizadas",
   "statistics.cards.noneInRange": "ninguna en este intervalo",
   "statistics.cards.succeeded": "{rate} correctas",
+  "statistics.cards.succeededRecovered":
+    "{rate} con éxito, {recovered} recuperadas en otro protocolo",
   "statistics.cards.avgSpeed": "Velocidad media",
   "statistics.cards.noSamples": "aún no hay descargas muestreadas",
   "statistics.cards.whileDownloading": "durante la descarga",

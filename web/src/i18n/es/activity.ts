@@ -6,6 +6,28 @@ export const esActivity = {
   "activity.hooks.markFailed": "No se pudieron marcar las entradas como leídas",
   "activity.hooks.logFailed": "No se pudo cargar el registro",
   "activity.hooks.levelFailed": "No se pudo cambiar el nivel de registro",
+  "activity.retry.added": "{name} falló; se añadió otra versión como {to}",
+  "activity.retry.none": "{name} falló; no se añadió ninguna otra versión",
+  "activity.retry.openNew": "Abrir la nueva tarea",
+  "activity.retry.reason.no_indexers":
+    "No hay ningún indexador configurado para buscar",
+  "activity.retry.reason.indexers_failed": "Ningún indexador respondió",
+  "activity.retry.reason.no_results": "Los indexadores no encontraron nada",
+  "activity.retry.reason.no_match": "Ningún resultado era la misma versión",
+  "activity.retry.reason.search_failed": "La búsqueda falló",
+  "activity.retry.reason.result_expired":
+    "El resultado caducó antes de poder añadirse",
+  "activity.retry.reason.torrents_off": "BitTorrent no está activado aquí",
+  "activity.retry.reason.fetch_failed": "No se pudo obtener el torrent",
+  "activity.retry.reason.duplicate": "Esa versión ya es una tarea",
+  "activity.retry.reason.route_refused":
+    "El enrutamiento de la categoría rechazó el torrent",
+  "activity.retry.reason.add_refused": "Gonzo se negó a añadir la versión",
+  "activity.retry.reason.add_failed": "Falló al añadir la versión",
+  "activity.retry.reason.interrupted": "Gonzo se detuvo durante la búsqueda",
+  "activity.retry.reason.shutting_down": "Gonzo se estaba apagando",
+  "activity.retry.reason.protocol_tried":
+    "Esta versión ya se probó en ese protocolo",
   "activity.source.all": "Todos los orígenes",
   "activity.source.job": "Tarea",
   "activity.source.server": "Servidor",

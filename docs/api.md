@@ -988,8 +988,33 @@ The failed job, its files and its history are not changed or removed.
 with `params` that say why nothing was: `no_indexers`, `indexers_failed` (`params.failed`, `params.code`), `no_results`,
 `no_match` (`params.candidates`, `params.rejected` counted by `title_mismatch`, `size_mismatch`, `size_unknown`,
 `kind_mismatch`), `search_failed`, `result_expired`, `torrents_off`, `fetch_failed`, `duplicate` (`params.existing_id`),
-`route_refused`, `add_refused`, `add_failed`, `interrupted` and `shutting_down`. `retry_of` is the attempt that added this
+`route_refused`, `add_refused`, `add_failed`, `interrupted`, `shutting_down` and `protocol_tried` (the release was
+tried in that protocol earlier in the chain; see the retry chain below). `retry_of` is the attempt that added this
 job, with the failed job's id in `job_id`, and `null` for any other job.
+
+### The retry chain
+
+A job the retry added is linked to the failed job it replaces, and the failed job to it (GONZBD-320). The job's
+detail (`GET /api/v1/jobs/{id}`, under `detail`) and every row of `GET /api/v1/history` carry `retry_of` (the failed job
+this one replaces, `null` for any other job) and `retried_as` (the jobs added in place of this one, `[]` for any other
+job). A link is `{job_id, name, source_kind, deleted, code, params}`: `code` is `cross_protocol` and `params` has
+`from_kind`, `to_kind` and `release`, which the web app words in the user's language. The activity log has one entry
+for every finished attempt: `job.retry_added` (`params`: `name`, `from_kind`, `to_kind`, `release`, `new_job_id`) and
+`job.retry_none` (`params`: `name`, `from_kind`, `to_kind` and the `code` of why, with its own params), tied to the
+failed job. The job that was added belongs to the owner of the failed one.
+
+A chain never loops. The links of a chain count against `max_attempts`: with 1, the job a retry added is not retried
+again when it fails too, with 2 it is, once more, in a protocol not tried yet. A protocol that was already tried for the release, the failed job's own
+or one earlier in the chain, is never looked in again: the attempt is recorded as `protocol_tried` and nothing is
+searched. The link outlives both jobs: deleting the failed job leaves the added job, its link and its place in the
+chain, and deleting the added job leaves the failed job with a link that names it as `deleted`; the rows go when both
+are deleted.
+
+`GET /api/v1/stats/summary` and `GET /api/v1/stats/categories` count a chain once, as one job that failed and was
+recovered: `recovered` is that count, it is not in `succeeded` or `failed`, `jobs` is `succeeded + failed + recovered`
+and `success_rate` counts recovered jobs as successes. A recovery is counted on the day the added job completed and
+is taken from the failures of the range, so a range that holds the recovery but not the earlier failure counts the
+completed job as a plain success. The failure reasons list every failed job, recovered or not.
 
 ### Start paused by default
 
