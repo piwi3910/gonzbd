@@ -37,15 +37,18 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Pull base images through the Docker Hub mirror (pull requests only)
-        # Many PR image builds at once exhaust Docker Hub's pull allowance (429).
-        # mirror.gcr.io serves the same Docker Hub images; pulls stay digest-checked.
-        # Release and main builds keep pulling from Docker Hub directly.
-        if: github.event_name == 'pull_request'
+      - name: Pull Docker Hub base images through the cache named in DOCKER_MIRROR
+        # Image builds exhaust Docker Hub's pull allowance (429). The repository variable
+        # DOCKER_MIRROR names a pull-through cache of Docker Hub; without it, pulls go to
+        # Docker Hub directly. Docker falls back to Docker Hub when the cache fails, and
+        # pulls stay digest-checked.
+        if: vars.DOCKER_MIRROR != ''
+        env:
+          MIRROR: ${{ vars.DOCKER_MIRROR }}
         run: |
           f=/etc/docker/daemon.json
           cur=$(sudo cat "$f" 2>/dev/null || echo '{}')
-          echo "$cur" | jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' | sudo tee "$f" >/dev/null
+          echo "$cur" | jq --arg m "$MIRROR" '. + {"registry-mirrors": [$m]}' | sudo tee "$f" >/dev/null
           sudo systemctl restart docker
           docker info --format '{{.RegistryConfig.Mirrors}}'
       - name: Build the image
