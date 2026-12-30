@@ -7,7 +7,7 @@ The phone Overview has the same split as the desktop one ([Overview](usage.md#ov
 
 ![The phone Overview: active downloads and volume by protocol, then a section for each protocol in use](assets/dashboard-protocols-phone.png)
 
-The bottom bar has Home, Downloads, History and More. More lists Sources (one item for the protocols, with a tab each for Usenet, BitTorrent, Debrid, Remote sources and Web sites in a row that scrolls sideways), Statistics, the Scheduler, Diagnostics, the Activity log and Settings; a protocol that is not set up is marked on its tab, and Sources has one warning mark when a protocol in use is in trouble ([Sources](usage.md#sources)).
+The bottom bar has Overview, Downloads, History and More. More lists Sources (one item for the protocols, with a tab each for Usenet, BitTorrent, Debrid, Remote sources and Web sites in a row that scrolls sideways), Statistics, the Scheduler, Diagnostics, the Activity log and Settings; a protocol that is not set up is marked on its tab, and Sources has one warning mark when a protocol in use is in trouble ([Sources](usage.md#sources)).
 
 ## Share to Gonzo
 

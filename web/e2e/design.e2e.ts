@@ -2222,7 +2222,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
       page.getByText("Example.Show.S01E01.1080p.WEB-DL"),
     ).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link", { name: "Home" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Overview" })).toBeVisible();
     await expect(
       page.getByRole("navigation", { name: "Primary" }),
     ).toBeHidden();

@@ -183,7 +183,7 @@ export const ptBRShell = {
   "states.states.resumeAnyway": "Retomar mesmo assim",
   "states.states.pausePostProcessing": "Pausar pós-processamento",
   "states.states.changeThreshold": "Alterar limite",
-  "mobile.bottomNav.home": "Início",
+  "mobile.bottomNav.home": "Visão geral",
   "mobile.bottomNav.aria": "Principal",
   "mobile.bottomNav.more": "Mais",
   "mobile.bottomNav.customize": "Personalizar a visão geral",

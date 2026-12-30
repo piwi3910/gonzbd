@@ -185,7 +185,7 @@ describe("BottomNav", () => {
         .getAttribute("aria-current"),
     ).toBe("page");
     expect(
-      within(nav).getByRole("link", { name: "Home" }).getAttribute("href"),
+      within(nav).getByRole("link", { name: "Overview" }).getAttribute("href"),
     ).toBe("#/overview");
     expect(
       within(nav).getByRole("link", { name: "History" }).getAttribute("href"),

@@ -182,7 +182,7 @@ export const nlShell = {
   "states.states.resumeAnyway": "Toch hervatten",
   "states.states.pausePostProcessing": "Nabewerking pauzeren",
   "states.states.changeThreshold": "Drempel wijzigen",
-  "mobile.bottomNav.home": "Home",
+  "mobile.bottomNav.home": "Overzicht",
   "mobile.bottomNav.aria": "Hoofdmenu",
   "mobile.bottomNav.more": "Meer",
   "mobile.bottomNav.customize": "Overzicht aanpassen",

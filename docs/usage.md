@@ -4,7 +4,7 @@ A tour of the web interface and the features behind it. This is a guide: each
 section says what a screen or setting does and points to the page that holds
 the detail. Every screen is also reachable from the command menu (Ctrl or Cmd+K)
 and the keyboard shortcuts (press `?` for the list: add an NZB, pause or resume
-everything, move through the queue and history, go to a screen).
+everything, move through the queue and history, go to a screen: `G O` Overview, `G D` Downloads, `G H` History, `G S` Sources, `G ,` Settings; `G Q` still opens Downloads).
 
 The interface is in English, Dutch, German, French, Spanish, Italian,
 Brazilian Portuguese, Polish, Swedish, Czech, Simplified Chinese, Japanese or

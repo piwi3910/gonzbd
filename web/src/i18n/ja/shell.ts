@@ -182,7 +182,7 @@ export const jaShell = {
   "states.states.resumeAnyway": "そのまま再開",
   "states.states.pausePostProcessing": "後処理を一時停止",
   "states.states.changeThreshold": "しきい値を変更",
-  "mobile.bottomNav.home": "ホーム",
+  "mobile.bottomNav.home": "概要",
   "mobile.bottomNav.aria": "メイン",
   "mobile.bottomNav.more": "その他",
   "mobile.bottomNav.customize": "概要をカスタマイズ",

@@ -182,7 +182,7 @@ export const plShell = {
   "states.states.resumeAnyway": "Wznów mimo to",
   "states.states.pausePostProcessing": "Wstrzymaj przetwarzanie końcowe",
   "states.states.changeThreshold": "Zmień próg",
-  "mobile.bottomNav.home": "Start",
+  "mobile.bottomNav.home": "Przegląd",
   "mobile.bottomNav.aria": "Główna",
   "mobile.bottomNav.more": "Więcej",
   "mobile.bottomNav.customize": "Dostosuj przegląd",

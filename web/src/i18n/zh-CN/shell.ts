@@ -177,7 +177,7 @@ export const zhCNShell = {
   "states.states.resumeAnyway": "仍然恢复",
   "states.states.pausePostProcessing": "暂停后处理",
   "states.states.changeThreshold": "更改阈值",
-  "mobile.bottomNav.home": "首页",
+  "mobile.bottomNav.home": "概览",
   "mobile.bottomNav.aria": "主导航",
   "mobile.bottomNav.more": "更多",
   "mobile.bottomNav.customize": "自定义概览",

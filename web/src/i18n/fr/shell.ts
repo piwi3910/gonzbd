@@ -184,7 +184,7 @@ export const frShell = {
   "states.states.resumeAnyway": "Reprendre quand même",
   "states.states.pausePostProcessing": "Mettre le post-traitement en pause",
   "states.states.changeThreshold": "Changer le seuil",
-  "mobile.bottomNav.home": "Accueil",
+  "mobile.bottomNav.home": "Vue d'ensemble",
   "mobile.bottomNav.aria": "Principal",
   "mobile.bottomNav.more": "Plus",
   "mobile.bottomNav.customize": "Personnaliser la vue d'ensemble",

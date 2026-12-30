@@ -183,7 +183,7 @@ export const itShell = {
   "states.states.resumeAnyway": "Riprendi comunque",
   "states.states.pausePostProcessing": "Metti in pausa la post-elaborazione",
   "states.states.changeThreshold": "Cambia la soglia",
-  "mobile.bottomNav.home": "Home",
+  "mobile.bottomNav.home": "Panoramica",
   "mobile.bottomNav.aria": "Principale",
   "mobile.bottomNav.more": "Altro",
   "mobile.bottomNav.customize": "Personalizza la panoramica",

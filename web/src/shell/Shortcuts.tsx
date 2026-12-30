@@ -58,8 +58,8 @@ export const SHORTCUT_GROUPS: { title: string; rows: ShortcutRow[] }[] = [
     ["shell.shortcuts.openJob", k("Enter")],
   ]),
   group("shell.shortcuts.groupGoTo", [
-    ["app.route.dashboard", k("G", "D")],
-    ["app.route.queue", k("G", "Q")],
+    ["app.route.dashboard", k("G", "O")],
+    ["app.route.queue", k("G", "D")],
     ["app.route.history", k("G", "H")],
     ["app.route.sources", k("G", "S")],
     ["app.route.settings", k("G", ",")],
@@ -103,8 +103,9 @@ export function ShortcutsDialog({
 }
 
 const GO: Record<string, Route> = {
-  d: "dashboard",
-  q: "queue",
+  o: "dashboard",
+  d: "queue",
+  q: "queue", // the old key, kept as an alias
   h: "history",
   s: "sources",
   ",": "settings",

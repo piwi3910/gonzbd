@@ -70,7 +70,7 @@ describe("the page names in the navigation", () => {
       within(nav).getByRole("link", { name: "Downloads" }).getAttribute("href"),
     ).toBe("#/downloads");
     expect(
-      within(nav).getByRole("link", { name: "Home" }).getAttribute("href"),
+      within(nav).getByRole("link", { name: "Overview" }).getAttribute("href"),
     ).toBe("#/overview");
   });
 });
