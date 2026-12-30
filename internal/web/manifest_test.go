@@ -16,7 +16,7 @@ import (
 // install (name, standalone display, colours, 192 and 512 icons, a maskable
 // icon, start_url and scope), if any of its addresses is absolute (that would
 // break installs below a base URL), if it names an icon the build does not
-// ship, or if it has no Queue, History and Add download shortcut.
+// ship, or if it has no Downloads, History and Add download shortcut.
 func TestManifestServed(t *testing.T) {
 	// Read the file the frontend build ships, not a copy of it.
 	pub := os.DirFS("../../web/public")
@@ -84,7 +84,7 @@ func TestManifestServed(t *testing.T) {
 		relative("shortcut", s.URL)
 		names[s.Name] = s.URL
 	}
-	for _, want := range []string{"Queue", "History", "Add download"} {
+	for _, want := range []string{"Downloads", "History", "Add download"} {
 		if names[want] == "" {
 			t.Errorf("no %q shortcut", want)
 		}
