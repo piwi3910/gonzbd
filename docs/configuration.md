@@ -682,6 +682,18 @@ connection first (by priority, then start order), and a healthy job keeps all
 connections busy, so a queue behind it does not start early. A speed limit, a pause
 and a servers-down state never count as idle.
 
+A protocol can have a cap of its own (`max_active_jobs_by_protocol` of
+`/api/v1/settings/downloads`: a map of `nzb`, `http`, `remote`, `debrid` or
+`torrent` to 1 to 8, where 0 or a missing protocol means no cap), so a flood of
+torrents does not take every slot from the Usenet jobs. The caps come on top of
+the number above: a job starts only when a slot is free and its protocol is
+below its cap. A queued job whose protocol is at its cap waits and shows
+`held_by` with the kind `protocol_full` and the params `protocol` and `limit`;
+it takes no slot, so jobs of other protocols behind it keep starting, and the
+order inside a protocol stays the queue order and priority. Lowering a cap never
+stops a job that is running; it only holds new ones until the protocol is below
+the cap again. A changed cap reaches the queue within a second.
+
 Jobs that cannot complete (Sources, Usenet tab, "Fail jobs that cannot
 complete", on by default, the `fail_hopeless_jobs` field of
 `/api/v1/settings/downloads`) are stopped early. When the articles missing on

@@ -255,6 +255,7 @@ export const ptBRQueue = {
   "queue.queueTable.heldQuotaUntil": "franquia esgotada até {time}",
   "queue.queueTable.heldUserLimit":
     "em espera: {count, plural, one {# tarefa} other {# tarefas}} por vez",
+  "queue.queueTable.heldProtocolFull": "em espera: {protocol} atingiu o limite de {limit} por vez",
   "queue.queueTable.order.force": "Começa primeiro (forçada)",
   "queue.queueTable.order.turn":
     "Início #{rank}: vez do proprietário, peso {weight}",

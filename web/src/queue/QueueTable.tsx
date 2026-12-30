@@ -133,6 +133,13 @@ export function heldText(
       return t("queue.queueTable.heldUserLimit", {
         count: h.quota?.max_jobs ?? 1,
       });
+    case "protocol_full":
+      return t("queue.queueTable.heldProtocolFull", {
+        protocol: h.params
+          ? t(`statistics.protocol.name.${h.params.protocol}`)
+          : "",
+        limit: h.params?.limit ?? 0,
+      });
     case "network":
       return t("queue.queueTable.heldNetwork", { reason: h.message });
     default:

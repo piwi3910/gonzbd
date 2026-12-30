@@ -2001,6 +2001,7 @@
   "queue.queueTable.from": "von {client}",
   "queue.queueTable.heldBy": "zurückgehalten durch {rule}",
   "queue.queueTable.heldNetwork": "Pausiert: VPN oder Proxy aus ({reason})",
+  "queue.queueTable.heldProtocolFull": "wartet: {protocol} hat sein Limit von {limit} gleichzeitig erreicht",
   "queue.queueTable.heldQuota": "Kontingent aufgebraucht",
   "queue.queueTable.heldQuotaUntil": "Kontingent aufgebraucht bis {time}",
   "queue.queueTable.heldUserLimit": "wartet: {count, plural, one {# Auftrag} other {# Aufträge}} gleichzeitig",

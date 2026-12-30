@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 
+	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/settings"
 )
 
@@ -29,6 +31,10 @@ type downloadSettingsDTO struct {
 	// Whatever the number, a job behind a slow or stalled one still starts
 	// when server connections sit idle.
 	MaxActiveJobs int `json:"max_active_jobs"`
+	// MaxActiveJobsByProtocol caps the jobs of one protocol (nzb, http, remote, debrid, torrent) that
+	// download at once, on top of max_active_jobs (GONZBD-307). 0 or a protocol that is absent means
+	// no cap of its own. Lowering a cap never stops a running job; it holds new ones.
+	MaxActiveJobsByProtocol map[string]int `json:"max_active_jobs_by_protocol"`
 	// HTTPConnectionsPerHost is how many connections the web file downloads open to one host at once,
 	// across every job (GONZBD-224; 1 to 16, default 4).
 	HTTPConnectionsPerHost int `json:"http_connections_per_host"`
@@ -46,7 +52,7 @@ type downloadSettingsDTO struct {
 
 func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
 	if a.settings == nil {
-		writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: settings.CancelRetain, FailHopelessJobs: true, MaxActiveJobs: settings.DefaultActiveJobs, HTTPConnectionsPerHost: settings.DefaultHTTPConnsPerHost, TorrentListenPort: settings.DefaultTorrentListenPort, SeedingEnabled: true, SeedRatioLimit: settings.DefaultSeedRatioLimit})
+		writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: settings.CancelRetain, FailHopelessJobs: true, MaxActiveJobs: settings.DefaultActiveJobs, MaxActiveJobsByProtocol: map[string]int{}, HTTPConnectionsPerHost: settings.DefaultHTTPConnsPerHost, TorrentListenPort: settings.DefaultTorrentListenPort, SeedingEnabled: true, SeedRatioLimit: settings.DefaultSeedRatioLimit})
 		return
 	}
 	p, err := a.settings.CancelPolicy(r.Context())
@@ -69,6 +75,15 @@ func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
+	pj, err := a.settings.ActiveJobsByProtocol(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	byProto := make(map[string]int, len(pj))
+	for k, n := range pj {
+		byProto[string(k)] = n
+	}
 	hc, err := a.settings.HTTPConnsPerHost(r.Context())
 	if err != nil {
 		a.fail(w, err)
@@ -84,7 +99,7 @@ func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: p, PropagationDelayMinutes: n, FailHopelessJobs: fh, MaxActiveJobs: aj, HTTPConnectionsPerHost: hc, TorrentListenPort: tp,
+	writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: p, PropagationDelayMinutes: n, FailHopelessJobs: fh, MaxActiveJobs: aj, MaxActiveJobsByProtocol: byProto, HTTPConnectionsPerHost: hc, TorrentListenPort: tp,
 		SeedingEnabled: sd.Enabled, SeedRatioLimit: sd.Ratio, SeedMinutesLimit: sd.Minutes})
 }
 
@@ -92,15 +107,16 @@ func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
 // their stored value.
 func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		CancelPolicy            *string  `json:"cancel_policy"`
-		PropagationDelayMinutes *int     `json:"propagation_delay_minutes"`
-		FailHopelessJobs        *bool    `json:"fail_hopeless_jobs"`
-		MaxActiveJobs           *int     `json:"max_active_jobs"`
-		HTTPConnectionsPerHost  *int     `json:"http_connections_per_host"`
-		TorrentListenPort       *int     `json:"torrent_listen_port"`
-		SeedingEnabled          *bool    `json:"seeding_enabled"`
-		SeedRatioLimit          *float64 `json:"seed_ratio_limit"`
-		SeedMinutesLimit        *int     `json:"seed_minutes_limit"`
+		CancelPolicy            *string        `json:"cancel_policy"`
+		PropagationDelayMinutes *int           `json:"propagation_delay_minutes"`
+		FailHopelessJobs        *bool          `json:"fail_hopeless_jobs"`
+		MaxActiveJobs           *int           `json:"max_active_jobs"`
+		MaxActiveJobsByProtocol map[string]int `json:"max_active_jobs_by_protocol"`
+		HTTPConnectionsPerHost  *int           `json:"http_connections_per_host"`
+		TorrentListenPort       *int           `json:"torrent_listen_port"`
+		SeedingEnabled          *bool          `json:"seeding_enabled"`
+		SeedRatioLimit          *float64       `json:"seed_ratio_limit"`
+		SeedMinutesLimit        *int           `json:"seed_minutes_limit"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
 	dec.DisallowUnknownFields()
@@ -108,7 +124,7 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid JSON body", err.Error())
 		return
 	}
-	if body.CancelPolicy == nil && body.PropagationDelayMinutes == nil && body.FailHopelessJobs == nil && body.MaxActiveJobs == nil &&
+	if body.CancelPolicy == nil && body.PropagationDelayMinutes == nil && body.FailHopelessJobs == nil && body.MaxActiveJobs == nil && body.MaxActiveJobsByProtocol == nil &&
 		body.HTTPConnectionsPerHost == nil && body.TorrentListenPort == nil &&
 		body.SeedingEnabled == nil && body.SeedRatioLimit == nil && body.SeedMinutesLimit == nil {
 		writeFieldErr(w, "invalid cancel policy", `use "retain" to keep the downloaded files or "delete" to remove them`, "cancel_policy")
@@ -124,6 +140,10 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if n := body.MaxActiveJobs; n != nil && (*n < settings.MinActiveJobs || *n > settings.MaxActiveJobs) {
 		writeFieldErr(w, "invalid number of jobs", "use "+strconv.Itoa(settings.MinActiveJobs)+" to "+strconv.Itoa(settings.MaxActiveJobs)+" jobs at once", "max_active_jobs")
+		return
+	}
+	if err := settings.ValidActiveJobsByProtocol(body.MaxActiveJobsByProtocol); err != nil {
+		writeFieldErr(w, "invalid number of jobs for a protocol", "use a protocol name ("+protocolNames()+") with 0 for no cap, or "+strconv.Itoa(settings.MinActiveJobs)+" to "+strconv.Itoa(settings.MaxActiveJobs)+" jobs at once", "max_active_jobs_by_protocol")
 		return
 	}
 	if n := body.HTTPConnectionsPerHost; n != nil && (*n < settings.MinHTTPConnsPerHost || *n > settings.MaxHTTPConnsPerHost) {
@@ -188,6 +208,16 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		detail += "Jobs downloaded at once: " + strconv.Itoa(*body.MaxActiveJobs)
 	}
+	if body.MaxActiveJobsByProtocol != nil {
+		if err := a.settings.SetActiveJobsByProtocol(r.Context(), body.MaxActiveJobsByProtocol); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if detail != "" {
+			detail += "; "
+		}
+		detail += "Jobs downloaded at once per protocol changed"
+	}
 	if body.HTTPConnectionsPerHost != nil {
 		if err := a.settings.SetHTTPConnsPerHost(r.Context(), *body.HTTPConnectionsPerHost); err != nil {
 			a.fail(w, err)
@@ -240,4 +270,13 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	a.note(r, "settings.downloads", "settings", "info", "Download settings changed", detail)
 	a.getDownloadSettings(w, r)
+}
+
+// protocolNames lists the protocols a cap can be set for, for an error message.
+func protocolNames() string {
+	names := make([]string, len(job.AllKinds))
+	for i, k := range job.AllKinds {
+		names[i] = string(k)
+	}
+	return strings.Join(names, ", ")
 }

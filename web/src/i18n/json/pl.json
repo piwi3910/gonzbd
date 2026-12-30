@@ -2001,6 +2001,7 @@
   "queue.queueTable.from": "od {client}",
   "queue.queueTable.heldBy": "wstrzymane przez {rule}",
   "queue.queueTable.heldNetwork": "Wstrzymano: VPN lub proxy nie działa ({reason})",
+  "queue.queueTable.heldProtocolFull": "oczekiwanie: {protocol} osiągnął limit {limit} jednocześnie",
   "queue.queueTable.heldQuota": "limit wykorzystany",
   "queue.queueTable.heldQuotaUntil": "limit wykorzystany do {time}",
   "queue.queueTable.heldUserLimit": "oczekiwanie: jednocześnie {count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}}",

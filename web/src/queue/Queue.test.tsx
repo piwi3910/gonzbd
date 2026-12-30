@@ -337,6 +337,14 @@ describe("Queue screen", () => {
           order: { rank: 2, why: "turn", weight: 3 },
         }),
         queueJob("r", { order: { rank: 1, why: "force" } }),
+        queueJob("p", {
+          held_by: {
+            kind: "protocol_full",
+            code: "protocol_full",
+            params: { protocol: "torrent", limit: 2 },
+            message: "Limit of 2 torrent jobs downloading at once",
+          },
+        }),
         queueJob("s", {
           held_by: {
             kind: "user_limit",
@@ -359,6 +367,12 @@ describe("Queue screen", () => {
     );
     expect(
       within(row("Show s")).getByText("waiting: 2 jobs at once"),
+    ).toBeTruthy();
+    // GONZBD-307: a protocol at its cap is worded from the code and params.
+    expect(
+      within(row("Show p")).getByText(
+        "waiting: BitTorrent is at its limit of 2 at once",
+      ),
     ).toBeTruthy();
   });
 

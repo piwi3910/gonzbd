@@ -2001,6 +2001,7 @@
   "queue.queueTable.from": "od {client}",
   "queue.queueTable.heldBy": "pozdrženo: {rule}",
   "queue.queueTable.heldNetwork": "Pozastaveno: VPN nebo proxy nefunguje ({reason})",
+  "queue.queueTable.heldProtocolFull": "čeká: {protocol} dosáhl limitu {limit} najednou",
   "queue.queueTable.heldQuota": "kvóta vyčerpána",
   "queue.queueTable.heldQuotaUntil": "kvóta vyčerpána do {time}",
   "queue.queueTable.heldUserLimit": "čeká: najednou {count, plural, one {# úloha} few {# úlohy} many {# úlohy} other {# úloh}}",

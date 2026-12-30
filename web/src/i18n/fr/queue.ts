@@ -259,6 +259,7 @@ export const frQueue = {
   "queue.queueTable.heldQuotaUntil": "quota épuisé jusqu'à {time}",
   "queue.queueTable.heldUserLimit":
     "en attente : {count, plural, one {# tâche} other {# tâches}} à la fois",
+  "queue.queueTable.heldProtocolFull": "en attente : {protocol} a atteint sa limite de {limit} à la fois",
   "queue.queueTable.order.force": "Démarre en premier (forcée)",
   "queue.queueTable.order.turn":
     "Démarrage n° {rank} : tour du propriétaire, poids {weight}",

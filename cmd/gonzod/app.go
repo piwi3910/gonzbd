@@ -788,6 +788,15 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			}
 			return n
 		},
+		// Jobs of one protocol downloaded at once, on top of the number above (GONZBD-307).
+		// The queue list asks for every queued job, so the caps are read once a second at most.
+		MaxJobsByKind: cachedCaps(time.Second, func() map[job.Kind]int {
+			m, err := sets.ActiveJobsByProtocol(ctx)
+			if err != nil {
+				return nil
+			}
+			return m
+		}),
 		// Fail a job early when its missing articles exceed what PAR2 can repair.
 		FailHopeless: func() bool {
 			on, err := sets.FailHopelessJobs(ctx)

@@ -236,6 +236,7 @@ export const zhCNQueue = {
   "queue.queueTable.heldQuotaUntil": "额度已用完，直到 {time}",
   "queue.queueTable.heldUserLimit":
     "等待中：同时 {count, plural, other {# 个任务}}",
+  "queue.queueTable.heldProtocolFull": "等待中：{protocol} 已达到同时 {limit} 个的上限",
   "queue.queueTable.order.force": "最先开始（强制）",
   "queue.queueTable.order.turn": "第 {rank} 位开始：轮到所有者，权重 {weight}",
   "queue.queueTable.order.queue": "第 {rank} 位开始：队列顺序",

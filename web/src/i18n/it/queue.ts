@@ -254,6 +254,7 @@ export const itQueue = {
   "queue.queueTable.heldQuotaUntil": "quota esaurita fino alle {time}",
   "queue.queueTable.heldUserLimit":
     "in attesa: {count, plural, one {# job} other {# job}} alla volta",
+  "queue.queueTable.heldProtocolFull": "in attesa: {protocol} ha raggiunto il limite di {limit} alla volta",
   "queue.queueTable.order.force": "Parte per primo (forzato)",
   "queue.queueTable.order.turn":
     "Avvio n. {rank}: turno del proprietario, peso {weight}",

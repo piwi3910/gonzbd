@@ -2001,6 +2001,7 @@
   "queue.queueTable.from": "de {client}",
   "queue.queueTable.heldBy": "retida por {rule}",
   "queue.queueTable.heldNetwork": "Pausado: VPN ou proxy fora ({reason})",
+  "queue.queueTable.heldProtocolFull": "em espera: {protocol} atingiu o limite de {limit} por vez",
   "queue.queueTable.heldQuota": "franquia esgotada",
   "queue.queueTable.heldQuotaUntil": "franquia esgotada até {time}",
   "queue.queueTable.heldUserLimit": "em espera: {count, plural, one {# tarefa} other {# tarefas}} por vez",

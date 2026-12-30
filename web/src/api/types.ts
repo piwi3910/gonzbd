@@ -819,7 +819,11 @@ export interface JobHold {
     | "user_limit"
     | "network"
     | "protocol_disabled"
-    | "protocol_paused";
+    | "protocol_paused"
+    | "protocol_full";
+  /** For protocol_disabled, protocol_paused (protocol) and protocol_full (protocol and limit of jobs downloading at once, GONZBD-307). */
+  code?: string;
+  params?: { protocol: "nzb" | "http" | "remote" | "debrid" | "torrent"; limit?: number };
   /** For propagation: when the hold ends and the job may start; for quota, when the allowance renews. */
   until?: string;
   /** The allowance behind a quota or user_limit hold (GONZBD-242). */

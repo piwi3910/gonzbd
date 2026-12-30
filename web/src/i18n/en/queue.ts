@@ -248,6 +248,7 @@ export const queue = {
   "queue.queueTable.heldQuotaUntil": "allowance used up until {time}",
   "queue.queueTable.heldUserLimit":
     "waiting: {count, plural, one {# job} other {# jobs}} at once",
+  "queue.queueTable.heldProtocolFull": "waiting: {protocol} is at its limit of {limit} at once",
   "queue.queueTable.order.force": "Starts first (forced)",
   "queue.queueTable.order.turn":
     "Start #{rank}: turn of the owner, weight {weight}",

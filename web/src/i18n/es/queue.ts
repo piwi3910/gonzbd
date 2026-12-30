@@ -254,6 +254,7 @@ export const esQueue = {
   "queue.queueTable.heldQuotaUntil": "cuota agotada hasta las {time}",
   "queue.queueTable.heldUserLimit":
     "en espera: {count, plural, one {# tarea} other {# tareas}} a la vez",
+  "queue.queueTable.heldProtocolFull": "en espera: {protocol} alcanzó su límite de {limit} a la vez",
   "queue.queueTable.order.force": "Empieza primero (forzada)",
   "queue.queueTable.order.turn":
     "Inicio n.º {rank}: turno del propietario, peso {weight}",

@@ -252,6 +252,7 @@ export const plQueue = {
   "queue.queueTable.heldQuotaUntil": "limit wykorzystany do {time}",
   "queue.queueTable.heldUserLimit":
     "oczekiwanie: jednocześnie {count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}}",
+  "queue.queueTable.heldProtocolFull": "oczekiwanie: {protocol} osiągnął limit {limit} jednocześnie",
   "queue.queueTable.order.force": "Startuje jako pierwsze (wymuszone)",
   "queue.queueTable.order.turn":
     "Start #{rank}: kolej właściciela, waga {weight}",

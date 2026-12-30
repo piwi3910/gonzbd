@@ -2001,6 +2001,7 @@
   "queue.queueTable.from": "от {client}",
   "queue.queueTable.heldBy": "удерживается: {rule}",
   "queue.queueTable.heldNetwork": "Приостановлено: VPN или прокси недоступен ({reason})",
+  "queue.queueTable.heldProtocolFull": "ожидание: {protocol} достиг лимита {limit} одновременно",
   "queue.queueTable.heldQuota": "квота исчерпана",
   "queue.queueTable.heldQuotaUntil": "квота исчерпана до {time}",
   "queue.queueTable.heldUserLimit": "ожидание: одновременно {count, plural, one {# задание} few {# задания} many {# заданий} other {# задания}}",

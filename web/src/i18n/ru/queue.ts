@@ -253,6 +253,7 @@ export const ruQueue = {
   "queue.queueTable.heldQuotaUntil": "квота исчерпана до {time}",
   "queue.queueTable.heldUserLimit":
     "ожидание: одновременно {count, plural, one {# задание} few {# задания} many {# заданий} other {# задания}}",
+  "queue.queueTable.heldProtocolFull": "ожидание: {protocol} достиг лимита {limit} одновременно",
   "queue.queueTable.order.force": "Запускается первым (принудительно)",
   "queue.queueTable.order.turn":
     "Запуск №{rank}: очередь владельца, вес {weight}",

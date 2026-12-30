@@ -2001,6 +2001,7 @@
   "queue.queueTable.from": "{client} から",
   "queue.queueTable.heldBy": "{rule} により保留",
   "queue.queueTable.heldNetwork": "一時停止：VPN またはプロキシが停止中（{reason}）",
+  "queue.queueTable.heldProtocolFull": "待機中: {protocol} は同時実行数の上限 {limit} に達しています",
   "queue.queueTable.heldQuota": "使用量の上限に到達",
   "queue.queueTable.heldQuotaUntil": "{time} まで使用量の上限に到達",
   "queue.queueTable.heldUserLimit": "待機中: 同時に {count, plural, other {# 件のジョブ}}",
