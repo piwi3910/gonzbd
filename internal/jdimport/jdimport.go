@@ -45,6 +45,12 @@ const (
 	maxEntry = 20000   // entries of a zip
 )
 
+// Keys and file names below were checked against JDownloader's source,
+// org.jdownloader.settings.GeneralSettings (DefaultDownloadFolder,
+// MaxSimultaneDownloads, DownloadSpeedLimit, DownloadSpeedLimitEnabled,
+// DownloadSpeedLimitRememberedEnabled): the JSON key is the lower-cased getter
+// name without get/is, and the file is cfg/<interface name>.json.
+
 // Names of the unsupported items, never English text: the web app words them.
 const (
 	itemAccounts     = "accounts"
@@ -183,8 +189,11 @@ func readEntry(e *zip.File) ([]byte, error) {
 	return bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")), nil
 }
 
+// defaultSpeedLimit is JDownloader's own default of DownloadSpeedLimit (50 KiB/s).
+const defaultSpeedLimit = 50 * 1024
+
 // generalKeys are the keys that tell GeneralSettings from another cfg file.
-var generalKeys = []string{"defaultdownloadfolder", "maxsimultanedownloads", "downloadspeedlimit", "speedlimitenabled", "downloadspeedlimitenabled"}
+var generalKeys = []string{"defaultdownloadfolder", "maxsimultanedownloads", "downloadspeedlimit", "downloadspeedlimitenabled"}
 
 // readJSON reads the JSON values of file one after the other (several cfg
 // files joined). A value that is not text (an encrypted file) is never read
@@ -282,17 +291,28 @@ func mapFound(f *found) clientimport.Mapping {
 				})
 			}
 		}
-		// The limit is bytes per second. A limit that is switched off is no
-		// limit, whatever value it keeps.
-		if n, ok := num(f.obj, "downloadspeedlimit"); ok {
-			on, known := boolean(f.obj, "downloadspeedlimitenabled", "speedlimitenabled")
+		// The limit is bytes per second (GeneralSettings.getDownloadSpeedLimit:
+		// "Download Speed limit in bytes", default 50 KiB/s). JDownloader
+		// applies it only while DownloadSpeedLimitEnabled is true (default
+		// false), and forgets the switch at a restart unless
+		// DownloadSpeedLimitRememberedEnabled (default true) is on. Anything
+		// else is no limit, whatever value the file keeps.
+		limit, haveLimit := num(f.obj, "downloadspeedlimit")
+		on, haveOn := boolean(f.obj, "downloadspeedlimitenabled")
+		if haveLimit || haveOn {
+			if !haveLimit {
+				limit = defaultSpeedLimit
+			}
+			if remembered, ok := boolean(f.obj, "downloadspeedlimitrememberedenabled"); ok && !remembered {
+				on = false
+			}
 			switch {
-			case n < 0 || n > 1<<50:
+			case limit < 0 || limit > 1<<50:
 				unsupported(clientimport.SettingSpeedHTTP, clientimport.SettingSpeedHTTP,
 					clientimport.Msg(clientimport.CodeSettingNotSupported, "name", clientimport.SettingSpeedHTTP))
 			default:
-				v := int64(n)
-				if known && !on {
+				v := int64(limit)
+				if !on {
 					v = 0
 				}
 				m.Items = append(m.Items, clientimport.Item{

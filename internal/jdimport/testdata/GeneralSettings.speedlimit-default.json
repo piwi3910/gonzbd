@@ -1,0 +1,5 @@
+{
+  "defaultdownloadfolder": "/downloads/jd",
+  "downloadspeedlimitenabled": true,
+  "maxsimultanedownloads": 5
+}

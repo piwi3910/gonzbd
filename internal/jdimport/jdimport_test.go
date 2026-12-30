@@ -141,7 +141,7 @@ func TestJDownloaderImportPreviewMapping(t *testing.T) {
 	}
 	// More than the range allowed here is brought inside it, with a message;
 	// a limit that is switched off is no limit.
-	big := `{"maxsimultanedownloads": 20, "downloadspeedlimit": 5000, "speedlimitenabled": false}`
+	big := `{"maxsimultanedownloads": 20, "downloadspeedlimit": 5000, "downloadspeedlimitenabled": false}`
 	got = byKey(e.preview(t, []byte(big)))
 	if s := got[clientimport.SettingActiveJobsHTTP]; s.Details["value"] != "8" || !has(s.Messages, clientimport.CodeValueClamped) {
 		t.Errorf("clamp: %+v", s)
@@ -273,5 +273,41 @@ func TestJDownloaderImportNeverTakesQueueOrHistory(t *testing.T) {
 	}
 	if err := e.st.Read().QueryRow(`SELECT count(*) FROM jobs WHERE state IN ('completed','failed')`).Scan(&hist); err != nil || hist != 0 {
 		t.Errorf("%d history rows %v", hist, err)
+	}
+}
+
+// TestJDownloaderSpeedLimitFiles imports GeneralSettings files written like
+// JDownloader writes them (lower-cased getter names of
+// org.jdownloader.settings.GeneralSettings in the JDownloader source:
+// https://github.com/mirror/jdownloader/blob/master/src/org/jdownloader/settings/GeneralSettings.java)
+// and checks the http limit and cap that result. The limit counts only while
+// DownloadSpeedLimitEnabled (default false) is on and, at a restart, while
+// DownloadSpeedLimitRememberedEnabled (default true) is not off; a switch
+// that is on without a value uses JDownloader's default of 51200 bytes/s.
+func TestJDownloaderSpeedLimitFiles(t *testing.T) {
+	for _, tc := range []struct {
+		file       string
+		limit, cap string
+	}{
+		{general, "2097152", "3"},
+		{"GeneralSettings.speedlimit-off.json", "0", "5"},
+		{"GeneralSettings.speedlimit-not-remembered.json", "0", "5"},
+		{"GeneralSettings.speedlimit-default.json", "51200", "5"},
+		{"GeneralSettings.no-enabled-key.json", "0", "5"},
+	} {
+		t.Run(tc.file, func(t *testing.T) {
+			e := newEnv(t)
+			file := bytes.ReplaceAll(read(t, tc.file), []byte("/downloads"), []byte(filepath.ToSlash(e.root)))
+			got := byKey(e.preview(t, file))
+			if s := got[clientimport.SettingSpeedHTTP]; s.Details["value"] != tc.limit {
+				t.Errorf("limit %+v, want %s", s, tc.limit)
+			}
+			if s := got[clientimport.SettingActiveJobsHTTP]; s.Details["value"] != tc.cap {
+				t.Errorf("cap %+v, want %s", s, tc.cap)
+			}
+			if f := got["folder:complete"]; f.Details["path"] != filepath.ToSlash(e.root)+"/jd" {
+				t.Errorf("folder %+v", f)
+			}
+		})
 	}
 }
