@@ -18,6 +18,8 @@ const net = (off: TlsClass[] = []): NetworkSettings => ({
   public_url: "",
   outbound_proxy: "",
   news_proxy: "",
+  dns_servers: [],
+  dns_status: [],
   verify_tls: {
     indexers: !off.includes("indexers"),
     webhooks: !off.includes("webhooks"),
