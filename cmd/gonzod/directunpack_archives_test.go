@@ -23,6 +23,7 @@ import (
 // is switched off (for 7z and ZIP alone, or all of it), or does not run when it
 // is on.
 func TestServeDirectUnpacksArchives(t *testing.T) {
+	t.Parallel() // its own server, state and ports; the hooks it relies on are the same for every test (hooks_test.go)
 	want := map[string]string{}
 	f, err := os.Open("../../testdata/direct/SHA256SUMS")
 	if err != nil {

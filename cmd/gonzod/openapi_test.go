@@ -32,8 +32,8 @@ func registeredRoutes(t *testing.T) []string {
 		"GONZO_COMPLETE_DIR=" + dir + "/complete",
 	}
 	var patterns []string
-	startedHook = func(a *app) { patterns = a.srv.Patterns() }
-	t.Cleanup(func() { startedHook = nil })
+	startedFor.Store(dir+"/incomplete", func(a *app) { patterns = a.srv.Patterns() })
+	t.Cleanup(func() { startedFor.Delete(dir + "/incomplete") })
 	ctx, cancel := context.WithCancel(context.Background())
 	var logs syncBuffer
 	done := make(chan error, 1)

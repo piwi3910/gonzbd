@@ -16,17 +16,12 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzo/internal/nntptest"
-	"github.com/piwi3910/gonzo/internal/worker"
 )
 
 // serveWith starts serve with a news server holding rel (minus missing) and
 // returns an authenticated API client.
 func serveWith(t *testing.T, rel nntptest.Release, missing map[string]bool, extraEnv ...string) (*running, *client, *nntptest.Server) {
 	t.Helper()
-	workerOptionsHook = func(o *worker.Options) {
-		o.Exe, o.Env = os.Args[0], []string{"GONZO_TEST_AS_GONZO=1"}
-	}
-	t.Cleanup(func() { workerOptionsHook = nil })
 	news := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Missing: missing, Username: "u", Password: "p"})
 	r, c := serveOn(t, news, extraEnv...)
 	return r, c, news

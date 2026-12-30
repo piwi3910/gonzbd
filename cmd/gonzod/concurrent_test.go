@@ -116,7 +116,7 @@ func runConcurrentOpts(t *testing.T, a, b nntptest.Release, withA, withB bool, e
 			extra(o)
 		}
 	}
-	defer func() { workerOptionsHook, engineOptionsHook = nil, nil }()
+	defer func() { restoreWorkerOptions(); engineOptionsHook = nil }()
 	arts := map[string][]byte{}
 	if withB {
 		for k, v := range b.Articles {

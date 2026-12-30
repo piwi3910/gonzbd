@@ -23,6 +23,7 @@ import (
 // in the watched folder all start as before: Sonarr and Radarr expect a download to start.
 // Fails if any of the three is recorded paused, or the native add is not (the setting did not take).
 func TestCompatAddIgnoresStartPausedDefault(t *testing.T) {
+	t.Parallel() // its own server, state and ports; the hooks it relies on are the same for every test (hooks_test.go)
 	watch := t.TempDir()
 	sw := torrenttest.New(t, "Compat.S01E01.720p-GRP", map[string][]byte{"Compat.S01E01.720p-GRP.mkv": randBytes(21, 60_000)}, 16<<10)
 	r := startServe(t, "GONZO_API_KEY="+testMainKey, "GONZO_NZB_KEY="+testNZBKey, "GONZO_URL_FETCH_ALLOW_PRIVATE=true", "GONZO_WATCH_DIR="+watch)

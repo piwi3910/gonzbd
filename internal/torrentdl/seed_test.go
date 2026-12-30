@@ -43,7 +43,7 @@ func newSeedFixture(t *testing.T, files content, selected []int, tweak ...func(*
 	j := e.newJob(job.TorrentSource{Input: job.TorrentFile, Torrent: raw, InfoHash: ih.HexString(), Selected: selected})
 	req := e.request(j)
 	req.KeepState = true
-	if _, err := d.Run(context.Background(), req); err != nil {
+	if _, err := d.Run(bounded(t, 90*time.Second), req); err != nil {
 		t.Fatal(err)
 	}
 	// The original seeder is gone: whatever a leecher gets comes from the client under test.

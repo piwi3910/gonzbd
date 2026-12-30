@@ -248,7 +248,7 @@ func TestTorrentBindInterface(t *testing.T) {
 			}
 			d.mu.Unlock()
 		}
-		res, err := d.Run(context.Background(), req)
+		res, err := d.Run(bounded(t, 90*time.Second), req)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -314,7 +314,7 @@ func TestTorrentBindInterface(t *testing.T) {
 			}
 			d.mu.Unlock()
 		}
-		res, err := d.Run(context.Background(), req)
+		res, err := d.Run(bounded(t, 90*time.Second), req)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -396,7 +396,7 @@ func TestTorrentKillSwitch(t *testing.T) {
 		}
 		out := make(chan error, 1)
 		go func() {
-			_, err := d.Run(context.Background(), req)
+			_, err := d.Run(bounded(t, 90*time.Second), req)
 			out <- err
 		}()
 		return out, req

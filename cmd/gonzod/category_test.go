@@ -47,6 +47,7 @@ func (e *ppEnv) submitInCategory(svc *intake.Service, name, category string, sub
 // level 0 verifies, repairs or extracts, level 1 extracts, level 2 deletes the
 // archives, or level 3 keeps them.
 func TestCategories(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	ctx := context.Background()
 	rar := fixtureFiles(t, "rar5-single.rar")
 

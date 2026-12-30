@@ -5,7 +5,6 @@ import (
 	"net"
 	"net/http"
 	"net/http/cookiejar"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -13,7 +12,6 @@ import (
 
 	"github.com/piwi3910/gonzo/internal/metrics"
 	"github.com/piwi3910/gonzo/internal/nntptest"
-	"github.com/piwi3910/gonzo/internal/worker"
 )
 
 const metricsTestKey = "fake-main-key-0123456789abcdef"
@@ -23,10 +21,6 @@ const metricsTestKey = "fake-main-key-0123456789abcdef"
 // stage all happen, and returns a signed-in client.
 func serveMetrics(t *testing.T, news nntptest.Options, extraEnv ...string) (*running, *client) {
 	t.Helper()
-	workerOptionsHook = func(o *worker.Options) {
-		o.Exe, o.Env = os.Args[0], []string{"GONZO_TEST_AS_GONZO=1"}
-	}
-	t.Cleanup(func() { workerOptionsHook = nil })
 	srv := nntptest.NewServer(t, news)
 	host, portStr, _ := net.SplitHostPort(srv.Addr())
 	port, _ := strconv.Atoi(portStr)

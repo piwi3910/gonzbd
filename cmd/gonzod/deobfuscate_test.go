@@ -16,6 +16,7 @@ import (
 // main file is named after the job and the sample is dropped at publication,
 // and both are in the job's stage logs (GONZBD-175, GONZBD-177).
 func TestDeobfuscateAndSamplesInPipeline(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	const hash = "b082fa0beaa644d3aa01045d5b8d0b36"
 	mkv := append([]byte("\x1a\x45\xdf\xa3"), make([]byte, 200000)...)
 	run := func(t *testing.T, p stages.Prefs) (*ppEnv, job.Job) {

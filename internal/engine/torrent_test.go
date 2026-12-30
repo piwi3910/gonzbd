@@ -165,7 +165,12 @@ func TestTorrentReconcile(t *testing.T) {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatal("no checkpoint of the verified pieces was written")
+			// Say what the wait saw: a state file that never came (the checkpoint) or a download that
+			// never moved (the swarm), and what the job did meanwhile.
+			fi, serr := os.Stat(state)
+			js := v.state(j.ID)
+			t.Fatalf("no checkpoint of the verified pieces was written: state file %v (%v), %d bytes fetched, job %s %q",
+				fi, serr, dl1.Bytes(), js.State, js.Explanation)
 		}
 		time.Sleep(20 * time.Millisecond)
 	}

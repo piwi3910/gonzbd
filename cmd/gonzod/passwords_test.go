@@ -52,6 +52,7 @@ func noLeak(t *testing.T, e *ppEnv, j job.Job, got job.Job, secrets ...string) {
 // Fails if the list is not consulted, is tried out of order or past the entry
 // that works, the opening password is not recorded, or a candidate is logged.
 func TestPasswordListTried(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	want := sums(t)
 	for _, archive := range []string{"rar5-enc-data.rar", "rar5-enc-headers.rar", "rar4-enc-data.rar", "rar4-enc-headers.rar",
 		"zip-encrypted.zip", "zip-zipcrypto-stored.zip", "zip-aes-128.zip", "zip-aes-256.zip"} {
@@ -111,6 +112,7 @@ func TestPasswordListTried(t *testing.T) {
 // opens the archive, the failure code is another one, the job is retried, or
 // a password reaches a log.
 func TestPasswordListExhausted(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	t.Run("the attempt limit", func(t *testing.T) {
 		// The right password is third; only two attempts are allowed.
 		e := policyEnv(t, stages.Policy{Passwords: []string{"wrong one", "wrong two", listRight}, PasswordAttempts: 2, EncryptedAction: settings.EncryptedFail})
@@ -161,6 +163,7 @@ func TestPasswordListExhausted(t *testing.T) {
 // default, the held job cannot be resumed to success, or continue drops the
 // archive from the output.
 func TestEncryptedArchiveAction(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	t.Run("pause then resume with the password", func(t *testing.T) {
 		e := policyEnv(t, stages.Policy{EncryptedAction: settings.EncryptedPause})
 		j := e.addJob("Held", "", nil, fixtureFiles(t, "rar5-enc-data.rar"))
@@ -256,6 +259,7 @@ func TestEncryptedArchiveAction(t *testing.T) {
 // Fails if the extracted files are not checked, the action is ignored, a
 // resumed job is held again, or the reason does not name the file.
 func TestUnwantedExtensionsExtracted(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	block := func(action string) stages.Policy {
 		return stages.Policy{Unwanted: unwanted.Rules{Mode: unwanted.ModeBlock, Extensions: []string{"sh"}, Action: action}}
 	}

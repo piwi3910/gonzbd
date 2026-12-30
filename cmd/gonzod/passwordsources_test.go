@@ -46,6 +46,7 @@ func subscribedEnv(t *testing.T, hand, subscribed []string, attempts int) (*ppEn
 // leaves out the subscribed passwords, the opening password is not remembered,
 // or a candidate is logged.
 func TestPasswordSourcesTried(t *testing.T) {
+	t.Parallel() // its own server, state and ports; the hooks it relies on are the same for every test (hooks_test.go)
 	ctx := context.Background()
 	hand := []string{"hand wrong"}
 	sub := []string{"sub wrong one", "sub wrong two", listRight, "sub never"}

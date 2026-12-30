@@ -46,7 +46,7 @@ func TestRerunPostProcessing(t *testing.T) {
 	workerOptionsHook = func(o *worker.Options) {
 		o.Exe, o.Env = os.Args[0], []string{"GONZO_TEST_AS_GONZO=1"}
 	}
-	t.Cleanup(func() { stageOptionsHook, pipelineOptionsHook, workerOptionsHook = nil, nil, nil })
+	t.Cleanup(func() { stageOptionsHook, pipelineOptionsHook = nil, nil; restoreWorkerOptions() })
 
 	rel := nntptest.GenerateRelease(11, nntptest.ReleaseSpec{
 		Name:        "Rerun.Release",
