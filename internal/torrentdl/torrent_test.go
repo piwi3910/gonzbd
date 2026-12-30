@@ -48,7 +48,7 @@ func TestTorrentDownload(t *testing.T) {
 		}
 		var used int64
 		req.Usage = func(n int64) { used += n }
-		res, err := d.Run(context.Background(), req)
+		res, err := d.Run(bounded(t, 90*time.Second), req)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -86,7 +86,7 @@ func TestTorrentDownload(t *testing.T) {
 		req := e.request(j)
 		var waited bool
 		req.Progress = func(p Progress) { waited = waited || !p.Metadata }
-		if _, err := d.Run(context.Background(), req); err != nil {
+		if _, err := d.Run(bounded(t, 90*time.Second), req); err != nil {
 			t.Fatal(err)
 		}
 		readTree(t, req.Dir, files)
@@ -102,7 +102,7 @@ func TestTorrentDownload(t *testing.T) {
 		d := e.downloader(func(o *Options) { o.MetadataTimeout = 400 * time.Millisecond })
 		empty := newTracker(t)
 		j := e.newJob(job.TorrentSource{Input: job.TorrentMagnet, Magnet: "magnet:?xt=urn:btih:" + strings.Repeat("ab", 20) + "&tr=" + empty.announceURL()})
-		_, err := d.Run(context.Background(), e.request(j))
+		_, err := d.Run(bounded(t, 90*time.Second), e.request(j))
 		var fe *FailError
 		if !errors.As(err, &fe) || !strings.Contains(fe.Msg, "no metadata arrived") || fe.Reason != job.ReasonDownloadFailed {
 			t.Fatalf("want a clear failure, got %v", err)
@@ -203,7 +203,7 @@ func TestTorrentResume(t *testing.T) {
 	// A restart: a new downloader with the same state directory.
 	d2 := e.downloader(nil)
 	req2 := e.request(j)
-	if _, err := d2.Run(context.Background(), req2); err != nil {
+	if _, err := d2.Run(bounded(t, 90*time.Second), req2); err != nil {
 		t.Fatal(err)
 	}
 	readTree(t, req2.Dir, files)
@@ -221,7 +221,7 @@ func TestTorrentResume(t *testing.T) {
 		t.Fatal("state kept after the job finished")
 	}
 	d3 := e.downloader(nil)
-	if _, err := d3.Run(context.Background(), e.request(j)); err != nil {
+	if _, err := d3.Run(bounded(t, 90*time.Second), e.request(j)); err != nil {
 		t.Fatalf("re-check of complete data without state: %v", err)
 	}
 	if d3.Bytes() != 0 {
@@ -262,7 +262,7 @@ func TestTorrentResumeDistrustsInconsistentState(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(req.Dir, "big.bin"), files["big.bin"][:512<<10], 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := d.Run(context.Background(), req); err != nil {
+	if _, err := d.Run(bounded(t, 90*time.Second), req); err != nil {
 		t.Fatal(err)
 	}
 	readTree(t, req.Dir, files)
@@ -315,7 +315,7 @@ func TestTorrentFileSelection(t *testing.T) {
 		req := e.request(j)
 		var last Progress
 		req.Progress = func(p Progress) { last = p }
-		res, err := d.Run(context.Background(), req)
+		res, err := d.Run(bounded(t, 90*time.Second), req)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -338,7 +338,7 @@ func TestTorrentFileSelection(t *testing.T) {
 	t.Run("unknown file", func(t *testing.T) {
 		e := newEnv(t)
 		j := e.newJob(job.TorrentSource{Input: job.TorrentFile, Torrent: raw, Selected: []int{0, 9}})
-		_, err := e.downloader(nil).Run(context.Background(), e.request(j))
+		_, err := e.downloader(nil).Run(bounded(t, 90*time.Second), e.request(j))
 		var fe *FailError
 		if !errors.As(err, &fe) || !strings.Contains(fe.Msg, "file 9") {
 			t.Fatalf("got %v", err)
@@ -350,7 +350,7 @@ func TestTorrentFileSelection(t *testing.T) {
 		d := e.downloader(nil)
 		j := e.newJob(job.TorrentSource{Input: job.TorrentFile, Torrent: raw, Sequential: true})
 		req := e.request(j)
-		if _, err := d.Run(context.Background(), req); err != nil {
+		if _, err := d.Run(bounded(t, 90*time.Second), req); err != nil {
 			t.Fatal(err)
 		}
 		readTree(t, req.Dir, files)
@@ -398,7 +398,7 @@ func TestTorrentLimitsHoldFromTheFirstByte(t *testing.T) {
 		return Limits{Down: 128 << 10}
 	}
 	start := time.Now()
-	if _, err := d.Run(context.Background(), req); err != nil {
+	if _, err := d.Run(bounded(t, 90*time.Second), req); err != nil {
 		t.Fatal(err)
 	}
 	// 1 s of waiting for the limits, then (384-128) KiB at 128 KiB/s: about 3 s. Unlimited during the wait
@@ -422,7 +422,7 @@ func TestTorrentLimits(t *testing.T) {
 		req := e.request(j)
 		req.Limits = func() Limits { return l }
 		start := time.Now()
-		if _, err := d.Run(context.Background(), req); err != nil {
+		if _, err := d.Run(bounded(t, 90*time.Second), req); err != nil {
 			t.Fatal(err)
 		}
 		readTree(t, req.Dir, files)
@@ -458,7 +458,7 @@ func TestTorrentLimits(t *testing.T) {
 			}
 			d.mu.Unlock()
 		}
-		if _, err := d.Run(context.Background(), req); err != nil {
+		if _, err := d.Run(bounded(t, 90*time.Second), req); err != nil {
 			t.Fatal(err)
 		}
 		if up != 77<<10 {

@@ -110,6 +110,14 @@ func removeMigratedDB() {
 
 func startServe(t *testing.T, extraEnv ...string) *running {
 	t.Helper()
+	return startServeHooked(t, nil, extraEnv...)
+}
+
+// startServeHooked is startServe that hands the app to started when it has started (for a test that
+// reads the app's routes or reaches into its parts). The hook is the test's own: other servers of the
+// process, one of a test running beside this one, do not call it.
+func startServeHooked(t *testing.T, started func(*app), extraEnv ...string) *running {
+	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -136,6 +144,11 @@ func startServe(t *testing.T, extraEnv ...string) *running {
 		"GONZO_COMPLETE_DIR=" + dir + "/complete",
 	}
 	env = append(env, extraEnv...)
+	if started != nil {
+		key := dir + "/incomplete"
+		startedFor.Store(key, started)
+		t.Cleanup(func() { startedFor.Delete(key) })
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	logs := &syncBuffer{}
 	done := make(chan error, 1)

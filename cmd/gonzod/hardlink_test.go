@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzo/internal/nntptest"
-	"github.com/piwi3910/gonzo/internal/worker"
 )
 
 // heldFile is the file these tests keep back. Its name sorts after the others
@@ -74,10 +73,6 @@ func newHoldRelease(t *testing.T, rel nntptest.Release, held string, missing boo
 
 func hardLinkServe(t *testing.T, hr holdRelease) (*running, *client) {
 	t.Helper()
-	workerOptionsHook = func(o *worker.Options) {
-		o.Exe, o.Env = os.Args[0], []string{"GONZO_TEST_AS_GONZO=1"}
-	}
-	t.Cleanup(func() { workerOptionsHook = nil })
 	r, c := serveOn(t, hr.news)
 	if code := c.json("PUT", "/api/v1/settings/postprocess", map[string]any{"hardlink": true}, nil); code != http.StatusOK {
 		t.Fatalf("switching hard links on = %d", code)

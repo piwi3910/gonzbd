@@ -73,6 +73,7 @@ func queueOf(t *testing.T, c *client) map[string]heldJob {
 // Fails if: the job starts anyway, the hold is invisible or looks like a normal queued job to the
 // SABnzbd API, or a user can read or change another user's allowance.
 func TestUserQuotaHeldInQueueAndSAB(t *testing.T) {
+	t.Parallel() // its own server, state and ports; the hooks it relies on are the same for every test (hooks_test.go)
 	f := newOwnFixture(t)
 	aliceID := strconv.FormatInt(f.aliceID, 10)
 	if code := f.admin.json("PUT", "/api/v1/quotas/"+aliceID, map[string]any{"period": "week", "bytes": 1000, "max_jobs": 2, "weight": 3}, nil); code != http.StatusOK {
@@ -209,6 +210,7 @@ func TestUserQuotaHeldInQueueAndSAB(t *testing.T) {
 // Fails if: the setting is not stored, a bad value is accepted, or the queue does not show the
 // effective order.
 func TestQueueOrderByUserSetting(t *testing.T) {
+	t.Parallel() // its own server, state and ports; the hooks it relies on are the same for every test (hooks_test.go)
 	f := newOwnFixture(t)
 	var pol struct {
 		OwnerOrder string `json:"owner_order"`

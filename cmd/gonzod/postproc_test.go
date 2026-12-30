@@ -303,6 +303,7 @@ func keys(m map[string][]byte) []string {
 // does not restore content, obfuscated names are not restored from the PAR2
 // metadata, or the PAR2 files leak into the output with cleanup on.
 func TestPar2RepairAndRename(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	e := newPPEnv(t, nil)
 	j := e.addJob("Damaged.Release", "", nil, nil)
 	dir := e.jobDir(j.ID)
@@ -338,6 +339,7 @@ func TestPar2RepairAndRename(t *testing.T) {
 // Fails if: Verify ignores par2state.Healthy, a repair worker is started for
 // a healthy job, or the obfuscated name is not restored.
 func TestHealthyJobSkipsRepair(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	e := newPPEnv(t, nil)
 	j := e.addJob("Healthy.Release", "", nil, nil)
 	dir := e.jobDir(j.ID)
@@ -375,6 +377,7 @@ func TestHealthyJobSkipsRepair(t *testing.T) {
 // use the report, a bad slice the report marks good is not rebuilt, or the
 // output differs from the source files.
 func TestInlineHintRepairsWithoutVerifyPass(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	e := newPPEnv(t, nil)
 	j := e.addJob("Hinted.Release", "", nil, nil)
 	dir := e.jobDir(j.ID)
@@ -429,6 +432,7 @@ func TestInlineHintRepairsWithoutVerifyPass(t *testing.T) {
 // Fails if: the failure is retried as if transient, the explanation loses the
 // block counts, or files are removed or published.
 func TestRepairFailureKeepsFiles(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	e := newPPEnv(t, nil)
 	j := e.addJob("Hopeless.Release", "", nil, nil)
 	dir := e.jobDir(j.ID)
@@ -523,6 +527,7 @@ func fixtureFiles(t *testing.T, names ...string) map[string][]byte {
 // first one, a row is not extracted, archives leak into the output, or a job
 // without archives runs the extract stage.
 func TestExtractionMatrixPipeline(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	want := sums(t)
 	for _, row := range supportedRows() {
 		t.Run(row.name, func(t *testing.T) {
@@ -576,6 +581,7 @@ func TestExtractionMatrixPipeline(t *testing.T) {
 // archives. Fails if discovery skips the .exe, the stub is published, or the
 // extracted files differ from the sources.
 func TestSelfExtractingRARPipeline(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	want := sums(t)
 	e := newPPEnv(t, nil)
 	stub := append([]byte("MZ"), bytes.Repeat([]byte{0x90}, 50000)...)
@@ -602,6 +608,7 @@ func TestSelfExtractingRARPipeline(t *testing.T) {
 // fails the job as a missing volume. Fails if a part is taken for an archive of
 // its own, discovery misses the set, or the parts leak into the output.
 func TestSplitZIPPipeline(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	want := sums(t)
 	want["big.bin"] = "0937e426c1b97cc09ee8259b4ce241fca7fd3272b5dff2b1afdaf296f0578134"
 	for _, row := range []struct {
@@ -671,6 +678,7 @@ func zipOf(t *testing.T, entries map[string][]byte) []byte {
 // Fails if: depth is ignored (always or never extracts nested archives) or a
 // nested archive that was extracted is published next to its content.
 func TestNestedArchiveDepth(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	want := sums(t)
 	inner := fixtureFile(t, "rar5-single.rar")
 	mid := zipOf(t, map[string][]byte{"inner.rar": inner})
@@ -714,6 +722,7 @@ func TestNestedArchiveDepth(t *testing.T) {
 // Fails if: sources are deleted or published on failure, the failure is
 // retried, or the message hides that the archive is damaged.
 func TestExtractionFailureKeepsSources(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	e := newPPEnv(t, nil)
 	bad := fixtureFile(t, "rar5-single.rar")[:15000]
 	j := e.addJob("Broken.Archive", "", nil, map[string][]byte{"broken.rar": bad, "broken.nfo": []byte("hello")})
@@ -757,6 +766,7 @@ func nzbWithMeta(t *testing.T, pw string) []byte {
 // Fails if: a source is not consulted, the precedence is not explicit > name >
 // meta, or the "{{password}}" part leaks into the output name.
 func TestArchivePasswords(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	const right = "secret-pass"
 	want := sums(t)
 	for _, archive := range []string{"rar5-enc-data.rar", "rar5-enc-headers.rar", "rar4-enc-data.rar", "rar4-enc-headers.rar"} {
@@ -800,6 +810,7 @@ func TestArchivePasswords(t *testing.T) {
 // Fails if: the wrong and missing cases are not told apart, the job is
 // retried, or any password text is found in the captured logs or explanation.
 func TestWrongPasswordExplained(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	const wrong = "hunter2-wrong-0xC0FFEE"
 	for _, tc := range []struct{ name, password, want string }{
 		{"wrong", wrong, "the archive password is wrong"},
@@ -834,6 +845,7 @@ func TestWrongPasswordExplained(t *testing.T) {
 // Fails if: anything is deleted before the publish succeeded, a re-run lacks
 // the archives, or cleanup=false still drops them.
 func TestCleanupAfterPublishOnly(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	var failPublish atomic.Bool
 	failPublish.Store(true)
 	mod := func(o *stages.Options) {
@@ -893,6 +905,7 @@ func TestCleanupAfterPublishOnly(t *testing.T) {
 // Fails if: a worker only reports at its end, a stage's report carries the
 // wrong stage name or goes down, or a stage never reaches its end.
 func TestWorkerProgressReported(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	type report struct {
 		stage string
 		f     float64
@@ -942,6 +955,7 @@ func TestWorkerProgressReported(t *testing.T) {
 // Fails if: depth is ignored for them, or a nested archive that was extracted
 // stays in the output.
 func TestNestedTarDepth(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	want := sums(t)
 	inner := fixtureFile(t, "tar-gzip.tar.gz")
 	mid := zipOf(t, map[string][]byte{"inner.tar.gz": inner})
@@ -982,6 +996,7 @@ func TestNestedTarDepth(t *testing.T) {
 // TestWrongPassword7zExplained: a wrong or missing 7z password fails the job
 // in plain words, as for RAR, and the password reaches no log.
 func TestWrongPassword7zExplained(t *testing.T) {
+	t.Parallel() // its own store and supervisor: nothing shared with another test
 	const wrong = "hunter2-wrong-0xC0FFEE"
 	for _, tc := range []struct{ name, password, want string }{
 		{"wrong", wrong, "the archive password is wrong"},

@@ -125,7 +125,7 @@ func TestDeletingAJobKillsItsExtractWorker(t *testing.T) {
 				workerOptionsHook = func(o *worker.Options) {
 					o.Exe, o.Env, o.Grace = os.Args[0], []string{"GONZO_TEST_AS_GONZO=1"}, time.Second
 				}
-				t.Cleanup(func() { workerOptionsHook = nil })
+				t.Cleanup(restoreWorkerOptions)
 				news := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Username: "u", Password: "p"})
 				r, c := serveOn(t, news, "GONZO_API_KEY="+testMainKey, "GONZO_DIRECT_UNPACK="+tc.direct, "GONZO_METRICS=1")
 				id := submitNZB(c, "Hold.Extract", rel.NZB)
@@ -194,7 +194,8 @@ func TestReaperKillsWorkerOfJobThatWasCancelledBehindItsBack(t *testing.T) {
 	}
 	done := make(chan error, 1)
 	go func() { done <- e.pipe.Process(context.Background(), j.ID) }()
-	waitFor(t, "the extract worker runs", 30*time.Second, func() bool { return extractWorkers(t) > 0 })
+	// ps sees the process as soon as it exists, a moment before the supervisor has registered it as live.
+	waitFor(t, "the extract worker runs and is registered", 30*time.Second, func() bool { return extractWorkers(t) > 0 && e.sup.LiveCount() == 1 })
 	if err := e.jobs.Transition(context.Background(), j.ID, job.Cancelled, "cancelled behind the pipeline's back"); err != nil {
 		t.Fatal(err)
 	}
