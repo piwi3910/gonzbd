@@ -170,7 +170,7 @@ func TestHTTPResume(t *testing.T) {
 	srv := newFileServer(t, data, true)
 	e := newEnv(t, srv)
 	e.opt.PerHost = func() int { return 2 }
-	j, src := e.newJob(srv.URL+"/file.bin", "")
+	j, src := e.newJob(srv.URL+"/file.bin?run=1", "")
 
 	// First run: stop it after about half the file, as a shutdown does.
 	ctx, cancel := context.WithCancel(context.Background())
@@ -200,7 +200,7 @@ func TestHTTPResume(t *testing.T) {
 	}
 
 	// Second run, a new process: only the missing chunks are requested.
-	srv.set(func() { srv.reqs = nil })
+	src.URL = srv.URL + "/file.bin?run=2"
 	res, err := e.run(New(e.opt), j, src)
 	if err != nil {
 		t.Fatal(err)
@@ -209,14 +209,18 @@ func TestHTTPResume(t *testing.T) {
 		t.Fatal("the resumed file differs from the served one")
 	}
 	// The server logs a request when its handler starts, which can be after the client of the first
-	// run cancelled it: such a late request of the interrupted run (a chunk that was in flight) lands
-	// in the log before the probe of this run. Only what follows the probe belongs to this run.
-	reqs := srv.fileRequests()
-	for len(reqs) > 0 && reqs[0].rng != "bytes=0-0" {
-		reqs = reqs[1:]
+	// run cancelled it and after the second run began: a chunk that was in flight when the first run
+	// stopped still reaches the server, at any point of the second run. The runs name themselves in
+	// the query (run=1, run=2) so that what the first run left behind is not counted for
+	// the second: only a request tagged with the second run can be a fetch the resume did too much.
+	var reqs []reqInfo
+	for _, r := range srv.fileRequests() {
+		if r.query == "run=2" {
+			reqs = append(reqs, r)
+		}
 	}
-	if len(reqs) == 0 {
-		t.Fatal("the resumed run sent no probe")
+	if len(reqs) == 0 || reqs[0].rng != "bytes=0-0" {
+		t.Fatalf("the resumed run's first request is not the probe: %+v", reqs)
 	}
 	seen := map[int]bool{}
 	for _, r := range reqs[1:] { // reqs[0] is the probe

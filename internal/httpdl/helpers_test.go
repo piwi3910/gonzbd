@@ -49,7 +49,7 @@ type fileServer struct {
 }
 
 type reqInfo struct {
-	path, rng, ifRange, auth, cookie, custom string
+	path, query, rng, ifRange, auth, cookie, custom string
 }
 
 func newFileServer(t *testing.T, data []byte, ranges bool) *fileServer {
@@ -62,7 +62,7 @@ func newFileServer(t *testing.T, data []byte, ranges bool) *fileServer {
 
 func (fs *fileServer) serve(w http.ResponseWriter, r *http.Request) {
 	fs.mu.Lock()
-	fs.reqs = append(fs.reqs, reqInfo{path: r.URL.Path, rng: r.Header.Get("Range"), ifRange: r.Header.Get("If-Range"),
+	fs.reqs = append(fs.reqs, reqInfo{path: r.URL.Path, query: r.URL.RawQuery, rng: r.Header.Get("Range"), ifRange: r.Header.Get("If-Range"),
 		auth: r.Header.Get("Authorization"), cookie: r.Header.Get("Cookie"), custom: r.Header.Get("X-Api-Key")})
 	if body, ok := fs.sidecar[r.URL.Path]; ok {
 		fs.mu.Unlock()

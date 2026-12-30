@@ -242,9 +242,19 @@ func TestPrivateTorrentIgnoresDHTAndPEX(t *testing.T) {
 			}
 		})
 		j := e.newJob(job.TorrentSource{Input: job.TorrentFile, Torrent: sw.Torrent, InfoHash: sw.InfoHash})
+		// A run that is still going after the time a healthy one needs (a quarter of a second, a few
+		// seconds on a loaded runner) says where it stands, while it still stands there: this test has
+		// failed on a CI runner, after its whole minute, without a sign of the cause.
+		stuck := time.AfterFunc(15*time.Second, func() {
+			ls, ok := d.LiveStats(j.ID)
+			tr, _ := d.Trackers(context.Background(), j.ID)
+			t.Logf("no data after 15 s (private %v): live %+v (running %v), trackers %+v, %s", private, ls, ok, tr, sw.Diag())
+		})
+		defer stuck.Stop()
 		if _, err := d.Run(bounded(t, 40*time.Second), e.request(j)); err != nil {
 			t.Fatal(err)
 		}
+		stuck.Stop()
 		time.Sleep(500 * time.Millisecond) // a late announce would show now
 		return probe.peers.Load()
 	}
