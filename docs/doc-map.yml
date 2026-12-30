@@ -133,6 +133,10 @@ rules:
       - internal/api/torrent_network.go
       - internal/torrentdl/trackercheck.go
       - internal/api/diagnostics_trackers.go
+      - internal/torrentnet/dnsleak.go
+      - internal/torrentnet/dnsleak_route_linux.go
+      - internal/torrentdl/dnsleak.go
+      - internal/api/diagnostics_dnsleak.go
       - web/src/settings/TorrentNetworkSection.tsx
     docs: [docs/torrents-network.md, docs/security.md]
 

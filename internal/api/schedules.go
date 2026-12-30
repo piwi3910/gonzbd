@@ -21,6 +21,7 @@ func (a *API) scheduleRoutes(h func(string, http.HandlerFunc)) {
 	a.debridRoutes(h)
 	a.torrentNetworkRoutes(h)
 	a.trackerCheckRoutes(h)
+	a.dnsLeakRoutes(h)
 	a.remoteSourceRoutes(h)
 }
 
