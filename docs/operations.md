@@ -415,6 +415,11 @@ jobs, missing outputs, orphan directories).
 Rules that make this safe: cleanup only touches files a job owns; source
 files for a retry are kept until the output is published.
 
+Cross-protocol retry (GONZBD-319) keeps its attempts in the database, one per
+failed job and protocol, so a restart never repeats a search that was made. A
+search a stop interrupted is marked failed at the next start and is not run
+again; the failed job it was for is left as it is.
+
 Not recoverable by design: anything not yet acknowledged, the contents of a
 database that was lost without a backup, and the incomplete files of a job
 whose directory was deleted (the job is downloaded again, or fails if its
