@@ -12,6 +12,7 @@ import { jaFormat } from "./format.ts";
 import { jaHealth } from "./health.ts";
 import { jaImportMessages } from "./importMessages.ts";
 import { jaHistory } from "./history.ts";
+import { jaHttps } from "./https.ts";
 import { jaIndexers } from "./indexers.ts";
 import { jaJob } from "./job.ts";
 import { jaPluginManager } from "./pluginManager.ts";
@@ -43,6 +44,7 @@ const ja = {
   ...jaFormat,
   ...jaHealth,
   ...jaHistory,
+  ...jaHttps,
   ...jaImportMessages,
   ...jaIndexers,
   ...jaJob,

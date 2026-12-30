@@ -75,6 +75,9 @@ func TestACMEIssueDNS01(t *testing.T) {
 	if st.State != "ready" || st.LastError != nil {
 		t.Fatalf("status %+v", st)
 	}
+	if st.Issuer != "Gonzo test CA" {
+		t.Fatalf("issuer %q", st.Issuer)
+	}
 	if !slices.Equal(sorted(st.Domains), []string{"*.gonzo.test", "gonzo.test"}) {
 		t.Fatalf("names on the certificate: %v", st.Domains)
 	}

@@ -95,6 +95,7 @@ with `dns_zone`, `dns_server`, `dns_key_name` and `dns_key_algorithm` for RFC 21
 API token or the base64 TSIG secret) is never returned: the answer shows `********` while one is stored, sending
 the mask or leaving it out keeps it, and an empty string removes it. A refused DNS change shows as the
 `dns_provider_failed` error code with the provider and operation, never the credential.
+The answer's `status.issuer` names the authority that issued the certificate in use (empty without one).
 
 Traffic marking (DSCP) has its own endpoint, `GET` and `PUT /api/v1/settings/network/dscp`,
 described in the [reference](api-reference.md) and in [network-qos.md](network-qos.md).

@@ -13,6 +13,7 @@ import { LoadState, type Push } from "./common.tsx";
 import { DscpSection } from "./DscpSection.tsx";
 import { VerifyTlsSection } from "./VerifyTlsSection.tsx";
 import { errorField, errorText } from "./helpers.ts";
+import { HttpsSettings } from "./HttpsSettings.tsx";
 import { useLoad } from "./hooks.ts";
 import type { NetworkSettings } from "./instance.ts";
 import "./instance.css";
@@ -259,6 +260,7 @@ export function NetworkPane({ push }: { push: Push }) {
         onSaved={(next) => n.set(next)}
         push={push}
       />
+      <HttpsSettings push={push} />
       <DscpSection push={push} />
     </>
   );

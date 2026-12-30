@@ -12,6 +12,7 @@ import { ruFormat } from "./format.ts";
 import { ruHealth } from "./health.ts";
 import { ruImportMessages } from "./importMessages.ts";
 import { ruHistory } from "./history.ts";
+import { ruHttps } from "./https.ts";
 import { ruIndexers } from "./indexers.ts";
 import { ruJob } from "./job.ts";
 import { ruPluginManager } from "./pluginManager.ts";
@@ -43,6 +44,7 @@ const ru = {
   ...ruFormat,
   ...ruHealth,
   ...ruHistory,
+  ...ruHttps,
   ...ruImportMessages,
   ...ruIndexers,
   ...ruJob,

@@ -12,6 +12,7 @@ import { deFormat } from "./format.ts";
 import { deHealth } from "./health.ts";
 import { deImportMessages } from "./importMessages.ts";
 import { deHistory } from "./history.ts";
+import { deHttps } from "./https.ts";
 import { deIndexers } from "./indexers.ts";
 import { deJob } from "./job.ts";
 import { dePluginManager } from "./pluginManager.ts";
@@ -43,6 +44,7 @@ const de = {
   ...deFormat,
   ...deHealth,
   ...deHistory,
+  ...deHttps,
   ...deImportMessages,
   ...deIndexers,
   ...deJob,

@@ -1726,6 +1726,51 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await shot(page, "diagnostics-dscp", theme);
   });
 
+  test(`settings network / ${theme} https is off by default, asks before turning on, shows the certificate and is axe clean`, async ({
+    page,
+  }) => {
+    // HTTPS that is on by default, a switch that turns it on without asking, a certificate that is not shown, or a contrast bug fails here.
+    const writes = await open(page, theme, "#/settings/network");
+    const sw = page.getByRole("switch", {
+      name: "Serve HTTPS with a certificate",
+    });
+    await expect(sw).not.toBeChecked();
+    await expect(page.getByText("Names on the certificate")).toHaveCount(0);
+    await audit(page);
+    await page.locator("label.az-check--switch").filter({ has: sw }).click();
+    await page.getByLabel("Domain names").fill("gonzo.example.com");
+    await page.getByRole("button", { name: "Save HTTPS settings" }).click();
+    const dialog = page.getByRole("dialog", { name: "Turn on HTTPS?" });
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole("link", { name: "Read the terms of service" }),
+    ).toHaveAttribute("href", "https://letsencrypt.org/repository/");
+    await audit(page);
+    await shot(page, "settings-network-https-confirm", theme);
+    await dialog.getByText("I accept the terms of service").click();
+    await dialog.getByRole("button", { name: "Turn on with staging" }).click();
+    await expect(page.getByText("HTTPS settings saved")).toBeVisible();
+    await expect(page.getByTestId("https-names")).toHaveText(
+      "gonzo.example.com",
+    );
+    await expect(page.getByText("Example CA R3")).toBeVisible();
+    expect(
+      writes.some(
+        (w) =>
+          w.method === "PUT" &&
+          w.path === "/api/v1/settings/network/acme" &&
+          String(w.body).includes('"directory":"staging"'),
+      ),
+    ).toBe(true);
+    await audit(page);
+    await shot(page, "settings-network-https", theme);
+    await page.getByLabel("Proof of the domain").selectOption("dns-01");
+    await page.getByLabel("DNS provider").selectOption("rfc2136");
+    await expect(page.getByLabel("TSIG secret (base64)")).toBeVisible();
+    await audit(page);
+    await shot(page, "settings-network-https-dns", theme);
+  });
+
   test(`settings appearance / ${theme} saves the theme and density to the user's preferences`, async ({
     page,
   }) => {

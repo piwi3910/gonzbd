@@ -12,6 +12,7 @@ import { frFormat } from "./format.ts";
 import { frHealth } from "./health.ts";
 import { frImportMessages } from "./importMessages.ts";
 import { frHistory } from "./history.ts";
+import { frHttps } from "./https.ts";
 import { frIndexers } from "./indexers.ts";
 import { frJob } from "./job.ts";
 import { frPluginManager } from "./pluginManager.ts";
@@ -43,6 +44,7 @@ const fr = {
   ...frFormat,
   ...frHealth,
   ...frHistory,
+  ...frHttps,
   ...frImportMessages,
   ...frIndexers,
   ...frJob,

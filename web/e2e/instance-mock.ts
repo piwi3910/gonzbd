@@ -110,6 +110,47 @@ export function createInstanceMock() {
     }),
   });
 
+  // HTTPS certificate (GONZBD-352): off by default; once on it reads back as a certificate in place.
+  const ZERO = "0001-01-01T00:00:00Z";
+  const acme = {
+    enabled: false,
+    domains: [] as string[],
+    email: "",
+    directory: "production",
+    accept_terms: false,
+    https_listen: ":8443",
+    challenge_listen: "",
+    challenge: "http-01",
+    dns_provider: "",
+    dns_zone: "",
+    dns_server: "",
+    dns_key_name: "",
+    dns_key_algorithm: "",
+    dns_secret: "",
+    directory_url: "https://acme-v02.api.letsencrypt.org/directory",
+  };
+  const acmeView = () => ({
+    ...acme,
+    status: acme.enabled
+      ? {
+          state: "ready",
+          domains: acme.domains,
+          issuer: "Example CA R3",
+          not_after: "2027-03-01T12:00:00Z",
+          renew_at: "2027-01-30T12:00:00Z",
+          next_attempt: ZERO,
+          failures: 0,
+        }
+      : {
+          state: "off",
+          domains: [],
+          not_after: ZERO,
+          renew_at: ZERO,
+          next_attempt: ZERO,
+          failures: 0,
+        },
+  });
+
   return (
     method: string,
     path: string,
@@ -150,6 +191,32 @@ export function createInstanceMock() {
         if (typeof body.enabled === "boolean") dscp.enabled = body.enabled;
         Object.assign(dscp.classes, body.classes ?? {});
         return ok(dscpView());
+      }
+      case "GET /api/v1/settings/network/acme":
+        return ok(acmeView());
+      case "PUT /api/v1/settings/network/acme": {
+        const next = { ...acme, ...body } as typeof acme;
+        if (next.enabled && !next.accept_terms)
+          return ok(
+            {
+              error: "terms of service not accepted",
+              field: "accept_terms",
+              reason: "terms_not_accepted",
+            },
+            400,
+          );
+        if (next.enabled && next.domains.length === 0)
+          return ok(
+            { error: "no domain", field: "domains", reason: "no_domain" },
+            400,
+          );
+        Object.assign(acme, next);
+        if (
+          typeof body.dns_secret === "string" &&
+          body.dns_secret !== "********"
+        )
+          acme.dns_secret = body.dns_secret === "" ? "" : "********";
+        return ok(acmeView());
       }
       case "GET /api/v1/about":
         return ok({ ...about, updates });

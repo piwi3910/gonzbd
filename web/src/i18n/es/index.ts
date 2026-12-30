@@ -12,6 +12,7 @@ import { esFormat } from "./format.ts";
 import { esHealth } from "./health.ts";
 import { esImportMessages } from "./importMessages.ts";
 import { esHistory } from "./history.ts";
+import { esHttps } from "./https.ts";
 import { esIndexers } from "./indexers.ts";
 import { esJob } from "./job.ts";
 import { esPluginManager } from "./pluginManager.ts";
@@ -43,6 +44,7 @@ const es = {
   ...esFormat,
   ...esHealth,
   ...esHistory,
+  ...esHttps,
   ...esImportMessages,
   ...esIndexers,
   ...esJob,

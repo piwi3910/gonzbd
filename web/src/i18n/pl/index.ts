@@ -12,6 +12,7 @@ import { plFormat } from "./format.ts";
 import { plHealth } from "./health.ts";
 import { plImportMessages } from "./importMessages.ts";
 import { plHistory } from "./history.ts";
+import { plHttps } from "./https.ts";
 import { plIndexers } from "./indexers.ts";
 import { plJob } from "./job.ts";
 import { plPluginManager } from "./pluginManager.ts";
@@ -43,6 +44,7 @@ const pl = {
   ...plFormat,
   ...plHealth,
   ...plHistory,
+  ...plHttps,
   ...plImportMessages,
   ...plIndexers,
   ...plJob,

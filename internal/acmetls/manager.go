@@ -1,6 +1,7 @@
 package acmetls
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"crypto/tls"
@@ -77,6 +78,8 @@ type Status struct {
 	State string `json:"state"`
 	// Domains are the names on the certificate in use.
 	Domains []string `json:"domains"`
+	// Issuer is the name of the authority that issued the certificate in use; empty without one.
+	Issuer string `json:"issuer"`
 	// NotAfter is when the certificate in use expires; zero without one.
 	NotAfter time.Time `json:"not_after"`
 	// RenewAt is when renewal starts; zero without a certificate.
@@ -236,6 +239,7 @@ func (m *Manager) Status() Status {
 	if cur != nil {
 		st.State, st.Domains = "ready", slices.Clone(cur.Leaf.DNSNames)
 		st.NotAfter = cur.Leaf.NotAfter
+		st.Issuer = cmp.Or(cur.Leaf.Issuer.CommonName, strings.Join(cur.Leaf.Issuer.Organization, ", "))
 		st.RenewAt = cur.Leaf.NotAfter.Add(-m.o.RenewBefore)
 	}
 	if rs := m.state(cfg, dir); rs.Failures > 0 {
