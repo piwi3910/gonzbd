@@ -52,6 +52,10 @@ export const esImportMessages = {
   "importMsg.too_many_items": "El archivo contiene más de {limit} ajustes.",
   "importMsg.torrents_not_imported":
     "Los torrents, con o sin datos de reanudación, no se importan.",
+  "importMsg.encrypted_not_imported":
+    "JDownloader lo guarda cifrado. Nunca se descifra, así que introdúzcalo aquí a mano.",
+  "importMsg.value_clamped":
+    "El valor {from} de {name} supera lo permitido aquí; se usa {to}.",
   "importMsg.unknown_client": "No se pueden importar ajustes de este cliente.",
   "importMsg.unknown_item": "Ese elemento no está en la vista previa.",
   "importMsg.unknown_token":

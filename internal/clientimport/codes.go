@@ -28,4 +28,10 @@ const (
 	CodeSettingDiffers = "import.setting_differs"
 	// CodePortFixed is for a listening port the environment fixes here.
 	CodePortFixed = "import.port_fixed"
+	// CodeEncryptedNotImported is for accounts and servers a client stores
+	// encrypted: never decrypted, so they are typed here by hand.
+	CodeEncryptedNotImported = "import.encrypted_not_imported"
+	// CodeValueClamped is for a number brought inside the range allowed here;
+	// params: name, from, to.
+	CodeValueClamped = "import.value_clamped"
 )

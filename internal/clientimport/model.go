@@ -75,7 +75,13 @@ type Category struct {
 const (
 	// SettingSpeedUsenet is the download limit of the Usenet target (NZBGet's
 	// DownloadRate).
-	SettingSpeedUsenet       = "speed.usenet"
+	SettingSpeedUsenet = "speed.usenet"
+	// SettingSpeedHTTP is the download limit of the http protocol target (the
+	// speed limit of JDownloader, which downloads over HTTP).
+	SettingSpeedHTTP = "speed.http"
+	// SettingActiveJobsHTTP is how many http jobs download at once (the
+	// per-protocol cap of GONZBD-307); 0 is no cap.
+	SettingActiveJobsHTTP    = "active_jobs.http"
 	SettingSpeedTorrent      = "speed.torrent"
 	SettingSpeedTorrentUp    = "speed.torrent_up"
 	SettingAltSpeedTorrent   = "alt_speed.torrent"

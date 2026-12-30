@@ -56,6 +56,10 @@ export const nlImportMessages = {
     "Het bestand bevat meer dan {limit} instellingen.",
   "importMsg.torrents_not_imported":
     "Torrents, met of zonder hervattingsgegevens, worden niet geïmporteerd.",
+  "importMsg.encrypted_not_imported":
+    "JDownloader slaat dit versleuteld op. Het wordt nooit ontsleuteld, dus voer het hier met de hand in.",
+  "importMsg.value_clamped":
+    "De waarde {from} van {name} is hoger dan hier is toegestaan; {to} wordt gebruikt.",
   "importMsg.unknown_client":
     "Instellingen van deze client kunnen niet worden geïmporteerd.",
   "importMsg.unknown_item": "Dat item staat niet in het voorbeeld.",

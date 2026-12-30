@@ -46,6 +46,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/intake"
 	"github.com/piwi3910/gonzo/internal/integrations"
 	"github.com/piwi3910/gonzo/internal/integrations/mqtt"
+	"github.com/piwi3910/gonzo/internal/jdimport"
 	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/linespeed"
 	"github.com/piwi3910/gonzo/internal/membudget"
@@ -54,6 +55,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/netdns"
 	"github.com/piwi3910/gonzo/internal/nntp"
 	"github.com/piwi3910/gonzo/internal/notify"
+	"github.com/piwi3910/gonzo/internal/nzbgetimport"
 	"github.com/piwi3910/gonzo/internal/outbound"
 	"github.com/piwi3910/gonzo/internal/owner"
 	"github.com/piwi3910/gonzo/internal/par2state"
@@ -62,7 +64,6 @@ import (
 	"github.com/piwi3910/gonzo/internal/postproc"
 	"github.com/piwi3910/gonzo/internal/privdrop"
 	"github.com/piwi3910/gonzo/internal/qbitapi"
-	"github.com/piwi3910/gonzo/internal/nzbgetimport"
 	"github.com/piwi3910/gonzo/internal/qbitimport"
 	"github.com/piwi3910/gonzo/internal/queuepolicy"
 	"github.com/piwi3910/gonzo/internal/queuestate"
@@ -1217,6 +1218,14 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}))
 	// NZBGet (GONZBD-338): nzbget.conf, one parser on the shared flow.
 	importHub.Register(nzbgetimport.Client, clientimport.NewFlow(nzbgetimport.New(), clientimport.Options{
+		Store: st, Folders: folders, Logger: logger, OnChange: mgr.Reload,
+		BackupFirst: func(ctx context.Context) (string, error) {
+			it, err := backups.Create(ctx, backup.KindBeforeImport)
+			return it.Name, err
+		},
+	}))
+	// JDownloader (GONZBD-340): the cfg files, one parser on the shared flow.
+	importHub.Register(jdimport.Client, clientimport.NewFlow(jdimport.New(), clientimport.Options{
 		Store: st, Folders: folders, Logger: logger, OnChange: mgr.Reload,
 		BackupFirst: func(ctx context.Context) (string, error) {
 			it, err := backups.Create(ctx, backup.KindBeforeImport)

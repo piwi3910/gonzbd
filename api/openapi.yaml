@@ -7196,7 +7196,13 @@ paths:
         complete and intermediate folders (variables such as ${MainDir} and
         relative paths resolved against MainDir) and download speed limit;
         its control password is never read (a new API key is needed) and its
-        scripts, extensions, schedule and feeds are listed as unsupported. The queue,
+        scripts, extensions, schedule and feeds are listed as unsupported.
+        The JDownloader
+        client (id `jdownloader`) takes the JSON files of its cfg folder (or a
+        zip of it): the default download folder, the speed limit (the http
+        limit) and the simultaneous downloads (the http jobs-at-once cap,
+        at most 8); encrypted accounts and Usenet servers are never
+        decrypted and are listed as unsupported with a code. The queue,
         partial downloads, history and torrents are never imported and
         scripts are never read or run; they are listed as unsupported. Passwords
         are never returned and keys are masked to their last 4 characters.

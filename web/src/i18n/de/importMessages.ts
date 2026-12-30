@@ -55,6 +55,10 @@ export const deImportMessages = {
     "Die Datei enthält mehr als {limit} Einstellungen.",
   "importMsg.torrents_not_imported":
     "Torrents, mit oder ohne Fortsetzungsdaten, werden nicht importiert.",
+  "importMsg.encrypted_not_imported":
+    "JDownloader speichert dies verschlüsselt. Es wird nie entschlüsselt, tragen Sie es daher hier von Hand ein.",
+  "importMsg.value_clamped":
+    "Der Wert {from} von {name} ist höher als hier erlaubt; es wird {to} verwendet.",
   "importMsg.unknown_client":
     "Einstellungen dieses Clients können nicht importiert werden.",
   "importMsg.unknown_item": "Dieser Eintrag ist nicht in der Vorschau.",

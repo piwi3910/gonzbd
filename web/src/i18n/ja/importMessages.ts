@@ -55,6 +55,10 @@ export const jaImportMessages = {
     "ファイルに {limit} を超える設定が含まれています。",
   "importMsg.torrents_not_imported":
     "トレントは、再開データの有無にかかわらずインポートされません。",
+  "importMsg.encrypted_not_imported":
+    "JDownloader はこれを暗号化して保存しています。復号は行わないので、ここで手入力してください。",
+  "importMsg.value_clamped":
+    "{name} の値 {from} はここで許可される範囲を超えているため、{to} を使います。",
   "importMsg.unknown_client": "このクライアントの設定はインポートできません。",
   "importMsg.unknown_item": "その項目はプレビューにありません。",
   "importMsg.unknown_token":

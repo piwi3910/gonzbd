@@ -84,6 +84,10 @@ rules:
     code: [internal/nzbgetimport/**]
     docs: [docs/nzbget-migration.md, docs/api.md]
 
+  - name: JDownloader import
+    code: [internal/jdimport/**]
+    docs: [docs/jdownloader-migration.md, docs/api.md]
+
   - name: qBittorrent import
     code: [internal/qbitimport/**]
     docs: [docs/qbittorrent-migration.md, docs/api.md]
