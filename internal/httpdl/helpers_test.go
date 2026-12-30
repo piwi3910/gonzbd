@@ -35,17 +35,18 @@ func sha256hex(b []byte) string {
 // fileServer serves one file the way a download server does, and counts what it is asked.
 type fileServer struct {
 	*httptest.Server
-	mu      sync.Mutex
-	data    []byte
-	ranges  bool
-	etag    string
-	headers map[string]string // extra response headers of the file
-	sidecar map[string]string // path -> body, for checksum files
-	reqs    []reqInfo
-	cur     int
-	maxCur  int
-	delay   time.Duration
-	status  int // when set, every request of the file answers it
+	mu       sync.Mutex
+	data     []byte
+	ranges   bool
+	etag     string
+	headers  map[string]string // extra response headers of the file
+	sidecar  map[string]string // path -> body, for checksum files
+	reqs     []reqInfo
+	cur      int
+	maxCur   int
+	delay    time.Duration
+	status   int // when set, every request of the file answers it
+	failNext int // the next this many requests of the file answer 503, then it serves normally
 }
 
 type reqInfo struct {
@@ -77,6 +78,10 @@ func (fs *fileServer) serve(w http.ResponseWriter, r *http.Request) {
 	fs.cur++
 	fs.maxCur = max(fs.maxCur, fs.cur)
 	data, etag, delay, status, ranges := fs.data, fs.etag, fs.delay, fs.status, fs.ranges
+	if fs.failNext > 0 {
+		fs.failNext--
+		status = http.StatusServiceUnavailable
+	}
 	hdrs := map[string]string{}
 	for k, v := range fs.headers {
 		hdrs[k] = v

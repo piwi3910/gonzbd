@@ -78,8 +78,8 @@ func TestDetailRecordsWhatServedTheFile(t *testing.T) {
 	ctx := context.Background()
 
 	// A plain address that fails a few times with a server error before it answers.
-	a.set(func() { a.status = 503 })
-	time.AfterFunc(40*time.Millisecond, func() { a.set(func() { a.status = 0 }) })
+	// Counted in requests, not in time: a timer can run out before the first request arrives on a busy machine.
+	a.set(func() { a.failNext = 3 })
 	j, src := e.newJob(a.URL+"/file.bin", "")
 	d := New(e.opt)
 	if _, err := e.run(d, j, src); err != nil {
