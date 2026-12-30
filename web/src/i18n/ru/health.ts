@@ -46,6 +46,7 @@ export const ruHealth = {
   "diagnostics.health.check.hardlinks_filesystem": "жёсткие ссылки",
   "diagnostics.health.check.connections_for_line": "соединения для канала",
   "diagnostics.health.check.clock": "часы",
+  "diagnostics.health.check.tls_verify": "проверка сертификатов",
   "diagnostics.health.check.destinations_tls":
     "проверка сертификатов резервного копирования",
   "diagnostics.health.fix.servers": "Открыть серверы",
@@ -92,6 +93,9 @@ export const ruHealth = {
     "Место резервного копирования не проверяет свой сертификат",
   "diagnostics.health.backup_no_verify.detail":
     "{names} {count, plural, one {принимает} few {принимают} many {принимают} other {принимают}} любой сертификат, поэтому любой на пути передачи может прочитать или подменить отправленные туда копии. Закрепите отпечаток сертификата или используйте сертификат, которому доверяет система, и снова включите проверку.",
+  "diagnostics.health.tls_verify_off.title": "Проверка сертификатов отключена",
+  "diagnostics.health.tls_verify_off.detail":
+    "Сертификаты не проверяются для {names} (Настройки, Сеть). Кто-то на пути может прочитать или подменить эти вызовы. Закрепите сертификат цели или установите доверенный и снова включите проверку.",
   "diagnostics.health.folders_overlap.title": "Папки пересекаются",
   "diagnostics.health.folders_overlap.detail":
     "{pairs}: это одна и та же папка, или одна лежит внутри другой. Очистка одной может затронуть файлы другой; выделите каждой отдельную папку.",

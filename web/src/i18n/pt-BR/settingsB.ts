@@ -347,6 +347,29 @@ export const ptBRSettingsB = {
     "Definida com GONZO_PUBLIC_URL ou no arquivo de configuração; altere lá",
   "settings.networkPane.restartBody":
     "Os proxies confiáveis e a URL pública são lidos quando o Gonzo inicia. Os valores salvos são diferentes dos que estão em uso.",
+  "settings.verifyTls.title": "Verificação de certificados",
+  "settings.verifyTls.description":
+    "Cada chamada verifica o certificado do servidor. Desative apenas para um destino com certificado autoassinado em que você confia; a chamada continua cifrada, mas qualquer certificado é aceito.",
+  "settings.verifyTls.class.indexers": "Indexadores",
+  "settings.verifyTls.class.webhooks": "Webhooks",
+  "settings.verifyTls.class.remote": "Fontes remotas",
+  "settings.verifyTls.hint.indexers":
+    "Buscas e downloads dos seus indexadores e do Prowlarr. Só o endereço próprio do indexador é afetado.",
+  "settings.verifyTls.hint.webhooks":
+    "Chamadas aos seus webhooks de notificação. Só o endereço próprio do webhook é afetado.",
+  "settings.verifyTls.hint.remote":
+    "Fontes remotas por FTPS, WebDAV e S3. Um certificado fixado em uma fonte ainda precisa coincidir.",
+  "settings.verifyTls.confirm": "Entendo o risco",
+  "settings.verifyTls.confirm.hint":
+    "As chamadas de {classes} aceitarão qualquer certificado, então alguém no caminho poderia lê-las ou alterá-las e ver as chaves que carregam.",
+  "settings.verifyTls.save": "Salvar verificação de certificados",
+  "settings.verifyTls.saved": "Verificação de certificados salva",
+  "settings.verifyTls.footerNote":
+    "Serviços debrid, a verificação de atualizações, instalações de plugins e destinos de backup sempre verificam. Cada alteração fica no registro de atividade.",
+  "settings.verifyTls.warning.title":
+    "A verificação de certificados está desativada",
+  "settings.verifyTls.warning.body":
+    "Os certificados não são verificados para {classes}. {count, plural, one {Essa chamada aceita} other {Essas chamadas aceitam}} qualquer certificado até você reativar a verificação.",
   "settings.networkPane.restartTitle":
     "Reinicie o Gonzo para aplicar estas configurações",
   "settings.networkPane.reverse.description":

@@ -58,6 +58,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/stream"
 	"github.com/piwi3910/gonzo/internal/syshealth"
 	"github.com/piwi3910/gonzo/internal/timedstatus"
+	"github.com/piwi3910/gonzo/internal/tlsverify"
 	"github.com/piwi3910/gonzo/internal/torrentnet"
 	"github.com/piwi3910/gonzo/internal/tuning"
 	"github.com/piwi3910/gonzo/internal/unimported"
@@ -224,6 +225,9 @@ type Options struct {
 	Runtime Runtime
 	// OutboundProxy is told the proxy when it is saved; nil keeps it stored only.
 	OutboundProxy *outbound.Proxy
+	// TLSPolicy is the live switch of certificate verification (GONZBD-345); a change is applied to it
+	// at once. Nil keeps a private one, which no client reads.
+	TLSPolicy *tlsverify.Policy
 	// GONZBD-183: NewsProxy is the global SOCKS5 proxy for news servers;
 	// OnNewsProxy runs after it is saved so the servers reconnect through it.
 	NewsProxy   *outbound.NewsProxy
@@ -312,6 +316,7 @@ type API struct {
 	streamSigner  *auth.StreamSigner // GONZBD-205
 	pushActions   PushActionUser     // GONZBD-239
 	audit         *audit.Log
+	tlsPolicy     *tlsverify.Policy
 	engineStats   func() engine.Stats
 
 	completeDir, incompleteDir string
@@ -446,6 +451,9 @@ func New(o Options) *API {
 	a.dns = o.DNS
 	a.dscp = o.DSCP
 	a.acme = o.ACME
+	if a.tlsPolicy = o.TLSPolicy; a.tlsPolicy == nil {
+		a.tlsPolicy = &tlsverify.Policy{}
+	}
 	a.resetters = o.StatsResetters
 	a.queuePolicy, a.lineSpeed = o.QueuePolicy, o.LineSpeed
 	a.quota = o.Quota

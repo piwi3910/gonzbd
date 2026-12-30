@@ -332,6 +332,28 @@ export const jaSettingsB = {
     "GONZO_PUBLIC_URL または設定ファイルで指定されています。変更はそちらで行ってください",
   "settings.networkPane.restartBody":
     "信頼するプロキシと公開 URL は Gonzo の起動時に読み込まれます。保存された値が使用中の値と異なります。",
+  "settings.verifyTls.title": "証明書の確認",
+  "settings.verifyTls.description":
+    "すべての呼び出しでサーバーの証明書を確認します。信頼できる自己署名証明書の接続先に限ってオフにしてください。通信は暗号化されたままですが、どの証明書も受け入れられます。",
+  "settings.verifyTls.class.indexers": "インデクサー",
+  "settings.verifyTls.class.webhooks": "Webhook",
+  "settings.verifyTls.class.remote": "リモートソース",
+  "settings.verifyTls.hint.indexers":
+    "インデクサーと Prowlarr への検索とダウンロード。影響するのはインデクサー自身のアドレスだけです。",
+  "settings.verifyTls.hint.webhooks":
+    "通知 Webhook への呼び出し。影響するのは Webhook 自身のアドレスだけです。",
+  "settings.verifyTls.hint.remote":
+    "FTPS、WebDAV、S3 のリモートソース。ソースに固定した証明書は引き続き一致する必要があります。",
+  "settings.verifyTls.confirm": "リスクを理解しました",
+  "settings.verifyTls.confirm.hint":
+    "{classes} の呼び出しはどの証明書も受け入れるため、経路上の第三者が内容を読み取ったり変更したり、含まれるキーを見たりできます。",
+  "settings.verifyTls.save": "証明書の確認を保存",
+  "settings.verifyTls.saved": "証明書の確認を保存しました",
+  "settings.verifyTls.footerNote":
+    "debrid サービス、更新の確認、プラグインのインストール、バックアップ先は常に確認します。変更はすべてアクティビティログに記録されます。",
+  "settings.verifyTls.warning.title": "証明書の確認がオフです",
+  "settings.verifyTls.warning.body":
+    "{classes} では証明書を確認していません。{count, plural, other {確認をオンに戻すまで、これらの呼び出しはどの証明書も受け入れます。}}",
   "settings.networkPane.restartTitle":
     "これらの設定を反映するには Gonzo を再起動してください",
   "settings.networkPane.reverse.description":

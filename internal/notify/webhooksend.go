@@ -19,6 +19,7 @@ import (
 
 	"github.com/piwi3910/gonzo/internal/netdns"
 	"github.com/piwi3910/gonzo/internal/redact"
+	"github.com/piwi3910/gonzo/internal/tlsverify"
 )
 
 // DeliveryIDHeader carries a random id of one call, the same for its retries.
@@ -35,7 +36,7 @@ func NewWebhookClient() *http.Client { return NewWebhookClientVia(nil) }
 // (GONZBD-154): proxy, when it returns a URL, is used for the call, else the
 // proxy of the environment applies as before.
 func NewWebhookClientVia(proxy func(*http.Request) (*url.URL, error)) *http.Client {
-	rt := viaTransport(proxy)
+	rt := webhookTransport(proxy, WebhookTLS)
 	return &http.Client{
 		Transport: rt,
 		Timeout:   15 * time.Second,
@@ -143,7 +144,7 @@ func (s *Sender) SendWebhook(ctx context.Context, w Webhook, secrets map[string]
 	if client == nil {
 		client = NewWebhookClient()
 	}
-	resp, err := client.Do(req)
+	resp, err := client.Do(req.WithContext(tlsverify.WithTarget(req.Context(), tlsverify.Webhooks, req.URL.Hostname())))
 	if err != nil {
 		// net/http errors name the URL, which can hold a token; cleanText scrubs it.
 		return fail(err, ctx.Err() == nil)
@@ -191,6 +192,27 @@ func cleanBody(body string, secrets []string) string {
 		body = body[:cut] + "…"
 	}
 	return body
+}
+
+// WebhookTLS is the switch of GONZBD-345 for webhook calls: while the webhooks class is off, a call to
+// a webhook's own host accepts any certificate. Nil, the default, verifies everything. It is read when a
+// client is built; the app sets it before that.
+var WebhookTLS *tlsverify.Policy
+
+// webhookTransport is viaTransport with the per-class switch: a request goes to the unverified twin only
+// when SendWebhook named the webhook's host and the class is off.
+func webhookTransport(proxy func(*http.Request) (*url.URL, error), policy *tlsverify.Policy) http.RoundTripper {
+	rt := viaTransport(proxy)
+	if policy == nil {
+		return rt
+	}
+	tr, ok := rt.(*http.Transport)
+	if !ok {
+		return rt
+	}
+	un := tr.Clone()
+	un.TLSClientConfig = tlsverify.UnverifiedConfig(tr.TLSClientConfig)
+	return &tlsverify.Router{Verified: rt, Unverified: un, Policy: policy}
 }
 
 // newDeliveryID returns a random id for one call.

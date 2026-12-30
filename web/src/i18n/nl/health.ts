@@ -49,6 +49,7 @@ export const nlHealth = {
   "diagnostics.health.check.connections_for_line":
     "verbindingen voor de lijnsnelheid",
   "diagnostics.health.check.clock": "klok",
+  "diagnostics.health.check.tls_verify": "certificaatcontrole",
   "diagnostics.health.check.destinations_tls":
     "certificaatcontrole van back-ups",
 
@@ -98,6 +99,9 @@ export const nlHealth = {
     "Een back-upbestemming controleert het certificaat niet",
   "diagnostics.health.backup_no_verify.detail":
     "{names} {count, plural, one {accepteert} other {accepteren}} elk certificaat, dus iedereen op het pad kan de back-ups die daarheen gaan lezen of vervangen. Leg de vingerafdruk van het certificaat vast of gebruik een certificaat dat het systeem vertrouwt, en schakel de controle daarna weer in.",
+  "diagnostics.health.tls_verify_off.title": "De certificaatcontrole staat uit",
+  "diagnostics.health.tls_verify_off.detail":
+    "Certificaten worden niet gecontroleerd voor {names} (Instellingen, Netwerk). Iemand onderweg kan deze aanroepen lezen of vervangen. Zet het certificaat van het doel vast of installeer een vertrouwd certificaat en zet de controle weer aan.",
   "diagnostics.health.folders_overlap.title": "Mappen overlappen",
   "diagnostics.health.folders_overlap.detail":
     "{pairs}: dezelfde map, of de ene ligt in de andere. Opruimen in de ene kan dan bij de bestanden van de andere komen; geef elke map een eigen plek.",

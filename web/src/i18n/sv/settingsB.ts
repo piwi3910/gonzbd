@@ -337,6 +337,28 @@ export const svSettingsB = {
     "Anges med GONZO_PUBLIC_URL eller konfigurationsfilen; ändra den där",
   "settings.networkPane.restartBody":
     "De betrodda proxyerna och den publika URL:en läses när Gonzo startar. De sparade värdena skiljer sig från dem som används.",
+  "settings.verifyTls.title": "Certifikatkontroll",
+  "settings.verifyTls.description":
+    "Varje anrop kontrollerar serverns certifikat. Stäng bara av det för ett mål med självsignerat certifikat som du litar på; anropet förblir krypterat men vilket certifikat som helst accepteras.",
+  "settings.verifyTls.class.indexers": "Indexerare",
+  "settings.verifyTls.class.webhooks": "Webhooks",
+  "settings.verifyTls.class.remote": "Fjärrkällor",
+  "settings.verifyTls.hint.indexers":
+    "Sökningar och nedladdningar från dina indexerare och Prowlarr. Bara indexerarens egen adress påverkas.",
+  "settings.verifyTls.hint.webhooks":
+    "Anrop till dina webhooks för aviseringar. Bara webhookens egen adress påverkas.",
+  "settings.verifyTls.hint.remote":
+    "Fjärrkällor via FTPS, WebDAV och S3. Ett certifikat som är fastnålat på en källa måste fortfarande stämma.",
+  "settings.verifyTls.confirm": "Jag förstår risken",
+  "settings.verifyTls.confirm.hint":
+    "Anrop för {classes} accepterar vilket certifikat som helst, så någon på vägen kan läsa eller ändra dem och se nycklarna de bär.",
+  "settings.verifyTls.save": "Spara certifikatkontroll",
+  "settings.verifyTls.saved": "Certifikatkontrollen sparad",
+  "settings.verifyTls.footerNote":
+    "Debrid-tjänster, uppdateringskontrollen, plugininstallationer och säkerhetskopieringsmål kontrollerar alltid. Varje ändring loggas i aktivitetsloggen.",
+  "settings.verifyTls.warning.title": "Certifikatkontrollen är avstängd",
+  "settings.verifyTls.warning.body":
+    "Certifikat kontrolleras inte för {classes}. {count, plural, one {Det anropet accepterar} other {Dessa anrop accepterar}} vilket certifikat som helst tills du slår på kontrollen igen.",
   "settings.networkPane.restartTitle":
     "Starta om Gonzo för att tillämpa de här inställningarna",
   "settings.networkPane.reverse.description":

@@ -47,6 +47,7 @@ export const plHealth = {
   "diagnostics.health.check.hardlinks_filesystem": "twarde dowiązania",
   "diagnostics.health.check.connections_for_line": "połączenia dla łącza",
   "diagnostics.health.check.clock": "zegar",
+  "diagnostics.health.check.tls_verify": "sprawdzanie certyfikatów",
   "diagnostics.health.check.destinations_tls":
     "kontrole certyfikatów kopii zapasowych",
   "diagnostics.health.fix.servers": "Otwórz Serwery",
@@ -93,6 +94,10 @@ export const plHealth = {
     "Miejsce docelowe kopii zapasowych nie weryfikuje certyfikatu",
   "diagnostics.health.backup_no_verify.detail":
     "{names} {count, plural, one {akceptuje} few {akceptują} many {akceptują} other {akceptują}} dowolny certyfikat, więc każdy na trasie mógłby odczytać lub podmienić wysyłane tam kopie zapasowe. Przypnij odcisk certyfikatu lub użyj certyfikatu zaufanego przez system, a potem włącz weryfikację ponownie.",
+  "diagnostics.health.tls_verify_off.title":
+    "Weryfikacja certyfikatów jest wyłączona",
+  "diagnostics.health.tls_verify_off.detail":
+    "Certyfikaty nie są weryfikowane dla {names} (Ustawienia, Sieć). Ktoś na trasie mógłby odczytać lub podmienić te wywołania. Przypnij certyfikat celu lub zainstaluj zaufany i włącz weryfikację ponownie.",
   "diagnostics.health.folders_overlap.title": "Foldery nakładają się",
   "diagnostics.health.folders_overlap.detail":
     "{pairs}: ten sam folder albo jeden leży w drugim. Czyszczenie jednego może wtedy dosięgnąć plików drugiego; daj każdemu własny folder.",

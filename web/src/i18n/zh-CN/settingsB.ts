@@ -305,6 +305,28 @@ export const zhCNSettingsB = {
     "由 GONZO_PUBLIC_URL 或配置文件设置；请在那里更改",
   "settings.networkPane.restartBody":
     "受信任的代理和公开 URL 在 Gonzo 启动时读取。已保存的值与正在使用的不同。",
+  "settings.verifyTls.title": "证书检查",
+  "settings.verifyTls.description":
+    "每次调用都会验证服务器证书。只对你信任的、使用自签名证书的目标关闭它；调用仍会加密，但会接受任何证书。",
+  "settings.verifyTls.class.indexers": "索引器",
+  "settings.verifyTls.class.webhooks": "Webhook",
+  "settings.verifyTls.class.remote": "远程源",
+  "settings.verifyTls.hint.indexers":
+    "对索引器和 Prowlarr 的搜索与下载。只影响索引器自己的地址。",
+  "settings.verifyTls.hint.webhooks":
+    "对通知 Webhook 的调用。只影响该 Webhook 自己的地址。",
+  "settings.verifyTls.hint.remote":
+    "FTPS、WebDAV 和 S3 远程源。固定在某个源上的证书仍须匹配。",
+  "settings.verifyTls.confirm": "我了解风险",
+  "settings.verifyTls.confirm.hint":
+    "{classes} 的调用将接受任何证书，路径上的人可能读取或修改它们，并看到其中携带的密钥。",
+  "settings.verifyTls.save": "保存证书检查",
+  "settings.verifyTls.saved": "证书检查已保存",
+  "settings.verifyTls.footerNote":
+    "debrid 服务、更新检查、插件安装和备份目标始终会验证。每次更改都会记录在活动日志中。",
+  "settings.verifyTls.warning.title": "证书检查已关闭",
+  "settings.verifyTls.warning.body":
+    "{classes} 不验证证书。{count, plural, other {在重新开启检查之前，这些调用会接受任何证书。}}",
   "settings.networkPane.restartTitle": "重启 Gonzo 以应用这些设置",
   "settings.networkPane.reverse.description": "Gonzo 对其前面的代理的认定",
   "settings.networkPane.reverse.footerNote": "Gonzo 重启后生效",

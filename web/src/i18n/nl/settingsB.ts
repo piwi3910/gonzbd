@@ -345,6 +345,28 @@ export const nlSettingsB = {
     "Ingesteld met GONZO_PUBLIC_URL of het configuratiebestand; pas hem daar aan",
   "settings.networkPane.restartBody":
     "De vertrouwde proxy's en de openbare URL worden gelezen als Gonzo start. De opgeslagen waarden wijken af van die in gebruik zijn.",
+  "settings.verifyTls.title": "Certificaatcontrole",
+  "settings.verifyTls.description":
+    "Elke aanroep controleert het certificaat van de server. Zet dit alleen uit voor een doel met een zelfondertekend certificaat dat je vertrouwt; de aanroep blijft versleuteld, maar elk certificaat wordt geaccepteerd.",
+  "settings.verifyTls.class.indexers": "Indexers",
+  "settings.verifyTls.class.webhooks": "Webhooks",
+  "settings.verifyTls.class.remote": "Externe bronnen",
+  "settings.verifyTls.hint.indexers":
+    "Zoekopdrachten en downloads bij je indexers en Prowlarr. Alleen het eigen adres van de indexer wordt geraakt.",
+  "settings.verifyTls.hint.webhooks":
+    "Aanroepen van je meldingswebhooks. Alleen het eigen adres van de webhook wordt geraakt.",
+  "settings.verifyTls.hint.remote":
+    "Externe bronnen via FTPS, WebDAV en S3. Een vastgezet certificaat op een bron moet nog steeds kloppen.",
+  "settings.verifyTls.confirm": "Ik begrijp het risico",
+  "settings.verifyTls.confirm.hint":
+    "Aanroepen voor {classes} accepteren elk certificaat, dus iemand onderweg kan ze lezen of wijzigen en de sleutels erin zien.",
+  "settings.verifyTls.save": "Certificaatcontrole opslaan",
+  "settings.verifyTls.saved": "Certificaatcontrole opgeslagen",
+  "settings.verifyTls.footerNote":
+    "Debrid-diensten, de updatecontrole, plug-ininstallaties en back-updoelen controleren altijd. Elke wijziging staat in het activiteitenlogboek.",
+  "settings.verifyTls.warning.title": "De certificaatcontrole staat uit",
+  "settings.verifyTls.warning.body":
+    "Certificaten worden niet gecontroleerd voor {classes}. {count, plural, one {Deze aanroep accepteert} other {Deze aanroepen accepteren}} elk certificaat tot je de controle weer aanzet.",
   "settings.networkPane.restartTitle":
     "Start Gonzo opnieuw om deze instellingen toe te passen",
   "settings.networkPane.reverse.description":

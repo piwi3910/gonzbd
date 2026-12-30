@@ -324,6 +324,28 @@ export const settingsB = {
     "Set with GONZO_PUBLIC_URL or the config file; change it there",
   "settings.networkPane.restartBody":
     "The trusted proxies and the public URL are read when Gonzo starts. The saved values differ from the ones in use.",
+  "settings.verifyTls.title": "Certificate checks",
+  "settings.verifyTls.description":
+    "Every call verifies the server's certificate. Switch it off only for a target with a self-signed certificate that you trust; the call is still encrypted but any certificate is accepted.",
+  "settings.verifyTls.class.indexers": "Indexers",
+  "settings.verifyTls.class.webhooks": "Webhooks",
+  "settings.verifyTls.class.remote": "Remote sources",
+  "settings.verifyTls.hint.indexers":
+    "Searches and downloads from your indexers and Prowlarr. Only the indexer's own address is affected.",
+  "settings.verifyTls.hint.webhooks":
+    "Calls to your notification webhooks. Only the webhook's own address is affected.",
+  "settings.verifyTls.hint.remote":
+    "FTPS, WebDAV and S3 remote sources. A certificate pinned on a source still has to match.",
+  "settings.verifyTls.confirm": "I understand the risk",
+  "settings.verifyTls.confirm.hint":
+    "Calls for {classes} will accept any certificate, so someone on the path could read or change them and see the keys they carry.",
+  "settings.verifyTls.save": "Save certificate checks",
+  "settings.verifyTls.saved": "Certificate checks saved",
+  "settings.verifyTls.footerNote":
+    "Debrid services, the update check, plugin installs and backup destinations always verify. Every change is recorded in the Activity log.",
+  "settings.verifyTls.warning.title": "Certificate checks are off",
+  "settings.verifyTls.warning.body":
+    "Certificates are not verified for {classes}. {count, plural, one {That call accepts} other {Those calls accept}} any certificate until you switch the check back on.",
   "settings.networkPane.restartTitle": "Restart Gonzo to apply these settings",
   "settings.networkPane.reverse.description":
     "What Gonzo believes about the proxy in front of it",

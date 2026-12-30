@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/piwi3910/gonzo/internal/tlsverify"
 )
 
 // FeedRequest asks for an RSS or Atom document (GONZBD-190).
@@ -25,6 +27,9 @@ type FeedRequest struct {
 	// this request may reach although url_fetch_allow_private is off; a
 	// redirect to another host is not trusted.
 	TrustHosts []string
+	// TLSClass names the class of call this is for the switch of GONZBD-345 ("indexers" for an
+	// indexer's own call); empty always verifies. Only the host of URL is ever unverified.
+	TLSClass tlsverify.Class
 }
 
 // FeedResponse is the answer to a FeedRequest.
@@ -53,9 +58,7 @@ func (e *StatusError) Error() string { return "the server answered " + e.Status 
 // no credentials of the URL.
 func (s *Service) FetchFeed(ctx context.Context, fr FeedRequest) (FeedResponse, error) {
 	raw := strings.TrimSpace(fr.URL)
-	clean := func(err error) error {
-		return errors.New(RedactText(strings.ReplaceAll(err.Error(), raw, RedactURL(raw))))
-	}
+	clean := func(err error) error { return cleanFetchErr(err, raw) }
 	u, err := url.Parse(raw)
 	if err != nil {
 		return FeedResponse{}, errors.New("the address cannot be parsed")
@@ -73,6 +76,9 @@ func (s *Service) FetchFeed(ctx context.Context, fr FeedRequest) (FeedResponse, 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), http.NoBody)
 	if err != nil {
 		return FeedResponse{}, clean(err)
+	}
+	if fr.TLSClass.Valid() {
+		req = req.WithContext(tlsverify.WithTarget(req.Context(), fr.TLSClass, u.Hostname()))
 	}
 	req.Header.Set("User-Agent", "gonzo")
 	req.Header.Set("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml, */*")
@@ -105,4 +111,15 @@ func (s *Service) FetchFeed(ctx context.Context, fr FeedRequest) (FeedResponse, 
 		return FeedResponse{}, fmt.Errorf("the feed is larger than the %d byte limit", limit)
 	}
 	return FeedResponse{Body: body, ETag: resp.Header.Get("ETag"), LastModified: resp.Header.Get("Last-Modified")}, nil
+}
+
+// cleanFetchErr is err with the address of raw redacted from its text. A failed certificate check keeps
+// its type, so the caller still has the code and the fingerprint (GONZBD-345).
+func cleanFetchErr(err error, raw string) error {
+	text := RedactText(strings.ReplaceAll(err.Error(), raw, RedactURL(raw)))
+	var te *tlsverify.Error
+	if errors.As(err, &te) {
+		return &tlsverify.Error{Code: te.Code, Fingerprint: te.Fingerprint, Err: errors.New(text)}
+	}
+	return errors.New(text)
 }

@@ -45,3 +45,9 @@ go tool pprof -top -cum cpu.pb.gz
 
 Take the profile while the workload runs (a benchmark scenario, a burst of small jobs), then read
 it with `go tool pprof`. A CPU profile of an idle instance shows only the background tickers.
+
+## Certificate verification is switched off
+
+System health reports `tls_verify_off` (a warning) while certificate verification is off for any class of
+outbound calls (indexers, webhooks, remote sources); it links to Settings, Network. See
+[security.md](security.md#certificate-checks-for-selected-outbound-calls).

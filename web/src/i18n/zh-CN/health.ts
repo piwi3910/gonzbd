@@ -41,6 +41,7 @@ export const zhCNHealth = {
   "diagnostics.health.check.hardlinks_filesystem": "硬链接",
   "diagnostics.health.check.connections_for_line": "与线路速度匹配的连接数",
   "diagnostics.health.check.clock": "时钟",
+  "diagnostics.health.check.tls_verify": "证书检查",
   "diagnostics.health.check.destinations_tls": "备份证书检查",
   "diagnostics.health.fix.servers": "打开服务器",
   "diagnostics.health.fix.storage": "打开存储设置",
@@ -80,6 +81,9 @@ export const zhCNHealth = {
   "diagnostics.health.backup_no_verify.title": "有备份目标不验证其证书",
   "diagnostics.health.backup_no_verify.detail":
     "{names}{count, plural, other {}}接受任何证书，因此路径上的任何人都可能读取或替换发送到那里的备份。请固定证书指纹或使用系统信任的证书，然后重新开启验证。",
+  "diagnostics.health.tls_verify_off.title": "证书验证已关闭",
+  "diagnostics.health.tls_verify_off.detail":
+    "{names} 不验证证书（设置，网络）。路径上的人可能读取或替换这些调用。请固定目标的证书或安装受信任的证书，然后重新开启验证。",
   "diagnostics.health.folders_overlap.title": "文件夹重叠",
   "diagnostics.health.folders_overlap.detail":
     "{pairs}：同一文件夹，或其中一个位于另一个内部。清理其中一个时可能影响另一个的文件；请为每个使用单独的文件夹。",

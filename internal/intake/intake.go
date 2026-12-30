@@ -40,6 +40,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/nzb"
 	"github.com/piwi3910/gonzo/internal/owner"
 	"github.com/piwi3910/gonzo/internal/storage"
+	"github.com/piwi3910/gonzo/internal/tlsverify"
 	"github.com/piwi3910/gonzo/internal/torrentmeta"
 	"github.com/piwi3910/gonzo/internal/unwanted"
 )
@@ -285,6 +286,13 @@ type Options struct {
 	// TLSConfig customises certificate verification of fetches (tests add a
 	// root CA); nil uses the system roots. Verification is always on.
 	TLSConfig *tls.Config
+	// TLSPolicy is the switch of GONZBD-345: while its indexers class is off, a call to an indexer's own
+	// host accepts any certificate. Nil verifies everything. IndexerHost says whether host (lower case,
+	// no port) is the host of a saved indexer; it is asked only while the class is off, and lets the NZB
+	// an indexer result points at be fetched like the indexer's own calls. Nothing else is ever
+	// unverified here: a URL a user submits, an RSS feed and a password list verify.
+	TLSPolicy   *tlsverify.Policy
+	IndexerHost func(ctx context.Context, host string) bool
 	// Marker marks the sockets of fetches with their DSCP value (GONZBD-258):
 	// NZB downloads as "download", feed and indexer calls as "api". Nil marks nothing.
 	Marker *dscp.Marker

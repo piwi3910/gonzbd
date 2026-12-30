@@ -26,6 +26,8 @@ export interface GeneralSettings {
   };
 }
 
+export type TlsClass = "indexers" | "webhooks" | "remote";
+
 export interface NetworkSettings {
   trusted_proxies: string[];
   public_url: string;
@@ -35,6 +37,10 @@ export interface NetworkSettings {
   dns_servers: string[];
   ipv6: "enabled" | "prefer_ipv4" | "disabled";
   dns_status: { server: string; code?: string; at: string }[];
+  /** Whether certificates are verified, per class of outbound calls (GONZBD-345). */
+  verify_tls: Record<TlsClass, boolean>;
+  /** The classes whose verification is off; empty while everything verifies. */
+  unverified_tls: TlsClass[];
   listen: string;
   running: { trusted_proxies: string[]; public_url: string };
   provisioned: ("trusted_proxies" | "public_url")[];

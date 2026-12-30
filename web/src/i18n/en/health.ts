@@ -47,6 +47,7 @@ export const health = {
   "diagnostics.health.check.hardlinks_filesystem": "hard links",
   "diagnostics.health.check.connections_for_line": "connections for the line",
   "diagnostics.health.check.clock": "clock",
+  "diagnostics.health.check.tls_verify": "certificate checks",
   "diagnostics.health.check.destinations_tls": "backup certificate checks",
 
   "diagnostics.health.fix.servers": "Open Servers",
@@ -94,6 +95,10 @@ export const health = {
     "A backup destination does not verify its certificate",
   "diagnostics.health.backup_no_verify.detail":
     "{names} {count, plural, one {accepts} other {accept}} any certificate, so anyone on the path could read or replace the backups sent there. Pin the certificate's fingerprint or use a certificate the system trusts, then switch verification back on.",
+  "diagnostics.health.tls_verify_off.title":
+    "Certificate verification is switched off",
+  "diagnostics.health.tls_verify_off.detail":
+    "Certificates are not verified for {names} (Settings, Network). A host on the path could read or replace those calls. Pin or install a trusted certificate on the target and switch verification back on.",
   "diagnostics.health.folders_overlap.title": "Folders overlap",
   "diagnostics.health.folders_overlap.detail":
     "{pairs}: the same folder, or one lies inside the other. Cleanup of one can then reach the other's files; give each its own folder.",

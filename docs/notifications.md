@@ -316,3 +316,11 @@ for, and with `PUT /api/v1/notifications/log/retention`) and is pruned by the
 main process. It never holds a secret: addresses are stored as host and path with
 token-like path segments and the query removed, and request and response
 previews are scrubbed of every secret of the channel.
+
+## Webhooks with a self-signed certificate
+
+A webhook to a target with a self-signed certificate fails the certificate check. Switch the check off for
+the **Webhooks** class in Settings, Network, Certificate checks; only the webhook's own host is then
+accepted without verification, and the token in its address is redacted from the log as always. Other
+channels (Discord, Slack and so on) always verify. See
+[security.md](security.md#certificate-checks-for-selected-outbound-calls).

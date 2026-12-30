@@ -350,6 +350,28 @@ export const deSettingsB = {
     "Mit GONZO_PUBLIC_URL oder in der Konfigurationsdatei gesetzt; ändern Sie sie dort",
   "settings.networkPane.restartBody":
     "Die vertrauenswürdigen Proxys und die öffentliche URL werden beim Start von Gonzo gelesen. Die gespeicherten Werte weichen von den verwendeten ab.",
+  "settings.verifyTls.title": "Zertifikatsprüfung",
+  "settings.verifyTls.description":
+    "Jeder Aufruf prüft das Zertifikat des Servers. Schalte das nur für ein Ziel mit selbstsigniertem Zertifikat ab, dem du vertraust; der Aufruf bleibt verschlüsselt, akzeptiert aber jedes Zertifikat.",
+  "settings.verifyTls.class.indexers": "Indexer",
+  "settings.verifyTls.class.webhooks": "Webhooks",
+  "settings.verifyTls.class.remote": "Remote-Quellen",
+  "settings.verifyTls.hint.indexers":
+    "Suchen und Downloads bei deinen Indexern und Prowlarr. Betroffen ist nur die eigene Adresse des Indexers.",
+  "settings.verifyTls.hint.webhooks":
+    "Aufrufe deiner Benachrichtigungs-Webhooks. Betroffen ist nur die eigene Adresse des Webhooks.",
+  "settings.verifyTls.hint.remote":
+    "Remote-Quellen über FTPS, WebDAV und S3. Ein an einer Quelle angeheftetes Zertifikat muss weiterhin passen.",
+  "settings.verifyTls.confirm": "Ich kenne das Risiko",
+  "settings.verifyTls.confirm.hint":
+    "Aufrufe für {classes} akzeptieren jedes Zertifikat. Jemand auf dem Weg könnte sie lesen oder ändern und die darin enthaltenen Schlüssel sehen.",
+  "settings.verifyTls.save": "Zertifikatsprüfung speichern",
+  "settings.verifyTls.saved": "Zertifikatsprüfung gespeichert",
+  "settings.verifyTls.footerNote":
+    "Debrid-Dienste, die Update-Prüfung, Plugin-Installationen und Sicherungsziele prüfen immer. Jede Änderung steht im Aktivitätsprotokoll.",
+  "settings.verifyTls.warning.title": "Die Zertifikatsprüfung ist aus",
+  "settings.verifyTls.warning.body":
+    "Zertifikate werden für {classes} nicht geprüft. {count, plural, other {Diese Aufrufe akzeptieren jedes Zertifikat, bis du die Prüfung wieder einschaltest.}}",
   "settings.networkPane.restartTitle":
     "Gonzo neu starten, um diese Einstellungen anzuwenden",
   "settings.networkPane.reverse.description":

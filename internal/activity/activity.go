@@ -261,6 +261,11 @@ func auditTitle(e audit.Entry) (string, string) {
 			return "Unsigned plugins allowed", LevelWarn
 		}
 		return "Unsigned plugins not allowed", LevelInfo
+	case "settings.verify_tls":
+		if off, _ := e.Params["off"].([]string); len(off) > 0 {
+			return "Certificate verification switched off for some calls", LevelWarn
+		}
+		return "Certificate verification is on for every call", LevelInfo
 	case "push.refused":
 		return "Notification action refused", LevelWarn
 	}

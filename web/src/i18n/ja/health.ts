@@ -43,6 +43,7 @@ export const jaHealth = {
   "diagnostics.health.check.hardlinks_filesystem": "ハードリンク",
   "diagnostics.health.check.connections_for_line": "回線に対する接続数",
   "diagnostics.health.check.clock": "クロック",
+  "diagnostics.health.check.tls_verify": "証明書の確認",
   "diagnostics.health.check.destinations_tls": "バックアップ先の証明書チェック",
   "diagnostics.health.fix.servers": "サーバーを開く",
   "diagnostics.health.fix.storage": "ストレージ設定を開く",
@@ -88,6 +89,9 @@ export const jaHealth = {
     "証明書を検証しないバックアップ先があります",
   "diagnostics.health.backup_no_verify.detail":
     "{names} ({count, plural, other {# 件}}) はどの証明書も受け入れるため、経路上の第三者が、送信されたバックアップを読み取ったり差し替えたりできます。証明書のフィンガープリントを固定するか、システムが信頼する証明書を使用して、検証を再び有効にしてください。",
+  "diagnostics.health.tls_verify_off.title": "証明書の検証がオフです",
+  "diagnostics.health.tls_verify_off.detail":
+    "{names} では証明書を検証していません (設定、ネットワーク)。経路上の第三者がこれらの呼び出しを読み取ったり差し替えたりできます。接続先の証明書を固定するか信頼できる証明書を導入して、検証を再びオンにしてください。",
   "diagnostics.health.folders_overlap.title": "フォルダーが重複しています",
   "diagnostics.health.folders_overlap.detail":
     "{pairs}: 同じフォルダーか、一方がもう一方の内側にあります。一方のクリーンアップがもう一方のファイルに及ぶ可能性があるため、それぞれ別のフォルダーにしてください。",

@@ -46,6 +46,7 @@ export const svHealth = {
   "diagnostics.health.check.hardlinks_filesystem": "hårda länkar",
   "diagnostics.health.check.connections_for_line": "anslutningar för linjen",
   "diagnostics.health.check.clock": "klocka",
+  "diagnostics.health.check.tls_verify": "certifikatkontroll",
   "diagnostics.health.check.destinations_tls":
     "certifikatkontroller för säkerhetskopior",
   "diagnostics.health.fix.servers": "Öppna Servrar",
@@ -92,6 +93,9 @@ export const svHealth = {
     "Ett mål för säkerhetskopior verifierar inte sitt certifikat",
   "diagnostics.health.backup_no_verify.detail":
     "{names} {count, plural, one {godtar} other {godtar}} vilket certifikat som helst, så vem som helst på vägen kan läsa eller byta ut säkerhetskopiorna som skickas dit. Fäst certifikatets fingeravtryck eller använd ett certifikat som systemet litar på och slå sedan på verifieringen igen.",
+  "diagnostics.health.tls_verify_off.title": "Certifikatkontrollen är avstängd",
+  "diagnostics.health.tls_verify_off.detail":
+    "Certifikat kontrolleras inte för {names} (Inställningar, Nätverk). Någon på vägen kan läsa eller ersätta dessa anrop. Nåla fast målets certifikat eller installera ett betrott och slå på kontrollen igen.",
   "diagnostics.health.folders_overlap.title": "Mappar överlappar",
   "diagnostics.health.folders_overlap.detail":
     "{pairs}: samma mapp, eller så ligger den ena i den andra. Rensning av den ena kan då nå den andras filer; ge varje mapp en egen plats.",

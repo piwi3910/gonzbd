@@ -46,6 +46,7 @@ export const esHealth = {
   "diagnostics.health.check.hardlinks_filesystem": "enlaces físicos",
   "diagnostics.health.check.connections_for_line": "conexiones para la línea",
   "diagnostics.health.check.clock": "reloj",
+  "diagnostics.health.check.tls_verify": "comprobación de certificados",
   "diagnostics.health.check.destinations_tls":
     "comprobación de certificados de copias de seguridad",
   "diagnostics.health.fix.servers": "Abrir Servidores",
@@ -93,6 +94,10 @@ export const esHealth = {
     "Un destino de copia de seguridad no verifica su certificado",
   "diagnostics.health.backup_no_verify.detail":
     "{names} {count, plural, one {acepta} other {aceptan}} cualquier certificado, así que cualquiera en la ruta podría leer o sustituir las copias de seguridad enviadas allí. Fije la huella del certificado o use un certificado de confianza del sistema y vuelva a activar la verificación.",
+  "diagnostics.health.tls_verify_off.title":
+    "La verificación de certificados está desactivada",
+  "diagnostics.health.tls_verify_off.detail":
+    "No se verifican los certificados de {names} (Ajustes, Red). Alguien en el camino podría leer o sustituir esas llamadas. Fija el certificado del destino o instala uno de confianza y vuelve a activar la verificación.",
   "diagnostics.health.folders_overlap.title": "Las carpetas se solapan",
   "diagnostics.health.folders_overlap.detail":
     "{pairs}: es la misma carpeta o una está dentro de la otra. La limpieza de una puede afectar a los archivos de la otra; asigne a cada una su propia carpeta.",

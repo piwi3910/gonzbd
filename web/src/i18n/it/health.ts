@@ -46,6 +46,7 @@ export const itHealth = {
   "diagnostics.health.check.hardlinks_filesystem": "hard link",
   "diagnostics.health.check.connections_for_line": "connessioni per la linea",
   "diagnostics.health.check.clock": "orologio",
+  "diagnostics.health.check.tls_verify": "controllo dei certificati",
   "diagnostics.health.check.destinations_tls":
     "controlli dei certificati dei backup",
   "diagnostics.health.fix.servers": "Apri Server",
@@ -91,6 +92,10 @@ export const itHealth = {
     "Una destinazione di backup non verifica il certificato",
   "diagnostics.health.backup_no_verify.detail":
     "{names} {count, plural, one {accetta} other {accettano}} qualsiasi certificato, quindi chiunque sul percorso potrebbe leggere o sostituire i backup inviati. Fissare l’impronta del certificato o usare un certificato di cui il sistema si fida, poi riattivare la verifica.",
+  "diagnostics.health.tls_verify_off.title":
+    "La verifica dei certificati è disattivata",
+  "diagnostics.health.tls_verify_off.detail":
+    "I certificati non vengono verificati per {names} (Impostazioni, Rete). Qualcuno lungo il percorso potrebbe leggere o sostituire queste chiamate. Fissa il certificato della destinazione o installane uno attendibile, poi riattiva la verifica.",
   "diagnostics.health.folders_overlap.title": "Cartelle sovrapposte",
   "diagnostics.health.folders_overlap.detail":
     "{pairs}: la stessa cartella, o una si trova dentro l’altra. La pulizia dell’una può allora raggiungere i file dell’altra; assegnare a ciascuna la propria cartella.",
