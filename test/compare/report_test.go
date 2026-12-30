@@ -249,6 +249,9 @@ var claimRE = regexp.MustCompile(`(?i)\b(faster|slower|fastest|slowest|quicker|s
 // benchLinkRE matches a link (or plain path) into the benchmark documentation.
 var benchLinkRE = regexp.MustCompile(`(docs/)?benchmarks/`)
 
+// inlineCodeRE matches a backtick code span, which names something rather than claims it.
+var inlineCodeRE = regexp.MustCompile("`[^`]*`")
+
 // whitelisted documents are measurements themselves (the spikes record what
 // was measured and how) or the benchmark report.
 func whitelisted(rel string) bool {
@@ -275,7 +278,8 @@ func unlinkedClaims(text string) []int {
 			if inFence {
 				continue
 			}
-			if hit < 0 && claimRE.MatchString(l) {
+			// Inline code (a setting key such as `alt-speed-up`) is a name, not a claim.
+			if hit < 0 && claimRE.MatchString(inlineCodeRE.ReplaceAllString(l, "")) {
 				hit = start + i + 1
 			}
 			linked = linked || benchLinkRE.MatchString(l)
@@ -348,6 +352,8 @@ func TestUnlinkedClaimsScanner(t *testing.T) {
 		{"link in the next line of the same paragraph", "It is 3x faster\nthan before ([report](benchmarks/README.md)).\n", 0},
 		{"other paragraph does not count", "It is slower.\n\nSee [report](benchmarks/README.md).\n", 1},
 		{"list items are separate", "- faster\n- see [report](benchmarks/README.md)\n", 1},
+		{"setting key in code is not a claim", "Maps `alt-speed-up` to the upload limit.\n", 0},
+		{"claim outside the code span still counts", "`alt-speed-up` is faster.\n", 1},
 		{"no claim", "Gonzo extracts RAR archives.\n", 0},
 		{"memory comparison", "Uses less memory than SABnzbd.\n", 1},
 		{"code fence ignored", "```\nfaster\n```\n", 0},

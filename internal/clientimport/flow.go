@@ -41,7 +41,10 @@ type Options struct {
 	// TorrentPortFixed is set when the environment fixes the listening port
 	// of the torrent client; an imported port is then not applied.
 	TorrentPortFixed bool
-	Logger           *slog.Logger
+	// OnSchedule runs after an apply or rollback changed the scheduler's
+	// rules, so the running scheduler reads them again.
+	OnSchedule func(ctx context.Context) error
+	Logger     *slog.Logger
 
 	// failAt, for tests, fails the apply at the item with this key after the
 	// items before it were written.
@@ -182,6 +185,8 @@ type state struct {
 	// settings are the rows an import may write; portFixed as in Options.
 	settings  map[string]string
 	portFixed bool
+	// altRules are the alternative-speed rules here, as dupKey strings.
+	altRules map[string]bool
 }
 
 type catRow struct {
@@ -232,6 +237,9 @@ func (f *Flow) loadState(ctx context.Context) (state, error) {
 		return st, err
 	}
 	st.portFixed = f.o.TorrentPortFixed
+	if st.altRules, err = readAltRules(ctx, db); err != nil {
+		return st, err
+	}
 	if f.o.Folders != nil {
 		st.complete, st.incomplete = f.o.Folders.Complete(), f.o.Folders.Incomplete()
 	}

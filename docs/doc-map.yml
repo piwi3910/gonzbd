@@ -92,6 +92,10 @@ rules:
     code: [internal/qbitimport/**]
     docs: [docs/qbittorrent-migration.md, docs/api.md]
 
+  - name: Transmission import
+    code: [internal/transmissionimport/**]
+    docs: [docs/transmission-migration.md, docs/api.md]
+
   - name: download engine
     code:
       - internal/engine/**

@@ -25,6 +25,11 @@ type snapshot struct {
 	// made before they were part of it.
 	Settings      map[string]string `json:"settings,omitempty"`
 	SettingsTaken bool              `json:"settings_taken,omitempty"`
+	// Schedules are the scheduler's rules before an import added one; set
+	// only when it did (SchedulesTaken), so a rollback of any other import
+	// leaves the rules alone.
+	Schedules      []RawRow `json:"schedules,omitempty"`
+	SchedulesTaken bool     `json:"schedules_taken,omitempty"`
 	// Storage is set only when the import changed the folders.
 	Storage *snapStorage `json:"storage,omitempty"`
 }
@@ -92,6 +97,11 @@ func restore(ctx context.Context, tx *sql.Tx, snap snapshot) error {
 	}
 	if snap.SettingsTaken {
 		if err := restoreSettings(ctx, tx, snap.Settings); err != nil {
+			return err
+		}
+	}
+	if snap.SchedulesTaken {
+		if err := restoreSchedules(ctx, tx, snap.Schedules); err != nil {
 			return err
 		}
 	}
@@ -224,6 +234,7 @@ func column(ctx context.Context, tx *sql.Tx, q string) ([]string, error) {
 type RollbackResult struct {
 	ImportID     string `json:"import_id"`
 	RolledBackAt string `json:"rolled_back_at"`
+	schedules    bool   // the rollback restored the scheduler's rules
 }
 
 // Rollback implements Engine: it restores servers, categories, API keys and
@@ -259,7 +270,7 @@ func (f *Flow) Rollback(ctx context.Context, id string) (any, error) {
 		if err := restore(ctx, tx, snap); err != nil {
 			return err
 		}
-		res = RollbackResult{ImportID: curID, RolledBackAt: nowStr()}
+		res = RollbackResult{ImportID: curID, RolledBackAt: nowStr(), schedules: snap.SchedulesTaken}
 		_, err = tx.ExecContext(ctx, `UPDATE client_imports SET rolled_back_at = ?, snapshot = '' WHERE id = ?`, res.RolledBackAt, curID)
 		return err
 	})
@@ -270,6 +281,11 @@ func (f *Flow) Rollback(ctx context.Context, id string) (any, error) {
 		return nil, fmt.Errorf("clientimport: rollback: %w", err)
 	}
 	f.reloadFolders(ctx)
+	if f.o.OnSchedule != nil && res.schedules {
+		if err := f.o.OnSchedule(ctx); err != nil {
+			f.o.Logger.Warn("settings import: reload of the schedule after the rollback failed", "client", f.p.Client(), "err", err)
+		}
+	}
 	if f.o.OnChange != nil {
 		if err := f.o.OnChange(ctx); err != nil {
 			f.o.Logger.Warn("settings import: reload after the rollback failed", "client", f.p.Client(), "err", err)

@@ -86,6 +86,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/timedstatus"
 	"github.com/piwi3910/gonzo/internal/torrentdl"
 	"github.com/piwi3910/gonzo/internal/torrentnet"
+	"github.com/piwi3910/gonzo/internal/transmissionimport"
 	"github.com/piwi3910/gonzo/internal/tuning"
 	"github.com/piwi3910/gonzo/internal/unimported"
 	"github.com/piwi3910/gonzo/internal/unwanted"
@@ -1234,6 +1235,16 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// JDownloader (GONZBD-340): the cfg files, one parser on the shared flow.
 	importHub.Register(jdimport.Client, clientimport.NewFlow(jdimport.New(), clientimport.Options{
 		Store: st, Folders: folders, Logger: logger, OnChange: mgr.Reload,
+		BackupFirst: func(ctx context.Context) (string, error) {
+			it, err := backups.Create(ctx, backup.KindBeforeImport)
+			return it.Name, err
+		},
+	}))
+	// Transmission (GONZBD-339): one parser on the shared flow; its alternative
+	// speed schedule is added to the scheduler's rules.
+	importHub.Register(transmissionimport.Client, clientimport.NewFlow(transmissionimport.New(), clientimport.Options{
+		Store: st, Folders: folders, Logger: logger, OnChange: mgr.Reload, TorrentPortFixed: portFixed,
+		OnSchedule: sched.Reload,
 		BackupFirst: func(ctx context.Context) (string, error) {
 			it, err := backups.Create(ctx, backup.KindBeforeImport)
 			return it.Name, err
