@@ -259,3 +259,24 @@ func TestNoPipelining(t *testing.T) {
 		t.Fatalf("pipelined commands were answered: %q", rest)
 	}
 }
+
+// TestFaultDropBody fails if DropBody does not cut the article off mid-body
+// for the tries it names, or drops one it does not name.
+func TestFaultDropBody(t *testing.T) {
+	rel := smallRelease()
+	id := anyID(rel)
+	s := NewServer(t, Options{Articles: rel.Articles, DropBody: func(_ string, n int) bool { return n < 1 }})
+	c := dialRaw(t, s)
+	c.send("BODY <" + id + ">")
+	_ = c.c.SetReadDeadline(time.Now().Add(3 * time.Second))
+	got, err := io.ReadAll(c.br)
+	if err != nil || len(got) == 0 || len(got) >= len(rel.Articles[id]) || strings.HasSuffix(string(got), "\r\n.\r\n") {
+		t.Fatalf("first try: %d bytes of %d, err %v; want a cut-off body", len(got), len(rel.Articles[id]), err)
+	}
+	d := dialRaw(t, s)
+	d.line() // greeting
+	d.send("BODY <" + id + ">")
+	if l := d.line(); !strings.HasPrefix(l, "222") {
+		t.Fatalf("second try answered %q, want 222", l)
+	}
+}

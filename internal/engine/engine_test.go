@@ -325,15 +325,27 @@ func TestTransientErrorsRetryBounded(t *testing.T) {
 	})
 
 	t.Run("server drops connections", func(t *testing.T) {
+		// Every article is cut off mid-body on its first two tries and served on
+		// the third, so the retry budget (8) covers it whatever the timing.
+		// A per-connection byte budget (DropAfterBytes) made this flaky: each
+		// connection then served one article and died on the next, so which
+		// tries failed depended on how the workers interleaved over the slots,
+		// and one article could land on a dying connection eight times running.
+		const drops = 2
 		v := newEnv(t)
 		rel := smallRelease(6)
-		oneServer(v, t, rel, nntptest.Options{DropAfterBytes: 150_000}, 3)
+		srv := oneServer(v, t, rel, nntptest.Options{DropBody: func(_ string, n int) bool { return n < drops }}, 3)
 		j := v.submit("drops", rel)
 		v.start(v.engine(func(o *Options) { o.MaxAttempts = 8 }))
 		if d := v.waitState(j.ID, wait, job.Completed, job.Failed); d.State != job.Completed {
 			t.Fatalf("state %s: %s", d.State, d.Explanation)
 		}
 		checkOutput(t, filepath.Join(v.comp, "drops"), rel)
+		for id, n := range srv.Stats().BodyRequests {
+			if n != drops+1 {
+				t.Fatalf("%s asked %d times, want %d (%d dropped, then served)", id, n, drops+1, drops)
+			}
+		}
 	})
 }
 

@@ -60,6 +60,15 @@ type Options struct {
 	// the connection, as some providers do for a random request. It is called
 	// concurrently and must be safe for that.
 	Error500 func(verb, id string, n int) bool
+	// DropBody, when set, is asked before a BODY is answered, with the id and
+	// how many earlier BODY requests the id had (0 for the first); true sends
+	// the status line and the first half of the article, then closes the
+	// connection, as a server that drops mid-article does. Unlike
+	// DropAfterBytes it depends on the article and the try, not on how the
+	// requests happen to be spread over connections, so a test can bound how
+	// often one article fails. It is called concurrently and must be safe for
+	// that.
+	DropBody func(id string, n int) bool
 	// Gauge, when set, counts the served connections of every server that
 	// shares it, so a test can assert the most connections open at once across
 	// several servers (the endpoints of one account).
@@ -549,6 +558,12 @@ func (ss *session) article(verb string, args []string) {
 		fmt.Fprintf(ss.bw, "223 0 <%s>\r\n", id)
 	case "BODY":
 		fmt.Fprintf(ss.bw, "222 0 <%s>\r\n", id)
+		if s.o.DropBody != nil && s.o.DropBody(id, n) {
+			_, _ = ss.bw.Write(body[:len(body)/2])
+			_ = ss.bw.Flush()
+			_ = ss.c.Close()
+			return
+		}
 		_, _ = ss.bw.Write(body)
 		ss.reply(".\r\n")
 	case "ARTICLE":
