@@ -34,6 +34,10 @@ export const plDashboard = {
   "dashboard.dashboard.completedToday": "Ukończone dzisiaj",
   "dashboard.dashboard.connections": "Połączenia",
   "dashboard.dashboard.customize": "Dostosuj",
+  "dashboard.discover.empty": "Brak nowych dopasowań w Twoich kanałach.",
+  "dashboard.discover.error": "Nie udało się wczytać listy.",
+  "dashboard.discover.link": "Szukaj",
+  "dashboard.discover.title": "Odkrywaj",
   "dashboard.edit.bar": "Dostosuj pulpit",
   "dashboard.edit.banner":
     "Dostosowywanie pulpitu. Przeciągnij kartę za uchwyt albo ustaw fokus na uchwycie i użyj strzałek. Wybierz szerokość lub ukryj to, czego nie używasz.",

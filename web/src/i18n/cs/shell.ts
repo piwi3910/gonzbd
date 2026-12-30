@@ -321,6 +321,9 @@ export const csShell = {
   "prefs.cards.completed.sub": "Úlohy a bajty oproti včerejšku",
   "prefs.cards.health.label": "Stav článků",
   "prefs.cards.health.sub": "Podíl nalezených článků",
+  "prefs.cards.discoverFeed.label": "Kanál Objevovat",
+  "prefs.cards.discoverFeed.sub":
+    "Nové položky kanálů, které odpovídaly a nebyly přidány",
   "prefs.cards.downloads.label": "Aktivní podle protokolu",
   "prefs.cards.downloads.sub": "Stahování a rychlost každého protokolu",
   "prefs.cards.protocolVolume.label": "Objem podle protokolu",

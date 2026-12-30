@@ -316,6 +316,9 @@ export const shell = {
   "prefs.cards.completed.sub": "Jobs and bytes against yesterday",
   "prefs.cards.health.label": "Article health",
   "prefs.cards.health.sub": "Share of articles found",
+  "prefs.cards.discoverFeed.label": "Discover feed",
+  "prefs.cards.discoverFeed.sub":
+    "New feed items that matched and were not added",
   "prefs.cards.downloads.label": "Active by protocol",
   "prefs.cards.downloads.sub": "Downloads and speed of each protocol",
   "prefs.cards.protocolVolume.label": "Volume by protocol",

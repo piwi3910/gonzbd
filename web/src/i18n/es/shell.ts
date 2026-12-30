@@ -324,6 +324,9 @@ export const esShell = {
   "prefs.cards.completed.sub": "Tareas y bytes frente a ayer",
   "prefs.cards.health.label": "Estado de los artículos",
   "prefs.cards.health.sub": "Proporción de artículos encontrados",
+  "prefs.cards.discoverFeed.label": "Feed Descubrir",
+  "prefs.cards.discoverFeed.sub":
+    "Elementos nuevos de los feeds que coinciden y no se añadieron",
   "prefs.cards.downloads.label": "Activas por protocolo",
   "prefs.cards.downloads.sub": "Descargas y velocidad de cada protocolo",
   "prefs.cards.protocolVolume.label": "Volumen por protocolo",

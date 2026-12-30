@@ -33,6 +33,10 @@ export const csDashboard = {
   "dashboard.dashboard.completedToday": "Dnes dokončeno",
   "dashboard.dashboard.connections": "Připojení",
   "dashboard.dashboard.customize": "Přizpůsobit",
+  "dashboard.discover.empty": "Ve vašich kanálech nejsou žádné nové shody.",
+  "dashboard.discover.error": "Seznam se nepodařilo načíst.",
+  "dashboard.discover.link": "Hledat",
+  "dashboard.discover.title": "Objevovat",
   "dashboard.edit.bar": "Upravit nástěnku",
   "dashboard.edit.banner":
     "Úprava nástěnky. Kartu přetáhněte za úchyt, nebo na úchyt přesuňte fokus a použijte šipky. Vyberte šířku nebo skryjte, co nepoužíváte.",

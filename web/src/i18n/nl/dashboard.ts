@@ -34,6 +34,10 @@ export const nlDashboard = {
   "dashboard.dashboard.completedToday": "Vandaag voltooid",
   "dashboard.dashboard.connections": "Verbindingen",
   "dashboard.dashboard.customize": "Aanpassen",
+  "dashboard.discover.empty": "Geen nieuwe treffers in je feeds.",
+  "dashboard.discover.error": "De lijst kon niet worden geladen.",
+  "dashboard.discover.link": "Zoeken",
+  "dashboard.discover.title": "Ontdekken",
   "dashboard.edit.bar": "Dashboard aanpassen",
   "dashboard.edit.banner":
     "Dashboard aanpassen. Sleep een kaart aan het handvat, of zet de focus op het handvat en gebruik de pijltjestoetsen. Kies een breedte of verberg wat je niet gebruikt.",

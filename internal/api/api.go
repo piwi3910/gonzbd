@@ -499,6 +499,7 @@ func (a *API) Routes(mux interface {
 	a.queueOrderRoutes(h)     // GONZBD-157
 	a.quotaRoutes(h)          // GONZBD-242
 	a.rssRoutes(h)            // GONZBD-190
+	a.dashboardRoutes(h)      // GONZBD-331
 	a.indexerRoutes(h)        // GONZBD-201, GONZBD-202
 	a.healthRoutes(h)         // GONZBD-195
 	a.protocolHealthRoutes(h) // GONZBD-280

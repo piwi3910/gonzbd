@@ -4807,6 +4807,55 @@ paths:
                         at: { type: string, format: date-time }
         "400": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/dashboard/discover:
+    get:
+      x-required-scope: read
+      summary: The Discover feed card of the dashboard (GONZBD-331)
+      description: >
+        The newest items the user's RSS feeds offered that matched one of the
+        feed's rules and were not added: the items of a feed's first fetch (taken
+        as the past) and the ones that could not be taken, such as a torrent
+        from a feed that takes none. Only feeds that are on count. Nothing is
+        fetched when this is read: the list comes from what the feeds stored, so
+        it needs no call to an indexer. `available` says an indexer or an RSS
+        feed that is on exists; without one the dashboard does not show the
+        card. At most `limit` items come back, newest first; a title is cut at
+        200 characters.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 25, default: 10 }
+      responses:
+        "200":
+          description: The items.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [available, limit, items]
+                properties:
+                  available: { type: boolean }
+                  limit: { type: integer }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [kind, title, size, indexer, feed_id, at, age_seconds]
+                      properties:
+                        kind: { type: string, enum: [nzb, torrent] }
+                        title: { type: string }
+                        size:
+                          { type: integer, description: Bytes, 0 when unknown. }
+                        indexer:
+                          { type: string, description: The name of the feed. }
+                        feed_id: { type: string }
+                        at:
+                          type: string
+                          format: date-time
+                          description: When it was published, else first listed.
+                        age_seconds: { type: integer }
+        "400": { $ref: "#/components/responses/Error" }
   /api/v1/notifications/log:
     get:
       x-required-scope: read
@@ -12844,6 +12893,7 @@ components:
                         running,
                         completed,
                         health,
+                        discover-feed,
                       ]
                   width:
                     {

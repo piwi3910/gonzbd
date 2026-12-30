@@ -323,6 +323,9 @@ export const svShell = {
   "prefs.cards.completed.sub": "Jobb och byte jämfört med igår",
   "prefs.cards.health.label": "Artikelhälsa",
   "prefs.cards.health.sub": "Andel hittade artiklar",
+  "prefs.cards.discoverFeed.label": "Upptäck-flöde",
+  "prefs.cards.discoverFeed.sub":
+    "Nya flödesobjekt som matchade och inte lades till",
   "prefs.cards.downloads.label": "Aktiva per protokoll",
   "prefs.cards.downloads.sub": "Nedladdningar och hastighet per protokoll",
   "prefs.cards.protocolVolume.label": "Volym per protokoll",

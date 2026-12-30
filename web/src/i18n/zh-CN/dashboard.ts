@@ -28,6 +28,10 @@ export const zhCNDashboard = {
   "dashboard.dashboard.completedToday": "今日已完成",
   "dashboard.dashboard.connections": "连接",
   "dashboard.dashboard.customize": "自定义",
+  "dashboard.discover.empty": "您的订阅源中没有新的匹配项。",
+  "dashboard.discover.error": "无法加载列表。",
+  "dashboard.discover.link": "搜索",
+  "dashboard.discover.title": "发现",
   "dashboard.edit.bar": "自定义仪表盘",
   "dashboard.edit.banner":
     "正在自定义仪表盘。拖动卡片的手柄，或将焦点移到手柄上并按方向键。选择宽度，或隐藏不用的卡片。",

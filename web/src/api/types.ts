@@ -1517,3 +1517,23 @@ export interface StatsCost {
     next_reset?: string;
   }[];
 }
+
+/** GET /api/v1/dashboard/discover (GONZBD-331). */
+export interface DiscoverItem {
+  kind: "nzb" | "torrent";
+  title: string;
+  /** Bytes, 0 when the feed does not say. */
+  size: number;
+  /** The name of the feed the item came from. */
+  indexer: string;
+  feed_id: string;
+  at: string;
+  age_seconds: number;
+}
+
+export interface DiscoverFeed {
+  /** An indexer or an RSS feed that is on exists. */
+  available: boolean;
+  limit: number;
+  items: DiscoverItem[];
+}

@@ -314,6 +314,8 @@ export const zhCNShell = {
   "prefs.cards.completed.sub": "任务和字节数与昨天对比",
   "prefs.cards.health.label": "文章健康度",
   "prefs.cards.health.sub": "找到的文章占比",
+  "prefs.cards.discoverFeed.label": "发现订阅源",
+  "prefs.cards.discoverFeed.sub": "已匹配但未添加的新订阅源条目",
   "prefs.cards.downloads.label": "按协议的活动下载",
   "prefs.cards.downloads.sub": "各协议的下载与速度",
   "prefs.cards.protocolVolume.label": "按协议的流量",

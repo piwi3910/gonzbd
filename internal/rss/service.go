@@ -289,7 +289,8 @@ func (s *Service) fetch(ctx context.Context, f Feed) (Summary, error) {
 		// The first fetch of a feed: what it lists now is the past.
 		sum.Seeded = true
 		for _, it := range items {
-			rows = append(rows, Seen{FeedID: f.ID, Key: it.Key(), Title: it.Title, State: StateSeen})
+			d := rs.Evaluate(it, now)
+			rows = append(rows, seenOf(f.ID, it, StateSeen, d.Outcome == DecisionAccept && it.Link != ""))
 		}
 	default:
 		// The feed lists newest first; add the oldest first, so the queue
@@ -309,7 +310,7 @@ func (s *Service) fetch(ctx context.Context, f Feed) (Summary, error) {
 				// A torrent joins a swarm and shows this server's address to its peers: only a feed that was set to
 				// take torrents does that. The item is remembered, so the history says why and nothing is fetched.
 				sum.Failed++
-				rows = append(rows, Seen{FeedID: f.ID, Key: key, Title: it.Title, State: StateFailed, Rule: d.Rule, Detail: ErrTorrentOff})
+				rows = append(rows, withRule(seenOf(f.ID, it, StateFailed, true), d.Rule, ErrTorrentOff))
 				continue
 			}
 			sub, serr := s.submission(ctx, f, it, d)
@@ -324,8 +325,7 @@ func (s *Service) fetch(ctx context.Context, f Feed) (Summary, error) {
 				rows = append(rows, Seen{FeedID: f.ID, Key: key, Title: it.Title, State: StateTaken, JobID: firstID(ids), Rule: d.Rule})
 			case isRefusal(serr):
 				sum.Failed++
-				rows = append(rows, Seen{FeedID: f.ID, Key: key, Title: it.Title, State: StateFailed, Rule: d.Rule,
-					Detail: intake.RedactText(serr.Error())})
+				rows = append(rows, withRule(seenOf(f.ID, it, StateFailed, true), d.Rule, intake.RedactText(serr.Error())))
 			default:
 				// Shutdown or a database error: nothing is remembered for this
 				// item, so the next fetch tries it again.
@@ -357,6 +357,16 @@ func (s *Service) fetch(ctx context.Context, f Feed) (Summary, error) {
 		s.emit(Event{Type: "rss.taken", Level: "info", Title: fmt.Sprintf("%s: %s added", f.Name, plural(sum.Taken, "item")), Detail: detail, FeedID: f.ID})
 	}
 	return sum, nil
+}
+
+// seenOf is the memory of an item with what the Discover card shows of it.
+func seenOf(feedID string, it Item, state string, matched bool) Seen {
+	return Seen{FeedID: feedID, Key: it.Key(), Title: it.Title, State: state, Size: it.Size, Published: it.Published, Torrent: it.IsTorrent(), Matched: matched}
+}
+
+func withRule(s Seen, rule int, detail string) Seen {
+	s.Rule, s.Detail = rule, detail
+	return s
 }
 
 func (s *Service) remember(ctx context.Context, rows []Seen, now time.Time) error {

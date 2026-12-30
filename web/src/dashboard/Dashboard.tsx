@@ -57,6 +57,11 @@ import {
   QuotaCard,
   ScheduleCard,
 } from "./ExtraCards.tsx";
+import {
+  DiscoverFeedCard,
+  discoverShown,
+  useDiscoverFeed,
+} from "./DiscoverFeedCard.tsx";
 import { PostProcessingCard } from "./PostProcessingCard.tsx";
 import { ServersCard } from "./ServersCard.tsx";
 import {
@@ -188,6 +193,12 @@ export function Dashboard() {
   const live = useLive();
   const { prefs, loaded: prefsLoaded, save } = usePrefs();
   const health = useProtocolHealth();
+  // The Discover feed card asks the server only when a layout holds it (GONZBD-331).
+  const wantsDiscover = [
+    prefs.dashboard.cards,
+    ...Object.values(prefs.dashboard.layouts ?? {}),
+  ].some((l) => l?.some((c) => c.id === "discover-feed" && !c.hidden));
+  const discover = useDiscoverFeed(wantsDiscover);
   const [range, setRange] = useState(prefs.time_range);
   // The saved time range applies once, when the preferences arrive.
   const rangeSynced = useRef(false);
@@ -725,6 +736,9 @@ export function Dashboard() {
     activity: () => <ActivityCard />,
     bottleneck: () => <BottleneckCard />,
     quota: () => <QuotaCard />,
+    "discover-feed": () => (
+      <DiscoverFeedCard state={discover.state} onRetry={discover.reload} />
+    ),
   };
   const editing = useRoute() === "customize";
   const sectionRoutesOf = (id: SectionId) => sectionRoutes(id, health);
@@ -794,7 +808,12 @@ export function Dashboard() {
       )}
       <LayoutEditor inUse={inUse}>
         {({ cards, editing: on }) => {
-          const layout = cards.filter((c) => !c.hidden);
+          // The Discover feed card is ignored while no indexer and no RSS feed exists, except in Customize.
+          const layout = cards.filter(
+            (c) =>
+              !c.hidden &&
+              (c.id !== "discover-feed" || on || discoverShown(discover.state)),
+          );
           // The protocol-neutral cards come first, then a section for each protocol in use with its own cards.
           const neutral = layout.filter((c) => !sectionOfCard(c.id));
           const sections = SECTIONS.map((def) => ({

@@ -34,6 +34,10 @@ export const itDashboard = {
   "dashboard.dashboard.completedToday": "Completati oggi",
   "dashboard.dashboard.connections": "Connessioni",
   "dashboard.dashboard.customize": "Personalizza",
+  "dashboard.discover.empty": "Nessuna nuova corrispondenza nei tuoi feed.",
+  "dashboard.discover.error": "Impossibile caricare l'elenco.",
+  "dashboard.discover.link": "Cerca",
+  "dashboard.discover.title": "Scopri",
   "dashboard.edit.bar": "Personalizza la dashboard",
   "dashboard.edit.banner":
     "Personalizzazione della dashboard. Trascina una scheda dalla maniglia, oppure porta il focus sulla maniglia e usa le frecce. Scegli una larghezza o nascondi ciò che non usi.",

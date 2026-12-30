@@ -35,6 +35,10 @@ export const deDashboard = {
   "dashboard.dashboard.completedToday": "Heute abgeschlossen",
   "dashboard.dashboard.connections": "Verbindungen",
   "dashboard.dashboard.customize": "Anpassen",
+  "dashboard.discover.empty": "Keine neuen Treffer in deinen Feeds.",
+  "dashboard.discover.error": "Die Liste konnte nicht geladen werden.",
+  "dashboard.discover.link": "Suchen",
+  "dashboard.discover.title": "Entdecken",
   "dashboard.edit.bar": "Dashboard anpassen",
   "dashboard.edit.banner":
     "Dashboard anpassen. Ziehe eine Karte am Griff, oder setze den Fokus auf den Griff und drücke die Pfeiltasten. Wähle eine Breite oder blende aus, was du nicht brauchst.",

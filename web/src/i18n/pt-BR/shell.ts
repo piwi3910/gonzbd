@@ -324,6 +324,9 @@ export const ptBRShell = {
   "prefs.cards.completed.sub": "Tarefas e bytes em relação a ontem",
   "prefs.cards.health.label": "Integridade dos artigos",
   "prefs.cards.health.sub": "Parcela de artigos encontrados",
+  "prefs.cards.discoverFeed.label": "Feed Descobrir",
+  "prefs.cards.discoverFeed.sub":
+    "Novos itens dos feeds que combinaram e não foram adicionados",
   "prefs.cards.downloads.label": "Ativos por protocolo",
   "prefs.cards.downloads.sub": "Downloads e velocidade de cada protocolo",
   "prefs.cards.protocolVolume.label": "Volume por protocolo",

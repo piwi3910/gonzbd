@@ -331,6 +331,9 @@ export const deShell = {
   "prefs.cards.completed.sub": "Aufträge und Bytes im Vergleich zu gestern",
   "prefs.cards.health.label": "Artikelzustand",
   "prefs.cards.health.sub": "Anteil gefundener Artikel",
+  "prefs.cards.discoverFeed.label": "Entdecken-Feed",
+  "prefs.cards.discoverFeed.sub":
+    "Neue Feed-Einträge, die passten und nicht hinzugefügt wurden",
   "prefs.cards.downloads.label": "Aktiv nach Protokoll",
   "prefs.cards.downloads.sub": "Downloads und Geschwindigkeit je Protokoll",
   "prefs.cards.protocolVolume.label": "Volumen nach Protokoll",

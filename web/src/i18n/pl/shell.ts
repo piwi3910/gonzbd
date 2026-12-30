@@ -325,6 +325,9 @@ export const plShell = {
   "prefs.cards.completed.sub": "Zadania i bajty w porównaniu z wczoraj",
   "prefs.cards.health.label": "Kondycja artykułów",
   "prefs.cards.health.sub": "Odsetek znalezionych artykułów",
+  "prefs.cards.discoverFeed.label": "Kanał Odkrywaj",
+  "prefs.cards.discoverFeed.sub":
+    "Nowe pozycje z kanałów, które pasowały i nie zostały dodane",
   "prefs.cards.downloads.label": "Aktywne według protokołu",
   "prefs.cards.downloads.sub": "Pobierania i prędkość każdego protokołu",
   "prefs.cards.protocolVolume.label": "Wolumen według protokołu",

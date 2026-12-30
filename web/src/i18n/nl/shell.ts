@@ -324,6 +324,9 @@ export const nlShell = {
   "prefs.cards.completed.sub": "Taken en bytes ten opzichte van gisteren",
   "prefs.cards.health.label": "Artikelgezondheid",
   "prefs.cards.health.sub": "Aandeel gevonden artikelen",
+  "prefs.cards.discoverFeed.label": "Ontdekfeed",
+  "prefs.cards.discoverFeed.sub":
+    "Nieuwe feeditems die pasten en niet zijn toegevoegd",
   "prefs.cards.downloads.label": "Actief per protocol",
   "prefs.cards.downloads.sub": "Downloads en snelheid per protocol",
   "prefs.cards.protocolVolume.label": "Volume per protocol",

@@ -31,6 +31,10 @@ export const dashboard = {
   "dashboard.dashboard.completedToday": "Completed today",
   "dashboard.dashboard.connections": "Connections",
   "dashboard.dashboard.customize": "Customize",
+  "dashboard.discover.empty": "No new matches in your feeds.",
+  "dashboard.discover.error": "The list could not be loaded.",
+  "dashboard.discover.link": "Search",
+  "dashboard.discover.title": "Discover",
   "dashboard.edit.bar": "Customize the dashboard",
   "dashboard.edit.banner":
     "Customizing the dashboard. Drag a card by its handle, or focus the handle and press the arrow keys. Pick a width, or hide what you do not use.",
