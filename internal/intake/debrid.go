@@ -337,7 +337,7 @@ func (s *Service) prepareDebrid(ctx context.Context, sub Submission, acct string
 	return job.NewJob{
 		Name: jn, Category: category, Password: pw, Priority: prio, Kind: job.KindDebrid,
 		OutputDir: dir, PostProcess: &pp, Source: display, NZBHash: job.DebridHash(src),
-		StartPaused: sub.StartPaused, ViaAPI: sub.ViaAPI, Client: sub.Client,
+		StartPaused: sub.StartPaused, ViaAPI: sub.ViaAPI, Client: sub.Client, Origin: sub.Origin,
 		Debrid: &src, Route: sub.route,
 	}, nil
 }

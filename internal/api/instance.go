@@ -5,6 +5,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"slices"
 	"strconv"
@@ -15,6 +16,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/activity"
 	"github.com/piwi3910/gonzo/internal/buildinfo"
 	"github.com/piwi3910/gonzo/internal/config"
+	"github.com/piwi3910/gonzo/internal/crossretry"
 	"github.com/piwi3910/gonzo/internal/netdns"
 	"github.com/piwi3910/gonzo/internal/nntp"
 	"github.com/piwi3910/gonzo/internal/outbound"
@@ -77,6 +79,9 @@ type generalDTO struct {
 	// AllowUnsignedPlugins lets a plugin package that is not signed by a trusted key be installed
 	// or updated; off until set. Plugins installed earlier are not affected (GONZBD-342).
 	AllowUnsignedPlugins bool `json:"allow_unsigned_plugins"`
+	// CrossProtocolRetry is the switch for trying another protocol when a download fails for good
+	// (GONZBD-318), off until turned on.
+	CrossProtocolRetry crossretry.Settings `json:"cross_protocol_retry"`
 }
 
 func (a *API) general(ctx context.Context) (generalDTO, error) {
@@ -95,6 +100,9 @@ func (a *API) general(ctx context.Context) (generalDTO, error) {
 		return d, err
 	}
 	if d.AllowUnsignedPlugins, err = a.settings.AllowUnsignedPlugins(ctx); err != nil {
+		return d, err
+	}
+	if d.CrossProtocolRetry, err = crossretry.Load(ctx, a.settings); err != nil {
 		return d, err
 	}
 	d.BaseURLRunning, d.BaseURLProvisioned = a.runtime.BaseURL, a.runtime.Provisioned["base_url"]
@@ -146,6 +154,14 @@ func (a *API) putGeneral(w http.ResponseWriter, r *http.Request) {
 		BaseURL       *string `json:"base_url"`
 		StartPaused   *bool   `json:"start_paused_default"`
 		AllowUnsigned *bool   `json:"allow_unsigned_plugins"`
+		// CrossRetry changes the fields it names and keeps the others.
+		CrossRetry *struct {
+			Enabled     *bool     `json:"enabled"`
+			From        *[]string `json:"from"`
+			To          *[]string `json:"to"`
+			MaxAttempts *int      `json:"max_attempts"`
+			CompatJobs  *bool     `json:"compat_jobs"`
+		} `json:"cross_protocol_retry"`
 	}
 	if !decodeBody(w, r, &body) {
 		return
@@ -167,6 +183,39 @@ func (a *API) putGeneral(w http.ResponseWriter, r *http.Request) {
 		}
 		if err := config.ValidateBaseURL(base); err != nil {
 			writeFieldErr(w, "invalid base URL", err.Error(), "base_url")
+			return
+		}
+	}
+	var cross crossretry.Settings
+	if body.CrossRetry != nil {
+		var err error
+		if cross, err = crossretry.Load(ctx, a.settings); err != nil {
+			a.fail(w, err)
+			return
+		}
+		c := body.CrossRetry
+		if c.Enabled != nil {
+			cross.Enabled = *c.Enabled
+		}
+		if c.From != nil {
+			cross.From = *c.From
+		}
+		if c.To != nil {
+			cross.To = *c.To
+		}
+		if c.MaxAttempts != nil {
+			cross.MaxAttempts = *c.MaxAttempts
+		}
+		if c.CompatJobs != nil {
+			cross.CompatJobs = *c.CompatJobs
+		}
+		if err := cross.Validate(); err != nil {
+			var fe *crossretry.FieldError
+			if errors.As(err, &fe) {
+				writeFieldErr(w, "invalid cross-protocol retry", fe.Detail, "cross_protocol_retry."+fe.Field)
+				return
+			}
+			a.fail(w, err)
 			return
 		}
 	}
@@ -222,6 +271,12 @@ func (a *API) putGeneral(w http.ResponseWriter, r *http.Request) {
 		}
 		if was != *body.AllowUnsigned {
 			a.auditParams(r, "plugin.allow_unsigned", "settings", "allow_unsigned_plugins", map[string]any{"allowed": *body.AllowUnsigned})
+		}
+	}
+	if body.CrossRetry != nil {
+		if err := crossretry.Save(ctx, a.settings, cross); err != nil {
+			a.fail(w, err)
+			return
 		}
 	}
 	if body.UseHost != nil {

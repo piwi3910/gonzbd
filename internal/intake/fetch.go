@@ -186,7 +186,7 @@ func (s *Service) submitURL(ctx context.Context, sub Submission) (job.Job, error
 	name, pw := jobName(Submission{Name: n, Password: sub.Password})
 	j, err := s.o.Jobs.CreateFetching(ctx, job.NewJob{
 		Name: name, Category: category, Password: pw, Priority: prio,
-		OutputDir: dir, PostProcess: &pp, Source: RedactURL(raw), ViaAPI: sub.ViaAPI, Client: sub.Client,
+		OutputDir: dir, PostProcess: &pp, Source: RedactURL(raw), ViaAPI: sub.ViaAPI, Client: sub.Client, Origin: sub.Origin,
 	})
 	if err != nil {
 		return job.Job{}, err

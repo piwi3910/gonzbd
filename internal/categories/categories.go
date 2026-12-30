@@ -104,6 +104,9 @@ type Category struct {
 	// setting; 0 is no limit of that kind.
 	SeedRatio   *float64 `json:"seed_ratio"`
 	SeedMinutes *int     `json:"seed_minutes"`
+	// CrossRetryOff switches the cross-protocol retry (GONZBD-318) off for the category's jobs, whatever
+	// the general setting says. False follows the setting.
+	CrossRetryOff bool `json:"cross_retry_off"`
 }
 
 // ValidRoutes reports whether list is a list of route steps that can be stored.
@@ -308,7 +311,7 @@ func directFromInt(n int) *bool {
 
 // selectCols are the columns scan reads.
 const selectCols = `name, dir, priority, post_process, position, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples` +
-	`, encrypted_action, duplicate_action, aliases, hardlink, debrid_account, seed_ratio, seed_minutes, torbox_usenet, torbox_account, debrid_routes, debrid_unknown_routes, debrid_accounts`
+	`, encrypted_action, duplicate_action, aliases, hardlink, debrid_account, seed_ratio, seed_minutes, torbox_usenet, torbox_account, debrid_routes, debrid_unknown_routes, debrid_accounts, cross_retry_off`
 
 type scanner interface{ Scan(...any) error }
 
@@ -320,7 +323,7 @@ func scan(sc scanner) (Category, error) {
 	var minutes sql.NullInt64
 	var routes, unknownRoutes string
 	if err := sc.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Order, &c.SpeedCap, &du, &pat, &c.StartBeforeLower, &deob, &samples,
-		&c.EncryptedAction, &c.DuplicateAction, &aliases, &hl, &c.DebridAccount, &ratio, &minutes, &c.TorboxUsenet, &c.TorboxAccount, &routes, &unknownRoutes, &group); err != nil {
+		&c.EncryptedAction, &c.DuplicateAction, &aliases, &hl, &c.DebridAccount, &ratio, &minutes, &c.TorboxUsenet, &c.TorboxAccount, &routes, &unknownRoutes, &group, &c.CrossRetryOff); err != nil {
 		return Category{}, err
 	}
 	c.DebridAccounts = decodePatterns(group)
@@ -412,8 +415,8 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FRO
 }
 
 func setPolicyColumns(ctx context.Context, tx *sql.Tx, c Category) error {
-	_, err := tx.ExecContext(ctx, `UPDATE categories SET encrypted_action = ?, duplicate_action = ?, aliases = ?, hardlink = ?, debrid_account = ?, seed_ratio = ?, seed_minutes = ?, torbox_usenet = ?, torbox_account = ?, debrid_routes = ?, debrid_unknown_routes = ?, debrid_accounts = ? WHERE name = ? COLLATE NOCASE`,
-		c.EncryptedAction, c.DuplicateAction, encodeAliases(c.Aliases), directToInt(c.HardLink), c.DebridAccount, c.SeedRatio, c.SeedMinutes, c.TorboxUsenet, c.TorboxAccount, encodePatterns(c.DebridRoutes), encodePatterns(c.DebridUnknownRoutes), encodePatterns(c.DebridAccounts), c.Name)
+	_, err := tx.ExecContext(ctx, `UPDATE categories SET encrypted_action = ?, duplicate_action = ?, aliases = ?, hardlink = ?, debrid_account = ?, seed_ratio = ?, seed_minutes = ?, torbox_usenet = ?, torbox_account = ?, debrid_routes = ?, debrid_unknown_routes = ?, debrid_accounts = ?, cross_retry_off = ? WHERE name = ? COLLATE NOCASE`,
+		c.EncryptedAction, c.DuplicateAction, encodeAliases(c.Aliases), directToInt(c.HardLink), c.DebridAccount, c.SeedRatio, c.SeedMinutes, c.TorboxUsenet, c.TorboxAccount, encodePatterns(c.DebridRoutes), encodePatterns(c.DebridUnknownRoutes), encodePatterns(c.DebridAccounts), c.CrossRetryOff, c.Name)
 	return err
 }
 

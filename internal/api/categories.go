@@ -120,6 +120,7 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		DebridAccounts   *[]string            `json:"debrid_accounts"`
 		SeedRatio        nullableNum[float64] `json:"seed_ratio"`
 		SeedMinutes      nullableNum[int]     `json:"seed_minutes"`
+		CrossRetryOff    *bool                `json:"cross_retry_off"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
 	dec.DisallowUnknownFields()
@@ -138,6 +139,10 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		c.TorboxUsenet, c.TorboxAccount = old.TorboxUsenet, old.TorboxAccount
 		c.DebridRoutes, c.DebridUnknownRoutes = old.DebridRoutes, old.DebridUnknownRoutes
 		c.SeedRatio, c.SeedMinutes = old.SeedRatio, old.SeedMinutes
+		c.CrossRetryOff = old.CrossRetryOff
+	}
+	if body.CrossRetryOff != nil {
+		c.CrossRetryOff = *body.CrossRetryOff
 	}
 	if body.SeedRatio.set {
 		c.SeedRatio = body.SeedRatio.v

@@ -725,6 +725,11 @@ paths:
                   description: >
                     Minutes after the publish at which the category's finished torrents stop seeding (GONZBD-229).
                     null follows the global seed_minutes_limit; 0 is no time limit.
+                cross_retry_off:
+                  type: boolean
+                  description: >
+                    Switches the cross-protocol retry (cross_protocol_retry of /settings/general) off for the
+                    category's jobs, whatever the setting says (GONZBD-318). false follows the setting.
       responses:
         "200":
           description: The stored category. A field the body leaves out keeps its stored value (a new category takes the default).
@@ -2627,6 +2632,9 @@ paths:
         result add). The SABnzbd and qBittorrent compatible APIs, RSS feeds
         and the watched folder never read it, because the apps behind them
         expect a download to start.
+        cross_protocol_retry (GONZBD-318) is the switch for trying another
+        protocol when a download fails for good, off until turned on; see the
+        schema. Only the rules of when a job is eligible exist so far.
       responses:
         "200":
           description: The settings.
@@ -2671,6 +2679,20 @@ paths:
                   {
                     type: boolean,
                     description: "Allow installing and updating plugin packages that are not signed by a trusted key (GONZBD-342). Off until set; plugins installed earlier are not affected. A change is one audit and Activity entry (`audit.plugin.allow_unsigned`, param `allowed`).",
+                  }
+                cross_protocol_retry:
+                  {
+                    type: object,
+                    additionalProperties: false,
+                    description: "Changes the fields it names and keeps the others. Refused with field cross_protocol_retry.<name> when a value is invalid.",
+                    properties:
+                      {
+                        enabled: { type: boolean },
+                        from: { type: array, items: { type: string, enum: [nzb, torrent, debrid] } },
+                        to: { type: array, items: { type: string, enum: [nzb, torrent] } },
+                        max_attempts: { type: integer, minimum: 1, maximum: 5 },
+                        compat_jobs: { type: boolean },
+                      },
                   }
       responses:
         "200":
@@ -13198,6 +13220,9 @@ components:
           type: integer
           nullable: true
           description: Minutes after the publish at which the category's finished torrents stop seeding; null follows the global setting, 0 is no limit (GONZBD-229).
+        cross_retry_off:
+          type: boolean
+          description: The cross-protocol retry is off for the category's jobs, whatever the general setting says (GONZBD-318).
     JobDuplicate:
       type: object
       nullable: true
@@ -13998,6 +14023,32 @@ components:
             type: boolean,
             description: "Plugin packages that are not signed by a trusted key may be installed and updated (GONZBD-342). Off until set.",
           }
+        cross_protocol_retry: { $ref: "#/components/schemas/CrossProtocolRetry" }
+    CrossProtocolRetry:
+      type: object
+      required: [enabled, from, to, max_attempts, compat_jobs]
+      description: >
+        When a download fails for good, try the same release in another protocol (GONZBD-318). A job is eligible
+        only when it failed for good (download.health_check, download.cannot_complete, download.articles_missing,
+        repair.insufficient, download.nzb_gaps, download.past_retention, or an unusable NZB:
+        intake.nzb_invalid, intake.nzb_empty, intake.nzb_too_large), has not been taken out of the failed state
+        by anyone (a retry, a post-processing retry), its category has not switched the retry off
+        (cross_retry_off) and, for a job added through the SABnzbd or qBittorrent compatible API, compat_jobs is on.
+        A paused, cancelled or running job is never eligible.
+      properties:
+        enabled: { type: boolean, description: "The master switch. Off until turned on; with it off nothing in the failure path changes." }
+        from:
+          type: array
+          items: { type: string, enum: [nzb, torrent, debrid] }
+          description: "The protocols whose failed jobs are retried in another. Default nzb."
+        to:
+          type: array
+          items: { type: string, enum: [nzb, torrent] }
+          description: "The protocols to look in. A job is never looked for in its own protocol. Default torrent. At least one must differ from one in from."
+        max_attempts:
+          { type: integer, minimum: 1, maximum: 5, description: "How many other releases are tried for one failed download. Default 1." }
+        compat_jobs:
+          { type: boolean, description: "A job added through the SABnzbd or qBittorrent compatible API is eligible too. Off by default: Sonarr and Radarr run their own retry." }
     DscpSettings:
       type: object
       required: [enabled, classes]

@@ -1611,7 +1611,7 @@ func (x sabSubmitter) Submit(ctx context.Context, sub sabapi.Submission) ([]stri
 		NZB: sub.NZB, Filename: sub.Filename, URL: sub.URL, Name: sub.Name, Category: sub.Category,
 		Password: sub.Password, Priority: sub.Priority, PostProcess: sub.PostProcess, AllowDuplicate: sub.AllowDuplicate,
 		ViaAPI: true, // GONZBD-191: another tool added it
-		Client: sub.Client,
+		Client: sub.Client, Origin: job.OriginSABnzbd,
 	})
 	var dup *intake.ErrDuplicate
 	if errors.As(err, &dup) || errors.Is(err, intake.ErrInvalid) || errors.Is(err, intake.ErrShuttingDown) {
@@ -1629,7 +1629,7 @@ func (x qbitSubmitter) Submit(ctx context.Context, sub qbitapi.Submission) ([]st
 	ids, err := x.s.Submit(ctx, intake.Submission{
 		NZB: sub.Torrent, Filename: sub.Filename, URL: sub.URL, Category: sub.Category,
 		StartPaused: sub.Paused, Sequential: sub.Sequential, Kind: intake.SubmitTorrent,
-		ViaAPI: true, Client: sub.Client,
+		ViaAPI: true, Client: sub.Client, Origin: job.OriginQBittorrent,
 	})
 	var dup *intake.ErrDuplicate
 	switch {

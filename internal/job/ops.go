@@ -126,7 +126,7 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 			if err != nil {
 				return err
 			}
-			if err := insertJob(ctx, tx, j, pos, blob, n.Client); err != nil {
+			if err := insertJob(ctx, tx, j, pos, blob, n.Client, n.Origin); err != nil {
 				return err
 			}
 			if n.HTTP != nil {

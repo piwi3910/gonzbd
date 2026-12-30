@@ -165,6 +165,9 @@ rules:
     code: [internal/rss/**]
     docs: [docs/rss.md]
 
+  - name: cross-protocol retry
+    code: [internal/crossretry/**]
+    docs: [docs/configuration.md, docs/api.md]
   - name: indexers and search
     code: [internal/indexers/**, internal/search/**]
     docs: [docs/indexers.md]

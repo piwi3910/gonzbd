@@ -77,6 +77,9 @@ type Submission struct {
 	// Client names the tool that submitted this ("" when unknown); the job
 	// records it in the transaction that creates it.
 	Client string
+	// Origin names the compatibility API the submission came through, job.OriginSABnzbd or
+	// job.OriginQBittorrent; "" for every other way in (GONZBD-318). The job records it.
+	Origin string
 	// Kind says what a URL is (GONZBD-224). "" and "nzb" fetch it as an NZB, as they always did (the
 	// indexer links, feeds and the SABnzbd API). "http" downloads it as a web file. "auto" asks the
 	// server: an NZB stays the NZB-URL path, anything else becomes a web file.
@@ -801,7 +804,7 @@ func (s *Service) prepare(ctx context.Context, sub Submission) (job.NewJob, erro
 		Name: name, Category: category, Password: pw, Priority: prio,
 		Bytes: docs[0].TotalBytes(), NZB: sub.NZB,
 		OutputDir: dir, PostProcess: &pp, NZBHash: HashNZB(docs[0]), StartPaused: sub.StartPaused,
-		ArchiveKey: sub.ArchiveKey, ViaAPI: sub.ViaAPI, Client: sub.Client,
+		ArchiveKey: sub.ArchiveKey, ViaAPI: sub.ViaAPI, Client: sub.Client, Origin: sub.Origin,
 	}, nil
 }
 
@@ -839,7 +842,7 @@ func (s *Service) prepareHTTP(ctx context.Context, sub Submission) (job.NewJob, 
 	return job.NewJob{
 		Name: name, Category: category, Password: pw, Priority: prio, Kind: job.KindHTTP,
 		OutputDir: dir, PostProcess: &pp, Source: RedactURL(raw), NZBHash: job.HTTPHash(raw),
-		StartPaused: sub.StartPaused, ViaAPI: sub.ViaAPI, Client: sub.Client,
+		StartPaused: sub.StartPaused, ViaAPI: sub.ViaAPI, Client: sub.Client, Origin: sub.Origin,
 		HTTP: &src,
 	}, nil
 }

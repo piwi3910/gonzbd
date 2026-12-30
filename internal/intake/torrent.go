@@ -137,7 +137,7 @@ func (s *Service) prepareTorrent(ctx context.Context, sub Submission) (job.NewJo
 	return job.NewJob{
 		Name: jn, Category: category, Password: pw, Priority: prio, Kind: job.KindTorrent, Bytes: bytes,
 		OutputDir: dir, PostProcess: &pp, Source: display, NZBHash: job.TorrentHash(src.InfoHash),
-		StartPaused: sub.StartPaused, ViaAPI: sub.ViaAPI, Client: sub.Client,
+		StartPaused: sub.StartPaused, ViaAPI: sub.ViaAPI, Client: sub.Client, Origin: sub.Origin,
 		Torrent: &src, Route: sub.route,
 	}, nil
 }
