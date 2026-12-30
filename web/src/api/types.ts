@@ -1372,6 +1372,10 @@ export interface StatsSummary {
   success_rate: number | null;
   avg_mbps: number | null;
   repaired: number;
+  /** Jobs a PAR2 repair saved in the range, each job once (GONZBD-326). */
+  repairs_saved: number;
+  /** What those jobs downloaded, in bytes. */
+  repaired_bytes: number;
   articles: number;
   fallback_articles: number;
   fallback_bytes: number;

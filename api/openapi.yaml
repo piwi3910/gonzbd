@@ -6069,6 +6069,17 @@ paths:
                       type: integer,
                       description: Completed jobs that went through repair.,
                     }
+                  repairs_saved:
+                    {
+                      type: integer,
+                      description: "Jobs a PAR2 repair saved (GONZBD-326): jobs that finished after a repair, counted on the day they finished and once per job even when it ran again. A job whose repair failed is not counted. A user-role token counts its own jobs.",
+                    }
+                  repaired_bytes:
+                    {
+                      type: integer,
+                      format: int64,
+                      description: "What the jobs counted in repairs_saved downloaded, in bytes.",
+                    }
                   articles: { type: integer, format: int64 }
                   fallback_articles: { type: integer, format: int64 }
                   fallback_bytes: { type: integer, format: int64 }

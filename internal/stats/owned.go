@@ -42,6 +42,11 @@ func (s *Service) ownedSummary(ctx context.Context, r Range, uid int64) (Summary
 		uid, lo, hi).Scan(&res.Bytes, &res.Succeeded, &res.Failed, &res.Repaired); err != nil {
 		return res, fmt.Errorf("stats: summary: %w", err)
 	}
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(bytes), 0) FROM jobs
+		WHERE owner_id = ? AND state = 'completed' AND manual_completed_at = '' AND updated_at >= ? AND updated_at < ?
+		AND id IN (SELECT job_id FROM job_history WHERE to_state = 'repairing')`, uid, lo, hi).Scan(&res.RepairsSaved, &res.RepairedBytes); err != nil {
+		return res, fmt.Errorf("stats: summary: %w", err)
+	}
 	plo, phi, err := dayBounds(r, 1)
 	if err != nil {
 		return res, err

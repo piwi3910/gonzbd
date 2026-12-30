@@ -611,6 +611,10 @@ type SummaryResult struct {
 	AvgMBps *float64 `json:"avg_mbps"`
 	// Repaired counts completed jobs that went through repair.
 	Repaired int64 `json:"repaired"`
+	// RepairsSaved counts the jobs a PAR2 repair saved: finished after a repair, each job once
+	// even when it ran again. RepairedBytes is what those jobs downloaded (GONZBD-326).
+	RepairsSaved  int64 `json:"repairs_saved"`
+	RepairedBytes int64 `json:"repaired_bytes"`
 	// FallbackArticles and Articles count delivered articles; FallbackShare is
 	// their ratio (null without articles) and FallbackBytes what fallback
 	// servers delivered.
@@ -660,6 +664,10 @@ func (s *Service) Summary(ctx context.Context, r Range) (SummaryResult, error) {
 	}
 	if err := db.QueryRowContext(ctx, `SELECT COALESCE(SUM(uploaded_bytes),0) FROM stats_day_protocol WHERE day BETWEEN ? AND ?`,
 		r.From, r.To).Scan(&res.UploadedBytes); err != nil {
+		return res, fmt.Errorf("stats: summary: %w", err)
+	}
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(bytes),0) FROM stats_repair_save WHERE day BETWEEN ? AND ?`,
+		r.From, r.To).Scan(&res.RepairsSaved, &res.RepairedBytes); err != nil {
 		return res, fmt.Errorf("stats: summary: %w", err)
 	}
 	var sum float64

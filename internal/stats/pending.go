@@ -67,8 +67,9 @@ type (
 	// done is a completed job whose repair history is looked up at flush
 	// time.
 	done struct {
-		id  string
-		key catKey
+		id    string
+		key   catKey
+		bytes int64
 	}
 )
 
@@ -160,7 +161,7 @@ func (p *pending) job(day string, j job.Job, out outcome) {
 		a.ok++
 		a.bytes += j.Bytes
 		p.dur[durKey{day, durationBucket(j.UpdatedAt.Sub(j.CreatedAt))}]++
-		p.dones = append(p.dones, done{j.ID, catKey{day, j.Category}})
+		p.dones = append(p.dones, done{j.ID, catKey{day, j.Category}, j.Bytes})
 	case outFailed:
 		a.failed++
 		p.fail[failKey{day, Classify(j.State, j.Explanation)}]++
@@ -311,6 +312,11 @@ func (p *pending) write(ctx context.Context, tx *sql.Tx, repaired map[string]boo
 	for _, d := range p.dones {
 		if repaired[d.id] {
 			p.catAcc(d.key.day, d.key.category).repaired++
+			// One row per job: a job that finishes again after a re-run is not counted twice (GONZBD-326).
+			if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO stats_repair_save (job_id, day, bytes) VALUES (?,?,?)`,
+				d.id, d.key.day, d.bytes); err != nil {
+				return err
+			}
 		}
 	}
 	for k, a := range p.cat {
