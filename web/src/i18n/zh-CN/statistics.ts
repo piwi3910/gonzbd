@@ -30,6 +30,8 @@ export const zhCNStatistics = {
   "statistics.cards.jobsFinished": "已完成任务",
   "statistics.cards.noneInRange": "此范围内没有",
   "statistics.cards.succeeded": "成功率 {rate}",
+  "statistics.cards.succeededRecovered":
+    "{rate} 成功，{recovered} 在另一协议中恢复",
   "statistics.cards.avgSpeed": "平均速度",
   "statistics.cards.noSamples": "尚无下载采样",
   "statistics.cards.whileDownloading": "下载期间",

@@ -8,6 +8,32 @@ export const nlActivity = {
     "De meldingen konden niet als gelezen worden gemarkeerd",
   "activity.hooks.logFailed": "Het logboek kon niet worden geladen",
   "activity.hooks.levelFailed": "Het logniveau kon niet worden gewijzigd",
+  "activity.retry.added":
+    "{name} is mislukt; een andere release is toegevoegd als {to}",
+  "activity.retry.none":
+    "{name} is mislukt; er is geen andere release toegevoegd",
+  "activity.retry.openNew": "Open de nieuwe taak",
+  "activity.retry.reason.no_indexers":
+    "Er is geen indexer ingesteld om te zoeken",
+  "activity.retry.reason.indexers_failed": "Elke indexer gaf geen antwoord",
+  "activity.retry.reason.no_results": "De indexers vonden niets",
+  "activity.retry.reason.no_match":
+    "Geen van de resultaten was dezelfde release",
+  "activity.retry.reason.search_failed": "Het zoeken is mislukt",
+  "activity.retry.reason.result_expired":
+    "Het resultaat was verlopen voordat het kon worden toegevoegd",
+  "activity.retry.reason.torrents_off": "BitTorrent staat hier niet aan",
+  "activity.retry.reason.fetch_failed": "De torrent kon niet worden opgehaald",
+  "activity.retry.reason.duplicate": "Die release is al een taak",
+  "activity.retry.reason.route_refused":
+    "De routering van de categorie weigerde de torrent",
+  "activity.retry.reason.add_refused":
+    "Gonzo weigerde de release toe te voegen",
+  "activity.retry.reason.add_failed": "Het toevoegen van de release is mislukt",
+  "activity.retry.reason.interrupted": "Gonzo stopte tijdens het zoeken",
+  "activity.retry.reason.shutting_down": "Gonzo werd afgesloten",
+  "activity.retry.reason.protocol_tried":
+    "Deze release is al geprobeerd in dat protocol",
   "activity.source.all": "Alle bronnen",
   "activity.source.job": "Taak",
   "activity.source.server": "Server",

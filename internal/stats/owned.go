@@ -30,16 +30,18 @@ func dayBounds(r Range, shift int) (lo, hi string, err error) {
 
 func (s *Service) ownedSummary(ctx context.Context, r Range, uid int64) (SummaryResult, error) {
 	res := SummaryResult{From: r.From, To: r.To}
+	var failed, cancelled, recovered int64
 	lo, hi, err := dayBounds(r, 0)
 	if err != nil {
 		return res, err
 	}
 	db := s.o.Store.Read()
 	if err := db.QueryRowContext(ctx, `SELECT COALESCE(SUM(CASE WHEN state = 'completed' THEN bytes END), 0),
-		COALESCE(SUM(state = 'completed'), 0), COALESCE(SUM(state IN ('failed', 'cancelled')), 0),
-		COALESCE(SUM(state = 'completed' AND id IN (SELECT job_id FROM job_history WHERE to_state = 'repairing')), 0)
+		COALESCE(SUM(state = 'completed'), 0), COALESCE(SUM(state = 'failed'), 0), COALESCE(SUM(state = 'cancelled'), 0),
+		COALESCE(SUM(state = 'completed' AND id IN (SELECT job_id FROM job_history WHERE to_state = 'repairing')), 0),
+		COALESCE(SUM(state = 'completed' AND id IN (SELECT new_job_id FROM cross_retry WHERE state = 'added' AND new_job_id IS NOT NULL)), 0)
 		FROM jobs WHERE owner_id = ? AND state IN ('completed', 'failed', 'cancelled') AND updated_at >= ? AND updated_at < ?`,
-		uid, lo, hi).Scan(&res.Bytes, &res.Succeeded, &res.Failed, &res.Repaired); err != nil {
+		uid, lo, hi).Scan(&res.Bytes, &res.Succeeded, &failed, &cancelled, &res.Repaired, &recovered); err != nil {
 		return res, fmt.Errorf("stats: summary: %w", err)
 	}
 	if err := db.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(bytes), 0) FROM jobs
@@ -59,11 +61,7 @@ func (s *Service) ownedSummary(ctx context.Context, r Range, uid int64) (Summary
 		WHERE owner_id = ? AND uploaded_bytes IS NOT NULL AND updated_at >= ? AND updated_at < ?`, uid, lo, hi).Scan(&res.UploadedBytes); err != nil {
 		return res, fmt.Errorf("stats: summary: %w", err)
 	}
-	res.Jobs = res.Succeeded + res.Failed
-	if res.Jobs > 0 {
-		v := float64(res.Succeeded) / float64(res.Jobs)
-		res.SuccessRate = &v
-	}
+	res.fill(failed, cancelled, recovered)
 	return res, nil
 }
 
@@ -74,7 +72,8 @@ func (s *Service) ownedCategories(ctx context.Context, r Range, uid int64) (Cate
 		return res, err
 	}
 	rows, err := s.o.Store.Read().QueryContext(ctx, `SELECT category, COALESCE(SUM(CASE WHEN state = 'completed' THEN bytes END), 0),
-		SUM(state = 'completed'), SUM(state IN ('failed', 'cancelled'))
+		SUM(state = 'completed'), SUM(state = 'failed'), SUM(state = 'cancelled'),
+		SUM(state = 'completed' AND id IN (SELECT new_job_id FROM cross_retry WHERE state = 'added' AND new_job_id IS NOT NULL))
 		FROM jobs WHERE owner_id = ? AND state IN ('completed', 'failed', 'cancelled') AND updated_at >= ? AND updated_at < ? GROUP BY category`,
 		uid, lo, hi)
 	if err != nil {
@@ -84,14 +83,12 @@ func (s *Service) ownedCategories(ctx context.Context, r Range, uid int64) (Cate
 	var total int64
 	for rows.Next() {
 		var c CategoryRow
-		if err := rows.Scan(&c.Category, &c.Bytes, &c.Succeeded, &c.Failed); err != nil {
+		var failed, cancelled, recovered int64
+		if err := rows.Scan(&c.Category, &c.Bytes, &c.Succeeded, &failed, &cancelled, &recovered); err != nil {
 			return res, fmt.Errorf("stats: categories: %w", err)
 		}
-		c.Label, c.Jobs = categoryLabel(c.Category), c.Succeeded+c.Failed
-		if c.Jobs > 0 {
-			v := float64(c.Succeeded) / float64(c.Jobs)
-			c.Success = &v
-		}
+		c.Label = categoryLabel(c.Category)
+		c.fill(failed, cancelled, recovered)
 		total += c.Bytes
 		res.Categories = append(res.Categories, c)
 	}

@@ -102,7 +102,7 @@ func (s *Service) Backfill(ctx context.Context) error {
 	_ = srows.Close()
 
 	return s.o.Store.Tx(ctx, func(tx *sql.Tx) error {
-		if err := p.write(ctx, tx, nil); err != nil {
+		if err := p.write(ctx, tx, nil, nil); err != nil {
 			return err
 		}
 		_, err := tx.ExecContext(ctx, `INSERT INTO stats_meta (key, value) VALUES (?, ?)`, backfillKey, s.o.Now().UTC().Format(time.RFC3339))

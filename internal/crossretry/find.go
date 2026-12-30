@@ -12,6 +12,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/indexers"
 	"github.com/piwi3910/gonzo/internal/intake"
 	"github.com/piwi3910/gonzo/internal/job"
+	"github.com/piwi3910/gonzo/internal/owner"
 )
 
 // Codes of an attempt that added nothing (Attempt.Code). They are stable; the interface words them
@@ -31,6 +32,7 @@ const (
 	CodeAddFailed      = "add_failed"      // the add failed
 	CodeInterrupted    = "interrupted"     // Gonzo stopped while the search ran
 	CodeShuttingDown   = "shutting_down"   // Gonzo was stopping
+	CodeProtocolTried  = "protocol_tried"  // the release was tried in this protocol already, earlier in the chain
 )
 
 const (
@@ -71,6 +73,9 @@ type Finder struct {
 	// spaces the requests each indexer gets. Zero is five seconds.
 	Gap time.Duration
 	Log *slog.Logger
+	// OnAttempt is told when an attempt is finished, for the activity log (GONZBD-320). It must not
+	// block; nil is none.
+	OnAttempt func(ctx context.Context, failed job.Job, a Attempt)
 
 	queue chan string
 	mu    sync.Mutex
@@ -131,11 +136,17 @@ func (f *Finder) Run(ctx context.Context) {
 // stopping at the first release that was added. It returns an error only when something could not
 // be read or recorded; a search that found nothing is an attempt with a code, not an error.
 func (f *Finder) Handle(ctx context.Context, id string) error {
-	n, err := f.Attempts.Added(ctx, id)
+	added, err := f.Attempts.Added(ctx, id)
 	if err != nil {
 		return err
 	}
-	v, err := f.Eligible.Check(ctx, id, n)
+	// The chain this job is the end of: the failed jobs it was added to replace. Its length counts
+	// against max_attempts, and every protocol in it was tried for this release already.
+	chain, err := f.Attempts.Ancestors(ctx, id)
+	if err != nil {
+		return err
+	}
+	v, err := f.Eligible.Check(ctx, id, added+len(chain))
 	if err != nil || !v.Eligible {
 		return err
 	}
@@ -143,11 +154,43 @@ func (f *Finder) Handle(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
+	tried := map[string]bool{}
+	for _, l := range chain {
+		tried[l.Kind] = true
+	}
 	for _, target := range v.Targets {
-		added, err := f.try(ctx, j, target)
-		if err != nil || added {
+		if tried[target] {
+			// Never the same protocol twice for one release: this is what ends a loop between protocols.
+			if err := f.skip(ctx, j, target); err != nil {
+				return err
+			}
+			continue
+		}
+		done, err := f.try(ctx, j, target)
+		if err != nil || done {
 			return err
 		}
+	}
+	return nil
+}
+
+// skip records that target was not looked in because the release was tried there before.
+func (f *Finder) skip(ctx context.Context, j job.Job, target string) error {
+	ok, err := f.Attempts.Claim(ctx, j.ID, target)
+	if err != nil || !ok {
+		return err
+	}
+	return f.finish(ctx, j, target, StateNoMatch, CodeProtocolTried, nil, "", "")
+}
+
+// finish records the outcome of an attempt and tells OnAttempt.
+func (f *Finder) finish(ctx context.Context, j job.Job, target, state, code string, params map[string]any, newID, title string) error {
+	rec := context.WithoutCancel(ctx)
+	if err := f.Attempts.Finish(rec, j.ID, target, state, code, params, newID, title); err != nil {
+		return err
+	}
+	if f.OnAttempt != nil {
+		f.OnAttempt(rec, j, Attempt{JobID: j.ID, Target: target, State: state, Code: code, Params: params, NewJobID: newID, Title: title, At: time.Now().UTC()})
 	}
 	return nil
 }
@@ -158,9 +201,8 @@ func (f *Finder) try(ctx context.Context, j job.Job, target string) (bool, error
 	if err != nil || !ok {
 		return false, err
 	}
-	rec := context.WithoutCancel(ctx)
 	done := func(state, code string, params map[string]any, newID, title string) error {
-		return f.Attempts.Finish(rec, j.ID, target, state, code, params, newID, title)
+		return f.finish(ctx, j, target, state, code, params, newID, title)
 	}
 	if target == string(job.KindTorrent) && !f.Intake.TorrentsEnabled() {
 		return false, done(StateNoMatch, CodeTorrentsOff, nil, "", "")
@@ -300,7 +342,9 @@ func (f *Finder) add(ctx context.Context, j job.Job, r indexers.Result) (job.Job
 		}
 		sub = intake.TorrentSubmission(sub, tl)
 	}
-	jobs, err := f.Intake.SubmitBatch(ctx, []intake.Submission{sub})
+	// The job belongs to whoever owned the failed one, so the person who added it sees the retry in
+	// their own queue, history and statistics. The actor is not scoped: this is Gonzo acting.
+	jobs, err := f.Intake.SubmitBatch(owner.With(ctx, owner.Actor{ID: j.OwnerID}), []intake.Submission{sub})
 	if err != nil {
 		var dup *intake.ErrDuplicate
 		var ie *intake.InputError

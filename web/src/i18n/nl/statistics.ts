@@ -31,6 +31,8 @@ export const nlStatistics = {
   "statistics.cards.jobsFinished": "Afgeronde taken",
   "statistics.cards.noneInRange": "geen in deze periode",
   "statistics.cards.succeeded": "{rate} geslaagd",
+  "statistics.cards.succeededRecovered":
+    "{rate} geslaagd, {recovered} hersteld in een ander protocol",
   "statistics.cards.avgSpeed": "Gemiddelde snelheid",
   "statistics.cards.noSamples": "nog geen downloads gemeten",
   "statistics.cards.whileDownloading": "tijdens het downloaden",

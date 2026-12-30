@@ -57,16 +57,24 @@ type fakeIntake struct {
 	err      error
 	torrents bool
 	jobs     *job.Repo
+	onSubmit func(context.Context)
 }
 
-func (f *fakeIntake) SubmitBatch(_ context.Context, subs []intake.Submission) ([]job.Job, error) {
+func (f *fakeIntake) SubmitBatch(ctx context.Context, subs []intake.Submission) ([]job.Job, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.onSubmit != nil {
+		f.onSubmit(ctx)
+	}
 	f.subs = append(f.subs, subs...)
 	if f.err != nil {
 		return nil, f.err
 	}
-	j, err := f.jobs.Create(context.Background(), job.NewJob{Name: subs[0].Name, Category: subs[0].Category, Kind: job.KindNZB})
+	kind := job.KindNZB
+	if subs[0].Kind == intake.SubmitTorrent {
+		kind = job.KindTorrent
+	}
+	j, err := f.jobs.Create(context.Background(), job.NewJob{Name: subs[0].Name, Category: subs[0].Category, Kind: kind})
 	return []job.Job{j}, err
 }
 

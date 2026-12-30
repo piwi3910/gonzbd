@@ -6,6 +6,31 @@ export const itActivity = {
   "activity.hooks.markFailed": "Impossibile segnare le voci come lette",
   "activity.hooks.logFailed": "Impossibile caricare il log",
   "activity.hooks.levelFailed": "Impossibile cambiare il livello del log",
+  "activity.retry.added":
+    "{name} non è riuscito; un'altra release è stata aggiunta come {to}",
+  "activity.retry.none":
+    "{name} non è riuscito; nessun'altra release è stata aggiunta",
+  "activity.retry.openNew": "Apri il nuovo lavoro",
+  "activity.retry.reason.no_indexers":
+    "Nessun indexer è configurato per la ricerca",
+  "activity.retry.reason.indexers_failed": "Nessun indexer ha risposto",
+  "activity.retry.reason.no_results": "Gli indexer non hanno trovato nulla",
+  "activity.retry.reason.no_match": "Nessun risultato era la stessa release",
+  "activity.retry.reason.search_failed": "La ricerca non è riuscita",
+  "activity.retry.reason.result_expired":
+    "Il risultato è scaduto prima di poter essere aggiunto",
+  "activity.retry.reason.torrents_off": "BitTorrent non è attivo qui",
+  "activity.retry.reason.fetch_failed": "Impossibile recuperare il torrent",
+  "activity.retry.reason.duplicate": "Quella release è già un lavoro",
+  "activity.retry.reason.route_refused":
+    "L'instradamento della categoria ha rifiutato il torrent",
+  "activity.retry.reason.add_refused":
+    "Gonzo ha rifiutato di aggiungere la release",
+  "activity.retry.reason.add_failed": "L'aggiunta della release non è riuscita",
+  "activity.retry.reason.interrupted": "Gonzo si è fermato durante la ricerca",
+  "activity.retry.reason.shutting_down": "Gonzo si stava arrestando",
+  "activity.retry.reason.protocol_tried":
+    "Questa release è già stata provata in quel protocollo",
   "activity.source.all": "Tutte le origini",
   "activity.source.job": "Job",
   "activity.source.server": "Server",

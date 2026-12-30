@@ -31,6 +31,8 @@ export const deStatistics = {
   "statistics.cards.jobsFinished": "Abgeschlossene Aufträge",
   "statistics.cards.noneInRange": "keine in diesem Zeitraum",
   "statistics.cards.succeeded": "{rate} erfolgreich",
+  "statistics.cards.succeededRecovered":
+    "{rate} erfolgreich, {recovered} in einem anderen Protokoll wiederhergestellt",
   "statistics.cards.avgSpeed": "Durchschnittsgeschwindigkeit",
   "statistics.cards.noSamples": "noch keine Downloads gemessen",
   "statistics.cards.whileDownloading": "während des Herunterladens",

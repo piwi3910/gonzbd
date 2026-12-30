@@ -31,6 +31,8 @@ export const itStatistics = {
   "statistics.cards.jobsFinished": "Job terminati",
   "statistics.cards.noneInRange": "nessuno in questo intervallo",
   "statistics.cards.succeeded": "{rate} riusciti",
+  "statistics.cards.succeededRecovered":
+    "{rate} riusciti, {recovered} recuperati in un altro protocollo",
   "statistics.cards.avgSpeed": "Velocità media",
   "statistics.cards.noSamples": "ancora nessun download campionato",
   "statistics.cards.whileDownloading": "durante il download",

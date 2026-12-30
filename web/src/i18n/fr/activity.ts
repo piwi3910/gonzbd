@@ -7,6 +7,32 @@ export const frActivity = {
   "activity.hooks.logFailed": "Impossible de charger le journal",
   "activity.hooks.levelFailed":
     "Impossible de modifier le niveau de journalisation",
+  "activity.retry.added":
+    "{name} a échoué ; une autre version a été ajoutée en {to}",
+  "activity.retry.none":
+    "{name} a échoué ; aucune autre version n'a été ajoutée",
+  "activity.retry.openNew": "Ouvrir le nouveau travail",
+  "activity.retry.reason.no_indexers":
+    "Aucun indexeur n'est configuré pour la recherche",
+  "activity.retry.reason.indexers_failed":
+    "Tous les indexeurs n'ont pas répondu",
+  "activity.retry.reason.no_results": "Les indexeurs n'ont rien trouvé",
+  "activity.retry.reason.no_match": "Aucun résultat n'était la même version",
+  "activity.retry.reason.search_failed": "La recherche a échoué",
+  "activity.retry.reason.result_expired":
+    "Le résultat a expiré avant de pouvoir être ajouté",
+  "activity.retry.reason.torrents_off": "BitTorrent n'est pas activé ici",
+  "activity.retry.reason.fetch_failed": "Le torrent n'a pas pu être récupéré",
+  "activity.retry.reason.duplicate": "Cette version est déjà un travail",
+  "activity.retry.reason.route_refused":
+    "Le routage de la catégorie a refusé le torrent",
+  "activity.retry.reason.add_refused": "Gonzo a refusé d'ajouter la version",
+  "activity.retry.reason.add_failed": "L'ajout de la version a échoué",
+  "activity.retry.reason.interrupted":
+    "Gonzo s'est arrêté pendant la recherche",
+  "activity.retry.reason.shutting_down": "Gonzo s'arrêtait",
+  "activity.retry.reason.protocol_tried":
+    "Cette version a déjà été essayée dans ce protocole",
   "activity.source.all": "Toutes les sources",
   "activity.source.job": "Tâche",
   "activity.source.server": "Serveur",

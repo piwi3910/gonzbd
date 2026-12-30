@@ -35,7 +35,7 @@ func durationBucket(d time.Duration) int {
 
 type (
 	catKey struct{ day, category string }
-	catAcc struct{ bytes, ok, failed, cancelled, repaired int64 }
+	catAcc struct{ bytes, ok, failed, cancelled, repaired, recovered int64 }
 	durKey struct {
 		day    string
 		bucket int
@@ -239,6 +239,7 @@ func (p *pending) merge(o pending) {
 		a.failed += v.failed
 		a.cancelled += v.cancelled
 		a.repaired += v.repaired
+		a.recovered += v.recovered
 	}
 	for k, v := range o.dur {
 		p.dur[k] += v
@@ -321,8 +322,36 @@ func (s *Service) repairedJobs(ctx context.Context, p pending) map[string]bool {
 	return out
 }
 
+// recoveredJobs returns the completed jobs of p that were added by the cross-protocol retry to replace
+// a failed job (GONZBD-320): the statistics count such a chain once, as failed then recovered.
+func (s *Service) recoveredJobs(ctx context.Context, p pending) map[string]bool {
+	out := map[string]bool{}
+	for i := 0; i < len(p.dones); i += 400 {
+		chunk := p.dones[i:min(i+400, len(p.dones))]
+		args := make([]any, len(chunk))
+		for j, d := range chunk {
+			args[j] = d.id
+		}
+		rows, err := s.o.Store.Read().QueryContext(ctx,
+			`SELECT new_job_id FROM cross_retry WHERE state = 'added' AND new_job_id IN (`+
+				strings.TrimSuffix(strings.Repeat("?,", len(chunk)), ",")+`)`, args...)
+		if err != nil {
+			s.o.Logger.Warn("stats: retry chain lookup failed", "err", err)
+			return out
+		}
+		for rows.Next() {
+			var id string
+			if rows.Scan(&id) == nil {
+				out[id] = true
+			}
+		}
+		_ = rows.Close()
+	}
+	return out
+}
+
 // write adds p to the rollup tables.
-func (p *pending) write(ctx context.Context, tx *sql.Tx, repaired map[string]bool) error {
+func (p *pending) write(ctx context.Context, tx *sql.Tx, repaired, recovered map[string]bool) error {
 	for _, d := range p.dones {
 		if repaired[d.id] {
 			p.catAcc(d.key.day, d.key.category).repaired++
@@ -332,13 +361,17 @@ func (p *pending) write(ctx context.Context, tx *sql.Tx, repaired map[string]boo
 				return err
 			}
 		}
+		if recovered[d.id] {
+			p.catAcc(d.key.day, d.key.category).recovered++
+		}
 	}
 	for k, a := range p.cat {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO stats_day_category (day, category, bytes, jobs_ok, jobs_failed, jobs_cancelled, repaired)
-			VALUES (?,?,?,?,?,?,?) ON CONFLICT(day, category) DO UPDATE SET
+		if _, err := tx.ExecContext(ctx, `INSERT INTO stats_day_category (day, category, bytes, jobs_ok, jobs_failed, jobs_cancelled, repaired, jobs_recovered)
+			VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(day, category) DO UPDATE SET
 			bytes = bytes + excluded.bytes, jobs_ok = jobs_ok + excluded.jobs_ok, jobs_failed = jobs_failed + excluded.jobs_failed,
-			jobs_cancelled = jobs_cancelled + excluded.jobs_cancelled, repaired = repaired + excluded.repaired`,
-			k.day, k.category, a.bytes, a.ok, a.failed, a.cancelled, a.repaired); err != nil {
+			jobs_cancelled = jobs_cancelled + excluded.jobs_cancelled, repaired = repaired + excluded.repaired,
+			jobs_recovered = jobs_recovered + excluded.jobs_recovered`,
+			k.day, k.category, a.bytes, a.ok, a.failed, a.cancelled, a.repaired, a.recovered); err != nil {
 			return err
 		}
 	}

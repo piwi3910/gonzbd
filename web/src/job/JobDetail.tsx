@@ -45,6 +45,7 @@ import { ForecastCard } from "../forecast/ForecastCard.tsx";
 import { FilesCard } from "./FilesCard.tsx";
 import { TorrentCard } from "./TorrentCard.tsx";
 import { JobSourceCard } from "./JobSourceCard.tsx";
+import { RetryChain } from "./RetryChain.tsx";
 import { TorrentLiveCard } from "./TorrentLiveCard.tsx";
 import { liveRows } from "./torrentLive.ts";
 import { StreamCard } from "./StreamCard.tsx";
@@ -624,6 +625,10 @@ export function JobDetail({ id }: { id: string }) {
           </section>
         )}
         <JobSourceCard kind={kind} settings={settings} />
+        <RetryChain
+          retryOf={settings?.retry_of}
+          retriedAs={settings?.retried_as}
+        />
         {usenet && (
           <section className="az-card gz-job-m__stages">
             <span className="az-eyebrow">{t("job.detail.servers")}</span>
@@ -800,6 +805,10 @@ export function JobDetail({ id }: { id: string }) {
           {usenet && <BytesCard data={servers} />}
           {torrent && <TorrentLiveCard torrent={torrent} />}
           <JobSourceCard kind={kind} settings={settings} />
+          <RetryChain
+            retryOf={settings?.retry_of}
+            retriedAs={settings?.retried_as}
+          />
           <StreamCard jobId={job.id} state={state} notify={notify} />
           {torrent ? (
             <TorrentCard

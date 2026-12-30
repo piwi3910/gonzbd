@@ -9,6 +9,33 @@ export const deActivity = {
   "activity.hooks.logFailed": "Das Protokoll konnte nicht geladen werden",
   "activity.hooks.levelFailed":
     "Die Protokollstufe konnte nicht geändert werden",
+  "activity.retry.added":
+    "{name} ist fehlgeschlagen; ein anderes Release wurde als {to} hinzugefügt",
+  "activity.retry.none":
+    "{name} ist fehlgeschlagen; es wurde kein anderes Release hinzugefügt",
+  "activity.retry.openNew": "Den neuen Auftrag öffnen",
+  "activity.retry.reason.no_indexers":
+    "Es ist kein Indexer zum Suchen eingerichtet",
+  "activity.retry.reason.indexers_failed": "Kein Indexer hat geantwortet",
+  "activity.retry.reason.no_results": "Die Indexer haben nichts gefunden",
+  "activity.retry.reason.no_match": "Kein Ergebnis war dasselbe Release",
+  "activity.retry.reason.search_failed": "Die Suche ist fehlgeschlagen",
+  "activity.retry.reason.result_expired":
+    "Das Ergebnis ist abgelaufen, bevor es hinzugefügt werden konnte",
+  "activity.retry.reason.torrents_off": "BitTorrent ist hier nicht aktiviert",
+  "activity.retry.reason.fetch_failed":
+    "Der Torrent konnte nicht abgerufen werden",
+  "activity.retry.reason.duplicate": "Dieses Release ist bereits ein Auftrag",
+  "activity.retry.reason.route_refused":
+    "Die Weiterleitung der Kategorie hat den Torrent abgelehnt",
+  "activity.retry.reason.add_refused":
+    "Gonzo hat das Hinzufügen des Releases abgelehnt",
+  "activity.retry.reason.add_failed":
+    "Das Hinzufügen des Releases ist fehlgeschlagen",
+  "activity.retry.reason.interrupted": "Gonzo wurde während der Suche beendet",
+  "activity.retry.reason.shutting_down": "Gonzo wurde heruntergefahren",
+  "activity.retry.reason.protocol_tried":
+    "Dieses Release wurde in diesem Protokoll bereits versucht",
   "activity.source.all": "Alle Quellen",
   "activity.source.job": "Auftrag",
   "activity.source.server": "Server",

@@ -29,6 +29,8 @@ export const statistics = {
   "statistics.cards.jobsFinished": "Jobs finished",
   "statistics.cards.noneInRange": "none in this range",
   "statistics.cards.succeeded": "{rate} succeeded",
+  "statistics.cards.succeededRecovered":
+    "{rate} succeeded, {recovered} recovered in another protocol",
   "statistics.cards.avgSpeed": "Average speed",
   "statistics.cards.noSamples": "no downloads sampled yet",
   "statistics.cards.whileDownloading": "while downloading",

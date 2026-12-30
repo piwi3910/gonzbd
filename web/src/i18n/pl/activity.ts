@@ -6,6 +6,29 @@ export const plActivity = {
   "activity.hooks.markFailed": "Nie udało się oznaczyć wpisów jako przeczytane",
   "activity.hooks.logFailed": "Nie udało się załadować dziennika",
   "activity.hooks.levelFailed": "Nie udało się zmienić poziomu dziennika",
+  "activity.retry.added":
+    "{name} nie powiodło się; dodano inne wydanie jako {to}",
+  "activity.retry.none": "{name} nie powiodło się; nie dodano innego wydania",
+  "activity.retry.openNew": "Otwórz nowe zadanie",
+  "activity.retry.reason.no_indexers":
+    "Nie skonfigurowano żadnego indeksera do wyszukiwania",
+  "activity.retry.reason.indexers_failed": "Żaden indekser nie odpowiedział",
+  "activity.retry.reason.no_results": "Indeksery niczego nie znalazły",
+  "activity.retry.reason.no_match": "Żaden wynik nie był tym samym wydaniem",
+  "activity.retry.reason.search_failed": "Wyszukiwanie nie powiodło się",
+  "activity.retry.reason.result_expired":
+    "Wynik wygasł, zanim udało się go dodać",
+  "activity.retry.reason.torrents_off": "BitTorrent nie jest tu włączony",
+  "activity.retry.reason.fetch_failed": "Nie udało się pobrać torrenta",
+  "activity.retry.reason.duplicate": "To wydanie jest już zadaniem",
+  "activity.retry.reason.route_refused": "Routing kategorii odrzucił torrent",
+  "activity.retry.reason.add_refused": "Gonzo odmówił dodania wydania",
+  "activity.retry.reason.add_failed": "Dodanie wydania nie powiodło się",
+  "activity.retry.reason.interrupted":
+    "Gonzo zatrzymał się w trakcie wyszukiwania",
+  "activity.retry.reason.shutting_down": "Gonzo się wyłączał",
+  "activity.retry.reason.protocol_tried":
+    "To wydanie zostało już wypróbowane w tym protokole",
   "activity.source.all": "Wszystkie źródła",
   "activity.source.job": "Zadanie",
   "activity.source.server": "Serwer",

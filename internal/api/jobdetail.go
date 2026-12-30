@@ -551,6 +551,11 @@ type jobDetailDTO struct {
 	Torbox *torboxDTO `json:"torbox,omitempty"`
 	// Route is the route a torrent took and why (GONZBD-293); absent when there was no route decision.
 	Route *routeDTO `json:"route,omitempty"`
+	// RetryOf is the failed job this one was added to replace, RetriedAs the jobs added in place of
+	// this one when it failed (GONZBD-320). Each link has a code and params for the interface to word;
+	// a deleted job is still named, with deleted set.
+	RetryOf   *crossretry.Link  `json:"retry_of"`
+	RetriedAs []crossretry.Link `json:"retried_as"`
 }
 
 func (a *API) storageDir(role string) string {
@@ -599,6 +604,12 @@ func (a *API) detailOf(ctx context.Context, j job.Job, ts []job.Transition) jobD
 		d.Route = toRouteDTO(&rt)
 	}
 	a.sourceDetail(ctx, j, &d)
+	d.RetriedAs = []crossretry.Link{}
+	if a.crossRetry != nil {
+		if l, err := a.crossRetry.LinksOf(ctx, j.ID); err == nil {
+			d.RetryOf, d.RetriedAs = l.Of, l.As
+		}
+	}
 	return d
 }
 

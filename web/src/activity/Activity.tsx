@@ -19,8 +19,7 @@ import { useActivityList, useLogs } from "./hooks.ts";
 import {
   activityCsv,
   clockSeconds,
-  eventDetail,
-  eventTitle,
+  eventText,
   groupByDay,
   logLine,
   lookOf,
@@ -60,6 +59,7 @@ function EntryRow({
   onRead: (id: number) => void;
 }) {
   const look = lookOf(e);
+  const text = eventText(e);
   return (
     <li className={"gz-actrow" + (e.read ? "" : " gz-actrow--unread")}>
       {e.read ? (
@@ -68,7 +68,7 @@ function EntryRow({
         <button
           type="button"
           className="gz-actrow__dotbtn"
-          aria-label={t("activity.row.markRead.aria", { title: eventTitle(e) })}
+          aria-label={t("activity.row.markRead.aria", { title: text.title })}
           onClick={() => onRead(e.id)}
         >
           <span className="az-dot" />
@@ -78,8 +78,17 @@ function EntryRow({
         <Icon name={look.icon} size={16} />
       </span>
       <div className="gz-actrow__text">
-        <b>{eventTitle(e)}</b>
-        {eventDetail(e) && <span>{eventDetail(e)}</span>}
+        <b>
+          {text.newJobId && e.target_id ? (
+            <a href={`#/job/${e.target_id}`}>{text.title}</a>
+          ) : (
+            text.title
+          )}
+        </b>
+        {text.detail && <span>{text.detail}</span>}
+        {text.newJobId && (
+          <a href={`#/job/${text.newJobId}`}>{t("activity.retry.openNew")}</a>
+        )}
       </div>
       <div className="gz-actrow__meta">
         <time className="gz-mono" dateTime={e.at}>

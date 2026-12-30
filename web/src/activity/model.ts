@@ -1,5 +1,6 @@
 import { t } from "../i18n/index.ts";
 import { locale } from "../format.ts";
+import { retryKindName, retryReason } from "../job/retryText.ts";
 
 // Types and helpers of the activity log, the live log tail and the
 // notification channels (GONZBD-135).
@@ -111,6 +112,8 @@ export function lookOf(
   if (ty.startsWith("storage."))
     return { icon: "triangle-alert", tone: "warn" };
   if (ty === "queue.finished") return { icon: "circle-check", tone: "good" };
+  if (ty === "job.retry_added") return { icon: "shuffle", tone: "accent" };
+  if (ty === "job.retry_none") return { icon: "shuffle", tone: "muted" };
   if (ty === "job.held") return { icon: "pause", tone: "warn" };
   if (ty === "job.not_imported") return { icon: "folder-x", tone: "warn" };
   if (ty === "seeding.goal_reached")
@@ -357,6 +360,8 @@ export const MASK = "********";
 export interface CodedText {
   title: string;
   detail?: string;
+  /** The server's detail stands in when `detail` is not worded (a code the app does not know). */
+  keepDetail?: boolean;
 }
 
 const KILL_SWITCH_REASONS = {
@@ -412,6 +417,22 @@ export function codedText(
       detail: t(key, { interface: text(p.interface) }),
     };
   }
+  // The cross-protocol retry (GONZBD-320): coded entries; one without params keeps the server's text.
+  if (params && type === "job.retry_added")
+    return {
+      title: t("activity.retry.added", {
+        name: text(p.name),
+        to: retryKindName(p.to_kind),
+      }),
+      detail: text(p.release) || undefined,
+      keepDetail: true,
+    };
+  if (params && type === "job.retry_none")
+    return {
+      title: t("activity.retry.none", { name: text(p.name) }),
+      detail: retryReason(text(p.code)),
+      keepDetail: true,
+    };
   // An entry from before GONZBD-328 holds a sentence and no params: it keeps its text.
   if (type === "debrid.premium_expiring" && text(p.account_id)) {
     const name = text(p.name);
@@ -454,7 +475,7 @@ export const eventTitle = (e: ActivityEvent): string =>
 /** The detail of an activity entry, likewise. */
 export const eventDetail = (e: ActivityEvent): string | undefined => {
   const c = codedText(e.type, e.params);
-  return c ? c.detail : e.detail;
+  return c ? (c.detail ?? (c.keepDetail ? e.detail : undefined)) : e.detail;
 };
 
 const EVENT_KEYS = {
@@ -550,4 +571,24 @@ export function channelSummary(c: Channel, type?: ChannelType): string {
       return t("activity.channel.apprise");
   }
   return type?.summary ?? type?.label ?? c.kind;
+}
+
+/**
+ * The words of an entry for a list row: the same title and detail as eventTitle and eventDetail, and
+ * for an entry of the cross-protocol retry (GONZBD-320) the job it added, `newJobId`.
+ */
+export function eventText(e: ActivityEvent): {
+  title: string;
+  detail?: string;
+  newJobId?: string;
+} {
+  const p = e.params;
+  return {
+    title: eventTitle(e),
+    detail: eventDetail(e),
+    newJobId:
+      e.type === "job.retry_added" && p && typeof p.new_job_id === "string"
+        ? p.new_job_id
+        : undefined,
+  };
 }

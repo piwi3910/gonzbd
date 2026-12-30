@@ -296,8 +296,8 @@ func (s *Service) Flush(ctx context.Context) error {
 	if p.empty() {
 		return nil
 	}
-	repaired := s.repairedJobs(ctx, p)
-	err := s.o.Store.Tx(ctx, func(tx *sql.Tx) error { return p.write(ctx, tx, repaired) })
+	repaired, recovered := s.repairedJobs(ctx, p), s.recoveredJobs(ctx, p)
+	err := s.o.Store.Tx(ctx, func(tx *sql.Tx) error { return p.write(ctx, tx, repaired, recovered) })
 	if err != nil {
 		s.mu.Lock()
 		p.merge(s.pend)

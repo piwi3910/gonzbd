@@ -1134,6 +1134,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	crossFinder := &crossretry.Finder{
 		Eligible: &crossretry.Service{KV: sets, Jobs: jobs, Categories: catRepo},
 		Attempts: crossAttempts, Search: indexerSvc, Intake: a.intake, Log: logger,
+		OnAttempt:   crossRetryActivity(actv.svc), // GONZBD-320
 		StartPaused: func(ctx context.Context) bool { v, err := sets.StartPausedDefault(ctx); return err == nil && v },
 	}
 	jobs.OnChange(crossFinder.Observe)

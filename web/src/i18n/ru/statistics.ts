@@ -32,6 +32,8 @@ export const ruStatistics = {
   "statistics.cards.jobsFinished": "Завершено заданий",
   "statistics.cards.noneInRange": "за этот период нет",
   "statistics.cards.succeeded": "успешно: {rate}",
+  "statistics.cards.succeededRecovered":
+    "{rate} успешно, {recovered} восстановлено в другом протоколе",
   "statistics.cards.avgSpeed": "Средняя скорость",
   "statistics.cards.noSamples": "замеров загрузки пока нет",
   "statistics.cards.whileDownloading": "во время загрузки",

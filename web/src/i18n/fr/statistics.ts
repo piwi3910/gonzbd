@@ -31,6 +31,8 @@ export const frStatistics = {
   "statistics.cards.jobsFinished": "Tâches terminées",
   "statistics.cards.noneInRange": "aucune sur cette période",
   "statistics.cards.succeeded": "{rate} réussies",
+  "statistics.cards.succeededRecovered":
+    "{rate} réussis, {recovered} récupérés dans un autre protocole",
   "statistics.cards.avgSpeed": "Vitesse moyenne",
   "statistics.cards.noSamples":
     "aucun téléchargement échantillonné pour l’instant",

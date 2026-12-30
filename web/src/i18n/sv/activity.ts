@@ -6,6 +6,29 @@ export const svActivity = {
   "activity.hooks.markFailed": "Det gick inte att markera posterna som lästa",
   "activity.hooks.logFailed": "Det gick inte att läsa in loggen",
   "activity.hooks.levelFailed": "Det gick inte att ändra loggnivån",
+  "activity.retry.added":
+    "{name} misslyckades; en annan utgåva lades till som {to}",
+  "activity.retry.none": "{name} misslyckades; ingen annan utgåva lades till",
+  "activity.retry.openNew": "Öppna det nya jobbet",
+  "activity.retry.reason.no_indexers":
+    "Ingen indexerare är inställd för sökning",
+  "activity.retry.reason.indexers_failed": "Ingen indexerare svarade",
+  "activity.retry.reason.no_results": "Indexerarna hittade ingenting",
+  "activity.retry.reason.no_match": "Inget av resultaten var samma utgåva",
+  "activity.retry.reason.search_failed": "Sökningen misslyckades",
+  "activity.retry.reason.result_expired":
+    "Resultatet gick ut innan det kunde läggas till",
+  "activity.retry.reason.torrents_off": "BitTorrent är inte aktiverat här",
+  "activity.retry.reason.fetch_failed": "Torrenten kunde inte hämtas",
+  "activity.retry.reason.duplicate": "Den utgåvan är redan ett jobb",
+  "activity.retry.reason.route_refused":
+    "Kategorins routing avvisade torrenten",
+  "activity.retry.reason.add_refused": "Gonzo vägrade lägga till utgåvan",
+  "activity.retry.reason.add_failed": "Det gick inte att lägga till utgåvan",
+  "activity.retry.reason.interrupted": "Gonzo stannade under sökningen",
+  "activity.retry.reason.shutting_down": "Gonzo stängdes av",
+  "activity.retry.reason.protocol_tried":
+    "Den här utgåvan har redan provats i det protokollet",
   "activity.source.all": "Alla källor",
   "activity.source.job": "Jobb",
   "activity.source.server": "Server",
