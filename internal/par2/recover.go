@@ -13,22 +13,41 @@ func Recoverable(missingOrDamaged int, recoveryAvailable int) bool {
 	return missingOrDamaged >= 0 && recoveryAvailable >= 0 && missingOrDamaged <= recoveryAvailable
 }
 
-var volRe = lazyre.New(`(?i)\.vol(\d+)\+(\d+)\.par2$`)
+var (
+	volRe    = lazyre.New(`(?i)\.vol(\d+)([+-])(\d+)\.par2$`)
+	volAnyRe = lazyre.New(`(?i)\.vol[\d+-]+\.par2$`)
+)
 
 // ParseVolumeName extracts the first exponent and block count from a volume
-// file name such as "x.vol07+08.par2". ok is false for any other name
-// (including the index file "x.par2").
+// file name. Two styles carry a count: "x.vol07+08.par2" (first exponent, then
+// the number of blocks; par2cmdline, MultiPar) and "x.vol001-003.par2" (first
+// exponent, then the exclusive end, so 2 blocks; the files of one set chain
+// as vol000-001, vol001-003, vol003-007). ok is false for any other name,
+// including the index file "x.par2" and volume names that carry no count
+// ("x.vol-01.par2"; see IsVolumeName).
 func ParseVolumeName(name string) (first, count int, ok bool) {
 	m := volRe.FindStringSubmatch(name)
-	if m == nil || len(m[1]) > 6 || len(m[2]) > 6 {
+	if m == nil || len(m[1]) > 6 || len(m[3]) > 6 {
 		return 0, 0, false
 	}
 	first, _ = strconv.Atoi(m[1])
-	count, _ = strconv.Atoi(m[2])
+	n, _ := strconv.Atoi(m[3])
+	count = n
+	if m[2] == "-" {
+		count = n - first
+	}
 	if count <= 0 || first+count > maxExponent {
 		return 0, 0, false
 	}
 	return first, count, true
+}
+
+// IsVolumeName reports whether name looks like a recovery volume ("x.vol...par2"),
+// whether or not its name says how many blocks it holds. A volume whose count
+// ParseVolumeName cannot read ("x.vol-01.par2") offers recovery blocks of an
+// unknown number.
+func IsVolumeName(name string) bool {
+	return volAnyRe.MatchString(name)
 }
 
 // RecoveryBlocksFromNames counts the distinct recovery blocks offered by a list

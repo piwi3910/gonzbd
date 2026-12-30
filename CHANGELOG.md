@@ -6,6 +6,10 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 ## [Unreleased]
 
+### Fixed
+
+- Every queued or downloading job showed a Doubtful forecast. PAR2 volume names in the range style (`x.vol001-003.par2`, first exponent to exclusive end) were not read, so the NZB counted as having no PAR2; names with no count (`x.vol-01.par2`) now make the PAR2 coverage unknown, not zero, with the reason `par2_unknown` (`par2_unknown` in `GET /api/v1/jobs/{id}/forecast`), and the forecast assumes a typical 5 %. The health check on intake also got no sample on a busy queue (no spare connection was not retried) and never on a server with several endpoints (they could not be probed); both are fixed. A downloading job whose missing articles are covered by PAR2 no longer shows a Doubtful or Unlikely badge in the queue list beside a row that says PAR2 covers them.
+
 ### Added
 
 - A Peers by country card for the dashboard (GONZBD-335). The card id `peers-map` is accepted by `/api/v1/me/preferences` and is off by default; Customize adds it. It ranks the countries of the live torrent peers with their counts (names in the language of the interface), has a table as the alternative, an empty state while no torrent runs, and the DB-IP credit. No map and no peer address.

@@ -23,6 +23,8 @@ export const ruForecast = {
   "forecast.reason.par2_covers":
     "PAR2 покрывает {coverage_pct} %, отсутствует, судя по всему, {missing_pct} %",
   "forecast.reason.par2_none": "Нет данных восстановления PAR2",
+  "forecast.reason.par2_unknown":
+    "PAR2 recovery data is there, but its size is not known yet",
   "forecast.reason.age_rate":
     "Опубликовано {age} назад; для такого возраста успех на ваших серверах составляет {rate_pct} %",
   "forecast.reason.age_old":

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/piwi3910/gonzo/internal/par2"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -284,6 +285,10 @@ type LayoutFile struct {
 	Index, Volume bool
 	// Blocks is the recovery block count of a volume.
 	Blocks int
+	// UnknownBlocks marks a recovery volume whose name does not say how many
+	// blocks it holds ("x.vol-01.par2"): it offers some, of a number only its
+	// content tells. It counts as an index file otherwise.
+	UnknownBlocks bool
 }
 
 // Layout lists the files the engine writes for the NZB documents of a job,
@@ -321,7 +326,8 @@ func Layout(docs []*nzb.NZB) []LayoutFile {
 			}
 			seen[key] = max(seen[key], 1)
 			kind, blocks := classify(name)
-			out = append(out, LayoutFile{Name: name, File: f, Index: kind == kindIndex, Volume: kind == kindVolume, Blocks: blocks})
+			out = append(out, LayoutFile{Name: name, File: f, Index: kind == kindIndex, Volume: kind == kindVolume, Blocks: blocks,
+				UnknownBlocks: kind == kindIndex && par2.IsVolumeName(name)})
 		}
 	}
 	return out

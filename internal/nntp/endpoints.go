@@ -336,6 +336,33 @@ func (s *EndpointSet) Body(ctx context.Context, messageID string, dst []byte) ([
 	return res.body, nil
 }
 
+// Probe asks the server with STAT which of ids it has (see Pool.Probe), on the
+// most preferred endpoint that is not down; another endpoint is tried when that
+// one cannot be reached. Without it a server with several endpoints could not
+// be sampled by the health check at all.
+func (s *EndpointSet) Probe(ctx context.Context, ids []string) ([]bool, error) {
+	var order []*endpoint
+	s.mu.Lock()
+	for _, e := range s.eps {
+		if !e.down {
+			order = append(order, e)
+		}
+	}
+	if len(order) == 0 {
+		order = append(order, s.eps...)
+	}
+	s.mu.Unlock()
+	var found []bool
+	var err error
+	for _, e := range order {
+		found, err = e.pool.Probe(ctx, ids)
+		if err == nil || errors.Is(err, ErrNoSpareConnection) || ctx.Err() != nil || len(found) > 0 {
+			return found, err
+		}
+	}
+	return found, err
+}
+
 // BodyStream fetches an article through d (see Pool.BodyStream).
 func (s *EndpointSet) BodyStream(ctx context.Context, messageID string, d dl.BodyDecoder) error {
 	_, err := s.fetch(ctx, messageID, nil, d)

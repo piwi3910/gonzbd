@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzo/internal/forecast"
+	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/jobview"
 	"github.com/piwi3910/gonzo/internal/stats"
 )
@@ -28,7 +29,7 @@ func (a *API) makeForecast(hc jobview.Healthcheck, notSampled bool) forecast.For
 	now := time.Now()
 	in := forecast.Input{
 		Sampled: hc.Sampled, Complete: hc.PredictedCompleteness,
-		DataArticles: hc.DataArticles, Par2Blocks: hc.Par2Blocks, NotSampled: notSampled, Now: now,
+		DataArticles: hc.DataArticles, Par2Blocks: hc.Par2Blocks, Par2Unknown: hc.Par2Unknown, NotSampled: notSampled, Now: now,
 	}
 	if hc.Posted != nil {
 		in.Posted = *hc.Posted
@@ -71,6 +72,19 @@ func (a *API) forecastBriefs(ctx context.Context, ids []string) map[string]*queu
 		out[id] = &queueForecastDTO{Class: b.Class, Reason: b.Reason}
 	}
 	return out
+}
+
+// settledForecast is the forecast a queue row shows. A forecast is a guess made
+// before a download; once a job is downloading and the articles it has fetched
+// show missing ones that the PAR2 blocks cover, the row already says so
+// ("4 articles missing, par2 covers them") and a "doubtful" or "unlikely" badge
+// beside it would contradict it, so the guess steps aside for the evidence. A
+// job whose missing articles exceed its recovery blocks keeps its forecast.
+func settledForecast(f *queueForecastDTO, state job.State, h health) *queueForecastDTO {
+	if f != nil && state == job.Downloading && h.Missing > 0 && h.Recoverable >= h.Missing {
+		return nil
+	}
+	return f
 }
 
 // recordForecast stores the forecast of a job from its health check, in the

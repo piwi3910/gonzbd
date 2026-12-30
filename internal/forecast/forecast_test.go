@@ -74,6 +74,17 @@ func TestCompletionForecast(t *testing.T) {
 			Likely, []string{ReasonSampleUnavailable, ReasonAgeRate}},
 		{"no sample, no rates, old", Input{Posted: ageOf(3300)},
 			Unknown, []string{ReasonSampleUnavailable, ReasonPar2None, ReasonAgeOld, ReasonNoEvidence}},
+		// The production case: no sample, age rate 98.3 %, PAR2 volumes present but their names give no block count.
+		{"no sample, par2 count unknown, 1.7 % lost at that age", Input{Par2Unknown: true, DataArticles: 1000, Posted: ageOf(1666), Rates: []ServerRate{{ServerID: "a", Rate: 0.983, OK: true}}},
+			Likely, []string{ReasonSampleUnavailable, ReasonPar2Unknown, ReasonAgeRate}},
+		{"no sample, par2 count known zero, same age", Input{DataArticles: 1000, Posted: ageOf(1666), Rates: []ServerRate{{ServerID: "a", Rate: 0.983, OK: true}}},
+			Doubtful, []string{ReasonSampleUnavailable, ReasonPar2None, ReasonAgeRate}},
+		{"clean sample, par2 count unknown", Input{Sampled: 12, Complete: ptr(1.0), DataArticles: 1000, Par2Unknown: true, Posted: ageOf(2), Rates: good},
+			Likely, []string{ReasonSampleComplete, ReasonPar2Unknown, ReasonAgeRate}},
+		{"some missing, par2 count unknown, assumed 5 % covers 1/40", Input{Sampled: 40, Complete: ptr(39.0 / 40), DataArticles: 1000, Par2Unknown: true},
+			Likely, []string{ReasonSampleMissing, ReasonPar2Unknown}},
+		{"much missing, par2 count unknown is still unlikely", Input{Sampled: 40, Complete: ptr(20.0 / 40), DataArticles: 1000, Par2Unknown: true},
+			Unlikely, []string{ReasonSampleMissing, ReasonPar2Unknown}},
 		{"nothing at all", Input{},
 			Unknown, []string{ReasonSampleUnavailable, ReasonPar2None, ReasonNoEvidence}},
 	}
@@ -386,5 +397,21 @@ func TestAvailabilityPerArticle(t *testing.T) {
 	r, _ := CombineRates([]ServerRate{{Rate: 0.7, OK: true}, {Rate: 0.3, OK: true}})
 	if r < 0.789 || r > 0.791 {
 		t.Fatalf("combined %v", r)
+	}
+}
+
+// TestUnknownPar2CoverageIsNotZero: a job whose recovery volumes carry no
+// block count in their names ("x.vol-01.par2") is not reported as having no PAR2.
+// Fails if: the forecast says par2_none for it, reports a coverage of zero as
+// a measure without flagging it unknown, or a counted block total is ignored
+// in favour of the assumption.
+func TestUnknownPar2CoverageIsNotZero(t *testing.T) {
+	f := Compute(Input{Par2Unknown: true, DataArticles: 1000, Now: now})
+	if !f.Par2Unknown || reason(f, ReasonPar2None) != nil || reason(f, ReasonPar2Unknown) == nil {
+		t.Errorf("unknown coverage: %+v", f)
+	}
+	g := Compute(Input{Par2Unknown: true, Par2Blocks: 100, DataArticles: 1000, Now: now})
+	if g.Par2Unknown || g.Par2Coverage != 0.1 || reason(g, ReasonPar2Unknown) != nil {
+		t.Errorf("counted blocks must win over the unknown flag: %+v", g)
 	}
 }

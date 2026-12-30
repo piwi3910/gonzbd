@@ -1100,6 +1100,7 @@
   "forecast.reason.par2_covers": "PAR2 copre il {coverage_pct} % e sembra mancare il {missing_pct} %",
   "forecast.reason.par2_none": "Nessun dato di ripristino PAR2",
   "forecast.reason.par2_short": "PAR2 copre il {coverage_pct} % ma sembra mancare il {missing_pct} %",
+  "forecast.reason.par2_unknown": "PAR2 recovery data is there, but its size is not known yet",
   "forecast.reason.sample_complete": "Tutti i {sampled} articoli campionati sono presenti su un server",
   "forecast.reason.sample_missing": "{missing} articoli su {sampled} campionati mancano su tutti i server",
   "forecast.reason.sample_unavailable": "Al momento nessun server ha potuto essere interrogato su questo NZB",

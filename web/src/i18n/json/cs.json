@@ -1100,6 +1100,7 @@
   "forecast.reason.par2_covers": "PAR2 pokrývá {coverage_pct} % a zdá se, že chybí {missing_pct} %",
   "forecast.reason.par2_none": "Žádná obnovovací data PAR2",
   "forecast.reason.par2_short": "PAR2 pokrývá {coverage_pct} %, ale zdá se, že chybí {missing_pct} %",
+  "forecast.reason.par2_unknown": "PAR2 recovery data is there, but its size is not known yet",
   "forecast.reason.sample_complete": "Všech {sampled} vzorkovaných článků je na některém serveru",
   "forecast.reason.sample_missing": "{missing} z {sampled} vzorkovaných článků chybí na všech serverech",
   "forecast.reason.sample_unavailable": "Žádný server se teď nepodařilo o tomto NZB dotázat",

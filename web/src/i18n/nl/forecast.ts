@@ -23,6 +23,8 @@ export const nlForecast = {
   "forecast.reason.par2_covers":
     "PAR2 dekt {coverage_pct} % en {missing_pct} % lijkt te ontbreken",
   "forecast.reason.par2_none": "Geen PAR2-herstelgegevens",
+  "forecast.reason.par2_unknown":
+    "PAR2 recovery data is there, but its size is not known yet",
   "forecast.reason.age_rate":
     "{age} geleden geplaatst; je servers hebben {rate_pct} % succes op die leeftijd",
   "forecast.reason.age_old":

@@ -19,6 +19,8 @@ export interface Forecast {
   sampled: number;
   missing_share: number | null;
   par2_coverage: number;
+  /** The volume names give no block counts: the coverage is not known, not zero. */
+  par2_unknown?: boolean;
   age_days: number | null;
   age_rate: number | null;
   created_at: string;

@@ -226,7 +226,7 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 		}
 		out[i] = a.toQueueDTO(j, pos)
 		out[i].Owner = names[j.OwnerID]
-		out[i].Forecast = briefs[j.ID]
+		out[i].Forecast = settledForecast(briefs[j.ID], j.State, out[i].Health)
 		if d, ok := dups[j.ID]; ok {
 			out[i].Duplicate = toDuplicateDTO(d)
 		}
