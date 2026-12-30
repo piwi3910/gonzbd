@@ -6,10 +6,10 @@ import { formatSpeed, speedUnitSpoken, useSpeedMode } from "../format.ts";
  */
 export function SpeedUnit({ unit }: { unit: string }) {
   return (
-    <>
+    <span className="gz-speedtext">
       <span aria-hidden="true">{unit}</span>
       <span className="sr-only">{speedUnitSpoken(unit)}</span>
-    </>
+    </span>
   );
 }
 
@@ -19,11 +19,11 @@ export function Speed({ bps }: { bps: number }) {
   const text = formatSpeed(bps, mode);
   const i = text.lastIndexOf(" ");
   return (
-    <>
+    <span className="gz-speedtext">
       <span aria-hidden="true">{text}</span>
       <span className="sr-only">
         {text.slice(0, i)} {speedUnitSpoken(text.slice(i + 1))}
       </span>
-    </>
+    </span>
   );
 }
