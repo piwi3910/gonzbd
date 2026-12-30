@@ -2243,7 +2243,8 @@ paths:
                     description: "UPnP and NAT-PMP, direct mode only.",
                   }
                 port: { type: integer, minimum: 1024, maximum: 65535 }
-                max_peers_per_torrent: { type: integer, minimum: 1, maximum: 500 }
+                max_peers_per_torrent:
+                  { type: integer, minimum: 1, maximum: 500 }
                 encryption: { type: string, enum: [prefer, require, disable] }
                 dht: { type: boolean }
                 pex: { type: boolean }
@@ -2730,8 +2731,17 @@ paths:
                     properties:
                       {
                         enabled: { type: boolean },
-                        from: { type: array, items: { type: string, enum: [nzb, torrent, debrid] } },
-                        to: { type: array, items: { type: string, enum: [nzb, torrent] } },
+                        from:
+                          {
+                            type: array,
+                            items:
+                              { type: string, enum: [nzb, torrent, debrid] },
+                          },
+                        to:
+                          {
+                            type: array,
+                            items: { type: string, enum: [nzb, torrent] },
+                          },
                         max_attempts: { type: integer, minimum: 1, maximum: 5 },
                         compat_jobs: { type: boolean },
                       },
@@ -6453,7 +6463,7 @@ paths:
         none has one (GONZBD-323). `goal_met_count` is the seeds that ended in the
         range because the ratio or the time limit was reached, and
         `avg_seed_seconds` the mean time the seeds that ended in the range
-        actually seeded, without the time they were held or Gonzo was stopped;
+        actually seeded, without the time they were held, paused or Gonzo was stopped;
         null when none ended (GONZBD-324).
         The answer also holds the debrid cache hit rate of the range (GONZBD-325):
         every torrent or magnet that was checked against a debrid account records
@@ -13901,7 +13911,8 @@ components:
             The facts of paused_reason: for protocol_disabled and protocol_paused, `protocol`. Absent
             for start_paused.
           properties:
-            protocol: { type: string, enum: [nzb, http, remote, debrid, torrent] }
+            protocol:
+              { type: string, enum: [nzb, http, remote, debrid, torrent] }
         bytes: { type: integer, format: int64 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
@@ -14455,7 +14466,8 @@ components:
             type: boolean,
             description: "Plugin packages that are not signed by a trusted key may be installed and updated (GONZBD-342). Off until set.",
           }
-        cross_protocol_retry: { $ref: "#/components/schemas/CrossProtocolRetry" }
+        cross_protocol_retry:
+          { $ref: "#/components/schemas/CrossProtocolRetry" }
     CrossProtocolRetry:
       type: object
       required: [enabled, from, to, max_attempts, compat_jobs]
@@ -14468,7 +14480,11 @@ components:
         (cross_retry_off) and, for a job added through the SABnzbd or qBittorrent compatible API, compat_jobs is on.
         A paused, cancelled or running job is never eligible.
       properties:
-        enabled: { type: boolean, description: "The master switch. Off until turned on; with it off nothing in the failure path changes." }
+        enabled:
+          {
+            type: boolean,
+            description: "The master switch. Off until turned on; with it off nothing in the failure path changes.",
+          }
         from:
           type: array
           items: { type: string, enum: [nzb, torrent, debrid] }
@@ -14478,7 +14494,12 @@ components:
           items: { type: string, enum: [nzb, torrent] }
           description: "The protocols to look in. A job is never looked for in its own protocol. Default torrent. At least one must differ from one in from."
         max_attempts:
-          { type: integer, minimum: 1, maximum: 5, description: "How many other releases are tried for one failed download. Default 1." }
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 5,
+            description: "How many other releases are tried for one failed download. Default 1.",
+          }
         compat_jobs:
           { type: boolean, description: "A job added through the SABnzbd or qBittorrent compatible API is eligible too. Off by default: Sonarr and Radarr run their own retry." }
     AcmeSettings:
@@ -16059,7 +16080,7 @@ components:
           format: int64
           description: >
             The time it actually seeded, without the time it was held (the torrent
-            network path was down) or Gonzo was stopped. While it seeds it lags by
+            network path was down), seeding was paused or Gonzo was stopped. While it seeds it lags by
             up to 30 seconds (GONZBD-324).
         started_at: { type: string, format: date-time }
         ended_at: { type: string, format: date-time, nullable: true }
@@ -16635,7 +16656,8 @@ components:
             goes on keeps its end. An unknown name is 400 with the field.
         protocol_pause_until:
           type: object
-          additionalProperties: { type: string, format: date-time, nullable: true }
+          additionalProperties:
+            { type: string, format: date-time, nullable: true }
           description: >
             Per protocol, a time to pause it until, with the same limits as
             pause_until (in the future, at most a year ahead); null makes the
@@ -17811,8 +17833,17 @@ components:
           description: "The network access of a plugin that asked for the http capability (GONZBD-342); absent for one that did not."
           required: [granted, hosts]
           properties:
-            granted: { type: boolean, description: "False once an admin revoked it: the plugin's http.fetch is refused." }
-            hosts: { type: array, items: { type: string }, description: "The allow-list of the manifest." }
+            granted:
+              {
+                type: boolean,
+                description: "False once an admin revoked it: the plugin's http.fetch is refused.",
+              }
+            hosts:
+              {
+                type: array,
+                items: { type: string },
+                description: "The allow-list of the manifest.",
+              }
         approval_needed:
           description: What the manifest asks for beyond what was approved at install; the plugin cannot be enabled until it is approved.
           allOf:
