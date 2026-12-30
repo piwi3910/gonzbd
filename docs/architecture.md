@@ -52,7 +52,7 @@ flowchart LR
   about every 10 seconds, which the bus coalesces), never one per piece. The torrent peers by
   country are one aggregate item (`torrents.peer_countries`), counted about every 2 seconds and only while an event
   stream is open; a peer's address is looked up in memory and dropped, never stored, logged or sent, and never
-  one event per peer.
+  one event per peer. The facts
   of a queue or history row (`servers`, `seeds`, `mirrors` and the others) are
   computed from the progress and the client numbers the row already holds, plus
   at most one query per protocol for the whole page, never one per row.
