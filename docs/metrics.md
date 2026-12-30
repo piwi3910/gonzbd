@@ -331,7 +331,10 @@ The long-term statistics count what torrents uploaded (GONZBD-323): the growth o
 `GET /api/v1/stats/protocols` (row `torrent`) and `GET /api/v1/stats/summary`. The
 same row has `avg_ratio`, the mean ratio of the torrents that stopped seeding in the
 range, taken from the ratio each keeps in the history (uploaded over the size of
-its selected files). A seed without a recorded ratio is left out of the mean. A
+its selected files). A seed without a recorded ratio is left out of the mean. The same row has
+`goal_met_count` (seeds that ended on the ratio or time limit) and `avg_seed_seconds`
+(the mean time the seeds that ended in the range really seeded, without the time they
+were held or Gonzo was stopped; GONZBD-324). A
 statistics reset clears these counts with the others.
 
 `GET /api/v1/stats/summary` also counts the jobs a PAR2 repair saved (GONZBD-326):

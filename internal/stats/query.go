@@ -534,6 +534,12 @@ type ProtocolRow struct {
 	// a recorded ratio are left out, not counted as 0).
 	UploadedBytes int64    `json:"uploaded_bytes"`
 	AvgRatio      *float64 `json:"avg_ratio"`
+	// GoalMetCount is the seeds that ended in the range because the ratio or the time limit was
+	// reached (0 for the other protocols). AvgSeedSeconds is the mean time those seeds, all that
+	// ended in the range, actually seeded (without the time seeding was held); null without any
+	// (GONZBD-324).
+	GoalMetCount   int64    `json:"goal_met_count"`
+	AvgSeedSeconds *float64 `json:"avg_seed_seconds"`
 }
 
 // ProtocolsResult is the bytes and the job outcomes of every protocol over the range, nzb first.
@@ -551,7 +557,7 @@ func (s *Service) Protocols(ctx context.Context, r Range) (ProtocolsResult, erro
 		return ProtocolsResult{}, err
 	}
 	res := ProtocolsResult{From: r.From, To: r.To, Protocols: []ProtocolRow{}}
-	rows, err := s.o.Store.Read().QueryContext(ctx, `SELECT protocol, SUM(bytes), SUM(jobs_ok), SUM(jobs_failed + jobs_cancelled), SUM(uploaded_bytes), SUM(ratio_sum), SUM(ratio_n)
+	rows, err := s.o.Store.Read().QueryContext(ctx, `SELECT protocol, SUM(bytes), SUM(jobs_ok), SUM(jobs_failed + jobs_cancelled), SUM(uploaded_bytes), SUM(ratio_sum), SUM(ratio_n), SUM(seed_goal_met), SUM(seed_seconds_sum), SUM(seed_n)
 		FROM stats_day_protocol WHERE day BETWEEN ? AND ? GROUP BY protocol`, r.From, r.To)
 	if err != nil {
 		return res, fmt.Errorf("stats: protocols: %w", err)
@@ -560,13 +566,17 @@ func (s *Service) Protocols(ctx context.Context, r Range) (ProtocolsResult, erro
 	for rows.Next() {
 		var p ProtocolRow
 		var ratioSum float64
-		var ratioN int64
-		if err := rows.Scan(&p.Protocol, &p.Bytes, &p.Succeeded, &p.Failed, &p.UploadedBytes, &ratioSum, &ratioN); err != nil {
+		var ratioN, seedSecs, seedN int64
+		if err := rows.Scan(&p.Protocol, &p.Bytes, &p.Succeeded, &p.Failed, &p.UploadedBytes, &ratioSum, &ratioN, &p.GoalMetCount, &seedSecs, &seedN); err != nil {
 			return res, fmt.Errorf("stats: protocols: %w", err)
 		}
 		if ratioN > 0 {
 			v := ratioSum / float64(ratioN)
 			p.AvgRatio = &v
+		}
+		if seedN > 0 {
+			v := float64(seedSecs) / float64(seedN)
+			p.AvgSeedSeconds = &v
 		}
 		res.Protocols = append(res.Protocols, p)
 	}

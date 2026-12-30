@@ -56,6 +56,7 @@ type (
 	protoKey struct{ day, protocol string }
 	protoAcc struct {
 		bytes, ok, failed, cancelled, uploaded, ratioN int64
+		goalMet, seedSeconds, seedN                    int64
 		ratioSum                                       float64
 	}
 	srvKey struct{ day, id string }
@@ -142,6 +143,16 @@ func (p *pending) seedEnded(day string, ratio *float64) {
 	a := p.protoAcc(day, job.KindTorrent)
 	a.ratioSum += *ratio
 	a.ratioN++
+}
+
+// seedTime counts a seed that ended: its seeding seconds, and whether it met a goal (GONZBD-324).
+func (p *pending) seedTime(day string, seconds int64, goalMet bool) {
+	a := p.protoAcc(day, job.KindTorrent)
+	a.seedSeconds += max(seconds, 0)
+	a.seedN++
+	if goalMet {
+		a.goalMet++
+	}
 }
 
 // job counts a finished job. day is its terminal day.
@@ -276,6 +287,9 @@ func (p *pending) merge(o pending) {
 		a.uploaded += v.uploaded
 		a.ratioSum += v.ratioSum
 		a.ratioN += v.ratioN
+		a.goalMet += v.goalMet
+		a.seedSeconds += v.seedSeconds
+		a.seedN += v.seedN
 	}
 	p.dones = append(p.dones, o.dones...)
 }
@@ -356,12 +370,14 @@ func (p *pending) write(ctx context.Context, tx *sql.Tx, repaired map[string]boo
 		}
 	}
 	for k, a := range p.proto {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO stats_day_protocol (day, protocol, bytes, jobs_ok, jobs_failed, jobs_cancelled, uploaded_bytes, ratio_sum, ratio_n)
-			VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(day, protocol) DO UPDATE SET bytes = bytes + excluded.bytes,
+		if _, err := tx.ExecContext(ctx, `INSERT INTO stats_day_protocol (day, protocol, bytes, jobs_ok, jobs_failed, jobs_cancelled, uploaded_bytes, ratio_sum, ratio_n, seed_goal_met, seed_seconds_sum, seed_n)
+			VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(day, protocol) DO UPDATE SET bytes = bytes + excluded.bytes,
 			jobs_ok = jobs_ok + excluded.jobs_ok, jobs_failed = jobs_failed + excluded.jobs_failed,
 			jobs_cancelled = jobs_cancelled + excluded.jobs_cancelled, uploaded_bytes = uploaded_bytes + excluded.uploaded_bytes,
-			ratio_sum = ratio_sum + excluded.ratio_sum, ratio_n = ratio_n + excluded.ratio_n`,
-			k.day, k.protocol, a.bytes, a.ok, a.failed, a.cancelled, a.uploaded, a.ratioSum, a.ratioN); err != nil {
+			ratio_sum = ratio_sum + excluded.ratio_sum, ratio_n = ratio_n + excluded.ratio_n,
+			seed_goal_met = seed_goal_met + excluded.seed_goal_met, seed_seconds_sum = seed_seconds_sum + excluded.seed_seconds_sum,
+			seed_n = seed_n + excluded.seed_n`,
+			k.day, k.protocol, a.bytes, a.ok, a.failed, a.cancelled, a.uploaded, a.ratioSum, a.ratioN, a.goalMet, a.seedSeconds, a.seedN); err != nil {
 			return err
 		}
 	}

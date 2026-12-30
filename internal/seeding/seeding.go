@@ -238,12 +238,30 @@ func (m *Manager) run(ctx context.Context, s *seed, rec job.Seed) {
 	// interval counts as paused when uploading was paused at either end of it, so a goal is never
 	// reached early by a pause that began or ended between two checks.
 	pausedFor := time.Duration(rec.PausedSeconds) * time.Second
-	lastCheck, wasPaused := m.o.Now(), false
+	// Seed time (GONZBD-324) counts the gaps between checks, but not a gap longer than a few checks (the
+	// torrent was held, the network path was down) and not a gap that was paused (GONZBD-312): nothing
+	// was uploaded in either.
+	lastCheck, wasPaused, unrecorded := m.o.Now(), false, time.Duration(0)
+	maxGap := 3*m.o.Interval + 5*time.Second // the loop of the client may check a little late
+	recordSeconds := func(ctx context.Context) {
+		if secs := int64(unrecorded / time.Second); secs > 0 {
+			if err := m.o.Jobs.AddSeedSeconds(ctx, rec.JobID, secs); err != nil {
+				m.log.Warn("seeding: recording the seed time", "job", rec.JobID, "err", err)
+				return
+			}
+			unrecorded -= time.Duration(secs) * time.Second
+		}
+	}
 	tick := func(st torrentdl.SeedStats) bool {
 		now := m.o.Now()
 		paused := m.o.Paused != nil && m.o.Paused()
-		if d := now.Sub(lastCheck); (paused || wasPaused) && d > 0 {
-			pausedFor += d
+		if d := now.Sub(lastCheck); d > 0 {
+			switch {
+			case paused || wasPaused:
+				pausedFor += d
+			case d <= maxGap:
+				unrecorded += d
+			}
 		}
 		lastCheck, wasPaused = now, paused
 		s.mu.Lock()
@@ -251,6 +269,7 @@ func (m *Manager) run(ctx context.Context, s *seed, rec job.Seed) {
 		s.mu.Unlock()
 		if now.Sub(lastRecord) >= m.o.RecordEvery {
 			lastRecord = now
+			recordSeconds(context.WithoutCancel(ctx))
 			m.record(ctx, rec.JobID, st.Uploaded, pausedFor)
 		}
 		j, err := m.o.Jobs.Get(ctx, rec.JobID)
@@ -270,6 +289,11 @@ func (m *Manager) run(ctx context.Context, s *seed, rec job.Seed) {
 		JobID: rec.JobID, Dir: rec.Dir, Uploaded: rec.Uploaded, Limits: m.o.Limits, Interval: m.o.Interval, Tick: tick,
 	})
 	bg := context.WithoutCancel(ctx)
+	// The time since the last check was seeding too, unless uploading was paused.
+	if now := m.o.Now(); now.Sub(lastCheck) <= maxGap && !wasPaused && (m.o.Paused == nil || !m.o.Paused()) {
+		unrecorded += now.Sub(lastCheck)
+	}
+	recordSeconds(bg)
 	var fe *torrentdl.FailError
 	var user stop
 	switch {

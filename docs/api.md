@@ -645,6 +645,16 @@ those jobs downloaded. A job counts once, on the day it finished, even when it w
 again; a job whose repair failed does not count. They survive a restart, a statistics reset clears
 them, and a user-role token counts its own jobs. `repaired` is unchanged.
 
+Seed time and goals are counted the same way (GONZBD-324): a finished seed keeps
+`seed_seconds`, the time it really seeded, and why it ended (`reason`: `ratio`,
+`time`, `user`, `removed` or `missing`), both in `GET /api/v1/jobs/{id}` under
+`seeding`. Time the torrent was held (the network path was down), the time seeding
+was paused (`seeding_paused`) or Gonzo was stopped is not part of it. The `torrent` row of `GET /api/v1/stats/protocols` has
+`goal_met_count`, the seeds that ended in the range because the ratio or the time
+limit was reached, and `avg_seed_seconds`, the mean `seed_seconds` of all seeds that
+ended in the range (`null` when none did). Seeds that ended before this version have
+the whole time between their start and end as seed time.
+
 ### Speed limits
 
 `GET /api/v1/settings/speed-limits` answers `{limits, alt, alt_active, effective, effective_source}`
@@ -826,7 +836,7 @@ are recorded and wait. `PUT /api/v1/status` (write scope) takes `paused_protocol
 event of the live stream and in `queue.summary`, which the browser tab status is derived from).
 
 ```json
-{"paused_protocols": ["torrent"]}
+{ "paused_protocols": ["torrent"] }
 ```
 
 - The list replaces the one in force: a protocol that is not in it is resumed. An unknown name is 400 with the field
@@ -863,7 +873,7 @@ sends nothing back. A peer that connects during the pause may be turned away and
 touched, and neither is `downloads_paused`, the global pause of downloading: neither setting changes the other.
 
 ```json
-{"seeding_paused": true}
+{ "seeding_paused": true }
 ```
 
 - The time of the pause does not count toward the seed time goal of a job (the time since it was published, less the

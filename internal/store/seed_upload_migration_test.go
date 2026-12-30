@@ -129,3 +129,60 @@ func TestMigrationRepairSaves(t *testing.T) {
 		t.Errorf("repair saves = %d rows, %d bytes, day %q; want 1, 900, 2026-12-05", n, bytes, day)
 	}
 }
+
+// TestMigrationSeedTimeColumns fails if migration 0625 does not apply over a database that stood at
+// 0620: a seed that ended gets its whole start-to-end span as seed seconds, a seed still running
+// gets 0, and the protocol rollup counts the old seeds on the day they ended, the goals met being the
+// ratio and time endings.
+func TestMigrationSeedTimeColumns(t *testing.T) {
+	ctx := context.Background()
+	var before []migration
+	for _, m := range builtinMigrations {
+		if m.version < 625 {
+			before = append(before, m)
+		}
+	}
+	path := filepath.Join(t.TempDir(), "old.db")
+	s, err := open(ctx, path, before, "NORMAL")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"a", "b", "c", "live"} {
+		if _, err := s.exec(ctx, `INSERT INTO jobs(id, name, state, position, created_at, updated_at) VALUES (?, ?, 'completed', 1, 'c', 'u')`, id, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, q := range []string{
+		`INSERT INTO job_seed(job_id, state, size, uploaded, started_at, ended_at, reason) VALUES ('a', 'done', 1000, 2500, '2026-12-01T10:00:00Z', '2026-12-01T11:00:00Z', 'ratio')`,
+		`INSERT INTO job_seed(job_id, state, size, uploaded, started_at, ended_at, reason) VALUES ('b', 'done', 1000, 100, '2026-12-01T10:00:00Z', '2026-12-01T10:30:00.5Z', 'user')`,
+		`INSERT INTO job_seed(job_id, state, size, uploaded, started_at, ended_at, reason) VALUES ('c', 'done', 1000, 100, '2026-12-01T10:00:00Z', '2026-12-02T10:00:00Z', 'time')`,
+		`INSERT INTO job_seed(job_id, state, size, uploaded, started_at) VALUES ('live', 'seeding', 1000, 300, '2026-12-01T10:00:00Z')`,
+	} {
+		if _, err := s.exec(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = s.Close()
+	s, err = open(ctx, path, builtinMigrations, "NORMAL")
+	if err != nil {
+		t.Fatalf("upgrading over 0620: %v", err)
+	}
+	defer func() { _ = s.Close() }()
+	want := map[string]int64{"a": 3600, "b": 1800, "c": 86400, "live": 0}
+	for id, w := range want {
+		var got int64
+		if err := s.Read().QueryRow(`SELECT seed_seconds FROM job_seed WHERE job_id = ?`, id).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if got != w {
+			t.Errorf("%s: seed seconds = %d, want %d", id, got, w)
+		}
+	}
+	var goals, sum, n int64
+	if err := s.Read().QueryRow(`SELECT seed_goal_met, seed_seconds_sum, seed_n FROM stats_day_protocol WHERE day = '2026-12-01' AND protocol = 'torrent'`).Scan(&goals, &sum, &n); err != nil {
+		t.Fatal(err)
+	}
+	if goals != 1 || sum != 5400 || n != 2 {
+		t.Errorf("rollup of 12-01 = %d goals, %d s over %d seeds; want 1, 5400, 2", goals, sum, n)
+	}
+}

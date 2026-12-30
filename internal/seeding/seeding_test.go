@@ -469,3 +469,67 @@ func TestSeedGoalReportedOnce(t *testing.T) {
 		}
 	})
 }
+
+// TestSeedSecondsExcludePaused fails if the seed seconds of a torrent include the time it was held
+// (here: a stall of an hour between two checks, as when the network path is down or the machine
+// sleeps), or if the time it really seeded is not counted at all.
+func TestSeedSecondsExcludePaused(t *testing.T) {
+	f := newFixture(t, map[string][]byte{"a.bin": payload(120<<10, 3)})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var skew atomic.Int64 // nanoseconds the manager's clock is ahead
+	m := f.manager(ctx, func(o *Options) {
+		o.Now = func() time.Time { return time.Now().Add(time.Duration(skew.Load())) }
+	})
+	if err := m.Begin(ctx, f.j, f.ownFolder(), f.size); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(1200 * time.Millisecond) // seeding
+	skew.Add(int64(time.Hour))          // held for an hour: no check saw it
+	time.Sleep(1200 * time.Millisecond) // seeding again
+	if err := m.Stop(ctx, f.j.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	rec := f.waitEnded(t)
+	if rec.Reason != job.SeedReasonUser {
+		t.Errorf("reason = %q, want user", rec.Reason)
+	}
+	if rec.SeedSeconds < 1 || rec.SeedSeconds > 30 {
+		t.Errorf("seed seconds = %d, want about 2 (the hour it was held is not seed time)", rec.SeedSeconds)
+	}
+}
+
+// TestSeedSecondsExcludeUserPause fails if the seed seconds of a torrent include the time the user
+// paused seeding (GONZBD-312): a pause of 3 seconds is shorter than the longest gap between checks that
+// counts as seeding, so only the pause flag keeps it out of seed_seconds. It also fails if the time
+// before and after the pause is not counted.
+func TestSeedSecondsExcludeUserPause(t *testing.T) {
+	f := newFixture(t, map[string][]byte{"a.bin": payload(120<<10, 4)})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var skew atomic.Int64 // nanoseconds the manager's clock is ahead
+	m := f.manager(ctx, func(o *Options) {
+		o.Now = func() time.Time { return time.Now().Add(time.Duration(skew.Load())) }
+	})
+	if err := m.Begin(ctx, f.j, f.ownFolder(), f.size); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(1200 * time.Millisecond) // seeding
+	f.paused.Store(true)
+	time.Sleep(200 * time.Millisecond) // the manager has seen the pause
+	skew.Add(int64(3 * time.Second))   // 3 seconds of pause pass
+	time.Sleep(200 * time.Millisecond)
+	f.paused.Store(false)
+	time.Sleep(200 * time.Millisecond)
+	time.Sleep(1200 * time.Millisecond) // seeding again
+	if err := m.Stop(ctx, f.j.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	rec := f.waitEnded(t)
+	if rec.SeedSeconds < 1 || rec.SeedSeconds > 3 {
+		t.Errorf("seed seconds = %d, want about 2 to 3 (the 3 seconds of the pause are not seed time)", rec.SeedSeconds)
+	}
+	if rec.PausedSeconds < 3 {
+		t.Errorf("paused seconds = %d, want at least 3", rec.PausedSeconds)
+	}
+}

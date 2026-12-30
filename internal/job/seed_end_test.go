@@ -57,3 +57,54 @@ func TestSeedEndStoresUploadAndRatio(t *testing.T) {
 		t.Errorf("observer saw %+v, want one end per seed, the second without a ratio", ends)
 	}
 }
+
+// TestSeedEndStoresSeedSecondsAndReason fails if a seed that ended does not keep the seconds added
+// while it seeded and the reason it ended (ratio, time, user, removed), if seconds are added to a
+// seed that already ended, or if the observer is not told both.
+func TestSeedEndStoresSeedSecondsAndReason(t *testing.T) {
+	ctx := context.Background()
+	r, _ := newRepo(t)
+	var ends []SeedEnd
+	r.OnSeedEnd(func(e SeedEnd) { ends = append(ends, e) })
+	reasons := []string{SeedReasonRatio, SeedReasonTime, SeedReasonUser, SeedReasonRemoved}
+	for i, reason := range reasons {
+		src := TorrentSource{Input: TorrentFile, Torrent: []byte("d4:infod4:name1:xee"), InfoHash: reason}
+		js, err := r.SubmitBatch(ctx, []NewJob{{Name: reason, Bytes: 8000, Kind: KindTorrent, Torrent: &src}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := js[0].ID
+		if err := r.StartSeed(ctx, id, t.TempDir(), 8000); err != nil {
+			t.Fatal(err)
+		}
+		secs := int64(100 * (i + 1))
+		if err := r.AddSeedSeconds(ctx, id, secs-40); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.AddSeedSeconds(ctx, id, 40); err != nil {
+			t.Fatal(err)
+		}
+		if rec, _ := r.Seed(ctx, id); rec.SeedSeconds != secs {
+			t.Errorf("%s: seed seconds while seeding = %d, want %d", reason, rec.SeedSeconds, secs)
+		}
+		if err := r.EndSeed(ctx, id, 10, reason); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.AddSeedSeconds(ctx, id, 999); err != nil { // a seed that ended counts nothing more
+			t.Fatal(err)
+		}
+		rec, err := r.Seed(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rec.SeedSeconds != secs || rec.Reason != reason || rec.State != SeedDone {
+			t.Errorf("%s: ended seed = %+v, want %d seconds and the reason", reason, rec, secs)
+		}
+		if e := ends[len(ends)-1]; e.Seconds != secs || e.Reason != reason {
+			t.Errorf("%s: observer saw %+v", reason, e)
+		}
+	}
+	if len(ends) != len(reasons) {
+		t.Errorf("observer saw %d ends, want %d", len(ends), len(reasons))
+	}
+}
