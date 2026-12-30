@@ -62,6 +62,10 @@ Every workflow is in `.github/workflows/`. Actions are pinned by commit.
 The `ci`, `compose` and `crossarch` workflows log in to Docker Hub before building, only to
 raise the pull rate limit for base images (a pull request from a fork skips the login); nothing
 is ever pushed there.
+When the repository variable `DOCKER_MIRROR` names a pull-through cache of Docker Hub, those
+workflows pull the base images through it, on pull requests, on `main` and for releases; Docker
+falls back to Docker Hub when the cache fails, and every pull is still checked against its digest.
+Leave the variable empty to pull from Docker Hub directly.
 
 ## The procoder gate
 
