@@ -572,6 +572,10 @@ under it resolves there. The address is checked at connection time, so a name
 that changes its answer cannot slip past. At most 8 requests per call, 256 KiB
 request and 1 MiB response, 10 seconds each.
 
+The name of a host is looked up with the DNS servers and the IPv6 setting of Settings, Network and proxy
+(`dns_servers`, `ipv6`), like every other outbound connection of Gonzo. The same holds for installing or updating
+a plugin from a link and for the events a remote plugin receives.
+
 ### Storage
 
 `kv` is per plugin and kept in Gonzo's database by the main process: at most 256
