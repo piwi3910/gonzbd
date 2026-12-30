@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -35,6 +36,36 @@ type Swarm struct {
 	// Magnet is a magnet link with the tracker, for the same torrent.
 	Magnet string
 	seeder *torrent.Client
+	tt     *torrent.Torrent
+	ann    *announces
+}
+
+// announces records when the tracker was asked for peers and what it answered.
+type announces struct {
+	mu    sync.Mutex
+	start time.Time
+	log   []string
+}
+
+func (a *announces) add(from string, peers int) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.log = append(a.log, "+"+time.Since(a.start).Round(time.Millisecond).String()+" "+from+" peers="+strconv.Itoa(peers))
+}
+
+// Diag says what the swarm saw of its leechers: every announce to its tracker, with the time since the
+// swarm was ready and how many peers it answered, and what its seeder holds. A test that waits for a
+// download prints it when the wait gives up, to tell a client that never found the seeder from one that
+// found it and could not move data.
+func (s *Swarm) Diag() string {
+	s.ann.mu.Lock()
+	log := append([]string(nil), s.ann.log...)
+	s.ann.mu.Unlock()
+	st := s.tt.Stats()
+	return "tracker announces " + strconv.Itoa(len(log)) + " " + strings.Join(log, "; ") +
+		"; seeder: active peers " + strconv.Itoa(st.ActivePeers) + ", total " + strconv.Itoa(st.TotalPeers) +
+		", half-open " + strconv.Itoa(st.HalfOpenPeers) + ", uploaded " + strconv.FormatInt(st.BytesWrittenData.Int64(), 10) +
+		", listening on port " + strconv.Itoa(s.seeder.LocalPort())
 }
 
 // New writes files below a temporary folder named name, builds the torrent, starts the tracker and a
@@ -78,9 +109,11 @@ func NewWith(t *testing.T, name string, files map[string][]byte, pieceLen int64,
 	}
 	var mu sync.Mutex
 	var peers []string
+	ann := &announces{start: time.Now()}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
+		ann.add(r.URL.Query().Get("event")+" from "+r.RemoteAddr, len(peers))
 		var compact []byte
 		for _, p := range peers {
 			host, port, _ := net.SplitHostPort(p)
@@ -142,10 +175,13 @@ func NewWith(t *testing.T, name string, files map[string][]byte, pieceLen int64,
 	mu.Lock()
 	peers = []string{"127.0.0.1:" + strconv.Itoa(cl.LocalPort())}
 	mu.Unlock()
+	ann.mu.Lock()
+	ann.start = time.Now()
+	ann.mu.Unlock()
 	if _, err := metainfo.Load(bytes.NewReader(raw)); err != nil {
 		t.Fatal(err)
 	}
-	return &Swarm{Torrent: raw, InfoHash: ih.HexString(), Magnet: "magnet:?xt=urn:btih:" + ih.HexString() + "&dn=" + name + "&tr=" + srv.URL + "/announce", seeder: cl}
+	return &Swarm{Torrent: raw, InfoHash: ih.HexString(), Magnet: "magnet:?xt=urn:btih:" + ih.HexString() + "&dn=" + name + "&tr=" + srv.URL + "/announce", seeder: cl, tt: tt, ann: ann}
 }
 
 // Stop shuts the seeder down: the swarm has no peer any more.
