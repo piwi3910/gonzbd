@@ -1289,6 +1289,27 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/JobExplanation" }
         "404": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/cross-retry:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    get:
+      x-required-scope: read
+      summary: What the cross-protocol retry did for a job (GONZBD-319)
+      description: >
+        When a download failed for good and cross_protocol_retry is on, Gonzo searches the indexers once for each
+        protocol to look in and adds the best release that is the same (title, a size within 15 percent, the
+        protocol). attempts lists what was done for this job, one entry per protocol looked in, with a code and
+        params that say why nothing was added; retry_of names the failed job this job was added for, and is null
+        for any other job. The failed job, its files and its history are not touched. Answers 501 where the
+        indexers are not available.
+      responses:
+        "200":
+          description: The attempts and the link.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CrossRetry" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/jobs/{id}/password/reveal:
     parameters:
       - { $ref: "#/components/parameters/JobID" }
@@ -10947,6 +10968,41 @@ components:
                         description: Unix seconds.,
                       }
                     bps: { type: integer, format: int64 }
+    CrossRetryAttempt:
+      type: object
+      required: [job_id, target, state, at]
+      properties:
+        job_id: { type: string, description: The failed job. }
+        target: { type: string, enum: [nzb, torrent], description: The protocol that was looked in. }
+        state:
+          type: string
+          enum: [searching, added, no_match, error]
+        code:
+          type: string
+          description: >
+            Why nothing was added: no_indexers, indexers_failed, no_results, no_match, search_failed,
+            result_expired, torrents_off, fetch_failed, duplicate, route_refused, add_refused, add_failed,
+            interrupted or shutting_down. Absent when a job was added.
+        params:
+          type: object
+          additionalProperties: true
+          description: >
+            Values for the text of code: failed (indexers that did not answer), code (of the first),
+            candidates and rejected (counts by title_mismatch, size_mismatch, size_unknown, kind_mismatch),
+            existing_id, reason.
+        new_job_id: { type: string, description: The job that was added; absent when none was, or it was deleted since. }
+        title: { type: string, description: The release that was added. }
+        at: { type: string, format: date-time }
+    CrossRetry:
+      type: object
+      required: [attempts, retry_of]
+      properties:
+        attempts:
+          type: array
+          items: { $ref: "#/components/schemas/CrossRetryAttempt" }
+        retry_of:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/CrossRetryAttempt" }]
     JobExplanation:
       type: object
       properties:

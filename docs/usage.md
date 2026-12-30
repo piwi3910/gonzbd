@@ -1146,6 +1146,15 @@ delivered, the missing articles per server, the quota forecast and the provider 
 Dashboard's **Volume by protocol** card splits the speed and the bytes by the source
 kind of the jobs too, for the shorter ranges of the Dashboard.
 
+With **Cross-protocol retry** on (Settings, General), a download that failed for good
+is looked for again in the other protocol: Gonzo searches your indexers for the same
+release (same title, a size within 15 percent, the protocol it is looking in) and adds
+the best match like a result added from the search page, so the category, the duplicate
+check, the destination and, for a torrent, the category's route list apply. It looks
+once for each failed job and protocol, also across a restart, and the failed job, its
+files and its history entry stay as they are. A search that finds nothing is recorded
+with the reason, and the job details list the attempts and the job that was added.
+
 ![Statistics: the cards and the volume by protocol first, the Usenet section last](assets/statistics-protocols.png)
 
 The details of a history entry explain what happened in the job's own terms.

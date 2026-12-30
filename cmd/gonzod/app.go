@@ -31,6 +31,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/clientimport"
 	"github.com/piwi3910/gonzo/internal/clients"
 	"github.com/piwi3910/gonzo/internal/config"
+	"github.com/piwi3910/gonzo/internal/crossretry"
 	"github.com/piwi3910/gonzo/internal/debrid"
 	"github.com/piwi3910/gonzo/internal/diagnose"
 	"github.com/piwi3910/gonzo/internal/directunpack"
@@ -1114,6 +1115,16 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		OnProwlarrSync: api.RecordProwlarrSync(integrations.NewRepo(st), bus.Publish)})
 	// END indexers
 
+	// BEGIN cross-protocol retry (GONZBD-319): a job that failed for good is looked for in another protocol
+	crossAttempts := crossretry.NewAttempts(st)
+	crossFinder := &crossretry.Finder{
+		Eligible: &crossretry.Service{KV: sets, Jobs: jobs, Categories: catRepo},
+		Attempts: crossAttempts, Search: indexerSvc, Intake: a.intake, Log: logger,
+		StartPaused: func(ctx context.Context) bool { v, err := sets.StartPausedDefault(ctx); return err == nil && v },
+	}
+	jobs.OnChange(crossFinder.Observe)
+	// END cross-protocol retry
+
 	// BEGIN plugins (GONZBD-197)
 	pluginMgr := plugins.NewManager(plugins.Options{
 		Store: st, Dir: filepath.Join(cfg.StateDir, "plugins"), Jobs: pluginJobs{jobs: jobs, intake: a.intake},
@@ -1344,10 +1355,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		DNS:         netdns.Default,                // GONZBD-343
 		DSCP:        marker,                        // GONZBD-258
 		QueuePolicy: qPolicy, LineSpeed: lineSpeed, // GONZBD-157
-		Quota:    quotas.tracker, // GONZBD-242
-		RSS:      rssSvc,         // GONZBD-190
-		Indexers: indexerSvc,     // GONZBD-201
-		Jobs:     jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, RetryPlan: eng.RetryPlan, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
+		Quota:      quotas.tracker, // GONZBD-242
+		RSS:        rssSvc,         // GONZBD-190
+		Indexers:   indexerSvc,     // GONZBD-201
+		CrossRetry: crossAttempts,  // GONZBD-319
+		Jobs:       jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, RetryPlan: eng.RetryPlan, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
 		Passwords:   pwSources, // GONZBD-235
 		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders, Storage: storageSvc, Unimported: unimp,
 		Schedule: sched, Hours: a.htuner, StorageDirs: storageDirs(cfg), Queue: qstate, Timer: timer,
@@ -1521,6 +1533,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "integrations", func() error { return actv.ints.Run(ctx) })
 	a.goRun(logger, "mqtt", func() error { return mqttMgr.Run(ctx) })
 	// GONZBD-245: keeps the indexers in step with a saved Prowlarr
+	a.goRun(logger, "cross-retry", func() error { crossFinder.Run(ctx); return nil }) // GONZBD-319
 	a.goRun(logger, "prowlarr-sync", func() error { indexerSvc.RunProwlarrSync(ctx); return nil })
 	a.goRun(logger, "update-check", func() error { return updates.Run(ctx) }) // GONZBD-154
 	if ring := currentLogRing(); ring != nil {

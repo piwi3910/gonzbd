@@ -244,3 +244,7 @@ func TorrentSubmission(sub Submission, tl TorrentLink) Submission {
 	sub.URL, sub.NZB, sub.Filename = "", tl.File, tl.Filename
 	return sub
 }
+
+// TorrentsEnabled reports whether this installation has a torrent downloader, so a caller can leave
+// out a search for torrents it could not add.
+func (s *Service) TorrentsEnabled() bool { return s.o.Torrents }
