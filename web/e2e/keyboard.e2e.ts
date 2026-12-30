@@ -18,9 +18,9 @@ test("the shell, a queue action and the server form work with the keyboard only"
 }) => {
   // A control unreachable by Tab, a missing focus move on navigation, or a mouse-only form would fail here.
   const writes = await mockApi(page);
-  await page.goto("/#/queue");
+  await page.goto("/#/downloads");
   await expect(
-    page.getByRole("heading", { name: "Queue", exact: true }),
+    page.getByRole("heading", { name: "Downloads", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Example.Show.S01E03.1080p.WEB-DL" }),

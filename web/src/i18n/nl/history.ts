@@ -94,7 +94,7 @@ export const nlHistory = {
   "history.retention.keepFailed":
     "Mislukte taken bewaren tot ze zijn afgehandeld",
   "history.details.rerunStarted":
-    "De nabewerking is opnieuw gestart vanaf de gedownloade bestanden. Volg het in de wachtrij.",
+    "De nabewerking is opnieuw gestart vanaf de gedownloade bestanden. Volg het bij Downloads.",
   "history.details.stageAttempt": "{stage} · poging {attempt} van {total}",
   "history.details.tookDownload": "{time} downloaden",
   "history.details.tookPostprocess": "{time} nabewerking",
@@ -167,7 +167,7 @@ export const nlHistory = {
     "{failed} van {total} {total, plural, one {taak is} other {taken zijn}} niet opnieuw geprobeerd",
   "history.page.retried":
     "{count, plural, one {# taak} other {# taken}} opnieuw in de wachtrij gezet",
-  "history.page.retriedBody": "Volg ze in de wachtrij.",
+  "history.page.retriedBody": "Volg ze bij Downloads.",
   "history.page.retryError": "Opnieuw proberen is niet gelukt",
   "history.page.markPartial":
     "{failed} van {total} {total, plural, one {taak is} other {taken zijn}} niet gemarkeerd",

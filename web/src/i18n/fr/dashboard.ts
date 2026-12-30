@@ -3,7 +3,7 @@ import type { dashboard } from "../en/dashboard.ts";
 // French. Typed against the English keys: a key missing here fails tsc.
 export const frDashboard = {
   "dashboard.activity.empty": "Il ne s'est encore rien passé.",
-  "dashboard.activity.link": "Journal d'activité",
+  "dashboard.activity.link": "Activité",
   "dashboard.activity.title": "Activité",
   "dashboard.bottleneck.confidence": "Confiance {confidence}. {summary}",
   "dashboard.bottleneck.label": "Goulot d'étranglement",
@@ -36,11 +36,11 @@ export const frDashboard = {
   "dashboard.dashboard.customize": "Personnaliser",
   "dashboard.discover.empty": "Aucune nouvelle correspondance dans vos flux.",
   "dashboard.discover.error": "La liste n'a pas pu être chargée.",
-  "dashboard.discover.link": "Rechercher",
+  "dashboard.discover.link": "Découvrir",
   "dashboard.discover.title": "Découvrir",
-  "dashboard.edit.bar": "Personnaliser le tableau de bord",
+  "dashboard.edit.bar": "Personnaliser la vue d'ensemble",
   "dashboard.edit.banner":
-    "Personnalisation du tableau de bord. Faites glisser une carte par sa poignée, ou placez le focus sur la poignée et utilisez les flèches. Choisissez une largeur ou masquez ce que vous n'utilisez pas.",
+    "Personnalisation de la vue d'ensemble. Faites glisser une carte par sa poignée, ou placez le focus sur la poignée et utilisez les flèches. Choisissez une largeur ou masquez ce que vous n'utilisez pas.",
   "dashboard.edit.addCard": "Ajouter une carte ({count})",
   "dashboard.edit.unused": "S'affiche dès que ce protocole est utilisé",
   "dashboard.edit.reset": "Disposition rétablie par défaut",
@@ -67,8 +67,8 @@ export const frDashboard = {
   "dashboard.dashboard.last.h": "dernières {n} h",
   "dashboard.dashboard.last.min": "dernières {n} min",
   "dashboard.dashboard.limit": "Limite",
-  "dashboard.dashboard.loadError": "Impossible de charger le tableau de bord",
-  "dashboard.dashboard.loading": "Chargement du tableau de bord…",
+  "dashboard.dashboard.loadError": "Impossible de charger la vue d'ensemble",
+  "dashboard.dashboard.loading": "Chargement de la vue d'ensemble…",
   "dashboard.dashboard.loadingChart": "Chargement du graphique…",
   "dashboard.dashboard.loadingQueue": "Chargement de la file d'attente…",
   "dashboard.dashboard.missing": "{rate} % manquants",
@@ -84,11 +84,10 @@ export const frDashboard = {
   "dashboard.dashboard.noMatch": "Aucune tâche ne correspond à ce filtre.",
   "dashboard.dashboard.noSamples": "Aucun échantillon pour l'instant.",
   "dashboard.dashboard.nothingFinished": "Rien n'est encore terminé.",
-  "dashboard.dashboard.openQueue":
-    "Ouvrir la file d'attente complète ({count})",
+  "dashboard.dashboard.openQueue": "Ouvrir Téléchargements ({count})",
   "dashboard.dashboard.paused": "les téléchargements sont en pause",
   "dashboard.dashboard.peak": "Pic",
-  "dashboard.dashboard.queue": "File d'attente",
+  "dashboard.dashboard.queue": "Téléchargements",
   "dashboard.dashboard.recent": "Terminées récemment",
   "dashboard.dashboard.remaining": "Restant",
   "dashboard.dashboard.remove": "Retirer…",
@@ -119,7 +118,7 @@ export const frDashboard = {
   "dashboard.dashboard.throughputSubSteps":
     "{unit}, {range}, intervalles de {step}",
   "dashboard.dashboard.timeRange": "Période",
-  "dashboard.dashboard.title": "Tableau de bord",
+  "dashboard.dashboard.title": "Vue d'ensemble",
   "dashboard.dashboard.vsYesterday": "{delta} par rapport à hier",
   "dashboard.hooks.chartError": "Impossible de charger le graphique",
   "dashboard.post.empty":

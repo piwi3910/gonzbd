@@ -199,7 +199,7 @@ describe("Activity screen", () => {
   // Fails if the screen drops the tabs and their counts, the filters, or the artboard's sections.
   it("renders the artboard: tabs with counts, filters, day heading, entries and raw logs", async () => {
     setup();
-    await screen.findByRole("heading", { name: "Activity log", level: 1 });
+    await screen.findByRole("heading", { name: "Activity", level: 1 });
     const tabs = screen.getByRole("tablist");
     for (const [name, n] of [
       ["All", "214"],
@@ -448,9 +448,7 @@ describe("Activity screen", () => {
         status: 500,
       }),
     });
-    expect(
-      await screen.findByText("Could not load the activity log"),
-    ).toBeTruthy();
+    expect(await screen.findByText("Could not load Activity")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
   });
 
@@ -470,7 +468,7 @@ describe("bell and toasts", () => {
     ).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: "Primary" });
     expect(
-      within(nav).getByText("Activity log").closest("a")!.textContent,
+      within(nav).getByText("Activity").closest("a")!.textContent,
     ).toContain("2");
   });
 
@@ -478,7 +476,7 @@ describe("bell and toasts", () => {
   it("opens a panel with the latest entries and marks them all read", async () => {
     const api = setup();
     const user = userEvent.setup();
-    window.location.hash = "#/dashboard";
+    window.location.hash = "#/overview";
     const bell = await screen.findByRole("button", {
       name: "Notifications, 2 unread",
     });
@@ -488,7 +486,7 @@ describe("bell and toasts", () => {
       within(panel).getByText("Elephants.Dream.Restored.1080p failed"),
     ).toBeTruthy();
     expect(
-      within(panel).getByRole("link", { name: "Open the activity log" }),
+      within(panel).getByRole("link", { name: "Open Activity" }),
     ).toBeTruthy();
     await user.click(
       within(panel).getByRole("button", { name: "Mark all read" }),

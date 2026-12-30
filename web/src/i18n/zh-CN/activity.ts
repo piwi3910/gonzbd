@@ -2,7 +2,7 @@ import type { activity } from "../en/activity.ts";
 
 // Chinese (Simplified). Typed against the English keys: a key missing here fails tsc.
 export const zhCNActivity = {
-  "activity.hooks.loadFailed": "无法加载活动日志",
+  "activity.hooks.loadFailed": "无法加载活动",
   "activity.hooks.markFailed": "无法将条目标为已读",
   "activity.hooks.logFailed": "无法加载日志",
   "activity.hooks.levelFailed": "无法更改日志级别",
@@ -70,14 +70,14 @@ export const zhCNActivity = {
   "activity.tabs.errors": "错误",
   "activity.tabs.audit": "审计",
   "activity.page.eyebrow": "系统",
-  "activity.page.title": "活动日志",
+  "activity.page.title": "活动",
   "activity.page.sub":
     "Gonzo 所做的一切以及对它所做的一切，按时间倒序排列。机密信息已被遮蔽",
   "activity.page.follow": "实时跟随",
   "activity.page.markAllRead": "全部标为已读",
   "activity.page.export": "导出",
   "activity.list.aria": "活动",
-  "activity.list.loading": "正在加载活动日志",
+  "activity.list.loading": "正在加载活动",
   "activity.list.loadEarlier": "加载更早的事件",
   "activity.filters.search": "搜索事件",
   "activity.filters.source": "来源",
@@ -98,7 +98,7 @@ export const zhCNActivity = {
   "activity.bell.panel.aria": "最新活动",
   "activity.bell.empty": "暂无内容。",
   "activity.bell.list.aria": "最新条目",
-  "activity.bell.open": "打开活动日志",
+  "activity.bell.open": "打开活动",
   "activity.bell.view": "查看活动",
   "activity.event.debridPremium": "debrid 会员即将到期",
   "activity.event.seedingGoal": "已达到做种目标",

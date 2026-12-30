@@ -34,7 +34,9 @@ describe("DiscoverFeedCard", () => {
       <DiscoverFeedCard state={{ status: "loading" }} onRetry={vi.fn()} />,
     );
     expect(screen.getByText(t("common.loading"))).toBeTruthy();
-    expect(screen.getByText(t("dashboard.discover.title"))).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: t("dashboard.discover.title") }),
+    ).toBeTruthy();
   });
 
   it("says nothing matched when the list is empty", () => {
@@ -153,7 +155,7 @@ describe("the card on the dashboard", () => {
     FakeEventSource.reset();
     vi.stubGlobal("EventSource", FakeEventSource);
     setCsrfToken("tok");
-    window.location.hash = "#/dashboard";
+    window.location.hash = "#/overview";
   });
 
   // Fails if the card shows while the server says no indexer and no feed exists, or is missing when one does.

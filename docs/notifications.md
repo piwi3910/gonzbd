@@ -185,18 +185,18 @@ only, in its own message or its own summary. A hold that lifts itself (a full di
 announced once in 30 minutes for the same job, so a disk that fills and empties around its margin
 does not send a message at every swing.
 
-| Reason                               | Where it comes from                                                                    | Resume on the push | Why                                                                                                                   |
-| ------------------------------------ | -------------------------------------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Password needed (`encrypted`)        | An archive no password opens, with "Encrypted archives" set to pause                   | yes                | Resuming retries with the passwords known by then. With no new one the job is held again. Nothing is lost.            |
-| Possible duplicate (`duplicate`)     | The duplicate setting is "pause", for you to check                                     | yes                | You asked to check by hand, and resuming downloads the job as asked.                                                  |
-| Unwanted file (`unwanted`)           | A file the unwanted extension list refuses, at intake or in the archive, set to pause  | no, Open only      | Resuming accepts a file your own list refuses. Decide with the file name in view.                                     |
-| Incomplete on the servers (`health`) | The health check on intake found too few articles, with the action set to pause        | no, Open only      | Downloading it anyway is a decision to make with the figures in view; the job page shows them.                        |
-| Disk full (`disk_full`)              | The job waits for space (`waiting_for_space`), while downloading or copying the output | no, Open only      | The job goes on by itself when there is room. A button cannot make room, and must not override the free-space margin. |
-| Quota reached (`quota`)              | A user's download allowance holds the job back (see [Users](users.md))                 | no, Open only      | Resuming would download past an allowance you set.                                                                    |
+| Reason                                      | Where it comes from                                                                    | Resume on the push | Why                                                                                                                   |
+| ------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Password needed (`encrypted`)               | An archive no password opens, with "Encrypted archives" set to pause                   | yes                | Resuming retries with the passwords known by then. With no new one the job is held again. Nothing is lost.            |
+| Possible duplicate (`duplicate`)            | The duplicate setting is "pause", for you to check                                     | yes                | You asked to check by hand, and resuming downloads the job as asked.                                                  |
+| Unwanted file (`unwanted`)                  | A file the unwanted extension list refuses, at intake or in the archive, set to pause  | no, Open only      | Resuming accepts a file your own list refuses. Decide with the file name in view.                                     |
+| Incomplete on the servers (`health`)        | The health check on intake found too few articles, with the action set to pause        | no, Open only      | Downloading it anyway is a decision to make with the figures in view; the job page shows them.                        |
+| Disk full (`disk_full`)                     | The job waits for space (`waiting_for_space`), while downloading or copying the output | no, Open only      | The job goes on by itself when there is room. A button cannot make room, and must not override the free-space margin. |
+| Quota reached (`quota`)                     | A user's download allowance holds the job back (see [Users](users.md))                 | no, Open only      | Resuming would download past an allowance you set.                                                                    |
 | Protocol switched off (`protocol_disabled`) | You switched the protocol of the job off in Settings                                   | not announced      | You just did it, and switching the protocol on resumes the job.                                                       |
-| Protocol paused (`protocol_paused`)  | You paused the protocol of the job from the top bar or the API                         | not announced      | You just did it, and resuming the protocol resumes the job.                                                           |
-| Backup copy waiting (`backup`)       | A backup copy of a duplicate waits for its original                                    | not announced      | It waits on purpose and returns to the queue by itself if the original fails.                                         |
-| Any kind that is not in this table   |                                                                                        | no, Open only      | A new reason offers Resume only after it was decided here, in `HoldReasons`.                                          |
+| Protocol paused (`protocol_paused`)         | You paused the protocol of the job from the top bar or the API                         | not announced      | You just did it, and resuming the protocol resumes the job.                                                           |
+| Backup copy waiting (`backup`)              | A backup copy of a duplicate waits for its original                                    | not announced      | It waits on purpose and returns to the queue by itself if the original fails.                                         |
+| Any kind that is not in this table          |                                                                                        | no, Open only      | A new reason offers Resume only after it was decided here, in `HoldReasons`.                                          |
 
 The table is `HoldReasons` in `internal/notify/held.go`, and a test fails when a hold kind of the job
 store is missing from it. A job paused by a plugin at `job.added` carries no reason, so it is not a
@@ -240,7 +240,7 @@ the app. What is offered depends on the event:
 | Job held (password, duplicate)       | Resume, Open              | Resumes that one job. The other reasons and a summary of several holds have Open only, see [held jobs](#held-jobs).                           |
 | Disk below threshold, Server quota   | none                      | "Resume anyway" below the free-space margin and downloading past a quota are decisions to make with the numbers in view.                      |
 
-Open shows the job (or the activity log, for the queue) in the app, as tapping the notification does.
+Open shows the job (or Downloads, for the summary of held jobs, or Activity for the other events) in the app, as tapping the notification does.
 
 **How it is made safe.** Every button except Open carries a token. It is inside the encrypted push
 payload, so only the device it was sent to can read it. A token is signed (HMAC-SHA256) with a
@@ -272,7 +272,7 @@ rest) and the integrations are the admin's, so they get every event of every
 owner. Notification buttons are offered to admins, and to a user for resuming one of its own held jobs.
 
 Each action and each refusal of a signed token is written to the audit log with the user, the
-target, the device name and the result, and shows in the activity log (Audit tab) as "Job retried
+target, the device name and the result, and shows in Activity (Audit tab) as "Job retried
 from a notification", "Job removed from the history from a notification", "Downloads resumed from
 a notification" or "Notification action refused". A token with a bad signature is refused with 401
 and leaves no entry, because anyone who can reach the server can send one.
@@ -295,7 +295,7 @@ changes, and the worker uses English until it has them.
 ## Messages
 
 Each message has a title, a body and, when the public address of Gonzo is set
-(`GONZO_PUBLIC_URL`), a link to the job (or to the activity log for events
+(`GONZO_PUBLIC_URL`), a link to the job (or to Activity for events
 without a job). Each provider gets the format it renders: embeds for Discord,
 mrkdwn for Slack and Google Chat, HTML for Telegram and Matrix, Markdown for
 Mattermost and Rocket.Chat, an Adaptive Card for Teams, plain text where the

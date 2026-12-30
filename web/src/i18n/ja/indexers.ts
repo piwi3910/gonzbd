@@ -2,7 +2,7 @@ import type { indexers } from "../en/indexers.ts";
 
 // Japanese. Typed against the English keys: a key missing here fails tsc.
 export const jaIndexers = {
-  "app.route.search": "検索",
+  "app.route.search": "見つける",
   "settings.indexers.what": "インデクサー",
   "settings.indexers.title": "インデクサー",
   "settings.indexers.add": "インデクサーを追加",
@@ -93,7 +93,7 @@ export const jaIndexers = {
     "{count, plural, other {# 件のインデクサー}}をインポートしました",
   "settings.prowlarr.failed": "Prowlarr を読み取れませんでした",
   "search.eyebrow": "インデクサー",
-  "search.title": "検索",
+  "search.title": "見つける",
   "search.loading": "インデクサーを読み込み中",
   "search.sub": "{count, plural, other {# 件のインデクサー}}を同時に検索します",
   "search.error": "検索に失敗しました",
@@ -204,7 +204,7 @@ export const jaIndexers = {
     "Prowlarr の「設定」「一般」「セキュリティ」にあります。暗号化して保存され、再表示されません。",
   "settings.prowlarr.field.mode.label": "モード",
   "settings.prowlarr.field.mode.help":
-    "インデクサーを同期は、Gonzo 自身のインデクサーを Prowlarr のインデクサーに合わせて追加・更新・無効化します。Prowlarr 経由で検索は、検索ページの検索を Prowlarr に送り、Gonzo 自身のインデクサーは使いません。",
+    "インデクサーを同期は、Gonzo 自身のインデクサーを Prowlarr のインデクサーに合わせて追加・更新・無効化します。Prowlarr 経由で検索は、「見つける」ページの検索を Prowlarr に送り、Gonzo 自身のインデクサーは使いません。",
   "settings.prowlarr.field.syncEvery.label": "同期間隔",
   "settings.prowlarr.field.syncEvery.help":
     "同期モードのみ有効です。連携を保存したときと「今すぐ同期」を押したときにも同期が実行されます。",
@@ -218,7 +218,7 @@ export const jaIndexers = {
   "settings.prowlarr.editor.hint.sync":
     "Prowlarr で有効な usenet と torrent のインデクサーが Gonzo のインデクサーになり、「Prowlarr から」と表示されます（usenet は Newznab、torrent は Torznab）。Prowlarr が無効化または削除したものはここで無効化され、削除はされません。自分で追加したインデクサーには手を触れません。",
   "settings.prowlarr.editor.hint.search":
-    "検索ページは Prowlarr に 1 回のリクエストで問い合わせ、各結果がどのインデクサー由来かを表示します。Gonzo 独自のインデクサーには問い合わせず、リクエスト制限は Prowlarr のものが適用されます。",
+    "「見つける」ページは Prowlarr に 1 回のリクエストで問い合わせ、各結果がどのインデクサー由来かを表示します。Gonzo 独自のインデクサーには問い合わせず、リクエスト制限は Prowlarr のものが適用されます。",
   "settings.prowlarr.test.hint":
     "Prowlarr のシステムステータスとインデクサー一覧を読み取ります。何も変更されません。",
   "settings.prowlarr.syncNow": "今すぐ同期",
@@ -238,9 +238,9 @@ export const jaIndexers = {
     "{name} 経由で検索中 ({name} が各インデクサーに問い合わせます)",
   "search.prowlarr.failed": "{name} が検索に応答しませんでした",
   "settings.indexers.sub.newznab":
-    "Gonzo が検索ページから自分で検索する Newznab インデクサー。インデクサーの API キーはニュースサーバーのパスワードと同じ扱いで、ここではマスクされ、バックアップでは封印され、ログには出力されません。",
+    "Gonzo が「見つける」ページから自分で検索する Newznab インデクサー。インデクサーの API キーはニュースサーバーのパスワードと同じ扱いで、ここではマスクされ、バックアップでは封印され、ログには出力されません。",
   "settings.indexers.sub.torznab":
-    "Gonzo が検索ページからトレントを自分で検索する Torznab インデクサー。インデクサーの API キーはニュースサーバーのパスワードと同じ扱いで、ここではマスクされ、バックアップでは封印され、ログには出力されません。",
+    "Gonzo が「見つける」ページからトレントを自分で検索する Torznab インデクサー。インデクサーの API キーはニュースサーバーのパスワードと同じ扱いで、ここではマスクされ、バックアップでは封印され、ログには出力されません。",
   "settings.indexers.empty.newznab":
     "Newznab インデクサーはまだありません。API アドレスとキーを指定して追加するか、Prowlarr からインポートしてください。",
   "settings.indexers.empty.torznab":

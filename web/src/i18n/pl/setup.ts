@@ -57,7 +57,7 @@ export const plSetup = {
   "setup.done.stepDone": "Gotowe",
   "setup.done.stepSkipped": "Pominięto",
   "setup.done.stepNotDone": "Niewykonane",
-  "setup.done.open": "Otwórz panel",
+  "setup.done.open": "Otwórz przegląd",
   "setup.account.exists": "Konto administratora istnieje",
   "setup.account.signedInAs": "Zalogowano jako {username}.",
   "setup.account.body":

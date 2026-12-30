@@ -355,7 +355,7 @@ export const svSettingsB = {
   "settings.verifyTls.save": "Spara certifikatkontroll",
   "settings.verifyTls.saved": "Certifikatkontrollen sparad",
   "settings.verifyTls.footerNote":
-    "Debrid-tjänster, uppdateringskontrollen, plugininstallationer och säkerhetskopieringsmål kontrollerar alltid. Varje ändring loggas i aktivitetsloggen.",
+    "Debrid-tjänster, uppdateringskontrollen, plugininstallationer och säkerhetskopieringsmål kontrollerar alltid. Varje ändring loggas under Aktivitet.",
   "settings.verifyTls.warning.title": "Certifikatkontrollen är avstängd",
   "settings.verifyTls.warning.body":
     "Certifikat kontrolleras inte för {classes}. {count, plural, one {Det anropet accepterar} other {Dessa anrop accepterar}} vilket certifikat som helst tills du slår på kontrollen igen.",
@@ -450,7 +450,7 @@ export const svSettingsB = {
   "settings.notificationsSection.enabled.aria": "{name} aktiverad",
   "settings.notificationsSection.failed": "Misslyckades {time}",
   "settings.notificationsSection.footerNote":
-    "Leveranser försöks några gånger; ett misslyckande visas i aktivitetsloggen.",
+    "Leveranser försöks några gånger; ett misslyckande visas under Aktivitet.",
   "settings.notificationsSection.from": "Från",
   "settings.notificationsSection.optional": "{label} (valfritt)",
   "settings.notificationsSection.password": "Lösenord",

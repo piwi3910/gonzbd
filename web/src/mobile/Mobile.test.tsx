@@ -58,7 +58,7 @@ function setup(list = jobs) {
 }
 
 beforeEach(() => {
-  window.location.hash = "#/dashboard";
+  window.location.hash = "#/overview";
   setCsrfToken("tok");
 });
 afterEach(() => {
@@ -181,12 +181,12 @@ describe("BottomNav", () => {
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(
       within(nav)
-        .getByRole("link", { name: "Queue" })
+        .getByRole("link", { name: "Downloads" })
         .getAttribute("aria-current"),
     ).toBe("page");
     expect(
       within(nav).getByRole("link", { name: "Home" }).getAttribute("href"),
-    ).toBe("#/dashboard");
+    ).toBe("#/overview");
     expect(
       within(nav).getByRole("link", { name: "History" }).getAttribute("href"),
     ).toBe("#/history");
@@ -206,7 +206,7 @@ describe("BottomNav", () => {
       within(dlg).getByRole("link", { name: "Settings" }).getAttribute("href"),
     ).toBe("#/settings");
     expect(
-      within(dlg).getByRole("link", { name: "Customize dashboard" }),
+      within(dlg).getByRole("link", { name: "Customize overview" }),
     ).toBeTruthy();
   });
 });

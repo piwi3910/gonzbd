@@ -362,7 +362,7 @@ export const itSettingsB = {
   "settings.verifyTls.save": "Salva controllo dei certificati",
   "settings.verifyTls.saved": "Controllo dei certificati salvato",
   "settings.verifyTls.footerNote":
-    "I servizi debrid, il controllo degli aggiornamenti, l’installazione dei plugin e le destinazioni di backup verificano sempre. Ogni modifica è registrata nel registro attività.",
+    "I servizi debrid, il controllo degli aggiornamenti, l’installazione dei plugin e le destinazioni di backup verificano sempre. Ogni modifica è registrata in Attività.",
   "settings.verifyTls.warning.title":
     "Il controllo dei certificati è disattivato",
   "settings.verifyTls.warning.body":
@@ -460,7 +460,7 @@ export const itSettingsB = {
   "settings.notificationsSection.enabled.aria": "{name} attivato",
   "settings.notificationsSection.failed": "Non riuscito {time}",
   "settings.notificationsSection.footerNote":
-    "Gli invii vengono ritentati alcune volte; un errore compare nel registro attività.",
+    "Gli invii vengono ritentati alcune volte; un errore compare in Attività.",
   "settings.notificationsSection.from": "Da",
   "settings.notificationsSection.optional": "{label} (facoltativo)",
   "settings.notificationsSection.password": "Password",

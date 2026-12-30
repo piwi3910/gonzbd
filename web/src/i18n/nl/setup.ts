@@ -57,7 +57,7 @@ export const nlSetup = {
   "setup.done.stepDone": "Klaar",
   "setup.done.stepSkipped": "Overgeslagen",
   "setup.done.stepNotDone": "Niet gedaan",
-  "setup.done.open": "Naar het dashboard",
+  "setup.done.open": "Naar het overzicht",
   "setup.account.exists": "Het beheerdersaccount bestaat",
   "setup.account.signedInAs": "Je bent ingelogd als {username}.",
   "setup.account.body": "Sleutels beheer je onder Instellingen, Gebruikers.",

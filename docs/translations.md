@@ -111,7 +111,7 @@ feature.
 - A text that two screens show keeps the key of the screen that has it first
   instead of a copy: the names of the protocols (Usenet, BitTorrent, Debrid,
   HTTP, Remote files) are `statistics.protocol.name.*`, and the protocol badge
-  of the queue, the history, the job page, Search, the command palette and the
+  of the queue, the history, the job page, Discover, the command palette and the
   notification log reads them through `protocolName`. The protocol filter of the
   queue and the history adds only `common.protocol.all`. It always lists all five protocols, so no text of it depends on which jobs exist. The Add download dialog has no paste tab, so it has no `add.paste.*` texts except the default name of a pasted NZB (`add.paste.name.placeholder`).
 - Keys live in `web/src/i18n/en/<file>.ts` and are `as const` objects of
@@ -119,7 +119,7 @@ feature.
   one per area. Some files hold more than one prefix: `health.ts` (system
   health findings, speed tests, the update toast), `failureReasons.ts`
   (`history.reason.*`), `pluginManager.ts` (`settings.panes.plugins` and the
-  plugin manager) and `indexers.ts` (the search page). The settings area is split
+  plugin manager) and `indexers.ts` (the Discover page). The settings area is split
   over `settingsA`, `settingsB` and `settingsC` only to keep the files small;
   its keys all begin `settings.`.
 - A failure reason code needs a `history.reason.<code>` text in every language
@@ -344,7 +344,7 @@ as a status, "Debrid: 1 of 2 valid", with no noun to inflect, so it needs no plu
 The pipelining texts of the Usenet tab of Sources use "pipelining" as the English term
 in Dutch too ("Pipelining: niet ondersteund"), with "diepte" for depth.
 
-The "Downloaded per server" texts (Dashboard and the Usenet tab of Sources) say "Decoded" for
+The "Downloaded per server" texts (Overview and the Usenet tab of Sources) say "Decoded" for
 what was actually downloaded and "Network" for what crossed the wire; Dutch
 uses "Gedecodeerd" and "Netwerk", and "laatste {n} d" for the 30-day range.
 

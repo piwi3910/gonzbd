@@ -186,7 +186,7 @@ export const nlQueue = {
   "queue.queue.tab.paused": "Gepauzeerd",
   "queue.queue.tab.postprocessing": "Nabewerking",
   "queue.queue.tab.queued": "In de wachtrij",
-  "queue.queue.title": "Wachtrij",
+  "queue.queue.title": "Downloads",
   "queue.queue.totals": "Totaal:",
   "queue.queueTable.aScheduleRule": "een planningsregel",
   "queue.queueTable.actions": "Acties",
@@ -264,7 +264,8 @@ export const nlQueue = {
   "queue.queueTable.heldQuotaUntil": "downloadruimte op tot {time}",
   "queue.queueTable.heldUserLimit":
     "wacht: {count, plural, one {# download} other {# downloads}} tegelijk",
-  "queue.queueTable.heldProtocolFull": "wacht: {protocol} heeft zijn limiet van {limit} tegelijk bereikt",
+  "queue.queueTable.heldProtocolFull":
+    "wacht: {protocol} heeft zijn limiet van {limit} tegelijk bereikt",
   "queue.queueTable.order.force": "Start als eerste (geforceerd)",
   "queue.queueTable.order.turn":
     "Start #{rank}: beurt van de eigenaar, gewicht {weight}",

@@ -12,9 +12,15 @@ Russian. It follows the browser unless you choose
 a language under **Settings, General, Language**; see
 [Translations](translations.md).
 
-## Dashboard
+## Overview
 
-The Dashboard shows the whole downloader first and each protocol below it. The
+The pages of the web app are Overview, Downloads, Discover, History, Sources, Statistics,
+Scheduler, Diagnostics, Activity and Settings. Before this rename Overview was called Dashboard,
+Downloads Queue, Discover Search and Activity the Activity log; an old address (`#/dashboard`,
+`#/queue`, `#/search`) opens the new page and keeps its query string and fragment, so a bookmark or a
+link in an old notification still works. The API paths and the metric names did not change.
+
+The Overview shows the whole downloader first and each protocol below it. The
 top cards count every protocol: the download **speed**, what is **remaining**
 (the queue forecast), the **active downloads by protocol** (downloading and waiting
 jobs and the speed of each protocol), the **volume by protocol** over the chosen
@@ -24,7 +30,7 @@ that is in use, that is configured or has jobs (the same rule as the
 [lines at the foot of the sidebar](#sources)); a protocol that is not in use has no section.
 The heading of a section links to the tab of the protocol on Sources.
 
-![The Dashboard with the cards that count every protocol, then the sections of Usenet, BitTorrent, Debrid and web and remote files](assets/dashboard-protocols.png)
+![The Overview with the cards that count every protocol, then the sections of Usenet, BitTorrent, Debrid and web and remote files](assets/dashboard-protocols.png)
 
 - **Usenet**: connections, article health, the servers, the volume per server and the block
   quota.
@@ -41,8 +47,8 @@ The heading of a section links to the tab of the protocol on Sources.
 
 Until the state of the protocols has arrived, only the Usenet section is shown.
 
-**Customize** switches the dashboard itself into edit mode (the address is `#/customize`; an old
-link or bookmark to it opens the dashboard in edit mode). It is the same grid with the same live
+**Customize** switches the Overview itself into edit mode (the address is `#/customize`; an old
+link or bookmark to it opens the Overview in edit mode). It is the same grid with the same live
 cards at their real sizes and places, not a preview. Every card gets a bar above it with a drag
 handle, the width (S, M or L) and **Hide**. Drag a card by its handle and the other cards make room
 as you go; the card you are holding stays in the grid as a highlighted outline that shows where it
@@ -62,20 +68,20 @@ afterwards stays removed. The layout is kept for each screen size: compact (a wi
 the phone included), regular (up to 1599 px) and wide (1600 px and more). Customize edits the layout of the size of
 the window you are in, and resizing the window switches to the layout of the new size without a reload. A layout
 saved before sizes existed is used for all three until you edit one. The phone layout has
-its own dashboard, with the same split, and a bottom navigation bar ([Phone and desktop app](mobile.md)); its
+its own Overview, with the same split, and a bottom navigation bar ([Phone and desktop app](mobile.md)); its
 Customize entry edits the same layout, with the cards in one column.
 
-The charts (Dashboard, Servers, Diagnostics) keep history across a restart or an
+The charts (Overview, Servers, Diagnostics) keep history across a restart or an
 upgrade: 24 hours in 10-second steps, 7 days in 1-minute steps and 31 days in
-10-minute steps (the Dashboard range picker offers 15m, 1h, 6h, 24h, 7d and
-30d; a longer range shows less detail). The Dashboard and the Usenet tab of Sources also
+10-minute steps (the Overview range picker offers 15m, 1h, 6h, 24h, 7d and
+30d; a longer range shows less detail). The Overview and the Usenet tab of Sources also
 show how much each server downloaded in the chosen range, with bars over time
 (decoded bytes, what was actually downloaded, and the network bytes).
 The charts refresh when you return to a tab and move with the live samples
 between refreshes. The time Gonzo was not running shows as a break in the
 line, not as a drop to zero ([how it is stored](metrics.md#series-for-charts)).
 
-## Queue and jobs
+## Downloads and jobs
 
 The queue lists jobs that are downloading or waiting, with progress, speed and
 time left. You can pause and resume jobs or the whole queue, change priority
@@ -92,7 +98,7 @@ unlikely carries a small badge in the queue ([Forecast and ranking](forecast-and
 Every job shows a **protocol badge**, an icon and a short name (Usenet,
 BitTorrent, Debrid, HTTP or Remote files), so a queue that mixes protocols is
 readable at a glance. The same badge is in the history, on the job page, in the
-search results of the Search page, in the command palette (`Ctrl+K`) and in the
+search results of the Discover page, in the command palette (`Ctrl+K`) and in the
 notification log, next to an event about a job. A job from before the protocols
 were added is a Usenet job.
 
@@ -100,7 +106,7 @@ The queue and the history have a **Protocol** filter next to the category filter
 protocols, or one of them, so you can work on only the torrents or only the Usenet
 jobs. It lists Usenet, the protocols that have a job and the ones you have set up
 (a debrid account, a saved remote source); with nothing to choose between it is not
-shown. The choice is kept in the address (`#/queue?kind=torrent`), so a reload or a
+shown. The choice is kept in the address (`#/downloads?kind=torrent`), so a reload or a
 shared link keeps it. The history summary, the CSV export and **Clear failed** follow
 the filter. The API takes `kind` (repeatable) on `GET /api/v1/queue` and
 `GET /api/v1/history`; a name that is not a kind is a 400.
@@ -163,13 +169,13 @@ A failed job shows its title and a precise reason from a closed set of codes
 While Gonzo runs in a browser, minimised or behind other windows, the tab shows
 what the queue is doing:
 
-- **Downloading:** the title reads `↓ <rate> · 3 queued · 61% — Queue · gonzo`
+- **Downloading:** the title reads `↓ <rate> · 3 queued · 61% — Downloads · gonzo`
   (the unit follows your speed-unit preference; the percentage is the progress of
   the whole queue), the icon gets a blue progress ring around the logo, and the
-  badge shows 3. The rate is the same figure as the top bar and the Dashboard.
-- **Paused:** `⏸ Paused · 3 queued — Queue · gonzo`, an amber ring with a pause
+  badge shows 3. The rate is the same figure as the top bar and the Overview.
+- **Paused:** `⏸ Paused · 3 queued — Downloads · gonzo`, an amber ring with a pause
   mark, and the badge shows 3.
-- **Only post-processing:** `⚙ Extracting 40% — Queue · gonzo`, a violet ring, and
+- **Only post-processing:** `⚙ Extracting 40% — Downloads · gonzo`, a violet ring, and
   the badge shows the jobs being processed.
 - **Idle:** the normal title and icon, and the badge is cleared.
 
@@ -177,10 +183,10 @@ what the queue is doing:
 
 Every screen shows a speed in the unit you chose under Settings, General, Speed units, and each quantity has one source:
 
-- **Download speed** (tab title, top bar, queue header, the Dashboard card "decoded"): the bytes per second written as payload, over all jobs of every protocol (Usenet, BitTorrent, debrid, web and remote files), from the telemetry digest that arrives about every 2 seconds. Without a digest for 6 seconds it is the sum of the speeds of the jobs that report progress. It is 0 while downloads are paused.
-- **On the wire** (Dashboard card, Diagnostics "Network"): what was received, over all servers and every other downloader. For Usenet it is higher than the decoded rate by the protocol overhead; for the other protocols the two are equal.
+- **Download speed** (tab title, top bar, queue header, the Overview card "decoded"): the bytes per second written as payload, over all jobs of every protocol (Usenet, BitTorrent, debrid, web and remote files), from the telemetry digest that arrives about every 2 seconds. Without a digest for 6 seconds it is the sum of the speeds of the jobs that report progress. It is 0 while downloads are paused.
+- **On the wire** (Overview card, Diagnostics "Network"): what was received, over all servers and every other downloader. For Usenet it is higher than the decoded rate by the protocol overhead; for the other protocols the two are equal.
 - **yEnc decode** and **Write** (Diagnostics pipeline): the decoded rate and the rate the writers put on disk.
-- **Per server** (Dashboard servers, Servers): that server's wire rate from the same digest. A job's speed in the queue and on its page is that job's own figure; the jobs add up to the download speed only approximately, because each job averages over its own window.
+- **Per server** (Overview servers, Servers): that server's wire rate from the same digest. A job's speed in the queue and on its page is that job's own figure; the jobs add up to the download speed only approximately, because each job averages over its own window.
 
 The numbers come from the event stream the page already has open, so a
 background tab keeps up to date without polling, and the title, icon and badge
@@ -206,7 +212,7 @@ icon come back at once. Viewers see it too.
 - the **watched folder** (`GONZO_WATCH_DIR`): drop NZB, torrent, magnet,
   Metalink or link files into it; a sub-folder name selects the category;
   handled files move to `.processed/` or `.failed/` ([Watched folder](#watched-folder)),
-- **RSS feeds** ([RSS feeds](rss.md)) and the **Search** page, which searches
+- **RSS feeds** ([RSS feeds](rss.md)) and the **Discover** page, which searches
   your Newznab and Torznab indexers, usenet and torrent results in one list,
   and sends a result to the queue ([Indexers and search](indexers.md)),
 - the **SABnzbd-compatible API**, used by Sonarr, Radarr and similar tools
@@ -231,7 +237,7 @@ uncompressed, or holds an NZB over the size limit. Duplicates are judged for
 each NZB on its own, by the duplicate action of its category: an NZB that is an
 exact copy of a job (or of another NZB of the archive) is skipped under the
 action refuse and listed, in the upload result, in a `<name>.refused.txt` beside
-the archive in `.processed/` and in the activity log, and the other NZBs are
+the archive in `.processed/` and in Activity, and the other NZBs are
 added. An archive of nothing but copies goes to `.failed/`. The jobs are
 recorded together in one step, and a watched archive that is seen again after a
 crash adds nothing twice.
@@ -599,7 +605,7 @@ step** is tried, and if that is `refuse` or the list ends, the torrent is refuse
 the reason (_this download may not use the BitTorrent client_). A torrent goes to the
 service only if a debrid step is in its list; the built-in list has them, so a setup
 that never changed it behaves as before. _Refuse_ adds nothing: the web interface and the API
-answer with the reason, and the activity log has an entry. The check never holds a
+answer with the reason, and Activity has an entry. The check never holds a
 job: it is one request that is given up after 15 seconds, and the answer is a route
 at once.
 
@@ -611,14 +617,14 @@ say" and follow that setting. A download that names its account itself (the
 **Debrid account** choice of Add download, or `debrid` in the API) goes to that
 account without a check.
 
-The same check marks the torrent results of [Search](indexers.md) as cached or not
+The same check marks the torrent results of [Discover](indexers.md) as cached or not
 cached at the account of the category, in a call of its own that never holds the
 list, at most 100 hashes per request and 12 requests a minute per account.
 
 Every torrent that went through this decision records the route and the reason:
 the job's details and the history show **Route** (_Sent to Premiumize_ or
 _BitTorrent client_) and **Why** (for example _Not cached at TorBox_), and the
-activity log has an entry. Sonarr and Radarr, adding the torrent through the
+Activity has an entry. Sonarr and Radarr, adding the torrent through the
 [qBittorrent-compatible API](compatibility.md#75-torrentsadd), see it accepted
 whichever route it takes, and a refused one answered with `Fails.` and the reason in
 the log.
@@ -638,7 +644,7 @@ A job whose account fails **before its transfer starts** (the token is refused, 
 service fails or rejects the item, its files cannot be listed or their first address
 cannot be had) moves on to the next account of its group. Each account is tried once
 for a job; the item left at the failed account is deleted, and the move and its
-reason appear in the activity log (type `debrid.failover`) and as
+reason appear in Activity (type `debrid.failover`) and as
 **Moved on from** on the job's source card. A job whose transfer already started stays
 on its account: it resumes or retries by the usual rules above.
 
@@ -671,7 +677,7 @@ matches on any of these (an empty field is no condition):
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Categories             | the category the download is filed under, any case                                                                                                                              |
 | Smallest, largest size | the size in GiB: from the indexer or feed, else the torrent file, else the `xl` of a magnet link. A download whose size is not known does not match a rule that limits the size |
-| Indexers or feeds      | the name of the indexer or feed it came from (Search, RSS), or the host of its address                                                                                          |
+| Indexers or feeds      | the name of the indexer or feed it came from (Discover, RSS), or the host of its address                                                                                        |
 | Trackers               | a host name; a tracker on a subdomain of it matches too. Only the host is compared, never the passkey in the address                                                            |
 | Kind of download       | a `.torrent` file, a magnet link, or a link to a file hoster                                                                                                                    |
 
@@ -978,10 +984,10 @@ A handled file is moved to `.processed/`. A file that cannot be added (a duplica
 a file that is not what its name says, a link that is not an address, a file over
 the size limit, a kind this installation cannot download, such as a torrent when
 there is no torrent downloader) is moved to `.failed/` with a `<name>.reason.txt`
-beside it, and the reason is put in the activity log. A link file that holds
+beside it, and the reason is put in Activity. A link file that holds
 several links is taken when at least one of them was added; the links that were
 not added are listed in a `<name>.refused.txt` beside the file in `.processed/`
-and in the activity log. Files of any other name are left where they are.
+and in Activity. Files of any other name are left where they are.
 
 Adding a torrent from a folder means Gonzo joins its swarm, as Add download
 does: only put torrents in a folder you want Gonzo to download.
@@ -1014,7 +1020,7 @@ After the download Gonzo verifies and repairs with PAR2, extracts RAR, ZIP
 download runs (direct unpack, [Archive formats](archive-formats.md#direct-unpack-of-7z-and-zip)), cleans up archives and PAR2 files, and
 publishes the result into the complete folder. Repair and extraction run in
 supervised worker processes. PAR2 repair transforms each source slice once per chunk, not once per recovery block; the repaired files are the same. Verify, repair and extract start as soon as the last article is written, while the download's files are still being fsynced; the job reads `downloading` until that fsync is recorded. The stage records of a job (its entry into verifying, repairing and extracting and the attempts) do not wait for the disk; after a power failure a stage whose record was lost runs again from the job's files (GONZBD-ADR-22). Output is published only after validation. The
-level of post-processing is set per category or job. Cancelling or deleting a job stops its workers before it returns. The Dashboard's "Workers busy" counts running worker processes, so a worker that outlived its job shows there.
+level of post-processing is set per category or job. Cancelling or deleting a job stops its workers before it returns. The Overview's "Workers busy" counts running worker processes, so a worker that outlived its job shows there.
 
 **Settings, Post-processing** also holds:
 
@@ -1066,7 +1072,7 @@ A source is one of:
   one header, for example `Authorization: Bearer ...` or `X-Token: ...`. The
   address, its query string and the header value are stored as secrets, the
   screen shows the address as `https://host/path?REDACTED` and the header value
-  as `********`, and logs and the activity log never hold the query string.
+  as `********`, and logs and Activity never hold the query string.
 - **A file in the config folder** (`/config` in the container). Give the path
   relative to that folder (`passwords/my-list.txt`) or an absolute path inside
   it. A path with `..`, a symbolic link that leads out of the folder, the
@@ -1087,7 +1093,7 @@ or has a line longer than 256 characters is refused with that reason.
 
 **A refresh never empties the list.** When a fetch fails or its answer is
 refused, the last good copy stays in use, the source shows the error, and the
-activity log gets one entry per source per day, not one per try.
+Activity gets one entry per source per day, not one per try.
 
 **The order.** On an encrypted archive Gonzo tries, in this order: the job's
 own password (the submission, the job name, the NZB meta tag), the hand-kept
@@ -1160,13 +1166,13 @@ protocol for the range you pick (7d, 30d, 90d, 1y or All; every protocol with a 
 data). What only Usenet has sits in a **Usenet** section at the end of the screen, which
 is shown while Usenet is in use: jobs saved by repair, the share of articles a fallback server
 delivered, the missing articles per server, the quota forecast and the provider detail. The
-Dashboard's **Volume by protocol** card splits the speed and the bytes by the source
-kind of the jobs too, for the shorter ranges of the Dashboard.
+Overview's **Volume by protocol** card splits the speed and the bytes by the source
+kind of the jobs too, for the shorter ranges of the Overview.
 
 With **Cross-protocol retry** on (Settings, General), a download that failed for good
 is looked for again in the other protocol: Gonzo searches your indexers for the same
 release (same title, a size within 15 percent, the protocol it is looking in) and adds
-the best match like a result added from the search page, so the category, the duplicate
+the best match like a result added from the Discover page, so the category, the duplicate
 check, the destination and, for a torrent, the category's route list apply. It looks
 once for each failed job and protocol, also across a restart, and the failed job, its
 files and its history entry stay as they are. A search that finds nothing is recorded
@@ -1270,7 +1276,7 @@ less (or more) speed: switch **Alternative speeds** on in the speed menu or in
 Settings, Downloads, or let a Scheduler rule do it, and every limit that has an
 alternative value uses it. Settings, Downloads shows the limits and their
 alternative values in your speed unit. The statistics and the **Volume by protocol**
-card of the Dashboard show the speed of each protocol next to these limits.
+card of the Overview show the speed of each protocol next to these limits.
 The SABnzbd API's speed limit is the Usenet limit; see
 [Compatibility](compatibility.md#64-deliberate-differences-from-sabnzbd).
 
@@ -1294,7 +1300,7 @@ sets one.
 **Settings, General, Speed units** shows and accepts every speed in bytes
 (KiB/s, MiB/s, GiB/s) or in bits (Kbit/s, Mbit/s, Gbit/s), whichever your line
 is sold in. It is your own preference, saved as soon as you change it, and
-does not change anyone else's view. Every speed follows it: the Dashboard, queue
+does not change anyone else's view. Every speed follows it: the Overview, queue
 rows, statistics, the source pages, the Scheduler's limits and examples, the
 limit fields and the charts with their labels. A screen reader says the unit in
 full ("mebibytes per second", "megabits per second"), not the abbreviation. A new installation starts with bits
@@ -1320,7 +1326,7 @@ phone the row of tabs scrolls sideways.
   with the reason `download.cannot_complete`; up to 5 missing articles never
   stop a job).
   A server's switch and name, like a debrid account's or a remote source's name, are also one call of the
-  native API ([Changing a source](api.md#changing-a-source)); each change is an entry in the activity log (Audit).
+  native API ([Changing a source](api.md#changing-a-source)); each change is an entry in Activity (Audit).
 - **BitTorrent**: the torrent network (route, VPN or proxy, kill switch,
   listening port), **Seeding torrents**, the Torznab indexers, and a button to the
   qBittorrent API under Settings, API access.
@@ -1331,7 +1337,7 @@ phone the row of tabs scrolls sideways.
   default) and the logins per site described under
   [Adding a direct download](#adding-a-direct-download).
 
-The foot of the sidebar, and the phone's Dashboard, show one line for each protocol in
+The foot of the sidebar, and the phone's Overview, show one line for each protocol in
 use: the Usenet servers that are up, the state of the BitTorrent network (VPN or proxy up,
 direct with the address visible, or down with the torrents held back), the debrid accounts
 whose token was last found valid (by a test, a call or the check Gonzo makes about every 30
@@ -1526,12 +1532,12 @@ Grafana dashboard are described in [Metrics and logs](metrics.md).
 A test asked for by protocol takes a `protocol` and a `target` (`POST
 /api/v1/speedtests`; the Diagnostics screen does it for you):
 
-| Protocol | Target                | What it measures                                                                           |
-| -------- | --------------------- | ------------------------------------------------------------------------------------------ |
-| `usenet` | a server id           | the connection time, then articles of a recent job over up to four connections             |
-| `http`   | an address you type   | one fetch of that address, at most 64 MB in 15 seconds                                     |
-| `remote` | a remote source id    | one read of the largest file in the source's folder, at most 64 MB in 15 seconds           |
-| `debrid`, `torrent` | -          | not supported: they answer 400 with the code `speedtest_not_supported`                     |
+| Protocol            | Target              | What it measures                                                                 |
+| ------------------- | ------------------- | -------------------------------------------------------------------------------- |
+| `usenet`            | a server id         | the connection time, then articles of a recent job over up to four connections   |
+| `http`              | an address you type | one fetch of that address, at most 64 MB in 15 seconds                           |
+| `remote`            | a remote source id  | one read of the largest file in the source's folder, at most 64 MB in 15 seconds |
+| `debrid`, `torrent` | -                   | not supported: they answer 400 with the code `speedtest_not_supported`           |
 
 Debrid and BitTorrent have no honest test without a file or a swarm you choose
 yourself, so Gonzo does not invent one. Nothing is fetched from an outside

@@ -90,7 +90,7 @@ test("sources / the sidebar health links open the tab of the protocol in trouble
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockApi(page);
-  await page.goto("/#/dashboard");
+  await page.goto("/#/overview");
   const health = page.getByRole("list", { name: "Protocol health" });
   await expect(
     health.getByRole("link", { name: /BitTorrent: network down/ }),
@@ -156,9 +156,9 @@ test("sources / the command palette opens the tab of a protocol", async ({
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockApi(page);
-  await page.goto("/#/dashboard");
+  await page.goto("/#/overview");
   await expect(
-    page.getByRole("heading", { name: "Dashboard", level: 1 }),
+    page.getByRole("heading", { name: "Overview", level: 1 }),
   ).toBeVisible();
   await page.keyboard.press("Control+k");
   const dlg = page.getByRole("dialog", { name: "Command palette" });

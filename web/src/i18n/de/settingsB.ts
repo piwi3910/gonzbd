@@ -368,7 +368,7 @@ export const deSettingsB = {
   "settings.verifyTls.save": "Zertifikatsprüfung speichern",
   "settings.verifyTls.saved": "Zertifikatsprüfung gespeichert",
   "settings.verifyTls.footerNote":
-    "Debrid-Dienste, die Update-Prüfung, Plugin-Installationen und Sicherungsziele prüfen immer. Jede Änderung steht im Aktivitätsprotokoll.",
+    "Debrid-Dienste, die Update-Prüfung, Plugin-Installationen und Sicherungsziele prüfen immer. Jede Änderung steht unter Aktivität.",
   "settings.verifyTls.warning.title": "Die Zertifikatsprüfung ist aus",
   "settings.verifyTls.warning.body":
     "Zertifikate werden für {classes} nicht geprüft. {count, plural, other {Diese Aufrufe akzeptieren jedes Zertifikat, bis du die Prüfung wieder einschaltest.}}",
@@ -464,7 +464,7 @@ export const deSettingsB = {
   "settings.notificationsSection.enabled.aria": "{name} aktiviert",
   "settings.notificationsSection.failed": "Fehlgeschlagen {time}",
   "settings.notificationsSection.footerNote":
-    "Zustellungen werden einige Male wiederholt; ein Fehler erscheint im Aktivitätsprotokoll.",
+    "Zustellungen werden einige Male wiederholt; ein Fehler erscheint unter Aktivität.",
   "settings.notificationsSection.from": "Von",
   "settings.notificationsSection.optional": "{label} (optional)",
   "settings.notificationsSection.password": "Passwort",

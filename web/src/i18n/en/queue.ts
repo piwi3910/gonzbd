@@ -179,7 +179,7 @@ export const queue = {
   "queue.queue.tab.paused": "Paused",
   "queue.queue.tab.postprocessing": "Post-processing",
   "queue.queue.tab.queued": "Queued",
-  "queue.queue.title": "Queue",
+  "queue.queue.title": "Downloads",
   "queue.queue.totals": "Totals:",
   "queue.queueTable.aScheduleRule": "a schedule rule",
   "queue.queueTable.actions": "Actions",
@@ -257,7 +257,8 @@ export const queue = {
   "queue.queueTable.heldQuotaUntil": "allowance used up until {time}",
   "queue.queueTable.heldUserLimit":
     "waiting: {count, plural, one {# job} other {# jobs}} at once",
-  "queue.queueTable.heldProtocolFull": "waiting: {protocol} is at its limit of {limit} at once",
+  "queue.queueTable.heldProtocolFull":
+    "waiting: {protocol} is at its limit of {limit} at once",
   "queue.queueTable.order.force": "Starts first (forced)",
   "queue.queueTable.order.turn":
     "Start #{rank}: turn of the owner, weight {weight}",

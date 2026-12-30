@@ -190,7 +190,7 @@ func TestJobHeldPushActions(t *testing.T) {
 	if pm := PushFor(one(HoldPassword)); pm.URL != "#/job/j1" || pm.Tag != "job-j1" || pm.Event != EventJobHeld {
 		t.Errorf("push = %+v", pm)
 	}
-	if pm := PushFor(heldMessage([]HeldJob{{ID: "a"}, {ID: "b"}}, 0)); pm.URL != "#/queue" {
+	if pm := PushFor(heldMessage([]HeldJob{{ID: "a"}, {ID: "b"}}, 0)); pm.URL != "#/downloads" {
 		t.Errorf("summary push = %+v", pm)
 	}
 }

@@ -2,15 +2,15 @@ import type { shell } from "../en/shell.ts";
 
 // French. Typed against the English keys: a key missing here fails tsc.
 export const frShell = {
-  "app.route.dashboard": "Tableau de bord",
-  "app.route.queue": "File d'attente",
+  "app.route.dashboard": "Vue d'ensemble",
+  "app.route.queue": "Téléchargements",
   "app.route.job": "Tâche",
   "app.route.addNzb": "Ajouter un téléchargement",
   "app.route.history": "Historique",
   "app.route.statistics": "Statistiques",
   "app.route.scheduler": "Planificateur",
   "app.route.diagnostics": "Diagnostics",
-  "app.route.activityLog": "Journal d'activité",
+  "app.route.activityLog": "Activité",
   "app.route.settings": "Paramètres",
   "app.route.storage": "Stockage",
   "app.route.backup": "Sauvegarde",
@@ -137,7 +137,7 @@ export const frShell = {
   "shell.shortcuts.pausePresets": "Pause de 15 min, 1 h, 3 h",
   "shell.shortcuts.thisSheet": "Cette fiche",
   "shell.shortcuts.theme": "Thème clair ou sombre",
-  "shell.shortcuts.groupLists": "File d'attente et historique",
+  "shell.shortcuts.groupLists": "Téléchargements et historique",
   "shell.shortcuts.nextRow": "Ligne suivante ou précédente",
   "shell.shortcuts.selectRow": "Sélectionner la ligne",
   "shell.shortcuts.openDetails": "Ouvrir les détails de la ligne",
@@ -145,7 +145,7 @@ export const frShell = {
   "shell.shortcuts.click": "clic",
   "shell.shortcuts.selectAll": "Tout sélectionner (affiché)",
   "shell.shortcuts.queuePause":
-    "File d'attente : mettre en pause ou reprendre la sélection",
+    "Téléchargements : mettre en pause ou reprendre la sélection",
   "shell.shortcuts.move": "Monter ou descendre la sélection",
   "shell.shortcuts.moveTop": "Placer la sélection en tête",
   "shell.shortcuts.remove": "Retirer la sélection, avec confirmation",
@@ -165,7 +165,7 @@ export const frShell = {
   "shell.tunerToasts.undo": "Annuler",
   "shell.tunerToasts.slowedBody":
     "L'optimiseur l'a réduit à {count, plural, one {# connexion} other {# connexions}} après des erreurs",
-  "states.states.emptyQueueTitle": "Rien dans la file d'attente",
+  "states.states.emptyQueueTitle": "Aucun téléchargement pour l'instant",
   "states.states.emptyQueueBody":
     "Déposez ici des fichiers, collez un lien avec ⌘V, ou connectez une application à l’API pour qu’elle envoie des tâches d’elle-même.",
   "states.states.addNzb": "Ajouter un téléchargement",
@@ -187,7 +187,7 @@ export const frShell = {
   "mobile.bottomNav.home": "Accueil",
   "mobile.bottomNav.aria": "Principal",
   "mobile.bottomNav.more": "Plus",
-  "mobile.bottomNav.customize": "Personnaliser le tableau de bord",
+  "mobile.bottomNav.customize": "Personnaliser la vue d'ensemble",
   "mobile.bottomNav.signOut": "Se déconnecter",
   "mobile.mobileDashboard.needs": "nécessite {size}",
   "mobile.mobileDashboard.waitingForSpace": "en attente d'espace",
@@ -203,8 +203,7 @@ export const frShell = {
   "mobile.mobileDashboard.resumeAll": "Tout reprendre",
   "mobile.mobileDashboard.pauseAll": "Tout mettre en pause",
   "mobile.mobileDashboard.addNzb": "Ajouter un téléchargement",
-  "mobile.mobileDashboard.loadError":
-    "Impossible de charger le tableau de bord",
+  "mobile.mobileDashboard.loadError": "Impossible de charger la vue d'ensemble",
   "mobile.mobileDashboard.volumeAt":
     "Volume des téléchargements incomplets à {percent} %",
   "mobile.mobileDashboard.volumeLow":
@@ -262,7 +261,7 @@ export const frShell = {
   "customize.customize.width": "Largeur de {name}",
   "customize.customize.hide": "Masquer {name}",
   "customize.customize.allAdded":
-    "Toutes les cartes sont sur le tableau de bord.",
+    "Toutes les cartes sont dans la vue d'ensemble.",
   "customize.customize.addCard": "Ajouter {name}",
   "ds.data.chart": "Graphique",
   "ds.data.meter": "Jauge",
@@ -306,7 +305,7 @@ export const frShell = {
   "prefs.cards.throughput.sub": "Vitesse réseau et décodée",
   "prefs.cards.servers.label": "Serveurs",
   "prefs.cards.servers.sub": "Vitesse, connexions et quota",
-  "prefs.cards.queue.label": "File d'attente",
+  "prefs.cards.queue.label": "Téléchargements",
   "prefs.cards.queue.sub": "Tâches dans la file d'attente",
   "prefs.cards.postprocessing.label": "Post-traitement",
   "prefs.cards.postprocessing.sub": "Vérifier, réparer et extraire",

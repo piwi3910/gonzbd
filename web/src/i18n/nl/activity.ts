@@ -2,8 +2,7 @@ import type { activity } from "../en/activity.ts";
 
 // Dutch. Typed against the English keys: a key missing here fails tsc.
 export const nlActivity = {
-  "activity.hooks.loadFailed":
-    "Het activiteitenlogboek kon niet worden geladen",
+  "activity.hooks.loadFailed": "Activiteit kon niet worden geladen",
   "activity.hooks.markFailed":
     "De meldingen konden niet als gelezen worden gemarkeerd",
   "activity.hooks.logFailed": "Het logboek kon niet worden geladen",
@@ -82,14 +81,14 @@ export const nlActivity = {
   "activity.tabs.errors": "Fouten",
   "activity.tabs.audit": "Auditlog",
   "activity.page.eyebrow": "Systeem",
-  "activity.page.title": "Activiteitenlogboek",
+  "activity.page.title": "Activiteit",
   "activity.page.sub":
     "Alles wat Gonzo deed en alles wat ermee is gedaan, de nieuwste eerst. Geheimen zijn weggelaten",
   "activity.page.follow": "Live volgen",
   "activity.page.markAllRead": "Alles als gelezen markeren",
   "activity.page.export": "Exporteren",
   "activity.list.aria": "Activiteit",
-  "activity.list.loading": "Het activiteitenlogboek laden",
+  "activity.list.loading": "Activiteit laden",
   "activity.list.loadEarlier": "Eerdere gebeurtenissen laden",
   "activity.filters.search": "Gebeurtenissen zoeken",
   "activity.filters.source": "Bron",
@@ -113,7 +112,7 @@ export const nlActivity = {
   "activity.bell.panel.aria": "Laatste activiteit",
   "activity.bell.empty": "Nog niets.",
   "activity.bell.list.aria": "Laatste vermeldingen",
-  "activity.bell.open": "Het activiteitenlogboek openen",
+  "activity.bell.open": "Activiteit openen",
   "activity.bell.view": "Activiteit bekijken",
   "activity.event.debridPremium": "Debrid-premium loopt af",
   "activity.event.seedingGoal": "Seeddoel bereikt",

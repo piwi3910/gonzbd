@@ -2,7 +2,7 @@ import type { activity } from "../en/activity.ts";
 
 // Polish. Typed against the English keys: a key missing here fails tsc.
 export const plActivity = {
-  "activity.hooks.loadFailed": "Nie udało się załadować dziennika aktywności",
+  "activity.hooks.loadFailed": "Nie udało się załadować aktywności",
   "activity.hooks.markFailed": "Nie udało się oznaczyć wpisów jako przeczytane",
   "activity.hooks.logFailed": "Nie udało się załadować dziennika",
   "activity.hooks.levelFailed": "Nie udało się zmienić poziomu dziennika",
@@ -76,14 +76,14 @@ export const plActivity = {
   "activity.tabs.errors": "Błędy",
   "activity.tabs.audit": "Audyt",
   "activity.page.eyebrow": "System",
-  "activity.page.title": "Dziennik aktywności",
+  "activity.page.title": "Aktywność",
   "activity.page.sub":
     "Wszystko, co zrobił Gonzo, i wszystko, co z nim zrobiono, od najnowszych. Sekrety są ukryte",
   "activity.page.follow": "Śledź na żywo",
   "activity.page.markAllRead": "Oznacz wszystko jako przeczytane",
   "activity.page.export": "Eksportuj",
   "activity.list.aria": "Aktywność",
-  "activity.list.loading": "Ładowanie dziennika aktywności",
+  "activity.list.loading": "Ładowanie aktywności",
   "activity.list.loadEarlier": "Załaduj wcześniejsze zdarzenia",
   "activity.filters.search": "Szukaj zdarzeń",
   "activity.filters.source": "Źródło",
@@ -107,7 +107,7 @@ export const plActivity = {
   "activity.bell.panel.aria": "Ostatnia aktywność",
   "activity.bell.empty": "Na razie nic.",
   "activity.bell.list.aria": "Ostatnie wpisy",
-  "activity.bell.open": "Otwórz dziennik aktywności",
+  "activity.bell.open": "Otwórz aktywność",
   "activity.bell.view": "Zobacz aktywność",
   "activity.event.debridPremium": "Wygasanie premium debrid",
   "activity.event.seedingGoal": "Osiągnięto cel seedowania",

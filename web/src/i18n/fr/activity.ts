@@ -2,7 +2,7 @@ import type { activity } from "../en/activity.ts";
 
 // French. Typed against the English keys: a key missing here fails tsc.
 export const frActivity = {
-  "activity.hooks.loadFailed": "Impossible de charger le journal d'activité",
+  "activity.hooks.loadFailed": "Impossible de charger Activité",
   "activity.hooks.markFailed": "Impossible de marquer les entrées comme lues",
   "activity.hooks.logFailed": "Impossible de charger le journal",
   "activity.hooks.levelFailed":
@@ -80,14 +80,14 @@ export const frActivity = {
   "activity.tabs.errors": "Erreurs",
   "activity.tabs.audit": "Audit",
   "activity.page.eyebrow": "Système",
-  "activity.page.title": "Journal d'activité",
+  "activity.page.title": "Activité",
   "activity.page.sub":
     "Tout ce que Gonzo a fait et tout ce qui lui a été fait, du plus récent au plus ancien. Les secrets sont masqués",
   "activity.page.follow": "Suivre en direct",
   "activity.page.markAllRead": "Tout marquer comme lu",
   "activity.page.export": "Exporter",
   "activity.list.aria": "Activité",
-  "activity.list.loading": "Chargement du journal d'activité",
+  "activity.list.loading": "Chargement d'Activité",
   "activity.list.loadEarlier": "Charger les événements précédents",
   "activity.filters.search": "Rechercher des événements",
   "activity.filters.source": "Source",
@@ -111,7 +111,7 @@ export const frActivity = {
   "activity.bell.panel.aria": "Dernière activité",
   "activity.bell.empty": "Rien pour l'instant.",
   "activity.bell.list.aria": "Dernières entrées",
-  "activity.bell.open": "Ouvrir le journal d'activité",
+  "activity.bell.open": "Ouvrir Activité",
   "activity.bell.view": "Voir l'activité",
   "activity.event.debridPremium": "Fin prochaine du premium debrid",
   "activity.event.seedingGoal": "Objectif de partage atteint",

@@ -2,15 +2,15 @@ import type { shell } from "../en/shell.ts";
 
 // German. Typed against the English keys: a key missing here fails tsc.
 export const deShell = {
-  "app.route.dashboard": "Dashboard",
-  "app.route.queue": "Warteschlange",
+  "app.route.dashboard": "Übersicht",
+  "app.route.queue": "Downloads",
   "app.route.job": "Auftrag",
   "app.route.addNzb": "Download hinzufügen",
   "app.route.history": "Verlauf",
   "app.route.statistics": "Statistiken",
   "app.route.scheduler": "Zeitplaner",
   "app.route.diagnostics": "Diagnose",
-  "app.route.activityLog": "Aktivitätsprotokoll",
+  "app.route.activityLog": "Aktivität",
   "app.route.settings": "Einstellungen",
   "app.route.storage": "Speicher",
   "app.route.backup": "Sicherung",
@@ -139,15 +139,14 @@ export const deShell = {
   "shell.shortcuts.pausePresets": "15 Min., 1 Std., 3 Std. pausieren",
   "shell.shortcuts.thisSheet": "Diese Übersicht",
   "shell.shortcuts.theme": "Helles oder dunkles Design",
-  "shell.shortcuts.groupLists": "Warteschlange und Verlauf",
+  "shell.shortcuts.groupLists": "Downloads und Verlauf",
   "shell.shortcuts.nextRow": "Nächste oder vorherige Zeile",
   "shell.shortcuts.selectRow": "Zeile auswählen",
   "shell.shortcuts.openDetails": "Details der Zeile öffnen",
   "shell.shortcuts.selectRange": "Einen Bereich auswählen",
   "shell.shortcuts.click": "Klick",
   "shell.shortcuts.selectAll": "Alle angezeigten auswählen",
-  "shell.shortcuts.queuePause":
-    "Warteschlange: Auswahl pausieren oder fortsetzen",
+  "shell.shortcuts.queuePause": "Downloads: Auswahl pausieren oder fortsetzen",
   "shell.shortcuts.move": "Auswahl nach oben oder unten verschieben",
   "shell.shortcuts.moveTop": "Auswahl an den Anfang verschieben",
   "shell.shortcuts.remove": "Auswahl entfernen, fragt vorher",
@@ -168,7 +167,7 @@ export const deShell = {
   "shell.tunerToasts.undo": "Rückgängig",
   "shell.tunerToasts.slowedBody":
     "Der Tuner hat ihn nach Fehlern auf {count, plural, one {# Verbindung} other {# Verbindungen}} reduziert",
-  "states.states.emptyQueueTitle": "Nichts in der Warteschlange",
+  "states.states.emptyQueueTitle": "Noch keine Downloads",
   "states.states.emptyQueueBody":
     "Legen Sie Dateien hier ab, fügen Sie einen Link mit ⌘V ein oder verbinden Sie eine App mit der API, damit sie selbst Aufträge sendet.",
   "states.states.addNzb": "Download hinzufügen",
@@ -191,7 +190,7 @@ export const deShell = {
   "mobile.bottomNav.home": "Start",
   "mobile.bottomNav.aria": "Hauptnavigation",
   "mobile.bottomNav.more": "Mehr",
-  "mobile.bottomNav.customize": "Dashboard anpassen",
+  "mobile.bottomNav.customize": "Übersicht anpassen",
   "mobile.bottomNav.signOut": "Abmelden",
   "mobile.mobileDashboard.needs": "braucht {size}",
   "mobile.mobileDashboard.waitingForSpace": "wartet auf Platz",
@@ -208,7 +207,7 @@ export const deShell = {
   "mobile.mobileDashboard.pauseAll": "Alle pausieren",
   "mobile.mobileDashboard.addNzb": "Download hinzufügen",
   "mobile.mobileDashboard.loadError":
-    "Das Dashboard konnte nicht geladen werden",
+    "Die Übersicht konnte nicht geladen werden",
   "mobile.mobileDashboard.volumeAt":
     "Datenträger für unvollständige Downloads zu {percent} % belegt",
   "mobile.mobileDashboard.volumeLow":
@@ -263,7 +262,7 @@ export const deShell = {
   "customize.customize.move": "{name} verschieben",
   "customize.customize.width": "Breite von {name}",
   "customize.customize.hide": "{name} ausblenden",
-  "customize.customize.allAdded": "Jede Karte ist auf dem Dashboard.",
+  "customize.customize.allAdded": "Jede Karte ist in der Übersicht.",
   "customize.customize.addCard": "{name} hinzufügen",
   "ds.data.chart": "Diagramm",
   "ds.data.meter": "Anzeige",
@@ -307,7 +306,7 @@ export const deShell = {
   "prefs.cards.throughput.sub": "Netzwerk- und dekodierte Geschwindigkeit",
   "prefs.cards.servers.label": "Server",
   "prefs.cards.servers.sub": "Geschwindigkeit, Verbindungen und Kontingent",
-  "prefs.cards.queue.label": "Warteschlange",
+  "prefs.cards.queue.label": "Downloads",
   "prefs.cards.queue.sub": "Aufträge in der Warteschlange",
   "prefs.cards.postprocessing.label": "Nachbearbeitung",
   "prefs.cards.postprocessing.sub": "Prüfen, reparieren und entpacken",

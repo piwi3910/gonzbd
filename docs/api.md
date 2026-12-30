@@ -425,7 +425,7 @@ and the limits that apply now, `ratio_limit` and `minutes_limit` (0 is none).
 Its `totals` object sums every torrent in the client, those that seed and those that still download:
 `torrents`, `seeding`, `peers`, `uploaded_bytes`, `size_bytes` (the size of the torrents that seed plus what the
 others have downloaded so far) and `ratio` (uploaded over `size_bytes`, null while there is no data). The
-BitTorrent section of the Dashboard reads it.
+BitTorrent section of the Overview reads it.
 A torrent job's row in `GET /api/v1/queue` carries `upload_speed` (bytes per second), `uploaded_bytes`, `ratio`
 (over the size of the torrent while it seeds, over the bytes downloaded so far while it still downloads) and the
 seed goal that applies, `ratio_limit` and `minutes_limit` (the category's rule, else the global one; 0 is none). The
@@ -706,7 +706,7 @@ sets with `target`, switches the alternative speeds with the action `alt_speed` 
 
 `GET /api/v1/queue/protocols` (GONZBD-281, read scope) counts the jobs of the queue per source kind: for each of `nzb`,
 `http`, `remote`, `debrid` and `torrent` that has a job in the queue, the number of jobs in every queue state
-(`counts`), `total`, `bytes_total`, `active_downloads` and `active_postprocessing`. The Dashboard uses it for the
+(`counts`), `total`, `bytes_total`, `active_downloads` and `active_postprocessing`. The Overview uses it for the
 active downloads by protocol. An account of the user role sees the counts of its own jobs. `GET /api/v1/queue` takes
 a `kind` filter for the jobs themselves. The dashboard cards the preferences name (`dashboard.cards[].id`) now also
 include `downloads`, `protocol-volume`, `server-volume`, `torrent-peers`, `torrent-upload`, `torrent-ratio`,
@@ -729,9 +729,9 @@ lists the newest items the RSS feeds that are on offered that matched one of the
 fetch of a feed took as the past, and what could not be taken (a torrent from a feed that takes none, a refusal). Each item
 has `kind` (`nzb` or `torrent`), `title` (at most 200 characters), `size` in bytes, `indexer` (the name of the feed),
 `feed_id`, `at` and `age_seconds`. It reads what the feeds stored and calls no indexer. `available` is false while no indexer
-and no RSS feed is on, and the dashboard then does not show the card. Saved searches do not exist yet, so only feeds are listed.
+and no RSS feed is on, and the Overview then does not show the card. Saved searches do not exist yet, so only feeds are listed.
 
-### Dashboard layout per screen size
+### Overview layout per screen size
 
 The dashboard layout in `/api/v1/me/preferences` (GONZBD-330) is kept per size class: `dashboard.layouts` holds a card
 list for `compact` (windows up to 1100 px wide), `regular` (up to 1599 px) and `wide` (1600 px and more). A read always
@@ -769,7 +769,7 @@ them fresh reloads the page, as the web app does.
 ### Protocol health
 
 `GET /api/v1/protocols/health` (GONZBD-280, read scope) is the state of every protocol in use in one answer, the
-one the sidebar and the phone's dashboard show. Each key is present only for a protocol that is configured or
+one the sidebar and the phone's Overview show. Each key is present only for a protocol that is configured or
 has jobs: `usenet` (`total`, `enabled`, `up`: servers the engine is not routing around), `bittorrent` (`mode`,
 `state` of `direct`, `up` or `down` for the kill switch, `reason`, `indexers`), `debrid` (`total`, `valid`,
 `invalid`, `untested`, `unavailable`: accounts skipped for now, `expiring`: premiums ending
@@ -929,7 +929,7 @@ the engine fetches from at once and its connections are let go. A field the kind
 answers `source_no_change`, a blank or too long name `source_name_invalid`. A refused call changes nothing, and an
 unknown id answers 404. Debrid accounts and remote sources stay always `enabled` in the list.
 
-Each change is one audit entry and one entry of the Activity log (also in the Audit tab): `type` `audit.source.enabled`
+Each change is one audit entry and one entry of Activity (also in the Audit tab): `type` `audit.source.enabled`
 (`params.enabled`) or `audit.source.renamed` (`params.from`, `params.to`), `target_type` the kind (`nzb`, `debrid`,
 `remote`) and `target_id` the source id. A call that sets what the source already has records nothing. Activity events
 have an optional `params` object for the entries a client words itself. Two types carry no title or detail at all and are
@@ -981,7 +981,7 @@ protocol to look in, and adds the best one as a new job. The search uses the job
 year, and its category. A result is accepted only when its title is the failed job's (case and separators
 ignored), its size is within 15 percent of the failed job's (an NZB holds repair files, a torrent does not, so equal
 sizes are not expected) and its kind is the protocol looked in; of those the most wanted (seeders or grabs) wins, then
-the nearest in size. It is added through the same path as a result added from the search page: the category, the
+the nearest in size. It is added through the same path as a result added from the Discover page: the category, the
 duplicate check, the destination and, for a torrent, the category's route list (a debrid account only through a listed
 debrid step, a refusing list refuses) and the torrent network path. The new job starts paused when new downloads do.
 

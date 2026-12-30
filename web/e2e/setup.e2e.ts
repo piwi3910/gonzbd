@@ -106,8 +106,8 @@ test("setup / BitTorrent only finishes without a Usenet server", async ({
   await shot(page, "setup-apps-qbittorrent");
   await next(page);
   await heading(page, "You are all set");
-  await page.getByRole("button", { name: "Open the dashboard" }).click();
-  await expect(page).toHaveURL(/#\/dashboard$/);
+  await page.getByRole("button", { name: "Open the overview" }).click();
+  await expect(page).toHaveURL(/#\/overview$/);
   expect(posted(writes)).toEqual([]);
 });
 

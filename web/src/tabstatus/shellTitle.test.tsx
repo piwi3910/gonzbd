@@ -44,7 +44,7 @@ beforeEach(() => {
   });
   FakeEventSource.reset();
   vi.stubGlobal("EventSource", FakeEventSource);
-  window.location.hash = "#/queue";
+  window.location.hash = "#/downloads";
   setCsrfToken("tok");
 });
 afterEach(() => {
@@ -61,7 +61,7 @@ describe("the tab title in the shell", () => {
   it("shows the queue while it downloads, follows the stream, and goes back when switched off", async () => {
     open();
     await waitFor(() => expect(document.title).toMatch(/^↓ .*2 queued/), WAIT);
-    expect(document.title).toMatch(/— Queue · /);
+    expect(document.title).toMatch(/— Downloads · /);
 
     // A pause arrives on the event stream; the title follows within a second.
     act(() => FakeEventSource.last.emit("hello", { seq: 1 }));

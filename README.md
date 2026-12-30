@@ -124,7 +124,7 @@ See [the API docs](docs/api.md) and the [API reference](docs/api-reference.md).
   every rule does and an import of the feeds and filters of a SABnzbd
   configuration ([RSS feeds](docs/rss.md)).
 - Speeds shown and typed in bytes or bits, as you choose per user.
-- Search of your Newznab indexers, with a Prowlarr sync or search
+- Discover: search of your Newznab indexers, with a Prowlarr sync or search
   ([Indexers](docs/indexers.md)).
 
 **Post-processing**
@@ -145,7 +145,7 @@ See [the API docs](docs/api.md) and the [API reference](docs/api-reference.md).
 
 **Interface**
 
-- Dashboard, queue, history (search, CSV export, retention), job detail with
+- Overview, downloads, history (search, CSV export, retention), job detail with
   per-server figures and an explanation of the job's state, statistics, a
   command menu and keyboard shortcuts, light and dark themes.
 - Live updates over server-sent events, aggregated rather than per article.

@@ -88,7 +88,7 @@ export const history = {
     "On: a delete through the SABnzbd API moves finished jobs to the archive. Off: it removes them for good",
   "history.retention.keepFailed": "Keep failed jobs until handled",
   "history.details.rerunStarted":
-    "Post-processing started again from the downloaded files. Follow it in the queue.",
+    "Post-processing started again from the downloaded files. Follow it in Downloads.",
   "history.details.stageAttempt": "{stage} · attempt {attempt} of {total}",
   "history.details.tookDownload": "{time} download",
   "history.details.tookPostprocess": "{time} post-process",
@@ -160,7 +160,7 @@ export const history = {
     "{failed} of {total} {total, plural, one {job was} other {jobs were}} not retried",
   "history.page.retried":
     "{count, plural, one {# job} other {# jobs}} queued again",
-  "history.page.retriedBody": "Follow them in the queue.",
+  "history.page.retriedBody": "Follow them in Downloads.",
   "history.page.retryError": "Could not retry",
   "history.page.markPartial":
     "{failed} of {total} {total, plural, one {job was} other {jobs were}} not marked",

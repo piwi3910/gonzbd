@@ -12,7 +12,7 @@ export const ptBRPlugins = {
   "plugins.page.missing.title": "Esta página de plugin não está disponível",
   "plugins.page.missing.body":
     "O plugin está desativado, foi removido ou não tem esta página.",
-  "plugins.page.missing.back": "Voltar ao painel",
+  "plugins.page.missing.back": "Voltar para a visão geral",
   "plugins.panel.aria": "{title}, do plugin {plugin}",
   "plugins.panel.by": "Plugin: {plugin}",
   "plugins.settings.what": "as configurações de {plugin}",

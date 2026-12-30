@@ -35,7 +35,7 @@ export const ptBRJob = {
   "job.detail.added": "adicionada {ago}",
   "job.detail.addedLabel": "Adicionada",
   "job.detail.articleHealth": "Integridade dos artigos",
-  "job.detail.backToQueue": "Voltar à fila",
+  "job.detail.backToQueue": "Voltar para Downloads",
   "job.detail.by": "por {client}",
   "job.detail.bytesByServer": "Bytes por servidor",
   "job.detail.bytesOf": "{done} de {total}",

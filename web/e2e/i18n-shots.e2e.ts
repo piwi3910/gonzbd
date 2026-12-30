@@ -7,7 +7,7 @@ const dir = process.env.SHOTS_DIR;
 test.use({ locale: "nl-NL", viewport: { width: 1440, height: 900 } });
 
 for (const [name, hash] of [
-  ["queue", "#/queue"],
+  ["queue", "#/downloads"],
   ["history", "#/history"],
   ["settings-general", "#/settings/general"],
   ["usenet", "#/usenet"],

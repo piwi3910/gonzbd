@@ -11,7 +11,7 @@ export const zhCNPlugins = {
   "plugins.page.frameTitle": "{title}，来自插件 {plugin}",
   "plugins.page.missing.title": "此插件页面不可用",
   "plugins.page.missing.body": "插件已关闭、已被移除，或没有此页面。",
-  "plugins.page.missing.back": "返回仪表盘",
+  "plugins.page.missing.back": "返回概览",
   "plugins.panel.aria": "{title}，来自插件 {plugin}",
   "plugins.panel.by": "插件：{plugin}",
   "plugins.settings.what": "{plugin} 的设置",

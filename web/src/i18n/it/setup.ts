@@ -57,7 +57,7 @@ export const itSetup = {
   "setup.done.stepDone": "Fatto",
   "setup.done.stepSkipped": "Saltato",
   "setup.done.stepNotDone": "Non fatto",
-  "setup.done.open": "Apri la dashboard",
+  "setup.done.open": "Apri la panoramica",
   "setup.account.exists": "L’account amministratore esiste",
   "setup.account.signedInAs": "Si è effettuato l’accesso come {username}.",
   "setup.account.body": "Le chiavi si gestiscono in Impostazioni, Utenti.",

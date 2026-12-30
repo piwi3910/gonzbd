@@ -34,7 +34,7 @@ export const svJob = {
   "job.detail.added": "tillagt {ago}",
   "job.detail.addedLabel": "Tillagt",
   "job.detail.articleHealth": "Artikelhälsa",
-  "job.detail.backToQueue": "Tillbaka till kön",
+  "job.detail.backToQueue": "Tillbaka till Nedladdningar",
   "job.detail.by": "av {client}",
   "job.detail.bytesByServer": "Byte per server",
   "job.detail.bytesOf": "{done} av {total}",

@@ -88,7 +88,7 @@ export const zhCNHistory = {
     "开启：通过 SABnzbd API 删除时，已完成的任务会移到归档。关闭：将其永久移除",
   "history.retention.keepFailed": "保留失败的任务直到处理",
   "history.details.rerunStarted":
-    "已从已下载的文件重新开始后处理。请在队列中查看进度。",
+    "已从已下载的文件重新开始后处理。请在“下载”中查看进度。",
   "history.details.stageAttempt":
     "{stage} · 第 {attempt} 次尝试，共 {total} 次",
   "history.details.tookDownload": "下载用时 {time}",
@@ -158,7 +158,7 @@ export const zhCNHistory = {
   "history.page.retryPartial":
     "{total, plural, other {# 个任务}}中有 {failed} 个未重试",
   "history.page.retried": "{count, plural, other {# 个任务}}已重新加入队列",
-  "history.page.retriedBody": "请在队列中查看。",
+  "history.page.retriedBody": "请在“下载”中查看进度。",
   "history.page.retryError": "无法重试",
   "history.page.markPartial":
     "{total, plural, other {# 个任务}}中有 {failed} 个未标记",

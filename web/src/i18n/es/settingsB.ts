@@ -367,7 +367,7 @@ export const esSettingsB = {
   "settings.verifyTls.save": "Guardar comprobación de certificados",
   "settings.verifyTls.saved": "Comprobación de certificados guardada",
   "settings.verifyTls.footerNote":
-    "Los servicios debrid, la comprobación de actualizaciones, la instalación de complementos y los destinos de copia de seguridad siempre verifican. Cada cambio queda en el registro de actividad.",
+    "Los servicios debrid, la comprobación de actualizaciones, la instalación de complementos y los destinos de copia de seguridad siempre verifican. Cada cambio queda en Actividad.",
   "settings.verifyTls.warning.title":
     "La comprobación de certificados está desactivada",
   "settings.verifyTls.warning.body":
@@ -465,7 +465,7 @@ export const esSettingsB = {
   "settings.notificationsSection.enabled.aria": "{name} activado",
   "settings.notificationsSection.failed": "Falló {time}",
   "settings.notificationsSection.footerNote":
-    "Las entregas se reintentan varias veces; un fallo aparece en el registro de actividad.",
+    "Las entregas se reintentan varias veces; un fallo aparece en Actividad.",
   "settings.notificationsSection.from": "De",
   "settings.notificationsSection.optional": "{label} (opcional)",
   "settings.notificationsSection.password": "Contraseña",

@@ -13,7 +13,7 @@ export const nlPlugins = {
   "plugins.page.missing.title": "Deze plug-in-pagina is niet beschikbaar",
   "plugins.page.missing.body":
     "De plug-in staat uit, is verwijderd of heeft deze pagina niet.",
-  "plugins.page.missing.back": "Terug naar het dashboard",
+  "plugins.page.missing.back": "Terug naar het overzicht",
   "plugins.panel.aria": "{title}, van de plug-in {plugin}",
   "plugins.panel.by": "Plug-in: {plugin}",
 

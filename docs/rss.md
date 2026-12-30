@@ -12,4 +12,4 @@ Settings, RSS feeds polls RSS and Atom feeds of NZB links, and of torrents when 
 
 The API is under `/api/v1/rss`, documented in `api/openapi.yaml`.
 
-The dashboard can show a **Discover feed** card (add it under Customize): the newest items of your feeds that matched a rule and were not added, such as what the first fetch of a feed took as the past or a torrent from a feed that takes none. It shows the title, the kind, the size, the feed and the age, and reads what the feeds already stored, so it asks no indexer. It does not show while no feed or indexer exists.
+The Overview can show a **Discover feed** card (add it under Customize): the newest items of your feeds that matched a rule and were not added, such as what the first fetch of a feed took as the past or a torrent from a feed that takes none. It shows the title, the kind, the size, the feed and the age, and reads what the feeds already stored, so it asks no indexer. It does not show while no feed or indexer exists.

@@ -1,6 +1,6 @@
 // Messages of the activity area. Keys: activity.<component>.<name>, camelCase (docs/translations.md).
 export const activity = {
-  "activity.hooks.loadFailed": "Could not load the activity log",
+  "activity.hooks.loadFailed": "Could not load Activity",
   "activity.hooks.markFailed": "Could not mark the entries as read",
   "activity.hooks.logFailed": "Could not load the log",
   "activity.hooks.levelFailed": "Could not change the log level",
@@ -71,14 +71,14 @@ export const activity = {
   "activity.tabs.errors": "Errors",
   "activity.tabs.audit": "Audit",
   "activity.page.eyebrow": "System",
-  "activity.page.title": "Activity log",
+  "activity.page.title": "Activity",
   "activity.page.sub":
     "Everything Gonzo did and everything done to it, newest first. Secrets are redacted",
   "activity.page.follow": "Follow live",
   "activity.page.markAllRead": "Mark all read",
   "activity.page.export": "Export",
   "activity.list.aria": "Activity",
-  "activity.list.loading": "Loading the activity log",
+  "activity.list.loading": "Loading Activity",
   "activity.list.loadEarlier": "Load earlier events",
   "activity.filters.search": "Search events",
   "activity.filters.source": "Source",
@@ -102,7 +102,7 @@ export const activity = {
   "activity.bell.panel.aria": "Latest activity",
   "activity.bell.empty": "Nothing yet.",
   "activity.bell.list.aria": "Latest entries",
-  "activity.bell.open": "Open the activity log",
+  "activity.bell.open": "Open Activity",
   "activity.bell.view": "View activity",
   "activity.event.debridPremium": "Debrid premium ending",
   "activity.event.seedingGoal": "Seeding goal reached",

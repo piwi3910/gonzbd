@@ -2,8 +2,7 @@ import type { activity } from "../en/activity.ts";
 
 // German. Typed against the English keys: a key missing here fails tsc.
 export const deActivity = {
-  "activity.hooks.loadFailed":
-    "Das Aktivitätsprotokoll konnte nicht geladen werden",
+  "activity.hooks.loadFailed": "Aktivität konnte nicht geladen werden",
   "activity.hooks.markFailed":
     "Die Einträge konnten nicht als gelesen markiert werden",
   "activity.hooks.logFailed": "Das Protokoll konnte nicht geladen werden",
@@ -82,14 +81,14 @@ export const deActivity = {
   "activity.tabs.errors": "Fehler",
   "activity.tabs.audit": "Audit",
   "activity.page.eyebrow": "System",
-  "activity.page.title": "Aktivitätsprotokoll",
+  "activity.page.title": "Aktivität",
   "activity.page.sub":
     "Alles, was Gonzo getan hat und was mit Gonzo getan wurde, neueste zuerst. Geheimnisse sind geschwärzt",
   "activity.page.follow": "Live verfolgen",
   "activity.page.markAllRead": "Alle als gelesen markieren",
   "activity.page.export": "Exportieren",
   "activity.list.aria": "Aktivität",
-  "activity.list.loading": "Das Aktivitätsprotokoll wird geladen",
+  "activity.list.loading": "Aktivität wird geladen",
   "activity.list.loadEarlier": "Frühere Ereignisse laden",
   "activity.filters.search": "Ereignisse durchsuchen",
   "activity.filters.source": "Quelle",
@@ -113,7 +112,7 @@ export const deActivity = {
   "activity.bell.panel.aria": "Letzte Aktivität",
   "activity.bell.empty": "Noch nichts.",
   "activity.bell.list.aria": "Letzte Einträge",
-  "activity.bell.open": "Aktivitätsprotokoll öffnen",
+  "activity.bell.open": "Aktivität öffnen",
   "activity.bell.view": "Aktivität anzeigen",
   "activity.event.debridPremium": "Debrid-Premium läuft aus",
   "activity.event.seedingGoal": "Seeding-Ziel erreicht",

@@ -36,7 +36,7 @@ export const esJob = {
   "job.detail.added": "añadida {ago}",
   "job.detail.addedLabel": "Añadida",
   "job.detail.articleHealth": "Estado de los artículos",
-  "job.detail.backToQueue": "Volver a la cola",
+  "job.detail.backToQueue": "Volver a Descargas",
   "job.detail.by": "por {client}",
   "job.detail.bytesByServer": "Bytes por servidor",
   "job.detail.bytesOf": "{done} de {total}",

@@ -363,7 +363,7 @@ export const nlSettingsB = {
   "settings.verifyTls.save": "Certificaatcontrole opslaan",
   "settings.verifyTls.saved": "Certificaatcontrole opgeslagen",
   "settings.verifyTls.footerNote":
-    "Debrid-diensten, de updatecontrole, plug-ininstallaties en back-updoelen controleren altijd. Elke wijziging staat in het activiteitenlogboek.",
+    "Debrid-diensten, de updatecontrole, plug-ininstallaties en back-updoelen controleren altijd. Elke wijziging staat bij Activiteit.",
   "settings.verifyTls.warning.title": "De certificaatcontrole staat uit",
   "settings.verifyTls.warning.body":
     "Certificaten worden niet gecontroleerd voor {classes}. {count, plural, one {Deze aanroep accepteert} other {Deze aanroepen accepteren}} elk certificaat tot je de controle weer aanzet.",
@@ -458,7 +458,7 @@ export const nlSettingsB = {
   "settings.notificationsSection.enabled.aria": "{name} ingeschakeld",
   "settings.notificationsSection.failed": "Mislukt {time}",
   "settings.notificationsSection.footerNote":
-    "Verzending wordt een paar keer opnieuw geprobeerd; een mislukking verschijnt in het activiteitenlogboek.",
+    "Verzending wordt een paar keer opnieuw geprobeerd; een mislukking verschijnt bij Activiteit.",
   "settings.notificationsSection.from": "Van",
   "settings.notificationsSection.optional": "{label} (optioneel)",
   "settings.notificationsSection.password": "Wachtwoord",

@@ -39,9 +39,9 @@ const addFiles = [
 const screens: Screen[] = [
   {
     name: "dashboard",
-    hash: "#/dashboard",
+    hash: "#/overview",
     ready: async (p) => {
-      await heading("Dashboard")(p);
+      await heading("Overview")(p);
       await expect(
         p.getByRole("heading", { name: "Throughput" }),
       ).toBeVisible();
@@ -52,9 +52,9 @@ const screens: Screen[] = [
   },
   {
     name: "queue",
-    hash: "#/queue",
+    hash: "#/downloads",
     ready: async (p) => {
-      await heading("Queue")(p);
+      await heading("Downloads")(p);
       // GONZBD-157: the Queue order card, the folder import and the drop zone of the artboard.
       await expect(
         p.getByRole("heading", { name: "Queue order" }),
@@ -246,7 +246,7 @@ const screens: Screen[] = [
     name: "activity",
     hash: "#/activity",
     ready: async (p) => {
-      await heading("Activity log")(p);
+      await heading("Activity")(p);
       await expect(p.getByText("Incomplete volume at 88%")).toBeVisible();
       await expect(p.getByRole("heading", { name: "Raw logs" })).toBeVisible();
       await expect(p.getByText(/"msg":"server down"/)).toBeVisible();
@@ -553,9 +553,9 @@ const screens: Screen[] = [
   },
   {
     name: "search",
-    hash: "#/search",
+    hash: "#/discover",
     ready: async (p) => {
-      await heading("Search")(p);
+      await heading("Discover")(p);
       await expect(p.getByLabel("Search text")).toBeVisible();
       await expect(
         p.getByRole("heading", { name: "Search your indexers" }),
@@ -909,7 +909,7 @@ test("top bar / the CPU and memory readouts open Diagnostics and follow the pref
   page,
 }) => {
   // A readout that does not link to Diagnostics, or ignores the Appearance switch, fails here.
-  await open(page, "dark", "#/queue");
+  await open(page, "dark", "#/downloads");
   const status = page.getByRole("group", { name: "Download status" });
   await expect(status.getByText("CPU 23%")).toBeVisible();
   await expect(status.getByRole("link", { name: /CPU/ })).toHaveAttribute(
@@ -967,9 +967,9 @@ for (const theme of ["dark", "light"] as Theme[]) {
     page,
   }) => {
     // The palette missing its dialog role, labels or contrast fails here.
-    await open(page, theme, "#/dashboard");
+    await open(page, theme, "#/overview");
     await expect(
-      page.getByRole("heading", { name: "Dashboard", level: 1 }),
+      page.getByRole("heading", { name: "Overview", level: 1 }),
     ).toBeVisible();
     await page.keyboard.press("Control+k");
     const dlg = page.getByRole("dialog", { name: "Command palette" });
@@ -984,9 +984,9 @@ for (const theme of ["dark", "light"] as Theme[]) {
     page,
   }) => {
     // The sheet not opening on "?" or failing contrast fails here.
-    await open(page, theme, "#/dashboard");
+    await open(page, theme, "#/overview");
     await expect(
-      page.getByRole("heading", { name: "Dashboard", level: 1 }),
+      page.getByRole("heading", { name: "Overview", level: 1 }),
     ).toBeVisible();
     await page.keyboard.press("Shift+?");
     await expect(
@@ -1002,7 +1002,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     page,
   }) => {
     // A bulk bar, menu or toast with a contrast or role bug fails here; so does a 409 reason that never shows.
-    await open(page, theme, "#/queue");
+    await open(page, theme, "#/downloads");
     await expect(page.getByRole("table")).toBeVisible();
     await pick(page, "Example.Show.S01E01.1080p.WEB-DL");
     await pick(page, "Example.Show.S01E03.1080p.WEB-DL");
@@ -1032,7 +1032,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   test(`queue / ${theme} compact density and an empty filter are axe clean`, async ({
     page,
   }) => {
-    await open(page, theme, "#/queue");
+    await open(page, theme, "#/downloads");
     await expect(page.getByRole("table")).toBeVisible();
     await page.getByRole("radio", { name: "Compact" }).click();
     await page.getByRole("tab", { name: /Paused/ }).click();
@@ -1231,7 +1231,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     page,
   }) => {
     // A panel with a contrast or role bug, or a bell that lost its unread count, fails here.
-    await open(page, theme, "#/dashboard");
+    await open(page, theme, "#/overview");
     const bell = page.getByRole("button", { name: "Notifications, 2 unread" });
     await expect(bell).toBeVisible();
     await bell.click();
@@ -1807,7 +1807,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     );
     await audit(page);
 
-    await page.goto("/#/queue");
+    await page.goto("/#/downloads");
     await expect(page.getByRole("radio", { name: "1 Gbit/s" })).toBeVisible();
     await expect(page.getByText(/Applies now: 419 Mbit\/s/)).toBeVisible();
     await audit(page);
@@ -1990,7 +1990,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   test(`dashboard / ${theme} cleanup dialog lists the orphans and is axe clean`, async ({
     page,
   }) => {
-    await open(page, theme, "#/dashboard");
+    await open(page, theme, "#/overview");
     await page.getByRole("button", { name: "Clean orphaned files" }).click();
     const dlg = page.getByRole("dialog", { name: "Clean orphaned files" });
     await expect(dlg.getByText("/downloads/incomplete/old-job")).toBeVisible();
@@ -2003,7 +2003,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   test(`dashboard / ${theme} 30d range shows the per-server volume and the pause menu is axe clean`, async ({
     page,
   }) => {
-    await open(page, theme, "#/dashboard");
+    await open(page, theme, "#/overview");
     await page.getByRole("radio", { name: "30d" }).click();
     await expect(page.getByText(/last 30 d/).first()).toBeVisible();
     await expect(
@@ -2131,7 +2131,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
   test(`dashboard / ${theme} shows the health badge while a check is at warning or error, and it leads to Diagnostics`, async ({
     page,
   }) => {
-    await open(page, theme, "#/dashboard");
+    await open(page, theme, "#/overview");
     const badge = page.getByRole("link", { name: /3 health problems/ });
     await expect(badge).toBeVisible();
     await audit(page);
@@ -2149,7 +2149,7 @@ test("add NZB / the top bar, the queue page and the palette open the dialog, and
   // An entry point that does not open the dialog, or a submit that drops the per-file options, fails here.
   await page.setViewportSize({ width: 1440, height: 900 });
   const writes = await mockApi(page);
-  await page.goto("/#/queue");
+  await page.goto("/#/downloads");
   const dialog = page.getByRole("dialog", { name: "Add download" });
   await page
     .getByRole("banner")
@@ -2158,7 +2158,7 @@ test("add NZB / the top bar, the queue page and the palette open the dialog, and
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(page).toHaveURL(/#\/queue$/);
+  await expect(page).toHaveURL(/#\/downloads$/);
   await page
     .getByRole("main")
     .getByRole("button", { name: "Add download" })
@@ -2213,7 +2213,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     page,
   }) => {
     // The desktop dashboard squeezed into a phone, a missing bottom nav, or a horizontal scrollbar fails here.
-    await openMobile(page, theme, "#/dashboard");
+    await openMobile(page, theme, "#/overview");
     await expect(
       page.getByRole("region", { name: "Downloading now" }),
     ).toBeVisible();
@@ -2252,7 +2252,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(
       page
         .getByRole("navigation", { name: "Main" })
-        .getByRole("link", { name: "Queue" }),
+        .getByRole("link", { name: "Downloads" }),
     ).toBeVisible();
     await audit(page);
     await shot(page, "mobile-job", theme);
@@ -2262,7 +2262,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
 test("mobile / the bottom nav moves between screens and More lists the rest", async ({
   page,
 }) => {
-  await openMobile(page, "dark", "#/dashboard");
+  await openMobile(page, "dark", "#/overview");
   const nav = page.getByRole("navigation", { name: "Main" });
   await nav.getByRole("link", { name: "History" }).click();
   await expect(page).toHaveURL(/#\/history$/);
@@ -2276,7 +2276,7 @@ test("mobile / the bottom nav moves between screens and More lists the rest", as
   await expect(page).toHaveURL(/#\/settings$/);
 });
 
-for (const hash of ["#/queue", "#/history", "#/usenet", "#/settings"]) {
+for (const hash of ["#/downloads", "#/history", "#/usenet", "#/settings"]) {
   test(`mobile / ${hash} fits 390px without horizontal scrolling`, async ({
     page,
   }) => {
@@ -2338,7 +2338,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
       theme,
     );
     const writes = await mockApi(page);
-    await page.goto("/#/dashboard");
+    await page.goto("/#/overview");
     await expect(
       page.getByRole("heading", { name: "Throughput" }),
     ).toBeVisible();
@@ -2356,7 +2356,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await page.getByRole("button", { name: "Add Bottleneck" }).click();
     await audit(page);
     await page.getByRole("button", { name: "Done" }).click();
-    await expect(page).toHaveURL(/#\/dashboard$/);
+    await expect(page).toHaveURL(/#\/overview$/);
     await expect(
       page.getByRole("heading", { name: "Throughput" }),
     ).toBeVisible();
@@ -2407,16 +2407,16 @@ for (const theme of ["dark", "light"] as Theme[]) {
     expect(after).not.toEqual(before);
     expect(after.indexOf("speed")).toBeGreaterThan(before.indexOf("speed"));
     await page.getByRole("button", { name: "Cancel" }).click();
-    await expect(page).toHaveURL(/#\/dashboard$/);
+    await expect(page).toHaveURL(/#\/overview$/);
     await expect.poll(ids).toEqual(before);
   });
 
   test(`command palette / ${theme} lists server results by group and is axe clean`, async ({
     page,
   }) => {
-    await open(page, theme, "#/dashboard");
+    await open(page, theme, "#/overview");
     await expect(
-      page.getByRole("heading", { name: "Dashboard", level: 1 }),
+      page.getByRole("heading", { name: "Overview", level: 1 }),
     ).toBeVisible();
     await page.keyboard.press("Control+k");
     const dlg = page.getByRole("dialog", { name: "Command palette" });
@@ -2519,7 +2519,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
         body: JSON.stringify({ dirs: [], volumes: [], intake: intakePaused }),
       }),
     );
-    await page.goto("/#/queue");
+    await page.goto("/#/downloads");
     await expect(
       page.getByText("Downloads paused: /downloads/incomplete is 92% full"),
     ).toBeVisible();
@@ -2591,7 +2591,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
       theme,
     );
     const writes = await mockApi(page);
-    await page.goto("/#/queue");
+    await page.goto("/#/downloads");
     await page.getByLabel("New jobs go").selectOption("size");
     await expect
       .poll(
@@ -2653,7 +2653,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
         }),
       }),
     );
-    await page.goto("/#/queue");
+    await page.goto("/#/downloads");
     await expect(page.getByText("Propagating")).toBeVisible();
     await expect(
       page.getByText(`Waiting for propagation until ${hhmm}`),
@@ -3112,7 +3112,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
       theme,
     );
     const writes = await mockApi(page);
-    await page.goto("/#/queue");
+    await page.goto("/#/downloads");
     await page.getByRole("button", { name: "Import NZB folder" }).click();
     const dialog = page.getByRole("dialog", { name: "Import NZB folder" });
     await dialog
@@ -3146,9 +3146,9 @@ for (const theme of ["dark", "light"] as Theme[]) {
       theme,
     );
     await mockApi(page);
-    await page.goto("/#/dashboard");
+    await page.goto("/#/overview");
     await expect(
-      page.getByRole("heading", { name: "Dashboard", level: 1 }),
+      page.getByRole("heading", { name: "Overview", level: 1 }),
     ).toBeVisible();
     await page.evaluate(() => {
       const dt = new DataTransfer();
@@ -3486,7 +3486,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     page,
   }) => {
     // An owner chip or a filter without a name, or one that fails contrast in either theme, fails here.
-    await open(page, theme, "#/queue");
+    await open(page, theme, "#/downloads");
     const asked: string[] = [];
     await page.route("**/api/v1/queue?*", (route) => {
       asked.push(new URL(route.request().url()).search);
@@ -3512,7 +3512,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     page,
   }) => {
     // A pause-everything button, a settings page or an owner column a user cannot use, or an axe violation, fails here.
-    await open(page, theme, "#/queue", "user");
+    await open(page, theme, "#/downloads", "user");
     await page.route("**/api/v1/queue?*", (route) =>
       route.fulfill({
         status: 200,
@@ -3522,7 +3522,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     );
     await page.reload();
     const nav = page.getByRole("navigation").first();
-    await expect(nav.getByText("Queue", { exact: true })).toBeVisible();
+    await expect(nav.getByText("Downloads", { exact: true })).toBeVisible();
     await expect(nav.getByText("History", { exact: true })).toBeVisible();
     await expect(nav.getByText("Account", { exact: true })).toBeVisible();
     await expect(nav.getByText("Settings", { exact: true })).toHaveCount(0);
@@ -3535,7 +3535,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
     await shot(page, "queue-user", theme);
     await page.goto("/#/usenet");
-    await expect(page).toHaveURL(/#\/queue$/);
+    await expect(page).toHaveURL(/#\/downloads$/);
   });
 
   test(`settings users / ${theme} the user role with the categories it may use is axe clean`, async ({

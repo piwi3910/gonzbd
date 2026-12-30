@@ -9,9 +9,9 @@ test.use({ serviceWorkers: "allow" });
 
 async function ready(page: Page) {
   await mockApi(page);
-  await page.goto("/#/queue");
+  await page.goto("/#/downloads");
   await expect(
-    page.getByRole("heading", { name: "Queue", level: 1 }),
+    page.getByRole("heading", { name: "Downloads", level: 1 }),
   ).toBeVisible();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;

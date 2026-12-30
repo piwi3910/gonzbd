@@ -57,7 +57,7 @@ const row = (name: string) =>
 beforeEach(() => {
   FakeEventSource.reset();
   vi.stubGlobal("EventSource", FakeEventSource);
-  window.location.hash = "#/queue";
+  window.location.hash = "#/downloads";
   setCsrfToken("tok");
 });
 afterEach(() => {

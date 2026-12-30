@@ -34,7 +34,7 @@ export const jaJob = {
   "job.detail.added": "{ago}に追加",
   "job.detail.addedLabel": "追加日時",
   "job.detail.articleHealth": "記事の正常性",
-  "job.detail.backToQueue": "キューに戻る",
+  "job.detail.backToQueue": "ダウンロードに戻る",
   "job.detail.by": "{client} から",
   "job.detail.bytesByServer": "サーバー別バイト数",
   "job.detail.bytesOf": "{total} 中 {done}",

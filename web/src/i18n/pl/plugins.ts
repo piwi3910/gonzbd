@@ -12,7 +12,7 @@ export const plPlugins = {
   "plugins.page.missing.title": "Ta strona wtyczki jest niedostępna",
   "plugins.page.missing.body":
     "Wtyczka jest wyłączona, została usunięta lub nie ma tej strony.",
-  "plugins.page.missing.back": "Wróć do panelu",
+  "plugins.page.missing.back": "Wróć do przeglądu",
   "plugins.panel.aria": "{title}, z wtyczki {plugin}",
   "plugins.panel.by": "Wtyczka: {plugin}",
   "plugins.settings.what": "ustawienia wtyczki {plugin}",

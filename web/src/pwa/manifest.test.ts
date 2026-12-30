@@ -77,4 +77,15 @@ describe("manifest shortcuts", () => {
     );
     expect(add.url).toBe("./#/add");
   });
+
+  // GONZBD-353: the shortcut of the app icon opens Downloads at its new address, not the one of the Queue.
+  it("opens Downloads, History and Add download at their current addresses", () => {
+    const shortcuts = manifest.shortcuts as { name: string; url: string }[];
+    expect(shortcuts.map((x) => [x.name, x.url])).toEqual([
+      ["Downloads", "./#/downloads"],
+      ["History", "./#/history"],
+      ["Add download", "./#/add"],
+    ]);
+    expect(JSON.stringify(manifest)).not.toMatch(/#\/(queue|dashboard|search)/);
+  });
 });

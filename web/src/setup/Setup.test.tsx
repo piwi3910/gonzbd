@@ -331,7 +331,7 @@ describe("Setup wizard", () => {
     const api = setup([]);
     await screen.findByRole("heading", { name: "Your administrator account" });
     await userEvent.click(screen.getByRole("button", { name: "Skip setup" }));
-    await waitFor(() => expect(window.location.hash).toBe("#/dashboard"));
+    await waitFor(() => expect(window.location.hash).toBe("#/overview"));
     const put = api.calls.find((c) => c.method === "PUT")!;
     expect(JSON.parse(String(put.body))).toEqual({ dismissed: true });
   });
@@ -372,9 +372,9 @@ describe("Setup per protocol", () => {
     await next();
     await screen.findByRole("heading", { name: "You are all set" });
     await userEvent.click(
-      screen.getByRole("button", { name: "Open the dashboard" }),
+      screen.getByRole("button", { name: "Open the overview" }),
     );
-    await waitFor(() => expect(window.location.hash).toBe("#/dashboard"));
+    await waitFor(() => expect(window.location.hash).toBe("#/overview"));
     expect(puts(api).at(-1)).toEqual({ dismissed: true });
     expect(
       screen.queryByRole("heading", { name: "Add your first Usenet server" }),
@@ -532,7 +532,7 @@ describe("First run in the shell", () => {
       "GET /api/v1/categories": { categories: [] },
     });
     vi.stubGlobal("fetch", api.fetch);
-    window.location.hash = "#/dashboard";
+    window.location.hash = "#/overview";
     render(<Shell session={session} onLogout={() => undefined} />);
     return api;
   }
@@ -548,13 +548,13 @@ describe("First run in the shell", () => {
 
   it("stays on the dashboard once the wizard is dismissed or the install is in use", async () => {
     const api = shell(false);
-    await screen.findByRole("heading", { name: "Dashboard", level: 1 });
+    await screen.findByRole("heading", { name: "Overview", level: 1 });
     await waitFor(() =>
       expect(api.calls.some((c) => c.path === "/api/v1/setup/state")).toBe(
         true,
       ),
     );
     expect(screen.queryByText("Set up Gonzo in about two minutes")).toBeNull();
-    expect(window.location.hash).toBe("#/dashboard");
+    expect(window.location.hash).toBe("#/overview");
   });
 });

@@ -2,7 +2,7 @@ import type { activity } from "../en/activity.ts";
 
 // Italian. Typed against the English keys: a key missing here fails tsc.
 export const itActivity = {
-  "activity.hooks.loadFailed": "Impossibile caricare il registro attività",
+  "activity.hooks.loadFailed": "Impossibile caricare Attività",
   "activity.hooks.markFailed": "Impossibile segnare le voci come lette",
   "activity.hooks.logFailed": "Impossibile caricare il log",
   "activity.hooks.levelFailed": "Impossibile cambiare il livello del log",
@@ -77,14 +77,14 @@ export const itActivity = {
   "activity.tabs.errors": "Errori",
   "activity.tabs.audit": "Audit",
   "activity.page.eyebrow": "Sistema",
-  "activity.page.title": "Registro attività",
+  "activity.page.title": "Attività",
   "activity.page.sub":
     "Tutto ciò che Gonzo ha fatto e tutto ciò che è stato fatto su di esso, dal più recente. I segreti sono oscurati",
   "activity.page.follow": "Segui in tempo reale",
   "activity.page.markAllRead": "Segna tutte come lette",
   "activity.page.export": "Esporta",
   "activity.list.aria": "Attività",
-  "activity.list.loading": "Caricamento del registro attività",
+  "activity.list.loading": "Caricamento di Attività",
   "activity.list.loadEarlier": "Carica eventi precedenti",
   "activity.filters.search": "Cerca eventi",
   "activity.filters.source": "Origine",
@@ -108,7 +108,7 @@ export const itActivity = {
   "activity.bell.panel.aria": "Ultime attività",
   "activity.bell.empty": "Ancora nulla.",
   "activity.bell.list.aria": "Ultime voci",
-  "activity.bell.open": "Apri il registro attività",
+  "activity.bell.open": "Apri Attività",
   "activity.bell.view": "Vedi attività",
   "activity.event.debridPremium": "Premium debrid in scadenza",
   "activity.event.seedingGoal": "Obiettivo di seeding raggiunto",

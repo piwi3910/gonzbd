@@ -36,7 +36,7 @@ export const plJob = {
   "job.detail.added": "dodano {ago}",
   "job.detail.addedLabel": "Dodano",
   "job.detail.articleHealth": "Kondycja artykułów",
-  "job.detail.backToQueue": "Wróć do kolejki",
+  "job.detail.backToQueue": "Wróć do Pobrań",
   "job.detail.by": "przez {client}",
   "job.detail.bytesByServer": "Bajty według serwera",
   "job.detail.bytesOf": "{done} z {total}",

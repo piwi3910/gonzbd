@@ -187,7 +187,7 @@ export const ptBRQueue = {
   "queue.queue.tab.paused": "Pausadas",
   "queue.queue.tab.postprocessing": "Pós-processamento",
   "queue.queue.tab.queued": "Na fila",
-  "queue.queue.title": "Fila",
+  "queue.queue.title": "Downloads",
   "queue.queue.totals": "Totais:",
   "queue.queueTable.aScheduleRule": "uma regra do agendamento",
   "queue.queueTable.actions": "Ações",
@@ -265,7 +265,8 @@ export const ptBRQueue = {
   "queue.queueTable.heldQuotaUntil": "franquia esgotada até {time}",
   "queue.queueTable.heldUserLimit":
     "em espera: {count, plural, one {# tarefa} other {# tarefas}} por vez",
-  "queue.queueTable.heldProtocolFull": "em espera: {protocol} atingiu o limite de {limit} por vez",
+  "queue.queueTable.heldProtocolFull":
+    "em espera: {protocol} atingiu o limite de {limit} por vez",
   "queue.queueTable.order.force": "Começa primeiro (forçada)",
   "queue.queueTable.order.turn":
     "Início #{rank}: vez do proprietário, peso {weight}",

@@ -2,7 +2,7 @@ import type { activity } from "../en/activity.ts";
 
 // Russian. Typed against the English keys: a key missing here fails tsc.
 export const ruActivity = {
-  "activity.hooks.loadFailed": "Не удалось загрузить журнал активности",
+  "activity.hooks.loadFailed": "Не удалось загрузить «Активность»",
   "activity.hooks.markFailed": "Не удалось отметить записи как прочитанные",
   "activity.hooks.logFailed": "Не удалось загрузить журнал",
   "activity.hooks.levelFailed": "Не удалось изменить уровень журнала",
@@ -74,14 +74,14 @@ export const ruActivity = {
   "activity.tabs.errors": "Ошибки",
   "activity.tabs.audit": "Аудит",
   "activity.page.eyebrow": "Система",
-  "activity.page.title": "Журнал активности",
+  "activity.page.title": "Активность",
   "activity.page.sub":
     "Всё, что сделал Gonzo, и всё, что сделали с ним, сначала новые. Секреты скрыты",
   "activity.page.follow": "Следить в реальном времени",
   "activity.page.markAllRead": "Отметить все прочитанными",
   "activity.page.export": "Экспорт",
   "activity.list.aria": "Активность",
-  "activity.list.loading": "Загрузка журнала активности",
+  "activity.list.loading": "Загрузка раздела «Активность»",
   "activity.list.loadEarlier": "Загрузить более ранние события",
   "activity.filters.search": "Поиск событий",
   "activity.filters.source": "Источник",
@@ -105,7 +105,7 @@ export const ruActivity = {
   "activity.bell.panel.aria": "Последняя активность",
   "activity.bell.empty": "Пока ничего нет.",
   "activity.bell.list.aria": "Последние записи",
-  "activity.bell.open": "Открыть журнал активности",
+  "activity.bell.open": "Открыть «Активность»",
   "activity.bell.view": "Показать активность",
   "activity.event.debridPremium": "Премиум debrid заканчивается",
   "activity.event.seedingGoal": "Цель раздачи достигнута",

@@ -259,7 +259,7 @@ const bodies = (
 beforeEach(() => {
   FakeEventSource.reset();
   vi.stubGlobal("EventSource", FakeEventSource);
-  window.location.hash = "#/dashboard";
+  window.location.hash = "#/overview";
   setCsrfToken("tok");
 });
 afterEach(() => {
@@ -696,7 +696,7 @@ describe("Dashboard queue", () => {
       ]),
     );
     expect(
-      screen.getByRole("link", { name: "Open full queue (3)" }),
+      screen.getByRole("link", { name: "Open Downloads (3)" }),
     ).toBeTruthy();
   });
 
@@ -706,7 +706,7 @@ describe("Dashboard queue", () => {
       "GET /api/v1/queue": queueList([]),
       "GET /api/v1/queue/summary": queueSummary({ total: 0, counts: {} }),
     });
-    expect(await screen.findByText("Nothing in the queue")).toBeTruthy();
+    expect(await screen.findByText("No downloads yet")).toBeTruthy();
   });
 
   it("shows loading cards before the queue arrives", async () => {
@@ -718,7 +718,7 @@ describe("Dashboard queue", () => {
     );
     render(<Shell session={session} onLogout={() => undefined} />);
     expect(
-      (await screen.findAllByText("Loading the dashboard…")).length,
+      (await screen.findAllByText("Loading the overview…")).length,
     ).toBeGreaterThan(0);
   });
 });

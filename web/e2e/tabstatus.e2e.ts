@@ -7,10 +7,10 @@ test("the title and the favicon follow the downloading queue, and the preference
   page,
 }) => {
   await mockApi(page);
-  await page.goto("/#/queue");
+  await page.goto("/#/downloads");
   await expect
     .poll(() => page.title(), { timeout: 10_000 })
-    .toMatch(/^↓ .+ · 2 queued · \d+% — Queue · /);
+    .toMatch(/^↓ .+ · 2 queued · \d+% — Downloads · /);
   const icon = page.locator('link[rel~="icon"]');
   await expect(icon).toHaveAttribute("href", /^data:image\/png;base64,/);
 

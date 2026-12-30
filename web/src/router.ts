@@ -85,11 +85,11 @@ function entry(
 }
 
 export const ROUTE_TABLE: RouteInfo[] = [
-  entry("dashboard", "dashboard", "app.route.dashboard", [
+  entry("dashboard", "overview", "app.route.dashboard", [
     "app.route.dashboard",
   ]),
-  entry("queue", "queue", "app.route.queue", ["app.route.queue"]),
-  entry("search", "search", "app.route.search", ["app.route.search"]),
+  entry("queue", "downloads", "app.route.queue", ["app.route.queue"]),
+  entry("search", "discover", "app.route.search", ["app.route.search"]),
   entry("job", "job", "app.route.job", ["app.route.queue", "app.route.job"]),
   entry("add", "add", "app.route.addNzb", [
     "app.route.queue",
@@ -195,28 +195,43 @@ export interface Location {
 }
 
 /**
- * Addresses of before the Sources page (GONZBD-279, GONZBD-288), and the tab each one moved to:
+ * Addresses of before the Sources page and before the page renames (GONZBD-279, GONZBD-288), and the tab each one moved to:
  * the servers page and the indexers pane became Usenet, and each protocol page became its tab. A path with a trailing part keeps it.
  */
 const MOVED: [from: string, to: string][] = [
   ["servers", "sources/usenet"],
   ["settings/indexers", "sources/usenet"],
+  // The pages renamed in GONZBD-353: Dashboard is Overview, Queue is Downloads, Search is Discover.
+  ["dashboard", "overview"],
+  ["queue", "downloads"],
+  ["search", "discover"],
   // The five pages of the protocols became the tabs of one Sources page (GONZBD-288).
   ...SOURCE_TABS.map((tab): [string, string] => [tab, `sources/${tab}`]),
 ];
 
+/**
+ * The addresses a page had before it moved here, as bare words: the command palette finds a page by
+ * its old address too ("queue" still finds Downloads), though the old name is no longer shown.
+ */
+export const formerPaths = (path: string): string[] =>
+  MOVED.filter(([, to]) => to === path).map(([from]) => from);
+
 /** The address a moved page has now, or null when the hash is current. */
 export function redirectFor(hash: string): string | null {
-  const [path = "", query] = hash.replace(/^#\/?/, "").split("?");
+  const rest = hash.replace(/^#\/?/, "");
+  // The query string and the fragment ("?kind=torrent", "#section") go along unchanged.
+  const cut = rest.search(/[?#]/);
+  const path = cut < 0 ? rest : rest.slice(0, cut);
+  const tail = cut < 0 ? "" : rest.slice(cut);
   for (const [from, to] of MOVED)
     if (path === from || path.startsWith(from + "/"))
-      return `#/${to}${path.slice(from.length)}${query === undefined ? "" : "?" + query}`;
+      return `#/${to}${path.slice(from.length)}${tail}`;
   return null;
 }
 
 export function parseHash(hash: string): Location {
   hash = redirectFor(hash) ?? hash;
-  const clean = hash.replace(/^#\/?/, "").split(/[?]/)[0] ?? "";
+  const clean = hash.replace(/^#\/?/, "").split(/[?#]/)[0] ?? "";
   // Longest path first so "settings/storage" wins over "settings".
   const hit = [...ROUTE_TABLE]
     .sort((a, b) => b.path.length - a.path.length)
@@ -304,7 +319,7 @@ const hashQuery = (hash: string): URLSearchParams => {
 };
 
 /**
- * One parameter of the hash query ("#/queue?kind=torrent"): its value, "" when it is absent, and a
+ * One parameter of the hash query ("#/downloads?kind=torrent"): its value, "" when it is absent, and a
  * setter that rewrites the address in place, without a history entry, so a reload or a shared link
  * keeps it. A route change drops it.
  */

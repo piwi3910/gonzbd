@@ -83,11 +83,11 @@ describe("App gate", () => {
     );
     render(<App />);
     expect(
-      await screen.findByRole("heading", { name: "Dashboard", level: 1 }),
+      await screen.findByRole("heading", { name: "Overview", level: 1 }),
     ).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: "Primary" });
     expect(
-      ["Dashboard", "Queue", "History", "Sources", "Settings"].every((n) =>
+      ["Overview", "Downloads", "History", "Sources", "Settings"].every((n) =>
         within(nav).getByRole("link", { name: n }),
       ),
     ).toBe(true);

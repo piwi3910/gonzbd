@@ -2,7 +2,7 @@ import type { indexers } from "../en/indexers.ts";
 
 // Swedish. Typed against the English keys: a key missing here fails tsc.
 export const svIndexers = {
-  "app.route.search": "Sök",
+  "app.route.search": "Upptäck",
   "settings.indexers.what": "indexerarna",
   "settings.indexers.title": "Indexerare",
   "settings.indexers.add": "Lägg till indexerare",
@@ -93,7 +93,7 @@ export const svIndexers = {
     "Importerade {count, plural, one {# indexerare} other {# indexerare}}",
   "settings.prowlarr.failed": "Prowlarr kunde inte läsas",
   "search.eyebrow": "Indexerare",
-  "search.title": "Sök",
+  "search.title": "Upptäck",
   "search.loading": "Läser in indexerarna",
   "search.sub":
     "{count, plural, one {Söker i # indexerare} other {Söker i # indexerare}} samtidigt",
@@ -206,7 +206,7 @@ export const svIndexers = {
     "Prowlarr, Settings, General, Security. Sparas förseglad; den visas aldrig igen.",
   "settings.prowlarr.field.mode.label": "Läge",
   "settings.prowlarr.field.mode.help":
-    "Synka indexerare lägger till, uppdaterar och stänger av gonzos egna indexerare så att de motsvarar Prowlarrs indexerare. Sök via Prowlarr skickar sökningarna från sidan Sök till Prowlarr och lämnar gonzos egna indexerare utanför.",
+    "Synka indexerare lägger till, uppdaterar och stänger av gonzos egna indexerare så att de motsvarar Prowlarrs indexerare. Sök via Prowlarr skickar sökningarna från sidan Upptäck till Prowlarr och lämnar gonzos egna indexerare utanför.",
   "settings.prowlarr.field.syncEvery.label": "Synkronisera var",
   "settings.prowlarr.field.syncEvery.help":
     "Bara i synkläget. En synkronisering körs också när du sparar integrationen och när du trycker på Synkronisera nu.",
@@ -220,7 +220,7 @@ export const svIndexers = {
   "settings.prowlarr.editor.hint.sync":
     "Prowlarrs aktiverade usenet- och torrent-indexerare blir indexerare i Gonzo, markerade Från Prowlarr (Newznab för usenet, Torznab för torrenter). En som Prowlarr stänger av eller tar bort stängs av här och raderas aldrig. Indexerare du lagt till själv lämnas orörda.",
   "settings.prowlarr.editor.hint.search":
-    "Sidan Sök frågar Prowlarr i en enda förfrågan och visar vilken av dess indexerare varje resultat kom från. gonzos egna indexerare tillfrågas inte, och förfrågningsgränserna är Prowlarrs.",
+    "Sidan Upptäck frågar Prowlarr i en enda förfrågan och visar vilken av dess indexerare varje resultat kom från. gonzos egna indexerare tillfrågas inte, och förfrågningsgränserna är Prowlarrs.",
   "settings.prowlarr.test.hint":
     "Läser Prowlarrs systemstatus och indexerarlista; inget ändras.",
   "settings.prowlarr.syncNow": "Synkronisera nu",
@@ -239,9 +239,9 @@ export const svIndexers = {
   "search.sub.prowlarr": "Söker via {name}, som frågar sina indexerare",
   "search.prowlarr.failed": "{name} svarade inte på sökningen",
   "settings.indexers.sub.newznab":
-    "De Newznab-indexerare som Gonzo söker i själv, från sidan Sök. En indexerares API-nyckel hanteras som lösenordet till en nyhetsserver: maskerad här, förseglad i säkerhetskopior och utelämnad ur loggar.",
+    "De Newznab-indexerare som Gonzo söker i själv, från sidan Upptäck. En indexerares API-nyckel hanteras som lösenordet till en nyhetsserver: maskerad här, förseglad i säkerhetskopior och utelämnad ur loggar.",
   "settings.indexers.sub.torznab":
-    "De Torznab-indexerare som Gonzo söker i själv efter torrenter, från sidan Sök. En indexerares API-nyckel hanteras som lösenordet till en nyhetsserver: maskerad här, förseglad i säkerhetskopior och utelämnad ur loggar.",
+    "De Torznab-indexerare som Gonzo söker i själv efter torrenter, från sidan Upptäck. En indexerares API-nyckel hanteras som lösenordet till en nyhetsserver: maskerad här, förseglad i säkerhetskopior och utelämnad ur loggar.",
   "settings.indexers.empty.newznab":
     "Inga Newznab-indexerare än. Lägg till en med API-adress och nyckel, eller importera dem från Prowlarr.",
   "settings.indexers.empty.torznab":

@@ -12,7 +12,7 @@ export const frPlugins = {
   "plugins.page.missing.title": "Cette page de plugin n'est pas disponible",
   "plugins.page.missing.body":
     "Le plugin est désactivé, a été supprimé ou ne possède pas cette page.",
-  "plugins.page.missing.back": "Retour au tableau de bord",
+  "plugins.page.missing.back": "Retour à la vue d'ensemble",
   "plugins.panel.aria": "{title}, du plugin {plugin}",
   "plugins.panel.by": "Plugin : {plugin}",
   "plugins.settings.what": "les paramètres de {plugin}",

@@ -96,7 +96,7 @@ export const esHistory = {
   "history.retention.keepFailed":
     "Conservar las tareas fallidas hasta que se gestionen",
   "history.details.rerunStarted":
-    "El posprocesamiento se ha iniciado de nuevo con los archivos descargados. Siga su avance en la cola.",
+    "El posprocesamiento se ha iniciado de nuevo con los archivos descargados. Siga su avance en Descargas.",
   "history.details.stageAttempt": "{stage} · intento {attempt} de {total}",
   "history.details.tookDownload": "{time} de descarga",
   "history.details.tookPostprocess": "{time} de posprocesamiento",
@@ -171,7 +171,7 @@ export const esHistory = {
     "{failed} de {total} {total, plural, one {tarea no se reintentó} other {tareas no se reintentaron}}",
   "history.page.retried":
     "{count, plural, one {# tarea} other {# tareas}} de nuevo en la cola",
-  "history.page.retriedBody": "Siga su avance en la cola.",
+  "history.page.retriedBody": "Siga su avance en Descargas.",
   "history.page.retryError": "No se pudo reintentar",
   "history.page.markPartial":
     "{failed} de {total} {total, plural, one {tarea no se marcó} other {tareas no se marcaron}}",

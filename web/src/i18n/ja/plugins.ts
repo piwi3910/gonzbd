@@ -12,7 +12,7 @@ export const jaPlugins = {
   "plugins.page.missing.title": "このプラグインのページは利用できません",
   "plugins.page.missing.body":
     "プラグインが無効か、削除されたか、このページがありません。",
-  "plugins.page.missing.back": "ダッシュボードに戻る",
+  "plugins.page.missing.back": "概要に戻る",
   "plugins.panel.aria": "{title} (プラグイン {plugin})",
   "plugins.panel.by": "プラグイン: {plugin}",
   "plugins.settings.what": "{plugin} の設定",

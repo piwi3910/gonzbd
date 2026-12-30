@@ -91,7 +91,7 @@ export const plHistory = {
     "Włączone: usunięcie przez API SABnzbd przenosi zakończone zadania do archiwum. Wyłączone: usuwa je na dobre",
   "history.retention.keepFailed": "Zachowuj nieudane zadania do obsłużenia",
   "history.details.rerunStarted":
-    "Przetwarzanie końcowe uruchomiono ponownie z pobranych plików. Śledź je w kolejce.",
+    "Przetwarzanie końcowe uruchomiono ponownie z pobranych plików. Śledź je w Pobraniach.",
   "history.details.stageAttempt": "{stage} · próba {attempt} z {total}",
   "history.details.tookDownload": "pobieranie: {time}",
   "history.details.tookPostprocess": "przetwarzanie końcowe: {time}",
@@ -165,7 +165,7 @@ export const plHistory = {
     "Nie ponowiono {failed} z {total} {total, plural, one {zadania} few {zadań} many {zadań} other {zadania}}",
   "history.page.retried":
     "Ponownie zakolejkowano {count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}}",
-  "history.page.retriedBody": "Śledź je w kolejce.",
+  "history.page.retriedBody": "Śledź je w Pobraniach.",
   "history.page.retryError": "Nie udało się ponowić",
   "history.page.markPartial":
     "Nie oznaczono {failed} z {total} {total, plural, one {zadania} few {zadań} many {zadań} other {zadania}}",

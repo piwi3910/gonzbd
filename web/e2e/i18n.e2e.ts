@@ -13,12 +13,12 @@ test.describe("browser in Dutch", () => {
     page,
   }) => {
     await mockApi(page);
-    await page.goto("/#/queue");
+    await page.goto("/#/downloads");
     await expect(page.locator("html")).toHaveAttribute("lang", "nl");
     await expect(
-      page.getByRole("navigation").getByText("Wachtrij").first(),
+      page.getByRole("navigation").getByText("Overzicht").first(),
     ).toBeVisible();
-    await expect(page.getByText("Queue", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Overview", { exact: true })).toHaveCount(0);
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       // Let the colour transitions of the shell finish before measuring.
@@ -71,7 +71,7 @@ test.describe("browser in Dutch", () => {
     await page.addInitScript(() =>
       localStorage.setItem("gonzo.language", "en"),
     );
-    await page.goto("/#/queue");
+    await page.goto("/#/downloads");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
   });
 });
@@ -124,8 +124,8 @@ const LANGUAGES_UNDER_TEST = [
 ];
 
 const PAGES = [
-  "#/dashboard",
-  "#/queue",
+  "#/overview",
+  "#/downloads",
   "#/job/1",
   "#/job/9",
   "#/add",
@@ -150,7 +150,7 @@ const PAGES = [
   "#/settings/downloads",
   "#/settings/watch",
   "#/settings/sorting",
-  "#/search",
+  "#/discover",
   "#/settings/plugins",
   "#/settings/rss",
   "#/settings/users",
@@ -189,7 +189,7 @@ for (const lang of LANGUAGES_UNDER_TEST) {
             problems.push(`${hash} ${i.kind}: ${i.where} | ${i.text}`);
         }
         // The command palette and the shortcuts sheet are dialogs of their own.
-        await page.goto("/#/dashboard");
+        await page.goto("/#/overview");
         await page.waitForTimeout(400);
         await page.keyboard.press("Control+k");
         await expect(page.getByRole("dialog")).toBeVisible();
@@ -207,7 +207,7 @@ for (const lang of LANGUAGES_UNDER_TEST) {
       page,
     }) => {
       await mockApi(page);
-      await page.goto("/#/queue");
+      await page.goto("/#/downloads");
       const family = await page.evaluate(
         () => getComputedStyle(document.body).fontFamily,
       );

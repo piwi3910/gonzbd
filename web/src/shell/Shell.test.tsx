@@ -87,7 +87,7 @@ beforeEach(() => {
   });
   FakeEventSource.reset();
   vi.stubGlobal("EventSource", FakeEventSource);
-  window.location.hash = "#/dashboard";
+  window.location.hash = "#/overview";
   window.localStorage.clear();
   delete document.documentElement.dataset.theme;
   setCsrfToken("tok");
@@ -111,15 +111,15 @@ describe("routes", () => {
     expect(parseHash("#/settings/storage").route).toBe("settings-storage");
     expect(parseHash("#/nonsense").route).toBe("dashboard");
     expect(NAV.map((n) => n.label)).toEqual([
-      "Dashboard",
-      "Queue",
-      "Search",
+      "Overview",
+      "Downloads",
+      "Discover",
       "History",
       "Sources",
       "Statistics",
       "Scheduler",
       "Diagnostics",
-      "Activity log",
+      "Activity",
       "Settings",
     ]);
   });
@@ -212,21 +212,21 @@ describe("Shell", () => {
         .getAllByRole("link")
         .map((a) => a.textContent),
     ).toEqual([
-      "Dashboard",
-      "Queue",
-      "Search",
+      "Overview",
+      "Downloads",
+      "Discover",
       "History",
       // The fixture has a server that is down: the one warning of the item.
       "SourcesA protocol needs attention",
       "Statistics",
       "Scheduler",
       "Diagnostics",
-      "Activity log1",
+      "Activity1",
       "Settings",
     ]);
     expect(
       within(nav)
-        .getByRole("link", { name: "Dashboard" })
+        .getByRole("link", { name: "Overview" })
         .getAttribute("aria-current"),
     ).toBe("page");
     expect(await screen.findByText("1 of 3 servers up")).toBeTruthy();
@@ -242,7 +242,7 @@ describe("Shell", () => {
     const bar = screen.getByRole("banner");
     expect(
       within(bar).getByRole("navigation", { name: "Breadcrumb" }).textContent,
-    ).toBe("GonzoDashboard");
+    ).toBe("GonzoOverview");
     expect(await within(bar).findByText("Limit 5.0 MiB/s")).toBeTruthy();
     for (const name of [
       "Search (⌘K)",
@@ -445,7 +445,7 @@ describe("Shell", () => {
     ).toBe("#/job/a");
     expect(screen.getByText(/needs 2.0 KiB free/)).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: "Open full queue (2)" }),
+      screen.getByRole("link", { name: "Open Downloads (2)" }),
     ).toBeTruthy();
   });
 
@@ -581,7 +581,7 @@ describe("drop and paste", () => {
   // Fails if a dropped NZB on a page other than the queue is ignored (or sent without asking), or a file that is not an NZB opens the dialog.
   it("NZB files dropped on any page open Add download with them listed", async () => {
     setup(dupes);
-    await screen.findByRole("heading", { name: "Dashboard" });
+    await screen.findByRole("heading", { name: "Overview" });
     fireEvent.drop(window, {
       dataTransfer: {
         types: ["Files"],
@@ -603,7 +603,7 @@ describe("drop and paste", () => {
   // GONZBD-283: any download file opens the one dialog, which names the protocol of each row.
   it("torrent and Metalink files dropped on any page open Add download with their protocol", async () => {
     setup(dupes);
-    await screen.findByRole("heading", { name: "Dashboard" });
+    await screen.findByRole("heading", { name: "Overview" });
     fireEvent.drop(window, {
       dataTransfer: {
         types: ["Files"],
@@ -629,7 +629,7 @@ describe("drop and paste", () => {
 
   it("a magnet link pasted outside a text field opens Add download with it", async () => {
     setup(dupes);
-    await screen.findByRole("heading", { name: "Dashboard" });
+    await screen.findByRole("heading", { name: "Overview" });
     fireEvent.paste(document.body, {
       clipboardData: {
         files: [],
@@ -647,7 +647,7 @@ describe("drop and paste", () => {
 
   it("the drop-anywhere panel of the queue names Add download, not NZB files", async () => {
     setup(dupes);
-    window.location.hash = "#/queue";
+    window.location.hash = "#/downloads";
     const panel = await screen.findByRole("region", {
       name: "Add download by dropping files",
     });
@@ -657,7 +657,7 @@ describe("drop and paste", () => {
 
   it("a drop without an NZB does not open the dialog", async () => {
     setup(dupes);
-    await screen.findByRole("heading", { name: "Dashboard" });
+    await screen.findByRole("heading", { name: "Overview" });
     fireEvent.drop(window, {
       dataTransfer: { types: ["Files"], files: [new File(["x"], "notes.txt")] },
     });
@@ -668,7 +668,7 @@ describe("drop and paste", () => {
   // Fails if Cmd+V / Ctrl+V of an NZB URL on a page outside a text field is ignored, or the URL is sent without the dialog.
   it("an NZB URL pasted with Cmd+V or Ctrl+V opens Add download with it listed", async () => {
     const { calls } = setup(dupes);
-    await screen.findByRole("heading", { name: "Dashboard" });
+    await screen.findByRole("heading", { name: "Overview" });
     fireEvent.paste(document.body, {
       clipboardData: {
         files: [],
@@ -694,7 +694,7 @@ describe("drop and paste", () => {
   // Fails if pasting text into a field (typing) is taken over, or text that is not a URL opens the dialog.
   it("leaves a paste into a text field and a paste of plain text alone", async () => {
     setup(dupes);
-    await screen.findByRole("heading", { name: "Dashboard" });
+    await screen.findByRole("heading", { name: "Overview" });
     fireEvent.paste(document.body, {
       clipboardData: { files: [], getData: () => "just some words" },
     });

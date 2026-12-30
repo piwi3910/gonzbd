@@ -98,7 +98,7 @@ export const frHistory = {
   "history.retention.keepFailed":
     "Conserver les tâches échouées jusqu'à traitement",
   "history.details.rerunStarted":
-    "Le post-traitement a redémarré à partir des fichiers téléchargés. Suivez-le dans la file d'attente.",
+    "Le post-traitement a redémarré à partir des fichiers téléchargés. Suivez-le dans Téléchargements.",
   "history.details.stageAttempt": "{stage} · tentative {attempt} sur {total}",
   "history.details.tookDownload": "{time} de téléchargement",
   "history.details.tookPostprocess": "{time} de post-traitement",
@@ -172,7 +172,7 @@ export const frHistory = {
     "{failed} sur {total} {total, plural, one {tâche n'a pas été relancée} other {tâches n'ont pas été relancées}}",
   "history.page.retried":
     "{count, plural, one {# tâche remise} other {# tâches remises}} en file",
-  "history.page.retriedBody": "Suivez-les dans la file d'attente.",
+  "history.page.retriedBody": "Suivez-les dans Téléchargements.",
   "history.page.retryError": "Impossible de réessayer",
   "history.page.markPartial":
     "{failed} sur {total} {total, plural, one {tâche n'a pas été marquée} other {tâches n'ont pas été marquées}}",

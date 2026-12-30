@@ -93,7 +93,7 @@ export const ptBRHistory = {
     "Ligado: uma exclusão pela API do SABnzbd move as tarefas concluídas para o arquivo morto. Desligado: remove-as de vez",
   "history.retention.keepFailed": "Manter tarefas com falha até serem tratadas",
   "history.details.rerunStarted":
-    "O pós-processamento começou de novo a partir dos arquivos baixados. Acompanhe na fila.",
+    "O pós-processamento começou de novo a partir dos arquivos baixados. Acompanhe em Downloads.",
   "history.details.stageAttempt": "{stage} · tentativa {attempt} de {total}",
   "history.details.tookDownload": "{time} de download",
   "history.details.tookPostprocess": "{time} de pós-processamento",
@@ -168,7 +168,7 @@ export const ptBRHistory = {
     "{failed} de {total} {total, plural, one {tarefa não foi tentada novamente} other {tarefas não foram tentadas novamente}}",
   "history.page.retried":
     "{count, plural, one {# tarefa colocada} other {# tarefas colocadas}} na fila de novo",
-  "history.page.retriedBody": "Acompanhe-as na fila.",
+  "history.page.retriedBody": "Acompanhe em Downloads.",
   "history.page.retryError": "Não foi possível tentar novamente",
   "history.page.markPartial":
     "{failed} de {total} {total, plural, one {tarefa não foi marcada} other {tarefas não foram marcadas}}",

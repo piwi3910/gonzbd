@@ -94,7 +94,7 @@ export const deHistory = {
   "history.retention.keepFailed":
     "Fehlgeschlagene Aufträge behalten, bis sie bearbeitet sind",
   "history.details.rerunStarted":
-    "Die Nachbearbeitung wurde mit den heruntergeladenen Dateien neu gestartet. Verfolgen Sie sie in der Warteschlange.",
+    "Die Nachbearbeitung wurde mit den heruntergeladenen Dateien neu gestartet. Verfolgen Sie sie unter Downloads.",
   "history.details.stageAttempt": "{stage} · Versuch {attempt} von {total}",
   "history.details.tookDownload": "{time} Download",
   "history.details.tookPostprocess": "{time} Nachbearbeitung",
@@ -169,7 +169,7 @@ export const deHistory = {
     "{failed} von {total} {total, plural, one {Auftrag wurde} other {Aufträgen wurden}} nicht wiederholt",
   "history.page.retried":
     "{count, plural, one {# Auftrag} other {# Aufträge}} erneut eingereiht",
-  "history.page.retriedBody": "Verfolgen Sie sie in der Warteschlange.",
+  "history.page.retriedBody": "Verfolgen Sie sie unter Downloads.",
   "history.page.retryError": "Wiederholen nicht möglich",
   "history.page.markPartial":
     "{failed} von {total} {total, plural, one {Auftrag wurde} other {Aufträgen wurden}} nicht markiert",

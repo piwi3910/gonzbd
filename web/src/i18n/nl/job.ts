@@ -36,7 +36,7 @@ export const nlJob = {
   "job.detail.added": "toegevoegd {ago}",
   "job.detail.addedLabel": "Toegevoegd",
   "job.detail.articleHealth": "Artikelgezondheid",
-  "job.detail.backToQueue": "Terug naar de wachtrij",
+  "job.detail.backToQueue": "Terug naar Downloads",
   "job.detail.by": "door {client}",
   "job.detail.bytesByServer": "Bytes per server",
   "job.detail.bytesOf": "{done} van {total}",

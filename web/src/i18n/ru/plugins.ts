@@ -12,7 +12,7 @@ export const ruPlugins = {
   "plugins.page.missing.title": "Эта страница плагина недоступна",
   "plugins.page.missing.body":
     "Плагин выключен, удалён или не имеет этой страницы.",
-  "plugins.page.missing.back": "Назад на панель",
+  "plugins.page.missing.back": "Назад на главную",
   "plugins.panel.aria": "{title}, из плагина {plugin}",
   "plugins.panel.by": "Плагин: {plugin}",
   "plugins.settings.what": "настройки {plugin}",

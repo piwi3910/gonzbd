@@ -59,8 +59,8 @@ for (const theme of ["dark", "light"] as Theme[]) {
     page,
   }) => {
     // A result table, filter bar or indexer chip with a contrast or label bug fails here.
-    const writes = await open(page, theme, "#/search");
-    await expect(page.getByRole("link", { name: "Search" })).toBeVisible();
+    const writes = await open(page, theme, "#/discover");
+    await expect(page.getByRole("link", { name: "Discover" })).toBeVisible();
     await page.getByRole("radio", { name: "TV" }).click();
     await page.getByLabel("Search text").fill("Example Show");
     await page.getByLabel("Season").fill("2");
@@ -120,7 +120,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     page,
   }) => {
     // The duplicate dialog without a role, a label or the contrast fails here.
-    await open(page, theme, "#/search");
+    await open(page, theme, "#/discover");
     await page.getByLabel("Search text").fill("example");
     await page.getByRole("button", { name: "Search", exact: true }).click();
     const name = "Example.Show.S02E04.1080p.WEB-DL.DDP5.1.x264-GRP";
@@ -155,7 +155,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await page.route("**/api/v1/indexers", (route) =>
       route.fulfill({ json: { indexers: [] } }),
     );
-    await page.goto("/#/search");
+    await page.goto("/#/discover");
     await expect(page.getByText("No indexers to search")).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Set up indexers" }),
@@ -177,7 +177,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     page.on("request", (r) => {
       if (new URL(r.url()).pathname === "/api/v1/indexers/search") searches++;
     });
-    await page.goto("/#/search");
+    await page.goto("/#/discover");
     await expect(
       page.getByText("Searching through Prowlarr, which asks its indexers"),
     ).toBeVisible();

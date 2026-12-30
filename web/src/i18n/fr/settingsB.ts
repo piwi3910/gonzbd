@@ -366,7 +366,7 @@ export const frSettingsB = {
   "settings.verifyTls.save": "Enregistrer la vérification des certificats",
   "settings.verifyTls.saved": "Vérification des certificats enregistrée",
   "settings.verifyTls.footerNote":
-    "Les services debrid, la vérification des mises à jour, l’installation de plugins et les destinations de sauvegarde vérifient toujours. Chaque changement est consigné dans le journal d’activité.",
+    "Les services debrid, la vérification des mises à jour, l’installation de plugins et les destinations de sauvegarde vérifient toujours. Chaque changement est consigné dans Activité.",
   "settings.verifyTls.warning.title":
     "La vérification des certificats est désactivée",
   "settings.verifyTls.warning.body":
@@ -464,7 +464,7 @@ export const frSettingsB = {
   "settings.notificationsSection.enabled.aria": "{name} activé",
   "settings.notificationsSection.failed": "Échec {time}",
   "settings.notificationsSection.footerNote":
-    "Les envois sont réessayés plusieurs fois ; un échec apparaît dans le journal d'activité.",
+    "Les envois sont réessayés plusieurs fois ; un échec apparaît dans Activité.",
   "settings.notificationsSection.from": "De",
   "settings.notificationsSection.optional": "{label} (facultatif)",
   "settings.notificationsSection.password": "Mot de passe",

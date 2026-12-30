@@ -39,7 +39,7 @@ GONZBD-314): it needs the same scope as adding a job, stores nothing, and a dupl
 the jobs the user may see.
 
 What a user cannot do: change settings, servers, categories, other users,
-plugins, backups, indexers, RSS feeds or integrations; read the activity log,
+plugins, backups, indexers, RSS feeds or integrations; read Activity,
 the logs, the metrics or the storage settings; pause all downloads; read a
 job's archive password or any secret; choose where a download goes (its own job
 page does say where its own output went). Output goes
@@ -74,7 +74,7 @@ period starts at midnight in the time zone of the server (Settings, General).
   used it up, stays queued and is held: the queue shows why and when the
   allowance renews (`held_by.kind` `quota`), and the user is told once for each
   period (the **Job held** notification, hold kind `quota`, and an entry in the
-  activity log). A job that is already downloading
+  Activity). A job that is already downloading
   stops after saving its progress and goes back to the queue; it continues
   from there. A job larger than the whole allowance starts while some allowance
   is left and continues in the next period, so it is never held forever.
@@ -157,7 +157,7 @@ An admin sets how long a session may sit idle under **Settings, Users,
 Your sign-in, Sign out idle sessions after**: 1 day (the default), 7
 days, 30 days or never. It is one setting for the instance
 (`GET`/`PUT /api/v1/auth/idle-timeout`; viewers can read it, only admins can
-change it, and the change is recorded in the activity log). A session's limit
+change it, and the change is recorded in Activity). A session's limit
 is its last use plus the current setting, so a change reaches sessions that
 already exist at their next request: shortening it signs out sessions that
 have been idle longer than the new limit, lengthening it keeps them.

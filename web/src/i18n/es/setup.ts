@@ -57,7 +57,7 @@ export const esSetup = {
   "setup.done.stepDone": "Listo",
   "setup.done.stepSkipped": "Omitido",
   "setup.done.stepNotDone": "Sin hacer",
-  "setup.done.open": "Abrir el panel",
+  "setup.done.open": "Abrir el resumen",
   "setup.account.exists": "La cuenta de administrador existe",
   "setup.account.signedInAs": "Ha iniciado sesión como {username}.",
   "setup.account.body": "Las claves se administran en Configuración, Usuarios.",

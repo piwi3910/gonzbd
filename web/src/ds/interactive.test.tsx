@@ -214,7 +214,7 @@ describe("selection and navigation", () => {
             label: "Queue",
             icon: "download",
             badge: 2,
-            href: "#/queue",
+            href: "#/downloads",
           },
           { id: "h", label: "History", icon: "history" },
         ]}

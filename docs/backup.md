@@ -185,7 +185,7 @@ What is uploaded:
   missed: what was uploaded is recorded in the database.
 
 The result of the last upload is on the row (uploaded or failed, when, which
-file, and the reason when it failed), is an entry in the activity log (source
+file, and the reason when it failed), is an entry in Activity (source
 Backup, types `backup.uploaded` and `backup.upload_failed`), and a failure is
 the notification event **Backup upload failed** (`backup.upload_failed`) that
 channels, webhooks and push devices can subscribe to. It is sent once for each

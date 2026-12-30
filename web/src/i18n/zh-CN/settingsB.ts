@@ -323,7 +323,7 @@ export const zhCNSettingsB = {
   "settings.verifyTls.save": "保存证书检查",
   "settings.verifyTls.saved": "证书检查已保存",
   "settings.verifyTls.footerNote":
-    "debrid 服务、更新检查、插件安装和备份目标始终会验证。每次更改都会记录在活动日志中。",
+    "debrid 服务、更新检查、插件安装和备份目标始终会验证。每次更改都会记录在“活动”中。",
   "settings.verifyTls.warning.title": "证书检查已关闭",
   "settings.verifyTls.warning.body":
     "{classes} 不验证证书。{count, plural, other {在重新开启检查之前，这些调用会接受任何证书。}}",
@@ -410,7 +410,7 @@ export const zhCNSettingsB = {
   "settings.notificationsSection.enabled.aria": "{name} 已启用",
   "settings.notificationsSection.failed": "失败 {time}",
   "settings.notificationsSection.footerNote":
-    "投递会重试几次；失败会显示在活动日志中。",
+    "投递会重试几次；失败会显示在“活动”中。",
   "settings.notificationsSection.from": "发件人",
   "settings.notificationsSection.optional": "{label}（可选）",
   "settings.notificationsSection.password": "密码",

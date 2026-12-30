@@ -54,7 +54,7 @@ export const zhCNSetup = {
   "setup.done.stepDone": "完成",
   "setup.done.stepSkipped": "已跳过",
   "setup.done.stepNotDone": "未完成",
-  "setup.done.open": "打开仪表盘",
+  "setup.done.open": "打开概览",
   "setup.account.exists": "管理员账户已存在",
   "setup.account.signedInAs": "您已以 {username} 登录。",
   "setup.account.body": "密钥在“设置”>“用户”下管理。",

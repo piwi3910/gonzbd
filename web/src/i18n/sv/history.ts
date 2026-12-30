@@ -91,7 +91,7 @@ export const svHistory = {
   "history.retention.keepFailed":
     "Behåll misslyckade jobb tills de är hanterade",
   "history.details.rerunStarted":
-    "Efterbearbetningen startade om från de nedladdade filerna. Följ den i kön.",
+    "Efterbearbetningen startade om från de nedladdade filerna. Följ den under Nedladdningar.",
   "history.details.stageAttempt": "{stage} · försök {attempt} av {total}",
   "history.details.tookDownload": "{time} nedladdning",
   "history.details.tookPostprocess": "{time} efterbearbetning",
@@ -166,7 +166,7 @@ export const svHistory = {
     "{failed} av {total} {total, plural, one {jobb} other {jobb}} kunde inte försökas igen",
   "history.page.retried":
     "{count, plural, one {# jobb} other {# jobb}} köades igen",
-  "history.page.retriedBody": "Följ dem i kön.",
+  "history.page.retriedBody": "Följ dem under Nedladdningar.",
   "history.page.retryError": "Kunde inte försöka igen",
   "history.page.markPartial":
     "{failed} av {total} {total, plural, one {jobb} other {jobb}} markerades inte",

@@ -627,3 +627,147 @@ describe("TestCatalogueNeutral: no Usenet words outside a Usenet section", () =>
       expect(usenetWords(en[k]), k).toEqual([]);
   });
 });
+
+// GONZBD-353: the pages are named Overview, Downloads, Discover and Activity in every language. The
+// names before the rename are listed here so that one coming back, or a language left on English,
+// fails this test. Downloads is a loan word that the language already used elsewhere in its catalogue.
+describe("the page names of GONZBD-353", () => {
+  // cs and sv already called the dashboard Overview: nothing to tell apart there ("").
+  const FORMER: Record<string, Record<string, string>> = {
+    en: {
+      dashboard: "Dashboard",
+      queue: "Queue",
+      search: "Search",
+      activity: "Activity log",
+    },
+    nl: {
+      dashboard: "Dashboard",
+      queue: "Wachtrij",
+      search: "Zoeken",
+      activity: "Activiteitenlogboek",
+    },
+    de: {
+      dashboard: "Dashboard",
+      queue: "Warteschlange",
+      search: "Suche",
+      activity: "Aktivitätsprotokoll",
+    },
+    fr: {
+      dashboard: "Tableau de bord",
+      queue: "File d'attente",
+      search: "Recherche",
+      activity: "Journal d'activité",
+    },
+    es: {
+      dashboard: "Panel",
+      queue: "Cola",
+      search: "Buscar",
+      activity: "Registro de actividad",
+    },
+    it: {
+      dashboard: "Dashboard",
+      queue: "Coda",
+      search: "Cerca",
+      activity: "Registro attività",
+    },
+    "pt-BR": {
+      dashboard: "Painel",
+      queue: "Fila",
+      search: "Pesquisa",
+      activity: "Registro de atividades",
+    },
+    pl: {
+      dashboard: "Panel",
+      queue: "Kolejka",
+      search: "Wyszukiwanie",
+      activity: "Dziennik aktywności",
+    },
+    sv: {
+      dashboard: "",
+      queue: "Kö",
+      search: "Sök",
+      activity: "Aktivitetslogg",
+    },
+    cs: {
+      dashboard: "",
+      queue: "Fronta",
+      search: "Hledání",
+      activity: "Protokol aktivity",
+    },
+    "zh-CN": {
+      dashboard: "仪表盘",
+      queue: "队列",
+      search: "搜索",
+      activity: "活动日志",
+    },
+    ja: {
+      dashboard: "ダッシュボード",
+      queue: "キュー",
+      search: "検索",
+      activity: "アクティビティログ",
+    },
+    ru: {
+      dashboard: "Панель",
+      queue: "Очередь",
+      search: "Поиск",
+      activity: "Журнал активности",
+    },
+  };
+  const KEYS = {
+    dashboard: "app.route.dashboard",
+    queue: "app.route.queue",
+    search: "app.route.search",
+    activity: "app.route.activityLog",
+  } as const;
+  // Downloads as the language writes it: de, nl and pt-BR keep the English word, it drops the s.
+  const SAME_AS_ENGLISH = new Set(["de:queue", "nl:queue", "pt-BR:queue"]);
+
+  it("English names the pages Overview, Downloads, Discover and Activity", () => {
+    expect([
+      en["app.route.dashboard"],
+      en["app.route.queue"],
+      en["app.route.search"],
+      en["app.route.activityLog"],
+    ]).toEqual(["Overview", "Downloads", "Discover", "Activity"]);
+  });
+
+  it("every language has new names, translated and not the English ones", async () => {
+    const bad: string[] = [];
+    for (const lang of ["en", ...languages]) {
+      const cat: Record<string, string> =
+        lang === "en" ? en : (await import(`./${lang}/index.ts`)).default;
+      for (const [page, key] of Object.entries(KEYS)) {
+        const now = cat[key]!;
+        if (now === FORMER[lang]![page])
+          bad.push(`${lang} ${key}: still ${now}`);
+        if (
+          lang !== "en" &&
+          now === en[key] &&
+          !SAME_AS_ENGLISH.has(`${lang}:${page}`)
+        )
+          bad.push(`${lang} ${key}: copied from English`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("no heading, link or sentence of a language still says the former name of a page", async () => {
+    const found: string[] = [];
+    const exact = [
+      "queue.queue.title",
+      "dashboard.dashboard.title",
+      "search.title",
+      "activity.page.title",
+      "dashboard.activity.link",
+      "dashboard.discover.link",
+    ] as const;
+    for (const lang of ["en", ...languages]) {
+      const cat: Record<string, string> =
+        lang === "en" ? en : (await import(`./${lang}/index.ts`)).default;
+      const former = Object.values(FORMER[lang]!).filter(Boolean);
+      for (const k of exact)
+        if (former.includes(cat[k]!)) found.push(`${lang} ${k}: ${cat[k]}`);
+    }
+    expect(found).toEqual([]);
+  });
+});

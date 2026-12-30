@@ -206,9 +206,9 @@ test.describe("TestUILiveAndScale", () => {
     page,
   }, info) => {
     const t0 = Date.now();
-    await page.goto("/#/queue");
+    await page.goto("/#/downloads");
     await expect(
-      page.getByRole("heading", { name: /^Downloads/ }),
+      page.getByRole("heading", { level: 2, name: /^Downloads/ }),
     ).toContainText(/5[,.]?0\d\d/);
     await expect(
       page.getByRole("link", { name: "Lead.Download.2160p" }),
@@ -342,7 +342,7 @@ test.describe("TestUILiveAndScale", () => {
   });
 
   test("all five views update live without a reload", async ({ page }) => {
-    await page.goto("/#/queue");
+    await page.goto("/#/downloads");
     await page.evaluate(
       () => ((window as unknown as { __noReload: boolean }).__noReload = true),
     );
@@ -369,11 +369,13 @@ test.describe("TestUILiveAndScale", () => {
       .poll(async () => stats.textContent(), { timeout: 15_000 })
       .not.toBe(before);
     const total = num(
-      await page.getByRole("heading", { name: /^Downloads/ }).textContent(),
+      await page
+        .getByRole("heading", { level: 2, name: /^Downloads/ })
+        .textContent(),
     );
     await api.submit("Live.Queue.Submission");
     await expect(
-      page.getByRole("heading", { name: /^Downloads/ }),
+      page.getByRole("heading", { level: 2, name: /^Downloads/ }),
     ).toContainText((total + 1).toLocaleString("en-US"), { timeout: 15_000 });
     await stillSamePage();
 
@@ -436,7 +438,7 @@ test.describe("TestUILiveAndScale", () => {
     request,
     baseURL,
   }) => {
-    await page.goto("/#/queue");
+    await page.goto("/#/downloads");
     const info = () =>
       request
         .get("/__uiscale/info")
@@ -448,7 +450,9 @@ test.describe("TestUILiveAndScale", () => {
     const stats = lead.locator('td[data-col="size"]');
     await expect(stats).toContainText(" / ");
     const total = num(
-      await page.getByRole("heading", { name: /^Downloads/ }).textContent(),
+      await page
+        .getByRole("heading", { level: 2, name: /^Downloads/ })
+        .textContent(),
     );
     const drops = (await info()).drops;
 
@@ -472,7 +476,7 @@ test.describe("TestUILiveAndScale", () => {
       page.getByRole("status").filter({ hasText: "Reconnecting" }),
     ).toHaveCount(0, { timeout: 20_000 });
     await expect(
-      page.getByRole("heading", { name: /^Downloads/ }),
+      page.getByRole("heading", { level: 2, name: /^Downloads/ }),
     ).toContainText((total + 1).toLocaleString("en-US"), { timeout: 15_000 });
     await expect
       .poll(async () => (await info()).sse, { timeout: 10_000 })
@@ -507,9 +511,9 @@ test.describe("TestUILiveAndScale", () => {
         (t) => window.localStorage.setItem("gonzo.theme", t),
         theme,
       );
-      await page.goto("/#/queue");
+      await page.goto("/#/downloads");
       await expect(
-        page.getByRole("heading", { name: "Queue", level: 1 }),
+        page.getByRole("heading", { name: "Downloads", level: 1 }),
       ).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       const nav = page.getByRole("navigation", { name: "Primary" });

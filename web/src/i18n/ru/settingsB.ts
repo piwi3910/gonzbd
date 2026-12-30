@@ -353,7 +353,7 @@ export const ruSettingsB = {
   "settings.verifyTls.save": "Сохранить проверку сертификатов",
   "settings.verifyTls.saved": "Проверка сертификатов сохранена",
   "settings.verifyTls.footerNote":
-    "Сервисы debrid, проверка обновлений, установка плагинов и места назначения резервных копий всегда проверяют сертификаты. Каждое изменение записывается в журнал активности.",
+    "Сервисы debrid, проверка обновлений, установка плагинов и места назначения резервных копий всегда проверяют сертификаты. Каждое изменение записывается в «Активности».",
   "settings.verifyTls.warning.title": "Проверка сертификатов отключена",
   "settings.verifyTls.warning.body":
     "Сертификаты не проверяются для {classes}. {count, plural, other {Эти вызовы принимают любой сертификат, пока вы снова не включите проверку.}}",
@@ -448,7 +448,7 @@ export const ruSettingsB = {
   "settings.notificationsSection.enabled.aria": "{name}: включено",
   "settings.notificationsSection.failed": "Сбой {time}",
   "settings.notificationsSection.footerNote":
-    "Доставка повторяется несколько раз; сбой отображается в журнале активности.",
+    "Доставка повторяется несколько раз; сбой отображается в «Активности».",
   "settings.notificationsSection.from": "От",
   "settings.notificationsSection.optional": "{label} (необязательно)",
   "settings.notificationsSection.password": "Пароль",

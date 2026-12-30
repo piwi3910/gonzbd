@@ -3,7 +3,7 @@ import type { dashboard } from "../en/dashboard.ts";
 // Swedish. Typed against the English keys: a key missing here fails tsc.
 export const svDashboard = {
   "dashboard.activity.empty": "Inget har hänt ännu.",
-  "dashboard.activity.link": "Aktivitetslogg",
+  "dashboard.activity.link": "Aktivitet",
   "dashboard.activity.title": "Aktivitet",
   "dashboard.bottleneck.confidence": "{confidence} säkerhet. {summary}",
   "dashboard.bottleneck.label": "Flaskhals",
@@ -36,7 +36,7 @@ export const svDashboard = {
   "dashboard.dashboard.customize": "Anpassa",
   "dashboard.discover.empty": "Inga nya träffar i dina flöden.",
   "dashboard.discover.error": "Listan kunde inte läsas in.",
-  "dashboard.discover.link": "Sök",
+  "dashboard.discover.link": "Upptäck",
   "dashboard.discover.title": "Upptäck",
   "dashboard.edit.bar": "Anpassa översikten",
   "dashboard.edit.banner":
@@ -83,10 +83,10 @@ export const svDashboard = {
   "dashboard.dashboard.noMatch": "Inga jobb matchar filtret.",
   "dashboard.dashboard.noSamples": "Inga mätvärden ännu.",
   "dashboard.dashboard.nothingFinished": "Inget har blivit klart ännu.",
-  "dashboard.dashboard.openQueue": "Öppna hela kön ({count})",
+  "dashboard.dashboard.openQueue": "Öppna Nedladdningar ({count})",
   "dashboard.dashboard.paused": "nedladdningar är pausade",
   "dashboard.dashboard.peak": "Topp",
-  "dashboard.dashboard.queue": "Kö",
+  "dashboard.dashboard.queue": "Nedladdningar",
   "dashboard.dashboard.recent": "Nyligen klara",
   "dashboard.dashboard.remaining": "Återstår",
   "dashboard.dashboard.remove": "Ta bort…",

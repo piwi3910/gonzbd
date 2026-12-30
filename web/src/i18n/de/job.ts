@@ -36,7 +36,7 @@ export const deJob = {
   "job.detail.added": "hinzugefügt {ago}",
   "job.detail.addedLabel": "Hinzugefügt",
   "job.detail.articleHealth": "Artikelzustand",
-  "job.detail.backToQueue": "Zurück zur Warteschlange",
+  "job.detail.backToQueue": "Zurück zu Downloads",
   "job.detail.by": "von {client}",
   "job.detail.bytesByServer": "Bytes nach Server",
   "job.detail.bytesOf": "{done} von {total}",

@@ -1,6 +1,6 @@
 // Messages of the Indexers pane (GONZBD-201) and the Search page (GONZBD-202). Keys: settings.indexers.<name>, settings.indexerEditor.<name>, settings.prowlarr.<name>, search.<name>.
 export const indexers = {
-  "app.route.search": "Search",
+  "app.route.search": "Discover",
 
   "settings.indexers.what": "the indexers",
   "settings.indexers.title": "Indexers",
@@ -94,7 +94,7 @@ export const indexers = {
   "settings.prowlarr.failed": "Prowlarr could not be read",
 
   "search.eyebrow": "Indexers",
-  "search.title": "Search",
+  "search.title": "Discover",
   "search.loading": "Loading the indexers",
   "search.sub":
     "{count, plural, one {Searching # indexer} other {Searching # indexers}} at once",
@@ -207,7 +207,7 @@ export const indexers = {
     "Prowlarr, Settings, General, Security. Stored sealed; it is never shown again.",
   "settings.prowlarr.field.mode.label": "Mode",
   "settings.prowlarr.field.mode.help":
-    "Sync indexers adds, updates and switches off Gonzo's own indexers to match Prowlarr's indexers. Search through Prowlarr sends the searches of the Search page to Prowlarr and leaves Gonzo's own indexers out of them.",
+    "Sync indexers adds, updates and switches off Gonzo's own indexers to match Prowlarr's indexers. Search through Prowlarr sends the searches of the Discover page to Prowlarr and leaves Gonzo's own indexers out of them.",
   "settings.prowlarr.field.syncEvery.label": "Sync every",
   "settings.prowlarr.field.syncEvery.help":
     "Only in the sync mode. A sync also runs when you save the integration and when you press Sync now.",
@@ -221,7 +221,7 @@ export const indexers = {
   "settings.prowlarr.editor.hint.sync":
     "Prowlarr's enabled usenet and torrent indexers become indexers of Gonzo, marked From Prowlarr (Newznab for usenet, Torznab for torrents). One that Prowlarr switches off or removes is switched off here, never deleted. Indexers you added yourself are left alone.",
   "settings.prowlarr.editor.hint.search":
-    "The Search page asks Prowlarr in one request and shows which of its indexers each result came from. Gonzo's own indexers are not asked, and the request limits are Prowlarr's.",
+    "The Discover page asks Prowlarr in one request and shows which of its indexers each result came from. Gonzo's own indexers are not asked, and the request limits are Prowlarr's.",
   "settings.prowlarr.test.hint":
     "Reads Prowlarr's system status and its indexer list; nothing is changed.",
   "settings.prowlarr.syncNow": "Sync now",
@@ -240,9 +240,9 @@ export const indexers = {
   "search.sub.prowlarr": "Searching through {name}, which asks its indexers",
   "search.prowlarr.failed": "{name} did not answer the search",
   "settings.indexers.sub.newznab":
-    "The Newznab indexers Gonzo searches itself, from the Search page. The API key of an indexer is kept like a news server password: masked here, sealed in backups and left out of logs.",
+    "The Newznab indexers Gonzo searches itself, from the Discover page. The API key of an indexer is kept like a news server password: masked here, sealed in backups and left out of logs.",
   "settings.indexers.sub.torznab":
-    "The Torznab indexers Gonzo searches for torrents, from the Search page. The API key of an indexer is kept like a news server password: masked here, sealed in backups and left out of logs.",
+    "The Torznab indexers Gonzo searches for torrents, from the Discover page. The API key of an indexer is kept like a news server password: masked here, sealed in backups and left out of logs.",
   "settings.indexers.empty.newznab":
     "No Newznab indexers yet. Add one with its API address and key, or import them from Prowlarr.",
   "settings.indexers.empty.torznab":
