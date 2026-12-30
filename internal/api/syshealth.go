@@ -1,8 +1,10 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -98,15 +100,23 @@ func (a *API) startSpeedTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	res, err := a.speedTests.Start(req)
+	var msg *syshealth.Msg
 	switch {
 	case errors.Is(err, syshealth.ErrBusy):
-		writeErr(w, http.StatusConflict, "a speed test is already running", "wait for it to end or cancel it")
+		writeJSON(w, http.StatusConflict, errorBody{Error: "a speed test is already running", Detail: "wait for it to end or cancel it", Code: syshealth.CodeBusy})
+		return
+	case errors.As(err, &msg):
+		params := map[string]string{}
+		for k, v := range msg.Params {
+			params[k] = fmt.Sprint(v)
+		}
+		writeJSON(w, http.StatusBadRequest, errorBody{Error: "invalid speed test", Detail: msg.Text, Code: msg.Code, Params: params})
 		return
 	case err != nil:
 		writeErr(w, http.StatusBadRequest, "invalid speed test", err.Error())
 		return
 	}
-	a.note(r, "diagnostics.speedtest", activity.SourceSettings, activity.LevelInfo, "Speed test started", req.Kind)
+	a.note(r, "diagnostics.speedtest", activity.SourceSettings, activity.LevelInfo, "Speed test started", cmp.Or(req.Protocol, req.Kind))
 	writeJSON(w, http.StatusAccepted, res)
 }
 

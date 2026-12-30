@@ -55,3 +55,15 @@ func (s *hostSem) release() {
 	s.ch = make(chan struct{})
 	s.mu.Unlock()
 }
+
+// tryAcquire takes a free connection if there is one and never waits.
+func (s *hostSem) tryAcquire() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.used >= s.cap {
+		return false
+	}
+	s.used++
+	s.peak = max(s.peak, s.used)
+	return true
+}

@@ -198,4 +198,68 @@ export const deHealth = {
   "diagnostics.speed.kv.transferredCapped":
     "{size} in {seconds} (am Limit gestoppt)",
   "diagnostics.speed.seconds": "{seconds} s",
+  "diagnostics.speed.running.http": "Die Adresse wird abgerufen…",
+  "diagnostics.speed.running.httpPaused":
+    "Die Adresse wird abgerufen (Downloads pausiert)…",
+  "diagnostics.speed.running.remote": "Es wird von der Remote-Quelle gelesen…",
+  "diagnostics.speed.running.remotePaused":
+    "Es wird von der Remote-Quelle gelesen (Downloads pausiert)…",
+  "diagnostics.speed.http.title": "Webadresse",
+  "diagnostics.speed.http.note":
+    "Ruft die eingegebene Adresse wie ein Web-Download ab: über dessen Proxy, Adressregeln und gespeicherte Anmeldungen. Es werden höchstens 64 MB in 15 Sekunden gelesen, nichts geschrieben und nichts in der Statistik gezählt. Eine Adresse wird nicht für Sie gewählt.",
+  "diagnostics.speed.http.url": "Abzurufende Adresse",
+  "diagnostics.speed.http.test": "Adresse testen",
+  "diagnostics.speed.remote.title": "Remote-Quelle",
+  "diagnostics.speed.remote.note":
+    "Liest die größte Datei im Ordner der Quelle, höchstens 64 MB in 15 Sekunden, über eine der Übertragungen der Quelle. Es wird nichts geschrieben und nichts in der Statistik gezählt.",
+  "diagnostics.speed.remote.none": "Es ist keine Remote-Quelle eingerichtet.",
+  "diagnostics.speed.remote.pick": "Remote-Quelle",
+  "diagnostics.speed.remote.test": "Quelle testen",
+  "diagnostics.speed.unsupported":
+    "Für Debrid-Dienste und BitTorrent gibt es keinen Geschwindigkeitstest: Ein ehrlicher Wert braucht eine Datei oder einen Schwarm, die Sie selbst wählen.",
+  "diagnostics.speed.kv.target": "Getestet",
+  "diagnostics.speed.note.no_articles":
+    "Es standen keine Artikel zum Herunterladen bereit; nur die Verbindung wurde gemessen.",
+  "diagnostics.speed.note.no_job":
+    "Im Verlauf gibt es noch keinen Auftrag mit Artikeln, daher wurde nur die Verbindung gemessen. Fügen Sie einen Auftrag hinzu und wiederholen Sie den Test.",
+  "diagnostics.speed.code.not_supported":
+    "Für {protocol} gibt es keinen Geschwindigkeitstest.",
+  "diagnostics.speed.code.target_required":
+    "Wählen Sie aus, was getestet werden soll.",
+  "diagnostics.speed.code.target_invalid":
+    "Die Adresse muss eine http- oder https-Adresse sein.",
+  "diagnostics.speed.code.no_such_target":
+    "Diesen Server oder diese Quelle gibt es nicht mehr.",
+  "diagnostics.speed.code.invalid": "Die Anfrage kann nicht ausgeführt werden.",
+  "diagnostics.speed.code.busy":
+    "Ein Geschwindigkeitstest läuft bereits. Warten Sie, bis er endet, oder brechen Sie ihn ab.",
+  "diagnostics.speed.code.slots_busy":
+    "Downloads belegen alle Verbindungen, die dieses Protokoll erlaubt, daher lief der Test nicht. Versuchen Sie es erneut, wenn sie fertig sind.",
+  "diagnostics.speed.code.unavailable": "Dieser Test ist nicht verfügbar.",
+  "diagnostics.speed.code.connect_failed":
+    "Verbindung nicht möglich: {reason}.",
+  "diagnostics.speed.code.no_articles":
+    "Es konnte kein Artikel heruntergeladen werden: {reason}.",
+  "diagnostics.speed.code.fetch_failed":
+    "Der Abruf ist fehlgeschlagen: {reason}.",
+  "diagnostics.speed.code.http_status": "Der Server antwortete mit {status}.",
+  "diagnostics.speed.code.empty": "Es wurde nichts empfangen.",
+  "diagnostics.speed.code.no_file":
+    "Die Remote-Quelle enthält keine lesbare Datei.",
+  "diagnostics.speed.code.failed": "Der Test ist fehlgeschlagen.",
+  "diagnostics.speed.reason.timeout":
+    "die Verbindung hat das Zeitlimit überschritten",
+  "diagnostics.speed.reason.dns_failed": "der Hostname wurde nicht gefunden",
+  "diagnostics.speed.reason.connection_refused":
+    "die Verbindung wurde abgelehnt",
+  "diagnostics.speed.reason.tls_failed":
+    "die gesicherte Verbindung ist fehlgeschlagen",
+  "diagnostics.speed.reason.connection_lost":
+    "die Verbindung wurde unterbrochen",
+  "diagnostics.speed.reason.auth_failed": "die Anmeldung wurde abgelehnt",
+  "diagnostics.speed.reason.blocked_address":
+    "private Adressen sind gesperrt (siehe Einstellungen für Web-Downloads)",
+  "diagnostics.speed.reason.articles_missing":
+    "der Server hat die Artikel nicht mehr",
+  "diagnostics.speed.reason.failed": "ein Fehler ist aufgetreten",
 } satisfies Record<keyof typeof health, string>;

@@ -562,6 +562,9 @@ type errorBody struct {
 	Field string `json:"field,omitempty"`
 	// Reason is a stable machine code for a refusal (see /jobs/{id}/force).
 	Reason string `json:"reason,omitempty"`
+	// Code is the code the web app renders in the user's language, with Params (the speed tests,
+	// GONZBD-349); Error stays the English text.
+	Code string `json:"code,omitempty"`
 	// Params are the values a client puts in the text of Reason (for kind_not_supported, the kind);
 	// absent when the reason has none.
 	Params map[string]string `json:"params,omitempty"`

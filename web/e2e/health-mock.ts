@@ -126,6 +126,8 @@ function fresh() {
       ],
     } as unknown,
     network: null as unknown,
+    http: null as unknown,
+    remotes: [] as unknown[],
     settings: { ...settings },
   };
 }

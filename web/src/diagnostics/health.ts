@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import { useLive } from "../events/useEventStream.ts";
 import { t } from "../i18n/index.ts";
+import { speedErrorText } from "./speedText.ts";
 
 // Shapes of GET /api/v1/health and /api/v1/speedtests (internal/syshealth).
 
@@ -64,17 +65,40 @@ export interface NetworkFigure {
   capped: boolean;
 }
 
-export type SpeedTestKind = "server" | "disk" | "network";
+export type SpeedTestKind = "server" | "disk" | "network" | "http" | "remote";
+
+/** What a test of one protocol measured: a web address or a remote source. */
+export interface ProbeFigure {
+  target: string;
+  proxy?: string;
+  bytes: number;
+  first_byte_ms: number;
+  seconds: number;
+  bytes_per_sec: number;
+  capped: boolean;
+}
 
 export interface SpeedTestResult {
   id: string;
   kind: SpeedTestKind;
+  protocol?: "usenet" | "http" | "remote";
+  /** The id of the server or remote source tested; never an address. */
+  target?: string;
+  /** Bytes, seconds and bytes per second the run measured, whatever its kind. */
+  bytes: number;
+  seconds: number;
+  bytes_per_sec: number;
   state: "running" | "done" | "failed" | "cancelled" | "skipped";
   started_at: string;
   finished_at?: string;
   paused_downloads: boolean;
   error?: string;
+  error_code?: string;
+  error_params?: Record<string, unknown>;
   note?: string;
+  note_code?: string;
+  note_params?: Record<string, unknown>;
+  probe?: ProbeFigure;
   server?: ServerFigure;
   disks?: DiskFigure[];
   network?: NetworkFigure;
@@ -85,11 +109,19 @@ export interface SpeedTests {
   servers: SpeedTestResult[];
   disk: SpeedTestResult | null;
   network: SpeedTestResult | null;
+  /** The last http test and the last test of each remote source. */
+  http: SpeedTestResult | null;
+  remotes: SpeedTestResult[];
   settings: { network_url: string; default_network_url: string };
 }
 
-const message = (e: unknown) =>
-  e instanceof Error ? e.message : t("common.somethingWentWrong");
+const message = (e: unknown) => {
+  if (e instanceof ApiError && e.code) {
+    const words = speedErrorText(e.code, e.params);
+    if (words) return words;
+  }
+  return e instanceof Error ? e.message : t("common.somethingWentWrong");
+};
 
 const HEALTH_POLL_MS = 60000;
 
@@ -146,7 +178,10 @@ export function useHealth() {
 export const SPEED_POLL_MS = 1500;
 
 export interface TestRequest {
-  kind: SpeedTestKind;
+  kind?: SpeedTestKind;
+  /** A test of one protocol: the target is a server id, an address or a remote source id. */
+  protocol?: "usenet" | "http" | "remote";
+  target?: string;
   server_id?: string;
   pause_downloads: boolean;
 }
@@ -263,4 +298,23 @@ export function useTestableServers() {
     };
   }, []);
   return servers;
+}
+
+/** The remote sources a remote test can be run against. */
+export function useTestableRemoteSources() {
+  const [sources, setSources] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    let alive = true;
+    api<{ sources: { id: string; name: string }[] }>(
+      "/api/v1/remote-sources",
+    ).then(
+      (l) =>
+        alive && setSources(l.sources.map((s) => ({ id: s.id, name: s.name }))),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return sources;
 }

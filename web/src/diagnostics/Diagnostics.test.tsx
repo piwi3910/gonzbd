@@ -672,6 +672,8 @@ const speed = (over: Partial<SpeedTests> = {}): SpeedTests => ({
   servers: [],
   disk: null,
   network: null,
+  http: null,
+  remotes: [],
   settings: {
     network_url: "https://files.example/100M.bin",
     default_network_url: "https://files.example/100M.bin",
@@ -778,6 +780,9 @@ describe("Diagnostics speed tests", () => {
             state: "running",
             started_at: "2026-05-01T12:00:00Z",
             paused_downloads: false,
+            bytes: 0,
+            seconds: 0,
+            bytes_per_sec: 0,
           },
         });
         return new Response("{}", { status: 202 });
@@ -815,6 +820,50 @@ describe("Diagnostics speed tests", () => {
     ).toBeTruthy();
   });
 
+  // The web address and a remote source are tested by protocol and target; no address is filled in for the user.
+  it("starts an http test with the address typed and a remote test with the chosen source", async () => {
+    const { api } = setup({
+      ...idle,
+      "GET /api/v1/health": healthReport,
+      "GET /api/v1/speedtests": speed(),
+      "GET /api/v1/remote-sources": {
+        sources: [{ id: "rs_1", name: "Seedbox" }],
+        kinds: ["sftp"],
+      },
+      "POST /api/v1/speedtests": () => new Response("{}", { status: 202 }),
+      ...serverRoute,
+    });
+    const user = userEvent.setup();
+    const address = await screen.findByRole("textbox", {
+      name: "Address to fetch",
+    });
+    expect((address as HTMLInputElement).value).toBe("");
+    const test = screen.getByRole("button", { name: "Test address" });
+    expect((test as HTMLButtonElement).disabled).toBe(true);
+    await user.type(address, "https://files.example/big.bin");
+    await user.click(test);
+    await user.click(
+      await screen.findByRole("button", { name: "Test source" }),
+    );
+    await waitFor(() =>
+      expect(api.calls.filter((c) => c.method === "POST")).toHaveLength(2),
+    );
+    const sent = api.calls
+      .filter((c) => c.method === "POST")
+      .map((c) => JSON.parse(String(c.body)));
+    expect(sent).toEqual([
+      {
+        protocol: "http",
+        target: "https://files.example/big.bin",
+        pause_downloads: false,
+      },
+      { protocol: "remote", target: "rs_1", pause_downloads: false },
+    ]);
+    expect(
+      screen.getByText(/Debrid services and BitTorrent have no speed test/),
+    ).toBeTruthy();
+  });
+
   it("sends pause_downloads when the box is ticked", async () => {
     const { api } = setup({
       ...idle,
@@ -849,6 +898,9 @@ describe("Diagnostics speed tests", () => {
           state: "running",
           started_at: "2026-05-01T12:00:00Z",
           paused_downloads: false,
+          bytes: 0,
+          seconds: 0,
+          bytes_per_sec: 0,
         },
       }),
       "DELETE /api/v1/speedtests/current": () =>
@@ -877,6 +929,9 @@ describe("Diagnostics speed tests", () => {
             started_at: "2026-05-01T12:00:00Z",
             finished_at: "2026-05-01T12:00:10Z",
             paused_downloads: false,
+            bytes: 0,
+            seconds: 0,
+            bytes_per_sec: 0,
             server: {
               server_id: "s1",
               server_name: "Main",
@@ -899,6 +954,9 @@ describe("Diagnostics speed tests", () => {
           started_at: "2026-05-01T12:00:00Z",
           finished_at: "2026-05-01T12:00:10Z",
           paused_downloads: false,
+          bytes: 0,
+          seconds: 0,
+          bytes_per_sec: 0,
           disks: [
             {
               role: "incomplete",
@@ -926,6 +984,9 @@ describe("Diagnostics speed tests", () => {
           started_at: "2026-05-01T12:00:00Z",
           finished_at: "2026-05-01T12:00:00Z",
           paused_downloads: false,
+          bytes: 0,
+          seconds: 0,
+          bytes_per_sec: 0,
           note: "No test file address is set, so the network test was skipped.",
         },
       }),

@@ -34,6 +34,14 @@ Credentials belong to a source and are never taken from a pasted link.
 
 Bytes appear as protocol `remote` in the statistics.
 
+## Speed test
+
+Diagnostics can read the largest file in a source's folder (the folder and the
+folders directly in it), for at most 64 MB in 15 seconds, to show what the link to
+that source gives. It takes one of the source's transfers and gives up when jobs
+hold them all, writes nothing and is not counted in the statistics. See
+[Speed tests](../usage.md#speed-tests).
+
 ## Measurements
 
 There are no benchmark results for remote file downloads.

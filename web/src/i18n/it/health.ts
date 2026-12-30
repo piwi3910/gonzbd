@@ -193,4 +193,63 @@ export const itHealth = {
   "diagnostics.speed.kv.transferredCapped":
     "{size} in {seconds} (interrotto al limite)",
   "diagnostics.speed.seconds": "{seconds} s",
+  "diagnostics.speed.running.http": "Recupero dell'indirizzo…",
+  "diagnostics.speed.running.httpPaused":
+    "Recupero dell'indirizzo (download in pausa)…",
+  "diagnostics.speed.running.remote": "Lettura dalla sorgente remota…",
+  "diagnostics.speed.running.remotePaused":
+    "Lettura dalla sorgente remota (download in pausa)…",
+  "diagnostics.speed.http.title": "Indirizzo web",
+  "diagnostics.speed.http.note":
+    "Recupera l’indirizzo inserito come fa un download web: tramite il suo proxy, le regole sugli indirizzi e gli accessi salvati. Legge al massimo 64 MB in 15 secondi, non scrive nulla e non viene conteggiato nelle statistiche. Nessun indirizzo viene scelto al posto tuo.",
+  "diagnostics.speed.http.url": "Indirizzo da recuperare",
+  "diagnostics.speed.http.test": "Prova l’indirizzo",
+  "diagnostics.speed.remote.title": "Sorgente remota",
+  "diagnostics.speed.remote.note":
+    "Legge il file più grande nella cartella della sorgente, al massimo 64 MB in 15 secondi, usando uno dei trasferimenti della sorgente. Non viene scritto nulla e nulla viene conteggiato nelle statistiche.",
+  "diagnostics.speed.remote.none": "Nessuna sorgente remota configurata.",
+  "diagnostics.speed.remote.pick": "Sorgente remota",
+  "diagnostics.speed.remote.test": "Prova la sorgente",
+  "diagnostics.speed.unsupported":
+    "I servizi debrid e BitTorrent non hanno un test di velocità: un valore onesto richiede un file o uno swarm scelti da te.",
+  "diagnostics.speed.kv.target": "Testato",
+  "diagnostics.speed.note.no_articles":
+    "Non c’erano articoli da scaricare; è stata misurata solo la connessione.",
+  "diagnostics.speed.note.no_job":
+    "Nella cronologia non c’è ancora alcun lavoro con articoli, quindi è stata misurata solo la connessione. Aggiungi un lavoro e ripeti il test.",
+  "diagnostics.speed.code.not_supported":
+    "Non esiste un test di velocità per {protocol}.",
+  "diagnostics.speed.code.target_required": "Scegli cosa provare.",
+  "diagnostics.speed.code.target_invalid":
+    "L’indirizzo deve essere http o https.",
+  "diagnostics.speed.code.no_such_target":
+    "Quel server o quella sorgente non esiste più.",
+  "diagnostics.speed.code.invalid": "La richiesta non può essere eseguita.",
+  "diagnostics.speed.code.busy":
+    "Un test di velocità è già in corso. Attendi che finisca o annullalo.",
+  "diagnostics.speed.code.slots_busy":
+    "I download stanno usando tutte le connessioni consentite da questo protocollo, quindi il test non è stato eseguito. Riprova quando saranno finiti.",
+  "diagnostics.speed.code.unavailable": "Questo test non è disponibile.",
+  "diagnostics.speed.code.connect_failed": "Impossibile connettersi: {reason}.",
+  "diagnostics.speed.code.no_articles":
+    "Non è stato possibile scaricare alcun articolo: {reason}.",
+  "diagnostics.speed.code.fetch_failed":
+    "Il recupero non è riuscito: {reason}.",
+  "diagnostics.speed.code.http_status": "Il server ha risposto {status}.",
+  "diagnostics.speed.code.empty": "Non è stato ricevuto nulla.",
+  "diagnostics.speed.code.no_file":
+    "La sorgente remota non contiene file da leggere.",
+  "diagnostics.speed.code.failed": "Il test non è riuscito.",
+  "diagnostics.speed.reason.timeout": "la connessione è scaduta",
+  "diagnostics.speed.reason.dns_failed": "il nome host non è stato trovato",
+  "diagnostics.speed.reason.connection_refused":
+    "la connessione è stata rifiutata",
+  "diagnostics.speed.reason.tls_failed": "la connessione sicura non è riuscita",
+  "diagnostics.speed.reason.connection_lost": "la connessione è stata persa",
+  "diagnostics.speed.reason.auth_failed": "l’accesso è stato rifiutato",
+  "diagnostics.speed.reason.blocked_address":
+    "gli indirizzi privati sono bloccati (vedi le impostazioni dei download web)",
+  "diagnostics.speed.reason.articles_missing":
+    "il server non ha più gli articoli",
+  "diagnostics.speed.reason.failed": "si è verificato un errore",
 } satisfies Record<keyof typeof health, string>;

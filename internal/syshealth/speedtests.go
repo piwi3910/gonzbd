@@ -20,6 +20,10 @@ const (
 	KindServer  = "server"
 	KindDisk    = "disk"
 	KindNetwork = "network"
+	// KindHTTP is a timed fetch from an address the user gives; KindRemote is a timed read from a
+	// remote source (GONZBD-349).
+	KindHTTP   = "http"
+	KindRemote = "remote"
 )
 
 // States of a test run.
@@ -45,6 +49,10 @@ const (
 	MaxServerBytes = 64 << 20
 	// MaxNetworkBytes caps what the network test downloads.
 	MaxNetworkBytes = 64 << 20
+	// MaxProbeBytes caps what the http and the remote test read.
+	MaxProbeBytes = 64 << 20
+	// probeSeconds is the longest the http and the remote test run.
+	probeSeconds = 15
 	// serverWorkers is how many connections the server test opens at most.
 	serverWorkers = 4
 	// diskBytes is what the disk test writes to each folder at most.
@@ -65,6 +73,11 @@ var ErrNoSuchServer = errors.New("syshealth: no such server")
 type Request struct {
 	Kind     string `json:"kind"`
 	ServerID string `json:"server_id,omitempty"`
+	// Protocol and Target ask for a test by protocol (GONZBD-349): usenet (Target is a server id), http
+	// (an address) or remote (a remote source id). With a protocol, Kind is not read. debrid and torrent
+	// have no honest test and are refused with speedtest_not_supported.
+	Protocol string `json:"protocol,omitempty"`
+	Target   string `json:"target,omitempty"`
 	// Articles and Seconds lower the count and the time of a server test.
 	Articles int `json:"articles,omitempty"`
 	Seconds  int `json:"seconds,omitempty"`
@@ -72,6 +85,9 @@ type Request struct {
 	// if it was not paused already. Without it nothing is paused and the
 	// figure includes whatever the downloads use.
 	PauseDownloads bool `json:"pause_downloads"`
+
+	// codesOnly is set by normalize for a test asked for by protocol: its result carries codes, no text.
+	codesOnly bool
 }
 
 // ServerFigure is what a server test measured.
@@ -118,21 +134,51 @@ type NetworkFigure struct {
 	Capped bool `json:"capped"`
 }
 
+// ProbeFigure is what the http and the remote test measured.
+type ProbeFigure struct {
+	// Target is what was read: the address without credentials or secret query values, or the name of the
+	// remote source.
+	Target      string  `json:"target"`
+	Proxy       string  `json:"proxy,omitempty"`
+	Bytes       int64   `json:"bytes"`
+	FirstByteMs int64   `json:"first_byte_ms"`
+	Seconds     float64 `json:"seconds"`
+	BytesPerSec float64 `json:"bytes_per_sec"`
+	// Capped says the test ended on its byte or time limit before the file ended.
+	Capped bool `json:"capped"`
+}
+
 // Result is one run.
 type Result struct {
-	ID         string     `json:"id"`
-	Kind       string     `json:"kind"`
-	State      string     `json:"state"`
-	StartedAt  time.Time  `json:"started_at"`
-	FinishedAt *time.Time `json:"finished_at,omitempty"`
+	ID   string `json:"id"`
+	Kind string `json:"kind"`
+	// Protocol is usenet, http or remote for a test of one protocol; empty for the disk and the network test.
+	Protocol string `json:"protocol,omitempty"`
+	// Target is the id of the server or remote source tested; an address is never echoed, it may carry a secret.
+	Target string `json:"target,omitempty"`
+	// Bytes, Seconds and BytesPerSec are what the run measured whatever its kind (the sum of the folders
+	// for the disk test); zero until it ended or when it measured nothing.
+	Bytes       int64      `json:"bytes"`
+	Seconds     float64    `json:"seconds"`
+	BytesPerSec float64    `json:"bytes_per_sec"`
+	State       string     `json:"state"`
+	StartedAt   time.Time  `json:"started_at"`
+	FinishedAt  *time.Time `json:"finished_at,omitempty"`
 	// Paused says downloads were paused for the run.
 	Paused bool `json:"paused_downloads"`
 	// Error is why a run failed; Note is a plain remark such as why it was skipped.
-	Error   string           `json:"error,omitempty"`
-	Note    string           `json:"note,omitempty"`
-	Server  *ServerFigure    `json:"server,omitempty"`
-	Disks   []DiskTestFigure `json:"disks,omitempty"`
-	Network *NetworkFigure   `json:"network,omitempty"`
+	// ErrorCode and NoteCode say the same as a code with parameters, which the web app renders in the
+	// user's language. A test asked for by protocol answers with them only: Error and Note stay empty.
+	Error       string           `json:"error,omitempty"`
+	ErrorCode   string           `json:"error_code,omitempty"`
+	ErrorParams map[string]any   `json:"error_params,omitempty"`
+	Note        string           `json:"note,omitempty"`
+	NoteCode    string           `json:"note_code,omitempty"`
+	NoteParams  map[string]any   `json:"note_params,omitempty"`
+	Probe       *ProbeFigure     `json:"probe,omitempty"`
+	Server      *ServerFigure    `json:"server,omitempty"`
+	Disks       []DiskTestFigure `json:"disks,omitempty"`
+	Network     *NetworkFigure   `json:"network,omitempty"`
 }
 
 // Snapshot is what the API shows: the run in progress and the last result of
@@ -142,6 +188,9 @@ type Snapshot struct {
 	Servers []Result `json:"servers"`
 	Disk    *Result  `json:"disk"`
 	Network *Result  `json:"network"`
+	// HTTP is the last http test; Remotes the last test of each remote source (GONZBD-349).
+	HTTP    *Result  `json:"http"`
+	Remotes []Result `json:"remotes"`
 }
 
 // TestDeps are what the tests need from the rest of the app.
@@ -160,6 +209,16 @@ type TestDeps struct {
 	Client func() *http.Client
 	// ProxyLabel names the outbound proxy without credentials, "" for none.
 	ProxyLabel func() string
+	// Slots takes up to want connection slots of the server's account for the test and never waits; got is
+	// how many it took (0 when jobs hold them all), release gives them back. Nil takes none: the server's
+	// own connections only.
+	Slots func(s servers.Server, want int) (got int, release func())
+	// HTTPProbe fetches an address for a speed test through the client of web downloads, with its address
+	// policy and its per-host limit; ErrSlotsBusy, ErrBadAddress and *StatusError tell why it failed.
+	HTTPProbe func(ctx context.Context, raw string, maxBytes int64, limit time.Duration) (ProbeFigure, error)
+	// RemoteProbe reads a remote source for a speed test within its transfer limit; ErrNoSuchTarget,
+	// ErrSlotsBusy and ErrNoFile tell why it failed.
+	RemoteProbe func(ctx context.Context, sourceID string, maxBytes int64, limit time.Duration) (ProbeFigure, error)
 	// Pause pauses downloads when they are running and returns the function
 	// that resumes them; resume is nil when they were paused already.
 	Pause func(ctx context.Context) (resume func(), err error)
@@ -179,6 +238,8 @@ type Tests struct {
 	servers map[string]Result
 	disk    *Result
 	network *Result
+	http    *Result
+	remotes map[string]Result
 	seq     int
 	wg      sync.WaitGroup
 }
@@ -191,7 +252,7 @@ func NewTests(d TestDeps) *Tests {
 	if d.Context == nil {
 		d.Context = context.Background()
 	}
-	return &Tests{d: d, servers: map[string]Result{}}
+	return &Tests{d: d, servers: map[string]Result{}, remotes: map[string]Result{}}
 }
 
 // Wait blocks until the run in progress has ended.
@@ -201,7 +262,7 @@ func (t *Tests) Wait() { t.wg.Wait() }
 func (t *Tests) Snapshot() Snapshot {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	s := Snapshot{Servers: []Result{}}
+	s := Snapshot{Servers: []Result{}, Remotes: []Result{}}
 	if t.cur != nil {
 		c := *t.cur
 		s.Current = &c
@@ -209,7 +270,10 @@ func (t *Tests) Snapshot() Snapshot {
 	for _, r := range t.servers {
 		s.Servers = append(s.Servers, r)
 	}
-	s.Disk, s.Network = t.disk, t.network
+	for _, r := range t.remotes {
+		s.Remotes = append(s.Remotes, r)
+	}
+	s.Disk, s.Network, s.HTTP = t.disk, t.network, t.http
 	return s
 }
 
@@ -239,19 +303,15 @@ func (t *Tests) Cancel() bool {
 }
 
 // Start begins a run in the background. It returns ErrBusy while another test
-// runs, so two tests never overlap.
+// runs, so two tests never overlap. A request that cannot be run returns a
+// *Msg whose code the API passes on.
 func (t *Tests) Start(req Request) (Result, error) {
-	switch req.Kind {
-	case KindServer:
-		if req.ServerID == "" {
-			return Result{}, errors.New("server_id is required for a server test")
-		}
-	case KindDisk, KindNetwork:
-	default:
-		return Result{}, fmt.Errorf("kind must be %q, %q or %q", KindServer, KindDisk, KindNetwork)
+	req, err := normalize(req)
+	if err != nil {
+		return Result{}, err
 	}
 	if req.Articles < 0 || req.Seconds < 0 {
-		return Result{}, errors.New("articles and seconds cannot be negative")
+		return Result{}, &Msg{Code: CodeInvalid, Text: "articles and seconds cannot be negative"}
 	}
 	t.mu.Lock()
 	if t.cur != nil {
@@ -259,7 +319,7 @@ func (t *Tests) Start(req Request) (Result, error) {
 		return Result{}, ErrBusy
 	}
 	t.seq++
-	res := &Result{ID: fmt.Sprintf("st-%d", t.seq), Kind: req.Kind, State: StateRunning, StartedAt: t.d.Now().UTC()}
+	res := &Result{ID: fmt.Sprintf("st-%d", t.seq), Kind: req.Kind, Protocol: req.Protocol, Target: targetID(req), State: StateRunning, StartedAt: t.d.Now().UTC()}
 	ctx, cancel := context.WithCancel(t.d.Context)
 	t.cur, t.cancel = res, cancel
 	out := *res
@@ -286,11 +346,12 @@ func (t *Tests) run(ctx context.Context, req Request, res *Result) {
 		}
 	}
 	var (
-		srv  *ServerFigure
-		disk []DiskTestFigure
-		net  *NetworkFigure
-		note string
-		err  error
+		srv   *ServerFigure
+		disk  []DiskTestFigure
+		net   *NetworkFigure
+		probe *ProbeFigure
+		note  *Msg
+		err   error
 	)
 	switch req.Kind {
 	case KindServer:
@@ -299,22 +360,38 @@ func (t *Tests) run(ctx context.Context, req Request, res *Result) {
 		disk, err = t.diskTest(ctx)
 	case KindNetwork:
 		net, note, err = t.networkTest(ctx)
+	case KindHTTP:
+		probe, err = t.probeTest(ctx, req, t.d.HTTPProbe)
+	case KindRemote:
+		probe, err = t.probeTest(ctx, req, t.d.RemoteProbe)
 	}
 	fin := t.d.Now().UTC()
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	res.FinishedAt, res.Paused, res.Note = &fin, pausedOK, note
-	res.Server, res.Disks, res.Network = srv, disk, net
+	res.FinishedAt, res.Paused = &fin, pausedOK
+	res.Server, res.Disks, res.Network, res.Probe = srv, disk, net, probe
+	if note != nil {
+		res.NoteCode, res.NoteParams = note.Code, note.Params
+		if !req.codesOnly {
+			res.Note = note.Text
+		}
+	}
 	switch {
 	case ctx.Err() != nil && errors.Is(context.Cause(ctx), context.Canceled) && t.d.Context.Err() == nil:
 		res.State = StateCancelled
 	case err != nil:
-		res.State, res.Error = StateFailed, err.Error()
+		res.State = StateFailed
+		m := asMsg(err)
+		res.ErrorCode, res.ErrorParams = m.Code, m.Params
+		if !req.codesOnly {
+			res.Error = err.Error()
+		}
 	case req.Kind == KindNetwork && net == nil:
 		res.State = StateSkipped
 	default:
 		res.State = StateDone
 	}
+	res.Bytes, res.Seconds, res.BytesPerSec = figures(srv, disk, net, probe)
 	final := *res
 	switch req.Kind {
 	case KindServer:
@@ -327,36 +404,64 @@ func (t *Tests) run(ctx context.Context, req Request, res *Result) {
 		t.disk = &final
 	case KindNetwork:
 		t.network = &final
+	case KindHTTP:
+		t.http = &final
+	case KindRemote:
+		t.remotes[req.Target] = final
 	}
 	t.cur, t.cancel = nil, nil
+}
+
+// figures is the bytes, the seconds and the speed a run measured, whatever its kind.
+func figures(srv *ServerFigure, disk []DiskTestFigure, net *NetworkFigure, probe *ProbeFigure) (int64, float64, float64) {
+	switch {
+	case srv != nil:
+		return srv.Bytes, srv.Seconds, srv.BytesPerSec
+	case net != nil:
+		return net.Bytes, net.Seconds, net.BytesPerSec
+	case probe != nil:
+		return probe.Bytes, probe.Seconds, probe.BytesPerSec
+	}
+	var n int64
+	var sec float64
+	for _, d := range disk {
+		if d.Error == "" {
+			n += d.Bytes
+			sec += d.Seconds
+		}
+	}
+	if sec > 0 {
+		return n, sec, float64(n) / sec
+	}
+	return n, sec, 0
 }
 
 // serverTest connects like the connection test of the Servers screen, then
 // downloads articles over a few connections until the count, the time or the
 // byte limit is reached.
-func (t *Tests) serverTest(ctx context.Context, req Request) (*ServerFigure, string, error) {
+func (t *Tests) serverTest(ctx context.Context, req Request) (*ServerFigure, *Msg, error) {
 	if t.d.Server == nil {
-		return nil, "", errors.New("server tests are not available")
+		return nil, nil, &Msg{Code: CodeUnavailable, Text: "server tests are not available"}
 	}
 	s, err := t.d.Server(ctx, req.ServerID)
 	if err != nil {
 		if errors.Is(err, servers.ErrNotFound) {
-			return nil, "", ErrNoSuchServer
+			return nil, nil, ErrNoSuchServer
 		}
-		return nil, "", err
+		return nil, nil, err
 	}
 	fig := &ServerFigure{ServerID: s.ID, ServerName: s.Name}
 	conn := servers.Test(ctx, s)
 	fig.ConnectMs = conn.LatencyMs
 	if !conn.OK {
-		return fig, "", errors.New(conn.Message)
+		return fig, nil, &Msg{Code: CodeConnectFailed, Params: map[string]any{"reason": reasonText(conn.Message)}, Text: conn.Message}
 	}
 	if t.d.Articles == nil {
-		return fig, "No articles to download were available; only the connection was timed.", nil
+		return fig, &Msg{Code: NoteNoArticles, Text: "No articles to download were available; only the connection was timed."}, nil
 	}
 	ids, from, aerr := t.d.Articles(ctx)
 	if aerr != nil || len(ids) == 0 {
-		return fig, "No job with articles is in the history yet, so only the connection was timed. Add a job and run the test again.", nil
+		return fig, &Msg{Code: NoteNoJob, Text: "No job with articles is in the history yet, so only the connection was timed. Add a job and run the test again."}, nil
 	}
 	fig.ArticleSource = from
 	want := req.Articles
@@ -370,6 +475,16 @@ func (t *Tests) serverTest(ctx context.Context, req Request) (*ServerFigure, str
 	}
 	limit := time.Duration(min(secs, MaxSeconds)) * time.Second
 	workers := max(1, min(serverWorkers, s.MaxConns))
+	if t.d.Slots != nil {
+		// The connections come out of the account's allowance, the one the downloads share, and only
+		// what is free: a test never takes a connection a job waits for.
+		got, release := t.d.Slots(s, workers)
+		if got < 1 {
+			return fig, nil, &Msg{Code: CodeSlotsBusy, Params: map[string]any{"protocol": ProtocolUsenet}, Text: "every connection of the server is in use by downloads"}
+		}
+		defer release()
+		workers = got
+	}
 	fig.Connections = workers
 
 	tctx, cancel := context.WithTimeout(ctx, limit)
@@ -428,19 +543,22 @@ func (t *Tests) serverTest(ctx context.Context, req Request) (*ServerFigure, str
 		fig.PerConnBytesPerSec = fig.BytesPerSec / float64(workers)
 	}
 	if ctx.Err() != nil {
-		return fig, "", ctx.Err()
+		return fig, nil, ctx.Err()
 	}
 	if fig.Articles == 0 {
 		msg := "no article could be downloaded"
+		reason := "failed"
 		switch {
 		case lastErr != "":
 			msg += ": " + lastErr
+			reason = reasonText(lastErr)
 		case fig.Missing > 0:
 			msg += ": the server no longer has the articles of the sampled job"
+			reason = "articles_missing"
 		}
-		return fig, "", errors.New(msg)
+		return fig, nil, &Msg{Code: CodeNoArticles, Params: map[string]any{"reason": reason}, Text: msg}
 	}
-	return fig, "", nil
+	return fig, nil, nil
 }
 
 // diskTest writes and syncs a temporary file in each folder and deletes it.
@@ -471,17 +589,17 @@ func (t *Tests) diskTest(ctx context.Context) ([]DiskTestFigure, error) {
 }
 
 // networkTest downloads the test file through the outbound proxy.
-func (t *Tests) networkTest(ctx context.Context) (*NetworkFigure, string, error) {
+func (t *Tests) networkTest(ctx context.Context) (*NetworkFigure, *Msg, error) {
 	raw := ""
 	if t.d.NetworkURL != nil {
 		raw = t.d.NetworkURL(ctx)
 	}
 	if raw == "" {
-		return nil, "No test file address is set, so the network test was skipped. Enter the address of a file to download, or leave the test out.", nil
+		return nil, &Msg{Code: NoteNoURL, Text: "No test file address is set, so the network test was skipped. Enter the address of a file to download, or leave the test out."}, nil
 	}
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return nil, "", errors.New("the test file address is not an http or https address")
+		return nil, nil, &Msg{Code: CodeTargetInvalid, Text: "the test file address is not an http or https address"}
 	}
 	client := http.DefaultClient
 	if t.d.Client != nil {
@@ -495,20 +613,20 @@ func (t *Tests) networkTest(ctx context.Context) (*NetworkFigure, string, error)
 	defer cancel()
 	req, err := http.NewRequestWithContext(tctx, http.MethodGet, raw, nil)
 	if err != nil {
-		return nil, "", errors.New("the test file address cannot be used")
+		return nil, nil, &Msg{Code: CodeTargetInvalid, Text: "the test file address cannot be used"}
 	}
 	req.Header.Set("User-Agent", "gonzo-speedtest")
 	start := time.Now()
 	resp, err := client.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
-			return fig, "", ctx.Err()
+			return fig, nil, ctx.Err()
 		}
-		return fig, "", errors.New("could not fetch the test file: " + scrub(err, raw))
+		return fig, nil, &Msg{Code: CodeFetchFailed, Params: map[string]any{"reason": reasonOf(err)}, Text: "could not fetch the test file: " + scrub(err, raw)}
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return fig, "", fmt.Errorf("the test file address answered %s", resp.Status)
+		return fig, nil, &Msg{Code: CodeHTTPStatus, Params: map[string]any{"status": resp.StatusCode}, Text: fmt.Sprintf("the test file address answered %s", resp.Status)}
 	}
 	fig.FirstByteMs = time.Since(start).Milliseconds()
 	first := time.Now()
@@ -520,17 +638,17 @@ func (t *Tests) networkTest(ctx context.Context) (*NetworkFigure, string, error)
 	}
 	if err != nil {
 		if ctx.Err() != nil {
-			return fig, "", ctx.Err()
+			return fig, nil, ctx.Err()
 		}
-		return fig, "", errors.New("the download of the test file broke off: " + scrub(err, raw))
+		return fig, nil, &Msg{Code: CodeFetchFailed, Params: map[string]any{"reason": reasonOf(err)}, Text: "the download of the test file broke off: " + scrub(err, raw)}
 	}
 	if fig.Seconds > 0 {
 		fig.BytesPerSec = float64(fig.Bytes) / fig.Seconds
 	}
 	if fig.Bytes == 0 {
-		return fig, "", errors.New("the test file was empty")
+		return fig, nil, &Msg{Code: CodeEmpty, Text: "the test file was empty"}
 	}
-	return fig, "", nil
+	return fig, nil, nil
 }
 
 // redactURL is u without credentials or query, safe to show and log.

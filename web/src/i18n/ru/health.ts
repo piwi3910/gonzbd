@@ -193,4 +193,61 @@ export const ruHealth = {
   "diagnostics.speed.kv.transferredCapped":
     "{size} за {seconds} (остановлено на лимите)",
   "diagnostics.speed.seconds": "{seconds} с",
+  "diagnostics.speed.running.http": "Загрузка по адресу…",
+  "diagnostics.speed.running.httpPaused":
+    "Загрузка по адресу (загрузки приостановлены)…",
+  "diagnostics.speed.running.remote": "Чтение из удалённого источника…",
+  "diagnostics.speed.running.remotePaused":
+    "Чтение из удалённого источника (загрузки приостановлены)…",
+  "diagnostics.speed.http.title": "Веб-адрес",
+  "diagnostics.speed.http.note":
+    "Загружает введённый адрес так же, как веб-загрузка: через её прокси, правила адресов и сохранённые учётные данные. Читает не более 64 МБ за 15 секунд, ничего не записывает и не входит в статистику. Адрес за вас не выбирается.",
+  "diagnostics.speed.http.url": "Адрес для загрузки",
+  "diagnostics.speed.http.test": "Проверить адрес",
+  "diagnostics.speed.remote.title": "Удалённый источник",
+  "diagnostics.speed.remote.note":
+    "Читает самый большой файл в папке источника, не более 64 МБ за 15 секунд, используя одну из передач источника. Ничего не записывается и не входит в статистику.",
+  "diagnostics.speed.remote.none": "Удалённые источники не настроены.",
+  "diagnostics.speed.remote.pick": "Удалённый источник",
+  "diagnostics.speed.remote.test": "Проверить источник",
+  "diagnostics.speed.unsupported":
+    "Для сервисов debrid и BitTorrent теста скорости нет: честный результат требует файла или раздачи, которые вы выбираете сами.",
+  "diagnostics.speed.kv.target": "Проверено",
+  "diagnostics.speed.note.no_articles":
+    "Не нашлось статей для загрузки; измерено только соединение.",
+  "diagnostics.speed.note.no_job":
+    "В истории ещё нет задания со статьями, поэтому измерено только соединение. Добавьте задание и запустите проверку снова.",
+  "diagnostics.speed.code.not_supported": "Для {protocol} теста скорости нет.",
+  "diagnostics.speed.code.target_required": "Выберите, что проверять.",
+  "diagnostics.speed.code.target_invalid":
+    "Адрес должен быть адресом http или https.",
+  "diagnostics.speed.code.no_such_target":
+    "Этого сервера или источника больше нет.",
+  "diagnostics.speed.code.invalid": "Запрос выполнить нельзя.",
+  "diagnostics.speed.code.busy":
+    "Проверка скорости уже выполняется. Дождитесь её окончания или отмените её.",
+  "diagnostics.speed.code.slots_busy":
+    "Загрузки заняли все соединения, которые разрешает этот протокол, поэтому проверка не запускалась. Повторите, когда они завершатся.",
+  "diagnostics.speed.code.unavailable": "Эта проверка недоступна.",
+  "diagnostics.speed.code.connect_failed": "Не удалось подключиться: {reason}.",
+  "diagnostics.speed.code.no_articles":
+    "Не удалось загрузить ни одной статьи: {reason}.",
+  "diagnostics.speed.code.fetch_failed": "Не удалось загрузить: {reason}.",
+  "diagnostics.speed.code.http_status": "Сервер ответил кодом {status}.",
+  "diagnostics.speed.code.empty": "Ничего не получено.",
+  "diagnostics.speed.code.no_file":
+    "В удалённом источнике нет файла для чтения.",
+  "diagnostics.speed.code.failed": "Проверка не удалась.",
+  "diagnostics.speed.reason.timeout": "время ожидания соединения истекло",
+  "diagnostics.speed.reason.dns_failed": "имя хоста не найдено",
+  "diagnostics.speed.reason.connection_refused": "соединение отклонено",
+  "diagnostics.speed.reason.tls_failed":
+    "не удалось установить защищённое соединение",
+  "diagnostics.speed.reason.connection_lost": "соединение потеряно",
+  "diagnostics.speed.reason.auth_failed": "вход отклонён",
+  "diagnostics.speed.reason.blocked_address":
+    "частные адреса заблокированы (см. настройки веб-загрузок)",
+  "diagnostics.speed.reason.articles_missing":
+    "на сервере больше нет этих статей",
+  "diagnostics.speed.reason.failed": "произошла ошибка",
 } satisfies Record<keyof typeof health, string>;

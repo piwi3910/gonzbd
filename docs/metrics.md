@@ -394,6 +394,14 @@ secret URL parameters are removed from every file: by `internal/redact`, by
 field name in the JSON files and by searching for the configured secret values
 themselves.
 
+## Speed tests per protocol
+
+The Diagnostics screen can measure one protocol on request: a Usenet server, a web address you type, or a remote
+source (`POST /api/v1/speedtests`, GONZBD-349; see [Speed tests](usage.md#speed-tests)). A test is a
+measurement, not traffic: its bytes are not counted in `/metrics`, the statistics, the quotas or the speed graph,
+and nothing is written to disk. The last result of each is kept in memory (it is gone after a restart) and shown
+on the Diagnostics screen with the speed in the user's unit.
+
 ## Diagnostic benchmark
 
 The Diagnostics view starts the diagnostic benchmark

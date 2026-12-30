@@ -61,3 +61,15 @@ func (s *sem) peakUsed() int {
 	defer s.mu.Unlock()
 	return s.peak
 }
+
+// tryAcquire takes a free slot if there is one and never waits.
+func (s *sem) tryAcquire() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.used >= s.cap {
+		return false
+	}
+	s.used++
+	s.peak = max(s.peak, s.used)
+	return true
+}

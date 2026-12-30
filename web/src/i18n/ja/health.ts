@@ -190,4 +190,61 @@ export const jaHealth = {
   "diagnostics.speed.kv.transferredValue": "{seconds}で {size}",
   "diagnostics.speed.kv.transferredCapped": "{seconds}で {size} (上限で停止)",
   "diagnostics.speed.seconds": "{seconds} 秒",
+  "diagnostics.speed.running.http": "アドレスを取得中…",
+  "diagnostics.speed.running.httpPaused":
+    "アドレスを取得中（ダウンロードは一時停止中）…",
+  "diagnostics.speed.running.remote": "リモートソースから読み込み中…",
+  "diagnostics.speed.running.remotePaused":
+    "リモートソースから読み込み中（ダウンロードは一時停止中）…",
+  "diagnostics.speed.http.title": "Webアドレス",
+  "diagnostics.speed.http.note":
+    "入力したアドレスを、Webダウンロードと同じ方法（そのプロキシ、アドレスのルール、保存済みのログイン）で取得します。15秒間に最大64 MBを読み込み、何も書き込まず、統計にも計上されません。アドレスが自動で選ばれることはありません。",
+  "diagnostics.speed.http.url": "取得するアドレス",
+  "diagnostics.speed.http.test": "アドレスをテスト",
+  "diagnostics.speed.remote.title": "リモートソース",
+  "diagnostics.speed.remote.note":
+    "ソースのフォルダー内で最大のファイルを、ソースの転送枠を1つ使って、15秒間に最大64 MB読み込みます。何も書き込まず、統計にも計上されません。",
+  "diagnostics.speed.remote.none": "リモートソースが設定されていません。",
+  "diagnostics.speed.remote.pick": "リモートソース",
+  "diagnostics.speed.remote.test": "ソースをテスト",
+  "diagnostics.speed.unsupported":
+    "DebridサービスとBitTorrentには速度テストがありません。信頼できる数値を得るには、ご自身で選んだファイルまたはスウォームが必要です。",
+  "diagnostics.speed.kv.target": "テスト対象",
+  "diagnostics.speed.note.no_articles":
+    "ダウンロードできる記事がなかったため、接続時間のみを計測しました。",
+  "diagnostics.speed.note.no_job":
+    "履歴に記事を含むジョブがまだないため、接続時間のみを計測しました。ジョブを追加してもう一度テストしてください。",
+  "diagnostics.speed.code.not_supported":
+    "{protocol} の速度テストはありません。",
+  "diagnostics.speed.code.target_required": "テスト対象を選んでください。",
+  "diagnostics.speed.code.target_invalid":
+    "アドレスは http または https である必要があります。",
+  "diagnostics.speed.code.no_such_target":
+    "そのサーバーまたはソースはもう存在しません。",
+  "diagnostics.speed.code.invalid": "このリクエストは実行できません。",
+  "diagnostics.speed.code.busy":
+    "速度テストはすでに実行中です。終了を待つか、キャンセルしてください。",
+  "diagnostics.speed.code.slots_busy":
+    "ダウンロードがこのプロトコルで許可されている接続をすべて使用しているため、テストは実行されませんでした。ダウンロードが終わってからもう一度お試しください。",
+  "diagnostics.speed.code.unavailable": "このテストは利用できません。",
+  "diagnostics.speed.code.connect_failed": "接続できませんでした: {reason}。",
+  "diagnostics.speed.code.no_articles":
+    "記事をダウンロードできませんでした: {reason}。",
+  "diagnostics.speed.code.fetch_failed": "取得に失敗しました: {reason}。",
+  "diagnostics.speed.code.http_status": "サーバーが {status} を返しました。",
+  "diagnostics.speed.code.empty": "何も受信しませんでした。",
+  "diagnostics.speed.code.no_file":
+    "リモートソースに読み込めるファイルがありません。",
+  "diagnostics.speed.code.failed": "テストに失敗しました。",
+  "diagnostics.speed.reason.timeout": "接続がタイムアウトしました",
+  "diagnostics.speed.reason.dns_failed": "ホスト名が見つかりませんでした",
+  "diagnostics.speed.reason.connection_refused": "接続が拒否されました",
+  "diagnostics.speed.reason.tls_failed": "セキュア接続に失敗しました",
+  "diagnostics.speed.reason.connection_lost": "接続が切断されました",
+  "diagnostics.speed.reason.auth_failed": "ログインが拒否されました",
+  "diagnostics.speed.reason.blocked_address":
+    "プライベートアドレスはブロックされています（Webダウンロードの設定を参照）",
+  "diagnostics.speed.reason.articles_missing":
+    "サーバーに記事がもう残っていません",
+  "diagnostics.speed.reason.failed": "エラーが発生しました",
 } satisfies Record<keyof typeof health, string>;

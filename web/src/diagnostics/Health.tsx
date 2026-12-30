@@ -16,7 +16,13 @@ import type {
   SpeedTestKind,
   SpeedTestResult,
 } from "./health.ts";
-import { useHealth, useSpeedTests, useTestableServers } from "./health.ts";
+import {
+  useHealth,
+  useSpeedTests,
+  useTestableRemoteSources,
+  useTestableServers,
+} from "./health.ts";
+import { SpeedTestRow } from "./SpeedTestRow.tsx";
 import { checkName, findingText, fixLabel } from "./healthText.ts";
 import { ago } from "./model.ts";
 import { hrefFor } from "../router.ts";
@@ -327,6 +333,18 @@ const runningText = (kind: SpeedTestKind, paused: boolean): string => {
           ? "diagnostics.speed.running.networkPaused"
           : "diagnostics.speed.running.network",
       );
+    case "http":
+      return t(
+        paused
+          ? "diagnostics.speed.running.httpPaused"
+          : "diagnostics.speed.running.http",
+      );
+    case "remote":
+      return t(
+        paused
+          ? "diagnostics.speed.running.remotePaused"
+          : "diagnostics.speed.running.remote",
+      );
   }
 };
 
@@ -335,8 +353,11 @@ export function SpeedTests() {
   useSpeedMode();
   const tests = useSpeedTests();
   const servers = useTestableServers();
+  const remotes = useTestableRemoteSources();
   const [pause, setPause] = useState(false);
   const [pick, setPick] = useState("");
+  const [remotePick, setRemotePick] = useState("");
+  const [webUrl, setWebUrl] = useState("");
   const [url, setUrl] = useState<string | null>(null);
   if (!tests.available) return null;
   const data = tests.data;
@@ -347,12 +368,16 @@ export function SpeedTests() {
   const lastServer = data?.servers.find(
     (s) => s.server?.server_id === serverId,
   );
+  const remoteId = remotePick || remotes[0]?.id || "";
+  const lastRemote = data?.remotes.find((r) => r.target === remoteId);
   const run = (kind: SpeedTestKind) =>
     void tests.start({
       kind,
       pause_downloads: pause,
       server_id: kind === "server" ? serverId : undefined,
     });
+  const runProtocol = (protocol: "http" | "remote", target: string) =>
+    void tests.start({ protocol, target, pause_downloads: pause });
   return (
     <section className="az-card gz-dg-panel" aria-labelledby="dg-speed">
       <div className="gz-dg-head">
@@ -492,7 +517,61 @@ export function SpeedTests() {
           </Button>
           <Outcome r={data?.network} />
         </div>
+
+        <div className="gz-st__block">
+          <h3 className="gz-st__title">
+            <Icon name="globe" size={14} /> {t("diagnostics.speed.http.title")}
+          </h3>
+          <p className="gz-dg-note">{t("diagnostics.speed.http.note")}</p>
+          <Input
+            label={t("diagnostics.speed.http.url")}
+            value={webUrl}
+            disabled={busy}
+            placeholder="https://"
+            onChange={(e) => setWebUrl(e.target.value)}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="gauge"
+            disabled={busy || webUrl.trim() === ""}
+            onClick={() => runProtocol("http", webUrl.trim())}
+          >
+            {t("diagnostics.speed.http.test")}
+          </Button>
+          <SpeedTestRow result={data?.http} />
+        </div>
+
+        <div className="gz-st__block">
+          <h3 className="gz-st__title">
+            <Icon name="folder-open" size={14} />{" "}
+            {t("diagnostics.speed.remote.title")}
+          </h3>
+          <p className="gz-dg-note">{t("diagnostics.speed.remote.note")}</p>
+          {remotes.length === 0 ? (
+            <p className="gz-dg-note">{t("diagnostics.speed.remote.none")}</p>
+          ) : (
+            <Select
+              label={t("diagnostics.speed.remote.pick")}
+              options={remotes.map((s) => ({ value: s.id, label: s.name }))}
+              value={remoteId}
+              disabled={busy}
+              onChange={(e) => setRemotePick(e.target.value)}
+            />
+          )}
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="gauge"
+            disabled={busy || !remoteId}
+            onClick={() => runProtocol("remote", remoteId)}
+          >
+            {t("diagnostics.speed.remote.test")}
+          </Button>
+          <SpeedTestRow result={lastRemote} />
+        </div>
       </div>
+      <p className="gz-dg-note">{t("diagnostics.speed.unsupported")}</p>
     </section>
   );
 }

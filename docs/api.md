@@ -706,6 +706,20 @@ ran, or the last check of a watched folder), kept in memory, so after a restart 
 checked again. The test of an edit that is not saved says nothing about the
 stored account or source and is not kept.
 
+### Speed tests
+
+`GET /api/v1/speedtests` (read scope) answers the run in progress (`null` when none), the last result of each
+server, of the disk test, of the network test, of the `http` test and of each remote source (`remotes`), and the
+settings. `POST /api/v1/speedtests` (admin scope) starts one run: either the older `kind` (`server`, `disk`,
+`network`) or, since GONZBD-349, a `protocol` with a `target`: `usenet` (a server id), `http` (an address you type; it
+goes through the client of web downloads, so the address policy, the outbound proxy and the saved credentials of the
+host apply) or `remote` (a remote source id). `debrid` and `torrent` answer 400 with the code
+`speedtest_not_supported`; a missing or invalid target answers `speedtest_target_required` or
+`speedtest_target_invalid`; a run already going answers 409 with `speedtest_busy`. A result carries `bytes`,
+`seconds` and `bytes_per_sec` (numbers), and a failure or remark as `error_code` and `error_params` or `note_code`
+and `note_params`, never as text, so the web app words it in the user's language. The address of the `http` test is
+never echoed. See [Speed tests](usage.md#speed-tests).
+
 ### Sources
 
 `GET /api/v1/sources` (GONZBD-304, read scope) lists every source in one answer with one state model: each
