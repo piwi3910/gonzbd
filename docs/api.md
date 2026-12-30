@@ -89,6 +89,12 @@ add Gonzo to Sonarr, Radarr and Prowlarr is in
 HTTPS from a Let's Encrypt certificate has its own endpoint, `GET` and
 `PUT /api/v1/settings/network/acme` (off by default), described in the
 [reference](api-reference.md) and in [reverse-proxy.md](reverse-proxy.md#gonzos-own-https-lets-encrypt).
+The answer and the body carry `challenge` (`http-01`, the default, or `dns-01`). With `dns-01` no inbound
+port is needed and wildcard names (`*.example.com`) are accepted: `dns_provider` is `cloudflare` or `rfc2136`,
+with `dns_zone`, `dns_server`, `dns_key_name` and `dns_key_algorithm` for RFC 2136. `dns_secret` (the Cloudflare
+API token or the base64 TSIG secret) is never returned: the answer shows `********` while one is stored, sending
+the mask or leaving it out keeps it, and an empty string removes it. A refused DNS change shows as the
+`dns_provider_failed` error code with the provider and operation, never the credential.
 
 Traffic marking (DSCP) has its own endpoint, `GET` and `PUT /api/v1/settings/network/dscp`,
 described in the [reference](api-reference.md) and in [network-qos.md](network-qos.md).

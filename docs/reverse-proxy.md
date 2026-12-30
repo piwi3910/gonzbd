@@ -159,15 +159,17 @@ already run one or share the host name.
 
 Set it with `PUT /api/v1/settings/network/acme` (see the [API reference](api-reference.md)):
 
-| Field              | Meaning                                                                                                  |
-| ------------------ | -------------------------------------------------------------------------------------------------------- |
-| `enabled`          | Off until set.                                                                                           |
-| `domains`          | The host names on the one certificate. No wildcards (they need DNS-01) and no IP addresses.              |
-| `email`            | Optional; where the authority sends expiry notices.                                                      |
-| `directory`        | `production` (default), `staging` or the URL of another ACME directory.                                  |
-| `accept_terms`     | Must be `true` to turn it on: you accept the authority's terms of service.                               |
-| `https_listen`     | Where HTTPS is served, default `:8443`. Map public port 443 to it.                                      |
-| `challenge_listen` | Optional extra address for the HTTP-01 challenge (for example `:80`); empty uses the main listener only. |
+| Field                                                                                       | Meaning                                                                                                    |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `enabled`                                                                                   | Off until set.                                                                                             |
+| `domains`                                                                                   | The host names on the one certificate. No IP addresses; a wildcard such as `*.example.com` needs `dns-01`. |
+| `email`                                                                                     | Optional; where the authority sends expiry notices.                                                        |
+| `directory`                                                                                 | `production` (default), `staging` or the URL of another ACME directory.                                    |
+| `accept_terms`                                                                              | Must be `true` to turn it on: you accept the authority's terms of service.                                 |
+| `https_listen`                                                                              | Where HTTPS is served, default `:8443`. Map public port 443 to it.                                         |
+| `challenge_listen`                                                                          | Optional extra address for the HTTP-01 challenge (for example `:80`); empty uses the main listener only.   |
+| `challenge`                                                                                 | `http-01` (default) or `dns-01`, see below.                                                                |
+| `dns_provider`, `dns_zone`, `dns_server`, `dns_key_name`, `dns_key_algorithm`, `dns_secret` | The DNS-01 settings, see below.                                                                            |
 
 Turning it on without `accept_terms` or a domain answers 400.
 
@@ -178,6 +180,33 @@ simplest mapping is public port 80 to Gonzo's HTTP port and public port 443 to
 `https_listen`. A container that runs as a normal user cannot bind ports below
 1024 itself; map them in Docker or the router instead. Plain HTTP stays
 available on the main port: Gonzo does not redirect it.
+
+**DNS-01 (no inbound port).** Behind NAT, or for a wildcard name, set
+`challenge` to `dns-01`. Gonzo then proves the name by creating a TXT record at
+`_acme-challenge.<name>` in your DNS zone, waits about 20 seconds for it to
+spread, asks the authority to check it and removes the record again, after
+success and after failure. Nothing needs to reach Gonzo from the internet, so
+the port 80 mapping above is not needed (`challenge_listen` is ignored). The
+list of providers is short on purpose, and there are no command hooks:
+
+| `dns_provider` | Settings                                                                                                                                                                                                                                                                                                          |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cloudflare`   | `dns_secret` is an API token with the permission Zone, DNS, Edit for the zone (add Zone, Zone, Read to let Gonzo find the zone; or name it in `dns_zone`).                                                                                                                                                        |
+| `rfc2136`      | A name server that takes signed dynamic updates (BIND, Knot, PowerDNS): `dns_server` (`host` or `host:port`, default port 53, over TCP), `dns_zone` (the zone to update), `dns_key_name`, `dns_key_algorithm` (`hmac-sha256` by default, `hmac-sha384`, `hmac-sha512`) and `dns_secret` (the base64 TSIG secret). |
+
+Names that are CNAMEs to another zone (delegation of `_acme-challenge`) are not
+followed: the zone you name must hold the record. A certificate for
+`example.com` and `*.example.com` needs two TXT records at the same name, which
+Gonzo makes one after the other and removes one by one. A wrong token or a
+refused update is reported as the failure `dns_provider_failed` with the
+provider, the step and the provider's status; the credential is never in it.
+
+**The credential is a secret.** `dns_secret` is stored apart from the rest of
+the setting, shown as `********` by the API (sending the mask back keeps it, an
+empty value removes it), masked in logs and diagnostics, and in a backup only
+in its encrypted entry (the instance backup key or the passphrase), like the
+passwords of news servers. Masking is not encryption: the value is stored in
+the database as it is.
 
 **Try staging first.** Let's Encrypt limits failed validations and
 certificates per name. Set `directory` to `staging` until the certificate is
@@ -197,4 +226,3 @@ only; Gonzo writes nothing else for this, so the root filesystem can stay
 read-only. They are not part of backups and never appear in logs or the API:
 after a restore the certificate is requested again. If you use the HTTPS
 address, set `GONZO_PUBLIC_URL` (for passkeys) to it.
-

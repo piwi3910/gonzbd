@@ -1,6 +1,7 @@
 package acmetls_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -30,6 +31,9 @@ type rig struct {
 	clock  *testClock
 	mu     sync.Mutex
 	events []acmetls.Event
+	// domains override the names of cfg when set; logs holds what a logger from logger() wrote.
+	domains []string
+	logs    bytes.Buffer
 }
 
 type testClock struct {

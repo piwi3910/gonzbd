@@ -216,11 +216,14 @@ shown as `********` and is kept when the pane saves the masked form back.
 
 Off by default: `GET`/`PUT /api/v1/settings/network/acme` (stored as the setting
 `acme`) let Gonzo get and renew a certificate for its own HTTPS port through
-ACME (HTTP-01), as an alternative to a reverse proxy. A saved change applies
+ACME (HTTP-01, or DNS-01 with Cloudflare or RFC 2136 for a host that no inbound port
+reaches and for wildcard names), as an alternative to a reverse proxy. A saved change applies
 without a restart. The fields, the ports to map, the staging directory, the
 renewal window and the failure backoff are described in
 [reverse-proxy.md](reverse-proxy.md#gonzos-own-https-lets-encrypt). The account
-key, certificate and key live under `<state_dir>/acme`, owner-only (`0600`).
+key, certificate and key live under `<state_dir>/acme`, owner-only (`0600`). The DNS
+provider credential of DNS-01 is the secret setting `acme_dns_secret`: masked in
+the API and logs, and in a backup only in its encrypted entry.
 
 ### Update check
 

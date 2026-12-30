@@ -2895,7 +2895,9 @@ paths:
         status.state is off, pending (on, no certificate yet), issuing, ready (a certificate is
         served) or failed (the last attempt failed; a certificate may still be served). A failure is a
         code with parameters: directory_unreachable, account_failed, order_failed, challenge_failed,
-        finalize_failed, store_failed, rate_limited, no_solver or listen_failed.
+        finalize_failed, store_failed, rate_limited, no_solver, dns_provider_failed (the DNS provider of
+        the DNS-01 challenge refused or could not be reached; params provider, op, status and a short
+        detail without the credential) or listen_failed.
       responses:
         "200":
           description: The setting and the state of the certificate.
@@ -2909,7 +2911,15 @@ paths:
         Every field is optional; a field that is left out keeps its value. Turning it on needs
         accept_terms true and at least one domain, or the answer is 400 naming the field. A saved
         change applies at once: the HTTPS listener and the renewal start or stop without a restart.
-        Wildcard names and IP addresses are refused. directory is production, staging or the https
+        IP addresses are refused, and wildcard names (*.example.com) are accepted only with challenge
+        dns-01. challenge is http-01 (the default) or dns-01 (GONZBD-351): no inbound port is needed,
+        the TXT record at _acme-challenge.<name> is made through dns_provider (cloudflare or rfc2136)
+        and removed again after success and after failure. dns_secret is the provider credential (the
+        Cloudflare API token, or the base64 TSIG secret of RFC 2136): it is never returned, the answer
+        shows the mask ******** while one is stored; sending the mask or leaving the field out keeps
+        it, an empty string removes it. A 400 names the field and carries a stable code in reason
+        (for example terms_not_accepted, invalid_domain, dns_secret_missing) for the client to word.
+        directory is production, staging or the https
         URL of another ACME directory (http only for localhost). While it is on, the main listener
         also answers the HTTP-01 challenge, so mapping public port 80 to it is enough; challenge_listen
         adds a listener of its own for it.
@@ -2927,6 +2937,21 @@ paths:
                 accept_terms: { type: boolean }
                 https_listen: { type: string }
                 challenge_listen: { type: string }
+                challenge: { type: string, enum: [http-01, dns-01] }
+                dns_provider: { type: string, enum: ["", cloudflare, rfc2136] }
+                dns_zone: { type: string }
+                dns_server: { type: string }
+                dns_key_name: { type: string }
+                dns_key_algorithm:
+                  {
+                    type: string,
+                    enum: ["", hmac-sha256, hmac-sha384, hmac-sha512],
+                  }
+                dns_secret:
+                  {
+                    type: string,
+                    description: "The provider credential; the mask ******** keeps the stored one, empty removes it.",
+                  }
       responses:
         "200":
           description: The setting now stored.
@@ -14540,28 +14565,118 @@ components:
           { type: boolean, description: "A job added through the SABnzbd or qBittorrent compatible API is eligible too. Off by default: Sonarr and Radarr run their own retry." }
     AcmeSettings:
       type: object
-      required: [enabled, domains, email, directory, accept_terms, https_listen, challenge_listen, directory_url, status]
+      required:
+        [
+          enabled,
+          domains,
+          email,
+          directory,
+          accept_terms,
+          https_listen,
+          challenge_listen,
+          challenge,
+          dns_provider,
+          dns_zone,
+          dns_server,
+          dns_key_name,
+          dns_key_algorithm,
+          dns_secret,
+          directory_url,
+          status,
+        ]
       properties:
         enabled: { type: boolean, description: Off by default. }
-        domains: { type: array, items: { type: string }, description: The names on the one certificate. }
-        email: { type: string, description: Where the authority sends expiry notices; optional. }
+        domains:
+          {
+            type: array,
+            items: { type: string },
+            description: The names on the one certificate.,
+          }
+        email:
+          {
+            type: string,
+            description: Where the authority sends expiry notices; optional.,
+          }
         directory:
-          { type: string, description: "production, staging or an ACME directory URL." }
+          {
+            type: string,
+            description: "production, staging or an ACME directory URL.",
+          }
         accept_terms: { type: boolean }
         https_listen:
           { type: string, description: "Where HTTPS is served; default :8443." }
         challenge_listen:
-          { type: string, description: "An extra address that answers the HTTP-01 challenge; empty answers it on the main listener only." }
-        directory_url: { type: string, description: The ACME directory the setting resolves to. }
+          {
+            type: string,
+            description: "An extra address that answers the HTTP-01 challenge; empty answers it on the main listener only.",
+          }
+        challenge:
+          {
+            type: string,
+            enum: [http-01, dns-01],
+            description: "How the names are proved; http-01 by default.",
+          }
+        dns_provider:
+          {
+            type: string,
+            enum: ["", cloudflare, rfc2136],
+            description: "Who edits the DNS zone for dns-01.",
+          }
+        dns_zone:
+          {
+            type: string,
+            description: "The zone the challenge records go into; Cloudflare finds it when empty, RFC 2136 needs it.",
+          }
+        dns_server:
+          {
+            type: string,
+            description: "RFC 2136: the name server that takes updates, host or host:port (default port 53).",
+          }
+        dns_key_name:
+          { type: string, description: "RFC 2136: the TSIG key name." }
+        dns_key_algorithm:
+          {
+            type: string,
+            enum: ["", hmac-sha256, hmac-sha384, hmac-sha512],
+            description: "RFC 2136: the TSIG algorithm; hmac-sha256 by default.",
+          }
+        dns_secret:
+          {
+            type: string,
+            description: "A secret: never the value. The mask ******** while one is stored, empty when not.",
+          }
+        directory_url:
+          {
+            type: string,
+            description: The ACME directory the setting resolves to.,
+          }
         status:
           type: object
-          required: [state, domains, not_after, renew_at, next_attempt, failures]
+          required:
+            [state, domains, not_after, renew_at, next_attempt, failures]
           properties:
-            state: { type: string, enum: [off, pending, issuing, ready, failed] }
+            state:
+              { type: string, enum: [off, pending, issuing, ready, failed] }
             domains: { type: array, items: { type: string } }
-            not_after: { type: string, format: date-time, description: When the certificate in use expires; the zero time without one. }
-            renew_at: { type: string, format: date-time, description: When renewal starts, 30 days before expiry. }
-            next_attempt: { type: string, format: date-time, description: The earliest next attempt after a failure. }
+            not_after:
+              {
+                type: string,
+                format: date-time,
+                description: When the certificate in use expires; the zero time without one.,
+              }
+            renew_at:
+              {
+                type: string,
+                format: date-time,
+                description: When renewal starts,
+                30 days before expiry.,
+              }
+            next_attempt:
+              {
+                type: string,
+                format: date-time,
+                description: The earliest next attempt after a failure.,
+              }
             failures: { type: integer, description: Failed attempts in a row. }
             last_error:
               type: object

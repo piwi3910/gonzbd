@@ -20,9 +20,12 @@ import (
 func newACME(ctx context.Context, stateDir string, sets *settings.Store, srv *httpserver.Server, act *activity.Service,
 	proxy func(*http.Request) (*url.URL, error), logger *slog.Logger) *acmetls.Service {
 	solver := acmetls.NewHTTP01()
+	hc := &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{Proxy: proxy}}
 	mgr := acmetls.NewManager(acmetls.Options{
-		Store: acmetls.NewStore(stateDir), Solver: solver, Logger: logger, Report: acmeReporter(act),
-		HTTPClient: &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{Proxy: proxy}},
+		Store: acmetls.NewStore(stateDir), Solver: solver, Logger: logger, Report: acmeReporter(act), HTTPClient: hc,
+		DNS: func(c acmetls.Config) (acmetls.Solver, error) {
+			return acmetls.NewDNSSolver(c, acmetls.DNSPropagation, hc)
+		},
 	})
 	svc := &acmetls.Service{Manager: mgr, HTTP01: solver, Serve: srv.ServeTLS, Logger: logger, Context: ctx, Mount: srv.SetACMEChallenge}
 	raw, _, err := sets.Get(ctx, settings.KeyACME)
@@ -31,7 +34,10 @@ func newACME(ctx context.Context, stateDir string, sets *settings.Store, srv *ht
 		logger.Warn("ignoring the stored HTTPS certificate setting", "err", err, "parse", perr)
 		cfg = acmetls.Config{}.Normalize()
 	}
-	svc.Apply(cfg) // while on, the main listener answers the challenge too: mapping port 80 to it is enough
+	if secret, _, err := sets.Get(ctx, settings.KeyACMEDNSSecret); err == nil {
+		cfg.DNSSecret = secret
+	}
+	svc.Apply(cfg.Normalize()) // while on, the main listener answers the challenge too: mapping port 80 to it is enough
 	return svc
 }
 

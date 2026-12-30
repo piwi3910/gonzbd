@@ -33,6 +33,9 @@ const (
 	// KeyVerifyTLS is which classes of outbound calls verify certificates (GONZBD-345): a JSON object
 	// {"indexers":bool,"webhooks":bool,"remote":bool}; a class left out, or no value, verifies.
 	KeyVerifyTLS = "verify_tls"
+	// KeyACMEDNSSecret is the credential of the DNS provider for the DNS-01 challenge (GONZBD-351): a
+	// secret, kept apart from KeyACME so a backup holds it only in its encrypted entry.
+	KeyACMEDNSSecret = "acme_dns_secret" //nolint:gosec // a settings key, not a credential
 	// KeyUpdateCheck is "true" once an admin turned the release check on.
 	KeyUpdateCheck = "update_check_enabled"
 	// KeySpeedTestURL is the file the network speed test downloads (GONZBD-195).

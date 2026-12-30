@@ -1,5 +1,6 @@
 // Package acmetest is a small in-process ACME server (RFC 8555) for tests: it validates HTTP-01
-// challenges by fetching them and issues certificates from a throwaway CA. It does not check JWS
+// challenges by fetching them and DNS-01 challenges by asking a lookup function for the TXT records
+// (wildcard names included), and issues certificates from a throwaway CA. It does not check JWS
 // signatures; the client library is tested upstream. Tests never talk to Let's Encrypt.
 package acmetest
 
@@ -43,6 +44,7 @@ type Server struct {
 	now      func() time.Time
 	refuse   *refusal
 	invalid  bool
+	dns      func(name string) []string
 }
 
 type refusal struct {
@@ -54,6 +56,7 @@ type refusal struct {
 type authz struct {
 	domain, token, status string
 	thumb                 string
+	wildcard              bool
 }
 
 type order struct {
@@ -96,6 +99,14 @@ func (s *Server) FailOrders(status int, typ string, retryAfter int) {
 		return
 	}
 	s.refuse = &refusal{status, typ, retryAfter}
+}
+
+// SetDNS sets where DNS-01 challenges look: lookup returns the values of the TXT records at a name
+// such as "_acme-challenge.example.com" (no trailing dot). Without it every DNS-01 challenge fails.
+func (s *Server) SetDNS(lookup func(name string) []string) {
+	s.mu.Lock()
+	s.dns = lookup
+	s.mu.Unlock()
 }
 
 // FailValidation makes every challenge fail validation.
@@ -247,7 +258,8 @@ func (s *Server) newOrder(w http.ResponseWriter, h protected, payload []byte) {
 	for i, ident := range req.Identifiers {
 		aid := fmt.Sprintf("%s-%d", id, i)
 		tok := base64.RawURLEncoding.EncodeToString([]byte("token-" + aid))
-		s.authz[aid] = &authz{domain: ident.Value, token: tok, status: "pending", thumb: tp}
+		base, wild := strings.CutPrefix(ident.Value, "*.")
+		s.authz[aid] = &authz{domain: base, token: tok, status: "pending", thumb: tp, wildcard: wild}
 		o.domains = append(o.domains, ident.Value)
 		o.authzIDs = append(o.authzIDs, aid)
 	}
@@ -283,9 +295,13 @@ func (s *Server) getAuthz(w http.ResponseWriter, id string) {
 		}
 		return c
 	}
+	chals := []any{chal("http-01"), chal("dns-01")}
+	if a.wildcard {
+		chals = []any{chal("dns-01")} // a wildcard name is proved through DNS only
+	}
 	writeJSON(w, 200, map[string]any{
-		"status": a.status, "identifier": map[string]string{"type": "dns", "value": a.domain},
-		"challenges": []any{chal("http-01"), chal("dns-01")},
+		"status": a.status, "identifier": map[string]string{"type": "dns", "value": a.domain}, "wildcard": a.wildcard,
+		"challenges": chals,
 	})
 }
 
@@ -299,6 +315,12 @@ func (s *Server) acceptChallenge(w http.ResponseWriter, rest string) {
 	if typ == "http-01" && a.status == "pending" {
 		a.status = "invalid"
 		if !s.invalid && s.fetchChallenge(a) {
+			a.status = "valid"
+		}
+	}
+	if typ == "dns-01" && a.status == "pending" {
+		a.status = "invalid"
+		if !s.invalid && s.checkDNS(a) {
 			a.status = "valid"
 		}
 	}
@@ -320,6 +342,26 @@ func (s *Server) fetchChallenge(a *authz) bool {
 	defer func() { _ = resp.Body.Close() }()
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	return resp.StatusCode == 200 && string(b) == a.token+"."+a.thumb
+}
+
+// checkDNS does what an authority does for DNS-01: look for a TXT record at _acme-challenge.<name>
+// holding the digest of the key authorization.
+func (s *Server) checkDNS(a *authz) bool {
+	lookup := s.dns
+	if lookup == nil {
+		return false
+	}
+	sum := sha256.Sum256([]byte(a.token + "." + a.thumb))
+	want := base64.RawURLEncoding.EncodeToString(sum[:])
+	s.mu.Unlock() // the lookup may call back into the test's own provider
+	got := lookup("_acme-challenge." + a.domain)
+	s.mu.Lock()
+	for _, v := range got {
+		if v == want {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Server) getOrder(w http.ResponseWriter, id string) {
