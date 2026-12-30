@@ -225,6 +225,36 @@ port-check service from another network by yourself while a torrent is running.
 forward the port. They apply to the direct route only. Leave them off on a server:
 the router decides who may open ports, and a VPN has its own way to forward one.
 
+## Checking the trackers of your torrents
+
+`POST /api/v1/diagnostics/trackers/check` (admin scope) tells you which trackers of the torrents that
+are in the client right now (downloading or seeding) answer, and `GET /api/v1/diagnostics/trackers`
+(read scope) returns the result of the last check without sending anything.
+
+The tracker addresses of those torrents are grouped by scheme, host and port, and each group is tried
+once: an HTTP or HTTPS tracker gets a `HEAD` request to the root of its host (any HTTP answer counts as
+reachable, so a tracker that answers "not found" to the root is fine), a UDP tracker gets the connect
+request of BEP 15. The result of a host is `reachable`, `timed_out`, `refused`, `unresolved`, `failed`
+(for example a TLS error, or an address the address policy refuses) or `not_checkable`. The result lists
+the host, the port, the scheme and the number of torrents that name it, with the hosts that do not answer
+first. The announce path and its query, where a private tracker keeps your passkey, are never sent,
+kept or shown, and a tracker address that is not an `http`, `https` or `udp` address with a usable port
+is ignored (a `.torrent` file or a magnet link can name anything).
+
+The tries leave the way the client's tracker requests leave, never by another route:
+
+- **Interface:** bound to the interface's address; a family the interface has no address for is not
+  used, and nothing falls back to the default route.
+- **SOCKS5:** through the proxy, which resolves the tracker's name. UDP trackers are `not_checkable`
+  there, as the client does not use them on that route either.
+- **Direct:** the default route (and the outbound HTTP proxy for HTTP trackers), as the client does.
+
+While the kill switch holds (the path is down, or has not been looked at yet) nothing is sent: the answer
+is `state` `skipped` with the reason `path_down` and the `mode` of the path. A check tries at most 8 hosts
+at a time, gives each 8 seconds and looks at most 64 hosts (`unchecked` counts the rest). The result is
+kept: a new check within 30 seconds of the last one that sent something answers the kept result with
+`cached` true, so pressing the button repeatedly does not call the trackers repeatedly.
+
 ## Running Gonzo behind a VPN
 
 The strongest set-up is to give Gonzo the **network namespace of a VPN

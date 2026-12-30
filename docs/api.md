@@ -348,6 +348,17 @@ which a body `{"confirm": true}` does and stores; then `result` is `open`, `clos
 in the queue has `held_by.kind` `network` with the reason as `message`. See [Torrent
 network](torrents-network.md).
 
+`GET /api/v1/diagnostics/trackers` (read scope, GONZBD-347) returns the kept result of the check of all
+trackers of the torrents in the client and sends nothing; `POST /api/v1/diagnostics/trackers/check`
+(admin scope) runs it. `state` is `never`, `checked` or `skipped` (the kill switch holds: `reason`
+`path_down`, `params.mode` the mode of the path, nothing was sent). `hosts` lists `scheme`, `host`,
+`port`, `torrents` (how many active torrents name a tracker there), `result` (`reachable`, `timed_out`,
+`refused`, `unresolved`, `failed` or `not_checkable`) and `checked_at`, never an announce path or
+passkey; `summary` counts each result, `unchecked` the hosts beyond the cap of 64. A check goes over
+the torrent network path, tries at most 8 hosts at a time, and a check within 30 seconds of the last
+one answers the kept result with `cached` true and `next_check_at`. All texts are codes for the client
+to word. See [Torrent network](torrents-network.md#checking-the-trackers-of-your-torrents).
+
 #### Torrents from indexers and feeds
 
 `GET /api/v1/indexers/search` (GONZBD-232) lists usenet and torrent results in one

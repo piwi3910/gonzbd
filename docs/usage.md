@@ -414,6 +414,10 @@ simply not downloaded.
   tracker that does not say how many seeds and leechers it knows shows 0; a dash means no
   announce has worked yet). Whoever can see the job (its owner and the admins) can change its
   trackers; a cancelled job cannot be changed.
+  To see which tracker hosts of all your active torrents answer, use the tracker check of the
+  native API (`/api/v1/diagnostics/trackers`); it goes over the torrent network path, sends
+  nothing while the kill switch holds and shows hosts only, see [Torrent
+  network](torrents-network.md#checking-the-trackers-of-your-torrents).
 - **Limits.** A torrent can have its own download limit (the job's speed limit, as for any
   job), its own upload limit and a maximum of peers. They apply at once. A limit never lets a
   torrent run above the limits over it: the global limit, the limit of the BitTorrent
