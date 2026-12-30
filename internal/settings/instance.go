@@ -17,6 +17,10 @@ const (
 	// KeyNewsProxy is the SOCKS5 proxy news server connections go through
 	// unless a server has its own (GONZBD-183); empty means none.
 	KeyNewsProxy = "news_proxy"
+	// KeyDNSServers is the DNS servers Gonzo's outbound connections look names up at (GONZBD-343): a
+	// JSON array of "ip" or "ip:port" strings; empty means the system resolver. The torrent client
+	// bound to an interface or a SOCKS5 proxy never uses it.
+	KeyDNSServers = "dns_servers"
 	// KeyDSCP is the DSCP marking per traffic class (GONZBD-258), JSON written
 	// by the dscp package; empty means off.
 	KeyDSCP = "dscp"

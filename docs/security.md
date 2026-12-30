@@ -82,6 +82,11 @@ is reachable beyond a trusted network, and:
 
 See [Reverse proxy](reverse-proxy.md).
 
+Names that Gonzo looks up itself (news servers, indexers, debrid, web downloads,
+webhooks, push services, e-mail, the update check) are resolved at the DNS servers set in Settings, Network (`dns_servers`) when there are any, else the system resolver. The
+BitTorrent client never uses them, so no lookup of torrent traffic leaves the
+chosen interface or SOCKS5 proxy; see [Torrent network](torrents-network.md).
+
 ## Process and file safety
 
 - Runs as non-root, works with a read-only root filesystem and needs no

@@ -15,6 +15,7 @@ import (
 	"github.com/piwi3910/gonzo/internal/activity"
 	"github.com/piwi3910/gonzo/internal/buildinfo"
 	"github.com/piwi3910/gonzo/internal/config"
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"github.com/piwi3910/gonzo/internal/nntp"
 	"github.com/piwi3910/gonzo/internal/outbound"
 	"github.com/piwi3910/gonzo/internal/schedule"
@@ -250,6 +251,13 @@ type networkDTO struct {
 	// NewsProxy is the SOCKS5 proxy news server connections go through unless
 	// a server has its own, with any password masked; empty means none.
 	NewsProxy string `json:"news_proxy"`
+	// DNSServers are the DNS servers news servers, indexers, debrid and web downloads, webhooks and
+	// the update check look names up at, "ip" or "ip:port", at most 4; empty means the system
+	// resolver. The torrent client bound to an interface or SOCKS5 proxy never uses them.
+	DNSServers []string `json:"dns_servers"`
+	// DNSStatus is the last outcome per DNS server: code is empty when it answered, else
+	// dns_timeout, dns_unreachable or dns_servfail.
+	DNSStatus []netdns.Status `json:"dns_status"`
 	// Listen is the address the server listens on; it is set with
 	// GONZO_LISTEN and cannot be changed here.
 	Listen string `json:"listen"`
@@ -265,7 +273,7 @@ type networkDTO struct {
 }
 
 func (a *API) network(ctx context.Context) (networkDTO, error) {
-	d := networkDTO{TrustedProxies: []string{}, Provisioned: []string{}, Listen: a.runtime.Listen}
+	d := networkDTO{TrustedProxies: []string{}, Provisioned: []string{}, Listen: a.runtime.Listen, DNSServers: []string{}, DNSStatus: []netdns.Status{}}
 	d.Running.TrustedProxies = append([]string{}, a.runtime.TrustedProxies...)
 	d.Running.PublicURL = a.runtime.PublicURL
 	if a.settings == nil {
@@ -292,6 +300,14 @@ func (a *API) network(ctx context.Context) (networkDTO, error) {
 		return d, err
 	}
 	d.NewsProxy = outbound.Masked(np)
+	if raw, err := a.settings.String(ctx, settings.KeyDNSServers, ""); err != nil {
+		return d, err
+	} else if raw != "" {
+		_ = json.Unmarshal([]byte(raw), &d.DNSServers)
+	}
+	if a.dns != nil {
+		d.DNSStatus = a.dns.Status()
+	}
 	for _, k := range []string{"trusted_proxies", "public_url"} {
 		if a.runtime.Provisioned[k] {
 			d.Provisioned = append(d.Provisioned, k)
@@ -326,6 +342,7 @@ func (a *API) putNetwork(w http.ResponseWriter, r *http.Request) {
 		PublicURL      *string   `json:"public_url"`
 		OutboundProxy  *string   `json:"outbound_proxy"`
 		NewsProxy      *string   `json:"news_proxy"`
+		DNSServers     *[]string `json:"dns_servers"`
 	}
 	if !decodeBody(w, r, &body) {
 		return
@@ -333,6 +350,14 @@ func (a *API) putNetwork(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	var proxies []string
 	var public, out, news string
+	var dnsList []string
+	if body.DNSServers != nil {
+		var err error
+		if dnsList, err = netdns.Normalize(*body.DNSServers); err != nil {
+			writeFieldErr(w, "invalid DNS server", err.Error(), "dns_servers")
+			return
+		}
+	}
 	if body.TrustedProxies != nil {
 		if a.runtime.Provisioned["trusted_proxies"] {
 			writeFieldErr(w, "the trusted proxies are set outside the app", "GONZO_TRUSTED_PROXIES or the config file sets them; change them there", "trusted_proxies")
@@ -414,6 +439,16 @@ func (a *API) putNetwork(w http.ResponseWriter, r *http.Request) {
 				a.fail(w, err)
 				return
 			}
+		}
+	}
+	if body.DNSServers != nil {
+		b, _ := json.Marshal(dnsList)
+		if err := a.settings.Set(ctx, settings.KeyDNSServers, string(b)); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if a.dns != nil {
+			_ = a.dns.Set(dnsList)
 		}
 	}
 	a.note(r, "settings.network", activity.SourceSettings, activity.LevelInfo, "Network settings changed", "")

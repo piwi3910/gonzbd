@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"github.com/piwi3910/gonzo/internal/outbound"
 )
 
@@ -37,7 +38,7 @@ func NewHTTPClient(g outbound.Guard, tlsConf *tls.Config) *http.Client {
 	}
 	tr := &http.Transport{
 		Proxy:                 g.ProxyFor,
-		DialContext:           d.DialContext,
+		DialContext:           netdns.Dial(d),
 		TLSClientConfig:       tlsConf,
 		TLSHandshakeTimeout:   15 * time.Second,
 		ResponseHeaderTimeout: 60 * time.Second,

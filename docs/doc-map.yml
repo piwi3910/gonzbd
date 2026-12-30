@@ -208,6 +208,10 @@ rules:
       ]
     docs: [docs/network-qos.md]
 
+  - name: outbound DNS and IP family
+    code: [internal/netdns/**]
+    docs: [docs/configuration.md, docs/security.md]
+
   - name: backup and restore
     code: [internal/backup/**]
     docs: [docs/backup.md]

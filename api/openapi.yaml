@@ -2693,6 +2693,10 @@ paths:
         news_proxy is the SOCKS5 proxy news server connections go through
         unless a server has its own; it applies at once and its password is
         masked the same way.
+        dns_servers are the DNS servers news servers, indexers, debrid and web
+        downloads, webhooks and the update check look names up at (empty means
+        the system resolver); dns_status is the last outcome per server. The
+        torrent client bound to an interface or a SOCKS5 proxy never uses them.
         listen is read-only (GONZO_LISTEN).
       responses:
         "200":
@@ -2708,7 +2712,13 @@ paths:
         public_url is scheme://host[:port]; outbound_proxy is an http, https
         or socks5 address, or empty for none; news_proxy is a socks5 address
         (socks5://[user:password@]host:port) or empty. Sending the masked
-        password back keeps the stored one.
+        password back keeps the stored one. dns_servers is a list of at most
+        four IP addresses with an optional port ("1.1.1.1", "9.9.9.9:5353",
+        "[2606:4700:4700::1111]:53"), or empty for the system resolver; it
+        applies to the next lookup, no restart needed, and a server that does
+        not answer falls through to the next. The failure of a server is
+        reported as a code in dns_status (dns_timeout, dns_unreachable,
+        dns_servfail).
       requestBody:
         required: true
         content:
@@ -2720,6 +2730,7 @@ paths:
                 public_url: { type: string }
                 outbound_proxy: { type: string }
                 news_proxy: { type: string }
+                dns_servers: { type: array, maxItems: 4, items: { type: string } }
       responses:
         "200":
           description: The settings now stored.
@@ -14051,6 +14062,8 @@ components:
         - public_url
         - outbound_proxy
         - news_proxy
+        - dns_servers
+        - dns_status
         - listen
         - running
         - provisioned
@@ -14060,6 +14073,20 @@ components:
         public_url: { type: string }
         outbound_proxy: { type: string }
         news_proxy: { type: string }
+        dns_servers: { type: array, items: { type: string } }
+        dns_status:
+          type: array
+          description: The last outcome per configured DNS server, in list order.
+          items:
+            type: object
+            required: [server, at]
+            properties:
+              server: { type: string, description: "host:port" }
+              code:
+                type: string
+                enum: [dns_timeout, dns_unreachable, dns_servfail]
+                description: Empty when the server answered the last lookup.
+              at: { type: string, format: date-time, description: Zero when not used yet. }
         listen: { type: string }
         running:
           type: object

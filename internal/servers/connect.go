@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/piwi3910/gonzo/internal/netdns"
 	"github.com/piwi3910/gonzo/internal/nntp"
 )
 
@@ -154,7 +155,7 @@ func dial(ctx context.Context, s Server, onTLS func(tls.ConnectionState), onConn
 	if s.EffectiveProxy == "" {
 		// Through a proxy the proxy resolves the name, unless a family was
 		// chosen, which nntp.Dial then resolves itself.
-		ips, err := net.DefaultResolver.LookupIPAddr(ctx, s.Host)
+		ips, err := lookupIPAddr(ctx, s.Host)
 		if err != nil {
 			return dnsFailure(s, err)
 		}
@@ -241,4 +242,18 @@ func classify(s Server, err error) TestResult {
 		return TestResult{Stage: StageAuth, Message: "The server refused the connection: " + ne.Msg, Detail: detail}
 	}
 	return TestResult{Stage: StageAuth, Message: "The server did not greet us as an NNTP server should", Detail: detail}
+}
+
+// lookupIPAddr resolves a news server's name: through the DNS servers the admin chose when there
+// are any (GONZBD-343), else the system resolver.
+func lookupIPAddr(ctx context.Context, host string) ([]net.IPAddr, error) {
+	ips, err := netdns.LookupNetIP(ctx, "ip", host)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]net.IPAddr, 0, len(ips))
+	for _, ip := range ips {
+		out = append(out, net.IPAddr{IP: ip.AsSlice(), Zone: ip.Zone()})
+	}
+	return out, nil
 }

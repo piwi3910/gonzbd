@@ -172,6 +172,8 @@ const network = {
   public_url: "",
   outbound_proxy: "",
   news_proxy: "",
+  dns_servers: [],
+  dns_status: [],
   listen: ":8080",
   running: { trusted_proxies: ["10.0.0.0/8"], public_url: "" },
   provisioned: [],
