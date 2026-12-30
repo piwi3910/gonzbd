@@ -2326,7 +2326,8 @@ for (const theme of ["dark", "light"] as Theme[]) {
         w.path === "/api/v1/me/preferences" &&
         w.body?.includes("dashboard"),
     );
-    expect(JSON.parse(put!.body!).dashboard.cards).toHaveLength(21);
+    // The window is 1440 px wide, the regular size class: Done saves that size only (GONZBD-330).
+    expect(JSON.parse(put!.body!).dashboard.layouts.regular).toHaveLength(21);
   });
 
   test(`customize / ${theme} drags a card to a new place with the pointer and Cancel restores the layout`, async ({

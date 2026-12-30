@@ -14,6 +14,7 @@ import { queueList, queueSummary } from "../test/fixtures.ts";
 import { FakeEventSource, mockApi, session } from "../test/helpers.ts";
 
 // Edit mode of the dashboard (GONZBD-140): the live dashboard with its cards movable, at #/customize.
+// The test window is 1024 px wide, the compact size class (GONZBD-330), so a save names layouts.compact.
 
 const prefs = (cards: CardPlacement[] = DEFAULT_CARDS) => ({
   theme: "system",
@@ -253,7 +254,7 @@ describe("dashboard edit mode", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(saved(api)).toHaveLength(1));
-    const cards = saved(api)[0].dashboard.cards as CardPlacement[];
+    const cards = saved(api)[0].dashboard.layouts.compact as CardPlacement[];
     expect(cards.map((c) => c.id).slice(0, 2)).toEqual(["remaining", "speed"]);
     expect(cards.find((c) => c.id === "servers")?.hidden).toBe(true);
     await waitFor(() => expect(window.location.hash).toBe("#/dashboard"));
@@ -310,7 +311,7 @@ describe("dashboard edit mode", () => {
     expect(saved(api)).toHaveLength(0);
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(saved(api)).toHaveLength(1));
-    expect(saved(api)[0].dashboard.cards).toEqual(DEFAULT_CARDS);
+    expect(saved(api)[0].dashboard.layouts.compact).toEqual(DEFAULT_CARDS);
   });
 
   it("shows the error and stays in edit mode when saving fails", async () => {
@@ -354,7 +355,9 @@ describe("dashboard edit mode", () => {
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(saved(api)).toHaveLength(1));
     expect(
-      (saved(api)[0].dashboard.cards as CardPlacement[]).map((c) => c.id),
+      (saved(api)[0].dashboard.layouts.compact as CardPlacement[]).map(
+        (c) => c.id,
+      ),
     ).toEqual(["queue", "speed", "servers", "bottleneck"]);
   });
 });

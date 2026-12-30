@@ -57,7 +57,10 @@ changes and restores the layout from before; **Reset to default** brings the sta
 into the editor, and **Done** saves it. A section whose cards are all hidden disappears. The order of
 the cards decides the order inside the top cards and inside each section. A layout you saved before the
 protocol cards existed gets them once, in the places the default layout has them; a card you remove
-afterwards stays removed. The phone layout has
+afterwards stays removed. The layout is kept for each screen size: compact (a window up to 1100 px wide,
+the phone included), regular (up to 1599 px) and wide (1600 px and more). Customize edits the layout of the size of
+the window you are in, and resizing the window switches to the layout of the new size without a reload. A layout
+saved before sizes existed is used for all three until you edit one. The phone layout has
 its own dashboard, with the same split, and a bottom navigation bar ([Phone and desktop app](mobile.md)); its
 Customize entry edits the same layout, with the cards in one column.
 
