@@ -2026,6 +2026,7 @@
   "queue.queueTable.propagation": "Oczekiwanie na propagację",
   "queue.queueTable.propagationUntil": "Oczekiwanie na propagację do {time}",
   "queue.queueTable.protocolOff": "Wstrzymano: {protocol} jest wyłączony",
+  "queue.queueTable.protocolPaused": "Wstrzymano: {protocol} jest wstrzymany",
   "queue.queueTable.remote.downloading": "W usłudze debrid {pct}%",
   "queue.queueTable.remote.queued": "Oczekiwanie w usłudze debrid",
   "queue.queueTable.removeMenu": "Usuń…",

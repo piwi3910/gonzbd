@@ -2026,6 +2026,7 @@
   "queue.queueTable.propagation": "Wartet auf Verbreitung",
   "queue.queueTable.propagationUntil": "Wartet auf Verbreitung bis {time}",
   "queue.queueTable.protocolOff": "Pausiert: {protocol} ist ausgeschaltet",
+  "queue.queueTable.protocolPaused": "Pausiert: {protocol} ist pausiert",
   "queue.queueTable.remote.downloading": "Beim Debrid-Dienst {pct} %",
   "queue.queueTable.remote.queued": "Wartet beim Debrid-Dienst",
   "queue.queueTable.removeMenu": "Entfernen…",

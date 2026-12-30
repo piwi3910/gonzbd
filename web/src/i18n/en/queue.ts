@@ -261,6 +261,7 @@ export const queue = {
   "queue.queueTable.startPaused": "Added paused: resume to start",
   "queue.queueTable.heldNetwork": "Paused: VPN or proxy down ({reason})",
   "queue.queueTable.protocolOff": "Paused: {protocol} is switched off",
+  "queue.queueTable.protocolPaused": "Paused: {protocol} is paused",
   "queue.queue.tab.seeding": "Seeding",
   "queue.seeding.none": "No torrent is seeding.",
   "queue.seeding.caption": "Torrents seeding from their own files",

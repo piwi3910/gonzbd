@@ -265,6 +265,7 @@ export const svQueue = {
   "queue.queueTable.startPaused": "Tillagd pausad: återuppta för att starta",
   "queue.queueTable.heldNetwork": "Pausad: VPN eller proxy nere ({reason})",
   "queue.queueTable.protocolOff": "Pausad: {protocol} är avstängd",
+  "queue.queueTable.protocolPaused": "Pausad: {protocol} är pausad",
   "queue.queue.tab.seeding": "Seedning",
   "queue.seeding.none": "Ingen torrent seedas.",
   "queue.seeding.caption": "Torrents som seedas från sina egna filer",

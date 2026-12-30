@@ -748,7 +748,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	engOpts := engine.Options{
 		Torrent: torrentDL, Limits: speedLimits, SeedKeeps: seedMgr.Keeps,
 		// A torrent job whose network path is down stays queued instead of taking a slot (GONZBD-230).
-		Admitters: []engine.Admitter{engine.NetworkAdmitter(torrentDL.PathDown), engine.ProtocolAdmitter(protocols.Disabled)},
+		Admitters: []engine.Admitter{engine.NetworkAdmitter(torrentDL.PathDown), engine.ProtocolAdmitter(protocols.Disabled), engine.ProtocolPausedAdmitter(sets.ProtocolsPausedCached)},
 		HTTP:      httpDL, Debrid: debridMgr, Remote: remoteDL, OnDebridFailover: debridFailoverNote(actv.svc),
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Articles: providers, Ranking: providers, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
@@ -969,7 +969,16 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// is not a manual change the schedule has to hold off for.
 	timer := timedstatus.New(timedstatus.Options{
 		Settings: sets, Apply: ctl, Logger: logger,
+		ResumeProtocols: func(ctx context.Context, kinds []job.Kind) error {
+			_, err := jobs.ResumeProtocolRuns(ctx, kinds)
+			return err
+		},
 		OnExpired: func(ctx context.Context, kind string) {
+			if kind == "protocol_pause" {
+				queueChanged(ctx)
+				publishStatus(ctx, sets, bus)
+				return
+			}
 			// Precedence is manual > timed > rule: with the timed change over,
 			// the rule in force for that switch takes over again.
 			if kind == "pause" {

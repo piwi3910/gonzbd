@@ -29,6 +29,7 @@ const (
 	HoldHealth    = job.HoldHealth
 	HoldQuota     = job.HoldQuota
 	HoldProtocol  = job.HoldProtocolDisabled
+	HoldPaused    = job.HoldProtocolPaused
 	HoldDiskFull  = "disk_full"
 )
 
@@ -67,6 +68,8 @@ var HoldReasons = []HoldReason{
 		Why: "resuming would download past an allowance the user set"},
 	{Kind: HoldProtocol, Label: "Protocol switched off",
 		Why: "the user switched the protocol off a moment ago and switching it on resumes the job; nobody needs telling"},
+	{Kind: HoldPaused, Label: "Protocol paused",
+		Why: "the user paused the protocol a moment ago and resuming it resumes the job; nobody needs telling"},
 	{Kind: HoldBackup, Label: "Backup copy waiting",
 		Why: "a backup release waits for its original on purpose and returns to the queue by itself if the original fails"},
 }

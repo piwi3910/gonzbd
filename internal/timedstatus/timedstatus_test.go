@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/settings"
 	"github.com/piwi3910/gonzo/internal/store"
 )
@@ -204,4 +205,85 @@ func TestManualChangeEndsTimer(t *testing.T) {
 	if src, _ := sets.LimitSource(ctx); src != settings.LimitRule {
 		t.Fatalf("source = %q", src)
 	}
+}
+
+// TestTimedProtocolPauseExpires: GONZBD-311. A timed protocol pause ends at its time: the protocol
+// leaves the stored set, its jobs are resumed through ResumeProtocols, and the other protocols (one
+// timed later, one without an end) and the global pause stay as they were. A pause that ran out while
+// Gonzo was down ends at start.
+// Fails if: a pause ends early or late, a pause without an end is lifted, the callback misses a kind,
+// or the global pause moves.
+func TestTimedProtocolPauseExpires(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	path := filepath.Join(t.TempDir(), "s.db")
+	sets := openSettings(t, path)
+	t0 := time.Date(2026, 12, 12, 20, 0, 0, 0, time.UTC)
+	clock := &fakeClock{now: t0, after: make(chan time.Time)}
+	ap := &applier{}
+	var mu sync.Mutex
+	var resumed [][]job.Kind
+	var fired []string
+	tm := New(Options{Settings: sets, Apply: ap, Clock: clock,
+		ResumeProtocols: func(_ context.Context, ks []job.Kind) error {
+			mu.Lock()
+			defer mu.Unlock()
+			resumed = append(resumed, ks)
+			return nil
+		},
+		OnExpired: func(_ context.Context, kind string) { mu.Lock(); fired = append(fired, kind); mu.Unlock() },
+	})
+	if err := sets.SetProtocolsPaused(ctx, settings.PausedProtocols{
+		job.KindTorrent: t0.Add(time.Hour), job.KindHTTP: t0.Add(3 * time.Hour), job.KindNZB: {},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() { _ = tm.Run(ctx); close(done) }()
+	time.Sleep(20 * time.Millisecond)
+	mu.Lock()
+	if len(resumed) != 0 {
+		t.Fatalf("resumed %v before the time", resumed)
+	}
+	mu.Unlock()
+
+	clock.advance(61 * time.Minute)
+	clock.after <- clock.Now()
+	eventually(t, "the torrent pause to end", func() bool { mu.Lock(); defer mu.Unlock(); return len(resumed) == 1 })
+	mu.Lock()
+	if len(resumed[0]) != 1 || resumed[0][0] != job.KindTorrent || len(fired) != 1 || fired[0] != "protocol_pause" {
+		t.Fatalf("resumed %v fired %v, want torrent and protocol_pause", resumed, fired)
+	}
+	mu.Unlock()
+	cur, _ := sets.ProtocolsPaused(ctx)
+	if _, ok := cur[job.KindTorrent]; ok || len(cur) != 2 {
+		t.Fatalf("stored pauses = %v, want http and nzb only", cur)
+	}
+	if p, _ := ap.snapshot(); len(p) != 0 {
+		t.Fatalf("the global pause moved: %v", p)
+	}
+	cancel()
+	<-done
+
+	// A restart: the http pause ended while Gonzo was down; the pause without an end stays.
+	sets2 := openSettings(t, path)
+	clock2 := &fakeClock{now: t0.Add(4 * time.Hour), after: make(chan time.Time)}
+	var got []job.Kind
+	var gmu sync.Mutex
+	ctx2, cancel2 := context.WithCancel(context.Background())
+	defer cancel2()
+	tm2 := New(Options{Settings: sets2, Apply: &applier{}, Clock: clock2, ResumeProtocols: func(_ context.Context, ks []job.Kind) error {
+		gmu.Lock()
+		defer gmu.Unlock()
+		got = append(got, ks...)
+		return nil
+	}})
+	done2 := make(chan struct{})
+	go func() { _ = tm2.Run(ctx2); close(done2) }()
+	eventually(t, "the missed expiry to fire at start", func() bool { gmu.Lock(); defer gmu.Unlock(); return len(got) == 1 })
+	if cur, _ := sets2.ProtocolsPaused(ctx2); len(cur) != 1 || cur[job.KindNZB] != (time.Time{}) {
+		t.Fatalf("after the restart the pauses are %v, want only nzb without an end", cur)
+	}
+	cancel2()
+	<-done2
 }

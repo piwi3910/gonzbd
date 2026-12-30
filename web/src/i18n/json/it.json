@@ -2026,6 +2026,7 @@
   "queue.queueTable.propagation": "In attesa della propagazione",
   "queue.queueTable.propagationUntil": "In attesa della propagazione fino alle {time}",
   "queue.queueTable.protocolOff": "In pausa: {protocol} è disattivato",
+  "queue.queueTable.protocolPaused": "In pausa: {protocol} è in pausa",
   "queue.queueTable.remote.downloading": "Presso il servizio debrid {pct}%",
   "queue.queueTable.remote.queued": "In attesa presso il servizio debrid",
   "queue.queueTable.removeMenu": "Rimuovi…",

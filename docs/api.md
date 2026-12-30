@@ -712,6 +712,33 @@ change nothing.
 
 The switches are one stored setting, kept in backups, and survive a restart.
 
+#### Pausing one protocol
+
+Pausing a protocol (GONZBD-311) is a runtime pause, not the switch above: a paused protocol still takes new jobs, they
+are recorded and wait. `PUT /api/v1/status` (write scope) takes `paused_protocols`, a list of `nzb`, `http`, `remote`,
+`debrid` and `torrent`, and `GET /api/v1/status` answers the list (empty when none; the same field is in the `status`
+event of the live stream and in `queue.summary`, which the browser tab status is derived from).
+
+```json
+{"paused_protocols": ["torrent"]}
+```
+
+- The list replaces the one in force: a protocol that is not in it is resumed. An unknown name is 400 with the field
+  `paused_protocols`, and a refused request changes nothing.
+- The jobs of the protocol that are downloading are paused with `paused_reason` `protocol_paused` and
+  `paused_params.protocol`. Its queued jobs wait with `held_by.kind` `protocol_paused` (`code` and `params.protocol`), a
+  new job of it is accepted and waits the same way, and the jobs of the other protocols run on. Jobs in post-processing
+  run on, and a torrent that is seeding keeps seeding.
+- Resuming the protocol queues again exactly the jobs its pause paused, and no job the user paused by hand.
+- A timed pause: `protocol_pause_until` maps a protocol to a time, with the limits of `pause_until` (in the future, at
+  most a year ahead; the protocol must be in `paused_protocols` when both are sent, and a protocol named only there is
+  paused). It ends by itself, resumes the jobs and survives a restart; a pause that ran out while Gonzo was down ends at
+  start. `null` makes the pause one without an end. `GET /api/v1/status` has `protocol_pause_until` for the protocols
+  that have an end.
+- `downloads_paused` stays the global pause and wins: with it set nothing starts, whatever the list says, and neither
+  setting changes the other. The SABnzbd and qBittorrent compatible APIs report the global flag only, as before.
+- The state is one stored setting, kept in backups, and survives a restart.
+
 #### Changing a source
 
 `PATCH /api/v1/sources/{id}` (GONZBD-305, admin scope) switches a source on or off and renames it with one call, so a
