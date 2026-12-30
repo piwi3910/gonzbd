@@ -134,6 +134,8 @@ export const csScheduler = {
   "scheduler.model.action.targetLimit.verb": "omezuje {name} na {limit}",
   "scheduler.model.action.targetFull": "{name}: bez limitu",
   "scheduler.model.action.targetFull.verb": "ruší limit pro {name}",
+  "scheduler.model.action.pauseseeding": "Pozastavit seedování",
+  "scheduler.model.action.pauseseeding.verb": "pozastavuje seedování",
   "scheduler.model.action.altspeed": "Alternativní rychlosti",
   "scheduler.model.action.altspeed.verb": "zapíná alternativní rychlosti",
   "scheduler.model.action.pause": "Pozastavit stahování",

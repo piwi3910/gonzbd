@@ -2159,6 +2159,8 @@
   "scheduler.model.action.pause.verb": "pauzeert downloads",
   "scheduler.model.action.pausepp": "Nabewerking pauzeren",
   "scheduler.model.action.pausepp.verb": "pauzeert de nabewerking",
+  "scheduler.model.action.pauseseeding": "Seeden pauzeren",
+  "scheduler.model.action.pauseseeding.verb": "pauzeert het seeden",
   "scheduler.model.action.refresh": "Wachtwoordenlijsten vernieuwen",
   "scheduler.model.action.refresh.verb": "vernieuwt de wachtwoordenlijsten",
   "scheduler.model.action.resume": "Downloads hervatten",

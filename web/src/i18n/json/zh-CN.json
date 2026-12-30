@@ -2159,6 +2159,8 @@
   "scheduler.model.action.pause.verb": "暂停下载",
   "scheduler.model.action.pausepp": "暂停后处理",
   "scheduler.model.action.pausepp.verb": "暂停后处理",
+  "scheduler.model.action.pauseseeding": "暂停做种",
+  "scheduler.model.action.pauseseeding.verb": "暂停做种",
   "scheduler.model.action.refresh": "刷新密码列表",
   "scheduler.model.action.refresh.verb": "刷新密码列表",
   "scheduler.model.action.resume": "恢复下载",

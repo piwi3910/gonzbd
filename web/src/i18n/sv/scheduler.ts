@@ -133,6 +133,8 @@ export const svScheduler = {
   "scheduler.model.action.targetLimit.verb": "begränsar {name} till {limit}",
   "scheduler.model.action.targetFull": "{name}: ingen gräns",
   "scheduler.model.action.targetFull.verb": "tar bort gränsen för {name}",
+  "scheduler.model.action.pauseseeding": "Pausa seedning",
+  "scheduler.model.action.pauseseeding.verb": "pausar seedningen",
   "scheduler.model.action.altspeed": "Alternativa hastigheter",
   "scheduler.model.action.altspeed.verb":
     "slår på de alternativa hastigheterna",

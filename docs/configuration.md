@@ -820,6 +820,15 @@ Where rules for one protocol overlap the one later in the list wins, like for th
 lists the rule that lost. The week grid still shows the global state; the protocol rules are listed with their target
 beside it. Tests: `TestRuleTargetPauseResume`, `TestScheduledProtocolPause`, `TestRuleOverlapWithTargets`.
 
+The action **Pause seeding** (`pause_seeding`, GONZBD-322) stops uploading for the window of the rule and lets it go on
+at the end, as the pause of seeding in the top bar does ([Seeding](usage.md#seeding-finished-torrents)). It needs an `until` and takes no value,
+percent, target or categories, and downloads are not affected. The seed time of a torrent leaves the window out, like any
+pause of seeding, so the goal is not reached while uploading was stopped. A rule never undoes a pause of yours: if you
+paused seeding by hand before the window it stays paused after it, and if you resume or pause it by hand inside the
+window that holds until the next boundary of the rules (a pause by hand is yours from then on). The week grid shows the
+state of the downloads; the hours of the pause are listed with it. Tests: `TestPauseSeedingRule`,
+`TestPauseSeedingRuleKeepsManualPause`, `TestPauseSeedingWindowNotCounted`.
+
 What holds a setting, highest first:
 
 1. A manual change (top bar, queue page, API, SABnzbd API). It holds until the

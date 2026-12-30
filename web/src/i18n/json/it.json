@@ -2159,6 +2159,8 @@
   "scheduler.model.action.pause.verb": "mette in pausa i download",
   "scheduler.model.action.pausepp": "Metti in pausa la post-elaborazione",
   "scheduler.model.action.pausepp.verb": "mette in pausa la post-elaborazione",
+  "scheduler.model.action.pauseseeding": "Sospendi il seeding",
+  "scheduler.model.action.pauseseeding.verb": "sospende il seeding",
   "scheduler.model.action.refresh": "Aggiorna gli elenchi di password",
   "scheduler.model.action.refresh.verb": "aggiorna gli elenchi di password",
   "scheduler.model.action.resume": "Riprendi i download",

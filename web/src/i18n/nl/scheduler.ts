@@ -142,6 +142,8 @@ export const nlScheduler = {
   "scheduler.model.action.targetLimit.verb": "beperkt {name} tot {limit}",
   "scheduler.model.action.targetFull": "{name}: geen limiet",
   "scheduler.model.action.targetFull.verb": "heft de limiet van {name} op",
+  "scheduler.model.action.pauseseeding": "Seeden pauzeren",
+  "scheduler.model.action.pauseseeding.verb": "pauzeert het seeden",
   "scheduler.model.action.altspeed": "Alternatieve snelheden",
   "scheduler.model.action.altspeed.verb": "zet de alternatieve snelheden aan",
   "scheduler.model.action.pause": "Downloads pauzeren",

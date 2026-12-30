@@ -39,6 +39,9 @@ const (
 	// end (GONZBD-251): while they are on, the alternative limit of the global limit, of each
 	// protocol group and of the BitTorrent upload replaces the normal one where it is set.
 	ActionAltSpeed = "alt_speed"
+	// ActionPauseSeeding stops uploading (seeding) for the window of the rule and lets it go on at
+	// its end (GONZBD-322). Downloads are not affected.
+	ActionPauseSeeding = "pause_seeding"
 )
 
 // Dimensions are the independent switches a rule drives. A manual change of
@@ -53,6 +56,8 @@ const (
 	// DimAltSpeed is the switch of the alternative speeds (GONZBD-251). Like the limits of the
 	// protocol groups (DimProtocolLimit) it is not one of the dimensions the schedule grid shows.
 	DimAltSpeed = "altspeed"
+	// DimSeeding is the switch of the pause_seeding rules (GONZBD-322); not a dimension of the grid.
+	DimSeeding = "seeding"
 	// DimTasks is where the one-shot actions (refresh_passwords) sit; they
 	// hold no state, so it is not one of the dimensions the grid shows either.
 	DimTasks = "tasks"
@@ -180,6 +185,8 @@ func (r Rule) Dimension() string {
 		return DimBandwidth
 	case ActionAltSpeed:
 		return DimAltSpeed
+	case ActionPauseSeeding:
+		return DimSeeding
 	case ActionDisableServer:
 		return DimServers
 	case ActionRefreshPasswords:
@@ -332,6 +339,16 @@ func Normalize(r Rule, field string) (Rule, error) {
 		if len(r.Categories) > 0 {
 			return r, bad(field+".categories", "the alternative speeds are not scoped to categories")
 		}
+	case ActionPauseSeeding:
+		if r.Value != nil || r.Percent != nil {
+			return r, bad(field+".value", "only the bandwidth action takes a value")
+		}
+		if len(r.Categories) > 0 {
+			return r, bad(field+".categories", "pausing seeding is not scoped to categories")
+		}
+		if r.Until == "" {
+			return r, bad(field+".until", "a pause_seeding rule needs an end, so uploading can go on again")
+		}
 	case ActionDisableServer:
 		if r.Value != nil || r.Percent != nil {
 			return r, bad(field+".value", "only the bandwidth action takes a value")
@@ -356,7 +373,7 @@ func Normalize(r Rule, field string) (Rule, error) {
 			return r, bad(field+".until", "refreshing the password lists happens at one time, it has no end")
 		}
 	default:
-		return r, bad(field+".action", "%q is not an action; use pause, resume, bandwidth, alt_speed, pause_postprocessing, resume_postprocessing, disable_server or refresh_passwords", r.Action)
+		return r, bad(field+".action", "%q is not an action; use pause, resume, bandwidth, alt_speed, pause_seeding, pause_postprocessing, resume_postprocessing, disable_server or refresh_passwords", r.Action)
 	}
 	return r, nil
 }

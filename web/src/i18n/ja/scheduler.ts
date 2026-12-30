@@ -131,6 +131,8 @@ export const jaScheduler = {
   "scheduler.model.action.targetLimit.verb": "{name} を {limit} に制限します",
   "scheduler.model.action.targetFull": "{name}: 制限なし",
   "scheduler.model.action.targetFull.verb": "{name} の制限を解除します",
+  "scheduler.model.action.pauseseeding": "シードを一時停止",
+  "scheduler.model.action.pauseseeding.verb": "シードを一時停止します",
   "scheduler.model.action.altspeed": "代替速度",
   "scheduler.model.action.altspeed.verb": "代替速度をオンにします",
   "scheduler.model.action.pause": "ダウンロードを一時停止",

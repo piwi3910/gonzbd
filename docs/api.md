@@ -652,7 +652,7 @@ to the one over it, the source of that one. `PUT` takes `limits`, `alt` and `alt
 field of the first two, and keeps what it does not name; a negative value, an unknown field or an empty
 body is a 400. The change reaches running downloads within a second. `GET /api/v1/status` carries the same
 document as `speed`, and a change arrives on the `status` event topic. A schedule rule names the limit it
-sets with `target` and switches the alternative speeds with the action `alt_speed`
+sets with `target`, switches the alternative speeds with the action `alt_speed` and pauses uploading for a window with `pause_seeding`
 ([Scheduler](configuration.md#scheduler)). The fields `http_bandwidth_limit`, `remote_bandwidth_limit` and
 `torrent_bandwidth_limit` of `/api/v1/settings/downloads` were replaced by this endpoint. See
 [Configuration](configuration.md#speed-limits) for how the limits combine.

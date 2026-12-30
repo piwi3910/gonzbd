@@ -124,6 +124,8 @@ export const zhCNScheduler = {
   "scheduler.model.action.targetLimit.verb": "将 {name} 限制为 {limit}",
   "scheduler.model.action.targetFull": "{name}：无限制",
   "scheduler.model.action.targetFull.verb": "取消 {name} 的限制",
+  "scheduler.model.action.pauseseeding": "暂停做种",
+  "scheduler.model.action.pauseseeding.verb": "暂停做种",
   "scheduler.model.action.altspeed": "备用速度",
   "scheduler.model.action.altspeed.verb": "启用备用速度",
   "scheduler.model.action.pause": "暂停下载",

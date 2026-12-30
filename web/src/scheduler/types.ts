@@ -7,6 +7,7 @@ export type ScheduleDimension =
   | "bandwidth"
   | "postprocessing"
   | "altspeed"
+  | "seeding"
   | `bandwidth.${string}`
   | `protocolpause.${string}`;
 /** What a bandwidth rule sets: the global limit, a protocol group or the BitTorrent upload (GONZBD-251). */
@@ -23,6 +24,8 @@ export type ScheduleAction =
   | "disable_server"
   /** The alternative speeds are on for the window of the rule. */
   | "alt_speed"
+  /** Uploading is paused for the window of the rule (GONZBD-322). */
+  | "pause_seeding"
   /** An event, not a state: fetches the password list sources at `from`, once. */
   | "refresh_passwords";
 
@@ -74,6 +77,8 @@ export interface ScheduleCell {
     rule_id: string;
     rule_name: string;
   }[];
+  /** A pause_seeding rule holds uploading in this hour; `state` is the downloads' and is not affected. */
+  seeding_paused?: boolean;
 }
 
 export interface ServerCell {

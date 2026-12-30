@@ -136,6 +136,8 @@ export const ptBRScheduler = {
   "scheduler.model.action.targetLimit.verb": "limita {name} a {limit}",
   "scheduler.model.action.targetFull": "{name}: sem limite",
   "scheduler.model.action.targetFull.verb": "remove o limite de {name}",
+  "scheduler.model.action.pauseseeding": "Pausar o seeding",
+  "scheduler.model.action.pauseseeding.verb": "pausa o seeding",
   "scheduler.model.action.altspeed": "Velocidades alternativas",
   "scheduler.model.action.altspeed.verb": "ativa as velocidades alternativas",
   "scheduler.model.action.pause": "Pausar downloads",

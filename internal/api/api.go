@@ -1073,9 +1073,16 @@ func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if v := body.SeedingPaused; v != nil {
+		was, _ := a.settings.SeedingPaused(ctx)
 		if err := a.settings.SetSeedingPaused(ctx, *v); err != nil { // the torrent client reads it at its next tick
 			a.fail(w, err)
 			return
+		}
+		if was != *v { // GONZBD-322: a change by hand takes the pause out of the schedule's hands
+			_ = a.settings.ReleaseScheduledSeeding(ctx)
+			if mark, ok := a.control.(dimMarker); ok {
+				mark.ManualDim(schedule.DimSeeding)
+			}
 		}
 	}
 	if v := body.PostProcessingPaused; v != nil {

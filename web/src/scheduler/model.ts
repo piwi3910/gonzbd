@@ -184,6 +184,12 @@ export function actionText(
         tone: "good",
         verb: t("scheduler.model.action.resume.verb"),
       };
+    case "pause_seeding":
+      return {
+        label: t("scheduler.model.action.pauseseeding"),
+        tone: "warn",
+        verb: t("scheduler.model.action.pauseseeding.verb"),
+      };
     case "pause_postprocessing":
       return {
         label: t("scheduler.model.action.pausepp"),
@@ -243,7 +249,8 @@ export type ActionChoice =
   | "resumepp"
   | "disable"
   | "refresh"
-  | "altspeed";
+  | "altspeed"
+  | "pauseseed";
 
 export const actionChoices = (): { value: ActionChoice; label: string }[] => [
   { value: "limit", label: t("scheduler.model.choice.limit") },
@@ -255,6 +262,7 @@ export const actionChoices = (): { value: ActionChoice; label: string }[] => [
   { value: "disable", label: t("scheduler.model.action.disable") },
   { value: "refresh", label: t("scheduler.model.action.refresh") },
   { value: "altspeed", label: t("scheduler.model.action.altspeed") },
+  { value: "pauseseed", label: t("scheduler.model.action.pauseseeding") },
 ];
 
 export function choiceOf(
@@ -269,6 +277,8 @@ export function choiceOf(
       return "refresh";
     case "alt_speed":
       return "altspeed";
+    case "pause_seeding":
+      return "pauseseed";
     case "pause":
       return "pause";
     case "resume":
@@ -293,7 +303,9 @@ export function actionOf(c: ActionChoice): ScheduleAction {
             ? "refresh_passwords"
             : c === "altspeed"
               ? "alt_speed"
-              : c;
+              : c === "pauseseed"
+                ? "pause_seeding"
+                : c;
 }
 
 export function emptyRule(over: Partial<ScheduleRule> = {}): ScheduleRule {
