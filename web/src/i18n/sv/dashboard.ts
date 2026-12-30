@@ -254,4 +254,19 @@ export const svDashboard = {
   "dashboard.web.sites":
     "{count, plural, one {# webbplats} other {# webbplatser}} med egna rubriker eller cookie",
   "dashboard.web.sourcesNone": "ingen fjärrkälla",
+  "dashboard.peersMap.title": "Peers per land",
+  "dashboard.peersMap.empty": "Ingen torrent körs, så det finns inga peers.",
+  "dashboard.peersMap.error": "Listan kunde inte läsas in.",
+  "dashboard.peersMap.unknown": "Okänt",
+  "dashboard.peersMap.dataBy": "Landdata från",
+  "dashboard.peersMap.noData":
+    "Den här versionen saknar landdata: peers räknas utan land.",
+  "dashboard.peersMap.asTable": "Visa som tabell",
+  "dashboard.peersMap.asList": "Visa som lista",
+  "dashboard.peersMap.colCountry": "Land",
+  "dashboard.peersMap.colPeers": "Peers",
+  "dashboard.peersMap.colUp": "Uppladdning",
+  "dashboard.peersMap.colDown": "Nedladdning",
+  "dashboard.peersMap.tableAria": "Peers per land, som tabell",
+  "dashboard.peersMap.listAria": "Peers per land, flest först",
 } satisfies Record<keyof typeof dashboard, string>;

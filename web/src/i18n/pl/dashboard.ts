@@ -258,4 +258,19 @@ export const plDashboard = {
   "dashboard.web.sites":
     "{count, plural, one {# strona} few {# strony} many {# stron} other {# strony}} z własnymi nagłówkami lub ciasteczkiem",
   "dashboard.web.sourcesNone": "brak źródła zdalnego",
+  "dashboard.peersMap.title": "Peery według kraju",
+  "dashboard.peersMap.empty": "Żaden torrent nie działa, więc nie ma peerów.",
+  "dashboard.peersMap.error": "Nie udało się wczytać listy.",
+  "dashboard.peersMap.unknown": "Nieznany",
+  "dashboard.peersMap.dataBy": "Dane o krajach od",
+  "dashboard.peersMap.noData":
+    "Ta wersja nie ma danych o krajach: peery są liczone bez kraju.",
+  "dashboard.peersMap.asTable": "Pokaż jako tabelę",
+  "dashboard.peersMap.asList": "Pokaż jako listę",
+  "dashboard.peersMap.colCountry": "Kraj",
+  "dashboard.peersMap.colPeers": "Peery",
+  "dashboard.peersMap.colUp": "Wysyłanie",
+  "dashboard.peersMap.colDown": "Pobieranie",
+  "dashboard.peersMap.tableAria": "Peery według kraju, jako tabela",
+  "dashboard.peersMap.listAria": "Peery według kraju, najwięcej pierwsze",
 } satisfies Record<keyof typeof dashboard, string>;

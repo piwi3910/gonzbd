@@ -396,4 +396,6 @@ export const ruShell = {
     "{count, plural, one {# аккаунт недоступен} few {# аккаунта недоступны} many {# аккаунтов недоступны} other {# аккаунта недоступны}}",
   "shell.health.debridExpiring":
     "{count, plural, one {# премиум скоро закончится} few {# премиума скоро закончатся} many {# премиумов скоро закончатся} other {# премиума скоро закончатся}}",
+  "prefs.cards.peersMap.label": "Пиры по странам",
+  "prefs.cards.peersMap.sub": "Из каких стран пиры ваших торрентов",
 } satisfies Record<keyof typeof shell, string>;

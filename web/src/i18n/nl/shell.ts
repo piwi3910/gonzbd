@@ -394,4 +394,6 @@ export const nlShell = {
     "{count, plural, one {# account niet beschikbaar} other {# accounts niet beschikbaar}}",
   "shell.health.debridExpiring":
     "{count, plural, one {# premium loopt binnenkort af} other {# premiums lopen binnenkort af}}",
+  "prefs.cards.peersMap.label": "Peers per land",
+  "prefs.cards.peersMap.sub": "Waar de peers van je torrents vandaan komen",
 } satisfies Record<keyof typeof shell, string>;

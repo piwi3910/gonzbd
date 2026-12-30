@@ -258,4 +258,19 @@ export const frDashboard = {
   "dashboard.web.sites":
     "{count, plural, one {# site} other {# sites}} avec leurs propres en-têtes ou cookie",
   "dashboard.web.sourcesNone": "aucune source distante",
+  "dashboard.peersMap.title": "Pairs par pays",
+  "dashboard.peersMap.empty": "Aucun torrent n'est en cours, donc aucun pair.",
+  "dashboard.peersMap.error": "La liste n'a pas pu être chargée.",
+  "dashboard.peersMap.unknown": "Inconnu",
+  "dashboard.peersMap.dataBy": "Données de pays de",
+  "dashboard.peersMap.noData":
+    "Cette version n'a pas de données de pays : les pairs sont comptés sans pays.",
+  "dashboard.peersMap.asTable": "Afficher en tableau",
+  "dashboard.peersMap.asList": "Afficher en liste",
+  "dashboard.peersMap.colCountry": "Pays",
+  "dashboard.peersMap.colPeers": "Pairs",
+  "dashboard.peersMap.colUp": "Envoi",
+  "dashboard.peersMap.colDown": "Réception",
+  "dashboard.peersMap.tableAria": "Pairs par pays, sous forme de tableau",
+  "dashboard.peersMap.listAria": "Pairs par pays, les plus nombreux d'abord",
 } satisfies Record<keyof typeof dashboard, string>;

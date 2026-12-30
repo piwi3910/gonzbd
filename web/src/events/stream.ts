@@ -2,7 +2,13 @@
 // hook in useEventStream.ts feeds it; keeping it pure makes the gap and
 // refetch rules testable without a browser.
 
-import type { Job, QueueStage, QueueSummary, Status } from "../api/types.ts";
+import type {
+  Job,
+  PeerCountries,
+  QueueStage,
+  QueueSummary,
+  Status,
+} from "../api/types.ts";
 import type { ActivityEvent, LogEntry } from "../activity/model.ts";
 import type { MetricsSummary } from "../diagnostics/types.ts";
 
@@ -73,6 +79,8 @@ export interface StreamState {
   notifyTick: number;
   /** Rises with every batch that carried an "integrations" event (GONZBD-211). */
   integrationsTick: number;
+  /** Latest "torrents.peer_countries" body (GONZBD-334); null before the first one. */
+  peerCountries: PeerCountries | null;
 }
 
 export type StreamEvent =
@@ -101,6 +109,7 @@ export const initialStream: StreamState = {
   tunerTick: 0,
   notifyTick: 0,
   integrationsTick: 0,
+  peerCountries: null,
 };
 
 /** Progress older than this no longer counts towards the speed total. */
@@ -198,6 +207,7 @@ export function reduceStream(
   const activity: ActivityEvent[] = [];
   const logLines: LogEntry[] = [];
   const tuner: TunerNotice[] = [];
+  let peerCountries = s.peerCountries;
   let notified = false;
   let integrated = false;
   for (const it of ev.items) {
@@ -251,6 +261,13 @@ export function reduceStream(
         reason: typeof d.reason === "string" ? d.reason : "",
         at: typeof d.at === "string" ? d.at : "",
       });
+    } else if (
+      it.topic === "torrents.peer_countries" &&
+      it.data &&
+      typeof it.data === "object" &&
+      Array.isArray((it.data as Rec).countries)
+    ) {
+      peerCountries = it.data as PeerCountries;
     } else if (it.topic === "notifications") {
       notified = true;
     } else if (it.topic === "integrations") {
@@ -279,6 +296,7 @@ export function reduceStream(
       tunerTick: s.tunerTick + (tuner.length > 0 ? 1 : 0),
       notifyTick: s.notifyTick + (notified ? 1 : 0),
       integrationsTick: s.integrationsTick + (integrated ? 1 : 0),
+      peerCountries,
     },
     refetch: gap,
   };

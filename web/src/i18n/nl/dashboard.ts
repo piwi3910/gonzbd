@@ -256,4 +256,19 @@ export const nlDashboard = {
   "dashboard.web.sites":
     "{count, plural, one {# site} other {# sites}} met eigen headers of cookie",
   "dashboard.web.sourcesNone": "geen externe bron",
+  "dashboard.peersMap.title": "Peers per land",
+  "dashboard.peersMap.empty": "Er loopt geen torrent, dus er zijn geen peers.",
+  "dashboard.peersMap.error": "De lijst kon niet worden geladen.",
+  "dashboard.peersMap.unknown": "Onbekend",
+  "dashboard.peersMap.dataBy": "Landgegevens van",
+  "dashboard.peersMap.noData":
+    "Deze build heeft geen landgegevens: de peers worden zonder land geteld.",
+  "dashboard.peersMap.asTable": "Als tabel tonen",
+  "dashboard.peersMap.asList": "Als lijst tonen",
+  "dashboard.peersMap.colCountry": "Land",
+  "dashboard.peersMap.colPeers": "Peers",
+  "dashboard.peersMap.colUp": "Upload",
+  "dashboard.peersMap.colDown": "Download",
+  "dashboard.peersMap.tableAria": "Peers per land, als tabel",
+  "dashboard.peersMap.listAria": "Peers per land, de meeste eerst",
 } satisfies Record<keyof typeof dashboard, string>;

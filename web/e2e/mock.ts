@@ -988,6 +988,22 @@ export async function mockApi(
       }
       case "GET /api/v1/queue/summary":
         return json(route, queueSummary);
+      // GONZBD-334: the live peers by country.
+      case "GET /api/v1/torrents/peers/countries":
+        return json(route, {
+          countries: [
+            { country: "BE", peers: 12, up_bps: 2048, down_bps: 4096 },
+            { country: "DE", peers: 5, up_bps: 0, down_bps: 1024 },
+            { country: "", peers: 2, up_bps: 0, down_bps: 0 },
+          ],
+          attribution: {
+            available: true,
+            source: "DB-IP",
+            source_url: "https://db-ip.com",
+            licence: "CC BY 4.0",
+            built: "2026-12",
+          },
+        });
       // GONZBD-229: finished torrents that still upload; none in the standard data.
       case "GET /api/v1/seeding":
         return json(route, { total: 0, jobs: [] });

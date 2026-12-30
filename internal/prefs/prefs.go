@@ -47,7 +47,7 @@ var CardIDs = []string{
 	"debrid-conversions", "debrid-usage",
 	"web-transfers", "web-sources",
 	"schedule", "categories", "activity", "bottleneck", "quota",
-	"running", "completed", "health", "discover-feed",
+	"running", "completed", "health", "discover-feed", "peers-map",
 }
 
 // DefaultCardCount is how many of CardIDs the default layout holds.

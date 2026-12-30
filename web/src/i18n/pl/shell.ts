@@ -396,4 +396,6 @@ export const plShell = {
     "{count, plural, one {# konto niedostępne} few {# konta niedostępne} many {# kont niedostępnych} other {# konta niedostępnego}}",
   "shell.health.debridExpiring":
     "{count, plural, one {# premium wkrótce wygaśnie} few {# premium wkrótce wygasną} many {# premium wkrótce wygaśnie} other {# premium wkrótce wygaśnie}}",
+  "prefs.cards.peersMap.label": "Peery według kraju",
+  "prefs.cards.peersMap.sub": "Skąd pochodzą peery twoich torrentów",
 } satisfies Record<keyof typeof shell, string>;

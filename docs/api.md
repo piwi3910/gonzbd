@@ -673,6 +673,13 @@ include `downloads`, `protocol-volume`, `server-volume`, `torrent-peers`, `torre
 lists all of them. The stored layout has a `dashboard.version` (read only): a layout saved at version 0 gets the new cards
 once, where the default layout has them, when it is read, and a card removed afterwards stays removed.
 
+### Peers by country card
+
+The dashboard card id `peers-map` (GONZBD-335) is accepted in `dashboard.cards` and `dashboard.layouts`; it is not in the
+default layout, the user adds it under Customize. The card reads `GET /api/v1/torrents/peers/countries` and the event topic
+`torrents.peer_countries` (see [Peers by country](#peers-by-country)); an account that cannot read them sees the card's error
+line, not a list.
+
 ### Discover feed card
 
 The dashboard card id `discover-feed` (GONZBD-331) is accepted in `dashboard.cards` and `dashboard.layouts`; it is not in the

@@ -256,4 +256,20 @@ export const ruDashboard = {
   "dashboard.web.sites":
     "{count, plural, one {# сайт} few {# сайта} many {# сайтов} other {# сайта}} со своими заголовками или cookie",
   "dashboard.web.sourcesNone": "нет удалённых источников",
+  "dashboard.peersMap.title": "Пиры по странам",
+  "dashboard.peersMap.empty": "Ни один торрент не запущен, поэтому пиров нет.",
+  "dashboard.peersMap.error": "Не удалось загрузить список.",
+  "dashboard.peersMap.unknown": "Неизвестно",
+  "dashboard.peersMap.dataBy": "Данные о странах:",
+  "dashboard.peersMap.noData":
+    "В этой сборке нет данных о странах: пиры считаются без страны.",
+  "dashboard.peersMap.asTable": "Показать таблицей",
+  "dashboard.peersMap.asList": "Показать списком",
+  "dashboard.peersMap.colCountry": "Страна",
+  "dashboard.peersMap.colPeers": "Пиры",
+  "dashboard.peersMap.colUp": "Отдача",
+  "dashboard.peersMap.colDown": "Загрузка",
+  "dashboard.peersMap.tableAria": "Пиры по странам, в виде таблицы",
+  "dashboard.peersMap.listAria":
+    "Пиры по странам, сначала самые многочисленные",
 } satisfies Record<keyof typeof dashboard, string>;

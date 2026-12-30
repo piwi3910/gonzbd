@@ -392,4 +392,6 @@ export const jaShell = {
     "{count, plural, other {利用できないアカウント：#件}}",
   "shell.health.debridExpiring":
     "{count, plural, other {まもなく終了するプレミアム：#件}}",
+  "prefs.cards.peersMap.label": "国別のピア",
+  "prefs.cards.peersMap.sub": "トレントのピアがいる国",
 } satisfies Record<keyof typeof shell, string>;

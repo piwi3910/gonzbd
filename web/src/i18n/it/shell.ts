@@ -397,4 +397,6 @@ export const itShell = {
     "{count, plural, one {# account non disponibile} other {# account non disponibili}}",
   "shell.health.debridExpiring":
     "{count, plural, one {# premium scade presto} other {# premium scadono presto}}",
+  "prefs.cards.peersMap.label": "Peer per paese",
+  "prefs.cards.peersMap.sub": "Da dove vengono i peer dei tuoi torrent",
 } satisfies Record<keyof typeof shell, string>;

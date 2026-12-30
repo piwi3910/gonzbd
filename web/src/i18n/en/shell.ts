@@ -386,4 +386,6 @@ export const shell = {
     "{count, plural, one {# account unavailable} other {# accounts unavailable}}",
   "shell.health.debridExpiring":
     "{count, plural, one {# premium ends soon} other {# premiums end soon}}",
+  "prefs.cards.peersMap.label": "Peers by country",
+  "prefs.cards.peersMap.sub": "Where the peers of your torrents are",
 } as const;

@@ -247,4 +247,19 @@ export const jaDashboard = {
   "dashboard.web.sites":
     "独自のヘッダーまたは Cookie を持つサイト {count, plural, other {# 件}}",
   "dashboard.web.sourcesNone": "リモートソースなし",
+  "dashboard.peersMap.title": "国別のピア",
+  "dashboard.peersMap.empty": "実行中のトレントがないため、ピアはありません。",
+  "dashboard.peersMap.error": "一覧を読み込めませんでした。",
+  "dashboard.peersMap.unknown": "不明",
+  "dashboard.peersMap.dataBy": "国のデータ提供:",
+  "dashboard.peersMap.noData":
+    "このビルドには国のデータがないため、ピアは国なしで数えられます。",
+  "dashboard.peersMap.asTable": "表で表示",
+  "dashboard.peersMap.asList": "リストで表示",
+  "dashboard.peersMap.colCountry": "国",
+  "dashboard.peersMap.colPeers": "ピア",
+  "dashboard.peersMap.colUp": "アップロード",
+  "dashboard.peersMap.colDown": "ダウンロード",
+  "dashboard.peersMap.tableAria": "国別のピア(表)",
+  "dashboard.peersMap.listAria": "国別のピア(多い順)",
 } satisfies Record<keyof typeof dashboard, string>;

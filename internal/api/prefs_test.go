@@ -550,3 +550,27 @@ func TestShowTorrentFilesPreference(t *testing.T) {
 		t.Fatal("show_torrent_files not turned back on")
 	}
 }
+
+// TestPrefsPeersMapCard: GONZBD-335. The card id peers-map is accepted by /me/preferences in the cards and in a
+// layout of a size class, kept with its width, and is not in the default layout (off until the user adds it).
+// Fails if the id is refused, its width is lost, or the default layout holds it.
+func TestPrefsPeersMapCard(t *testing.T) {
+	e, _, _ := newPanesEnv(t, nil)
+	var p prefs.Prefs
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &p)
+	for _, c := range p.Dashboard.Cards {
+		if c.ID == "peers-map" {
+			t.Fatalf("peers-map is in the default layout: %+v", p.Dashboard.Cards)
+		}
+	}
+	e.json(t, "PUT", "/api/v1/me/preferences",
+		`{"dashboard":{"layouts":{"wide":[{"id":"peers-map","width":"m","hidden":false}]},"cards":[{"id":"peers-map","width":"l","hidden":false}]}}`, 200, &p)
+	if len(p.Dashboard.Cards) != 1 || p.Dashboard.Cards[0].ID != "peers-map" || p.Dashboard.Cards[0].Width != "l" ||
+		p.Dashboard.Layouts["wide"][0].ID != "peers-map" {
+		t.Fatalf("the card was not kept: %+v", p.Dashboard)
+	}
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &p)
+	if len(p.Dashboard.Cards) != 1 || p.Dashboard.Cards[0].ID != "peers-map" {
+		t.Fatalf("the card was not stored: %+v", p.Dashboard)
+	}
+}

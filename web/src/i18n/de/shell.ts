@@ -402,4 +402,6 @@ export const deShell = {
     "{count, plural, one {# Konto nicht verfügbar} other {# Konten nicht verfügbar}}",
   "shell.health.debridExpiring":
     "{count, plural, one {# Premium endet bald} other {# Premium-Zugänge enden bald}}",
+  "prefs.cards.peersMap.label": "Peers nach Land",
+  "prefs.cards.peersMap.sub": "Woher die Peers Ihrer Torrents kommen",
 } satisfies Record<keyof typeof shell, string>;

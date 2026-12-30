@@ -51,7 +51,7 @@ will land. With the keyboard, focus the handle and press the arrow keys to move 
 earlier and later buttons. A card moves among the cards of its own grid: the cards that count every
 protocol, or the cards of one protocol section. **Add card** lists every card that is hidden or not
 yet on the dashboard, with a short description, including the cards of the protocols; a card of a
-protocol that is not in use is listed with a note that it shows once the protocol is in use. The **Discover feed** card is one of them: it lists the newest items of your RSS feeds that matched a
+protocol that is not in use is listed with a note that it shows once the protocol is in use. The **Peers by country** card (off by default) ranks the countries your torrent peers are in, with a table as the alternative for the keyboard and screen readers, and credits the DB-IP data; it names no peer. The **Discover feed** card is another: it lists the newest items of your RSS feeds that matched a
 rule and were not added (see [RSS feeds](rss.md)), and it does not show while you have no feed or indexer. An added
 card goes to the end of its grid. **Done** saves the layout to your preferences and **Cancel** drops the
 changes and restores the layout from before; **Reset to default** brings the standard layout back
