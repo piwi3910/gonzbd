@@ -785,6 +785,17 @@ rules for a target and for the alternative speeds are in the rule list. Vacation
 limit and the alternative speeds off, but only where one of these rules has held them. Tests:
 `TestScheduleProtocolLimit`, `TestScheduleBandwidthTargetNewProtocols`.
 
+A pause or resume rule can take a **target** too (GONZBD-321): one protocol, `nzb` (Usenet), `http`, `remote`, `debrid` or
+`torrent`. While the window of a pause rule is open only that protocol is paused, as if you had paused it from the top
+bar, and the others run on; when the window ends the protocol resumes. It takes no categories, and no other action takes
+a target. A rule never undoes a pause of yours: a protocol you paused by hand before the window stays paused after it,
+and a rule that finds the protocol paused does not take it over. What you do by hand wins until the next boundary of the
+rules: resume the protocol during the window and it stays resumed, pause it again and the pause is yours and outlives the
+window. A resume rule with a target likewise lifts only a pause a rule set. The global pause is separate and still wins.
+Where rules for one protocol overlap the one later in the list wins, like for the other settings, and the effective week
+lists the rule that lost. The week grid still shows the global state; the protocol rules are listed with their target
+beside it. Tests: `TestRuleTargetPauseResume`, `TestScheduledProtocolPause`, `TestRuleOverlapWithTargets`.
+
 What holds a setting, highest first:
 
 1. A manual change (top bar, queue page, API, SABnzbd API). It holds until the

@@ -9,15 +9,29 @@ import (
 	"sync"
 	"time"
 
+	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/settings"
 )
 
 // driven are the dimensions the scheduler applies: the three of the schedule grid, the alternative
 // speeds and the limit of each protocol and group (GONZBD-251, GONZBD-306).
-var driven = append(slices.Clone(dimensions), DimAltSpeed,
+var driven = slices.Concat(dimensions, []string{DimAltSpeed}, limitDims, pauseDims)
+
+// limitDims are the limits of the protocols and groups, one dimension each.
+var limitDims = []string{
 	DimProtocolLimit(settings.TargetUsenet), DimProtocolLimit(settings.TargetDirect),
 	DimProtocolLimit(settings.TargetHTTP), DimProtocolLimit(settings.TargetRemote), DimProtocolLimit(settings.TargetDebrid),
-	DimProtocolLimit(settings.TargetTorrent), DimProtocolLimit(settings.TargetTorrentUp))
+	DimProtocolLimit(settings.TargetTorrent), DimProtocolLimit(settings.TargetTorrentUp),
+}
+
+// pauseDims are the pauses of the protocols, one dimension each (GONZBD-321).
+var pauseDims = func() []string {
+	out := make([]string, 0, len(job.AllKinds))
+	for _, k := range job.AllKinds {
+		out = append(out, DimProtocolPause(string(k)))
+	}
+	return out
+}()
 
 // actionAltSpeedOff is what the scheduler applies when no alt_speed rule holds any more; it is not
 // an action a rule can have.
@@ -31,6 +45,12 @@ type Applier interface {
 	PauseDownloads(paused bool)
 	PausePostProcessing(paused bool)
 	SetBandwidthLimit(bytesPerSec int64)
+}
+
+// ProtocolJobs pauses the downloading jobs of protocols and resumes the ones that pause held.
+type ProtocolJobs interface {
+	PauseProtocolRuns(ctx context.Context, kinds []job.Kind) (int, error)
+	ResumeProtocolRuns(ctx context.Context, kinds []job.Kind) (int, error)
 }
 
 // Clock is the time source; tests inject their own.
@@ -95,6 +115,12 @@ type Options struct {
 	// measured); a bandwidth rule given as a percent is a share of it
 	// (GONZBD-157).
 	LineSpeed func() int64
+	// Protocols moves the jobs of a protocol when a pause or resume rule with a target holds or
+	// lets go of it (GONZBD-321); nil leaves those rules unenforced. job.Repo is one.
+	Protocols ProtocolJobs
+	// OnProtocols runs after a rule paused or resumed a protocol, so the queue and the status
+	// are published again.
+	OnProtocols func(ctx context.Context)
 	// Servers turns servers on and off for the disable_server rules; nil leaves
 	// those rules unenforced (GONZBD-157).
 	Servers ServerSwitch
@@ -544,6 +570,9 @@ func (s *Scheduler) applyDefault(ctx context.Context, dim string) bool {
 	case DimAltSpeed:
 		return s.apply(ctx, Rule{ID: "default", Action: actionAltSpeedOff})
 	default:
+		if t, ok := strings.CutPrefix(dim, "protocolpause."); ok {
+			return s.apply(ctx, Rule{ID: "default", Action: ActionResume, Target: t})
+		}
 		zero := int64(0)
 		if t, ok := strings.CutPrefix(dim, "bandwidth."); ok {
 			return s.apply(ctx, Rule{ID: "default", Action: ActionBandwidth, Target: t, Value: &zero})
@@ -557,6 +586,10 @@ func (s *Scheduler) apply(ctx context.Context, r Rule) bool {
 	switch r.Action {
 	case ActionPause, ActionResume:
 		p := r.Action == ActionPause
+		if r.Target != "" {
+			err = s.applyProtocolPause(ctx, r.Target, p)
+			break
+		}
 		if s.o.Settings != nil {
 			err = s.o.Settings.SetDownloadsPaused(ctx, p)
 		}
@@ -627,6 +660,42 @@ func (s *Scheduler) apply(ctx context.Context, r Rule) bool {
 	s.mu.Unlock()
 	s.o.Logger.Info("schedule: applied rule", "rule", r.ID, "action", r.Action)
 	return true
+}
+
+// applyProtocolPause pauses or resumes one protocol for a rule (GONZBD-321). Precedence: a pause
+// that is paused by hand is the user's and no rule lifts it, and a rule that finds the protocol
+// paused already does not take it over; a manual change of the protocol (PUT /status) takes the
+// pause out of the schedule's hands until the next boundary of its rules. The global pause is
+// separate and wins over all of it.
+func (s *Scheduler) applyProtocolPause(ctx context.Context, target string, pause bool) error {
+	if s.o.Settings == nil {
+		return nil
+	}
+	k, ok := job.ParseKind(target)
+	if !ok {
+		return nil
+	}
+	changed, err := s.o.Settings.ScheduleProtocolPause(ctx, k, pause)
+	if err != nil || !changed {
+		return err
+	}
+	if s.o.Protocols != nil {
+		// The setting is written first, so the engine already holds the queued jobs when the
+		// running ones stop.
+		var jerr error
+		if pause {
+			_, jerr = s.o.Protocols.PauseProtocolRuns(ctx, []job.Kind{k})
+		} else {
+			_, jerr = s.o.Protocols.ResumeProtocolRuns(ctx, []job.Kind{k})
+		}
+		if jerr != nil {
+			s.o.Logger.Error("schedule: could not move the jobs of a protocol", "protocol", target, "pause", pause, "err", jerr)
+		}
+	}
+	if s.o.OnProtocols != nil {
+		s.o.OnProtocols(ctx)
+	}
+	return nil
 }
 
 // refreshLimits has the engine read the stored limits again. It is told the stored global limit; an

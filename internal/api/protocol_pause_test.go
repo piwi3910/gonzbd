@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/piwi3910/gonzo/internal/activity"
 	"github.com/piwi3910/gonzo/internal/engine"
 	"github.com/piwi3910/gonzo/internal/events"
 	"github.com/piwi3910/gonzo/internal/job"
@@ -306,5 +307,56 @@ func TestSSEStatusCarriesPausedProtocols(t *testing.T) {
 	}
 	if s, ok := items[len(items)-1].Data.(queuestate.Summary); !ok || !slices.Equal(s.PausedProtocols, []string{"torrent"}) {
 		t.Errorf("summary = %+v, want paused_protocols [torrent]", items[len(items)-1].Data)
+	}
+}
+
+// TestManualProtocolPauseTakesOverFromSchedule (GONZBD-321): a protocol the schedule paused stays the
+// schedule's while a request leaves it as it is, and becomes the user's when a request changes it
+// (resume, or a new end); the schedule is told that switch was changed by hand. A protocol the
+// schedule did not pause is never in its hands.
+// Fails if: an untouched protocol loses its mark, a changed one keeps it, or the schedule is not told.
+func TestManualProtocolPauseTakesOverFromSchedule(t *testing.T) {
+	e := protocolEnv(t)
+	ctl := &dimControl{}
+	e.api = New(Options{Jobs: e.jobs, Control: ctl, Settings: e.set, Store: e.st, Activity: activity.New(e.st)})
+	e.mux = http.NewServeMux()
+	e.api.Routes(e.mux)
+	ctx := context.Background()
+	for _, k := range []job.Kind{job.KindRemote, job.KindHTTP} {
+		if ch, err := e.set.ScheduleProtocolPause(ctx, k, true); err != nil || !ch {
+			t.Fatalf("schedule pause %s: %v %v", k, ch, err)
+		}
+	}
+	owned := func() []job.Kind {
+		m, err := e.set.ScheduledPauses(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []job.Kind
+		for _, k := range job.AllKinds {
+			if m[k] {
+				out = append(out, k)
+			}
+		}
+		return out
+	}
+	// The UI sends the whole list when it toggles another protocol: the two stay the schedule's.
+	e.json(t, "PUT", "/api/v1/status", `{"paused_protocols":["http","remote","torrent"]}`, 200, nil)
+	if got := owned(); !slices.Equal(got, []job.Kind{job.KindHTTP, job.KindRemote}) {
+		t.Errorf("after an unrelated change the schedule holds %v, want http and remote", got)
+	}
+	if m, _ := ctl.seen(); !slices.Equal(m, []string{"protocolpause.torrent"}) {
+		t.Errorf("manual marks %v, want only torrent", m)
+	}
+	e.json(t, "PUT", "/api/v1/status", `{"paused_protocols":["http","torrent"]}`, 200, nil) // remote resumed by hand
+	if got := owned(); !slices.Equal(got, []job.Kind{job.KindHTTP}) {
+		t.Errorf("after a hand resume of remote the schedule holds %v, want http", got)
+	}
+	e.json(t, "PUT", "/api/v1/status", `{"protocol_pause_until":{"http":"`+time.Now().Add(time.Hour).UTC().Format(time.RFC3339)+`"}}`, 200, nil)
+	if got := owned(); len(got) != 0 {
+		t.Errorf("after a hand end for http the schedule holds %v, want nothing", got)
+	}
+	if m, _ := ctl.seen(); !slices.Equal(m, []string{"protocolpause.torrent", "protocolpause.remote", "protocolpause.http"}) {
+		t.Errorf("manual marks %v", m)
 	}
 }

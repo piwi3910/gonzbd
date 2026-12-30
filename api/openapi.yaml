@@ -13610,15 +13610,38 @@ components:
             measured line speed. It does nothing until a line speed is measured.
         target:
           type: string
-          enum: [global, usenet, direct, torrent, torrent_up]
+          enum:
+            [
+              global,
+              usenet,
+              direct,
+              http,
+              remote,
+              debrid,
+              torrent,
+              torrent_up,
+              nzb,
+            ]
           description: >
-            Bandwidth rule only: which limit it sets (GONZBD-251). Empty or
-            global is the global limit, as before. usenet, direct (web files,
-            remote files, debrid), torrent (the BitTorrent download) and
-            torrent_up (its upload) set that limit alone, in bytes per second
-            (value); a percent and categories are for the global limit only.
-            Each has its own switch: a rule for one never changes another, and
-            the limit goes back to none when its last rule's window ends.
+            What the rule acts on. For a bandwidth rule, which limit it sets
+            (GONZBD-251): empty or global is the global limit, as before.
+            usenet, direct (web files, remote files, debrid), http, remote,
+            debrid, torrent (the BitTorrent download) and torrent_up (its
+            upload) set that limit alone, in bytes per second (value); a
+            percent and categories are for the global limit only. Each has its
+            own switch: a rule for one never changes another, and the limit
+            goes back to none when its last rule's window ends. For a pause or
+            resume rule (GONZBD-321) it is one protocol, a job kind: nzb, http,
+            remote, debrid or torrent. While the window of a pause rule is open
+            only that protocol is paused (as PUT /api/v1/status paused_protocols
+            does) and the others run on; when it ends the protocol is resumed.
+            Empty or global is every download, as before. A protocol paused by
+            hand is never resumed by a rule: a rule only lifts the pause it set
+            itself, and a rule that finds the protocol paused already leaves it
+            as it is. A change of the protocol by hand (PUT /api/v1/status)
+            outranks the rule until the next boundary of its rules and makes the
+            pause the user's. The target is not scoped to categories. No other
+            action takes a target.
         servers:
           type: array
           maxItems: 50
@@ -13681,7 +13704,10 @@ components:
             overrides:
               type: array
               items:
-                { type: string, enum: [downloads, bandwidth, postprocessing] }
+                {
+                  type: string,
+                  description: "downloads, bandwidth, postprocessing, bandwidth.<target>, altspeed or protocolpause.<protocol>",
+                }
             next:
               type: object
               description: The next time a rule starts or ends.
@@ -13729,6 +13755,20 @@ components:
               categories:
                 type: array
                 items: { type: string }
+        protocols:
+          type: array
+          description: >
+            The pause and resume rules with a target (one protocol) in force in
+            this hour (GONZBD-321). The hour's own state is the global one and
+            is not affected.
+          items:
+            type: object
+            properties:
+              target:
+                { type: string, enum: [nzb, http, remote, debrid, torrent] }
+              state: { type: string, enum: [paused, full] }
+              rule_id: { type: string }
+              rule_name: { type: string }
         disabled_servers:
           type: array
           description: >
@@ -13772,11 +13812,26 @@ components:
             type: object
             properties:
               dimension:
-                { type: string, enum: [downloads, bandwidth, postprocessing] }
+                {
+                  type: string,
+                  description: "downloads, bandwidth, postprocessing, bandwidth.<target> or protocolpause.<protocol>",
+                }
               rule_id: { type: string }
               rule_name: { type: string }
               action: { type: string }
               value: { type: integer, format: int64 }
+              target:
+                type: string
+                description: >
+                  The limit or protocol the rule acts on, when it has a target
+                  (GONZBD-321); absent for a rule for every download.
+              shadowed:
+                type: array
+                items: { type: string }
+                description: >
+                  The ids of the other rules of the same switch and target that
+                  hold now but lose to this one (the rule later in the list
+                  wins).
               since: { type: string, format: date-time }
               until:
                 {
@@ -13801,11 +13856,17 @@ components:
                 description: end means the rule in force ends and none takes its place.,
               }
             dimension:
-              { type: string, enum: [downloads, bandwidth, postprocessing] }
+              {
+                type: string,
+                description: "downloads, bandwidth, postprocessing, bandwidth.<target> or protocolpause.<protocol>",
+              }
             rule_id: { type: string }
             rule_name: { type: string }
             action: { type: string }
             value: { type: integer, format: int64 }
+            target:
+              type: string
+              description: The limit or protocol of a rule with a target (GONZBD-321).
             ends_at:
               {
                 type: string,
@@ -13820,7 +13881,11 @@ components:
         overrides:
           type: array
           description: Switches a manual change holds until their next boundary.
-          items: { type: string, enum: [downloads, bandwidth, postprocessing] }
+          items:
+            {
+              type: string,
+              description: "downloads, bandwidth, postprocessing, bandwidth.<target>, altspeed or protocolpause.<protocol>",
+            }
         timed:
           type: object
           description: A timed pause or limit from PUT /api/v1/status; it outranks rules.

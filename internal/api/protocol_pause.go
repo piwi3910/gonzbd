@@ -69,32 +69,42 @@ func (p protocolPauseRequest) plan(w http.ResponseWriter, cur settings.PausedPro
 // applyProtocolPause stores next and moves the jobs: the protocols that left the set resume their
 // jobs, the ones that joined pause their downloading jobs. The setting is written first, so the
 // engine already holds the queued jobs when the running ones stop.
-func applyProtocolPause(ctx context.Context, set *settings.Store, jobs *job.Repo, cur, next settings.PausedProtocols) error {
+//
+// It returns the protocols the request changed (paused, resumed or given another end). A change
+// by hand makes the pause the user's: the schedule (GONZBD-321) no longer lifts it at the end of
+// its window, and does not set it again before the next boundary of its rules.
+func applyProtocolPause(ctx context.Context, set *settings.Store, jobs *job.Repo, cur, next settings.PausedProtocols) ([]job.Kind, error) {
 	if err := set.SetProtocolsPaused(ctx, next); err != nil {
-		return err
+		return nil, err
 	}
-	var added, removed []job.Kind
+	var added, removed, touched []job.Kind
 	for _, k := range job.AllKinds {
-		_, was := cur[k]
-		_, is := next[k]
+		was, wasOn := cur[k]
+		is, isOn := next[k]
 		switch {
-		case is && !was:
+		case isOn && !wasOn:
 			added = append(added, k)
-		case was && !is:
+		case wasOn && !isOn:
 			removed = append(removed, k)
 		}
+		if wasOn != isOn || !was.Equal(is) {
+			touched = append(touched, k)
+		}
+	}
+	if err := set.ReleaseScheduledPause(ctx, touched...); err != nil {
+		return nil, err
 	}
 	if len(removed) > 0 {
 		if _, err := jobs.ResumeProtocolRuns(ctx, removed); err != nil {
-			return err
+			return touched, err
 		}
 	}
 	if len(added) > 0 {
 		if _, err := jobs.PauseProtocolRuns(ctx, added); err != nil {
-			return err
+			return touched, err
 		}
 	}
-	return nil
+	return touched, nil
 }
 
 // pausedProtocolsDTO lists the paused protocols in the order of job.AllKinds and their ends.

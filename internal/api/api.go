@@ -1020,7 +1020,13 @@ func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if protoNext != nil {
-		if err := applyProtocolPause(ctx, a.settings, a.jobs, protoCur, protoNext); err != nil {
+		touched, err := applyProtocolPause(ctx, a.settings, a.jobs, protoCur, protoNext)
+		if mark, ok := a.control.(dimMarker); ok {
+			for _, k := range touched {
+				mark.ManualDim(schedule.DimProtocolPause(string(k))) // GONZBD-321: the schedule holds off until its next boundary
+			}
+		}
+		if err != nil {
 			a.fail(w, err)
 			return
 		}

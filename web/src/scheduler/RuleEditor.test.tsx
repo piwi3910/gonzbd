@@ -281,6 +281,24 @@ describe("RuleEditor limit per protocol and alternative speeds", () => {
     expect("target" in (again.mock.calls[0]![0] as ScheduleRule)).toBe(false);
   });
 
+  // GONZBD-321. Fails if editing a rule that pauses one protocol turns it into the global pause.
+  it("keeps the protocol of a pause rule when the rule is saved again", async () => {
+    const onSave = setup(
+      emptyRule({
+        name: "Remote off hours",
+        action: "pause",
+        target: "remote",
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0]![0]).toMatchObject({
+      action: "pause",
+      target: "remote",
+      categories: [],
+    });
+  });
+
   it("saves the alternative speeds as an action without value, percent or categories", async () => {
     const onSave = setup(
       emptyRule({

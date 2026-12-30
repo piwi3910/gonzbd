@@ -7,10 +7,13 @@ export type ScheduleDimension =
   | "bandwidth"
   | "postprocessing"
   | "altspeed"
-  | `bandwidth.${string}`;
+  | `bandwidth.${string}`
+  | `protocolpause.${string}`;
 /** What a bandwidth rule sets: the global limit, a protocol group or the BitTorrent upload (GONZBD-251). */
 export type ScheduleTarget =
   "global" | "usenet" | "direct" | "torrent" | "torrent_up";
+/** The protocol a pause or resume rule acts on (GONZBD-321): a job kind. */
+export type ProtocolTarget = "nzb" | "http" | "remote" | "debrid" | "torrent";
 export type ScheduleAction =
   | "pause"
   | "resume"
@@ -34,7 +37,7 @@ export interface ScheduleRule {
   /** Bytes per second for the bandwidth action; 0 is full speed. */
   value?: number;
   /** The limit a bandwidth rule sets; absent or "global" is the global limit. A protocol limit is in bytes only. */
-  target?: ScheduleTarget;
+  target?: ScheduleTarget | ProtocolTarget;
   /** A bandwidth rule as a share (1 to 100) of the measured line speed, instead of value. */
   percent?: number;
   /** The server IDs a disable_server rule turns off for its window. */
@@ -64,6 +67,13 @@ export interface ScheduleCell {
   scoped?: ScopedCell[];
   /** The disable_server rules in force in this hour; `state` is not affected. */
   disabled_servers?: ServerCell[];
+  /** The pause and resume rules for one protocol in force in this hour; `state` is not affected. */
+  protocols?: {
+    target: ProtocolTarget;
+    state: "paused" | "full";
+    rule_id: string;
+    rule_name: string;
+  }[];
 }
 
 export interface ServerCell {
@@ -89,6 +99,10 @@ export interface InForce {
   action: ScheduleAction;
   value?: number;
   percent?: number;
+  /** The limit or protocol of a rule with a target. */
+  target?: string;
+  /** The other rules of the same switch that hold now and lose to this one. */
+  shadowed?: string[];
   since: string;
   until?: string;
   /** Set for a rule scoped to categories: it holds for their jobs only. */
@@ -104,6 +118,7 @@ export interface NextChange {
   action: ScheduleAction;
   value?: number;
   percent?: number;
+  target?: string;
   ends_at?: string;
   categories?: string[];
 }
