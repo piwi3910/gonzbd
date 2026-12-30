@@ -63,7 +63,7 @@ export const nlScheduler = {
   "scheduler.editor.action": "Actie",
   "scheduler.editor.target": "Limiet voor",
   "scheduler.editor.limit.hintTarget":
-    "Een snelheid, bijvoorbeeld 40 MiB/s. Een limiet per protocol ligt nooit boven de globale limiet.",
+    "Een snelheid, bijvoorbeeld {example}. Een limiet per protocol ligt nooit boven de globale limiet.",
   "scheduler.editor.altspeed.hint":
     "Zolang de regel geldt, staan de alternatieve snelheden uit Instellingen, Downloads aan.",
   "scheduler.editor.limit": "Snelheidslimiet",

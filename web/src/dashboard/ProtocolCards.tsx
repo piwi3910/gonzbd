@@ -1,4 +1,5 @@
 import { Icon, StatCard } from "../ds/index.ts";
+import { Speed, SpeedUnit } from "../ui/SpeedUnit.tsx";
 import { useRates } from "../metrics/rates.ts";
 import {
   formatBytes,
@@ -67,7 +68,7 @@ export function DownloadsCard() {
               })}
             </span>
             <span className="gz-mono gz-strong">
-              {r.downloading > 0 ? formatSpeed(r.speed) : "—"}
+              {r.downloading > 0 ? <Speed bps={r.speed} /> : "—"}
             </span>
           </li>
         ))}
@@ -108,7 +109,7 @@ export function TorrentUploadCard() {
     <StatCard
       label={t("dashboard.torrent.upload")}
       value={num}
-      unit={unit}
+      unit={unit ? <SpeedUnit unit={unit} /> : undefined}
       icon="arrow-up"
       sub={
         s

@@ -60,7 +60,7 @@ export const svScheduler = {
   "scheduler.editor.action": "Åtgärd",
   "scheduler.editor.target": "Gräns för",
   "scheduler.editor.limit.hintTarget":
-    "En hastighet, till exempel 40 MiB/s. En gräns per protokoll går aldrig över den globala gränsen.",
+    "En hastighet, till exempel {example}. En gräns per protokoll går aldrig över den globala gränsen.",
   "scheduler.editor.altspeed.hint":
     "Så länge regeln gäller är de alternativa hastigheterna i Inställningar, Nedladdningar aktiva.",
   "scheduler.editor.limit": "Hastighetsgräns",

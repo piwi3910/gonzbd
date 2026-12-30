@@ -27,6 +27,10 @@ export const DEFAULT_UNIT: Record<SpeedMode, string> = {
   bits: "Mbit/s",
 };
 
+/** A sample speed in the unit of a mode ("40 MiB/s", "300 Mbit/s"), for placeholders and hints. */
+export const speedExample = (mode: SpeedMode, bytesAmount = 40): string =>
+  `${mode === "bits" ? 300 : bytesAmount} ${DEFAULT_UNIT[mode]}`;
+
 export type SpeedUnit = string;
 
 /** The units to offer in a unit select for a mode. */

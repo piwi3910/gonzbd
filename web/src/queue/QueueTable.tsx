@@ -1,4 +1,5 @@
 import { jobSpeed } from "../metrics/rates.ts";
+import { Speed } from "../ui/SpeedUnit.tsx";
 import { t } from "../i18n/index.ts";
 import { protocolName } from "../statistics/model.ts";
 import { useRef, useState } from "react";
@@ -18,7 +19,6 @@ import {
   formatBytes,
   formatClock,
   formatEta,
-  formatSpeed,
   useSpeedMode,
 } from "../format.ts";
 import { hrefFor, navigate } from "../router.ts";
@@ -670,9 +670,11 @@ export function QueueTable({
                       : "—"}
                 </td>
                 <td className="gz-mono gz-num gz-strong" data-col="speed">
-                  {f.speed > 0 && j.state === "downloading"
-                    ? formatSpeed(f.speed)
-                    : "—"}
+                  {f.speed > 0 && j.state === "downloading" ? (
+                    <Speed bps={f.speed} />
+                  ) : (
+                    "—"
+                  )}
                 </td>
                 <td className="gz-mono gz-num" data-col="eta">
                   {eta}

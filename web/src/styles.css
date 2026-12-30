@@ -77,6 +77,11 @@ main:focus {
   white-space: nowrap;
 }
 
+/* Holds the sr-only text of a speed inside the scroll container it is in. */
+.gz-speedtext {
+  position: relative;
+}
+
 .skip-link {
   position: absolute;
   left: 0.5rem;

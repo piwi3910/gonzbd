@@ -61,7 +61,7 @@ export const ruScheduler = {
   "scheduler.editor.action": "Действие",
   "scheduler.editor.target": "Лимит для",
   "scheduler.editor.limit.hintTarget":
-    "Скорость, например 40 MiB/s. Лимит протокола никогда не превышает глобальный лимит.",
+    "Скорость, например {example}. Лимит протокола никогда не превышает глобальный лимит.",
   "scheduler.editor.altspeed.hint":
     "Пока правило действует, включены альтернативные скорости из раздела «Настройки → Загрузки».",
   "scheduler.editor.limit": "Лимит скорости",

@@ -63,7 +63,7 @@ export const deScheduler = {
   "scheduler.editor.action": "Aktion",
   "scheduler.editor.target": "Limit für",
   "scheduler.editor.limit.hintTarget":
-    "Eine Geschwindigkeit, z. B. 40 MiB/s. Ein Limit pro Protokoll liegt nie über dem globalen Limit.",
+    "Eine Geschwindigkeit, z. B. {example}. Ein Limit pro Protokoll liegt nie über dem globalen Limit.",
   "scheduler.editor.altspeed.hint":
     "Solange die Regel gilt, sind die alternativen Geschwindigkeiten aus Einstellungen, Downloads aktiv.",
   "scheduler.editor.limit": "Geschwindigkeitslimit",

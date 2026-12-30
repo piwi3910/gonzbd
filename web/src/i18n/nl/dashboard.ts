@@ -30,7 +30,7 @@ export const nlDashboard = {
   "dashboard.dashboard.average": "Gemiddeld",
   "dashboard.dashboard.caption": "Taken in de wachtrij",
   "dashboard.dashboard.chartLabel":
-    "Netwerk- en gedecodeerde doorvoer, {range}",
+    "Netwerk- en gedecodeerde doorvoer in {unit}, {range}",
   "dashboard.dashboard.completedToday": "Vandaag voltooid",
   "dashboard.dashboard.connections": "Verbindingen",
   "dashboard.dashboard.customize": "Aanpassen",

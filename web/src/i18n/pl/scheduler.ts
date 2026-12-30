@@ -63,7 +63,7 @@ export const plScheduler = {
   "scheduler.editor.action": "Akcja",
   "scheduler.editor.target": "Limit dla",
   "scheduler.editor.limit.hintTarget":
-    "Prędkość, na przykład 40 MiB/s. Limit protokołu nigdy nie przekracza limitu globalnego.",
+    "Prędkość, na przykład {example}. Limit protokołu nigdy nie przekracza limitu globalnego.",
   "scheduler.editor.altspeed.hint":
     "Dopóki reguła obowiązuje, alternatywne prędkości z Ustawień, Pobieranie są włączone.",
   "scheduler.editor.limit": "Limit prędkości",

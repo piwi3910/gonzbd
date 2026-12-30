@@ -30,7 +30,7 @@ export const ruDashboard = {
   "dashboard.dashboard.average": "Среднее",
   "dashboard.dashboard.caption": "Задания в очереди",
   "dashboard.dashboard.chartLabel":
-    "Пропускная способность сети и после декодирования, {range}",
+    "Пропускная способность сети и после декодирования, в {unit}, {range}",
   "dashboard.dashboard.completedToday": "Завершено сегодня",
   "dashboard.dashboard.connections": "Соединения",
   "dashboard.dashboard.customize": "Настроить",

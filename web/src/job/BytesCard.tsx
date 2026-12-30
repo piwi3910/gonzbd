@@ -5,6 +5,7 @@ import {
   formatBytes,
   formatMoney,
   speedChartUnit,
+  speedUnitSpoken,
   useSpeedMode,
 } from "../format.ts";
 import { RepliesBlock } from "../servers/RepliesBlock.tsx";
@@ -71,7 +72,9 @@ export function BytesCard({ data }: { data: JobServers | null }) {
           {series.length > 0 && (
             <LineChart
               height={120}
-              label={t("job.bytes.chart", { unit: speedChartUnit(mode).unit })}
+              label={t("job.bytes.chart", {
+                unit: speedUnitSpoken(speedChartUnit(mode).unit),
+              })}
               labels={labels}
               series={series.map((d, i) => ({
                 data: d,

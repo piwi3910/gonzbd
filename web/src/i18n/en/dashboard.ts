@@ -27,7 +27,8 @@ export const dashboard = {
   "dashboard.dashboard.alert.review": "Review storage",
   "dashboard.dashboard.average": "Average",
   "dashboard.dashboard.caption": "Jobs in the queue",
-  "dashboard.dashboard.chartLabel": "Network and decoded throughput, {range}",
+  "dashboard.dashboard.chartLabel":
+    "Network and decoded throughput in {unit}, {range}",
   "dashboard.dashboard.completedToday": "Completed today",
   "dashboard.dashboard.connections": "Connections",
   "dashboard.dashboard.customize": "Customize",

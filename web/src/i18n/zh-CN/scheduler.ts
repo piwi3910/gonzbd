@@ -60,7 +60,7 @@ export const zhCNScheduler = {
   "scheduler.editor.action": "动作",
   "scheduler.editor.target": "限制对象",
   "scheduler.editor.limit.hintTarget":
-    "一个速度，例如 40 MiB/s。单个协议的限制不会超过全局限制。",
+    "一个速度，例如 {example}。单个协议的限制不会超过全局限制。",
   "scheduler.editor.altspeed.hint":
     "规则生效期间，将启用“设置 → 下载”中的备用速度。",
   "scheduler.editor.limit": "速度限制",

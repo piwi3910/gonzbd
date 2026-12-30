@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { SpeedUnit } from "../ui/SpeedUnit.tsx";
 import type {
   StatsCategory,
   StatsCost,
@@ -255,7 +256,7 @@ function Cards({
       <StatCard
         label={t("statistics.cards.avgSpeed")}
         value={avgNum}
-        unit={avgUnit}
+        unit={avgUnit ? <SpeedUnit unit={avgUnit} /> : undefined}
         icon="gauge"
         sub={
           s.avg_mbps == null

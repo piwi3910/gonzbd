@@ -24,7 +24,7 @@ export const zhCNDashboard = {
   "dashboard.dashboard.alert.review": "查看存储",
   "dashboard.dashboard.average": "平均",
   "dashboard.dashboard.caption": "队列中的任务",
-  "dashboard.dashboard.chartLabel": "网络与解码吞吐量，{range}",
+  "dashboard.dashboard.chartLabel": "网络与解码吞吐量，单位 {unit}，{range}",
   "dashboard.dashboard.completedToday": "今日已完成",
   "dashboard.dashboard.connections": "连接",
   "dashboard.dashboard.customize": "自定义",

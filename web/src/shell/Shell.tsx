@@ -5,6 +5,7 @@ import {
   useState,
   type MouseEvent,
 } from "react";
+import { Speed } from "../ui/SpeedUnit.tsx";
 import { Bell, Toasts, useActivityFeed } from "../activity/Bell.tsx";
 import { FeedContext } from "../activity/hooks.ts";
 import { type SessionState } from "../api/client.ts";
@@ -28,7 +29,7 @@ import { LiveContext, useEventStream } from "../events/useEventStream.ts";
 import { useUpdateToast } from "../pwa/UpdateToast.tsx";
 import { useTunerToasts } from "./TunerToasts.tsx";
 import { decodedSpeed } from "../metrics/rates.ts";
-import { formatClock, formatSpeed, useSpeedMode } from "../format.ts";
+import { formatClock, useSpeedMode } from "../format.ts";
 import { t, useLanguage } from "../i18n/index.ts";
 import {
   fetchQueue,
@@ -411,13 +412,17 @@ export function Shell({ session, onLogout }: Props) {
                         >
                           <span className="gz-mono gz-speed">
                             <Icon name="arrow-down" size={14} />
-                            {paused
-                              ? status?.pause_until
-                                ? t("shell.app.pausedUntil", {
-                                    time: hhmm(status.pause_until),
-                                  })
-                                : t("shell.app.paused")
-                              : formatSpeed(speed)}
+                            {paused ? (
+                              status?.pause_until ? (
+                                t("shell.app.pausedUntil", {
+                                  time: hhmm(status.pause_until),
+                                })
+                              ) : (
+                                t("shell.app.paused")
+                              )
+                            ) : (
+                              <Speed bps={speed} />
+                            )}
                           </span>
                           {prefsCtl.prefs.show_resources && !limited && (
                             <ResourceReadout />

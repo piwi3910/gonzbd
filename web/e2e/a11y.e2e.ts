@@ -423,6 +423,19 @@ test("shell shows speed from the stream, the bandwidth limit and a reconnect ind
   await expect(status.getByRole("status")).toHaveText(/Reconnecting/);
 });
 
+test("a speed is read with its full unit, not the abbreviation", async ({
+  page,
+}) => {
+  // GONZBD-354. Fails if the speed is exposed as "MiB/s" to assistive technology.
+  await mockApi(page);
+  await page.goto("/#/queue");
+  const status = page.getByRole("group", { name: "Download status" });
+  await expect(status.getByText("40.0 MiB/s")).toBeVisible();
+  const tree = await status.locator(".gz-speed").ariaSnapshot();
+  expect(tree).toContain("40.0 mebibytes per second");
+  expect(tree).not.toContain("MiB/s");
+});
+
 test("the header limit opens a menu of limits and a custom limit, axe clean", async ({
   page,
 }) => {

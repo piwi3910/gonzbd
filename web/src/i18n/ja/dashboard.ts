@@ -29,7 +29,7 @@ export const jaDashboard = {
   "dashboard.dashboard.average": "平均",
   "dashboard.dashboard.caption": "キュー内のジョブ",
   "dashboard.dashboard.chartLabel":
-    "ネットワークとデコード後のスループット、{range}",
+    "ネットワークとデコード後のスループット ({unit})、{range}",
   "dashboard.dashboard.completedToday": "今日の完了",
   "dashboard.dashboard.connections": "接続",
   "dashboard.dashboard.customize": "カスタマイズ",

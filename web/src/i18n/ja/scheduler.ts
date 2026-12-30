@@ -62,7 +62,7 @@ export const jaScheduler = {
   "scheduler.editor.action": "動作",
   "scheduler.editor.target": "制限の対象",
   "scheduler.editor.limit.hintTarget":
-    "速度を指定します (例: 40 MiB/s)。プロトコルごとの制限がグローバル制限を超えることはありません。",
+    "速度を指定します (例: {example})。プロトコルごとの制限がグローバル制限を超えることはありません。",
   "scheduler.editor.altspeed.hint":
     "このルールが有効な間は、設定の「ダウンロード」にある代替速度がオンになります。",
   "scheduler.editor.limit": "速度制限",

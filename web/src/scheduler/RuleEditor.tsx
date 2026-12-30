@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { getSpeedMode, useSpeedMode } from "../format.ts";
 import { t } from "../i18n/index.ts";
-import { DEFAULT_UNIT } from "../settings/units.ts";
+import { DEFAULT_UNIT, speedExample } from "../settings/units.ts";
 import {
   Button,
   Checkbox,
@@ -77,9 +77,7 @@ function draftOf(r: ScheduleRule): Draft {
     limit:
       r.percent || r.value
         ? limitText(r.value, r.percent)
-        : getSpeedMode() === "bits"
-          ? "300 Mbit/s"
-          : "40 MiB/s",
+        : speedExample(getSpeedMode()),
     categories: r.categories,
     servers: r.servers ?? [],
     ignoreForce: r.ignore_force,
@@ -188,7 +186,7 @@ export function RuleEditor({
   onSave: (r: ScheduleRule) => void;
   onCancel: () => void;
 }) {
-  useSpeedMode();
+  const mode = useSpeedMode();
   const [d, setD] = useState<Draft>(() => draftOf(rule));
   const [errors, setErrors] = useState<FieldErrors>({});
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
@@ -327,7 +325,9 @@ export function RuleEditor({
             hint={
               d.target === "global"
                 ? t("scheduler.editor.limit.hint")
-                : t("scheduler.editor.limit.hintTarget")
+                : t("scheduler.editor.limit.hintTarget", {
+                    example: speedExample(mode),
+                  })
             }
             onChange={(e) => set({ limit: e.target.value })}
           />

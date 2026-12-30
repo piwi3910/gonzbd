@@ -61,7 +61,7 @@ export const csScheduler = {
   "scheduler.editor.action": "Akce",
   "scheduler.editor.target": "Limit pro",
   "scheduler.editor.limit.hintTarget":
-    "Rychlost, například 40 MiB/s. Limit protokolu nikdy nepřekročí globální limit.",
+    "Rychlost, například {example}. Limit protokolu nikdy nepřekročí globální limit.",
   "scheduler.editor.altspeed.hint":
     "Dokud pravidlo platí, jsou zapnuté alternativní rychlosti z Nastavení, Stahování.",
   "scheduler.editor.limit": "Limit rychlosti",

@@ -1268,7 +1268,10 @@ sets one.
 **Settings, General, Speed units** shows and accepts every speed in bytes
 (KiB/s, MiB/s, GiB/s) or in bits (Kbit/s, Mbit/s, Gbit/s), whichever your line
 is sold in. It is your own preference, saved as soon as you change it, and
-does not change anyone else's view. A new installation starts with bits
+does not change anyone else's view. Every speed follows it: the Dashboard, queue
+rows, statistics, the source pages, the Scheduler's limits and examples, the
+limit fields and the charts with their labels. A screen reader says the unit in
+full ("mebibytes per second", "megabits per second"), not the abbreviation. A new installation starts with bits
 (Mbit/s); an installation that already existed when version 0.9.0 was installed keeps
 bytes for every user who has not chosen.
 

@@ -13,6 +13,9 @@ import {
   formatSpeed,
   formatSpeedNumber,
   joinText,
+  localizeRates,
+  setSpeedMode,
+  speedChartUnit,
 } from "./format.ts";
 import { setCatalogueForTest } from "./i18n/index.ts";
 import { formatMessage } from "./i18n/message.ts";
@@ -204,5 +207,27 @@ describe("formats in the eleven added languages (GONZBD-216)", () => {
       "1 fichier",
       "2 fichiers",
     ]);
+  });
+});
+
+describe("every speed follows the bytes/bits setting (GONZBD-354)", () => {
+  afterEach(() => setSpeedMode("bytes"));
+
+  // Fails if one of the speed formats keeps a unit of its own when the setting changes.
+  it("formatSpeed, the chart unit, the chart numbers and rates in prose switch together", () => {
+    const bps = 12_500_000;
+    expect(formatSpeed(bps)).toBe("11.9 MiB/s");
+    expect(speedChartUnit()).toEqual({ unit: "MiB/s", scale: 1024 ** 2 });
+    expect(formatSpeedNumber(bps)).toBe("11.9");
+    expect(localizeRates("limited to 50.0 MiB/s")).toBe(
+      "limited to 50.0 MiB/s",
+    );
+    setSpeedMode("bits");
+    expect(formatSpeed(bps)).toBe("100 Mbit/s");
+    expect(speedChartUnit()).toEqual({ unit: "Mbit/s", scale: 125_000 });
+    expect(formatSpeedNumber(bps)).toBe("100.0");
+    expect(localizeRates("limited to 50.0 MiB/s")).toBe(
+      "limited to 419 Mbit/s",
+    );
   });
 });

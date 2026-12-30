@@ -31,7 +31,7 @@ export const deDashboard = {
   "dashboard.dashboard.average": "Durchschnitt",
   "dashboard.dashboard.caption": "Aufträge in der Warteschlange",
   "dashboard.dashboard.chartLabel":
-    "Netzwerk- und dekodierter Durchsatz, {range}",
+    "Netzwerk- und dekodierter Durchsatz in {unit}, {range}",
   "dashboard.dashboard.completedToday": "Heute abgeschlossen",
   "dashboard.dashboard.connections": "Verbindungen",
   "dashboard.dashboard.customize": "Anpassen",
