@@ -143,4 +143,16 @@ export const esActivity = {
   "activity.coded.debridPremium.ended": "{name}: el premium ha terminado",
   "activity.coded.debridPremium.detail":
     "Cuenta {service} {name}, premium hasta {date}. Renuévala para que las descargas sigan pasando por esta cuenta.",
+  "activity.coded.source.down":
+    "{kind, select, debrid {Cuenta debrid} remote {Fuente remota} http {Sitio} other {Fuente}} {name}: no funciona",
+  "activity.coded.source.up":
+    "{kind, select, debrid {Cuenta debrid} remote {Fuente remota} http {Sitio} other {Fuente}} {name}: vuelve a funcionar",
+  "activity.coded.source.reason.tokenRefused":
+    "El servicio rechazó el token de API.",
+  "activity.coded.source.reason.premiumExpired": "El premium ha terminado.",
+  "activity.coded.source.reason.serviceDown": "El servicio está fallando.",
+  "activity.coded.source.reason.unreachable":
+    "No se puede acceder a la fuente.",
+  "activity.coded.source.reason.unknown": "No funciona.",
+  "activity.event.sourceDown": "Fuente caída o recuperada",
 } satisfies Record<keyof typeof activity, string>;

@@ -17299,7 +17299,7 @@ components:
           additionalProperties: true
           description: >
             The values a client puts in the text of `type`, for the entries that have a code to word (for
-            example `audit.source.enabled`, `seeding.goal_reached`, `torrent.killswitch`, `debrid.premium_expiring`); absent otherwise.
+            example `audit.source.enabled`, `seeding.goal_reached`, `torrent.killswitch`, `debrid.premium_expiring`, `source.down`); absent otherwise.
             An entry of those types has an empty `title` and `detail`: the client words it from `type` and
             `params` (GONZBD-327).
         read: { type: boolean }
@@ -17376,6 +17376,7 @@ components:
                 debrid.premium_expiring,
                 seeding.goal_reached,
                 torrent.killswitch,
+                source.down,
               ]
         config:
           type: object
@@ -17508,7 +17509,7 @@ components:
           type: string
           description: >
             For an event that carries a code and no sentence (seeding.goal_reached, torrent.killswitch,
-            debrid.premium_expiring; GONZBD-327, GONZBD-328): the code, which is the activity type; `subject` and `message` are then empty.
+            debrid.premium_expiring, source.down, source.up; GONZBD-327, GONZBD-328, GONZBD-329): the code, which is the activity type; `subject` and `message` are then empty.
         params:
           type: object
           additionalProperties: true
@@ -17518,7 +17519,8 @@ components:
             code: no_interface, interfaces_unreadable, interface_down, interface_no_address,
             interface_missing, no_proxy, proxy_invalid, proxy_unreachable) with interface where it applies.
             debrid.premium_expiring has account_id, name, service, expires_at, days_left and state (expiring
-            or ended).
+            or ended). source.down has kind (debrid, remote, http), id (of GET /api/v1/sources), name and
+            reason (a state reason code); source.up has the same without reason.
         source_kind:
           type: string
           enum: [nzb, http, torrent, remote, debrid]
@@ -19350,6 +19352,7 @@ components:
                   debrid.premium_expiring,
                   seeding.goal_reached,
                   torrent.killswitch,
+                  source.down,
                 ],
             }
         categories: { type: array, items: { type: string } }

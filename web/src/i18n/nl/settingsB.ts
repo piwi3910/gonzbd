@@ -811,4 +811,5 @@ export const nlSettingsB = {
   "settings.notifLog.event.debridPremium": "Debrid-premium loopt af",
   "settings.notifLog.event.seedingGoal": "Seeddoel bereikt",
   "settings.notifLog.event.killSwitch": "Torrent-killswitch",
+  "settings.notifLog.event.sourceDown": "Bron uitgevallen of hersteld",
 } satisfies Record<keyof typeof settingsB, string>;

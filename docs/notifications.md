@@ -128,7 +128,10 @@ completed**, **Disk below threshold**, **Server down**, **Server quota**,
 **Queue finished**, **Queue paused**, **Queue resumed**, **Update available**,
 **Seeding goal reached** (`seeding.goal_reached`: a torrent stopped seeding because its ratio or its seed
 time goal was reached, see [Usage](usage.md); sent once for each torrent, never for a seed you stopped),
-**Torrent kill switch** (`torrent.killswitch`: the torrent network path went down and the torrents are held
+**Source down or back** (`source.down` and `source.up`: a debrid account, a remote source or a site went
+down, or works again; one notification for each change of state in the list of
+[sources](api.md#sources), never for each look, none for a source that is switched off. Usenet servers keep **Server
+down** and the torrent network keeps the kill switch), **Torrent kill switch** (`torrent.killswitch`: the torrent network path went down and the torrents are held
 back, or it is up again, see [Torrent network](torrents-network.md); one notification for each change of state, not
 one for each check of the path), **Debrid premium ending** (`debrid.premium_expiring`: a debrid account's premium ends
 within the warning period (7 days unless you set another, `GET`/`PUT /api/v1/notifications/debrid-expiry`)
@@ -145,13 +148,15 @@ quota**).
 
 ### Events with a code instead of a sentence
 
-`seeding.goal_reached`, `torrent.killswitch` and `debrid.premium_expiring` carry no text from the server. The Activity entry, the notification
+`seeding.goal_reached`, `torrent.killswitch`, `debrid.premium_expiring`, `source.down` and `source.up` carry no text from the server. The Activity entry, the notification
 log and a webhook call hold the event's `code` (the event key) and its `params`, and the web app words them in the
 language you use. `seeding.goal_reached` has `name`, `reason` (`ratio` or `time`), `ratio`, `minutes` and
 `uploaded_bytes`, and its target is the job. `torrent.killswitch` has `state` (`down` or `up`) and, when down, a
 `reason` code (`no_interface`, `interfaces_unreadable`, `interface_down`, `interface_no_address`,
 `interface_missing`, `no_proxy`, `proxy_invalid` or `proxy_unreachable`) with `interface` where it names one.
-`debrid.premium_expiring` has `account_id`, `name`, `service`, `expires_at`, `days_left` and `state` (`expiring` or
+`source.down` has `kind` (`debrid`, `remote` or `http`), `id` (the id of the sources list), `name` and `reason`, the
+`state_reason` code of the source (`token_refused`, `premium_expired`, `service_down`, `unreachable`); `source.up` has
+the same without `reason`; the target is the source. `debrid.premium_expiring` has `account_id`, `name`, `service`, `expires_at`, `days_left` and `state` (`expiring` or
 `ended`), and its target is the debrid account. A
 webhook channel and a custom webhook get the same: the default body has `code` and `params` next to the other
 fields, with an empty `title`, and a payload template can use `{{code}}`. Every other channel (ntfy, e-mail, Apprise,

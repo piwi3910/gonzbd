@@ -748,4 +748,5 @@ export const frSettingsC = {
   "settings.webhooks.event.debridPremium": "Fin prochaine du premium debrid",
   "settings.webhooks.event.seedingGoal": "Objectif de partage atteint",
   "settings.webhooks.event.killSwitch": "Coupe-circuit torrent",
+  "settings.webhooks.event.sourceDown": "Source hors service ou rétablie",
 } satisfies Record<keyof typeof settingsC, string>;

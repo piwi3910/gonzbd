@@ -146,4 +146,16 @@ export const jaActivity = {
   "activity.coded.debridPremium.ended": "{name}: プレミアムは終了しました",
   "activity.coded.debridPremium.detail":
     "{service}アカウント {name}、プレミアムは{date}まで。このアカウント経由のダウンロードを続けるには更新してください。",
+  "activity.coded.source.down":
+    "{kind, select, debrid {Debridアカウント} remote {リモートソース} http {サイト} other {ソース}} {name} が停止しています",
+  "activity.coded.source.up":
+    "{kind, select, debrid {Debridアカウント} remote {リモートソース} http {サイト} other {ソース}} {name} が復旧しました",
+  "activity.coded.source.reason.tokenRefused":
+    "サービスがAPIトークンを拒否しました。",
+  "activity.coded.source.reason.premiumExpired": "プレミアムは終了しました。",
+  "activity.coded.source.reason.serviceDown":
+    "サービスに障害が発生しています。",
+  "activity.coded.source.reason.unreachable": "ソースに接続できません。",
+  "activity.coded.source.reason.unknown": "動作していません。",
+  "activity.event.sourceDown": "ソースの停止・復旧",
 } satisfies Record<keyof typeof activity, string>;

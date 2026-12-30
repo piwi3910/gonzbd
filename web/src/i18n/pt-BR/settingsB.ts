@@ -813,4 +813,5 @@ export const ptBRSettingsB = {
   "settings.notifLog.event.debridPremium": "Premium do debrid terminando",
   "settings.notifLog.event.seedingGoal": "Meta de semeadura atingida",
   "settings.notifLog.event.killSwitch": "Kill switch de torrents",
+  "settings.notifLog.event.sourceDown": "Fonte fora do ar ou recuperada",
 } satisfies Record<keyof typeof settingsB, string>;

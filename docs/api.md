@@ -937,7 +937,12 @@ worded from `type` and `params` (GONZBD-327): `seeding.goal_reached` (`params.na
 `minutes`, `uploaded_bytes`; target the job) and `torrent.killswitch` (`params.state` `down` or `up`, and when down
 `reason` and `interface`); they replace the former `torrent.path_down` and `torrent.path_up` entries. A third,
 `debrid.premium_expiring` (GONZBD-328), carries `params.account_id`, `name`, `service`, `expires_at`, `days_left` and
-`state` (`expiring` or `ended`); target the debrid account. Entries of it written before that keep their sentence. The same code and
+`state` (`expiring` or `ended`); target the debrid account. Entries of it written before that keep their sentence. `source.down` and `source.up` (GONZBD-329) carry
+`params.kind`, `id` (the id of `GET /api/v1/sources`), `name` and, for `source.down`, `reason` (the code of the source's
+`state_reason`); target type `source`. They are raised when a debrid account, a remote source or a site changes to or
+from `down` in that list, checked every 30 seconds, never for a source that stays down or is switched off, and not for
+Usenet servers (`server.down`) or the torrent network (`torrent.killswitch`). The notification event key of both is
+`source.down`. The same code and
 params are in `GET /api/v1/notifications/log` (`code`, `params`) and in the body of a webhook call.
 
 ### Plugin permissions

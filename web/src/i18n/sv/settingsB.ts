@@ -799,4 +799,5 @@ export const svSettingsB = {
   "settings.notifLog.event.debridPremium": "Debrid-premium upphör",
   "settings.notifLog.event.seedingGoal": "Seedningsmålet uppnått",
   "settings.notifLog.event.killSwitch": "Torrent-nödstopp",
+  "settings.notifLog.event.sourceDown": "Källa nere eller tillbaka",
 } satisfies Record<keyof typeof settingsB, string>;

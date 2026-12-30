@@ -816,4 +816,6 @@ export const itSettingsB = {
   "settings.notifLog.event.debridPremium": "Premium debrid in scadenza",
   "settings.notifLog.event.seedingGoal": "Obiettivo di seeding raggiunto",
   "settings.notifLog.event.killSwitch": "Kill switch dei torrent",
+  "settings.notifLog.event.sourceDown":
+    "Sorgente non funzionante o ripristinata",
 } satisfies Record<keyof typeof settingsB, string>;

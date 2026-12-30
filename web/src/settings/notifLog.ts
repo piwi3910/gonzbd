@@ -120,6 +120,12 @@ export const LOG_EVENT_LABELS: Record<string, string> = {
   get "torrent.killswitch"() {
     return t("settings.notifLog.event.killSwitch");
   },
+  get "source.down"() {
+    return t("settings.notifLog.event.sourceDown");
+  },
+  get "source.up"() {
+    return t("settings.notifLog.event.sourceDown");
+  },
   get "job.held"() {
     return t("settings.notifLog.event.jobHeld");
   },

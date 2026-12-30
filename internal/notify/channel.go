@@ -66,10 +66,14 @@ const (
 	// EventKillSwitch is sent when the torrent kill switch changes state: down (the torrents are
 	// held back) or up again, once for each change, never for each check (GONZBD-327).
 	EventKillSwitch = "torrent.killswitch"
+	// EventSourceDown is sent when a debrid account, a remote source or a site goes down and again
+	// when it works (activity types source.down and source.up), once for each change of state and
+	// never for each check (GONZBD-329). Usenet servers keep server.down. It carries a code and params.
+	EventSourceDown = "source.down"
 )
 
 // Events lists every event key, in the order Settings shows them.
-var Events = []string{EventJobFailed, EventJobHeld, EventJobCompleted, EventDiskLow, EventServerDown, EventQuota, EventQueueDone, EventQueuePaused, EventQueueResumed, EventUpdateAvailable, EventBackupFailed, EventJobNotImported, EventDebridPremium, EventSeedingGoal, EventKillSwitch}
+var Events = []string{EventJobFailed, EventJobHeld, EventJobCompleted, EventDiskLow, EventServerDown, EventQuota, EventQueueDone, EventQueuePaused, EventQueueResumed, EventUpdateAvailable, EventBackupFailed, EventJobNotImported, EventDebridPremium, EventSeedingGoal, EventKillSwitch, EventSourceDown}
 
 // EventKey maps an activity type to the event key that decides which
 // channels hear about it; "" means the entry is not notified.
@@ -105,6 +109,8 @@ func EventKey(activityType string) string {
 		return EventSeedingGoal
 	case "torrent.killswitch":
 		return EventKillSwitch
+	case "source.down", "source.up":
+		return EventSourceDown
 	}
 	return ""
 }

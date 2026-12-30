@@ -731,4 +731,5 @@ export const plSettingsC = {
   "settings.webhooks.event.debridPremium": "Wygasanie premium debrid",
   "settings.webhooks.event.seedingGoal": "Osiągnięto cel seedowania",
   "settings.webhooks.event.killSwitch": "Wyłącznik awaryjny torrentów",
+  "settings.webhooks.event.sourceDown": "Źródło nie działa lub wróciło",
 } satisfies Record<keyof typeof settingsC, string>;

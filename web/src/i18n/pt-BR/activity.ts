@@ -143,4 +143,16 @@ export const ptBRActivity = {
   "activity.coded.debridPremium.ended": "{name}: o premium terminou",
   "activity.coded.debridPremium.detail":
     "Conta {service} {name}, premium até {date}. Renove-a para que os downloads continuem passando por esta conta.",
+  "activity.coded.source.down":
+    "{kind, select, debrid {Conta debrid} remote {Fonte remota} http {Site} other {Fonte}} {name}: fora do ar",
+  "activity.coded.source.up":
+    "{kind, select, debrid {Conta debrid} remote {Fonte remota} http {Site} other {Fonte}} {name}: voltou a funcionar",
+  "activity.coded.source.reason.tokenRefused":
+    "O serviço recusou o token de API.",
+  "activity.coded.source.reason.premiumExpired": "O premium terminou.",
+  "activity.coded.source.reason.serviceDown": "O serviço está falhando.",
+  "activity.coded.source.reason.unreachable":
+    "Não foi possível acessar a fonte.",
+  "activity.coded.source.reason.unknown": "Não está funcionando.",
+  "activity.event.sourceDown": "Fonte fora do ar ou recuperada",
 } satisfies Record<keyof typeof activity, string>;

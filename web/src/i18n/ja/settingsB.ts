@@ -792,4 +792,5 @@ export const jaSettingsB = {
   "settings.notifLog.event.debridPremium": "debridのプレミアムが終了間近",
   "settings.notifLog.event.seedingGoal": "シード目標に到達しました",
   "settings.notifLog.event.killSwitch": "トレントのキルスイッチ",
+  "settings.notifLog.event.sourceDown": "ソースの停止・復旧",
 } satisfies Record<keyof typeof settingsB, string>;

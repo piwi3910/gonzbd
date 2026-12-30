@@ -729,4 +729,5 @@ export const ruSettingsC = {
   "settings.webhooks.event.debridPremium": "Премиум debrid заканчивается",
   "settings.webhooks.event.seedingGoal": "Цель раздачи достигнута",
   "settings.webhooks.event.killSwitch": "Аварийный выключатель торрентов",
+  "settings.webhooks.event.sourceDown": "Источник не работает или восстановлен",
 } satisfies Record<keyof typeof settingsC, string>;

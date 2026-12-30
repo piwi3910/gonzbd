@@ -134,4 +134,15 @@ export const activity = {
   "activity.coded.debridPremium.ended": "{name}: the premium has ended",
   "activity.coded.debridPremium.detail":
     "{service} account {name}, premium until {date}. Renew it to keep downloads going through this account.",
+  "activity.coded.source.down":
+    "{kind, select, debrid {Debrid account} remote {Remote source} http {Site} other {Source}} {name} is down",
+  "activity.coded.source.up":
+    "{kind, select, debrid {Debrid account} remote {Remote source} http {Site} other {Source}} {name} works again",
+  "activity.coded.source.reason.tokenRefused":
+    "The service refused the API token.",
+  "activity.coded.source.reason.premiumExpired": "The premium has ended.",
+  "activity.coded.source.reason.serviceDown": "The service is failing.",
+  "activity.coded.source.reason.unreachable": "The source cannot be reached.",
+  "activity.coded.source.reason.unknown": "It is not working.",
+  "activity.event.sourceDown": "Source down or back",
 } as const;

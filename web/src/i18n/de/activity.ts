@@ -149,4 +149,16 @@ export const deActivity = {
   "activity.coded.debridPremium.ended": "{name}: Das Premium ist abgelaufen",
   "activity.coded.debridPremium.detail":
     "{service}-Konto {name}, Premium bis {date}. Verlängern Sie es, damit Downloads weiter über dieses Konto laufen.",
+  "activity.coded.source.down":
+    "{kind, select, debrid {Debrid-Konto} remote {Remote-Quelle} http {Website} other {Quelle}} {name} ist ausgefallen",
+  "activity.coded.source.up":
+    "{kind, select, debrid {Debrid-Konto} remote {Remote-Quelle} http {Website} other {Quelle}} {name} funktioniert wieder",
+  "activity.coded.source.reason.tokenRefused":
+    "Der Dienst hat den API-Token abgelehnt.",
+  "activity.coded.source.reason.premiumExpired": "Das Premium ist abgelaufen.",
+  "activity.coded.source.reason.serviceDown": "Der Dienst fällt aus.",
+  "activity.coded.source.reason.unreachable":
+    "Die Quelle ist nicht erreichbar.",
+  "activity.coded.source.reason.unknown": "Sie funktioniert nicht.",
+  "activity.event.sourceDown": "Quelle ausgefallen oder wieder da",
 } satisfies Record<keyof typeof activity, string>;

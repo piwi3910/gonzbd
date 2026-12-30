@@ -799,4 +799,5 @@ export const plSettingsB = {
   "settings.notifLog.event.debridPremium": "Wygasanie premium debrid",
   "settings.notifLog.event.seedingGoal": "Osiągnięto cel seedowania",
   "settings.notifLog.event.killSwitch": "Wyłącznik awaryjny torrentów",
+  "settings.notifLog.event.sourceDown": "Źródło nie działa lub wróciło",
 } satisfies Record<keyof typeof settingsB, string>;

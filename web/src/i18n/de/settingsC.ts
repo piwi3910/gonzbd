@@ -751,4 +751,5 @@ export const deSettingsC = {
   "settings.webhooks.event.debridPremium": "Debrid-Premium läuft aus",
   "settings.webhooks.event.seedingGoal": "Seeding-Ziel erreicht",
   "settings.webhooks.event.killSwitch": "Torrent-Kill-Switch",
+  "settings.webhooks.event.sourceDown": "Quelle ausgefallen oder wieder da",
 } satisfies Record<keyof typeof settingsC, string>;

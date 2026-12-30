@@ -738,4 +738,5 @@ export const esSettingsC = {
   "settings.webhooks.event.debridPremium": "El premium de debrid termina",
   "settings.webhooks.event.seedingGoal": "Objetivo de siembra alcanzado",
   "settings.webhooks.event.killSwitch": "Interruptor de seguridad de torrents",
+  "settings.webhooks.event.sourceDown": "Fuente caída o recuperada",
 } satisfies Record<keyof typeof settingsC, string>;

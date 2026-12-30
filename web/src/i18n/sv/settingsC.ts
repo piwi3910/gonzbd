@@ -720,4 +720,5 @@ export const svSettingsC = {
   "settings.webhooks.event.debridPremium": "Debrid-premium upphör",
   "settings.webhooks.event.seedingGoal": "Seedningsmålet uppnått",
   "settings.webhooks.event.killSwitch": "Torrent-nödstopp",
+  "settings.webhooks.event.sourceDown": "Källa nere eller tillbaka",
 } satisfies Record<keyof typeof settingsC, string>;

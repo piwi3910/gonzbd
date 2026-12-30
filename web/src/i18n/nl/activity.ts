@@ -149,4 +149,15 @@ export const nlActivity = {
   "activity.coded.debridPremium.ended": "{name}: het premium is afgelopen",
   "activity.coded.debridPremium.detail":
     "{service}-account {name}, premium tot {date}. Verleng het zodat downloads via dit account blijven lopen.",
+  "activity.coded.source.down":
+    "{kind, select, debrid {Debrid-account} remote {Externe bron} http {Site} other {Bron}} {name} is uitgevallen",
+  "activity.coded.source.up":
+    "{kind, select, debrid {Debrid-account} remote {Externe bron} http {Site} other {Bron}} {name} werkt weer",
+  "activity.coded.source.reason.tokenRefused":
+    "De dienst weigerde de API-token.",
+  "activity.coded.source.reason.premiumExpired": "Het premium is afgelopen.",
+  "activity.coded.source.reason.serviceDown": "De dienst werkt niet goed.",
+  "activity.coded.source.reason.unreachable": "De bron is niet bereikbaar.",
+  "activity.coded.source.reason.unknown": "Het werkt niet.",
+  "activity.event.sourceDown": "Bron uitgevallen of hersteld",
 } satisfies Record<keyof typeof activity, string>;

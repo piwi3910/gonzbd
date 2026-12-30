@@ -125,4 +125,14 @@ export const zhCNActivity = {
   "activity.coded.debridPremium.ended": "{name}：高级版已结束",
   "activity.coded.debridPremium.detail":
     "{service}账户 {name}，高级版有效期至 {date}。请续费以便下载继续通过此账户进行。",
+  "activity.coded.source.down":
+    "{kind, select, debrid {Debrid 账户} remote {远程来源} http {站点} other {来源}} {name} 已停止工作",
+  "activity.coded.source.up":
+    "{kind, select, debrid {Debrid 账户} remote {远程来源} http {站点} other {来源}} {name} 已恢复",
+  "activity.coded.source.reason.tokenRefused": "服务拒绝了 API 令牌。",
+  "activity.coded.source.reason.premiumExpired": "高级版已结束。",
+  "activity.coded.source.reason.serviceDown": "服务出现故障。",
+  "activity.coded.source.reason.unreachable": "无法连接到该来源。",
+  "activity.coded.source.reason.unknown": "无法正常工作。",
+  "activity.event.sourceDown": "来源故障或恢复",
 } satisfies Record<keyof typeof activity, string>;

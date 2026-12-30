@@ -670,4 +670,5 @@ export const zhCNSettingsC = {
   "settings.webhooks.event.debridPremium": "debrid 会员即将到期",
   "settings.webhooks.event.seedingGoal": "已达到做种目标",
   "settings.webhooks.event.killSwitch": "种子终止开关",
+  "settings.webhooks.event.sourceDown": "来源故障或恢复",
 } satisfies Record<keyof typeof settingsC, string>;

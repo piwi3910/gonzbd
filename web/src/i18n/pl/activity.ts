@@ -143,4 +143,14 @@ export const plActivity = {
   "activity.coded.debridPremium.ended": "{name}: premium wygasło",
   "activity.coded.debridPremium.detail":
     "Konto {service} {name}, premium do {date}. Odnów je, aby pobieranie przez to konto trwało dalej.",
+  "activity.coded.source.down":
+    "{kind, select, debrid {Konto debrid} remote {Zdalne źródło} http {Witryna} other {Źródło}} {name}: nie działa",
+  "activity.coded.source.up":
+    "{kind, select, debrid {Konto debrid} remote {Zdalne źródło} http {Witryna} other {Źródło}} {name}: znów działa",
+  "activity.coded.source.reason.tokenRefused": "Usługa odrzuciła token API.",
+  "activity.coded.source.reason.premiumExpired": "Premium wygasło.",
+  "activity.coded.source.reason.serviceDown": "Usługa zawodzi.",
+  "activity.coded.source.reason.unreachable": "Źródło jest nieosiągalne.",
+  "activity.coded.source.reason.unknown": "Nie działa.",
+  "activity.event.sourceDown": "Źródło nie działa lub wróciło",
 } satisfies Record<keyof typeof activity, string>;

@@ -345,6 +345,10 @@ func SampleMessage(event string, now time.Time) (Message, *JobInfo) {
 	case EventSeedingGoal:
 		m = SeedingGoalMessage(now, "job_sample", "Cosmos.Laundromat.2160p", SeedGoalRatio, 2.01, 0, 26036928000)
 		job = nil
+	case EventSourceDown:
+		e := SourceEvent(true, "debrid", "debrid:deb_0123456789ab", "main", "token_refused")
+		e.At = now
+		m, job = MessageOf(e), nil
 	case EventKillSwitch:
 		m = KillSwitchMessage(now, true, "interface_down", map[string]any{"interface": "wg0"})
 		job = nil

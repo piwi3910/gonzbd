@@ -776,4 +776,5 @@ export const settingsB = {
   "settings.notifLog.event.debridPremium": "Debrid premium ending",
   "settings.notifLog.event.seedingGoal": "Seeding goal reached",
   "settings.notifLog.event.killSwitch": "Torrent kill switch",
+  "settings.notifLog.event.sourceDown": "Source down or back",
 } as const;
