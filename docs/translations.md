@@ -103,7 +103,7 @@ Keys of the shared blocks of the v2 pages (`web/src/v2`) are `shell.v2.*`.
 
 - `area` is the screen or feature: `queue`, `history`, `job`, `settings`,
   `servers`, `scheduler`, `dashboard`, `statistics`, `diagnostics`, `shell`,
-  `add`, `auth`, `setup`, `activity`, `forecast`, `sorting`, `tabstatus`,
+  `add`, `auth`, `setup`, `activity`, `forecast`, `sorting`, `tabstatus`, `v2Users`,
   `app` (route names, search, plugin pages). Words that several screens share are
   `common.*` (`common.cancel`, `common.save`). Format pieces are `format.*`.
 - The leaf names the role, not the wording: `queue.table.col.name`,
