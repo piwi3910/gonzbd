@@ -1,0 +1,68 @@
+/* The Sources page (G2Sources): the list, its cells and the pane of the selected source. */
+.gz2-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gz2-gap, 16px);
+  min-width: 0;
+}
+.gz2-src-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.gz2-src-sub {
+  font-size: var(--gz2-small, 12px);
+  color: var(--az-muted);
+}
+.gz2-src-quota {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 120px;
+}
+.gz2-src-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 16px 16px;
+}
+.gz2-src-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.gz2-src-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gz2-src-rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.gz2-src-why {
+  margin: 0;
+  font-size: var(--gz2-small, 12px);
+  color: var(--az-muted);
+}
+.gz2-src-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+/* Cards of the old pages sit inside the pane: no extra outer margin. */
+.gz2-src-detail .az-card {
+  min-width: 0;
+}
+/* With the pane open the list is narrow: keep the name, state, speed and switch. */
+.gz2-split--open .gz2-hide-md,
+.gz2-split--open .gz2-hide-sm {
+  display: none;
+}

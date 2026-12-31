@@ -357,7 +357,6 @@ export const ptBRShell = {
   "app.route.remoteSources": "Fontes remotas",
   "app.route.webSites": "Sites da web",
   "app.route.sources": "Fontes",
-  "protocols.sources.aria": "Protocolos",
   "protocols.sources.trouble": "Um protocolo precisa de atenção",
   "protocols.notSetUp": "Não configurado",
   "protocols.setup.title": "Configurar {protocol}",
@@ -369,13 +368,6 @@ export const ptBRShell = {
     "Adicione abaixo um local FTP, SFTP, WebDAV ou S3. O Gonzo lista os arquivos, baixa-os e pode vigiar uma pasta em busca de novos.",
   "protocols.setup.webSites":
     "Nenhum site tem ainda cabeçalhos ou cookie próprios. Os arquivos da web são baixados sem eles: adicione um site abaixo apenas se ele exigir um cookie de login ou um cabeçalho.",
-  "protocols.sub.bittorrent":
-    "Rota de rede e VPN, compartilhamento e os indexadores Torznab usados para buscar torrents",
-  "protocols.sub.debrid":
-    "Contas de serviços debrid que buscam torrents e links de hospedagem para você",
-  "protocols.sub.remoteSources": "Locais FTP, SFTP, WebDAV e S3 de onde baixar",
-  "protocols.sub.webSites":
-    "Como os arquivos da web são baixados, e os cabeçalhos e o cookie de cada site",
   "protocols.bittorrent.qbit": "qBittorrent API",
   "shell.health.aria": "Estado dos protocolos",
   "shell.health.torrentVpn": "BitTorrent: VPN ativa",

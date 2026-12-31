@@ -4,14 +4,7 @@ import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
 import { DownloadsPane } from "../settings/DownloadsPane.tsx";
 import { baseRoutes } from "../settings/testFixtures.ts";
-import {
-  BitTorrentPage,
-  DebridPage,
-  RemoteSourcesPage,
-  UsenetPage,
-  WebSitesPage,
-} from "./ProtocolPages.tsx";
-import { SetupProvider, loadSetup, type SetupState } from "./setup.tsx";
+import { loadSetup } from "./setup.tsx";
 
 const routes = (extra: Record<string, unknown> = {}) => ({
   ...baseRoutes(),
@@ -37,75 +30,13 @@ const routes = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-function show(ui: React.ReactNode, state: SetupState = {}, extra = {}) {
-  const api = mockApi(routes(extra));
-  vi.stubGlobal("fetch", api.fetch);
-  render(<SetupProvider value={state}>{ui}</SetupProvider>);
-  return api;
-}
-
 beforeEach(() => setCsrfToken("tok"));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-describe("the pages of the protocols", () => {
-  // Fails when a page loses a section, or a section is on the wrong protocol's page.
-  it("holds the sections of its protocol", async () => {
-    show(<BitTorrentPage />);
-    expect(
-      await screen.findByRole("heading", { name: "Torrent network" }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("heading", { name: "Seeding torrents" }),
-    ).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Indexers" })).toBeTruthy();
-    expect(screen.getByText(/No Torznab indexers yet/)).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "qBittorrent API" }),
-    ).toBeTruthy();
-    expect(
-      screen.queryByRole("heading", { name: "Debrid accounts" }),
-    ).toBeNull();
-  });
-
-  it("shows debrid, remote sources and web sites each on its own page", async () => {
-    show(<DebridPage />);
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Debrid" }),
-    ).toBeTruthy();
-    expect(
-      screen
-        .getAllByRole("heading")
-        .some((h) => /debrid account/i.test(h.textContent ?? "")),
-    ).toBe(true);
-    cleanup();
-    show(<RemoteSourcesPage />);
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Remote sources" }),
-    ).toBeTruthy();
-    cleanup();
-    show(<WebSitesPage />);
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Web sites" }),
-    ).toBeTruthy();
-  });
-
-  it("puts the Newznab indexers and the Usenet settings under the servers", async () => {
-    show(<UsenetPage />);
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Usenet" }),
-    ).toBeTruthy();
-    expect(
-      await screen.findByLabelText("Propagation delay (minutes)"),
-    ).toBeTruthy();
-    expect(
-      await screen.findByLabelText("Fail jobs that cannot complete"),
-    ).toBeTruthy();
-    expect(await screen.findByText(/No Newznab indexers yet/)).toBeTruthy();
-  });
-
+describe("the Downloads pane", () => {
   // The Downloads pane keeps what every protocol shares; a section of a protocol left in it would be shown twice.
   it("leaves only protocol-neutral settings in the Downloads pane", async () => {
     const api = mockApi(routes());
@@ -126,24 +57,7 @@ describe("the pages of the protocols", () => {
   });
 });
 
-describe("a protocol that is not set up", () => {
-  it("shows a set-up prompt on its page, and none once it is set up", async () => {
-    const { unmount } = render(
-      <SetupProvider value={{ debrid: false }}>
-        <DebridPage />
-      </SetupProvider>,
-    );
-    unmount();
-    show(<DebridPage />, { debrid: false });
-    expect(
-      await screen.findByRole("heading", { name: "Set up Debrid" }),
-    ).toBeTruthy();
-    cleanup();
-    show(<DebridPage />, { debrid: true });
-    await screen.findByRole("heading", { level: 1, name: "Debrid" });
-    expect(screen.queryByTestId("protocol-setup")).toBeNull();
-  });
-
+describe("which protocols are set up", () => {
   it("reads the state from the lists of the API: a server, a Torznab indexer or a bound network, an account, a source, a site", async () => {
     const none = mockApi(routes());
     vi.stubGlobal("fetch", none.fetch);

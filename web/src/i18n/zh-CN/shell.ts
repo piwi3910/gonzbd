@@ -346,7 +346,6 @@ export const zhCNShell = {
   "app.route.remoteSources": "远程源",
   "app.route.webSites": "网站",
   "app.route.sources": "来源",
-  "protocols.sources.aria": "协议",
   "protocols.sources.trouble": "有协议需要处理",
   "protocols.notSetUp": "未设置",
   "protocols.setup.title": "设置 {protocol}",
@@ -358,12 +357,6 @@ export const zhCNShell = {
     "在下方添加 FTP、SFTP、WebDAV 或 S3 位置。Gonzo 会列出其中的文件并下载，还可以监视文件夹中的新文件。",
   "protocols.setup.webSites":
     "还没有网站拥有自己的请求头或 Cookie。网页文件无需它们也能下载：只有网站需要登录 Cookie 或请求头时，才在下方添加。",
-  "protocols.sub.bittorrent":
-    "网络路由与 VPN、做种，以及用于搜索种子的 Torznab 索引器",
-  "protocols.sub.debrid": "为您获取种子和托管站链接的 debrid 服务账户",
-  "protocols.sub.remoteSources": "可下载的 FTP、SFTP、WebDAV 和 S3 位置",
-  "protocols.sub.webSites":
-    "网页文件如何下载，以及每个网站使用的请求头和 Cookie",
   "protocols.bittorrent.qbit": "qBittorrent API",
   "shell.health.aria": "协议状态",
   "shell.health.torrentVpn": "BitTorrent：VPN 正常",

@@ -17,7 +17,7 @@ interface WebSettings {
 }
 
 /** Connections per host of the web file downloads (GONZBD-224); their speed limit is in the speed limits (GONZBD-251). */
-function WebFilesSettings({ push }: { push: Push }) {
+export function WebFilesSettings({ push }: { push: Push }) {
   const [conns, setConns] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [unavailable, setUnavailable] = useState(false);
@@ -115,7 +115,19 @@ interface Site {
 }
 
 /** The headers and the cookie sent to one site when a web file is downloaded from it. */
-function SitesSection({ push }: { push: Push }) {
+export function SitesSection({
+  push,
+  focus,
+  adding,
+  onChanged,
+}: {
+  push: Push;
+  /** Shows only this host (the Sources page's selected source). */
+  focus?: string;
+  /** Shows only the form that adds a site. */
+  adding?: boolean;
+  onChanged?: () => void;
+}) {
   const [sites, setSites] = useState<Site[] | null>(null);
   const [host, setHost] = useState("");
   const [headers, setHeaders] = useState("");
@@ -143,6 +155,18 @@ function SitesSection({ push }: { push: Push }) {
   useEffect(() => {
     void load();
   }, [load]);
+  // A selected site opens in the form, so its headers and cookie can be changed in place.
+  const site = focus ? sites?.find((x) => x.host === focus) : undefined;
+  useEffect(() => {
+    if (!site) return;
+    setHost(site.host);
+    setHeaders(
+      Object.entries(site.headers ?? {})
+        .map(([k, v]) => `${k}: ${v}`)
+        .join("\n"),
+    );
+    setCookie(site.cookie ?? "");
+  }, [site]);
 
   async function save() {
     const errs: Record<string, string> = {};
@@ -162,6 +186,7 @@ function SitesSection({ push }: { push: Push }) {
       setCookie("");
       push({ tone: "good", title: t("settings.downloadsPane.sites.saved") });
       await load();
+      onChanged?.();
     } catch (e) {
       if (errorField(e) || e instanceof ApiError)
         setErrors({ headers: errorText(e) });
@@ -181,6 +206,7 @@ function SitesSection({ push }: { push: Push }) {
       });
       push({ tone: "good", title: t("settings.downloadsPane.sites.removed") });
       await load();
+      onChanged?.();
     } catch (e) {
       push({
         tone: "bad",
@@ -202,10 +228,13 @@ function SitesSection({ push }: { push: Push }) {
         </Button>
       }
     >
-      {sites !== null && sites.length === 0 && (
+      {sites !== null && sites.length === 0 && !focus && !adding && (
         <p className="gz-set-note">{t("settings.downloadsPane.sites.none")}</p>
       )}
-      {(sites ?? []).map((s) => (
+      {(adding
+        ? []
+        : (sites ?? []).filter((x) => !focus || x.host === focus)
+      ).map((s) => (
         <SettingsRow
           key={s.host}
           label={s.host}

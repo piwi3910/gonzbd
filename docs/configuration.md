@@ -270,35 +270,41 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 
 ## Sources
 
-One **Sources** item in the main navigation, between History and Statistics, has a tab for
-each protocol. The settings of a protocol are on its tab, not in Settings.
+One **Sources** item in the main navigation holds one list of every source (Usenet servers, debrid
+accounts, remote sources, web sites with a login, the torrent network) and the editor of the selected
+one at its right. The settings of a protocol are on its sources, not in Settings. `GET /api/v1/sources`
+feeds the list and `PATCH /api/v1/sources/{id}` switches a Usenet server and renames a server, a debrid
+account or a remote source.
 
-| Tab            | Holds                                                                                                                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Usenet         | The servers, accounts and tuning below, the Newznab indexers ([Indexers](indexers.md)), "Hold back very new posts" (the propagation delay) and "Fail jobs that cannot complete"             |
-| BitTorrent     | "Torrent network" (route, VPN or proxy, kill switch, port), "Seeding torrents", the Torznab indexers, and a button to the qBittorrent API that Sonarr and Radarr use (Settings, API access) |
-| Debrid         | The debrid accounts                                                                                                                                                                         |
-| Remote sources | FTP, FTPS, SFTP, WebDAV and S3 sources, with their watched folders                                                                                                                          |
-| Web sites      | The connections per host of web files, and the headers and cookie of each site                                                                                                              |
+| Source          | Its pane holds                                                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Usenet server   | The server card, its editor, adaptive tuning and its log, hours of the day, the tuning of its addresses; the accounts below ("Protocol settings") hold shared allowances |
+| Debrid account  | Token, slots, test, health, and the routing order of debrid and BitTorrent                                                                                               |
+| Torrent network | Route, VPN or proxy, kill switch, port, "Seeding torrents", and a button to the qBittorrent API that Sonarr and Radarr use (Settings, API access)                        |
+| Remote source   | FTP, FTPS, SFTP, WebDAV or S3 source, with its watched folder                                                                                                            |
+| Web site        | The headers and cookie of one site                                                                                                                                       |
+
+"Protocol settings" under the list holds, for Usenet, the shared connection allowances, the volume and
+ranking of the servers, "Hold back very new posts" (the propagation delay) and "Fail jobs that cannot
+complete", and, for web files, the connections per host. The Newznab and Torznab indexers
+([Indexers](indexers.md)) are listed under Discover.
 
 The foot of the sidebar and the phone's Overview list the protocols in use, one line each,
 from `GET /api/v1/protocols/health` ([API](api.md#protocol-health), [Using Gonzo](usage.md#sources)):
 Usenet servers up, the BitTorrent network, debrid accounts and remote sources by the last
-result of their test, and the number of web sites. A line in trouble links to its tab.
+result of their test, and the number of web sites. A line in trouble links to the list of its protocol.
 
 The Overview uses the same answer to decide which protocol sections it draws below the cards that count
 every protocol: a protocol that is neither configured nor used by a job has no section
 ([Overview](usage.md#overview)). The Overview cards (the preferences `dashboard.layouts`, one list for each screen size: compact, regular and wide, with `dashboard.cards` as the shared layout of a size never edited) are the
 protocol-neutral ones and, for each protocol, its own; the Overview's edit mode (Customize) shows, hides, orders, resizes and adds any of them. The **Peers by country** card (`peers-map`) is off by default too: add it under Customize; it lists the countries of the live torrent peers with their counts (a table is one button away) and shows an empty state while no torrent runs. The **Discover feed** card (`discover-feed`) is off by default: add it under Customize. It lists the newest items of your RSS feeds that matched a rule and were not added, and the dashboard does not show it while no RSS feed or indexer exists.
 
-A protocol that is not set up keeps its tab, marked "Not set up", and the tab opens
-with a prompt that says what to add. It counts as set up when it has a
-server (Usenet), a Torznab indexer or a torrent network bound to an interface or proxy
-(BitTorrent), an account (Debrid), a source (Remote sources) or a site with its own
-headers or cookie (Web sites). Web files download without one: the mark only says that no
-site has a login yet. The old addresses `#/usenet`, `#/bittorrent`, `#/debrid`, `#/remote-sources`,
-`#/web-sites`, `#/servers` and `#/settings/indexers` open the tab of their protocol
-(`#/sources/<protocol>`).
+A protocol that has no source shows a prompt that says what to add. A protocol counts as set up
+when it has a server (Usenet), a Torznab indexer or a torrent network bound to an interface or proxy
+(BitTorrent), an account (Debrid), a source (Remote sources) or a site with its own headers or cookie
+(Web sites). Web files download without one. The old addresses `#/usenet`, `#/bittorrent`, `#/debrid`,
+`#/remote-sources`, `#/web-sites`, `#/servers` and `#/settings/indexers` open the list filtered by
+their protocol (`#/sources/<protocol>`); the selected source is `?source=<id>`.
 
 ## Runtime settings in the UI
 
@@ -329,7 +335,7 @@ pane at that section ([Using Gonzo](usage.md#where-the-settings-are)).
 | Appearance             | Theme and density, per user                                                                                                                                                                                                                                                                                                                                                                            |
 | About and updates      | Version, build, the opt-in update check and the licences of bundled components                                                                                                                                                                                                                                                                                                                         |
 
-Usenet providers have their own **Usenet** tab of Sources: host, port, TLS,
+Usenet providers are Usenet servers of Sources: host, port, TLS,
 credentials, role, priority, connection ceiling, pipeline depth, retention,
 shared account limits, quota, alternative addresses and tuning overrides. The
 Scheduler has its own page, described below.
@@ -508,7 +514,7 @@ needs neither switched off. Encryption, DHT and PEX apply when the client starts
 the last torrent job has left it; the settings answer `restart_required` until then. The defaults are
 what the client did before these settings existed. They are part of every backup like other settings.
 
-Where torrent traffic goes is set on the BitTorrent tab of Sources, "Torrent network"
+Where torrent traffic goes is set in the pane of the torrent network on Sources
 (GONZBD-230): `torrent_net_mode` is `direct` (the default: the default route, the
 address is exposed), `interface` (bound to `torrent_net_interface`, for example a
 VPN device) or `socks5` (through `torrent_net_proxy`, `socks5://[user:password@]host:port`,
@@ -525,7 +531,7 @@ to 20000 files and 8 TiB.
 Finished torrents keep seeding (GONZBD-229): `seeding_enabled` (default on),
 `seed_ratio_limit` (0 to 1000, default 1, 0 for none) and `seed_minutes_limit`
 (minutes after the publish, default 0 for none) in `/api/v1/settings/downloads`,
-also on the BitTorrent tab of Sources, Seeding torrents. A category overrides the two
+also in the pane of the torrent network, Seeding torrents. A category overrides the two
 limits with `seed_ratio` and `seed_minutes` (null follows the global value, 0 is
 no limit of that kind; Settings, Storage and categories). Seeding ends at the first
 limit reached; the job's own folder in the incomplete folder is then removed, and
@@ -630,7 +636,7 @@ last 3 samples, which span at least 15 minutes:
 
 After a move the server's endpoints are left alone for 6 hours. Each move is
 a tuning decision with the numbers behind it (requests, error rates, speeds,
-downs), shown on the Usenet tab of Sources and in Activity (`tuning.endpoint_order`),
+downs), shown in the pane of a Usenet server on Sources and in Activity (`tuning.endpoint_order`),
 and published on the event stream topic `tuner`. **Undo** restores the order
 before the move and turns the server's switch "Let tuning reorder the
 addresses" off, so the same move is not made again; the switch (default on) can
@@ -674,7 +680,7 @@ a required server pauses all downloads: the queue shows the reason, the SABnzbd
 API reports the queue as Paused with a `pause_reason`, and downloads resume by
 themselves when a probe reaches the server. An optional server is skipped for a
 back-off that starts at one minute and doubles up to fifteen, and no article
-waits for it; the Usenet tab of Sources shows when it is asked again. A sole optional
+waits for it; the pane of the server on Sources shows when it is asked again. A sole optional
 server is never skipped. A SABnzbd import maps both switches (a server with both
 set becomes required).
 
@@ -684,7 +690,7 @@ others. Entries on one shared account are grouped already. The group is wider
 than an account: one provider may have several accounts, each with its own
 connection allowance, that all hold the same articles.
 
-The propagation delay (Sources, Usenet tab, minutes, 0 = off) holds a queued
+The propagation delay (Sources, Protocol settings, Usenet, minutes, 0 = off) holds a queued
 job whose newest NZB file was posted less than that many minutes ago, so every
 server has it before the download starts. The queue shows the job as waiting
 for propagation with the time it starts, the SABnzbd API lists it as
@@ -724,7 +730,7 @@ order inside a protocol stays the queue order and priority. Lowering a cap never
 stops a job that is running; it only holds new ones until the protocol is below
 the cap again. A changed cap reaches the queue within a second.
 
-Jobs that cannot complete (Sources, Usenet tab, "Fail jobs that cannot
+Jobs that cannot complete (Sources, Protocol settings, Usenet, "Fail jobs that cannot
 complete", on by default, the `fail_hopeless_jobs` field of
 `/api/v1/settings/downloads`) are stopped early. When the articles missing on
 every server (a 430, 423, 411 or 451 from each of them) lie in files that

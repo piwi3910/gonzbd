@@ -349,7 +349,6 @@ export const shell = {
   "app.route.remoteSources": "Remote sources",
   "app.route.webSites": "Web sites",
   "app.route.sources": "Sources",
-  "protocols.sources.aria": "Protocols",
   "protocols.sources.trouble": "A protocol needs attention",
   "protocols.notSetUp": "Not set up",
   "protocols.setup.title": "Set up {protocol}",
@@ -361,14 +360,6 @@ export const shell = {
     "Add an FTP, SFTP, WebDAV or S3 location below. Gonzo lists its files, downloads them and can watch a folder for new ones.",
   "protocols.setup.webSites":
     "No site has headers or a cookie of its own yet. Web files download without any: add a site below only when it needs a login cookie or a header.",
-  "protocols.sub.bittorrent":
-    "Network route and VPN, seeding, and the Torznab indexers searched for torrents",
-  "protocols.sub.debrid":
-    "Accounts of debrid services that fetch torrents and hoster links for you",
-  "protocols.sub.remoteSources":
-    "FTP, SFTP, WebDAV and S3 locations to download from",
-  "protocols.sub.webSites":
-    "How web files are downloaded, and the headers and cookie each site gets",
   "protocols.bittorrent.qbit": "qBittorrent API",
   "shell.health.aria": "Protocol health",
   "shell.health.torrentVpn": "BitTorrent: VPN up",

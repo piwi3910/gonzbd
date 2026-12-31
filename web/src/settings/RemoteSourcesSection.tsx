@@ -638,13 +638,27 @@ function RemoteSourceEditor({
 }
 
 /** The saved remote sources: the servers remote file downloads pull from. */
-function RemoteSourcesList({ push }: { push: Push }) {
+function RemoteSourcesList({
+  push,
+  focus,
+  adding,
+  onChanged,
+  onClose,
+}: {
+  push: Push;
+  focus?: string;
+  adding?: boolean;
+  onChanged?: () => void;
+  onClose?: () => void;
+}) {
   const [data, setData] = useState<RemoteList | null>(null);
   const [error, setError] = useState("");
   const [unavailable, setUnavailable] = useState(false);
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((n) => n + 1), []);
-  const [editing, setEditing] = useState<RemoteSource | "new" | null>(null);
+  const [editing, setEditing] = useState<RemoteSource | "new" | null>(
+    adding ? "new" : null,
+  );
   const [deleting, setDeleting] = useState<RemoteSource | null>(null);
   useEffect(() => {
     let off = false;
@@ -677,6 +691,7 @@ function RemoteSourcesList({ push }: { push: Push }) {
         body: s.name,
       });
       reload();
+      onChanged?.();
     } catch (e) {
       push({
         tone: "bad",
@@ -689,18 +704,65 @@ function RemoteSourcesList({ push }: { push: Push }) {
   }
 
   if (unavailable) return null;
-  if (editing)
+  // The Sources page shows one source: its editor, with a way to remove it.
+  const one = focus ? data?.sources.find((x) => x.id === focus) : undefined;
+  const shown = editing ?? (one ? one : null);
+  if (shown && (adding || focus || editing))
     return (
-      <RemoteSourceEditor
-        source={editing === "new" ? null : editing}
-        push={push}
-        onClose={() => setEditing(null)}
-        onSaved={() => {
-          setEditing(null);
-          reload();
-        }}
-      />
+      <>
+        <RemoteSourceEditor
+          key={shown === "new" ? "new" : shown.id}
+          source={shown === "new" ? null : shown}
+          push={push}
+          onClose={() => {
+            setEditing(null);
+            onClose?.();
+          }}
+          onSaved={() => {
+            setEditing(null);
+            reload();
+            onChanged?.();
+          }}
+        />
+        {focus && one && (
+          <div className="gz-set-btnrow">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="trash-2"
+              onClick={() => setDeleting(one)}
+            >
+              {t("settings.remoteSources.remove", { name: one.name })}
+            </Button>
+          </div>
+        )}
+        {deleting && (
+          <Modal
+            title={t("settings.remoteSources.removeTitle", {
+              name: deleting.name,
+            })}
+            onClose={() => setDeleting(null)}
+            actions={
+              <>
+                <Button variant="ghost" onClick={() => setDeleting(null)}>
+                  {t("common.cancel")}
+                </Button>
+                <Button
+                  variant="danger"
+                  icon="trash-2"
+                  onClick={() => void remove()}
+                >
+                  {t("settings.remoteSources.removeButton")}
+                </Button>
+              </>
+            }
+          >
+            {t("settings.remoteSources.removeBody")}
+          </Modal>
+        )}
+      </>
     );
+  if (focus) return null;
 
   return (
     <>
@@ -830,6 +892,14 @@ function RemoteSourcesList({ push }: { push: Push }) {
 }
 
 /** Settings of the remote file downloads: the saved sources (their speed limit is one of the speed limits, GONZBD-251). */
-export function RemoteSourcesSection({ push }: { push: Push }) {
-  return <RemoteSourcesList push={push} />;
+export function RemoteSourcesSection(props: {
+  push: Push;
+  /** Shows only the editor of the source with this id. */
+  focus?: string;
+  /** Shows only the form that adds a source. */
+  adding?: boolean;
+  onChanged?: () => void;
+  onClose?: () => void;
+}) {
+  return <RemoteSourcesList {...props} />;
 }

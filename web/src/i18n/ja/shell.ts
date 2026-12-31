@@ -355,7 +355,6 @@ export const jaShell = {
   "app.route.remoteSources": "リモートソース",
   "app.route.webSites": "Web サイト",
   "app.route.sources": "ソース",
-  "protocols.sources.aria": "プロトコル",
   "protocols.sources.trouble": "対応が必要なプロトコルがあります",
   "protocols.notSetUp": "未設定",
   "protocols.setup.title": "{protocol} を設定する",
@@ -367,14 +366,6 @@ export const jaShell = {
     "下に FTP、SFTP、WebDAV、S3 の場所を追加します。Gonzo はそのファイルを一覧し、ダウンロードし、フォルダーを監視して新しいファイルを見つけられます。",
   "protocols.setup.webSites":
     "独自のヘッダーや Cookie を持つサイトはまだありません。Web ファイルはそれがなくてもダウンロードできます。ログイン用 Cookie やヘッダーが必要なサイトだけ、下に追加してください。",
-  "protocols.sub.bittorrent":
-    "ネットワーク経路と VPN、シード、トレント検索に使う Torznab インデクサー",
-  "protocols.sub.debrid":
-    "トレントやホスターのリンクを代わりに取得する debrid サービスのアカウント",
-  "protocols.sub.remoteSources":
-    "ダウンロード元の FTP、SFTP、WebDAV、S3 の場所",
-  "protocols.sub.webSites":
-    "Web ファイルのダウンロード方法と、サイトごとのヘッダーと Cookie",
   "protocols.bittorrent.qbit": "qBittorrent API",
   "shell.health.aria": "プロトコルの状態",
   "shell.health.torrentVpn": "BitTorrent: VPN 稼働中",

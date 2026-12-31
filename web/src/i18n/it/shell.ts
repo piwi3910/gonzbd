@@ -359,7 +359,6 @@ export const itShell = {
   "app.route.remoteSources": "Fonti remote",
   "app.route.webSites": "Siti web",
   "app.route.sources": "Fonti",
-  "protocols.sources.aria": "Protocolli",
   "protocols.sources.trouble": "Un protocollo richiede attenzione",
   "protocols.notSetUp": "Non configurato",
   "protocols.setup.title": "Configura {protocol}",
@@ -371,14 +370,6 @@ export const itShell = {
     "Aggiungi qui sotto una posizione FTP, SFTP, WebDAV o S3. Gonzo ne elenca i file, li scarica e può controllare una cartella in cerca di file nuovi.",
   "protocols.setup.webSites":
     "Nessun sito ha ancora intestazioni o cookie propri. I file web si scaricano anche senza: aggiungi un sito qui sotto solo se richiede un cookie di accesso o un'intestazione.",
-  "protocols.sub.bittorrent":
-    "Percorso di rete e VPN, condivisione e indexer Torznab usati per cercare torrent",
-  "protocols.sub.debrid":
-    "Account dei servizi debrid che scaricano per te torrent e link di hosting",
-  "protocols.sub.remoteSources":
-    "Posizioni FTP, SFTP, WebDAV e S3 da cui scaricare",
-  "protocols.sub.webSites":
-    "Come vengono scaricati i file web, e le intestazioni e il cookie di ogni sito",
   "protocols.bittorrent.qbit": "qBittorrent API",
   "shell.health.aria": "Stato dei protocolli",
   "shell.health.torrentVpn": "BitTorrent: VPN attiva",

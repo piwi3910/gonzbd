@@ -463,6 +463,9 @@ const USENET_OK: Record<string, string> = {
     "an NZB link is matched by name only: it is fetched when added",
   "add.form.password.placeholder": "an NZB can carry its own password",
   "add.dialog.descriptionEmpty": "lists the protocols the dialog takes",
+  // The Sources page names the kinds of source that can be added, and says what to add first.
+  "sources.add.nzb": "the menu entry that adds a Usenet server",
+  "sources.empty.description": "the first-run line names the kinds of source",
   // The row of a Usenet job says how many of its articles were written.
   "queue.facts.articles_ok_percent":
     "the article health fact of a Usenet row (GONZBD-310)",

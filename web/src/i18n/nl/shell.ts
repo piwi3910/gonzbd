@@ -357,7 +357,6 @@ export const nlShell = {
   "app.route.remoteSources": "Externe bronnen",
   "app.route.webSites": "Websites",
   "app.route.sources": "Bronnen",
-  "protocols.sources.aria": "Protocollen",
   "protocols.sources.trouble": "Een protocol heeft aandacht nodig",
   "protocols.notSetUp": "Niet ingesteld",
   "protocols.setup.title": "{protocol} instellen",
@@ -369,14 +368,6 @@ export const nlShell = {
     "Voeg hieronder een FTP-, SFTP-, WebDAV- of S3-locatie toe. Gonzo toont de bestanden, downloadt ze en kan een map in de gaten houden op nieuwe bestanden.",
   "protocols.setup.webSites":
     "Nog geen enkele site heeft eigen headers of een eigen cookie. Webbestanden worden ook zonder gedownload: voeg hieronder alleen een site toe als die een inlogcookie of een header nodig heeft.",
-  "protocols.sub.bittorrent":
-    "Netwerkroute en VPN, seeden en de Torznab-indexers waarmee naar torrents wordt gezocht",
-  "protocols.sub.debrid":
-    "Accounts van debrid-diensten die torrents en hosterlinks voor u ophalen",
-  "protocols.sub.remoteSources":
-    "FTP-, SFTP-, WebDAV- en S3-locaties om van te downloaden",
-  "protocols.sub.webSites":
-    "Hoe webbestanden worden gedownload, en de headers en het cookie van elke site",
   "protocols.bittorrent.qbit": "qBittorrent API",
   "shell.health.aria": "Status van de protocollen",
   "shell.health.torrentVpn": "BitTorrent: VPN actief",

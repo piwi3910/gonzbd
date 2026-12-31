@@ -1345,33 +1345,47 @@ bytes for every user who has not chosen.
 
 ## Sources
 
-The main navigation has one **Sources** item (on the phone, in the More sheet). Its page
-has a tab for each protocol, always in this order: **Usenet**, **BitTorrent**,
-**Debrid**, **Remote sources** and **Web sites**. A tab holds the settings and state of
-its protocol, so they are one click away, and each has an address of its own
-(`#/sources/usenet`, `#/sources/bittorrent`, `#/sources/debrid`,
-`#/sources/remote-sources`, `#/sources/web-sites`). Sources opens on the first protocol that
-is set up, Usenet when none is. The arrow keys, Home and End move between the tabs; on a
-phone the row of tabs scrolls sideways.
+The main navigation has one **Sources** item (on the phone, in the More sheet). Its page is
+one list of every source: each Usenet server, debrid account, remote source, web site that has a
+login of its own, and the torrent network. A row shows the protocol, the state (healthy, slow,
+down, idle or disabled, with the reason), the speed in your speed unit, the connections (or the
+peers of the torrent network), the quota (bytes of a Usenet quota, slots of a debrid account)
+and the last error. The cards above the list count the sources that work, the Usenet speed, the
+torrent network, the debrid accounts and the remote and web sources. Filter the list by
+protocol and by state; the old tab addresses (`#/sources/usenet`, `#/sources/bittorrent`,
+`#/sources/debrid`, `#/sources/remote-sources`, `#/sources/web-sites`) open the list filtered by
+that protocol. A Usenet server has a switch in its row; every other source is always on.
 
-- **Usenet**: the servers, shared accounts and tuning, the Newznab indexers, the
-  propagation delay (**Hold back very new posts**: a job whose newest article
-  is younger waits so every server has it; Force priority and Force start skip
-  the wait) and **Fail jobs that cannot complete** (on by default: a job whose
-  missing articles exceed what its recovery data can repair is stopped at once
-  with the reason `download.cannot_complete`; up to 5 missing articles never
-  stop a job).
-  A server's switch and name, like a debrid account's or a remote source's name, are also one call of the
-  native API ([Changing a source](api.md#changing-a-source)); each change is an entry in Activity (Audit).
-- **BitTorrent**: the torrent network (route, VPN or proxy, kill switch,
-  listening port), **Seeding torrents**, the Torznab indexers, and a button to the
-  qBittorrent API under Settings, API access.
-- **Debrid**: the accounts.
-- **Remote sources**: the servers remote files are downloaded from, with their
-  parallel transfers and an optional watched folder ([Adding a remote file or folder](#adding-a-remote-file-or-folder)).
-- **Web sites**: the connections open to one host at once (1 to 16, 4 by
-  default) and the logins per site described under
-  [Adding a direct download](#adding-a-direct-download).
+Click a row to open **Selected source** at the right of the list (the address then carries
+`?source=<id>`). A name can be changed there for a server, a debrid account and a remote source;
+a site is its host and the torrent network has no name. **Add source** opens the form of a new
+Usenet server, debrid account, remote source or web site login in the same pane. **Import from
+SABnzbd** and **Test all** (the Usenet servers) are in the head of the page.
+
+- **Usenet server**: its card (state, speed, latency, missing rate, quota, forecast and cost,
+  test, switch, delete), the editor (host, credentials, role, priority, ceiling, pipeline depth,
+  retention, shared account, alternative addresses and the test with its result), adaptive
+  tuning with its log and undo, the hours of the day, and the tuning of the addresses of a server.
+- **Debrid account**: the token (masked), slots, test and health (state, premium days left, slots
+  in use, back-off and recent errors), and the **routing order** of links that can go more than
+  one way ([Debrid services](#debrid-services)).
+- **Torrent network**: route, VPN or proxy, kill switch, listening port (with the notice when the
+  container fixes it), port mapping and the local and external port test, **Seeding torrents**, and a
+  button to the qBittorrent API under Settings, API access.
+- **Remote source**: the editor of the source with its connection test, its watched folder and a
+  way to remove it ([Adding a remote file or folder](#adding-a-remote-file-or-folder)).
+- **Web site**: the headers and cookie sent to that host ([Adding a direct download](#adding-a-direct-download)).
+
+Below the list, **Protocol settings** holds what belongs to a whole protocol: for Usenet the shared
+connection allowances (several server entries on one provider account), the server volume and
+ranking, the propagation delay (**Hold back very new posts**: a job whose newest article is
+younger waits so every server has it; Force priority and Force start skip the wait) and **Fail jobs
+that cannot complete** (on by default: a job whose missing articles exceed what its recovery data
+can repair is stopped at once with the reason `download.cannot_complete`; up to 5 missing articles
+never stop a job); for web files the connections open to one host at once (1 to 16, 4 by default).
+A server's switch and name, like a debrid account's or a remote source's name, are also one call of
+the native API ([Changing a source](api.md#changing-a-source)); each change is an entry in Activity
+(Audit). The Newznab and Torznab indexers are listed under Discover.
 
 The foot of the sidebar, and the phone's Overview, show one line for each protocol in
 use: the Usenet servers that are up, the state of the BitTorrent network (VPN or proxy up,
@@ -1381,16 +1395,14 @@ minutes), with the accounts that are skipped for now and the premiums that end w
 days, the remote sources whose last test reached them (a source not tested yet is counted as
 such, not as failed) and the number of web sites. A line in trouble (a server down, the
 torrent path down, a refused debrid token, a debrid account skipped or whose premium ends
-soon, an unreachable source) is a link to its tab. Test a remote source on its tab to fill in
+soon, an unreachable source) is a link to the list of its protocol. Test a remote source in its pane to fill in
 its line; Gonzo does not test remote sources by itself ([API](api.md#protocol-health)).
 
-A protocol that is not set up keeps its tab, marked **Not set up**, and its tab starts
-with a prompt that says what to add. The Sources item in the menu has one warning mark,
-and only when a protocol that is set up is in trouble (the lines above), so it points at a
-tab that needs a look. The commands in the command palette open a tab directly, and `G`
-then `S` opens Sources. The old addresses `#/usenet`, `#/bittorrent`, `#/debrid`,
-`#/remote-sources`, `#/web-sites`, `#/servers` and `#/settings/indexers` open the tab of
-their protocol.
+A protocol that has no source yet shows what to add instead of an empty table. The Sources item in
+the menu has one warning mark, and only when a protocol that is set up is in trouble (the lines
+above). The commands in the command palette open the page, and `G` then `S` opens Sources. The old
+addresses `#/usenet`, `#/bittorrent`, `#/debrid`, `#/remote-sources`, `#/web-sites`, `#/servers`
+and `#/settings/indexers` open the list filtered by their protocol.
 
 ### The top bar
 

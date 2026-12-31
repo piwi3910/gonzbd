@@ -358,7 +358,6 @@ export const ruShell = {
   "app.route.remoteSources": "Удалённые источники",
   "app.route.webSites": "Веб-сайты",
   "app.route.sources": "Источники",
-  "protocols.sources.aria": "Протоколы",
   "protocols.sources.trouble": "Протокол требует внимания",
   "protocols.notSetUp": "Не настроено",
   "protocols.setup.title": "Настройка: {protocol}",
@@ -370,14 +369,6 @@ export const ruShell = {
     "Добавьте ниже расположение FTP, SFTP, WebDAV или S3. Gonzo показывает его файлы, скачивает их и может следить за папкой в поисках новых.",
   "protocols.setup.webSites":
     "Ни у одного сайта пока нет собственных заголовков или cookie. Веб-файлы скачиваются и без них: добавляйте сайт ниже, только если ему нужен cookie для входа или заголовок.",
-  "protocols.sub.bittorrent":
-    "Сетевой маршрут и VPN, раздача и индексаторы Torznab для поиска торрентов",
-  "protocols.sub.debrid":
-    "Учётные записи сервисов debrid, которые загружают для вас торренты и ссылки файловых хостингов",
-  "protocols.sub.remoteSources":
-    "Расположения FTP, SFTP, WebDAV и S3, откуда можно скачивать",
-  "protocols.sub.webSites":
-    "Как скачиваются веб-файлы, а также заголовки и cookie каждого сайта",
   "protocols.bittorrent.qbit": "qBittorrent API",
   "shell.health.aria": "Состояние протоколов",
   "shell.health.torrentVpn": "BitTorrent: VPN работает",
