@@ -29,6 +29,7 @@ import { esSorting } from "./sorting.ts";
 import { esShell } from "./shell.ts";
 import { esStatistics } from "./statistics.ts";
 import { esTabstatus } from "./tabstatus.ts";
+import { esV2Settings } from "./v2Settings.ts";
 
 // The Spanish catalogue, loaded when Spanish is chosen.
 const es = {
@@ -62,6 +63,7 @@ const es = {
   ...esShell,
   ...esStatistics,
   ...esTabstatus,
+  ...esV2Settings,
 } satisfies Catalogue;
 
 export default es;

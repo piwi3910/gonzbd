@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client.ts";
 import { Button, EmptyState, SettingsLayout } from "../ds/index.ts";
 import { navigate } from "../router.ts";
-import { PageHead } from "../shell/PageHead.tsx";
+import { PageHeader } from "../v2/index.ts";
+import { LeaveGuard, SaveBar, useUnsavedGuard } from "./unsaved.tsx";
 import { useToasts } from "../ui/toasts.tsx";
 import { AboutPane } from "./AboutPane.tsx";
 import { AppSection } from "./AppSection.tsx";
@@ -41,6 +42,7 @@ import { UsersPane } from "./UsersPane.tsx";
 import { WatchSection } from "./WatchSection.tsx";
 import { ThirdPartyPane } from "./ThirdPartyPane.tsx";
 import "./panes.css";
+import "./v2.css";
 
 /** One section of a pane: the page it was before the v2 panes merged them. */
 function Section({
@@ -170,6 +172,13 @@ function PluginBody({ id, push }: { id: string; push: Push }) {
   return <PluginSettings plugin={plugin} push={push} />;
 }
 
+/** The line under the pane's title (the v2 design: one sentence on what the pane holds). */
+function paneSub(pane: string): string {
+  // i18n: settings.v2.sub.*
+  const key = `settings.v2.sub.${pane.startsWith(PLUGIN_PANE) ? "plugin" : pane}`;
+  return (t as (k: string) => string)(key);
+}
+
 export function Settings({
   route = "settings",
   param = "",
@@ -193,7 +202,18 @@ export function Settings({
     })),
     ...PANES.slice(PANES.findIndex((p) => p.id === "backup")),
   ];
-  const { push, node } = useToasts();
+  const { push: toast, node } = useToasts();
+  const guard = useUnsavedGuard();
+  const { saved, reset } = guard;
+  // A success toast right after a click on a card's Save is that card's save: it is clean again.
+  const push = useCallback<Push>(
+    (item) => {
+      toast(item);
+      if (item.tone === "good") saved();
+    },
+    [toast, saved],
+  );
+  useEffect(() => reset(), [pane, reset]);
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
 
@@ -221,11 +241,15 @@ export function Settings({
   }
 
   return (
-    <>
-      <PageHead
-        eyebrow={t("settings.settings.eyebrow")}
-        title={t("settings.settings.title")}
-        sub={t("settings.settings.sub")}
+    <LeaveGuard names={guard.list.map((u) => u.title)}>
+      <PageHeader
+        crumbs={[
+          { label: "Gonzo", href: "#/overview" },
+          { label: t("settings.settings.title"), href: "#/settings" },
+          { label: paneLabel(pane) },
+        ]}
+        title={paneLabel(pane)}
+        sub={paneSub(pane)}
         actions={
           <>
             <Button
@@ -254,17 +278,24 @@ export function Settings({
         value={pane}
         onChange={(id) => navigate("settings", id)}
       >
-        <div className="gz-set-body" key={pane}>
-          <Body
-            pane={pane}
-            row={rowFor(param)}
-            section={sectionFor(route, param)}
-            push={push}
-            tick={tick}
+        <div className="gz-set-body" key={`${pane}.${guard.epoch}`}>
+          <div ref={guard.attach} className="gz-set-body__guard">
+            <Body
+              pane={pane}
+              row={rowFor(param)}
+              section={sectionFor(route, param)}
+              push={push}
+              tick={tick}
+            />
+          </div>
+          <SaveBar
+            list={guard.list}
+            onSave={guard.saveAll}
+            onDiscard={guard.discard}
           />
         </div>
       </SettingsLayout>
       {node}
-    </>
+    </LeaveGuard>
   );
 }
