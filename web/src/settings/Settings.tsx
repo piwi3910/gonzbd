@@ -243,11 +243,6 @@ export function Settings({
   return (
     <LeaveGuard names={guard.list.map((u) => u.title)}>
       <PageHeader
-        crumbs={[
-          { label: "Gonzo", href: "#/overview" },
-          { label: t("settings.settings.title"), href: "#/settings" },
-          { label: paneLabel(pane) },
-        ]}
         title={paneLabel(pane)}
         sub={paneSub(pane)}
         actions={

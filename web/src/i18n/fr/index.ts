@@ -32,6 +32,7 @@ import { frV2Import } from "./v2Import.ts";
 import { frTabstatus } from "./tabstatus.ts";
 import { frV2Settings } from "./v2Settings.ts";
 import { frV2Notify } from "./v2Notify.ts";
+import { frV2Users } from "./v2Users.ts";
 
 // The French catalogue, loaded when French is chosen.
 const fr = {
@@ -68,6 +69,7 @@ const fr = {
   ...frV2Settings,
   ...frV2Notify,
   ...frV2Import,
+  ...frV2Users,
 } satisfies Catalogue;
 
 export default fr;

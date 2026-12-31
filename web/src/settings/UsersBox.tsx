@@ -12,7 +12,8 @@ import {
   Modal,
   Select,
 } from "../ds/index.ts";
-import { Box, LoadState, type Push } from "./common.tsx";
+import { LoadState, type Push } from "./common.tsx";
+import { DataTable, Panel } from "../v2/index.ts";
 import { errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
 import { AllowedCategories } from "./AllowedCategories.tsx";
@@ -314,9 +315,10 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
 
   return (
     <>
-      <Box
+      <Panel
+        flush
         title={t("settings.usersBox.title")}
-        sub={t("settings.usersBox.sub")}
+        subtitle={t("settings.usersBox.sub")}
         actions={
           <Button
             variant="secondary"
@@ -338,154 +340,146 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
             />
           </div>
         ) : (
-          <div
-            className="gz-set-box__scroll"
-            tabIndex={0}
-            role="region"
-            aria-label={t("settings.usersBox.title")}
-          >
-            <table
-              className="az-table gz-t gz-set-table gz-set-table--fixed"
-              style={{ width: "100%" }}
-            >
-              <caption className="sr-only">
-                {t("settings.usersBox.title")}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col" style={{ width: "34%" }}>
-                    {t("settings.usersBox.col.user")}
-                  </th>
-                  <th scope="col" style={{ width: "12%" }}>
-                    {t("settings.usersBox.col.role")}
-                  </th>
-                  <th scope="col" style={{ width: "24%" }}>
-                    {t("settings.usersBox.col.signIn")}
-                  </th>
-                  <th scope="col" style={{ width: "16%" }}>
-                    {t("settings.usersBox.col.lastActive")}
-                  </th>
-                  <th scope="col" className="gz-right" style={{ width: "14%" }}>
-                    <span className="sr-only">
-                      {t("settings.usersBox.col.actions")}
+          <DataTable
+            label={t("settings.usersBox.title")}
+            rows={users}
+            rowKey={(u) => String(u.id)}
+            columns={[
+              {
+                id: "user",
+                width: "34%",
+                header: t("settings.usersBox.col.user"),
+                cell: (u) => (
+                  <span className="gz-set-who">
+                    <Avatar name={u.username} size={28} />
+                    <span>
+                      <span className="az-table__primary">{u.username}</span>
+                      <small>{u.email || "—"}</small>
                     </span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((u) => (
-                  <tr key={u.id} className="az-table__row--click">
-                    <td>
-                      <span className="gz-set-who">
-                        <Avatar name={u.username} size={28} />
-                        <span>
-                          <span className="az-table__primary">
-                            {u.username}
-                          </span>
-                          <small>{u.email || "—"}</small>
-                        </span>
-                      </span>
-                    </td>
-                    <td>
-                      <Badge tone={u.role === "admin" ? "pillar" : "outline"}>
-                        {u.role === "admin"
-                          ? t("settings.usersBox.badge.admin")
-                          : u.role === "user"
-                            ? t("settings.usersBox.badge.user")
-                            : t("settings.usersBox.badge.viewer")}
-                      </Badge>
-                      {u.role === "user" && (
-                        <small>
-                          {t("settings.usersBox.categoriesCount", {
-                            count: u.allowedCategories?.length ?? 0,
-                          })}
-                        </small>
-                      )}
-                    </td>
-                    <td>
-                      <span style={{ fontSize: 12 }}>
-                        {signInLabel(u)}
-                        {u.tokenOnly && !u.hasToken && (
-                          <small>{t("settings.usersBox.revoked")}</small>
-                        )}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="gz-mono" style={{ fontSize: 12 }}>
-                        {u.id === me
-                          ? t("settings.usersBox.now")
-                          : ago(u.lastSeenAt ?? u.lastSignInAt)}
-                      </span>
-                    </td>
-                    <td className="gz-right">
-                      <span className="gz-set-btnrow">
+                  </span>
+                ),
+              },
+              {
+                id: "role",
+                width: "14%",
+                header: t("settings.usersBox.col.role"),
+                cell: (u) => (
+                  <>
+                    <Badge tone={u.role === "admin" ? "pillar" : "outline"}>
+                      {u.role === "admin"
+                        ? t("settings.usersBox.badge.admin")
+                        : u.role === "user"
+                          ? t("settings.usersBox.badge.user")
+                          : t("settings.usersBox.badge.viewer")}
+                    </Badge>
+                    {u.role === "user" && (
+                      <small>
+                        {t("settings.usersBox.categoriesCount", {
+                          count: u.allowedCategories?.length ?? 0,
+                        })}
+                      </small>
+                    )}
+                  </>
+                ),
+              },
+              {
+                id: "signin",
+                width: "22%",
+                header: t("settings.usersBox.col.signIn"),
+                hideBelow: "sm",
+                cell: (u) => (
+                  <span>
+                    {signInLabel(u)}
+                    {u.tokenOnly && !u.hasToken && (
+                      <small>{t("settings.usersBox.revoked")}</small>
+                    )}
+                  </span>
+                ),
+              },
+              {
+                id: "last",
+                width: "16%",
+                header: t("settings.usersBox.col.lastActive"),
+                hideBelow: "md",
+                cell: (u) => (
+                  <span className="gz-mono">
+                    {u.id === me
+                      ? t("settings.usersBox.now")
+                      : ago(u.lastSeenAt ?? u.lastSignInAt)}
+                  </span>
+                ),
+              },
+              {
+                id: "actions",
+                width: "14%",
+                align: "end",
+                header: (
+                  <span className="sr-only">
+                    {t("settings.usersBox.col.actions")}
+                  </span>
+                ),
+                cell: (u) => (
+                  <span className="gz-set-btnrow">
+                    <IconButton
+                      icon="sliders-horizontal"
+                      label={t("settings.usersBox.editAria", {
+                        name: u.username,
+                      })}
+                      onClick={() => setEditing(u)}
+                    />
+                    <DropdownMenu
+                      align="end"
+                      trigger={
                         <IconButton
-                          icon="sliders-horizontal"
-                          label={t("settings.usersBox.editAria", {
+                          icon="ellipsis"
+                          label={t("settings.usersBox.moreAria", {
                             name: u.username,
                           })}
-                          onClick={() => setEditing(u)}
                         />
-                        <DropdownMenu
-                          align="end"
-                          trigger={
-                            <IconButton
-                              icon="ellipsis"
-                              label={t("settings.usersBox.moreAria", {
-                                name: u.username,
-                              })}
-                            />
-                          }
-                          items={[
-                            ...(u.tokenOnly
-                              ? [
-                                  {
-                                    label: t("settings.usersBox.rotateToken"),
-                                    icon: "refresh-cw" as const,
-                                    onSelect: () =>
-                                      setTokenAction({
-                                        kind: "rotate",
-                                        user: u,
-                                      }),
-                                  },
-                                  ...(u.hasToken
-                                    ? [
-                                        {
-                                          label: t(
-                                            "settings.usersBox.revokeToken",
-                                          ),
-                                          icon: "ban" as const,
-                                          danger: true,
-                                          onSelect: () =>
-                                            setTokenAction({
-                                              kind: "revoke",
-                                              user: u,
-                                            }),
-                                        },
-                                      ]
-                                    : []),
-                                ]
-                              : []),
-                            {
-                              label: t("settings.usersBox.deleteUser"),
-                              icon: "trash-2",
-                              danger: true,
-                              onSelect: () => {
-                                setError("");
-                                setDeleting(u);
+                      }
+                      items={[
+                        ...(u.tokenOnly
+                          ? [
+                              {
+                                label: t("settings.usersBox.rotateToken"),
+                                icon: "refresh-cw" as const,
+                                onSelect: () =>
+                                  setTokenAction({ kind: "rotate", user: u }),
                               },
-                            },
-                          ]}
-                        />
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                              ...(u.hasToken
+                                ? [
+                                    {
+                                      label: t("settings.usersBox.revokeToken"),
+                                      icon: "ban" as const,
+                                      danger: true,
+                                      onSelect: () =>
+                                        setTokenAction({
+                                          kind: "revoke",
+                                          user: u,
+                                        }),
+                                    },
+                                  ]
+                                : []),
+                            ]
+                          : []),
+                        {
+                          label: t("settings.usersBox.deleteUser"),
+                          icon: "trash-2",
+                          danger: true,
+                          onSelect: () => {
+                            setError("");
+                            setDeleting(u);
+                          },
+                        },
+                      ]}
+                    />
+                  </span>
+                ),
+              },
+            ]}
+          />
         )}
-      </Box>
+      </Panel>
 
       {inviting && (
         <Invite

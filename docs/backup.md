@@ -338,6 +338,12 @@ included, and writers and downloads are not paused. The manifest is written
 after the snapshot has been integrity-checked. Format 1 archives (two entries,
 secrets inside the database) and format 2 archives are still read.
 
+## Importing another app's settings
+
+Settings > Backup lists the apps whose settings Gonzo can import: SABnzbd, qBittorrent, NZBGet, Transmission and
+JDownloader. Each row opens the import page for that app (preview, apply, rollback, cancel). Only settings are
+imported: the queue, partial downloads and history never are.
+
 ## Taking a backup
 
 Against a running instance (works while downloads run):

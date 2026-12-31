@@ -32,6 +32,7 @@ import { esV2Import } from "./v2Import.ts";
 import { esTabstatus } from "./tabstatus.ts";
 import { esV2Settings } from "./v2Settings.ts";
 import { esV2Notify } from "./v2Notify.ts";
+import { esV2Users } from "./v2Users.ts";
 
 // The Spanish catalogue, loaded when Spanish is chosen.
 const es = {
@@ -68,6 +69,7 @@ const es = {
   ...esV2Settings,
   ...esV2Notify,
   ...esV2Import,
+  ...esV2Users,
 } satisfies Catalogue;
 
 export default es;

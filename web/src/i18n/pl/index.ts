@@ -32,6 +32,7 @@ import { plV2Import } from "./v2Import.ts";
 import { plTabstatus } from "./tabstatus.ts";
 import { plV2Settings } from "./v2Settings.ts";
 import { plV2Notify } from "./v2Notify.ts";
+import { plV2Users } from "./v2Users.ts";
 
 // The Polish catalogue, loaded when Polish is chosen.
 const pl = {
@@ -68,6 +69,7 @@ const pl = {
   ...plV2Settings,
   ...plV2Notify,
   ...plV2Import,
+  ...plV2Users,
 } satisfies Catalogue;
 
 export default pl;

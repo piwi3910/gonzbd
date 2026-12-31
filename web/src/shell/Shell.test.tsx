@@ -729,7 +729,8 @@ describe("Shell header instance name", () => {
       "PUT /api/v1/settings/general": { ...general, instance_name: "Garage" },
     });
     const crumbs = () =>
-      within(screen.getByRole("banner")).getByRole("navigation", {
+      // The first banner is the top bar; the page's own header comes after it.
+      within(screen.getAllByRole("banner")[0]!).getByRole("navigation", {
         name: "Breadcrumb",
       });
     await waitFor(() => expect(crumbs().textContent).toMatch(/^Basement/));

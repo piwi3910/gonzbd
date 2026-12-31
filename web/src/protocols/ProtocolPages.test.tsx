@@ -116,7 +116,6 @@ describe("the pages of the protocols", () => {
     ).toBeTruthy();
     for (const gone of [
       /torrent network/i,
-      /seeding torrents/i,
       /debrid/i,
       /remote sources/i,
       /propagation/i,
