@@ -1,4 +1,5 @@
 import { t } from "../i18n/index.ts";
+import { DataTable } from "../v2/index.ts";
 import { useEffect, useState } from "react";
 import { api, type SessionState } from "../api/client.ts";
 import {
@@ -318,116 +319,104 @@ export function ApiTokensBox({
               : t("settings.apiTokensBox.emptyMine")}
           </p>
         ) : (
-          <div
-            className="gz-set-box__scroll"
-            tabIndex={0}
-            role="region"
-            aria-label={t("settings.apiTokensBox.title")}
-          >
-            <table
-              className="az-table gz-t gz-set-table gz-set-table--fixed"
-              style={{ width: "100%" }}
-            >
-              <caption className="sr-only">
-                {t("settings.apiTokensBox.title")}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col" style={{ width: everyone ? "17%" : "22%" }}>
-                    {t("settings.apiTokensBox.col.name")}
-                  </th>
-                  {everyone && (
-                    <th scope="col" style={{ width: "12%" }}>
-                      {t("settings.apiTokensBox.col.user")}
-                    </th>
-                  )}
-                  <th scope="col" style={{ width: "15%" }}>
-                    {t("settings.apiTokensBox.col.token")}
-                  </th>
-                  <th scope="col" style={{ width: "20%" }}>
-                    {t("settings.apiTokensBox.col.can")}
-                  </th>
-                  <th scope="col" style={{ width: "20%" }}>
-                    {t("settings.apiTokensBox.col.lastUsed")}
-                  </th>
-                  <th scope="col" style={{ width: "14%" }}>
-                    {t("settings.apiTokensBox.col.expires")}
-                  </th>
-                  <th scope="col" className="gz-right" style={{ width: "8%" }}>
-                    <span className="sr-only">
-                      {t("settings.apiTokensBox.col.actions")}
-                    </span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {tokens.map((tk) => (
-                  <tr key={tk.id} className="az-table__row--click">
-                    <td>
-                      <span className="az-table__primary">{tk.name}</span>
-                    </td>
-                    {everyone && (
-                      <td>
-                        <span style={{ fontSize: 12 }}>{tk.username}</span>
-                      </td>
-                    )}
-                    <td>
-                      <span className="gz-mono" style={{ fontSize: 12 }}>
-                        {tk.prefix}…
-                      </span>
-                    </td>
-                    <td>
-                      <span style={{ fontSize: 12 }}>{tokenCan(tk.scope)}</span>
-                      {tk.effective !== tk.scope && (
-                        <>
-                          {" "}
-                          <Badge tone="warn">
-                            {t("settings.apiTokensBox.limitedTo", {
-                              scope: tk.effective,
-                            })}
-                          </Badge>
-                        </>
-                      )}
-                    </td>
-                    <td>
-                      <span style={{ fontSize: 12, color: "var(--az-muted)" }}>
-                        {tk.lastUsedAt
-                          ? [ago(tk.lastUsedAt), tk.lastIp]
-                              .filter(Boolean)
-                              .join(" · ")
-                          : t("settings.apiTokensBox.neverUsed")}
-                      </span>
-                    </td>
-                    <td>
-                      {tk.expired ? (
-                        <Badge tone="bad">
-                          {t("settings.apiTokensBox.expired")}
-                        </Badge>
-                      ) : (
-                        <span style={{ fontSize: 12 }}>
-                          {expiryLabel(tk.expiresAt)}
-                        </span>
-                      )}
-                    </td>
-                    <td className="gz-right">
-                      <span className="gz-set-btnrow">
-                        <IconButton
-                          icon="trash-2"
-                          label={t("settings.apiTokensBox.revoke", {
-                            name: tk.name,
+          <DataTable
+            label={t("settings.apiTokensBox.title")}
+            rows={tokens}
+            rowKey={(tk) => String(tk.id)}
+            columns={[
+              {
+                id: "name",
+                width: everyone ? "17%" : "22%",
+                header: t("settings.apiTokensBox.col.name"),
+                cell: (tk) => <span className="az-table__primary">{tk.name}</span>,
+              },
+              ...(everyone
+                ? [
+                    {
+                      id: "user",
+                      width: "12%",
+                      header: t("settings.apiTokensBox.col.user"),
+                      cell: (tk: (typeof tokens)[number]) => tk.username,
+                    },
+                  ]
+                : []),
+              {
+                id: "token",
+                width: "15%",
+                header: t("settings.apiTokensBox.col.token"),
+                cell: (tk) => <span className="gz-mono">{tk.prefix}…</span>,
+              },
+              {
+                id: "can",
+                width: "20%",
+                header: t("settings.apiTokensBox.col.can"),
+                cell: (tk) => (
+                  <>
+                    {tokenCan(tk.scope)}
+                    {tk.effective !== tk.scope && (
+                      <>
+                        {" "}
+                        <Badge tone="warn">
+                          {t("settings.apiTokensBox.limitedTo", {
+                            scope: tk.effective,
                           })}
-                          onClick={() => {
-                            setError("");
-                            setRevoking(tk);
-                          }}
-                        />
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                        </Badge>
+                      </>
+                    )}
+                  </>
+                ),
+              },
+              {
+                id: "last",
+                width: "20%",
+                header: t("settings.apiTokensBox.col.lastUsed"),
+                hideBelow: "md",
+                cell: (tk) => (
+                  <span style={{ color: "var(--az-muted)" }}>
+                    {tk.lastUsedAt
+                      ? [ago(tk.lastUsedAt), tk.lastIp].filter(Boolean).join(" · ")
+                      : t("settings.apiTokensBox.neverUsed")}
+                  </span>
+                ),
+              },
+              {
+                id: "expires",
+                width: "14%",
+                header: t("settings.apiTokensBox.col.expires"),
+                hideBelow: "sm",
+                cell: (tk) =>
+                  tk.expired ? (
+                    <Badge tone="bad">{t("settings.apiTokensBox.expired")}</Badge>
+                  ) : (
+                    expiryLabel(tk.expiresAt)
+                  ),
+              },
+              {
+                id: "actions",
+                width: "8%",
+                align: "end",
+                header: (
+                  <span className="sr-only">
+                    {t("settings.apiTokensBox.col.actions")}
+                  </span>
+                ),
+                cell: (tk) => (
+                  <span className="gz-set-btnrow">
+                    <IconButton
+                      icon="trash-2"
+                      label={t("settings.apiTokensBox.revoke", {
+                        name: tk.name,
+                      })}
+                      onClick={() => {
+                        setError("");
+                        setRevoking(tk);
+                      }}
+                    />
+                  </span>
+                ),
+              },
+            ]}
+          />
         )}
       </Box>
 

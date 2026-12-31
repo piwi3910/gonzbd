@@ -1,4 +1,5 @@
 import { t } from "../i18n/index.ts";
+import { DataTable } from "../v2/index.ts";
 import { useEffect, useState } from "react";
 import { api } from "../api/client.ts";
 import {
@@ -314,84 +315,40 @@ export function ClientKeysBox({ push }: { push: Push }) {
             {t("settings.clientKeysBox.empty")}
           </p>
         ) : (
-          <div
-            className="gz-set-box__scroll"
-            tabIndex={0}
-            role="region"
-            aria-label={t("settings.clientKeysBox.title")}
-          >
-            <table
-              className="az-table gz-t gz-set-table gz-set-table--fixed"
-              style={{ width: "100%" }}
-            >
-              <caption className="sr-only">
-                {t("settings.clientKeysBox.title")}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col" style={{ width: "20%" }}>
-                    {t("settings.clientKeysBox.col.app")}
-                  </th>
-                  <th scope="col" style={{ width: "16%" }}>
-                    {t("settings.clientKeysBox.col.key")}
-                  </th>
-                  <th scope="col" style={{ width: "26%" }}>
-                    {t("settings.clientKeysBox.col.can")}
-                  </th>
-                  <th scope="col" style={{ width: "20%" }}>
-                    {t("settings.clientKeysBox.col.lastUsed")}
-                  </th>
-                  <th scope="col" style={{ width: "6%" }}>
-                    {t("settings.clientKeysBox.col.on")}
-                  </th>
-                  <th scope="col" className="gz-right" style={{ width: "12%" }}>
-                    <span className="sr-only">
-                      {t("settings.clientKeysBox.col.actions")}
-                    </span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {clients.map((k) => (
-                  <tr key={k.id} className="az-table__row--click">
-                    <td>
-                      <span className="az-table__primary">{k.name}</span>
+          <DataTable
+            label={t("settings.clientKeysBox.title")}
+            rows={clients}
+            rowKey={(k) => String(k.id)}
+            columns={[
+              { id: "c0", width: "20%",  header: t("settings.clientKeysBox.col.app"), cell: (k) => <><span className="az-table__primary">{k.name}</span>
                       {k.owner && (
                         <small>
                           {t("settings.clientKeysBox.ownedBy", {
                             name: k.owner,
                           })}
                         </small>
-                      )}
-                    </td>
-                    <td>
-                      <span className="gz-mono" style={{ fontSize: 12 }}>
+                      )}</> },
+              { id: "c1", width: "16%",  header: t("settings.clientKeysBox.col.key"), cell: (k) => <><span className="gz-mono" style={{ fontSize: 12 }}>
                         {k.prefix}…
-                      </span>
-                    </td>
-                    <td>
-                      <span style={{ fontSize: 12 }}>{scopeCan(k.scope)}</span>
-                    </td>
-                    <td>
-                      <span style={{ fontSize: 12, color: "var(--az-muted)" }}>
+                      </span></> },
+              { id: "c2", width: "26%",  header: t("settings.clientKeysBox.col.can"), cell: (k) => <><span style={{ fontSize: 12 }}>{scopeCan(k.scope)}</span></> },
+              { id: "c3", width: "20%",  header: t("settings.clientKeysBox.col.lastUsed"), cell: (k) => <><span style={{ fontSize: 12, color: "var(--az-muted)" }}>
                         {k.lastUsedAt
                           ? [k.lastClient, ago(k.lastUsedAt)]
                               .filter(Boolean)
                               .join(" · ")
                           : t("settings.clientKeysBox.neverUsed")}
-                      </span>
-                    </td>
-                    <td>
-                      <Switch
+                      </span></> },
+              { id: "c4", width: "6%",  header: t("settings.clientKeysBox.col.on"), cell: (k) => <><Switch
                         aria-label={t("settings.clientKeysBox.enable", {
                           name: k.name,
                         })}
                         checked={k.enabled}
                         onChange={(e) => void toggle(k, e.target.checked)}
-                      />
-                    </td>
-                    <td className="gz-right">
-                      <span className="gz-set-btnrow">
+                      /></> },
+              { id: "c5", width: "12%", align: "end",  header: <><span className="sr-only">
+                      {t("settings.clientKeysBox.col.actions")}
+                    </span></>, cell: (k) => <><span className="gz-set-btnrow">
                         <IconButton
                           icon="refresh-cw"
                           label={t("settings.clientKeysBox.rotate", {
@@ -412,13 +369,9 @@ export function ClientKeysBox({ push }: { push: Push }) {
                             setRevoking(k);
                           }}
                         />
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      </span></> }
+            ]}
+          />
         )}
       </Box>
 

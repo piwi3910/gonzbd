@@ -1,4 +1,5 @@
 import { t } from "../i18n/index.ts";
+import { DataTable } from "../v2/index.ts";
 import { useEffect, useState } from "react";
 import { api, apiDownload } from "../api/client.ts";
 import {
@@ -259,100 +260,83 @@ function BackupsCard({
             {t("settings.backupPane.empty")}
           </p>
         ) : (
-          <div
-            className="gz-set-box__scroll"
-            tabIndex={0}
-            role="region"
-            aria-label={t("settings.backupPane.newestFirst")}
-          >
-            <table
-              className="az-table gz-t gz-set-table"
-              style={{ width: "100%" }}
-            >
-              <caption className="sr-only">
-                {t("settings.backupPane.newestFirst")}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col" style={{ width: "38%" }}>
-                    {t("settings.backupPane.col.file")}
-                  </th>
-                  <th scope="col" style={{ width: "20%" }}>
-                    {t("settings.backupPane.col.made")}
-                  </th>
-                  <th scope="col" className="gz-right" style={{ width: "10%" }}>
-                    {t("settings.backupPane.col.size")}
-                  </th>
-                  <th scope="col" style={{ width: "16%" }}>
-                    {t("settings.backupPane.col.kind")}
-                  </th>
-                  <th scope="col" className="gz-right" style={{ width: "16%" }}>
-                    <span className="sr-only">
-                      {t("settings.backupPane.col.actions")}
-                    </span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.data.backups.map((b) => {
+          <DataTable
+            label={t("settings.backupPane.newestFirst")}
+            rows={list.data.backups}
+            rowKey={(b) => b.name}
+            columns={[
+              {
+                id: "file",
+                width: "38%",
+                header: t("settings.backupPane.col.file"),
+                cell: (b) => (
+                  <>
+                    <span className="gz-mono">{b.name}</span>
+                    {b.label && <span className="gz-set-note"> {b.label}</span>}
+                  </>
+                ),
+              },
+              {
+                id: "made",
+                width: "20%",
+                header: t("settings.backupPane.col.made"),
+                cell: (b) => <span className="gz-mono">{madeLabel(b.created_at)}</span>,
+              },
+              {
+                id: "size",
+                width: "10%",
+                align: "end",
+                hideBelow: "sm",
+                header: t("settings.backupPane.col.size"),
+                cell: (b) => <span className="gz-mono">{sizeLabel(b.size)}</span>,
+              },
+              {
+                id: "kind",
+                width: "16%",
+                hideBelow: "sm",
+                header: t("settings.backupPane.col.kind"),
+                cell: (b) => {
                   const k = KIND[b.kind] ?? { label: b.kind, tone: "neutral" };
-                  return (
-                    <tr key={b.name} className="az-table__row--click">
-                      <td>
-                        <span
-                          className="gz-mono"
-                          style={{ fontSize: 12, color: "var(--az-text)" }}
-                        >
-                          {b.name}
-                        </span>
-                        {b.label && (
-                          <span className="gz-set-note"> {b.label}</span>
-                        )}
-                      </td>
-                      <td>
-                        <span className="gz-mono" style={{ fontSize: 12 }}>
-                          {madeLabel(b.created_at)}
-                        </span>
-                      </td>
-                      <td className="gz-right">
-                        <span className="gz-mono" style={{ fontSize: 12 }}>
-                          {sizeLabel(b.size)}
-                        </span>
-                      </td>
-                      <td>
-                        <Badge tone={k.tone}>{k.label}</Badge>
-                      </td>
-                      <td className="gz-right">
-                        <span className="gz-set-btnrow">
-                          <IconButton
-                            icon="file-down"
-                            label={t("settings.backupPane.downloadFile", {
-                              name: b.name,
-                            })}
-                            onClick={() => void download(b)}
-                          />
-                          <IconButton
-                            icon="rotate-ccw"
-                            label={t("settings.backupPane.restoreFile", {
-                              name: b.name,
-                            })}
-                            onClick={() => void startRestore(b)}
-                          />
-                          <IconButton
-                            icon="trash-2"
-                            label={t("settings.backupPane.deleteFile", {
-                              name: b.name,
-                            })}
-                            onClick={() => setDeleting(b)}
-                          />
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  return <Badge tone={k.tone}>{k.label}</Badge>;
+                },
+              },
+              {
+                id: "actions",
+                width: "16%",
+                align: "end",
+                header: (
+                  <span className="sr-only">
+                    {t("settings.backupPane.col.actions")}
+                  </span>
+                ),
+                cell: (b) => (
+                  <span className="gz-set-btnrow">
+                    <IconButton
+                      icon="file-down"
+                      label={t("settings.backupPane.downloadFile", {
+                        name: b.name,
+                      })}
+                      onClick={() => void download(b)}
+                    />
+                    <IconButton
+                      icon="rotate-ccw"
+                      label={t("settings.backupPane.restoreFile", {
+                        name: b.name,
+                      })}
+                      onClick={() => void startRestore(b)}
+                    />
+                    <IconButton
+                      icon="trash-2"
+                      label={t("settings.backupPane.deleteFile", {
+                        name: b.name,
+                      })}
+                      onClick={() => setDeleting(b)}
+                    />
+                  </span>
+                ),
+              },
+            ]}
+          />
         )}
       </Box>
 
