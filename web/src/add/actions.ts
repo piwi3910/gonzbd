@@ -2,7 +2,8 @@ import { api } from "../api/client.ts";
 import type { Forecast } from "../forecast/model.ts";
 import type { Category, Protocol, SubmitResult } from "../api/types.ts";
 import { formatBytes, formatClock, formatNumber, locale } from "../format.ts";
-import { t } from "../i18n/index.ts";
+import { en } from "../i18n/en/index.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 /** Most files and URLs one request takes (the server refuses more). */
 export const MAX_ITEMS = 100;
@@ -257,6 +258,66 @@ export const checkDuplicates = (sources: Source[]) =>
     duplicate_actions: r.duplicate_actions ?? {},
   }));
 
+/** The routes of an inspected item, in the order they are tried (GONZBD-315). */
+export type RouteName =
+  | "usenet"
+  | "torbox_usenet"
+  | "debrid_cached"
+  | "torrent"
+  | "debrid_uncached"
+  | "refuse"
+  | "debrid"
+  | "http"
+  | "remote";
+
+export interface InspectRoute {
+  route: RouteName;
+  available: boolean;
+  selected: boolean;
+  cached?: "cached" | "not_cached" | "unknown";
+  reason: { code: string; params?: Record<string, string> };
+}
+
+/** One item of the answer of POST /api/v1/jobs/inspect (GONZBD-314): what an item is, before it is added. */
+export interface InspectItem {
+  index: number;
+  source: "file" | "link" | "text";
+  status: "ok" | "pending" | "metadata_pending" | "refused" | "error";
+  kind?: "nzb" | "torrent" | "http" | "remote";
+  name?: string;
+  size?: number;
+  info_hash?: string;
+  routes?: InspectRoute[];
+  reason?: { code: string; params?: Record<string, string | number> };
+}
+
+/**
+ * Asks the server what the files and links are, without adding them: kind, name, size and the routes each could
+ * take. Answers in server order (files, then links). A saved remote source is not inspected.
+ */
+export const inspectSources = (sources: Source[], signal?: AbortSignal) => {
+  const form = new FormData();
+  for (const s of sources)
+    if (s.kind === "file") form.append("nzb", s.file, s.file.name);
+  for (const s of sources) if (s.kind === "url") form.append("url", s.url);
+  return api<{ items?: InspectItem[] }>("/api/v1/jobs/inspect", {
+    method: "POST",
+    body: form,
+    signal,
+  }).then((r) => r.items ?? []);
+};
+
+/** What the kind of an inspected item is, in the browser's terms; a Metalink stays as it was detected. */
+export function detectedFromInspect(
+  kind: NonNullable<InspectItem["kind"]>,
+  was: Detected,
+): Detected {
+  if (kind === was.kind) return was;
+  if (kind === "nzb") return { ...asNzbLink, viaUrl: was.viaUrl };
+  if (kind === "http") return { ...asWebFile, viaUrl: was.viaUrl };
+  return { kind, supported: true, viaUrl: was.viaUrl };
+}
+
 /**
  * Samples the NZBs on the servers before they are jobs (a few STAT per NZB).
  * The server fetches a URL itself. Answers in server order (files, then
@@ -496,4 +557,32 @@ export function submitLinks(text: string, o: LinkListOptions) {
   if (o.output_dir) body.output_dir = o.output_dir;
   if (o.start_paused !== undefined) body.start_paused = o.start_paused;
   return api<LinkListResult>("/api/v1/jobs/links", { method: "POST", body });
+}
+
+const say = t as unknown as (
+  key: string,
+  params?: Record<string, string | number>,
+) => string;
+
+/** A route in words: "Usenet", "Real-Debrid cache"; a cached answer follows it. Never the server's text. */
+export function routeText(r: InspectRoute): string {
+  // i18n: add.route.*
+  const key = `add.route.${r.route}`;
+  const name = key in en ? say(key as MessageKey) : r.route;
+  // i18n: add.routeCached.*
+  const c = r.cached ? `add.routeCached.${r.cached}` : "";
+  return c && c in en ? `${name} · ${say(c as MessageKey)}` : name;
+}
+
+/** Why a route is open or closed, from its code and params; "" for a code this version does not know. */
+export function routeReasonText(r: InspectRoute | undefined): string {
+  if (!r) return "";
+  // i18n: add.routeReason.*
+  const key = `add.routeReason.${r.reason.code}`;
+  if (!(key in en)) return "";
+  const p: Record<string, string> = {};
+  for (const [k, v] of Object.entries(r.reason.params ?? {})) p[k] = String(v);
+  p.service ??= "";
+  p.rule ??= "";
+  return say(key as MessageKey, p);
 }

@@ -467,7 +467,14 @@ const USENET_OK: Record<string, string> = {
   "queue.facts.articles_ok_percent":
     "the article health fact of a Usenet row (GONZBD-310)",
   // They name the kinds a drop, a share or a drop panel takes.
-  "add.dropzone.title": "names the kinds the drop zone takes",
+  "add.zone.formats": "names the kinds the drop zone takes",
+  "add.zone.placeholder": "tells the paste box that an NZB document is taken",
+  "add.route.usenet": "the name of the Usenet route of an item",
+  "add.route.torbox_usenet": "the name of the TorBox Usenet route of an item",
+  "add.routeReason.own_servers":
+    "why the Usenet route is open: the news servers",
+  "add.routeReason.torbox_fallback":
+    "why TorBox Usenet is tried: missing articles",
   "add.share.unsupported": "names the kinds a share takes",
   "add.share.empty": "names the kinds a share takes",
   "queue.queue.drop.description": "names the kinds a drop takes",

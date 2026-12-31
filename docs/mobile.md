@@ -14,12 +14,12 @@ The bottom bar has Overview, Downloads, History and More. More lists Sources (on
 Share a link, a text with links or an `.nzb` file from your browser or files app and
 pick **Gonzo**. Add download opens with the item in place:
 
-| What you share                                       | Where it lands                                            |
-| ---------------------------------------------------- | --------------------------------------------------------- |
-| One link (also a link at the end of the shared text) | The **From URL** tab                                      |
-| Several links                                        | The **Link list** tab, one per line                       |
-| An `.nzb` file                                       | The **Upload** list                                       |
-| A magnet link or a `.torrent` file                   | The **URL** tab or **Upload** list, like any link or file |
+| What you share                                       | Where it lands                                           |
+| ---------------------------------------------------- | -------------------------------------------------------- |
+| One link (also a link at the end of the shared text) | The paste box of the Add download zone                   |
+| Several links                                        | The **Link list**, one per line                          |
+| An `.nzb` file                                       | The list of Add download                                 |
+| A magnet link or a `.torrent` file                   | The paste box or the list of Add download, like any link |
 
 The category is the one Add download chooses for anything else: the guess from the
 name, or the default category. **Nothing is added until you confirm.** A shared link is
@@ -94,11 +94,11 @@ javascript:(function(){window.open('https://gonzo.example/?add='+encodeURICompon
 1. Bookmark any page in Safari, then edit the bookmark: set its name to "Add to Gonzo" and
    replace its address with the line above.
 2. On a page with an NZB link, open the bookmark. Gonzo opens with the address in
-   the From URL tab. You are already signed in there; press the button to add it.
+   the paste box of Add download. You are already signed in there; press the button to add it.
 
 The bookmarklet carries only the address of the page. It contains no API key and no
 token, and Gonzo takes nothing from it that you do not see in Add download. For a link
-to an NZB, long-press the link, choose Copy, and paste the address into the From URL tab
+to an NZB, long-press the link, choose Copy, and paste the address into the paste box of Add download
 (or paste into the page with the keyboard shortcut on a desktop).
 
 ## Phone layout

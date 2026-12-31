@@ -85,7 +85,6 @@ const rowOf = (text: string) =>
     .find((li) => li.textContent?.includes(text))!;
 
 async function addLinks(text: string) {
-  await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
   await userEvent.click(screen.getByLabelText("URLs and magnet links"));
   await userEvent.paste(text);
   await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));

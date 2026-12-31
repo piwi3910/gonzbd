@@ -16,17 +16,18 @@ import {
   IconButton,
   Input,
   Modal,
-  SegmentedControl,
   Select,
   Switch,
-  Tabs,
   Textarea,
 } from "../ds/index.ts";
+import { ProtocolChip } from "../v2/index.ts";
 import { formatBytes, formatList } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { hrefFor } from "../router.ts";
 import type { Incoming } from "../shell/incoming.ts";
 import {
+  routeReasonText,
+  routeText,
   checkDuplicates,
   checkHealth,
   previewTorrent,
@@ -35,8 +36,10 @@ import {
   asNzbLink,
   asWebFile,
   dupSentence,
+  detectedFromInspect,
   fetchCategories,
   healthText,
+  inspectSources,
   isLink,
   kindLabel,
   linkLines,
@@ -57,6 +60,8 @@ import {
   type DupAction,
   type FilesState,
   type HealthItem,
+  type InspectItem,
+  type InspectRoute,
   type ItemOptions,
   type LinkListResult,
   type Source,
@@ -68,9 +73,9 @@ import { PathInput } from "../ui/PathInput.tsx";
 import { usePrefs } from "../prefs/prefs.tsx";
 import { TorrentFiles } from "./TorrentFiles.tsx";
 import { rich } from "../dashboard/rich.tsx";
-import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
 
-type Tab = "upload" | "url" | "links" | "remote";
+/** What the zone takes: files and pasted items, a saved remote source, or a long list of links. */
+type Tab = "items" | "remote" | "links";
 
 interface Entry {
   id: number;
@@ -103,6 +108,8 @@ interface Entry {
   sequential: boolean;
   /** The file list of a torrent and the files chosen from it (GONZBD-250). */
   files: FilesState;
+  /** What the server says the item is and which routes it could take (GONZBD-314); null until it answers or when it cannot. */
+  inspect: InspectItem | null;
 }
 
 let nextId = 1;
@@ -193,7 +200,7 @@ export function AddDownload({
   incoming,
   onIncomingUsed,
 }: AddDownloadProps) {
-  const [tab, setTab] = useState<Tab>("upload");
+  const [tab, setTab] = useState<Tab>("items");
   const [entries, setEntries] = useState<Entry[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   /** The duplicate action of each category ("" is the default), from the last check. */
@@ -234,6 +241,7 @@ export function AddDownload({
   const input = useRef<HTMLInputElement>(null);
   // Health checks of the files still running; they stop with the dialog.
   const healthAbort = useRef<AbortController | null>(null);
+  const inspectAbort = useRef<AbortController | null>(null);
   // The file lists of torrents still being asked for; they stop with the dialog or when a row goes.
   const lookups = useRef(new Map<number, AbortController>());
   const stopLookup = useCallback((id: number) => {
@@ -244,6 +252,8 @@ export function AddDownload({
     if (open) return;
     healthAbort.current?.abort();
     healthAbort.current = null;
+    inspectAbort.current?.abort();
+    inspectAbort.current = null;
     for (const id of [...lookups.current.keys()]) stopLookup(id);
   }, [open, stopLookup]);
   useEffect(
@@ -360,6 +370,7 @@ export function AddDownload({
           debrid: null,
           sequential: false,
           files: { state: "idle" },
+          inspect: null,
           checkError: "",
           health: null,
           cat: "",
@@ -393,6 +404,29 @@ export function AddDownload({
         );
       }
       if (ordered.length === 0) return;
+      // What each item is and the routes it could take (GONZBD-314/315). The duplicate check below stays the
+      // authority on duplicates; a failed inspection just leaves the row as the browser worked it out.
+      const ictl = (inspectAbort.current ??= new AbortController());
+      inspectSources(
+        ordered.map((e) => e.source),
+        ictl.signal,
+      ).then(
+        (items) =>
+          setEntries((es) =>
+            es.map((e) => {
+              const at = ordered.findIndex((o) => o.id === e.id);
+              const it = at < 0 ? undefined : items[at];
+              if (!it) return e;
+              // The server's reading of a link wins over the guess from its name.
+              const kind =
+                it.status === "ok" && it.kind && e.source.kind !== "remote"
+                  ? detectedFromInspect(it.kind, e.kind)
+                  : e.kind;
+              return { ...e, inspect: it, kind };
+            }),
+          ),
+        () => undefined,
+      );
       checkDuplicates(ordered.map((e) => e.source)).then(
         ({ items, duplicate_actions }) => {
           setDupActions(duplicate_actions);
@@ -438,11 +472,7 @@ export function AddDownload({
       if (shared.urlText) setUrlText(shared.urlText);
       if (shared.linkText) setLinkText(shared.linkText);
       setTab(
-        incoming.files.length > 0 || !(shared.urlText || shared.linkText)
-          ? "upload"
-          : shared.linkText
-            ? "links"
-            : "url",
+        incoming.files.length === 0 && shared.linkText ? "links" : "items",
       );
       addSourcesRef.current(
         incoming.files.map((file): Source => ({ kind: "file", file })),
@@ -450,7 +480,7 @@ export function AddDownload({
       usedRef.current?.();
       return;
     }
-    setTab(incoming.files.length > 0 ? "upload" : "url");
+    setTab("items");
     addSourcesRef.current([
       ...incoming.files.map((file): Source => ({ kind: "file", file })),
       ...incoming.urls.map((url): Source => ({ kind: "url", url })),
@@ -480,7 +510,7 @@ export function AddDownload({
       e.preventDefault();
       e.stopPropagation();
       setDragging(false);
-      setTab("upload");
+      setTab("items");
       addFilesRef.current([...(e.dataTransfer?.files ?? [])]);
     };
     window.addEventListener("dragover", over, true);
@@ -498,41 +528,61 @@ export function AddDownload({
     e.target.value = "";
   }
 
-  function addUrls() {
+  /** Adds what was pasted or typed: an NZB document as a file, else one link per line. False when it holds nothing usable. */
+  function addText(text: string, report: boolean): boolean {
     // An NZB document pasted here is taken as a file, so the box takes any text.
-    if (/^\s*<(\?xml|nzb)\b/i.test(urlText)) {
+    if (/^\s*<(\?xml|nzb)\b/i.test(text)) {
       addFiles([
-        new File([urlText.trim()], `${t("add.paste.name.placeholder")}.nzb`, {
+        new File([text.trim()], `${t("add.paste.name.placeholder")}.nzb`, {
           type: "application/x-nzb",
         }),
       ]);
       setUrlError("");
       setUrlText("");
-      return;
+      return true;
     }
-    const lines = urlText
+    const lines = text
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter(Boolean);
     const bad = lines.find((l) => !isLink(l));
     if (lines.length === 0) {
-      setUrlError(t("add.dialog.urlEmpty"));
-      return;
+      if (report) setUrlError(t("add.dialog.urlEmpty"));
+      return false;
     }
     if (bad) {
-      setUrlError(t("add.dialog.urlBad", { url: urlLabel(bad) }));
-      return;
+      if (report) setUrlError(t("add.dialog.urlBad", { url: urlLabel(bad) }));
+      return false;
     }
     setUrlError("");
     setUrlText("");
     addSources(lines.map((url): Source => ({ kind: "url", url })));
+    return true;
   }
+  const addUrls = () => void addText(urlText, true);
+
+  // Anything pasted while the dialog is open and no text box has the focus is added at once: links, magnets or an
+  // NZB document. A paste into a box stays in the box, with its Add button.
+  const addTextRef = useRef(addText);
+  addTextRef.current = addText;
+  useEffect(() => {
+    if (!open) return;
+    const on = (e: globalThis.ClipboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el?.closest?.("input, textarea, [contenteditable='true']")) return;
+      const text = e.clipboardData?.getData("text") ?? "";
+      if (text.trim() && addTextRef.current(text, false)) e.preventDefault();
+    };
+    window.addEventListener("paste", on);
+    return () => window.removeEventListener("paste", on);
+  }, [open]);
 
   function addRemote() {
     const src = remoteOptions?.find((o) => o.id === remoteId);
     if (!src) return;
     const path = remotePath.trim().replace(/^\/+|\/+$/g, "");
     setRemotePath("");
+    setTab("items");
     addSources([
       {
         kind: "remote",
@@ -618,8 +668,31 @@ export function AddDownload({
     (e.debrid ?? (isTorrent(e) && routeOf(effCategory(e)) !== ""));
   const accountOf = (e: Entry) =>
     debridAccount || routeOf(effCategory(e)) || accounts[0]?.id || "";
+  // The routes the server lists for an item (GONZBD-315). A torrent with more than one open route lets the
+  // person choose between BitTorrent and a debrid service; the others show the route they will take.
+  const availableRoutes = (e: Entry): InspectRoute[] =>
+    (e.inspect?.routes ?? []).filter(
+      (r) => r.available && r.route !== "refuse",
+    );
+  const selectedRoute = (e: Entry): InspectRoute | undefined =>
+    availableRoutes(e).find((r) => r.selected) ?? availableRoutes(e)[0];
+  const routePick = (e: Entry) => canDebrid(e) && availableRoutes(e).length > 1;
+  const routeValue = (e: Entry): string => {
+    const open = availableRoutes(e);
+    if (!debridOn(e))
+      return (
+        open.find((r) => !r.route.startsWith("debrid"))?.route ??
+        open[0]?.route ??
+        "torrent"
+      );
+    return open.find((r) => r.route.startsWith("debrid"))?.route ?? "torrent";
+  };
+  // An item the server says it would refuse for its kind (kind_not_supported) cannot be added.
+  const refusedKind = (e: Entry) =>
+    e.inspect?.status === "refused" &&
+    e.inspect.reason?.code === "kind_not_supported";
   const usable = (e: Entry) =>
-    debridOn(e) ? accountOf(e) !== "" : e.kind.supported;
+    !refusedKind(e) && (debridOn(e) ? accountOf(e) !== "" : e.kind.supported);
   // A torrent whose file list is shown and has no file chosen cannot be added (GONZBD-250).
   const noFiles = (e: Entry) =>
     isTorrent(e) &&
@@ -797,71 +870,61 @@ export function AddDownload({
   const advancedCount = 3;
   const sources = (
     <>
-      <Tabs
-        items={[
-          { id: "upload", label: t("add.tabs.upload") },
-          { id: "url", label: t("add.tabs.url") },
-          { id: "remote", label: t("add.tabs.remote") },
-          { id: "links", label: t("add.tabs.links") },
-        ]}
-        value={tab}
-        onChange={(id) => setTab(id as Tab)}
-      />
-      {tab === "upload" && (
-        <div
-          className={"gz-add-drop" + (dragging ? " gz-add-drop--over" : "")}
-          data-testid="dropzone"
-        >
-          <Icon name="upload" size={28} />
-          <b>{t("add.dropzone.title")}</b>
-          <span>
-            {t("add.dropzone.or")}{" "}
-            <button
-              type="button"
-              className="gz-add-link"
+      {tab === "items" && (
+        <>
+          <div
+            className={"gz2-add-zone" + (dragging ? " gz2-add-zone--over" : "")}
+            data-testid="dropzone"
+          >
+            <Icon name="upload" size={22} />
+            <div className="gz2-add-zone__text">
+              <b>{t("add.zone.title")}</b>
+              <span>{t("add.zone.formats", { count: MAX_ITEMS })}</span>
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="folder-open"
               onClick={() => input.current?.click()}
             >
               {t("add.dropzone.browse")}
-            </button>{" "}
-            · {t("add.dropzone.limit", { count: MAX_ITEMS })}
-          </span>
-          <input
-            ref={input}
-            type="file"
-            accept=".nzb,.gz,.zip,.7z,.rar,.bz2,.torrent,.meta4,.metalink,application/x-nzb,application/x-bittorrent,text/xml"
-            multiple
-            hidden
-            onChange={onPick}
-            aria-label={t("add.dropzone.files.aria")}
-          />
-        </div>
-      )}
-      {tab === "url" && (
-        <div className="gz-add-pane">
-          <Textarea
-            label={t("add.url.label")}
-            mono
-            rows={4}
-            placeholder="https://indexer.example/getnzb/…"
-            value={urlText}
-            error={urlError || undefined}
-            hint={
-              urlError
-                ? undefined
-                : `${t("add.url.hint")} ${t("add.url.webHint")}`
-            }
-            onChange={(e) => setUrlText(e.target.value)}
-          />
-          <Button
-            variant="secondary"
-            size="sm"
-            icon="link"
-            disabled={!urlText.trim()}
-            onClick={addUrls}
-          >
-            {t("add.url.add")}
-          </Button>
-        </div>
+            </Button>
+            <input
+              ref={input}
+              type="file"
+              accept=".nzb,.gz,.zip,.7z,.rar,.bz2,.torrent,.meta4,.metalink,application/x-nzb,application/x-bittorrent,text/xml"
+              multiple
+              hidden
+              onChange={onPick}
+              aria-label={t("add.dropzone.files.aria")}
+            />
+          </div>
+          <div className="gz-add-pane">
+            <Textarea
+              label={t("add.url.label")}
+              mono
+              rows={2}
+              placeholder={t("add.zone.placeholder")}
+              value={urlText}
+              error={urlError || undefined}
+              hint={
+                urlError
+                  ? undefined
+                  : `${t("add.url.hint")} ${t("add.url.webHint")}`
+              }
+              onChange={(e) => setUrlText(e.target.value)}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="link"
+              disabled={!urlText.trim()}
+              onClick={addUrls}
+            >
+              {t("add.url.add")}
+            </Button>
+          </div>
+        </>
       )}
       {tab === "remote" && (
         <div className="gz-add-pane">
@@ -952,6 +1015,30 @@ export function AddDownload({
             </span>
           </div>
         ))}
+      <div
+        className="gz2-add-modes"
+        role="group"
+        aria-label={t("add.modes.aria")}
+      >
+        <Button
+          variant="ghost"
+          size="sm"
+          icon="folder-sync"
+          aria-pressed={tab === "remote"}
+          onClick={() => setTab(tab === "remote" ? "items" : "remote")}
+        >
+          {t("add.tabs.remote")}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon="list"
+          aria-pressed={tab === "links"}
+          onClick={() => setTab(tab === "links" ? "items" : "links")}
+        >
+          {t("add.tabs.links")}
+        </Button>
+      </div>
     </>
   );
 
@@ -961,7 +1048,7 @@ export function AddDownload({
       title={t("add.dialog.title")}
       description={description}
       onClose={busy ? undefined : onClose}
-      width={640}
+      width={760}
       className="gz-add"
       actions={
         linkMode && linkResult ? (
@@ -1021,20 +1108,17 @@ export function AddDownload({
         <ul className="gz-add-list" aria-label={t("add.list.aria")}>
           {entries.map((e) => (
             <li key={e.id} className="gz-add-row">
-              <Icon
-                name={e.source.kind === "url" ? "link" : "file-text"}
-                size={16}
+              <ProtocolChip
+                kind={usable(e) ? protocolOf(e.kind, debridOn(e)) : "nzb"}
+                iconOnly
               />
               <span className="gz-add-main">
                 <span className="gz-mono gz-add-name" title={e.label}>
-                  {e.check?.name && e.source.kind === "url"
-                    ? e.check.name
+                  {(e.check?.name || e.inspect?.name) && e.source.kind === "url"
+                    ? e.check?.name || e.inspect?.name
                     : e.label}
                 </span>
                 <span className="gz-add-sub">
-                  {usable(e) && (
-                    <ProtocolBadge kind={protocolOf(e.kind, debridOn(e))} />
-                  )}{" "}
                   <span className="gz-chip gz-add-kind">
                     {debridOn(e)
                       ? t("add.kind.viaDebrid", { kind: kindLabel(e.kind) })
@@ -1057,7 +1141,9 @@ export function AddDownload({
                                   ? t("add.row.healthErrorAdd", {
                                       error: e.health.error,
                                     })
-                                  : t("add.row.fetchedWhenAdded")
+                                  : e.inspect?.size
+                                    ? `${formatBytes(e.inspect.size)} · ${t("add.row.fetchedWhenAdded")}`
+                                    : t("add.row.fetchedWhenAdded")
                                 : [
                                     formatBytes(e.check?.bytes || e.size),
                                     e.check?.entries?.length
@@ -1154,7 +1240,39 @@ export function AddDownload({
                     onRetry={() => patch(e.id, { files: { state: "idle" } })}
                   />
                 )}
-                {canDebrid(e) && (
+                {routePick(e) && (
+                  <span className="gz-add-web gz-add-route">
+                    <Select
+                      size="sm"
+                      aria-label={t("add.row.routeFor.aria", { name: e.label })}
+                      value={routeValue(e)}
+                      options={availableRoutes(e).map((r) => ({
+                        value: r.route,
+                        label: routeText(r),
+                      }))}
+                      onChange={(ev) =>
+                        patch(e.id, {
+                          debrid: ev.target.value.startsWith("debrid"),
+                        })
+                      }
+                    />
+                    <span className="gz-add-sub">
+                      {routeReasonText(
+                        availableRoutes(e).find(
+                          (r) => r.route === routeValue(e),
+                        ),
+                      )}
+                    </span>
+                  </span>
+                )}
+                {!routePick(e) && usable(e) && selectedRoute(e) && (
+                  <span className="gz-add-sub gz-add-route">
+                    {t("add.row.route", {
+                      route: routeText(selectedRoute(e)!),
+                    })}
+                  </span>
+                )}
+                {canDebrid(e) && !routePick(e) && !e.inspect?.routes && (
                   <span className="gz-add-web">
                     <Switch
                       label={t("add.row.debrid")}
@@ -1405,6 +1523,21 @@ export function AddDownload({
               hint={t("add.form.categoryHint")}
               onChange={(e) => setCategory(e.target.value)}
             />
+            <Select
+              label={t("add.form.priority")}
+              options={priorityOptions()}
+              value={priority ?? "0"}
+              onChange={(e) => setPriority(e.target.value)}
+            />
+            <Select
+              label={t("add.form.postProcessing")}
+              options={[
+                { value: "", label: ppDefault },
+                ...postProcessOptions(),
+              ]}
+              value={pp}
+              onChange={(e) => setPp(e.target.value)}
+            />
             {debridApplies && (
               <Select
                 label={t("add.form.debrid")}
@@ -1417,25 +1550,6 @@ export function AddDownload({
                 onChange={(e) => setDebridAccount(e.target.value)}
               />
             )}
-            <Select
-              label={t("add.form.postProcessing")}
-              options={[
-                { value: "", label: ppDefault },
-                ...postProcessOptions(),
-              ]}
-              value={pp}
-              onChange={(e) => setPp(e.target.value)}
-            />
-          </div>
-          <div className="gz-add-prio">
-            <span>{t("add.form.priority")}</span>
-            <SegmentedControl
-              options={priorityOptions()}
-              value={priority ?? "0"}
-              onChange={setPriority}
-              block
-              aria-label={t("add.form.priority")}
-            />
           </div>
           {passwordApplies && (
             <Input

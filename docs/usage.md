@@ -230,7 +230,7 @@ icon come back at once. Viewers see it too.
 
 ## Adding NZBs
 
-- the **Add download** button (upload, URL or a pasted NZB document; also `.torrent` files and
+- the **Add download** button (drop or browse for files, or paste a link or an NZB document; also `.torrent` files and
   magnet links, see [Torrents](#torrents)),
 - the **watched folder** (`GONZO_WATCH_DIR`): drop NZB, torrent, magnet,
   Metalink or link files into it; a sub-folder name selects the category;
@@ -279,11 +279,17 @@ always lists every protocol (Usenet, BitTorrent, Debrid, HTTP, Remote files), in
 order, whether or not a job of it exists; the choice is kept in the address
 (`?kind=torrent`).
 
-Add download is one dialog for every kind: drop or browse for files (NZB,
-torrent, Metalink), paste links or text on the **From URL** tab (an NZB document pasted there is
-taken as a file named `pasted.nzb`; there is no separate paste tab), or choose a remote source and path. Each row carries a badge
-naming the protocol that fetches it (Usenet, BitTorrent, HTTP, Remote files or Debrid) and
-shows only the options that apply to it: **Download in order** on a torrent, the
+Add download is one dialog for every kind, with one zone: drop or browse for files
+(NZB, torrent, Metalink) or paste anything (links, magnet links, or an NZB document, which
+is taken as a file named `pasted.nzb`; there is no separate paste tab). Text pasted while
+no text box has the focus is added at once; text typed or pasted into the box under the
+zone is added with **Add URLs**. Two buttons under the zone open the other ways:
+**Remote** (a saved remote source and a path) and **Link list** (many links at once).
+Every item is looked at by the server before anything is added (nothing is stored and no
+download starts): the row shows the protocol that fetches it (Usenet, BitTorrent, HTTP,
+Remote files or Debrid), its size when known and, when more than one route is open
+(for example a debrid service when the torrent is cached, or BitTorrent), a **Route**
+choice worded from the routes the server lists. A row also shows only the options that apply to it: **Download in order** on a torrent, the
 **checksum** on a web file, the **debrid** switch on a torrent, magnet or hoster
 link when a debrid account exists, and the **archive password** only when an NZB or
 an archive is listed (it is not sent for a torrent). Category, priority,
@@ -330,7 +336,7 @@ not, the BitTorrent client) with why each is or is not available, following your
 ### Adding a direct download
 
 A link to a file on a web server (not an NZB) is a **web file**. In the Add
-download dialog, paste the link on the **From URL** tab and switch **Download as
+download dialog, paste the link into the zone of the dialog and switch **Download as
 a web file** in its row (a link whose path names a file starts switched on); a
 web file is not read as an NZB, so it is not checked for duplicates or health.
 The row takes an optional **checksum**, for example `sha256:<hex>`. Through the
@@ -840,15 +846,15 @@ certificate can be pinned the same way as for the backup destinations. The
 password, private key or secret key is shown masked, which is not encryption,
 and is sealed in backups ([Security](security.md#remote-sources)).
 
-In Add download, the **Remote** tab takes a source and a path inside it: a file,
+In Add download, the **Remote** button under the zone takes a source and a path inside it: a file,
 a folder, or nothing for all of the source. A folder is **one job** that pulls
 every file in it and its subfolders. You can also paste an `ftp://`, `ftps://`,
-`sftp://`, `webdav://`, `webdavs://` or `s3://` address on the **From URL** tab:
+`sftp://`, `webdav://`, `webdavs://` or `s3://` address into the zone of the dialog:
 it is matched to the saved source of that server (host, port, and the folder it
 starts at), and the job keeps only the source and the path. An address with a
 password in it is refused, and so is an address of a server with no saved source,
 or a path outside the source's folder: credentials are never taken from a pasted
-link, they belong to a source. Links in the **Link list** tab are not remote
+link, they belong to a source. Links of the **Link list** are not remote
 files.
 
 The files of a job are transferred with as many parallel transfers as the
@@ -934,7 +940,7 @@ SABnzbd-compatible API and feeds stay NZB-only and refuse it.
 
 ### A list of links
 
-The **Link list** tab of the Add dialog takes many links at once: paste them,
+The **Link list** button under the zone of the Add dialog takes many links at once: paste them,
 one per line, or choose a `.txt` file. Blank lines and lines that start with
 `#` are skipped. A list holds at most **100 links**; a longer one is refused
 before anything is fetched, so split it. Each link becomes its own job, and the
@@ -944,7 +950,7 @@ chose; with "Auto" each job is filed by its category aliases, its NZB's category
 tag and the category match names, as for any other submission. A single NZB name
 cannot apply to a list, so renaming is off on this tab.
 
-Every link goes through the same URL fetch as the **From URL** tab and
+Every link goes through the same URL fetch as the links of the zone and
 `POST /api/v1/jobs`: only `http` and `https` links, the address policy
 (private, loopback and link-local targets stay blocked unless
 `url_fetch_allow_private` is on), the outbound proxy, the redirect, size and time

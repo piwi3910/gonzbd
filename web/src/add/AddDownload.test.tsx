@@ -118,15 +118,17 @@ async function pasteInto(label: string, text: string) {
 }
 
 describe("Add download dialog", () => {
-  it("shows the artboard: drop zone, tabs, options, and the three actions", async () => {
+  it("shows the artboard: one drop and paste zone, the other ways, options, and the three actions", async () => {
     setup({});
     expect(screen.getByRole("dialog", { name: "Add download" })).toBeTruthy();
-    expect(
-      screen.getByText("Drop NZB, torrent or Metalink files"),
-    ).toBeTruthy();
-    for (const t of ["Upload", "From URL"])
-      expect(screen.getByRole("tab", { name: t })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Normal" })).toBeTruthy();
+    expect(screen.getByText("Drop files or paste anything")).toBeTruthy();
+    // No tabs and no "Paste NZB": the zone takes files, links, magnets and NZB text.
+    expect(screen.queryByRole("tab")).toBeNull();
+    for (const t of ["Remote", "Link list"])
+      expect(screen.getByRole("button", { name: t })).toBeTruthy();
+    expect((screen.getByLabelText("Priority") as HTMLSelectElement).value).toBe(
+      "0",
+    );
     await screen.findByRole("option", { name: "movies" });
     expect(screen.getByLabelText("Archive password")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
@@ -375,7 +377,7 @@ describe("Add download dialog", () => {
       screen.getByLabelText("Post-processing"),
       "Repair only",
     );
-    await userEvent.click(screen.getByRole("radio", { name: "High" }));
+    await userEvent.selectOptions(screen.getByLabelText("Priority"), "High");
     await userEvent.type(screen.getByLabelText("Archive password"), "hunter2");
     await userEvent.click(screen.getByRole("button", { name: /Advanced/ }));
     await userEvent.type(screen.getByLabelText("Rename job"), "Pretty Name");
@@ -417,7 +419,6 @@ describe("Add download dialog", () => {
 
   it("adds URLs and a pasted NZB document to the same list", async () => {
     const { calls } = setup({});
-    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await pasteInto("URLs and magnet links", "nope.example/x.nzb");
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
     expect(screen.getByText(/Not a URL or a magnet link/)).toBeTruthy();
@@ -682,7 +683,6 @@ describe("Add download health and output folder", () => {
   // GONZBD-162: a URL is checked like a file; the server fetches it.
   it("checks a URL as it does a file and never blocks the add", async () => {
     const { calls } = setupHealth([health({ health: 98.4 })]);
-    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await userEvent.type(
       screen.getByLabelText("URLs and magnet links"),
       "https://idx.example/getnzb/Show.nzb?apikey=SECRET",
@@ -713,7 +713,6 @@ describe("Add download health and output folder", () => {
         error: "Could not fetch the NZB: the server answered 404 Not Found",
       }),
     ]);
-    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await userEvent.type(
       screen.getByLabelText("URLs and magnet links"),
       "https://idx.example/getnzb/Show.nzb",
@@ -868,7 +867,7 @@ describe("Add download: one dialog for every protocol (GONZBD-283)", () => {
       .getAllByRole("listitem")
       .find((li) => li.textContent?.includes(text))!;
   const protocolOfRow = (text: string) =>
-    row(text).querySelector("[data-protocol]")?.getAttribute("data-protocol");
+    row(text).querySelector("[data-kind]")?.getAttribute("data-kind");
 
   async function addMixed() {
     await drop([
@@ -877,7 +876,6 @@ describe("Add download: one dialog for every protocol (GONZBD-283)", () => {
         type: "application/x-bittorrent",
       }),
     ]);
-    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await pasteInto(
       "URLs and magnet links",
       "magnet:?xt=urn:btih:abc&dn=Linux\nhttps://x.test/disc.iso\nsftp://nas.test/share/a.rar",
@@ -941,7 +939,6 @@ describe("Add download: one dialog for every protocol (GONZBD-283)", () => {
     // Fails if the password field stays when every row is a torrent or a magnet link, or is missing for an NZB.
     const { calls } = mixedSetup();
     expect(screen.queryByLabelText("Archive password")).not.toBeNull();
-    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await pasteInto("URLs and magnet links", "magnet:?xt=urn:btih:abc");
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
     await screen.findByRole("list", { name: "Files to add" });
@@ -972,7 +969,6 @@ describe("Add download: one dialog for every protocol (GONZBD-283)", () => {
     await userEvent.click(
       screen.getByRole("button", { name: /Remove file Show\.S01E01\.nzb/ }),
     );
-    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await pasteInto("URLs and magnet links", "magnet:?xt=urn:btih:abc");
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
     await waitFor(() =>
@@ -998,7 +994,6 @@ describe("Add download: one dialog for every protocol (GONZBD-283)", () => {
     await waitFor(() =>
       expect(screen.queryByLabelText("Debrid account")).toBeNull(),
     );
-    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await pasteInto("URLs and magnet links", "magnet:?xt=urn:btih:abc");
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
     await screen.findByLabelText("Debrid account");
@@ -1017,7 +1012,6 @@ describe("Add download: one dialog for every protocol (GONZBD-283)", () => {
   it("takes an NZB document pasted into the link box as a file", async () => {
     // Fails if pasted NZB XML is refused as a bad link in the box that takes links.
     mixedSetup();
-    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await pasteInto(
       "URLs and magnet links",
       '<?xml version="1.0"?><nzb></nzb>',
@@ -1026,9 +1020,7 @@ describe("Add download: one dialog for every protocol (GONZBD-283)", () => {
     const list = await screen.findByRole("list", { name: "Files to add" });
     expect(within(list).getByText("pasted.nzb")).toBeTruthy();
     expect(
-      row("pasted.nzb")
-        .querySelector("[data-protocol]")
-        ?.getAttribute("data-protocol"),
+      row("pasted.nzb").querySelector("[data-kind]")?.getAttribute("data-kind"),
     ).toBe("nzb");
   });
 });
@@ -1084,7 +1076,6 @@ describe("Add download: texts and checks of every kind (GONZBD-284)", () => {
   }
 
   const pasteLinks = async (text: string) => {
-    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await pasteInto("URLs and magnet links", text);
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
     await screen.findByRole("list", { name: "Files to add" });
@@ -1155,5 +1146,180 @@ describe("Add download: texts and checks of every kind (GONZBD-284)", () => {
     ).toBeTruthy();
     // Only torrents are listed, so no password field is offered.
     expect(screen.queryByLabelText("Archive password")).toBeNull();
+  });
+});
+
+describe("Add download: inspected items and their routes (GONZBD-314/315)", () => {
+  const account = {
+    id: "deb_1",
+    name: "Main RD",
+    service: "realdebrid",
+    token: "********",
+    created_at: "",
+  };
+  const magnet = "magnet:?xt=urn:btih:abc&dn=Fedora";
+
+  function inspectSetup(inspect: unknown) {
+    const onAdded = vi.fn();
+    const api = mockApi({
+      "GET /api/v1/categories": { categories },
+      "GET /api/v1/storage": { dirs: [] },
+      "GET /api/v1/settings/debrid-accounts": {
+        accounts: [account],
+        services: [],
+      },
+      "GET /api/v1/remote-sources": { sources: [] },
+      "GET /api/v1/prefs": { show_torrent_files: false },
+      "POST /api/v1/jobs/check-health": { items: [] },
+      "POST /api/v1/jobs/inspect": inspect,
+      "POST /api/v1/jobs/check-duplicates": ({
+        init,
+      }: {
+        init?: RequestInit;
+      }) => {
+        const f = init?.body as FormData;
+        const names = [
+          ...f.getAll("nzb").map((x) => (x as File).name),
+          ...f.getAll("url").map(String),
+        ];
+        return {
+          items: names.map((n, i) => ({ ...item(n), index: i })),
+          duplicate_actions: {},
+        };
+      },
+      "POST /api/v1/jobs": () =>
+        new Response(JSON.stringify({ ids: ["a"], jobs: [], items: [] }), {
+          status: 201,
+        }),
+    });
+    vi.stubGlobal("fetch", api.fetch);
+    render(<AddDownload open onClose={() => undefined} onAdded={onAdded} />);
+    return { ...api, onAdded };
+  }
+
+  const torrentRoutes = {
+    items: [
+      {
+        index: 0,
+        source: "link",
+        status: "ok",
+        kind: "torrent",
+        name: "Fedora-Workstation-Live-43",
+        routes: [
+          {
+            route: "debrid_cached",
+            available: true,
+            selected: true,
+            cached: "cached",
+            reason: { code: "cached", params: { service: "realdebrid" } },
+          },
+          {
+            route: "torrent",
+            available: true,
+            selected: false,
+            reason: { code: "available" },
+          },
+        ],
+      },
+    ],
+    max_items: 200,
+    complete: true,
+  };
+
+  async function addMagnet() {
+    await userEvent.click(screen.getByLabelText("URLs and magnet links"));
+    await userEvent.paste(magnet);
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
+    await screen.findByRole("list", { name: "Files to add" });
+  }
+
+  it("asks the server what the pasted item is, once for the whole list, and shows its routes in the catalogue's words", async () => {
+    // Fails if the list is not inspected, a route shows as the server's code, or the choice between routes is missing.
+    const { calls } = inspectSetup(torrentRoutes);
+    await addMagnet();
+    const route = await screen.findByLabelText(`Route for ${"magnet:Fedora"}`);
+    expect(
+      within(route)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Debrid, if cached · cached", "BitTorrent"]);
+    expect(calls.filter((c) => c.path === "/api/v1/jobs/inspect")).toHaveLength(
+      1,
+    );
+  });
+
+  it("sends a torrent to the debrid service only when its route is chosen", async () => {
+    // Fails if choosing the debrid route does not set the account of the item, or BitTorrent is sent to debrid.
+    const { calls } = inspectSetup(torrentRoutes);
+    await addMagnet();
+    const route = await screen.findByLabelText("Route for magnet:Fedora");
+    expect((route as HTMLSelectElement).value).toBe("torrent");
+    await userEvent.selectOptions(route, "debrid_cached");
+    await userEvent.click(screen.getByRole("button", { name: /^Add 1/ }));
+    await waitFor(() =>
+      expect(
+        calls.some((c) => c.path === "/api/v1/jobs" && c.method === "POST"),
+      ).toBe(true),
+    );
+    const sent = calls.find(
+      (c) => c.method === "POST" && c.path === "/api/v1/jobs",
+    )!.body as FormData;
+    expect(JSON.parse(String(sent.get("items")))[0].debrid).toBe("deb_1");
+  });
+
+  it("keeps the row and its own choices when the inspection fails", async () => {
+    // Fails if an unanswered inspection hides the row, blocks the buttons or leaves a route choice behind.
+    inspectSetup(() => new Response("{}", { status: 500 }));
+    await addMagnet();
+    await waitFor(() =>
+      expect(
+        (screen.getByRole("button", { name: /^Add 1/ }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false),
+    );
+    expect(screen.queryByLabelText("Route for magnet:Fedora")).toBeNull();
+    // Without routes the switch of the row is the way to choose debrid.
+    expect(
+      screen.getByRole("switch", { name: /Send to a debrid service/ }),
+    ).toBeTruthy();
+  });
+
+  it("takes the kind the server reads over the one guessed from the name", async () => {
+    // Fails if a link that the server reads as a torrent stays a web file, or the row of a refused kind can still be added.
+    inspectSetup({
+      items: [
+        {
+          index: 0,
+          source: "link",
+          status: "ok",
+          kind: "torrent",
+          name: "x",
+          routes: [],
+        },
+      ],
+      max_items: 200,
+      complete: true,
+    });
+    await userEvent.click(screen.getByLabelText("URLs and magnet links"));
+    await userEvent.paste("https://x.test/disc.iso");
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
+    const list = await screen.findByRole("list", { name: "Files to add" });
+    await waitFor(() =>
+      expect(
+        within(list)
+          .getAllByRole("listitem")[0]!
+          .querySelector("[data-kind]")
+          ?.getAttribute("data-kind"),
+      ).toBe("torrent"),
+    );
+  });
+
+  it("adds what is pasted outside a text box", async () => {
+    // Fails if "paste anything" needs the box to be focused first.
+    inspectSetup({ items: [], max_items: 200, complete: true });
+    fireEvent.paste(document.body, {
+      clipboardData: { getData: () => magnet },
+    });
+    await screen.findByRole("list", { name: "Files to add" });
   });
 });

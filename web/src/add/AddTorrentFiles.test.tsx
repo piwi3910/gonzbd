@@ -93,7 +93,6 @@ const dropTorrent = () =>
   });
 
 async function pasteMagnet() {
-  await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
   await userEvent.click(screen.getByLabelText("URLs and magnet links"));
   await userEvent.paste("magnet:?xt=urn:btih:abc&dn=Show.S01");
   await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));

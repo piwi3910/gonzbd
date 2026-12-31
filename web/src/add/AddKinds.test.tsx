@@ -91,7 +91,7 @@ const posts = (calls: { method: string; path: string; body: unknown }[]) =>
   calls.filter((c) => c.method === "POST" && c.path === "/api/v1/jobs/links");
 
 async function openLinks() {
-  await userEvent.click(screen.getByRole("tab", { name: "Link list" }));
+  await userEvent.click(screen.getByRole("button", { name: "Link list" }));
 }
 
 async function paste(text: string) {
@@ -127,7 +127,7 @@ describe("Add download: link list", () => {
     );
     expect(screen.getByText("3 links")).toBeTruthy();
     await userEvent.selectOptions(screen.getByLabelText("Category"), "tv");
-    await userEvent.click(screen.getByRole("radio", { name: "High" }));
+    await userEvent.selectOptions(screen.getByLabelText("Priority"), "High");
     await userEvent.click(screen.getByRole("button", { name: "Add 3 links" }));
 
     const list = await screen.findByRole("list", { name: "Result per link" });
@@ -374,7 +374,7 @@ describe("Add download: source kind", () => {
     // Fails if the dialog is still called Add NZBs or does not offer .torrent files and magnet links.
     kindSetup();
     expect(screen.getByRole("dialog", { name: "Add download" })).toBeTruthy();
-    expect(screen.getByText(/torrent/)).toBeTruthy();
+    expect(screen.getByText(/\.nzb · \.torrent · magnet/)).toBeTruthy();
     const input = screen.getByLabelText("Download files") as HTMLInputElement;
     expect(input.accept).toContain(".torrent");
   });
@@ -399,14 +399,13 @@ describe("Add download: source kind", () => {
     });
     vi.stubGlobal("fetch", api.fetch);
     render(<AddDownload open onClose={() => undefined} onAdded={onAdded} />);
-    await userEvent.click(screen.getByRole("tab", { name: "Remote" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remote" }));
     await userEvent.selectOptions(
       await screen.findByLabelText("Remote source"),
       "rs_2",
     );
     await userEvent.type(screen.getByLabelText("Path"), "/Show/Season 1/");
     await userEvent.click(screen.getByRole("button", { name: "Add to list" }));
-    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await userEvent.click(screen.getByLabelText("URLs and magnet links"));
     await userEvent.paste("sftp://seed.example.net/files/a.mkv");
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
@@ -451,7 +450,6 @@ describe("Add download: source kind", () => {
     // Fails if a magnet link is sent as an NZB URL, is refused as not supported (torrents have a downloader),
     // is looked at by the NZB checks, loses the download order, or an NZB URL loses its kind.
     const { calls, checked, onAdded } = kindSetup();
-    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await userEvent.click(screen.getByLabelText("URLs and magnet links"));
     await userEvent.paste(
       "https://x.test/getnzb/abc\nmagnet:?xt=urn:btih:abc\nhttps://t.test/a.torrent",
@@ -515,7 +513,6 @@ describe("Add download: source kind", () => {
     // Fails if a web file is sampled for health (it is not an NZB), is not checked for a duplicate, is sent without
     // its kind or checksum, or the switch of a row does not change what is sent.
     const { calls, checked, onAdded } = kindSetup();
-    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await userEvent.click(screen.getByLabelText("URLs and magnet links"));
     await userEvent.paste(
       "https://x.test/files/movie.mkv\nhttps://x.test/getnzb/abc",
@@ -572,7 +569,6 @@ describe("Add download: source kind", () => {
   it("switches an NZB link to a web file and back", async () => {
     // Fails if the switch of a link row does not change its kind or still sends a checksum for an NZB.
     kindSetup();
-    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
     await userEvent.click(screen.getByLabelText("URLs and magnet links"));
     await userEvent.paste("https://x.test/download?id=7");
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));

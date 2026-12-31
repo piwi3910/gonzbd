@@ -81,13 +81,7 @@ export const frAdd = {
   "add.dialog.addCount":
     "{count, plural, one {Ajouter # téléchargement} other {Ajouter # téléchargements}}",
   "add.dialog.couldNotAdd": "Impossible d’ajouter les téléchargements",
-  "add.tabs.upload": "Téléverser",
-  "add.tabs.url": "Depuis une URL",
-  "add.dropzone.title": "Déposez des fichiers NZB, torrent ou Metalink",
-  "add.dropzone.or": "ou",
   "add.dropzone.browse": "parcourir",
-  "add.dropzone.limit":
-    "jusqu’à {count, plural, one {# fichier} other {# fichiers}} à la fois",
   "add.dropzone.files.aria": "Fichiers à télécharger",
   "add.url.label": "URL et liens magnet",
   "add.url.hint":
@@ -230,4 +224,46 @@ export const frAdd = {
   "add.dup.byInfoHash": "d’après le hash d’info",
   "add.dup.byUrl": "d’après l’adresse",
   "add.badge.ready": "Prêt",
+  "add.zone.title": "Déposez des fichiers ou collez n’importe quoi",
+  "add.zone.formats":
+    ".nzb · .torrent · magnet · http(s) · .meta4 · liens ftp, sftp, webdav et s3 · jusqu’à {count} éléments",
+  "add.zone.placeholder":
+    "Collez des liens, des magnets ou un NZB, un lien par ligne",
+  "add.modes.aria": "Autres façons d’ajouter",
+  "add.row.routeFor.aria": "Route de {name}",
+  "add.row.route": "Route : {route}",
+  "add.route.usenet": "Usenet",
+  "add.route.torbox_usenet": "TorBox Usenet",
+  "add.route.debrid_cached": "Debrid, si en cache",
+  "add.route.torrent": "BitTorrent",
+  "add.route.debrid_uncached": "Debrid, même hors cache",
+  "add.route.refuse": "Refuser",
+  "add.route.debrid": "Debrid",
+  "add.route.http": "Téléchargement web",
+  "add.route.remote": "Source distante",
+  "add.routeCached.cached": "en cache",
+  "add.routeCached.not_cached": "pas en cache",
+  "add.routeCached.unknown": "cache inconnu",
+  "add.routeReason.available": "Ouverte",
+  "add.routeReason.own_servers": "Vos propres serveurs de news",
+  "add.routeReason.direct": "Récupéré directement",
+  "add.routeReason.torbox_fallback":
+    "Utilisée quand vos serveurs n’ont pas tous les articles",
+  "add.routeReason.torbox_always": "Toujours utilisée pour cette catégorie",
+  "add.routeReason.no_debrid_account": "Aucun compte debrid configuré",
+  "add.routeReason.cached": "Le service l’a en cache",
+  "add.routeReason.not_cached": "Le service ne l’a pas en cache",
+  "add.routeReason.no_check": "Le service ne peut pas vérifier son cache",
+  "add.routeReason.no_hash": "Le torrent n’a pas de hash d’info à vérifier",
+  "add.routeReason.check_failed": "La vérification du cache n’a pas répondu",
+  "add.routeReason.already_cached": "Déjà en cache chez le service",
+  "add.routeReason.torrent_path_down":
+    "Le chemin réseau des torrents est coupé",
+  "add.routeReason.torrent_unavailable":
+    "Aucun téléchargeur de torrents n’est configuré",
+  "add.routeReason.rule_direct":
+    "Envoyé directement au service par la règle {rule}",
+  "add.routeReason.rule": "Choisie par la règle {rule}",
+  "add.routeReason.refuse": "Cette liste se termine par un refus du torrent",
+  "add.routeReason.list_used_up": "Toutes les étapes de la liste sont épuisées",
 } satisfies Record<keyof typeof add, string>;

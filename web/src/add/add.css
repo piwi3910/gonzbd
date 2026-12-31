@@ -60,7 +60,7 @@
 }
 .gz-add-row {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: 10px;
   align-items: center;
   padding: 10px 12px;
@@ -87,14 +87,14 @@
 }
 .gz-add-sub {
   min-width: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--az-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .gz-add-kind {
-  font-size: 10px;
+  font-size: 12px;
   margin-right: 2px;
 }
 .gz-add-bad {
@@ -111,7 +111,7 @@
 .gz-add-pick .az-input {
   height: 24px;
   padding: 0 24px 0 8px;
-  font-size: 11px;
+  font-size: 12px;
   width: auto;
   max-width: 120px;
 }
@@ -126,7 +126,7 @@
 /* A similar release (the same episode or movie): what it matches and what happens to it. */
 .gz-add-smart {
   grid-column: 1 / -1;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--az-muted);
 }
@@ -142,7 +142,7 @@
 
 .gz-add-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 14px;
   align-items: start;
 }
@@ -166,7 +166,7 @@
     grid-template-columns: 1fr;
   }
   .gz-add-row {
-    grid-template-columns: 20px minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
   .gz-add-row .az-badge {
     grid-column: 2;
@@ -222,7 +222,7 @@
 }
 .gz-add-web .az-input {
   height: 24px;
-  font-size: 11px;
+  font-size: 12px;
   min-width: 260px;
 }
 
@@ -289,4 +289,49 @@
 }
 .gz-tf-size {
   white-space: nowrap;
+}
+
+/* The v2 drop and paste zone (G2Add): one zone for files, links, magnets and NZB text. */
+.gz2-add-zone {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px dashed var(--az-border-strong);
+  border-radius: 8px;
+  background: var(--az-input-bg);
+}
+.gz2-add-zone--over {
+  border-color: var(--az-indicator);
+  background: var(--az-hover);
+}
+.gz2-add-zone__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gz2-add-zone__text b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.gz2-add-zone__text span {
+  font-size: 12px;
+  color: var(--az-muted);
+}
+.gz2-add-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gz2-add-modes .az-btn[aria-pressed="true"] {
+  background: var(--az-selected-bg);
+  color: var(--az-selected-text);
+}
+.gz-add-route {
+  gap: 8px;
+}
+.gz-add-route .az-field {
+  min-width: 200px;
 }
