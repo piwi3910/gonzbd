@@ -28,6 +28,7 @@ import { plSetup } from "./setup.ts";
 import { plSorting } from "./sorting.ts";
 import { plShell } from "./shell.ts";
 import { plStatistics } from "./statistics.ts";
+import { plV2Import } from "./v2Import.ts";
 import { plTabstatus } from "./tabstatus.ts";
 import { plV2Settings } from "./v2Settings.ts";
 import { plV2Notify } from "./v2Notify.ts";
@@ -66,6 +67,7 @@ const pl = {
   ...plTabstatus,
   ...plV2Settings,
   ...plV2Notify,
+  ...plV2Import,
 } satisfies Catalogue;
 
 export default pl;

@@ -28,6 +28,7 @@ import { svSetup } from "./setup.ts";
 import { svSorting } from "./sorting.ts";
 import { svShell } from "./shell.ts";
 import { svStatistics } from "./statistics.ts";
+import { svV2Import } from "./v2Import.ts";
 import { svTabstatus } from "./tabstatus.ts";
 import { svV2Settings } from "./v2Settings.ts";
 import { svV2Notify } from "./v2Notify.ts";
@@ -66,6 +67,7 @@ const sv = {
   ...svTabstatus,
   ...svV2Settings,
   ...svV2Notify,
+  ...svV2Import,
 } satisfies Catalogue;
 
 export default sv;

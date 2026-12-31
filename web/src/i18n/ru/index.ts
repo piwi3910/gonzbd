@@ -28,6 +28,7 @@ import { ruSetup } from "./setup.ts";
 import { ruSorting } from "./sorting.ts";
 import { ruShell } from "./shell.ts";
 import { ruStatistics } from "./statistics.ts";
+import { ruV2Import } from "./v2Import.ts";
 import { ruTabstatus } from "./tabstatus.ts";
 import { ruV2Settings } from "./v2Settings.ts";
 import { ruV2Notify } from "./v2Notify.ts";
@@ -66,6 +67,7 @@ const ru = {
   ...ruTabstatus,
   ...ruV2Settings,
   ...ruV2Notify,
+  ...ruV2Import,
 } satisfies Catalogue;
 
 export default ru;

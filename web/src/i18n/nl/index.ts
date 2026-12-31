@@ -28,6 +28,7 @@ import { nlSetup } from "./setup.ts";
 import { nlSorting } from "./sorting.ts";
 import { nlShell } from "./shell.ts";
 import { nlStatistics } from "./statistics.ts";
+import { nlV2Import } from "./v2Import.ts";
 import { nlTabstatus } from "./tabstatus.ts";
 import { nlV2Settings } from "./v2Settings.ts";
 import { nlV2Notify } from "./v2Notify.ts";
@@ -66,6 +67,7 @@ const nl = {
   ...nlTabstatus,
   ...nlV2Settings,
   ...nlV2Notify,
+  ...nlV2Import,
 } satisfies Catalogue;
 
 export default nl;

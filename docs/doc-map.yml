@@ -78,6 +78,9 @@ rules:
     code:
       - internal/clientimport/**
       - web/src/settings/importMessage.ts
+      - web/src/settings/ImportPage.tsx
+      - web/src/settings/ClientImport.tsx
+      - web/src/settings/clientImport.ts
     docs: [docs/api.md, docs/sabnzbd-migration.md]
 
   - name: NZBGet import
@@ -187,7 +190,12 @@ rules:
     docs: [docs/indexers.md]
 
   - name: forecast and server ranking
-    code: [internal/forecast/**, internal/jobview/healthcheck.go, internal/api/forecast.go]
+    code:
+      [
+        internal/forecast/**,
+        internal/jobview/healthcheck.go,
+        internal/api/forecast.go,
+      ]
     docs: [docs/forecast-and-ranking.md]
 
   - name: streaming

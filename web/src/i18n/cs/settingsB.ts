@@ -42,9 +42,6 @@ export const csSettingsB = {
   "settings.importPage.step.mapPaths": "Mapovat cesty",
   "settings.importPage.step.review": "Kontrola",
   "settings.importPage.step.upload": "Nahrát sabnzbd.ini",
-  "settings.importPage.sub":
-    "Dokud import nepoužijete, nic se neuloží. Záloha vašeho současného nastavení se uchová.",
-  "settings.importPage.title": "Import ze SABnzbd",
   "settings.importPage.unavailable.body":
     "Import ze SABnzbd není na tomto serveru dostupný.",
   "settings.importPage.unavailable.title": "Import není dostupný",

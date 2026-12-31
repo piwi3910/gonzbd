@@ -28,6 +28,7 @@ import { frSetup } from "./setup.ts";
 import { frSorting } from "./sorting.ts";
 import { frShell } from "./shell.ts";
 import { frStatistics } from "./statistics.ts";
+import { frV2Import } from "./v2Import.ts";
 import { frTabstatus } from "./tabstatus.ts";
 import { frV2Settings } from "./v2Settings.ts";
 import { frV2Notify } from "./v2Notify.ts";
@@ -66,6 +67,7 @@ const fr = {
   ...frTabstatus,
   ...frV2Settings,
   ...frV2Notify,
+  ...frV2Import,
 } satisfies Catalogue;
 
 export default fr;

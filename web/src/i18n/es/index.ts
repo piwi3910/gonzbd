@@ -28,6 +28,7 @@ import { esSetup } from "./setup.ts";
 import { esSorting } from "./sorting.ts";
 import { esShell } from "./shell.ts";
 import { esStatistics } from "./statistics.ts";
+import { esV2Import } from "./v2Import.ts";
 import { esTabstatus } from "./tabstatus.ts";
 import { esV2Settings } from "./v2Settings.ts";
 import { esV2Notify } from "./v2Notify.ts";
@@ -66,6 +67,7 @@ const es = {
   ...esTabstatus,
   ...esV2Settings,
   ...esV2Notify,
+  ...esV2Import,
 } satisfies Catalogue;
 
 export default es;

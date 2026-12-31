@@ -28,6 +28,7 @@ import { ptBRSetup } from "./setup.ts";
 import { ptBRSorting } from "./sorting.ts";
 import { ptBRShell } from "./shell.ts";
 import { ptBRStatistics } from "./statistics.ts";
+import { ptBRV2Import } from "./v2Import.ts";
 import { ptBRTabstatus } from "./tabstatus.ts";
 import { ptBrV2Settings } from "./v2Settings.ts";
 import { ptBRV2Notify } from "./v2Notify.ts";
@@ -66,6 +67,7 @@ const ptBR = {
   ...ptBRTabstatus,
   ...ptBrV2Settings,
   ...ptBRV2Notify,
+  ...ptBRV2Import,
 } satisfies Catalogue;
 
 export default ptBR;

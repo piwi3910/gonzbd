@@ -42,9 +42,6 @@ export const svSettingsB = {
   "settings.importPage.step.mapPaths": "Mappa sökvägar",
   "settings.importPage.step.review": "Granska",
   "settings.importPage.step.upload": "Ladda upp sabnzbd.ini",
-  "settings.importPage.sub":
-    "Inget sparas förrän du tillämpar. En kopia av dina nuvarande inställningar sparas för att kunna ångra.",
-  "settings.importPage.title": "Importera från SABnzbd",
   "settings.importPage.unavailable.body":
     "SABnzbd-import är inte tillgänglig på den här servern.",
   "settings.importPage.unavailable.title": "Import är inte tillgänglig",

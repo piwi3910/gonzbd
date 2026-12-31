@@ -40,9 +40,6 @@ export const zhCNSettingsB = {
   "settings.importPage.step.mapPaths": "映射路径",
   "settings.importPage.step.review": "检查",
   "settings.importPage.step.upload": "上传 sabnzbd.ini",
-  "settings.importPage.sub":
-    "应用之前不会保存任何内容。会保留一份您当前设置的回滚副本。",
-  "settings.importPage.title": "从 SABnzbd 导入",
   "settings.importPage.unavailable.body": "此服务器不支持 SABnzbd 导入。",
   "settings.importPage.unavailable.title": "导入不可用",
   "settings.importPage.undo": "随时可在“设置 › 备份和导入”中撤销。",

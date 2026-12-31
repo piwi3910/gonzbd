@@ -28,6 +28,7 @@ import { jaSetup } from "./setup.ts";
 import { jaSorting } from "./sorting.ts";
 import { jaShell } from "./shell.ts";
 import { jaStatistics } from "./statistics.ts";
+import { jaV2Import } from "./v2Import.ts";
 import { jaTabstatus } from "./tabstatus.ts";
 import { jaV2Settings } from "./v2Settings.ts";
 import { jaV2Notify } from "./v2Notify.ts";
@@ -66,6 +67,7 @@ const ja = {
   ...jaTabstatus,
   ...jaV2Settings,
   ...jaV2Notify,
+  ...jaV2Import,
 } satisfies Catalogue;
 
 export default ja;

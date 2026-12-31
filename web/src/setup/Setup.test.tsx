@@ -451,6 +451,14 @@ describe("Setup per protocol", () => {
     expect(puts(api)[0]).toEqual({ protocols: ["nzb", "torrent"] });
   });
 
+  it("opens the import page for another app from the protocols step", async () => {
+    setup(["account"], {}, []);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Import from another app" }),
+    );
+    await waitFor(() => expect(window.location.hash).toBe("#/import"));
+  });
+
   const qbit = {
     "GET /api/v1/settings/qbittorrent": {
       enabled: true,

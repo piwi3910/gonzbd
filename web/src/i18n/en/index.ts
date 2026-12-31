@@ -30,6 +30,7 @@ import { statistics } from "./statistics.ts";
 import { tabstatus } from "./tabstatus.ts";
 import { v2Settings } from "./v2Settings.ts";
 import { v2Notify } from "./v2Notify.ts";
+import { v2Import } from "./v2Import.ts";
 
 /** The English catalogue: the source, and the definition of every key. */
 export const en = {
@@ -65,6 +66,7 @@ export const en = {
   ...tabstatus,
   ...v2Settings,
   ...v2Notify,
+  ...v2Import,
 } as const;
 
 export type MessageKey = keyof typeof en;

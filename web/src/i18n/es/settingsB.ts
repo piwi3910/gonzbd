@@ -43,9 +43,6 @@ export const esSettingsB = {
   "settings.importPage.step.mapPaths": "Asignar rutas",
   "settings.importPage.step.review": "Revisar",
   "settings.importPage.step.upload": "Subir sabnzbd.ini",
-  "settings.importPage.sub":
-    "No se guarda nada hasta que aplique. Se conserva una copia de reversión de su configuración actual.",
-  "settings.importPage.title": "Importar desde SABnzbd",
   "settings.importPage.unavailable.body":
     "La importación de SABnzbd no está disponible en este servidor.",
   "settings.importPage.unavailable.title": "La importación no está disponible",

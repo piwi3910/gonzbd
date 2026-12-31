@@ -40,9 +40,6 @@ export const settingsB = {
   "settings.importPage.step.mapPaths": "Map paths",
   "settings.importPage.step.review": "Review",
   "settings.importPage.step.upload": "Upload sabnzbd.ini",
-  "settings.importPage.sub":
-    "Nothing is saved until you apply. A rollback copy of your current settings is kept.",
-  "settings.importPage.title": "Import from SABnzbd",
   "settings.importPage.unavailable.body":
     "SABnzbd import is not available on this server.",
   "settings.importPage.unavailable.title": "Import is not available",

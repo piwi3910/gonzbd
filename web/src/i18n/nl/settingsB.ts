@@ -42,9 +42,6 @@ export const nlSettingsB = {
   "settings.importPage.step.mapPaths": "Paden koppelen",
   "settings.importPage.step.review": "Controleren",
   "settings.importPage.step.upload": "sabnzbd.ini uploaden",
-  "settings.importPage.sub":
-    "Er wordt niets opgeslagen totdat je het toepast. Er wordt een kopie van je huidige instellingen bewaard om terug te kunnen draaien.",
-  "settings.importPage.title": "Importeren uit SABnzbd",
   "settings.importPage.unavailable.body":
     "SABnzbd-import is op deze server niet beschikbaar.",
   "settings.importPage.unavailable.title": "Import is niet beschikbaar",

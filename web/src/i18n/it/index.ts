@@ -28,6 +28,7 @@ import { itSetup } from "./setup.ts";
 import { itSorting } from "./sorting.ts";
 import { itShell } from "./shell.ts";
 import { itStatistics } from "./statistics.ts";
+import { itV2Import } from "./v2Import.ts";
 import { itTabstatus } from "./tabstatus.ts";
 import { itV2Settings } from "./v2Settings.ts";
 import { itV2Notify } from "./v2Notify.ts";
@@ -66,6 +67,7 @@ const it = {
   ...itTabstatus,
   ...itV2Settings,
   ...itV2Notify,
+  ...itV2Import,
 } satisfies Catalogue;
 
 export default it;
