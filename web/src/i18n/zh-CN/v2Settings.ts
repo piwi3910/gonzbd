@@ -34,4 +34,9 @@ export const zhCnV2Settings = {
   "settings.v2.protocols.switchedOn": "已开启 {name}",
   "settings.v2.protocols.switchedOff": "已关闭 {name}，其队列中的任务已暂停",
   "settings.v2.protocols.loadError": "无法加载协议",
+  "settings.v2.orphans.title": "遗留文件",
+  "settings.v2.orphans.sub": "不属于任何任务的文件",
+  "settings.v2.orphans.find": "查找遗留文件",
+  "settings.v2.orphans.body":
+    "试运行会列出未完成文件夹、临时文件夹以及中断的发布文件夹中不属于任何任务的文件。在你勾选并确认之前不会删除任何内容。",
 } satisfies Record<keyof typeof v2Settings, string>;

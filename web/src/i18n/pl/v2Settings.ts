@@ -43,4 +43,9 @@ export const plV2Settings = {
   "settings.v2.protocols.switchedOff":
     "Wyłączono: {name}, jego zadania w kolejce są wstrzymane",
   "settings.v2.protocols.loadError": "Nie udało się wczytać protokołów",
+  "settings.v2.orphans.title": "Pozostałe pliki",
+  "settings.v2.orphans.sub": "Pliki, które nie należą do żadnego zadania",
+  "settings.v2.orphans.find": "Znajdź pozostałości",
+  "settings.v2.orphans.body":
+    "Próbny przebieg wypisuje pliki w folderach niekompletnych i tymczasowych oraz w przerwanych folderach publikacji, które nie należą do żadnego zadania. Nic nie zostanie usunięte, dopóki tego nie zaznaczysz i nie potwierdzisz.",
 } satisfies Record<keyof typeof v2Settings, string>;

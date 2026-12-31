@@ -43,4 +43,9 @@ export const csV2Settings = {
   "settings.v2.protocols.switchedOff":
     "{name} vypnuto, jeho úlohy ve frontě jsou pozastaveny",
   "settings.v2.protocols.loadError": "Protokoly se nepodařilo načíst",
+  "settings.v2.orphans.title": "Zbylé soubory",
+  "settings.v2.orphans.sub": "Soubory, které nepatří žádné úloze",
+  "settings.v2.orphans.find": "Najít zbytky",
+  "settings.v2.orphans.body":
+    "Zkušební běh vypíše soubory ve složkách nedokončeného a dočasného obsahu a v přerušených složkách publikace, které nepatří žádné úloze. Nic se neodstraní, dokud to nezaškrtnete a nepotvrdíte.",
 } satisfies Record<keyof typeof v2Settings, string>;

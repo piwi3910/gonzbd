@@ -43,4 +43,9 @@ export const ruV2Settings = {
   "settings.v2.protocols.switchedOff":
     "{name}: отключено, задания в очереди приостановлены",
   "settings.v2.protocols.loadError": "Не удалось загрузить протоколы",
+  "settings.v2.orphans.title": "Оставшиеся файлы",
+  "settings.v2.orphans.sub": "Файлы, которые не принадлежат ни одному заданию",
+  "settings.v2.orphans.find": "Найти остатки",
+  "settings.v2.orphans.body":
+    "Пробный запуск перечисляет файлы в папках незавершённых и временных загрузок и в папках прерванной публикации, которые не принадлежат ни одному заданию. Ничего не удаляется, пока вы не отметите и не подтвердите.",
 } satisfies Record<keyof typeof v2Settings, string>;

@@ -44,4 +44,9 @@ export const itV2Settings = {
   "settings.v2.protocols.switchedOff":
     "{name} disattivato, i suoi lavori in coda sono in pausa",
   "settings.v2.protocols.loadError": "Impossibile caricare i protocolli",
+  "settings.v2.orphans.title": "File rimasti",
+  "settings.v2.orphans.sub": "File che nessun lavoro possiede",
+  "settings.v2.orphans.find": "Cerca i resti",
+  "settings.v2.orphans.body":
+    "Una prova a vuoto elenca i file nelle cartelle degli incompleti e dei temporanei e nelle cartelle di pubblicazione interrotta che nessun lavoro possiede. Non viene rimosso nulla finché non lo selezioni e confermi.",
 } satisfies Record<keyof typeof v2Settings, string>;

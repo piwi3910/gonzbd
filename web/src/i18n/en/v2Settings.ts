@@ -41,4 +41,9 @@ export const v2Settings = {
   "settings.v2.protocols.switchedOff":
     "{name} switched off, its queued jobs are paused",
   "settings.v2.protocols.loadError": "The protocols could not be loaded",
+  "settings.v2.orphans.title": "Leftover files",
+  "settings.v2.orphans.sub": "Files that no job owns",
+  "settings.v2.orphans.find": "Find leftovers",
+  "settings.v2.orphans.body":
+    "A dry run lists the files in the incomplete and temporary folders and the interrupted publish folders that no job owns. Nothing is removed until you tick it and confirm.",
 } as const;

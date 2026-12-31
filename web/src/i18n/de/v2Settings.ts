@@ -46,4 +46,9 @@ export const deV2Settings = {
     "{name} ausgeschaltet, die wartenden Aufträge sind pausiert",
   "settings.v2.protocols.loadError":
     "Die Protokolle konnten nicht geladen werden",
+  "settings.v2.orphans.title": "Übrig gebliebene Dateien",
+  "settings.v2.orphans.sub": "Dateien, die zu keinem Auftrag gehören",
+  "settings.v2.orphans.find": "Reste suchen",
+  "settings.v2.orphans.body":
+    "Ein Probelauf listet die Dateien in den Ordnern für Unvollständiges und Temporäres sowie unterbrochene Veröffentlichungsordner auf, die keinem Auftrag gehören. Nichts wird entfernt, bevor Sie es ankreuzen und bestätigen.",
 } satisfies Record<keyof typeof v2Settings, string>;

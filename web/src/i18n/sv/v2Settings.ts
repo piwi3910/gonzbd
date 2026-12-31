@@ -43,4 +43,9 @@ export const svV2Settings = {
   "settings.v2.protocols.switchedOff":
     "{name} avstängt, dess köade jobb är pausade",
   "settings.v2.protocols.loadError": "Protokollen kunde inte läsas in",
+  "settings.v2.orphans.title": "Kvarlämnade filer",
+  "settings.v2.orphans.sub": "Filer som inget jobb äger",
+  "settings.v2.orphans.find": "Hitta kvarlämnat",
+  "settings.v2.orphans.body":
+    "En torrkörning listar filerna i mapparna för ofullständigt och tillfälligt och i avbrutna publiceringsmappar som inget jobb äger. Inget tas bort förrän du bockar för det och bekräftar.",
 } satisfies Record<keyof typeof v2Settings, string>;

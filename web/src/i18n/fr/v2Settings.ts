@@ -45,4 +45,9 @@ export const frV2Settings = {
   "settings.v2.protocols.switchedOff":
     "{name} désactivé, ses tâches en file sont en pause",
   "settings.v2.protocols.loadError": "Impossible de charger les protocoles",
+  "settings.v2.orphans.title": "Fichiers orphelins",
+  "settings.v2.orphans.sub": "Fichiers qui n'appartiennent à aucune tâche",
+  "settings.v2.orphans.find": "Chercher les restes",
+  "settings.v2.orphans.body":
+    "Une simulation liste les fichiers des dossiers incomplets et temporaires et des dossiers de publication interrompue qu'aucune tâche ne possède. Rien n'est supprimé tant que vous ne l'avez pas coché et confirmé.",
 } satisfies Record<keyof typeof v2Settings, string>;

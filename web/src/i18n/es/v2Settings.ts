@@ -43,4 +43,9 @@ export const esV2Settings = {
   "settings.v2.protocols.switchedOff":
     "{name} desactivado, sus trabajos en cola están en pausa",
   "settings.v2.protocols.loadError": "No se pudieron cargar los protocolos",
+  "settings.v2.orphans.title": "Archivos sobrantes",
+  "settings.v2.orphans.sub": "Archivos que no pertenecen a ningún trabajo",
+  "settings.v2.orphans.find": "Buscar sobrantes",
+  "settings.v2.orphans.body":
+    "Una simulación lista los archivos de las carpetas de incompletos y temporales y de las carpetas de publicación interrumpida que no pertenecen a ningún trabajo. No se elimina nada hasta que lo marques y lo confirmes.",
 } satisfies Record<keyof typeof v2Settings, string>;

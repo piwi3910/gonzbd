@@ -43,4 +43,9 @@ export const ptBrV2Settings = {
   "settings.v2.protocols.switchedOff":
     "{name} desativado, as tarefas dele na fila estão pausadas",
   "settings.v2.protocols.loadError": "Não foi possível carregar os protocolos",
+  "settings.v2.orphans.title": "Arquivos remanescentes",
+  "settings.v2.orphans.sub": "Arquivos que nenhuma tarefa possui",
+  "settings.v2.orphans.find": "Procurar remanescentes",
+  "settings.v2.orphans.body":
+    "Uma simulação lista os arquivos nas pastas de incompletos e temporários e nas pastas de publicação interrompida que nenhuma tarefa possui. Nada é removido até que você marque e confirme.",
 } satisfies Record<keyof typeof v2Settings, string>;

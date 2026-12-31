@@ -42,4 +42,9 @@ export const jaV2Settings = {
   "settings.v2.protocols.switchedOff":
     "{name} をオフにしました。待機中のジョブは一時停止されます",
   "settings.v2.protocols.loadError": "プロトコルを読み込めませんでした",
+  "settings.v2.orphans.title": "残ったファイル",
+  "settings.v2.orphans.sub": "どのジョブにも属さないファイル",
+  "settings.v2.orphans.find": "残りを探す",
+  "settings.v2.orphans.body":
+    "ドライランで、未完了フォルダー、一時フォルダー、中断された公開フォルダーにある、どのジョブにも属さないファイルを一覧にします。チェックして確定するまで何も削除されません。",
 } satisfies Record<keyof typeof v2Settings, string>;

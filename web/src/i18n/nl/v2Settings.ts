@@ -45,4 +45,9 @@ export const nlV2Settings = {
     "{name} uitgezet, de wachtende taken zijn gepauzeerd",
   "settings.v2.protocols.loadError":
     "De protocollen konden niet worden geladen",
+  "settings.v2.orphans.title": "Overgebleven bestanden",
+  "settings.v2.orphans.sub": "Bestanden waar geen taak eigenaar van is",
+  "settings.v2.orphans.find": "Restanten zoeken",
+  "settings.v2.orphans.body":
+    "Een proefrun toont de bestanden in de mappen voor onvolledig en tijdelijk en de onderbroken publicatiemappen waar geen taak eigenaar van is. Er wordt niets verwijderd voordat je het aanvinkt en bevestigt.",
 } satisfies Record<keyof typeof v2Settings, string>;
