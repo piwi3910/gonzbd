@@ -10,7 +10,8 @@ import {
   Select,
   Switch,
 } from "../ds/index.ts";
-import { Box, LoadState, type Push } from "./common.tsx";
+import { LoadState, type Push } from "./common.tsx";
+import { V2Box as Box } from "./V2Box.tsx";
 import { errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
 import { ago } from "./users.ts";

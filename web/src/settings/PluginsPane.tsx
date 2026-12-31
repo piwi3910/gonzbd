@@ -16,7 +16,8 @@ import {
 } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { ConfirmDialog } from "../ui/ConfirmDialog.tsx";
-import { Box, LoadState, type Push } from "./common.tsx";
+import { LoadState, type Push } from "./common.tsx";
+import { V2Box as Box } from "./V2Box.tsx";
 import { errorText } from "./helpers.ts";
 import { pluginsChanged } from "../plugins/store.ts";
 import { useLoad } from "./hooks.ts";

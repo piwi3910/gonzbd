@@ -26,7 +26,8 @@ import {
   type RestoreResult,
 } from "./backup.ts";
 import { PassphraseDialog } from "./PassphraseDialog.tsx";
-import { Box, LoadState, type Push } from "./common.tsx";
+import { LoadState, type Push } from "./common.tsx";
+import { V2Box as Box } from "./V2Box.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
 import { BackupKeyCard } from "./BackupKeyCard.tsx";
