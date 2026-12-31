@@ -131,6 +131,10 @@ type limiter struct {
 	// taken counts the bytes callers took, less the ones credited back. The share of the global
 	// limit the torrents may use is worked out from how fast the others take (torrentLimits).
 	taken atomic.Int64
+	// inflow counts every token added to the balance since the start: by time, a credit or a
+	// refund. A caller in debt is through when the inflow since its charge covers the debt it
+	// stood behind; it does not wait for the charges that came after it.
+	inflow float64
 }
 
 const (
@@ -164,10 +168,19 @@ func (l *limiter) refillLocked(now time.Time) {
 		// Time accrues credit up to the burst. A balance above it (a refund)
 		// is left as it is: clipping it would take back the refund.
 		if burst := l.rate * limiterBurst; l.tokens < burst {
-			l.tokens = min(l.tokens+l.rate*now.Sub(l.last).Seconds(), burst)
+			l.addLocked(l.rate*now.Sub(l.last).Seconds(), burst)
 		}
 	}
 	l.last = now
+}
+
+// addLocked adds x tokens, capped at ceil, and counts what was added in the inflow.
+func (l *limiter) addLocked(x, ceil float64) {
+	before := l.tokens
+	l.tokens = min(l.tokens+x, max(ceil, before))
+	if d := l.tokens - before; d > 0 {
+		l.inflow += d
+	}
 }
 
 // limitWaitNs is the time callers waited for a limiter, summed over all
@@ -192,18 +205,24 @@ func (l *limiter) takeCharged(ctx context.Context, n int64) (bool, error) {
 	}
 	l.tokens -= float64(n)
 	l.taken.Add(n)
-	if l.tokens < 0 {
+	// The caller is through once the inflow has covered the debt up to and including its own
+	// charge. Waiting for the balance itself to be out of debt made it wait for every charge
+	// that came after it as well: with many callers charging, the debt never ended and nobody
+	// went through (the limit stopped the downloads instead of pacing them).
+	owed, start := -l.tokens, l.inflow
+	if owed > 0 {
 		l.waitedAt.Store(time.Now().UnixNano())
 	}
 	l.mu.Unlock()
 	for {
 		l.mu.Lock()
 		l.refillLocked(time.Now())
-		if l.rate == 0 || l.tokens >= 0 {
+		left := owed - (l.inflow - start)
+		if l.rate == 0 || left <= 0 {
 			l.mu.Unlock()
 			return true, nil
 		}
-		wait := min(time.Duration(-l.tokens/l.rate*float64(time.Second)), limiterStep)
+		wait := min(time.Duration(left/l.rate*float64(time.Second)), limiterStep)
 		l.waitedAt.Store(time.Now().UnixNano())
 		l.mu.Unlock()
 		t := time.NewTimer(max(wait, time.Millisecond))
@@ -223,8 +242,11 @@ func (l *limiter) credit(n int64) {
 	l.mu.Lock()
 	l.taken.Add(-n)
 	if l.rate > 0 {
-		l.tokens += float64(n)
-		l.tokens = min(l.tokens, l.rate*limiterBurst)
+		if n >= 0 {
+			l.addLocked(float64(n), l.rate*limiterBurst)
+		} else {
+			l.tokens += float64(n)
+		}
 	}
 	l.mu.Unlock()
 }
@@ -239,6 +261,7 @@ func (l *limiter) refund(n int64) {
 	if l.rate > 0 {
 		l.refillLocked(time.Now())
 		l.tokens += float64(n)
+		l.inflow += float64(n)
 	}
 	l.mu.Unlock()
 }
