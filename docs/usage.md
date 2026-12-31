@@ -117,6 +117,18 @@ When several users share one Gonzo, the queue shows each user's own jobs (an
 admin sees all, and can filter by owner), a job's place in the start order, and
 why a job is held back by a user's download allowance ([Users](users.md)).
 
+Clicking a row in Downloads opens the job in a pane at the right of the list (the
+address `#/downloads/<job id>` opens the same pane, so it can be shared). Every
+protocol has the same four blocks there: a summary (state, progress and four
+numbers: the download rate and the ETA, then two the protocol cares about: health
+and PAR2 for Usenet, upload and ratio for BitTorrent, mirrors and retries for a web
+file, links and service for debrid, files and retries for a remote file), the steps
+the job goes through, the protocol's own block and the details. The tabs **Files**
+(with the files of a torrent and their priorities, and **Play** for media),
+**Log** (the stage log, the timeline and the forecast) and **Edit** (priority,
+speed limit, password, post-processing, output folder and pause until) reach what
+the job page has; **Open full page** goes to the job page below.
+
 A job's page shows what its protocol has. A Usenet job has the article health,
 the article map, the bytes by server, PAR2 and a stepper of fetch, verify, repair
 and extract. A torrent has no articles and no news servers: it shows its peers, its

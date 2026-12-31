@@ -290,6 +290,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The stepper's list: the breadcrumbs of the header are a list too. */
+const stepperList = () =>
+  screen.getAllByRole("list").find((el) => !el.closest("nav"))!;
+
 describe("Job detail screen", () => {
   // GONZBD-274: the page names the protocol of the job.
   it("shows the protocol badge of the job in the header", async () => {
@@ -298,9 +302,9 @@ describe("Job detail screen", () => {
       name: "Blender.Open.Movie",
       level: 1,
     });
-    expect(document.querySelector("[data-protocol=torrent]")?.textContent).toBe(
-      "BitTorrent",
-    );
+    expect(
+      document.querySelector(".gz2-head [data-kind=torrent]")?.textContent,
+    ).toBe("BitTorrent");
   });
 
   // GONZBD-141: a running verify, repair or extract shows how far it is.
@@ -310,7 +314,7 @@ describe("Job detail screen", () => {
       name: "Blender.Open.Movie",
       level: 1,
     });
-    const stages = screen.getByRole("list");
+    const stages = stepperList();
     const repair = within(stages).getByText("Repair").closest("li");
     expect(repair?.getAttribute("aria-current")).toBe("step");
     expect(within(repair as HTMLElement).getByText("64%")).toBeTruthy();
@@ -342,7 +346,7 @@ describe("Job detail screen", () => {
       }),
     ).toBeTruthy();
     // Stepper: queued and fetched are done, downloading is the current stage.
-    const stages = screen.getByRole("list");
+    const stages = stepperList();
     expect(
       within(stages)
         .getByText("Downloading")
@@ -1138,7 +1142,7 @@ describe("Job detail per kind", () => {
     expect(await screen.findByText("Where the bytes came from")).toBeTruthy();
     expect(screen.getByText("Verify and repair")).toBeTruthy();
     expect(screen.queryByText("Peers and pieces")).toBeNull();
-    const labels = within(screen.getByRole("list"))
+    const labels = within(stepperList())
       .getAllByRole("listitem")
       .map((li) => li.textContent);
     expect(labels).toHaveLength(7);
@@ -1185,7 +1189,7 @@ describe("Job detail per kind", () => {
     expect(paths(api)).not.toContain(GET_ARTICLES);
     expect(paths(api)).not.toContain(GET_SERVERS);
     // Its stepper is the torrent's.
-    const stepper = screen.getByRole("list");
+    const stepper = stepperList();
     expect(within(stepper).getAllByRole("listitem")).toHaveLength(5);
     for (const step of ["Queued", "Downloading", "Check", "Extract", "Seed"])
       expect(within(stepper).getByText(step)).toBeTruthy();
@@ -1233,7 +1237,7 @@ describe("Job detail per kind", () => {
     expect(paths(api)).not.toContain(GET_ARTICLES);
     expect(paths(api)).not.toContain(GET_SERVERS);
   };
-  const stepper = () => within(screen.getByRole("list"));
+  const stepper = () => within(stepperList());
   const card = async (name: string) =>
     within(
       (await screen.findByRole("heading", { name })).closest(

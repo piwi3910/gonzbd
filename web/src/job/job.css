@@ -394,3 +394,79 @@
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--az-track);
 }
+
+/* ---- the job pane of Downloads (v2) ---- */
+.gz-jp {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.gz-jp__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.gz-jp__id {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gz-jp__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.gz-jp__name {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.gz-jp__acts {
+  display: flex;
+  flex: 0 0 auto;
+}
+.gz-jp__summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gz-jp__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gz-jp__nums {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.gz-jp__nums span {
+  display: block;
+  font-size: 12px;
+  color: var(--az-muted);
+}
+.gz-jp__nums b {
+  display: block;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.gz-jp__editacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gz-jp__kv {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gz-jp .az-card {
+  box-shadow: none;
+}

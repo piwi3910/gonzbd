@@ -1,10 +1,9 @@
 import { t } from "../i18n/index.ts";
-import { useEffect, useMemo, useState } from "react";
-import type { JobState, QueueJob } from "../api/types.ts";
+import { useEffect, useState } from "react";
+import type { JobState } from "../api/types.ts";
 import {
   Alert,
   Badge,
-  Breadcrumbs,
   Button,
   DropdownMenu,
   IconButton,
@@ -13,7 +12,6 @@ import {
   Stepper,
   type MenuItem,
 } from "../ds/index.ts";
-import { useLive } from "../events/useEventStream.ts";
 import {
   formatBytes,
   formatClock,
@@ -36,6 +34,7 @@ import {
 import { useQueueActions } from "../queue/useQueueActions.tsx";
 import { hrefFor } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
+import { PageHeader, Panel, ProtocolChip, StatePill } from "../v2/index.ts";
 import { LoadingBlock } from "../states/States.tsx";
 import { patchJob, retryJob } from "./api.ts";
 import { ArticleMapCard } from "./ArticleMapCard.tsx";
@@ -65,6 +64,7 @@ import {
   StageLogCard,
   TimelineCard,
 } from "./SidePanels.tsx";
+import { useMergedJob } from "./view.ts";
 import { FILES_ALL, FILES_PREVIEW, useJobData } from "./useJobData.ts";
 import { PluginPanels } from "../plugins/PluginPanels.tsx";
 import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
@@ -117,7 +117,6 @@ const message = (e: unknown) =>
 /** One job: stages, why it runs at its speed, article map, files, settings and logs. */
 export function JobDetail({ id }: { id: string }) {
   useSpeedMode();
-  const live = useLive();
   const narrow = useNarrow();
   const [filter, setFilter] = useState("");
   const [expanded, setExpanded] = useState(false);
@@ -133,40 +132,7 @@ export function JobDetail({ id }: { id: string }) {
   const job = detail?.job;
   const settings = detail?.detail;
 
-  // The stream's numbers for a running job are fresher than the last fetch.
-  const prog = live.stream.progress[id];
-  const qj: QueueJob | null = useMemo(() => {
-    if (!job) return null;
-    const base: QueueJob = settings?.progress ?? {
-      ...job,
-      position: 0,
-      bytes_done: 0,
-      bytes_total: job.bytes,
-      progress: 0,
-      speed: 0,
-      eta_seconds: null,
-      stage: "",
-      stage_progress: 0,
-      files_total: files?.total ?? 0,
-      files_done: 0,
-      needs_space_bytes: 0,
-    };
-    const merged: QueueJob = { ...base, ...job };
-    if (prog && job.state === "downloading" && Date.now() - prog.at < 5000) {
-      merged.bytes_done = prog.bytesDone;
-      merged.bytes_total = prog.bytesTotal || merged.bytes_total;
-      merged.speed = prog.speed;
-      merged.eta_seconds = prog.speed > 0 ? prog.etaSeconds : null;
-      merged.files_done = prog.filesDone;
-      merged.files_total = prog.filesTotal || merged.files_total;
-    }
-    // Verify, repair and extract report how far they are on the stream.
-    if (prog?.stage && prog.stage === merged.stage)
-      merged.stage_progress = prog.stageProgress;
-    if (merged.bytes_total > 0)
-      merged.progress = Math.min(merged.bytes_done / merged.bytes_total, 1);
-    return merged;
-  }, [job, settings, prog, files?.total]);
+  const qj = useMergedJob(id, job, settings, files?.total);
 
   async function act(
     run: () => Promise<unknown>,
@@ -680,18 +646,17 @@ export function JobDetail({ id }: { id: string }) {
 
   return (
     <>
-      <Breadcrumbs
-        items={[
-          { label: t("queue.queue.title"), href: hrefFor("queue") },
-          job.name,
+      <PageHeader
+        crumbs={[
+          { label: "Gonzo", href: hrefFor("dashboard") },
+          { label: t("app.route.queue"), href: hrefFor("queue") },
+          { label: job.name },
         ]}
-      />
-      <PageHead
-        eyebrow={`${t("job.detail.title")}${job.category ? ` · ${job.category}` : ""}`}
         title={job.name}
         sub={
           <>
-            <ProtocolBadge kind={job.source_kind} />{" "}
+            <ProtocolChip kind={job.source_kind} /> <StatePill state={state} />
+            {job.category ? ` · ${job.category}` : ""} ·{" "}
             <span className="gz-mono">{job.id}</span> ·{" "}
             {t("job.detail.added", { ago: ago(job.created_at) })}
             {by} · {t("job.detail.files", { count: filesTotal })} ·{" "}
@@ -700,9 +665,9 @@ export function JobDetail({ id }: { id: string }) {
         }
         actions={header}
       />
-      <section className="az-card gz-panel" aria-label={t("job.detail.stages")}>
+      <Panel title={t("job.detail.stages")}>
         <Stepper steps={steps} current={Math.min(stage, stageLabels.length)} />
-      </section>
+      </Panel>
       {explain && (
         <Alert
           tone={
