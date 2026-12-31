@@ -56,6 +56,12 @@ flowchart LR
   of a queue or history row (`servers`, `seeds`, `mirrors` and the others) are
   computed from the progress and the client numbers the row already holds, plus
   at most one query per protocol for the whole page, never one per row.
+- **Speed limits pace in order.** Each limit is a token bucket on decoded
+  bytes. An article fetch charges its estimated size first and then waits for
+  the debt ahead of it, not for the fetches that charged after it, so a crowd
+  of fetches is let through one after another at the limit's rate. The charge
+  is corrected to the real size when the article is in, and given back whole
+  when no bytes came.
 - **One writer.** Only the main process writes SQLite. Workers report results
   back over their pipes and never open the database.
 - **Chart history.** The ten-second telemetry slots behind the Overview,

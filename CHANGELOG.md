@@ -8,6 +8,7 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 ### Fixed
 
+- A speed limit stopped downloads instead of slowing them: setting 100 Mbit/s while downloading at about 800 Mbit/s dropped the speed to 0 within half a minute, and it stayed there. Every article fetch charges the limiter before it waits, and a fetch waited until the whole balance was out of debt, so it also waited for every fetch that charged after it; with many fetches at once the debt never ended. Each fetch now waits only for the debt ahead of it, and the speed holds at the limit.
 - Every queued or downloading job showed a Doubtful forecast. PAR2 volume names in the range style (`x.vol001-003.par2`, first exponent to exclusive end) were not read, so the NZB counted as having no PAR2; names with no count (`x.vol-01.par2`) now make the PAR2 coverage unknown, not zero, with the reason `par2_unknown` (`par2_unknown` in `GET /api/v1/jobs/{id}/forecast`), and the forecast assumes a typical 5 %. The health check on intake also got no sample on a busy queue (no spare connection was not retried) and never on a server with several endpoints (they could not be probed); both are fixed. A downloading job whose missing articles are covered by PAR2 no longer shows a Doubtful or Unlikely badge in the queue list beside a row that says PAR2 covers them.
 
 ### Added
