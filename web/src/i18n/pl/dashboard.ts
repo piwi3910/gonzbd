@@ -58,7 +58,6 @@ export const plDashboard = {
   "dashboard.dashboard.downloaded": "Pobrano",
   "dashboard.dashboard.drag": "przeciągnij wiersze, aby zmienić kolejność",
   "dashboard.dashboard.eta": "ETA {eta} przy obecnej prędkości",
-  "dashboard.dashboard.eyebrow": "Klient pobierania",
   "dashboard.dashboard.filter.aria": "Filtruj kolejkę",
   "dashboard.dashboard.filter.placeholder":
     "Filtruj według nazwy lub kategorii",

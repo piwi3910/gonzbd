@@ -243,7 +243,7 @@ const metrics = {
 const card = (name: string) =>
   screen
     .getAllByText(name)
-    .map((e) => e.closest(".az-stat"))
+    .map((e) => e.closest(".gz2-stat"))
     .find(Boolean) as HTMLElement;
 const section = (name: string) =>
   screen.getByRole("heading", { name }).closest("section")!;
@@ -324,8 +324,7 @@ describe("Dashboard header and stats", () => {
       expect(within(c).getByText("7")).toBeTruthy();
       return c;
     });
-    expect(within(done).getByText("+3 vs. yesterday")).toBeTruthy();
-    expect(within(done).getByText("5.0 GiB")).toBeTruthy();
+    expect(within(done).getByText("5.0 GiB · +3 vs. yesterday")).toBeTruthy();
     const health = card("Article health");
     expect(within(health).getByText("99.82")).toBeTruthy();
     expect(within(health).getByText("0.18% missing")).toBeTruthy();
@@ -1228,8 +1227,7 @@ describe("one download speed everywhere", () => {
   const shown = () => ({
     tab: document.title,
     bar: document.querySelector(".gz-speed")?.textContent ?? "",
-    card: card("Download speed").querySelector(".az-stat-value, .az-stat-val")
-      ?.textContent,
+    card: card("Download speed").querySelector(".gz2-stat__value")?.textContent,
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -1285,5 +1283,32 @@ describe("one download speed everywhere", () => {
     });
     await waitFor(() => expect(shown().bar).toContain("2.0 MiB/s"));
     expect(within(card("Download speed")).getByText("2.0")).toBeTruthy();
+  });
+});
+
+describe("Dashboard density", () => {
+  const queueLimit = (calls: { path: string; search?: string }[]) =>
+    calls
+      .filter((c) => c.path === "/api/v1/queue")
+      .map((c) => new URLSearchParams(c.search).get("limit"));
+
+  it("asks for eight queue rows at the comfortable density", async () => {
+    const { calls } = setup();
+    await ready();
+    await waitFor(() => expect(queueLimit(calls)).toContain("8"));
+  });
+
+  it("asks for five queue rows at the compact density, so the Overview fits one screen", async () => {
+    const { calls } = setup({
+      "GET /api/v1/me/preferences": { ...prefs, density: "compact" },
+    });
+    await ready();
+    await waitFor(() => expect(queueLimit(calls)).toContain("5"));
+    // The first request goes out before the preferences arrive; the last one follows them.
+    expect(
+      queueLimit(calls)
+        .filter((l) => l === "5" || l === "8")
+        .at(-1),
+    ).toBe("5");
   });
 });

@@ -58,7 +58,6 @@ export const nlDashboard = {
   "dashboard.dashboard.downloaded": "Gedownload",
   "dashboard.dashboard.drag": "sleep rijen om te ordenen",
   "dashboard.dashboard.eta": "Geschatte tijd {eta} bij huidige snelheid",
-  "dashboard.dashboard.eyebrow": "Downloadclient",
   "dashboard.dashboard.filter.aria": "Wachtrij filteren",
   "dashboard.dashboard.filter.placeholder": "Filter op naam of categorie",
   "dashboard.dashboard.health": "Artikelgezondheid",

@@ -21,7 +21,7 @@ export interface PageHeaderProps {
 /** The head of a v2 page: breadcrumbs, the title, a line of context and the page's actions. */
 export function PageHeader({ crumbs, title, sub, actions }: PageHeaderProps) {
   return (
-    <header className="gz2-head">
+    <div className="gz2-head">
       <div className="gz2-head__text">
         {crumbs && crumbs.length > 0 && (
           <nav
@@ -53,6 +53,6 @@ export function PageHeader({ crumbs, title, sub, actions }: PageHeaderProps) {
         {sub && <p className="gz2-head__sub">{sub}</p>}
       </div>
       {actions && <div className="gz2-head__actions">{actions}</div>}
-    </header>
+    </div>
   );
 }

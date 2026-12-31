@@ -20,6 +20,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -54,6 +55,9 @@ import {
   step,
   visibleIds,
 } from "./editLayout.ts";
+
+/** The height of a grid row of the dashboard (cards.css: grid-auto-rows). */
+const ROW = 2;
 
 const SIZES = [
   { value: "s", label: "S" },
@@ -106,8 +110,23 @@ export function PlacedCard({
   const drag = useDraggable({ id, disabled: !ed.editing });
   const drop = useDroppable({ id, disabled: !ed.editing });
   const name = label(id);
+  // The grid packs cards like masonry: rows are 2px high and a card spans as many as its content
+  // needs, so a tall card does not stretch its neighbours and the dense flow fills the gaps.
+  const [rows, setRows] = useState(0);
+  const box = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const measure = () =>
+      setRows(Math.max(1, Math.ceil(el.getBoundingClientRect().height / ROW)));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const setRef = useCallback(
     (el: HTMLDivElement | null) => {
+      box.current = el;
       drag.setNodeRef(el);
       drop.setNodeRef(el);
     },
@@ -134,6 +153,7 @@ export function PlacedCard({
         (drag.isDragging ? " gz-card--dragging" : "")
       }
       data-card={id}
+      style={rows ? { gridRowEnd: `span ${rows}` } : undefined}
     >
       {ed.editing && (
         <div

@@ -446,7 +446,6 @@
   "dashboard.dashboard.downloaded": "Descargado",
   "dashboard.dashboard.drag": "arrastre las filas para reordenar",
   "dashboard.dashboard.eta": "Tiempo estimado {eta} a la velocidad actual",
-  "dashboard.dashboard.eyebrow": "Cliente de descarga",
   "dashboard.dashboard.filter.aria": "Filtrar cola",
   "dashboard.dashboard.filter.placeholder": "Filtrar por nombre o categoría",
   "dashboard.dashboard.health": "Estado de los artículos",

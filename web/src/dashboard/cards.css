@@ -6,38 +6,68 @@
   gap: 12px;
   align-items: stretch;
 }
-/* The dashboard is dense: the stat cards and panels of the grid are compact, and the page uses the
-   width of a wide screen instead of stopping at the usual content width. */
+/* The v2 look of the Overview: compact cards on the twelve-column grid. The cards are the gz2 panel
+   (border, radius, a 13px title, 12px lines); the density tokens (--gz2-*) set the padding and the
+   gap, so the compact density fits the Overview on one 1440 x 900 screen. */
 .gz-content:has(.gz-cards) {
   max-width: 2400px;
 }
-.gz-cards .az-stat {
-  padding: 12px 14px;
+.gz-cards {
+  gap: 0 var(--gz2-gap);
+  grid-auto-rows: 2px;
+  grid-auto-flow: row dense;
+  align-items: start;
 }
-.gz-cards .az-stat__value {
-  font-size: 24px;
-  margin-top: 6px;
+.gz-cards .gz-panel,
+.gz-cards .gz-tablecard {
+  padding: var(--gz2-pad-y) var(--gz2-pad-x);
+  gap: calc(var(--gz2-pad-y) - 2px);
+  border-radius: var(--az-radius-lg);
 }
-.gz-cards .az-stat__sub {
-  margin-top: 3px;
+.gz-cards .gz-tablecard {
+  padding: 0;
+  gap: 0;
 }
-.gz-cards .az-stat__spark {
-  margin-top: 8px;
+.gz-cards .gz-dashhead {
+  padding: 8px var(--gz2-pad-x);
 }
-.gz-cards .gz-panel {
-  padding: 14px 16px;
-  gap: 10px;
+.gz-cards .gz-panel__title,
+.gz-cards .gz-dashhead .gz-panel__title {
+  font-size: var(--gz2-text);
 }
 .gz-cards .gz-panel__sub {
-  margin-top: 2px;
+  margin-top: 0;
+  font-size: var(--gz2-small);
 }
 .gz-cards .gz-chartfoot {
-  padding-top: 8px;
+  padding-top: 6px;
+  gap: 16px;
+  font-size: var(--gz2-small);
+}
+.gz-cards .gz-foot {
+  padding: 6px var(--gz2-pad-x);
+  font-size: var(--gz2-small);
+}
+.gz-cards .gz-recent {
+  padding: 5px 0;
+  font-size: var(--gz2-small);
+}
+.gz-cards .gz-protolist {
+  gap: 6px;
+  font-size: var(--gz2-small);
+}
+.gz-cards .gz2-stat {
+  padding: 8px var(--gz2-pad-x);
+}
+.gz-cards .gz2-stat__value {
+  font-size: 20px;
 }
 .gz-card {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  align-self: start;
+  padding-bottom: var(--gz2-gap);
 }
 .gz-card > * {
   flex: 1 1 auto;
@@ -45,6 +75,12 @@
 }
 .gz-card--stat {
   align-self: start;
+}
+/* A single figure is two columns of twelve, so six of them make the row of totals of the design. */
+@media (min-width: 681px) {
+  .gz-card--stat.gz-card--s {
+    grid-column: span 2;
+  }
 }
 .gz-card--s {
   grid-column: span 2;
@@ -70,11 +106,6 @@
   }
   .gz-card--l {
     grid-column: span 12;
-  }
-  /* The two tall small cards take two rows, so the stat cards and the chart sit beside them. */
-  .gz-card[data-card="downloads"],
-  .gz-card[data-card="storage"] {
-    grid-row: span 2;
   }
 }
 @media (min-width: 1600px) {
@@ -167,11 +198,12 @@
 }
 .gz-card--editing {
   position: relative;
-  outline: 2px dashed var(--az-border-strong);
-  outline-offset: 3px;
-  border-radius: var(--az-radius-lg);
 }
-.gz-card--dragging {
+.gz-card--editing .gz-card__body > * {
+  outline: 2px dashed var(--az-border-strong);
+  outline-offset: 2px;
+}
+.gz-card--dragging .gz-card__body > * {
   outline: 2px solid var(--az-indicator);
   background: var(--az-selected-bg);
 }
@@ -181,7 +213,7 @@
 .gz-cardedit {
   position: absolute;
   z-index: 3;
-  top: -37px;
+  top: 0;
   left: 0;
   right: 0;
   display: flex;
@@ -189,8 +221,8 @@
   gap: 6px;
   min-height: 30px;
   padding: 2px 4px;
-  border: 1px solid var(--az-border-strong);
-  border-radius: 8px;
+  border: 1px dashed var(--az-border-strong);
+  border-radius: var(--az-radius-md);
   background: var(--az-surface);
   box-shadow: 0 2px 6px rgb(0 0 0 / 14%);
 }
@@ -250,11 +282,11 @@
   position: sticky;
   top: 8px;
   z-index: 20;
-  margin-bottom: 46px;
-  padding: 12px 16px;
+  margin-bottom: var(--gz2-gap);
+  padding: var(--gz2-pad-y) var(--gz2-pad-x);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   background: var(--az-selected-bg);
   border-color: var(--az-indicator);
 }
@@ -313,12 +345,10 @@
 }
 /* The bars of the cards sit in the gap above them, so no card text is covered: edit mode opens the
    rows a little, the columns and sizes stay those of the dashboard. */
-.gz-cards:has(.gz-card--editing) {
-  row-gap: 48px;
+.gz-cards .gz-card--editing {
+  padding-top: 38px;
 }
-.gz-protosection:has(.gz-card--editing) .gz-protosection__head {
-  margin-bottom: 40px;
-}
+
 /* A narrow card has room for the controls only; the name is on the card below the bar. */
 @media (max-width: 680px) {
   .gz-cardedit__name {
@@ -357,4 +387,54 @@
 .gz-peers-table {
   max-height: 260px;
   overflow: auto;
+}
+
+/* The queue card of the Overview: one line for a job's details, so the rows stay low. */
+.gz-cards .gz-q th,
+.gz-cards .gz-q td {
+  padding: 6px 10px;
+}
+.gz-cards .gz-q td:nth-child(2) {
+  min-width: 200px;
+  max-width: 380px;
+}
+.gz-cards .gz-q td .gz-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Compact: the name and the details of a job share one line. */
+[data-density="compact"] .gz-cards .gz-q td:nth-child(2) {
+  max-width: 400px;
+  white-space: nowrap;
+}
+[data-density="compact"] .gz-cards .gz-q td .gz-name {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: 52%;
+}
+[data-density="compact"] .gz-cards .gz-q td small {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: 46%;
+  margin-left: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-density="compact"] .gz-cards .gz-q td {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+/* A single-figure card is narrow: its bar keeps the handle, the width and Hide, the name is on the card. */
+.gz-card--stat .gz-cardedit__name {
+  display: none;
+}
+.gz-card--stat .gz-cardedit {
+  justify-content: space-between;
+}
+.gz-cardedit .az-seg {
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }

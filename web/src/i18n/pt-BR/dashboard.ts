@@ -58,7 +58,6 @@ export const ptBRDashboard = {
   "dashboard.dashboard.downloaded": "Baixado",
   "dashboard.dashboard.drag": "arraste as linhas para reordenar",
   "dashboard.dashboard.eta": "Previsão de {eta} na velocidade atual",
-  "dashboard.dashboard.eyebrow": "Cliente de download",
   "dashboard.dashboard.filter.aria": "Filtrar fila",
   "dashboard.dashboard.filter.placeholder": "Filtrar por nome ou categoria",
   "dashboard.dashboard.health": "Integridade dos artigos",

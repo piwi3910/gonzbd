@@ -1,4 +1,5 @@
-import { Icon, StatCard } from "../ds/index.ts";
+import { Icon } from "../ds/index.ts";
+import { StatCard } from "./Stat.tsx";
 import { Speed, SpeedUnit } from "../ui/SpeedUnit.tsx";
 import { useRates } from "../metrics/rates.ts";
 import {

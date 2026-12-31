@@ -10,8 +10,9 @@ import {
   Input,
   LineChart,
   SegmentedControl,
-  StatCard,
 } from "../ds/index.ts";
+import { StatCard } from "./Stat.tsx";
+import { PageHeader, useDensity } from "../v2/index.ts";
 import { Bottleneck } from "./Bottleneck.tsx";
 import { HealthBadge } from "../diagnostics/Health.tsx";
 import { useLive } from "../events/useEventStream.ts";
@@ -39,7 +40,6 @@ import { useQueueActions } from "../queue/useQueueActions.tsx";
 import { useQueueData } from "../queue/useQueueData.ts";
 import "../queue/queue.css";
 import { hrefFor, navigate, useRoute } from "../router.ts";
-import { PageHead } from "../shell/PageHead.tsx";
 import { EmptyQueue, LoadingBlock } from "../states/States.tsx";
 import {
   RANGES,
@@ -93,7 +93,8 @@ import { PluginPanels } from "../plugins/PluginPanels.tsx";
 import "./dashboard.css";
 import "./cards.css";
 
-const ROWS = 8;
+/** Rows of the queue card: fewer at the compact density, so the Overview fits one screen. */
+const rowsFor = (d: string) => (d === "compact" ? 5 : 8);
 
 const TABS = (): { id: string; label: string; groups: StateGroup[] }[] => [
   { id: "all", label: t("dashboard.dashboard.tab.all"), groups: [] },
@@ -179,6 +180,9 @@ const TONE: Record<string, string> = {
 const STAT_CARDS = new Set([
   "speed",
   "remaining",
+  "running",
+  "completed",
+  "health",
   "connections",
   "torrent-peers",
   "torrent-upload",
@@ -192,6 +196,8 @@ const STAT_CARDS = new Set([
 
 export function Dashboard() {
   const mode = useSpeedMode();
+  const density = useDensity();
+  const rows = rowsFor(density);
   const chart = speedChartUnit(mode);
   const live = useLive();
   const { prefs, loaded: prefsLoaded, save } = usePrefs();
@@ -231,12 +237,12 @@ export function Dashboard() {
   const groups = tabDefs.find((d) => d.id === tab)?.groups ?? [];
   const query = useMemo(
     () => ({
-      limit: ROWS,
+      limit: rows,
       offset: 0,
       q: q || undefined,
       states: groups.length ? statesOf(groups) : undefined,
     }),
-    [q, groups],
+    [q, groups, rows],
   );
   const { list, summary, error, loaded, reload } = useQueueData(query);
   const actions = useQueueActions(reload, () => setSelected(new Set()));
@@ -280,7 +286,6 @@ export function Dashboard() {
   const n = series?.points ?? 0;
   const net = scaled(fill(series?.network_bytes_per_sec, n), chart.scale);
   const dec = scaled(fill(series?.decoded_bytes_per_sec, n), chart.scale);
-  const conSeries = fill(series?.connections, n);
   const limit = status?.bandwidth_limit ?? 0;
   const sampled = (series?.network_bytes_per_sec ?? []).filter(
     (v) => typeof v === "number",
@@ -384,7 +389,6 @@ export function Dashboard() {
               })
             : t("dashboard.dashboard.decoded")
         }
-        trend={n > 1 ? dec.slice(-30) : undefined}
       />
     ),
     remaining: () => (
@@ -420,8 +424,6 @@ export function Dashboard() {
               })
             : t("dashboard.dashboard.noData")
         }
-        trend={n > 1 ? conSeries.slice(-30) : undefined}
-        trendColor="var(--az-brand-sky)"
       />
     ),
     running: () => (
@@ -453,17 +455,16 @@ export function Dashboard() {
             : undefined
         }
         icon="circle-check"
-        delta={
+        sub={
           today
-            ? {
-                value: t("dashboard.dashboard.vsYesterday", {
+            ? `${formatBytes(today.bytes)} · ${t(
+                "dashboard.dashboard.vsYesterday",
+                {
                   delta: `${today.count >= today.yesterday ? "+" : "−"}${formatNumber(Math.abs(today.count - today.yesterday))}`,
-                }),
-                direction: today.count >= today.yesterday ? "up" : "down",
-              }
+                },
+              )}`
             : undefined
         }
-        sub={today ? formatBytes(today.bytes) : undefined}
       />
     ),
     health: () => (
@@ -547,7 +548,7 @@ export function Dashboard() {
                 : []),
             ]}
             labels={labels}
-            height={170}
+            height={density === "compact" ? 96 : 170}
           />
         ) : (
           <p className="gz-none">
@@ -734,7 +735,7 @@ export function Dashboard() {
           ))}
         </div>
         {failedNote && (
-          <p className="gz-panel__sub" style={{ fontSize: 11 }}>
+          <p className="gz-panel__sub">
             {failedNote.name}: {failedNote.explanation}
           </p>
         )}
@@ -773,8 +774,11 @@ export function Dashboard() {
 
   return (
     <>
-      <PageHead
-        eyebrow={t("dashboard.dashboard.eyebrow")}
+      <PageHeader
+        crumbs={[
+          { label: "Gonzo", href: "#/overview" },
+          { label: t("dashboard.dashboard.title") },
+        ]}
         title={t("dashboard.dashboard.title")}
         sub={
           <>

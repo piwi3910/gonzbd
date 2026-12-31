@@ -57,7 +57,6 @@ export const jaDashboard = {
   "dashboard.dashboard.downloaded": "ダウンロード量",
   "dashboard.dashboard.drag": "行をドラッグして並べ替え",
   "dashboard.dashboard.eta": "現在の速度で残り {eta}",
-  "dashboard.dashboard.eyebrow": "ダウンロードクライアント",
   "dashboard.dashboard.filter.aria": "キューを絞り込む",
   "dashboard.dashboard.filter.placeholder": "名前またはカテゴリで絞り込み",
   "dashboard.dashboard.health": "記事の正常性",
