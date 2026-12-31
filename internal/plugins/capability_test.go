@@ -129,16 +129,19 @@ func TestPluginCapabilityDenied(t *testing.T) {
 		t.Fatalf("a plugin without job.write changed the job: %+v", e.jobs.appliedChanges())
 	}
 
-	// The same through WebAssembly: http without the capability.
+	// The same through WebAssembly: http without the capability. The calls get the longest time
+	// limit the manifest allows: starting a module under -race on a loaded CI runner took more than
+	// the default two seconds, and this test is about capabilities, not time.
+	wasmLimits := Limits{TimeoutMS: MaxTimeoutMS}
 	bin := buildWasm(t, "./internal/plugins/testdata/wasmprobe")
-	e.write("wasm-nothing", Manifest{Kind: KindWasm, Entry: "plugin.wasm", Capabilities: []Capability{CapEvents, CapJobWrite}}, map[string][]byte{"plugin.wasm": bin})
+	e.write("wasm-nothing", Manifest{Kind: KindWasm, Entry: "plugin.wasm", Capabilities: []Capability{CapEvents, CapJobWrite}, Limits: wasmLimits}, map[string][]byte{"plugin.wasm": bin})
 	e.enable("wasm-nothing")
 	r, err := e.invoke("wasm-nothing", Event{Type: HookJobAdded, Title: "denied", Job: &JobInfo{ID: "j1"}, Reply: true})
 	if err != nil || r == nil || *r.Change.Name != CodeDenied {
 		t.Fatalf("wasm: %v %+v", err, r)
 	}
 	// And with the capability but a host that is not listed.
-	e.write("wasm-http", Manifest{Kind: KindWasm, Entry: "plugin.wasm", Capabilities: []Capability{CapEvents, CapJobWrite, CapHTTP}, Hosts: []string{"api.example.net"}},
+	e.write("wasm-http", Manifest{Kind: KindWasm, Entry: "plugin.wasm", Capabilities: []Capability{CapEvents, CapJobWrite, CapHTTP}, Hosts: []string{"api.example.net"}, Limits: wasmLimits},
 		map[string][]byte{"plugin.wasm": bin})
 	e.enable("wasm-http")
 	r, err = e.invoke("wasm-http", Event{Type: HookJobAdded, Title: "denied", Job: &JobInfo{ID: "j1"}, Reply: true})
