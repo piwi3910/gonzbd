@@ -208,3 +208,56 @@
 :root:not(:lang(en)) .gz-t td:nth-child(2) {
   min-width: 200px;
 }
+
+/* ---- v2 Downloads: filter bar, row parts and the open row ---------------------------------- */
+.gz-cards3[hidden] {
+  display: none;
+}
+.gz2-queuebar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 14px;
+}
+.gz2-queuebar__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.gz2-queuebar .gz-filters {
+  padding: 0;
+}
+.gz2-nm {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.gz2-nm .gz2-kind {
+  flex: none;
+}
+.gz2-up {
+  display: block;
+  font-size: 12px;
+  color: var(--az-muted);
+}
+.gz2-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--az-muted);
+}
+.gz2-details {
+  font-size: 12px;
+  color: var(--az-muted);
+  white-space: normal;
+}
+.gz-open {
+  background: var(--az-selected-bg);
+  box-shadow: inset 2px 0 0 var(--az-selected-text);
+}
+.gz-t td {
+  font-size: 13px;
+}

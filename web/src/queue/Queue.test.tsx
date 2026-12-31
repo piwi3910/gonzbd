@@ -20,6 +20,16 @@ import {
 } from "../test/fixtures.ts";
 import { FakeEventSource, mockApi, session } from "../test/helpers.ts";
 
+// The pane is the job area's; here it only has to appear with the id the address names.
+vi.mock("../job/JobPane.tsx", () => ({
+  JobPane: ({ id, onClose }: { id: string; onClose: () => void }) => (
+    <div data-testid="pane">
+      pane of {id}
+      <button onClick={onClose}>close pane</button>
+    </div>
+  ),
+}));
+
 const jobs = () =>
   queueList([
     queueJob("a", {
@@ -39,6 +49,13 @@ const jobs = () =>
       needs_space_bytes: 31 * 1024 ** 3,
     }),
   ]);
+
+/** The queue's own settings sit behind a button; open them. */
+async function openControls() {
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Queue controls" }),
+  );
+}
 
 function setup(extra: Record<string, unknown> = {}) {
   const api = mockApi({
@@ -139,11 +156,13 @@ describe("Queue screen", () => {
   it("shows the state tabs with counts, a badge per row and the totals", async () => {
     setup();
     await screen.findByRole("link", { name: "Show b" });
-    const tabs = screen.getByRole("tablist");
-    expect(within(tabs).getByRole("tab", { name: /All\s*4/ })).toBeTruthy();
-    expect(within(tabs).getByRole("tab", { name: /Paused\s*1/ })).toBeTruthy();
+    const tabs = screen.getByRole("group", { name: "Status" });
+    expect(within(tabs).getByRole("button", { name: /All\s*4/ })).toBeTruthy();
     expect(
-      within(tabs).getByRole("tab", { name: /Needs attention\s*1/ }),
+      within(tabs).getByRole("button", { name: /Paused\s*1/ }),
+    ).toBeTruthy();
+    expect(
+      within(tabs).getByRole("button", { name: /Needs attention\s*1/ }),
     ).toBeTruthy();
     expect(within(row("Show a")).getByText("Downloading")).toBeTruthy();
     expect(within(row("Show a")).getByText("1 of 4 files")).toBeTruthy();
@@ -167,11 +186,13 @@ describe("Queue screen", () => {
     });
     await screen.findByRole("link", { name: "Show old" });
     kinds.forEach((k, i) => {
-      const badge = row(`Show ${k}`).querySelector(`[data-protocol=${k}]`);
-      expect(badge?.textContent, k).toBe(names[i]);
+      const badge = row(`Show ${k}`).querySelector(`[data-kind=${k}]`);
+      expect(badge?.getAttribute("aria-label"), k).toBe(names[i]);
     });
     expect(
-      row("Show old").querySelector("[data-protocol=nzb]")?.textContent,
+      row("Show old")
+        .querySelector("[data-kind=nzb]")
+        ?.getAttribute("aria-label"),
     ).toBe("Usenet");
   });
 
@@ -187,11 +208,13 @@ describe("Queue screen", () => {
       return { ...queueList(js), kinds: ["nzb", "torrent"] };
     };
     const first = setup({ "GET /api/v1/queue": answer });
-    const select = (await screen.findByRole("combobox", {
-      name: "Protocol",
-    })) as HTMLSelectElement;
+    const group = await screen.findByRole("group", { name: "Protocol" });
     // Every protocol in a fixed order, although the server lists jobs of two only.
-    expect([...select.options].map((o) => o.textContent)).toEqual([
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((o) => o.textContent),
+    ).toEqual([
       "All protocols",
       "Usenet",
       "BitTorrent",
@@ -200,7 +223,9 @@ describe("Queue screen", () => {
       "Remote files",
     ]);
     expect(gets(first.calls)[0]!.search).not.toContain("kind=");
-    await userEvent.selectOptions(select, "torrent");
+    await userEvent.click(
+      within(group).getByRole("button", { name: "BitTorrent" }),
+    );
     await waitFor(() =>
       expect(gets(first.calls).at(-1)!.search).toContain("kind=torrent"),
     );
@@ -214,15 +239,18 @@ describe("Queue screen", () => {
     await screen.findByText("Show t");
     expect(gets(again.calls)[0]!.search).toContain("kind=torrent");
     expect(
-      (screen.getByRole("combobox", { name: "Protocol" }) as HTMLSelectElement)
-        .value,
-    ).toBe("torrent");
+      within(screen.getByRole("group", { name: "Protocol" }))
+        .getByRole("button", { name: "BitTorrent" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
     expect(screen.queryByText("Show n")).toBeNull();
 
     // Back to all protocols drops it from the address.
-    await userEvent.selectOptions(
-      screen.getByRole("combobox", { name: "Protocol" }),
-      "",
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Protocol" })).getByRole(
+        "button",
+        { name: "All protocols" },
+      ),
     );
     await waitFor(() => expect(window.location.hash).toBe("#/downloads"));
     expect(await screen.findByText("Show n")).toBeTruthy();
@@ -232,11 +260,13 @@ describe("Queue screen", () => {
     window.location.hash = "#/downloads?kind=bogus";
     const { calls } = setup();
     await screen.findByRole("link", { name: "Show b" });
-    const select = screen.getByRole("combobox", {
-      name: "Protocol",
-    }) as HTMLSelectElement;
-    expect(select.options).toHaveLength(6);
-    expect(select.value).toBe("");
+    const group = screen.getByRole("group", { name: "Protocol" });
+    expect(within(group).getAllByRole("button")).toHaveLength(6);
+    expect(
+      within(group)
+        .getByRole("button", { name: "All protocols" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
     expect(gets(calls)[0]!.search).not.toContain("kind=");
   });
 
@@ -268,7 +298,7 @@ describe("Queue screen", () => {
     };
     setup({ "GET /api/v1/seeding": seeding });
     await screen.findByRole("link", { name: "Show b" });
-    const tab = await screen.findByRole("tab", { name: /Seeding\s*1/ });
+    const tab = await screen.findByRole("button", { name: /Seeding\s*1/ });
     await userEvent.click(tab);
     const r = (
       await screen.findByRole("link", { name: "Some.Linux.ISO" })
@@ -284,7 +314,7 @@ describe("Queue screen", () => {
     // Fails if the tab shows although no torrent seeds.
     setup();
     await screen.findByRole("link", { name: "Show b" });
-    expect(screen.queryByRole("tab", { name: /Seeding/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Seeding/ })).toBeNull();
   });
 
   // GONZBD-178: a job held for propagation is visibly waiting, with the time it starts.
@@ -469,7 +499,7 @@ describe("Queue screen", () => {
   it("filters by tab, search and sort through the queue query", async () => {
     const { calls } = setup();
     await screen.findByRole("link", { name: "Show b" });
-    await userEvent.click(screen.getByRole("tab", { name: /Paused/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Paused/ }));
     await waitFor(() =>
       expect(gets(calls).some((c) => c.search.includes("state=paused"))).toBe(
         true,
@@ -781,7 +811,7 @@ describe("Queue keyboard shortcuts", () => {
     await userEvent.keyboard(" "); // no cursor yet: nothing to open
     expect(window.location.hash).not.toContain("job");
     await userEvent.keyboard("jj ");
-    expect(window.location.hash).toBe("#/job/b");
+    expect(window.location.hash).toBe("#/downloads/b");
     expect(bodies(calls, "POST", "/api/v1/jobs/bulk")).toEqual([]);
   });
 
@@ -895,6 +925,7 @@ describe("Timed pause", () => {
   // The queue's own Pause menu: both stages at once, and the switches show the flags.
   it("the Pause menu pauses everything and the switches follow the status", async () => {
     const { calls } = setup();
+    await openControls();
     const sw = await screen.findByRole("switch", {
       name: /Download new data/,
     });
@@ -919,6 +950,7 @@ describe("Speed limit", () => {
   // The preset sends bytes per second (MiB * 1048576); Off sends 0.
   it("a preset PUTs the limit in bytes per second", async () => {
     const { calls } = setup();
+    await openControls();
     const seg = await screen.findByRole("radiogroup", { name: "Speed limit" });
     await userEvent.click(within(seg).getByRole("radio", { name: "50" }));
     await waitFor(() =>
@@ -930,6 +962,7 @@ describe("Speed limit", () => {
 
   it("Custom takes MiB/s and refuses text", async () => {
     const { calls } = setup();
+    await openControls();
     const seg = await screen.findByRole("radiogroup", { name: "Speed limit" });
     await userEvent.click(within(seg).getByRole("radio", { name: "Custom" }));
     const box = screen.getByLabelText("Custom limit");
@@ -955,6 +988,7 @@ describe("Speed limit", () => {
         limit_source: "manual",
       },
     });
+    await openControls();
     expect(
       await screen.findByText(/Held until .*, then the previous limit returns/),
     ).toBeTruthy();
@@ -978,6 +1012,7 @@ describe("Queue order card", () => {
         small_seconds: 60,
       },
     });
+    await openControls();
     const card = (
       await screen.findByRole("heading", { name: "Queue order" })
     ).closest("section")! as HTMLElement;
@@ -1026,6 +1061,7 @@ describe("Queue order card", () => {
         owner_order: "users",
       },
     });
+    await openControls();
     const card = (
       await screen.findByRole("heading", { name: "Queue order" })
     ).closest("section")! as HTMLElement;
@@ -1045,6 +1081,7 @@ describe("Queue order card", () => {
 
   it("says small jobs first waits for a measured line speed", async () => {
     setup();
+    await openControls();
     expect(
       await screen.findByText("Waits for a measured line speed; none yet"),
     ).toBeTruthy();
@@ -1055,6 +1092,7 @@ describe("Speed limit as a share of the line speed", () => {
   // Fails if "60%" is sent as bytes, or text that is neither a speed nor a percentage is accepted.
   it("Custom takes a percentage and sends bandwidth_percent", async () => {
     const { calls } = setup();
+    await openControls();
     const seg = await screen.findByRole("radiogroup", { name: "Speed limit" });
     await userEvent.click(within(seg).getByRole("radio", { name: "Custom" }));
     const box = screen.getByLabelText("Custom limit");
@@ -1085,6 +1123,7 @@ describe("Speed limit as a share of the line speed", () => {
         limit_source: "manual",
       },
     });
+    await openControls();
     expect(
       await screen.findByText(
         "60% of the line speed; none is measured yet, so this does nothing for now",
@@ -1112,6 +1151,7 @@ describe("Speed limit as a share of the line speed", () => {
         small_bytes: 0,
       },
     });
+    await openControls();
     expect(
       await screen.findByText(
         /Applies now: 60% of the line speed, 60\.0 MiB\/s/,
@@ -1378,8 +1418,10 @@ describe("Queue live updates", () => {
         ],
       });
     });
-    expect(await screen.findByRole("tab", { name: /Paused\s*5/ })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: /All\s*9/ })).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: /Paused\s*5/ }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: /All\s*9/ })).toBeTruthy();
     expect(calls.filter((c) => c.path === "/api/v1/queue/summary").length).toBe(
       n, // no request: the event carries the numbers
     );
@@ -1742,5 +1784,49 @@ describe("Queue for the user role (GONZBD-ADR-20)", () => {
     expect(screen.queryByRole("combobox", { name: "Owner" })).toBeNull();
     // The shell never asks for what the server refuses them.
     expect(api.calls.some((c) => c.path === "/api/v1/users")).toBe(false);
+  });
+});
+
+describe("Downloads detail pane (#/downloads/<job id>)", () => {
+  // Fails if the address does not open the job in the pane, a row click does not write it into the
+  // address (keeping the protocol filter), or closing the pane does not drop the job from it.
+  it("opens the job named in the address, and a row click and Escape move it", async () => {
+    window.location.hash = "#/downloads/c";
+    setup();
+    expect((await screen.findByTestId("pane")).textContent).toContain(
+      "pane of c",
+    );
+    await userEvent.click(within(row("Show b")).getByText("Show b"));
+    expect(window.location.hash).toBe("#/downloads/b");
+    await waitFor(() =>
+      expect(screen.getByTestId("pane").textContent).toContain("pane of b"),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "close pane" }));
+    expect(window.location.hash).toBe("#/downloads");
+    expect(screen.queryByTestId("pane")).toBeNull();
+  });
+
+  it("keeps the protocol filter in the address when a job opens", async () => {
+    window.location.hash = "#/downloads?kind=nzb";
+    setup();
+    await screen.findByRole("link", { name: "Show b" });
+    await userEvent.click(screen.getByRole("link", { name: "Show b" }));
+    expect(window.location.hash).toBe("#/downloads/b?kind=nzb");
+  });
+
+  it("shows a torrent's upload next to its download speed", async () => {
+    setup({
+      "GET /api/v1/queue": queueList([
+        queueJob("t", {
+          source_kind: "torrent",
+          state: "downloading",
+          speed: 4096,
+          upload_speed: 1024,
+        }),
+      ]),
+    });
+    await screen.findByRole("link", { name: "Show t" });
+    expect(within(row("Show t")).getByText("1.0 KiB/s")).toBeTruthy();
+    expect(within(row("Show t")).getByText("4.0 KiB/s")).toBeTruthy();
   });
 });

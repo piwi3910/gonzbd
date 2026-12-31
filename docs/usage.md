@@ -102,14 +102,25 @@ search results of the Discover page, in the command palette (`Ctrl+K`) and in th
 notification log, next to an event about a job. A job from before the protocols
 were added is a Usenet job.
 
-The queue and the history have a **Protocol** filter next to the category filter: all
-protocols, or one of them, so you can work on only the torrents or only the Usenet
-jobs. It lists Usenet, the protocols that have a job and the ones you have set up
-(a debrid account, a saved remote source); with nothing to choose between it is not
-shown. The choice is kept in the address (`#/downloads?kind=torrent`), so a reload or a
-shared link keeps it. The history summary, the CSV export and **Clear failed** follow
-the filter. The API takes `kind` (repeatable) on `GET /api/v1/queue` and
-`GET /api/v1/history`; a name that is not a kind is a 400.
+The queue and the history have a **Protocol** filter: chips for all protocols or one
+of them (Usenet, BitTorrent, Debrid, HTTP, Remote files), so you can work on only the
+torrents or only the Usenet jobs. Every protocol is always listed, whether or not it has a
+job, so the choice is the same on every installation. The choice is kept in the address
+(`#/downloads?kind=torrent`), so a reload or a shared link keeps it. The history summary,
+the CSV export and **Clear failed** follow the filter. The API takes `kind` (repeatable)
+on `GET /api/v1/queue` and `GET /api/v1/history`; a name that is not a kind is a 400.
+
+A row of Downloads shows the protocol icon, the name with its category and forecast
+badge, the state, the progress with the bytes done, the download speed (and the upload
+speed of a torrent), a **Details** column with what the protocol knows of the job
+(servers and article health, seeds and peers, mirrors, the debrid service, a hold or a
+duplicate note) and the time left. State chips above the list (All, Downloading,
+Post-processing, Queued, Paused, Needs attention, and Seeding while a torrent seeds)
+filter by state, with their counts. The pause menu, the speed limit, the queue order
+and the stage switches are behind the **Queue controls** button at the top of the page.
+Keyboard: `J`/`K` move, `X` selects, `Space` pauses the selection (or opens the row under
+the cursor when nothing is selected), `Enter` opens the row in the pane, `Esc` closes the
+pane, `Delete` removes, and `Ctrl`/`Cmd`+`A` selects all rows shown.
 
 ![The queue with one job of each protocol: Usenet, BitTorrent, Debrid, HTTP and Remote files, each with its badge under the name](assets/queue-protocol-badges.png)
 

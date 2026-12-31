@@ -14,7 +14,6 @@ import {
   SegmentedControl,
   Select,
   Switch,
-  Tabs,
   type MenuItem,
 } from "../ds/index.ts";
 import { useLive } from "../events/useEventStream.ts";
@@ -33,13 +32,11 @@ import {
   speedExample,
   type SpeedMode,
 } from "../settings/units.ts";
-import { navigate, useHashParam } from "../router.ts";
+import { hrefFor, navigate, useHashParam, useLocation } from "../router.ts";
 import { pasteKey } from "../shell/incoming.ts";
 import { useNextChange } from "../scheduler/hooks.ts";
 import { nextRuleParts } from "../scheduler/model.ts";
-import { PageHead } from "../shell/PageHead.tsx";
 import { PAUSE_PRESETS } from "../shell/pause.tsx";
-import { EmptyQueue, LoadingBlock } from "../states/States.tsx";
 import {
   fetchFailed,
   fetchStatus,
@@ -72,7 +69,18 @@ import {
 import { isUserRole, useSession } from "../auth/session.ts";
 import { ownerChoices, ownerOptions } from "../ui/owner.tsx";
 import { asProtocol } from "../ui/protocols.ts";
-import { ProtocolFilter } from "../ui/ProtocolFilter.tsx";
+import { PROTOCOLS } from "../ui/protocols.ts";
+import { protocolName } from "../statistics/model.ts";
+import { JobPane } from "../job/JobPane.tsx";
+import {
+  EmptyBlock,
+  ErrorBlock,
+  FilterBar,
+  LoadingBlock,
+  KIND_ICON,
+  PageHeader,
+  SplitView,
+} from "../v2/index.ts";
 import { QueueTable } from "./QueueTable.tsx";
 import { SeedingTable, useSeeding } from "./Seeding.tsx";
 import { useQueueActions } from "./useQueueActions.tsx";
@@ -190,6 +198,11 @@ export function Queue() {
   const [orderError, setOrderError] = useState("");
   const [line, setLine] = useState<LineSpeed | null>(null);
   const [importing, setImporting] = useState(false);
+  // The queue's own settings (stages, speed limit, order) sit behind one button.
+  const [controls, setControls] = useState(false);
+  // "#/downloads/<job id>" shows that job in the pane at the right.
+  const loc = useLocation();
+  const openId = loc.route === "queue" ? loc.param : "";
 
   // The search box feeds the query after a short pause in typing.
   useEffect(() => {
@@ -220,6 +233,13 @@ export function Queue() {
   const jobs = useMemo(() => list?.jobs ?? [], [list]);
   const total = list?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / PAGE));
+  /** The pane of a job; the filters in the address stay. */
+  const openJob = useCallback((id: string) => {
+    const q = window.location.hash.indexOf("?");
+    window.location.hash =
+      hrefFor("queue", id) + (q < 0 ? "" : window.location.hash.slice(q));
+  }, []);
+  const closeJob = useCallback(() => openJob(""), [openJob]);
 
   // Drop selections of jobs that left the queue.
   useEffect(() => {
@@ -436,6 +456,8 @@ export function Queue() {
       })();
     } else if (e.metaKey || e.ctrlKey || e.altKey) {
       return;
+    } else if (k === "Escape" && openId && !onControl) {
+      closeJob();
     } else if (k === "j" || k === "k") {
       e.preventDefault();
       const next = Math.min(
@@ -460,7 +482,7 @@ export function Queue() {
     } else if (k === " " && !onControl && cur) {
       // Nothing selected: Space opens the row under the cursor, as in history.
       e.preventDefault();
-      navigate("job", cur.id);
+      openJob(cur.id);
     } else if (
       (k === "Backspace" || k === "Delete") &&
       !onControl &&
@@ -469,7 +491,7 @@ export function Queue() {
       e.preventDefault();
       actions.askRemove(picked);
     } else if (k === "Enter" && !onControl && cur) {
-      navigate("job", cur.id);
+      openJob(cur.id);
     }
   };
   useEffect(() => {
@@ -586,12 +608,27 @@ export function Queue() {
 
   return (
     <>
-      <PageHead
-        eyebrow={t("queue.queue.eyebrow")}
+      <PageHeader
+        crumbs={[
+          { label: "Gonzo", href: "#/overview" },
+          { label: t("app.route.queue") },
+        ]}
         title={t("queue.queue.title")}
         sub={sub}
         actions={
           <>
+            {!limited && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon="sliders-horizontal"
+                aria-expanded={controls}
+                aria-controls="queue-controls"
+                onClick={() => setControls((c) => !c)}
+              >
+                {t("queue.queue.controls")}
+              </Button>
+            )}
             {!limited && (
               <Button
                 variant="secondary"
@@ -637,9 +674,10 @@ export function Queue() {
         </Alert>
       )}
       {error && (
-        <Alert tone="bad" title={t("queue.data.loadFailed")}>
-          {error}
-        </Alert>
+        <ErrorBlock
+          title={t("queue.data.loadFailed")}
+          onRetry={() => void reload()}
+        />
       )}
       {summary?.next_blocked?.reason === "required_server_down" && (
         <Alert tone="warn" title={t("queue.queue.requiredServerDown")}>
@@ -649,8 +687,9 @@ export function Queue() {
       {!limited && <QueueDiskFull onStatus={setStatus} />}
 
       <div
+        id="queue-controls"
         className="gz-cards3"
-        style={limited ? { display: "none" } : undefined}
+        hidden={limited || !controls}
       >
         <section className="az-card gz-panel" aria-labelledby="q-downloading">
           <div>
@@ -804,147 +843,193 @@ export function Queue() {
         </section>
       </div>
 
-      {!loaded && (
-        <LoadingBlock label={t("queue.queue.loading")} cards={0} rows={5} />
-      )}
+      {!loaded && <LoadingBlock label={t("queue.queue.loading")} rows={5} />}
       {loaded && empty && (
         <section className="az-card gz-panel">
-          <EmptyQueue onAdd={() => navigate("add")} />
+          <EmptyBlock
+            icon="inbox"
+            title={t("states.states.emptyQueueTitle")}
+            description={t("states.states.emptyQueueBody")}
+            action={
+              <Button icon="plus" onClick={() => navigate("add")}>
+                {t("states.states.addNzb")}
+              </Button>
+            }
+          />
         </section>
       )}
       {loaded && !empty && (
-        <section className="az-card gz-tablecard" aria-labelledby="downloads-h">
-          <h2 id="downloads-h" className="sr-only">
-            {t("queue.queue.downloadsCount", {
-              count: summary?.total ?? total,
-            })}
-          </h2>
-          <div className="gz-toolbar">
-            <Tabs items={tabs} value={tab} onChange={setTab} />
-            <div className="gz-filters">
-              <div style={{ width: 220 }}>
-                <Input
-                  size="sm"
-                  icon="search"
-                  type="search"
-                  placeholder={t("queue.queue.search.placeholder")}
-                  aria-label={t("queue.queue.search.aria")}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+        <SplitView
+          detailLabel={t("queue.queue.paneLabel")}
+          onClose={closeJob}
+          detail={
+            openId ? (
+              <JobPane key={openId} id={openId} onClose={closeJob} />
+            ) : null
+          }
+          list={
+            <section
+              className="az-card gz-tablecard"
+              aria-labelledby="downloads-h"
+            >
+              <h2 id="downloads-h" className="sr-only">
+                {t("queue.queue.downloadsCount", {
+                  count: summary?.total ?? total,
+                })}
+              </h2>
+              <div className="gz-toolbar gz2-queuebar">
+                <div className="gz2-queuebar__row">
+                  <FilterBar
+                    label={t("statistics.protocol.col.protocol")}
+                    value={kind || "all"}
+                    onChange={(v) => setKind(v === "all" ? "" : v)}
+                    options={[
+                      { value: "all", label: t("common.protocol.all") },
+                      ...PROTOCOLS.map((p) => ({
+                        value: p,
+                        label: protocolName(p),
+                        icon: KIND_ICON[p],
+                      })),
+                    ]}
+                  />
+                  <div className="gz-filters">
+                    <div style={{ width: 200 }}>
+                      <Input
+                        size="sm"
+                        icon="search"
+                        type="search"
+                        placeholder={t("queue.queue.search.placeholder")}
+                        aria-label={t("queue.queue.search.aria")}
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                      />
+                    </div>
+                    <div style={{ width: 140 }}>
+                      <Select
+                        size="sm"
+                        options={catOptions}
+                        aria-label={t("queue.queue.bulk.category")}
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                      />
+                    </div>
+                    {ownerChoices(list?.owners).length > 0 && (
+                      <div style={{ width: 140 }}>
+                        <Select
+                          size="sm"
+                          options={ownerOptions(list?.owners)}
+                          aria-label={t("common.owner.filter")}
+                          value={owner}
+                          onChange={(e) => setOwner(e.target.value)}
+                        />
+                      </div>
+                    )}
+                    <div style={{ width: 170 }}>
+                      <Select
+                        size="sm"
+                        options={SORTS.map((o) => ({
+                          value: o.value,
+                          label: t(o.label),
+                        }))}
+                        aria-label={t("queue.queue.sortBy")}
+                        value={sort}
+                        onChange={(e) => setSort(e.target.value)}
+                      />
+                    </div>
+                    <SegmentedControl
+                      options={[
+                        {
+                          value: "comfy",
+                          icon: "rows-3",
+                          label: t("queue.queue.density.comfortable"),
+                        },
+                        {
+                          value: "compact",
+                          icon: "list",
+                          label: t("queue.queue.density.compact"),
+                        },
+                      ]}
+                      value={compact ? "compact" : "comfy"}
+                      onChange={(v) => setCompact(v === "compact")}
+                      aria-label={t("queue.queue.density.aria")}
+                    />
+                  </div>
+                </div>
+                <FilterBar
+                  label={t("common.status")}
+                  value={tab}
+                  onChange={setTab}
+                  options={tabs.map((x) => ({
+                    value: x.id,
+                    label: x.label,
+                    count: x.count,
+                  }))}
                 />
               </div>
-              <div style={{ width: 140 }}>
-                <Select
-                  size="sm"
-                  options={catOptions}
-                  aria-label={t("queue.queue.bulk.category")}
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                />
-              </div>
-              {ownerChoices(list?.owners).length > 0 && (
-                <div style={{ width: 140 }}>
-                  <Select
-                    size="sm"
-                    options={ownerOptions(list?.owners)}
-                    aria-label={t("common.owner.filter")}
-                    value={owner}
-                    onChange={(e) => setOwner(e.target.value)}
+              {/* Also above the table: a keyboard user would otherwise Tab through
+              every action of 50 rows to reach the pager. */}
+              {total > PAGE && (
+                <div className="gz-pager-top">
+                  <Pagination
+                    page={page}
+                    pageCount={pageCount}
+                    total={total}
+                    pageSize={PAGE}
+                    onChange={setPage}
                   />
                 </div>
               )}
-              <ProtocolFilter value={kind} onChange={setKind} />
-              <div style={{ width: 170 }}>
-                <Select
-                  size="sm"
-                  options={SORTS.map((o) => ({
-                    value: o.value,
-                    label: t(o.label),
-                  }))}
-                  aria-label={t("queue.queue.sortBy")}
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value)}
+              {picked.length > 0 && bulkBar}
+              {tab === "seeding" ? (
+                <SeedingTable jobs={seeding.list?.jobs ?? []} />
+              ) : jobs.length === 0 ? (
+                <p className="gz-none">{t("queue.queue.noMatch")}</p>
+              ) : (
+                <QueueTable
+                  jobs={jobs}
+                  variant="queue"
+                  compact={compact}
+                  selected={selected}
+                  onSelectedChange={setSelected}
+                  cursor={cursor}
+                  progress={live.stream.progress}
+                  actions={actions}
+                  sortable={sort === "position"}
+                  caption={t("queue.queue.caption")}
+                  showOwner={ownerChoices(list?.owners).length > 0}
+                  openId={openId || null}
+                  onOpen={(j) => openJob(j.id)}
                 />
-              </div>
-              <SegmentedControl
-                options={[
-                  {
-                    value: "comfy",
-                    icon: "rows-3",
-                    label: t("queue.queue.density.comfortable"),
-                  },
-                  {
-                    value: "compact",
-                    icon: "list",
-                    label: t("queue.queue.density.compact"),
-                  },
-                ]}
-                value={compact ? "compact" : "comfy"}
-                onChange={(v) => setCompact(v === "compact")}
-                aria-label={t("queue.queue.density.aria")}
-              />
-            </div>
-          </div>
-          {/* Also above the table: a keyboard user would otherwise Tab through
-              every action of 50 rows to reach the pager. */}
-          {total > PAGE && (
-            <div className="gz-pager-top">
-              <Pagination
-                page={page}
-                pageCount={pageCount}
-                total={total}
-                pageSize={PAGE}
-                onChange={setPage}
-              />
-            </div>
-          )}
-          {picked.length > 0 && bulkBar}
-          {tab === "seeding" ? (
-            <SeedingTable jobs={seeding.list?.jobs ?? []} />
-          ) : jobs.length === 0 ? (
-            <p className="gz-none">{t("queue.queue.noMatch")}</p>
-          ) : (
-            <QueueTable
-              jobs={jobs}
-              variant="queue"
-              compact={compact}
-              selected={selected}
-              onSelectedChange={setSelected}
-              cursor={cursor}
-              progress={live.stream.progress}
-              actions={actions}
-              sortable={sort === "position"}
-              caption={t("queue.queue.caption")}
-              showOwner={ownerChoices(list?.owners).length > 0}
-            />
-          )}
-          <div className="gz-foot">
-            <span>
-              {t("queue.queue.totals")}{" "}
-              <b className="gz-mono">
-                {formatBytes(summary?.bytes_remaining ?? 0)}
-              </b>{" "}
-              {t("queue.queue.left")} ·{" "}
-              <b className="gz-mono">{formatSpeed(totalSpeed)}</b>
-              {finish && (
-                <>
-                  {" "}
-                  · {t("queue.queue.doneAround")}{" "}
-                  <b className="gz-mono">{finish}</b>
-                </>
               )}
-            </span>
-            {total > PAGE && (
-              <Pagination
-                page={page}
-                pageCount={pageCount}
-                total={total}
-                pageSize={PAGE}
-                onChange={setPage}
-              />
-            )}
-          </div>
-        </section>
+              <div className="gz-foot">
+                <span>
+                  {t("queue.queue.totals")}{" "}
+                  <b className="gz-mono">
+                    {formatBytes(summary?.bytes_remaining ?? 0)}
+                  </b>{" "}
+                  {t("queue.queue.left")} ·{" "}
+                  <b className="gz-mono">{formatSpeed(totalSpeed)}</b>
+                  {finish && (
+                    <>
+                      {" "}
+                      · {t("queue.queue.doneAround")}{" "}
+                      <b className="gz-mono">{finish}</b>
+                    </>
+                  )}
+                </span>
+                {total > PAGE && (
+                  <Pagination
+                    page={page}
+                    pageCount={pageCount}
+                    total={total}
+                    pageSize={PAGE}
+                    onChange={setPage}
+                  />
+                )}
+              </div>
+            </section>
+          }
+        />
       )}
 
       <section

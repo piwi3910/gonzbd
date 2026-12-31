@@ -25,6 +25,8 @@ import {
 import { hrefFor, navigate } from "../router.ts";
 import { OwnerChip } from "../ui/owner.tsx";
 import { ProtocolBadge } from "../ui/ProtocolBadge.tsx";
+import { ProtocolChip } from "../v2/ProtocolChip.tsx";
+import { pillLook } from "../v2/StatePill.tsx";
 import { jobLimitItems, jobLimitText } from "./JobSpeedLimit.tsx";
 import type { QueueActions } from "./useQueueActions.tsx";
 import {
@@ -53,6 +55,10 @@ interface Props {
   caption: string;
   /** Show who owns each job: more than one person has jobs here (GONZBD-241). */
   showOwner?: boolean;
+  /** The job shown in the detail pane (queue variant); its row is drawn active. */
+  openId?: string | null;
+  /** A row was activated (click on the row or on the name): the page opens it in the pane. */
+  onOpen?: (job: QueueJob) => void;
 }
 
 const stageLabel = (s: JobState): string => {
@@ -296,6 +302,8 @@ export function QueueTable({
   sortable,
   caption,
   showOwner = false,
+  openId = null,
+  onOpen,
 }: Props) {
   useSpeedMode();
   const last = useRef<string | null>(null);
@@ -326,9 +334,18 @@ export function QueueTable({
     const items: MenuItem[] = [
       {
         label: t("queue.queueTable.openDetails"),
-        icon: "file-text",
-        onSelect: () => navigate("job", j.id),
+        icon: "panel-right-open",
+        onSelect: () => (onOpen ? onOpen(j) : navigate("job", j.id)),
       },
+      ...(onOpen
+        ? [
+            {
+              label: t("queue.queueTable.openFullPage"),
+              icon: "external-link",
+              onSelect: () => navigate("job", j.id),
+            },
+          ]
+        : []),
     ];
     if (j.state === "paused")
       items.push({
@@ -426,7 +443,7 @@ export function QueueTable({
         <IconButton
           icon="file-text"
           label={t("queue.queueTable.viewLog", { name })}
-          onClick={() => navigate("job", j.id)}
+          onClick={() => (onOpen ? onOpen(j) : navigate("job", j.id))}
         />
       );
     if (j.state === "downloading" || (isQueue && canPause(j.state)))
@@ -477,43 +494,40 @@ export function QueueTable({
                 }
               />
             </th>
-            <th scope="col" style={{ width: isQueue ? "30%" : "31%" }}>
+            <th scope="col" style={{ width: isQueue ? "26%" : "31%" }}>
               {t("common.name")}
             </th>
-            {isQueue && (
-              <th scope="col" style={{ width: "7%" }}>
-                {t("queue.queueTable.priority")}
-              </th>
-            )}
-            <th scope="col" style={{ width: isQueue ? "13%" : "12%" }}>
+            <th scope="col" style={{ width: isQueue ? "11%" : "12%" }}>
               {t("common.status")}
             </th>
-            <th scope="col" style={{ width: isQueue ? "15%" : "18%" }}>
+            <th scope="col" style={{ width: isQueue ? "14%" : "18%" }}>
               {t("queue.queueTable.progress")}
             </th>
+            {!isQueue && (
+              <th scope="col" style={{ width: "8%", textAlign: "right" }}>
+                {t("queue.queueTable.size")}
+              </th>
+            )}
             <th
               scope="col"
-              style={{ width: isQueue ? "10%" : "8%", textAlign: "right" }}
-            >
-              {isQueue
-                ? t("queue.queueTable.downloaded")
-                : t("queue.queueTable.size")}
-            </th>
-            <th
-              scope="col"
-              style={{ width: isQueue ? "8%" : "9%", textAlign: "right" }}
+              style={{ width: isQueue ? "9%" : "9%", textAlign: "right" }}
             >
               {t("queue.queueTable.speed")}
             </th>
+            {isQueue && (
+              <th scope="col" style={{ width: "20%" }}>
+                {t("queue.queueTable.details")}
+              </th>
+            )}
             <th
               scope="col"
-              style={{ width: isQueue ? "5%" : "7%", textAlign: "right" }}
+              style={{ width: isQueue ? "6%" : "7%", textAlign: "right" }}
             >
               {t("queue.queueTable.eta")}
             </th>
             <th
               scope="col"
-              style={{ width: isQueue ? "8%" : "10%", textAlign: "right" }}
+              style={{ width: isQueue ? "9%" : "10%", textAlign: "right" }}
             >
               {t("queue.queueTable.actions")}
             </th>
@@ -532,6 +546,8 @@ export function QueueTable({
                     label: t("queue.queueTable.propagating"),
                   }
                 : stateBadge(j.state);
+            const pillBadge =
+              j.held_by?.kind === "propagation" ? badge : pillLook(j.state);
             const post = POST_STATES.includes(j.state);
             const staged = post && j.state !== "finalizing";
             const atService =
@@ -552,6 +568,7 @@ export function QueueTable({
               "az-table__row--click",
               selected.has(j.id) ? "gz-selected" : "",
               cursor === j.id ? "gz-cursor" : "",
+              openId === j.id ? "gz-open" : "",
               over === j.id && dragging !== j.id ? "gz-drop" : "",
             ]
               .filter(Boolean)
@@ -561,6 +578,21 @@ export function QueueTable({
                 key={j.id}
                 data-job={j.id}
                 className={cls}
+                aria-selected={isQueue ? openId === j.id : undefined}
+                onClick={
+                  onOpen
+                    ? (e) => {
+                        // A click on a control of the row (checkbox, button, menu, link) does its own thing.
+                        if (
+                          (e.target as HTMLElement).closest(
+                            "button, a, input, label, [role=menu]",
+                          )
+                        )
+                          return;
+                        onOpen(j);
+                      }
+                    : undefined
+                }
                 aria-busy={actions.busy.has(j.id)}
                 draggable={sortable}
                 onDragStart={(e) => {
@@ -606,43 +638,76 @@ export function QueueTable({
                   </span>
                 </td>
                 <td>
-                  <a
-                    href={hrefFor("job", j.id)}
-                    className="az-table__primary gz-name"
-                  >
-                    {j.name}
-                  </a>
-                  <small>
-                    <ProtocolBadge kind={j.source_kind} />{" "}
-                    <QueueForecastBadge forecast={j.forecast} />
-                    {j.category && (
-                      <span className="gz-chip">{j.category}</span>
-                    )}
-                    {showOwner && <OwnerChip job={j} />}
-                    {n.map((x, i) => (
-                      <span key={i}>
-                        {i > 0 || j.category || showOwner ? " · " : ""}
-                        <span
-                          className={x.warn ? "gz-warn" : undefined}
-                          title={x.title}
-                        >
-                          {x.text}
+                  {isQueue ? (
+                    <span className="gz2-nm">
+                      <ProtocolChip kind={j.source_kind} iconOnly />
+                      <a
+                        href={hrefFor("queue", j.id)}
+                        className="az-table__primary gz-name"
+                        onClick={(e) => {
+                          if (onOpen && !e.metaKey && !e.ctrlKey) {
+                            e.preventDefault();
+                            onOpen(j);
+                          }
+                        }}
+                      >
+                        {j.name}
+                      </a>
+                    </span>
+                  ) : (
+                    <a
+                      href={hrefFor("job", j.id)}
+                      className="az-table__primary gz-name"
+                    >
+                      {j.name}
+                    </a>
+                  )}
+                  {isQueue ? (
+                    <small>
+                      <QueueForecastBadge forecast={j.forecast} />
+                      {j.category && (
+                        <span className="gz-chip">{j.category}</span>
+                      )}
+                      {showOwner && <OwnerChip job={j} />}
+                    </small>
+                  ) : (
+                    <small>
+                      <ProtocolBadge kind={j.source_kind} />{" "}
+                      <QueueForecastBadge forecast={j.forecast} />
+                      {j.category && (
+                        <span className="gz-chip">{j.category}</span>
+                      )}
+                      {showOwner && <OwnerChip job={j} />}
+                      {n.map((x, i) => (
+                        <span key={i}>
+                          {i > 0 || j.category || showOwner ? " · " : ""}
+                          <span
+                            className={x.warn ? "gz-warn" : undefined}
+                            title={x.title}
+                          >
+                            {x.text}
+                          </span>
                         </span>
-                      </span>
-                    ))}
-                  </small>
+                      ))}
+                    </small>
+                  )}
                 </td>
-                {isQueue && (
-                  <td>
-                    <Badge tone={PRIORITY_TONE[j.priority] ?? "neutral"}>
-                      {PRIORITY_LABEL[j.priority] ?? String(j.priority)}
-                    </Badge>
-                  </td>
-                )}
                 <td>
-                  <Badge tone={badge.tone} dot={badge.dot} icon={badge.icon}>
-                    {badge.label}
-                  </Badge>
+                  {isQueue ? (
+                    <span className="gz2-pill" data-state={j.state}>
+                      <Badge
+                        tone={pillBadge.tone}
+                        dot={pillBadge.dot}
+                        icon={pillBadge.icon}
+                      >
+                        {pillBadge.label}
+                      </Badge>
+                    </span>
+                  ) : (
+                    <Badge tone={badge.tone} dot={badge.dot} icon={badge.icon}>
+                      {badge.label}
+                    </Badge>
+                  )}
                 </td>
                 <td data-col="progress">
                   <Meter
@@ -664,21 +729,56 @@ export function QueueTable({
                     }
                     className="gz-progress"
                   />
+                  {isQueue && f.total > 0 && !post && (
+                    <span className="gz2-sub gz-mono">
+                      {formatBytes(f.done)} / {formatBytes(f.total)}
+                    </span>
+                  )}
                 </td>
-                <td className="gz-mono gz-num" data-col="size">
-                  {isQueue && f.total > 0 && !post
-                    ? `${formatBytes(f.done)} / ${formatBytes(f.total)}`
-                    : f.total > 0
-                      ? formatBytes(f.total)
-                      : "—"}
-                </td>
+                {!isQueue && (
+                  <td className="gz-mono gz-num" data-col="size">
+                    {f.total > 0 ? formatBytes(f.total) : "—"}
+                  </td>
+                )}
                 <td className="gz-mono gz-num gz-strong" data-col="speed">
                   {f.speed > 0 && j.state === "downloading" ? (
                     <Speed bps={f.speed} />
                   ) : (
                     "—"
                   )}
+                  {isQueue && (j.upload_speed ?? 0) > 0 && (
+                    <span
+                      className="gz2-up"
+                      title={t("queue.queueTable.upload")}
+                    >
+                      <Icon name="arrow-up" size={11} />
+                      <Speed bps={j.upload_speed ?? 0} />
+                    </span>
+                  )}
                 </td>
+                {isQueue && (
+                  <td className="gz2-details" data-col="details">
+                    {n.map((x, i) => (
+                      <span key={i}>
+                        {i > 0 ? " · " : ""}
+                        <span
+                          className={x.warn ? "gz-warn" : undefined}
+                          title={x.title}
+                        >
+                          {x.text}
+                        </span>
+                      </span>
+                    ))}
+                    {j.priority !== 0 && (
+                      <>
+                        {n.length > 0 ? " · " : ""}
+                        <Badge tone={PRIORITY_TONE[j.priority] ?? "neutral"}>
+                          {PRIORITY_LABEL[j.priority] ?? String(j.priority)}
+                        </Badge>
+                      </>
+                    )}
+                  </td>
+                )}
                 <td className="gz-mono gz-num" data-col="eta">
                   {eta}
                 </td>

@@ -822,6 +822,12 @@ export interface QueueJob extends Job {
   duplicate?: JobDuplicate | null;
   /** The completion forecast in brief: its class and first reason; null while none was made. */
   forecast?: QueueForecast | null;
+  /** A torrent job's upload side; the rows of other jobs omit these (GONZBD-309). */
+  upload_speed?: number;
+  uploaded_bytes?: number;
+  ratio?: number;
+  ratio_limit?: number | null;
+  minutes_limit?: number | null;
 }
 
 /** The place of a queued job in the order jobs start in, and why. */
@@ -861,7 +867,10 @@ export interface JobHold {
     | "protocol_full";
   /** For protocol_disabled, protocol_paused (protocol) and protocol_full (protocol and limit of jobs downloading at once, GONZBD-307). */
   code?: string;
-  params?: { protocol: "nzb" | "http" | "remote" | "debrid" | "torrent"; limit?: number };
+  params?: {
+    protocol: "nzb" | "http" | "remote" | "debrid" | "torrent";
+    limit?: number;
+  };
   /** For propagation: when the hold ends and the job may start; for quota, when the allowance renews. */
   until?: string;
   /** The allowance behind a quota or user_limit hold (GONZBD-242). */
