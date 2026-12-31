@@ -17,7 +17,7 @@ import type {
 } from "../api/types.ts";
 import { mockApi } from "../test/helpers.ts";
 import { EndpointStatsBlock } from "./EndpointStatsBlock.tsx";
-import { Servers } from "./Servers.tsx";
+import { UsenetHarness } from "./testHarness.tsx";
 
 const GIB = 1024 ** 3;
 
@@ -268,7 +268,7 @@ describe("Server stats per endpoint", () => {
       } satisfies EndpointTuning,
     });
     vi.stubGlobal("fetch", api.fetch);
-    render(<Servers />);
+    render(<UsenetHarness />);
     const card = within(
       await screen.findByRole("region", { name: "Giganews" }),
     );
@@ -293,7 +293,7 @@ describe("Server stats per endpoint", () => {
       },
     });
     vi.stubGlobal("fetch", api.fetch);
-    render(<Servers />);
+    render(<UsenetHarness />);
     const card = within(
       await screen.findByRole("region", { name: "Giganews" }),
     );
@@ -361,7 +361,7 @@ describe("Endpoint order tuning", () => {
       },
     });
     vi.stubGlobal("fetch", api.fetch);
-    render(<Servers />);
+    render(<UsenetHarness />);
     const card = within(await screen.findByTestId("endpoint-tuner"));
     expect(await card.findByText(/EU moved ahead of US/)).toBeTruthy();
     expect(card.getByText(/US: 1,840 requests, 6\.2% errors/)).toBeTruthy();
@@ -394,7 +394,7 @@ describe("Endpoint order tuning", () => {
       "PUT /api/v1/servers/s1": multi,
     });
     vi.stubGlobal("fetch", api.fetch);
-    render(<Servers />);
+    render(<UsenetHarness />);
     const card = within(await screen.findByTestId("endpoint-tuner"));
     await userEvent.click(
       card.getByRole("switch", { name: "Let tuning reorder the addresses" }),

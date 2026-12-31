@@ -11,7 +11,8 @@ import { setCsrfToken } from "../api/client.ts";
 import type { DebridAccount, DebridHealth } from "../api/types.ts";
 import { mockApi } from "../test/helpers.ts";
 import { healthLines } from "../protocols/health.tsx";
-import { DebridPage } from "../protocols/ProtocolPages.tsx";
+import { WithToasts } from "./testHarness.tsx";
+import { DebridSection } from "./DebridSection.tsx";
 import { baseRoutes } from "./testFixtures.ts";
 
 beforeEach(() => setCsrfToken("tok"));
@@ -55,7 +56,7 @@ function setup(accounts: DebridAccount[]) {
     "PUT /api/v1/settings/debrid-accounts/deb_2": {},
   });
   vi.stubGlobal("fetch", api.fetch);
-  render(<DebridPage />);
+  render(<WithToasts>{(push) => <DebridSection push={push} />}</WithToasts>);
   return api;
 }
 

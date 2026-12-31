@@ -9,7 +9,8 @@ import {
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
-import { WebSitesPage } from "../protocols/ProtocolPages.tsx";
+import { WithToasts } from "./testHarness.tsx";
+import { WebFilesSection } from "./WebFilesSection.tsx";
 import { baseRoutes } from "./testFixtures.ts";
 import { parseHeaders } from "./headers.ts";
 
@@ -59,7 +60,9 @@ describe("Web file downloads on its page", () => {
       ...extra,
     });
     vi.stubGlobal("fetch", api.fetch);
-    render(<WebSitesPage />);
+    render(
+      <WithToasts>{(push) => <WebFilesSection push={push} />}</WithToasts>,
+    );
     return api;
   }
 

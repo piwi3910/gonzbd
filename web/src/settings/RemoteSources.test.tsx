@@ -9,7 +9,8 @@ import {
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
-import { RemoteSourcesPage } from "../protocols/ProtocolPages.tsx";
+import { WithToasts } from "./testHarness.tsx";
+import { RemoteSourcesSection } from "./RemoteSourcesSection.tsx";
 import { baseRoutes } from "./testFixtures.ts";
 
 // GONZBD-226: remote sources are the servers remote file downloads pull from. The page lists them
@@ -70,7 +71,9 @@ function setup(extra: Record<string, unknown> = {}) {
     ...extra,
   });
   vi.stubGlobal("fetch", api.fetch);
-  render(<RemoteSourcesPage />);
+  render(
+    <WithToasts>{(push) => <RemoteSourcesSection push={push} />}</WithToasts>,
+  );
   return api;
 }
 

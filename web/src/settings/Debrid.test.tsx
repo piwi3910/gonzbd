@@ -9,7 +9,8 @@ import {
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
-import { DebridPage } from "../protocols/ProtocolPages.tsx";
+import { WithToasts } from "./testHarness.tsx";
+import { DebridSection } from "./DebridSection.tsx";
 import { baseRoutes } from "./testFixtures.ts";
 
 beforeEach(() => setCsrfToken("tok"));
@@ -55,7 +56,7 @@ function setup(extra: Record<string, unknown> = {}) {
     ...extra,
   });
   vi.stubGlobal("fetch", api.fetch);
-  render(<DebridPage />);
+  render(<WithToasts>{(push) => <DebridSection push={push} />}</WithToasts>);
   return api;
 }
 

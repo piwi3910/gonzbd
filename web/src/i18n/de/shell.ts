@@ -363,7 +363,6 @@ export const deShell = {
   "app.route.remoteSources": "Remote-Quellen",
   "app.route.webSites": "Webseiten",
   "app.route.sources": "Quellen",
-  "protocols.sources.aria": "Protokolle",
   "protocols.sources.trouble": "Ein Protokoll braucht Aufmerksamkeit",
   "protocols.notSetUp": "Nicht eingerichtet",
   "protocols.setup.title": "{protocol} einrichten",
@@ -375,14 +374,6 @@ export const deShell = {
     "Fügen Sie unten einen FTP-, SFTP-, WebDAV- oder S3-Speicherort hinzu. Gonzo listet seine Dateien auf, lädt sie herunter und kann einen Ordner auf neue Dateien überwachen.",
   "protocols.setup.webSites":
     "Noch keine Seite hat eigene Header oder ein eigenes Cookie. Webdateien werden auch ohne geladen: Fügen Sie unten nur dann eine Seite hinzu, wenn sie ein Anmelde-Cookie oder einen Header braucht.",
-  "protocols.sub.bittorrent":
-    "Netzwerkroute und VPN, Seeding und die Torznab-Indexer für die Torrent-Suche",
-  "protocols.sub.debrid":
-    "Konten von Debrid-Diensten, die Torrents und Hoster-Links für Sie abholen",
-  "protocols.sub.remoteSources":
-    "FTP-, SFTP-, WebDAV- und S3-Speicherorte zum Herunterladen",
-  "protocols.sub.webSites":
-    "Wie Webdateien heruntergeladen werden und welche Header und welches Cookie jede Seite erhält",
   "protocols.bittorrent.qbit": "qBittorrent API",
   "shell.health.aria": "Zustand der Protokolle",
   "shell.health.torrentVpn": "BitTorrent: VPN aktiv",

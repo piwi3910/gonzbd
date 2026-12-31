@@ -354,7 +354,6 @@ export const csShell = {
   "app.route.remoteSources": "Vzdálené zdroje",
   "app.route.webSites": "Webové stránky",
   "app.route.sources": "Zdroje",
-  "protocols.sources.aria": "Protokoly",
   "protocols.sources.trouble": "Protokol vyžaduje pozornost",
   "protocols.notSetUp": "Nenastaveno",
   "protocols.setup.title": "Nastavit: {protocol}",
@@ -366,14 +365,6 @@ export const csShell = {
     "Níže přidejte umístění FTP, SFTP, WebDAV nebo S3. Gonzo vypíše jeho soubory, stáhne je a může sledovat složku, zda v ní nejsou nové.",
   "protocols.setup.webSites":
     "Žádná stránka zatím nemá vlastní hlavičky ani cookie. Webové soubory se stahují i bez nich: stránku níže přidejte jen tehdy, když potřebuje přihlašovací cookie nebo hlavičku.",
-  "protocols.sub.bittorrent":
-    "Síťová trasa a VPN, sdílení a indexery Torznab, v nichž se hledají torrenty",
-  "protocols.sub.debrid":
-    "Účty služeb debrid, které za vás stahují torrenty a odkazy hosterů",
-  "protocols.sub.remoteSources":
-    "Umístění FTP, SFTP, WebDAV a S3, odkud lze stahovat",
-  "protocols.sub.webSites":
-    "Jak se stahují webové soubory a jaké hlavičky a cookie dostává každá stránka",
   "protocols.bittorrent.qbit": "qBittorrent API",
   "shell.health.aria": "Stav protokolů",
   "shell.health.torrentVpn": "BitTorrent: VPN funguje",

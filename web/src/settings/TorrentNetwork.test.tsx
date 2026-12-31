@@ -4,7 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
 import { heldText } from "../queue/QueueTable.tsx";
-import { BitTorrentPage } from "../protocols/ProtocolPages.tsx";
+import { WithToasts } from "./testHarness.tsx";
+import { SeedingSection } from "./SeedingSection.tsx";
+import { TorrentNetworkSection } from "./TorrentNetworkSection.tsx";
 import { baseRoutes } from "./testFixtures.ts";
 
 beforeEach(() => setCsrfToken("tok"));
@@ -45,7 +47,16 @@ function setup(state: Record<string, unknown> = net(), extra = {}) {
     ...extra,
   });
   vi.stubGlobal("fetch", api.fetch);
-  render(<BitTorrentPage />);
+  render(
+    <WithToasts>
+      {(push) => (
+        <>
+          <TorrentNetworkSection push={push} />
+          <SeedingSection push={push} />
+        </>
+      )}
+    </WithToasts>,
+  );
   return api;
 }
 

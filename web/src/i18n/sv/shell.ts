@@ -357,7 +357,6 @@ export const svShell = {
   "app.route.remoteSources": "Fjärrkällor",
   "app.route.webSites": "Webbplatser",
   "app.route.sources": "Källor",
-  "protocols.sources.aria": "Protokoll",
   "protocols.sources.trouble": "Ett protokoll behöver uppmärksamhet",
   "protocols.notSetUp": "Inte konfigurerad",
   "protocols.setup.title": "Konfigurera {protocol}",
@@ -369,14 +368,6 @@ export const svShell = {
     "Lägg till en FTP-, SFTP-, WebDAV- eller S3-plats nedan. Gonzo listar filerna, laddar ned dem och kan bevaka en mapp efter nya filer.",
   "protocols.setup.webSites":
     "Ingen webbplats har egna rubriker eller en egen cookie ännu. Webbfiler laddas ned utan: lägg bara till en webbplats nedan om den kräver en inloggningscookie eller en rubrik.",
-  "protocols.sub.bittorrent":
-    "Nätverksväg och VPN, seedning och de Torznab-indexerare som används för att söka efter torrenter",
-  "protocols.sub.debrid":
-    "Konton hos debrid-tjänster som hämtar torrenter och hosterlänkar åt dig",
-  "protocols.sub.remoteSources":
-    "FTP-, SFTP-, WebDAV- och S3-platser att ladda ned från",
-  "protocols.sub.webSites":
-    "Hur webbfiler laddas ned, och vilka rubriker och vilken cookie varje webbplats får",
   "protocols.bittorrent.qbit": "qBittorrent API",
   "shell.health.aria": "Protokollens status",
   "shell.health.torrentVpn": "BitTorrent: VPN uppe",

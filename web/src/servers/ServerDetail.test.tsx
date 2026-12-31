@@ -16,7 +16,7 @@ import type {
   ServerTuning,
 } from "../api/types.ts";
 import { mockApi } from "../test/helpers.ts";
-import { Servers } from "./Servers.tsx";
+import { UsenetHarness } from "./testHarness.tsx";
 
 const server: ServerEntry = {
   id: "s1",
@@ -154,10 +154,13 @@ function routes(extra: Record<string, unknown> = {}) {
   };
 }
 
-function setup(extra: Record<string, unknown> = {}) {
-  const api = mockApi(routes(extra));
+function setup(extra: Record<string, unknown> = {}, adding = false) {
+  const api = mockApi({
+    "GET /api/v1/settings/downloads": { cancel_policy: "retain" },
+    ...routes(extra),
+  });
   vi.stubGlobal("fetch", api.fetch);
-  render(<Servers />);
+  render(<UsenetHarness adding={adding} />);
   return api;
 }
 
@@ -377,7 +380,7 @@ describe("Servers screen", () => {
 
   // Client validation must block the request and name the field, like the server would.
   it("blocks an invalid form and shows the error next to the field", async () => {
-    const { calls } = setup({ "POST /api/v1/servers": server });
+    const { calls } = setup({ "POST /api/v1/servers": server }, true);
     await screen.findByRole("region", { name: "Alpha EU" });
     await userEvent.click(screen.getByRole("button", { name: "Save server" }));
     const host = screen.getByLabelText("Host");
@@ -391,20 +394,23 @@ describe("Servers screen", () => {
 
   // A server-side 400 {error, field} must land next to that field, not in a generic banner.
   it("shows a server 400 next to its field", async () => {
-    setup({
-      "POST /api/v1/servers": new Response(
-        JSON.stringify({
-          error: "the port must be between 1 and 65535",
-          field: "port",
-        }),
-        { status: 400 },
-      ),
-      "POST /api/v1/servers/test": {
-        ok: true,
-        stage: "ok",
-        message: "Connected",
+    setup(
+      {
+        "POST /api/v1/servers": new Response(
+          JSON.stringify({
+            error: "the port must be between 1 and 65535",
+            field: "port",
+          }),
+          { status: 400 },
+        ),
+        "POST /api/v1/servers/test": {
+          ok: true,
+          stage: "ok",
+          message: "Connected",
+        },
       },
-    });
+      true,
+    );
     await screen.findByRole("region", { name: "Alpha EU" });
     await userEvent.type(screen.getByLabelText("Host"), "h.example");
     await userEvent.click(screen.getByRole("button", { name: "Save server" }));
@@ -416,14 +422,17 @@ describe("Servers screen", () => {
 
   // A new server is saved only after a passing test; a failing one offers Save anyway.
   it("tests a new server before saving and offers to save anyway after a failure", async () => {
-    const { calls } = setup({
-      "POST /api/v1/servers": { ...server, id: "s9" },
-      "POST /api/v1/servers/test": {
-        ok: false,
-        stage: "auth",
-        message: "The server rejected the username or password",
+    const { calls } = setup(
+      {
+        "POST /api/v1/servers": { ...server, id: "s9" },
+        "POST /api/v1/servers/test": {
+          ok: false,
+          stage: "auth",
+          message: "The server rejected the username or password",
+        },
       },
-    });
+      true,
+    );
     await screen.findByRole("region", { name: "Alpha EU" });
     await userEvent.type(screen.getByLabelText("Host"), "new.example");
     await userEvent.click(screen.getByRole("button", { name: "Save server" }));
@@ -635,7 +644,7 @@ describe("Servers screen", () => {
       routes({ "GET /api/v1/servers/s1/stats": () => ({ ...stats, down }) }),
     );
     vi.stubGlobal("fetch", api.fetch);
-    render(<Servers />);
+    render(<UsenetHarness />);
     expect(await screen.findByText("Down")).toBeTruthy();
     expect(screen.getByText(/connection refused/)).toBeTruthy();
     expect(screen.getByText(/after 5 failures. Next retry in/)).toBeTruthy();
@@ -664,7 +673,7 @@ describe("Servers screen", () => {
       }),
     );
     vi.stubGlobal("fetch", api.fetch);
-    render(<Servers />);
+    render(<UsenetHarness />);
     expect(await screen.findByText("Skipped")).toBeTruthy();
     expect(screen.getByText("Optional")).toBeTruthy();
     expect(screen.getByText(/skipped since .* after 3 failures/)).toBeTruthy();
@@ -688,7 +697,7 @@ describe("Servers screen", () => {
       }),
     );
     vi.stubGlobal("fetch", api.fetch);
-    render(<Servers />);
+    render(<UsenetHarness />);
     // The stats arrive after the card, so wait for the alert, not the badge.
     expect(
       await screen.findByText(/downloads are paused until it answers/),
@@ -854,10 +863,5 @@ describe("Servers screen", () => {
       }),
     ).toBeTruthy();
     expect(card("Charlie block")).toBeTruthy();
-  });
-
-  it("explains an empty list", async () => {
-    setup({ "GET /api/v1/servers": [] });
-    expect(await screen.findByText("No servers yet")).toBeTruthy();
   });
 });

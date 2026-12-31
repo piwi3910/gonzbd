@@ -362,7 +362,6 @@ export const frShell = {
   "app.route.remoteSources": "Sources distantes",
   "app.route.webSites": "Sites web",
   "app.route.sources": "Sources",
-  "protocols.sources.aria": "Protocoles",
   "protocols.sources.trouble": "Un protocole demande votre attention",
   "protocols.notSetUp": "Non configuré",
   "protocols.setup.title": "Configurer {protocol}",
@@ -374,14 +373,6 @@ export const frShell = {
     "Ajoutez ci-dessous un emplacement FTP, SFTP, WebDAV ou S3. Gonzo en liste les fichiers, les télécharge et peut surveiller un dossier pour en trouver de nouveaux.",
   "protocols.setup.webSites":
     "Aucun site n'a encore ses propres en-têtes ou son propre cookie. Les fichiers web se téléchargent sans : n'ajoutez un site ci-dessous que s'il demande un cookie de connexion ou un en-tête.",
-  "protocols.sub.bittorrent":
-    "Route réseau et VPN, partage et indexeurs Torznab utilisés pour chercher des torrents",
-  "protocols.sub.debrid":
-    "Comptes des services debrid qui récupèrent pour vous les torrents et les liens d'hébergeurs",
-  "protocols.sub.remoteSources":
-    "Emplacements FTP, SFTP, WebDAV et S3 à télécharger",
-  "protocols.sub.webSites":
-    "Comment les fichiers web sont téléchargés, et les en-têtes et le cookie de chaque site",
   "protocols.bittorrent.qbit": "qBittorrent API",
   "shell.health.aria": "État des protocoles",
   "shell.health.torrentVpn": "BitTorrent : VPN actif",

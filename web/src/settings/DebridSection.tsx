@@ -122,7 +122,20 @@ function HealthDetails({ a }: { a: DebridAccount }) {
  * with a test that asks the service who the token belongs to. Each account shows its health
  * (GONZBD-295) and how many jobs may run at it at once.
  */
-export function DebridSection({ push }: { push: Push }) {
+export function DebridSection({
+  push,
+  focus,
+  adding,
+  onChanged,
+}: {
+  push: Push;
+  /** Shows only the account with this id (the Sources page's selected source). */
+  focus?: string;
+  /** Shows only the form that adds an account. */
+  adding?: boolean;
+  /** Called after an account was added, changed or removed. */
+  onChanged?: () => void;
+}) {
   const [accounts, setAccounts] = useState<DebridAccount[] | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [name, setName] = useState("");
@@ -158,6 +171,10 @@ export function DebridSection({ push }: { push: Push }) {
   useEffect(() => {
     void load();
   }, [load]);
+  const reload = async () => {
+    await load();
+    onChanged?.();
+  };
 
   const label = (id: string) => services.find((s) => s.id === id)?.label ?? id;
 
@@ -224,7 +241,7 @@ export function DebridSection({ push }: { push: Push }) {
       setToken("");
       setSlots("0");
       push({ tone: "good", title: t("settings.debrid.saved") });
-      await load();
+      await reload();
     } catch (e) {
       const f = errorField(e);
       if (f === "name" || f === "token" || f === "slots")
@@ -253,7 +270,7 @@ export function DebridSection({ push }: { push: Push }) {
           },
         },
       );
-      await load();
+      await reload();
     } catch (e) {
       push({
         tone: "bad",
@@ -272,7 +289,7 @@ export function DebridSection({ push }: { push: Push }) {
         },
       );
       push({ tone: "good", title: t("settings.debrid.removed") });
-      await load();
+      await reload();
     } catch (e) {
       push({
         tone: "bad",
@@ -283,31 +300,36 @@ export function DebridSection({ push }: { push: Push }) {
   }
 
   if (unavailable) return null;
+  const rows = adding
+    ? []
+    : (accounts ?? []).filter((a) => !focus || a.id === focus);
   return (
     <SettingsSection
       title={t("settings.debrid.title")}
-      description={t("settings.debrid.description")}
+      description={focus ? undefined : t("settings.debrid.description")}
       form
       footer={
-        <>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!token.trim()}
-            onClick={() => void test({ service, token: token.trim() })}
-          >
-            {t("settings.debrid.testToken")}
-          </Button>
-          <Button size="sm" icon="check" onClick={() => void save()}>
-            {t("settings.debrid.save")}
-          </Button>
-        </>
+        focus ? undefined : (
+          <>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!token.trim()}
+              onClick={() => void test({ service, token: token.trim() })}
+            >
+              {t("settings.debrid.testToken")}
+            </Button>
+            <Button size="sm" icon="check" onClick={() => void save()}>
+              {t("settings.debrid.save")}
+            </Button>
+          </>
+        )
       }
     >
-      {accounts !== null && accounts.length === 0 && (
+      {accounts !== null && accounts.length === 0 && !focus && !adding && (
         <p className="gz-set-note">{t("settings.debrid.none")}</p>
       )}
-      {(accounts ?? []).map((a) => (
+      {rows.map((a) => (
         <div key={a.id}>
           <SettingsRow label={a.name} description={label(a.service)}>
             {a.health && (
@@ -351,43 +373,45 @@ export function DebridSection({ push }: { push: Push }) {
           <HealthDetails a={a} />
         </div>
       ))}
-      <div
-        className="gz-set-grid"
-        role="form"
-        aria-label={t("settings.debrid.title")}
-      >
-        <Input
-          label={t("settings.debrid.name")}
-          value={name}
-          error={errors.name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <Select
-          label={t("settings.debrid.service")}
-          options={services.map((s) => ({ value: s.id, label: s.label }))}
-          value={service}
-          onChange={(e) => setService(e.target.value)}
-        />
-        <Input
-          label={t("settings.debrid.token")}
-          mono
-          type="password"
-          autoComplete="off"
-          value={token}
-          error={errors.token}
-          hint={errors.token ? undefined : t("settings.debrid.token.hint")}
-          onChange={(e) => setToken(e.target.value)}
-        />
-        <Input
-          label={t("settings.debrid.slots")}
-          mono
-          inputMode="numeric"
-          value={slots}
-          error={errors.slots}
-          hint={errors.slots ? undefined : t("settings.debrid.slots.hint")}
-          onChange={(e) => setSlots(e.target.value)}
-        />
-      </div>
+      {!focus && (
+        <div
+          className="gz-set-grid"
+          role="form"
+          aria-label={t("settings.debrid.title")}
+        >
+          <Input
+            label={t("settings.debrid.name")}
+            value={name}
+            error={errors.name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <Select
+            label={t("settings.debrid.service")}
+            options={services.map((s) => ({ value: s.id, label: s.label }))}
+            value={service}
+            onChange={(e) => setService(e.target.value)}
+          />
+          <Input
+            label={t("settings.debrid.token")}
+            mono
+            type="password"
+            autoComplete="off"
+            value={token}
+            error={errors.token}
+            hint={errors.token ? undefined : t("settings.debrid.token.hint")}
+            onChange={(e) => setToken(e.target.value)}
+          />
+          <Input
+            label={t("settings.debrid.slots")}
+            mono
+            inputMode="numeric"
+            value={slots}
+            error={errors.slots}
+            hint={errors.slots ? undefined : t("settings.debrid.slots.hint")}
+            onChange={(e) => setSlots(e.target.value)}
+          />
+        </div>
+      )}
     </SettingsSection>
   );
 }

@@ -358,7 +358,6 @@ export const plShell = {
   "app.route.remoteSources": "Źródła zdalne",
   "app.route.webSites": "Strony WWW",
   "app.route.sources": "Źródła",
-  "protocols.sources.aria": "Protokoły",
   "protocols.sources.trouble": "Protokół wymaga uwagi",
   "protocols.notSetUp": "Nie skonfigurowano",
   "protocols.setup.title": "Skonfiguruj: {protocol}",
@@ -370,14 +369,6 @@ export const plShell = {
     "Dodaj poniżej lokalizację FTP, SFTP, WebDAV lub S3. Gonzo wyświetla jej pliki, pobiera je i może obserwować folder pod kątem nowych plików.",
   "protocols.setup.webSites":
     "Żadna strona nie ma jeszcze własnych nagłówków ani ciasteczka. Pliki z sieci pobierają się bez nich: dodaj stronę poniżej tylko wtedy, gdy wymaga ciasteczka logowania lub nagłówka.",
-  "protocols.sub.bittorrent":
-    "Trasa sieciowa i VPN, udostępnianie oraz indeksery Torznab używane do wyszukiwania torrentów",
-  "protocols.sub.debrid":
-    "Konta usług debrid, które pobierają dla Ciebie torrenty i linki hostingów",
-  "protocols.sub.remoteSources":
-    "Lokalizacje FTP, SFTP, WebDAV i S3, z których można pobierać",
-  "protocols.sub.webSites":
-    "Jak pobierane są pliki z sieci oraz jakie nagłówki i ciasteczko dostaje każda strona",
   "protocols.bittorrent.qbit": "qBittorrent API",
   "shell.health.aria": "Stan protokołów",
   "shell.health.torrentVpn": "BitTorrent: VPN działa",
