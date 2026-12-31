@@ -47,10 +47,17 @@ The heading of a section links to the tab of the protocol on Sources.
 
 Until the state of the protocols has arrived, only the Usenet section is shown.
 
+The cards sit on a twelve-column grid and pack like bricks: a tall card does not stretch the cards next to it,
+and a card that fits a gap takes it. A card with a single figure (speed, remaining, post-processing, completed today,
+article health, connections and the figures of each protocol) is two columns wide, so six of them make one row of
+totals. The density of Settings, General, Appearance sets the spacing: at **Compact** the cards are tighter, the
+throughput chart is lower, the queue card lists five jobs (eight at Comfortable) with each job's name and details on
+one line, and an Overview of totals, throughput, downloads by protocol and queue fits one 1440 x 900 screen.
+
 **Customize** switches the Overview itself into edit mode (the address is `#/customize`; an old
 link or bookmark to it opens the Overview in edit mode). It is the same grid with the same live
 cards at their real sizes and places, not a preview. Every card gets a bar above it with a drag
-handle, the width (S, M or L) and **Hide**. Drag a card by its handle and the other cards make room
+handle, the width (S, M or L) and **Hide**; a narrow card keeps its name on the card, not in the bar. Drag a card by its handle and the other cards make room
 as you go; the card you are holding stays in the grid as a highlighted outline that shows where it
 will land. With the keyboard, focus the handle and press the arrow keys to move the card one place
 (the move is announced to screen readers); on a phone or a touch screen the bar also has move

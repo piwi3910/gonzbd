@@ -56,7 +56,6 @@ export const dashboard = {
   "dashboard.dashboard.downloaded": "Downloaded",
   "dashboard.dashboard.drag": "drag rows to reorder",
   "dashboard.dashboard.eta": "ETA {eta} at current speed",
-  "dashboard.dashboard.eyebrow": "Download client",
   "dashboard.dashboard.filter.aria": "Filter queue",
   "dashboard.dashboard.filter.placeholder": "Filter by name or category",
   "dashboard.dashboard.health": "Article health",

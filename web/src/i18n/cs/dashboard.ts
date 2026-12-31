@@ -58,7 +58,6 @@ export const csDashboard = {
   "dashboard.dashboard.downloaded": "Staženo",
   "dashboard.dashboard.drag": "přetažením řádků změníte pořadí",
   "dashboard.dashboard.eta": "Zbývá {eta} při současné rychlosti",
-  "dashboard.dashboard.eyebrow": "Klient pro stahování",
   "dashboard.dashboard.filter.aria": "Filtrovat frontu",
   "dashboard.dashboard.filter.placeholder":
     "Filtrovat podle názvu nebo kategorie",

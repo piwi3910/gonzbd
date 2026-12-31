@@ -59,7 +59,6 @@ export const deDashboard = {
   "dashboard.dashboard.downloaded": "Heruntergeladen",
   "dashboard.dashboard.drag": "Zeilen zum Umsortieren ziehen",
   "dashboard.dashboard.eta": "Noch {eta} bei aktueller Geschwindigkeit",
-  "dashboard.dashboard.eyebrow": "Download-Client",
   "dashboard.dashboard.filter.aria": "Warteschlange filtern",
   "dashboard.dashboard.filter.placeholder": "Nach Name oder Kategorie filtern",
   "dashboard.dashboard.health": "Artikelzustand",

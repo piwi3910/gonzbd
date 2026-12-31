@@ -58,7 +58,6 @@ export const itDashboard = {
   "dashboard.dashboard.downloaded": "Scaricato",
   "dashboard.dashboard.drag": "trascinare le righe per riordinare",
   "dashboard.dashboard.eta": "ETA {eta} alla velocità attuale",
-  "dashboard.dashboard.eyebrow": "Client di download",
   "dashboard.dashboard.filter.aria": "Filtra la coda",
   "dashboard.dashboard.filter.placeholder": "Filtra per nome o categoria",
   "dashboard.dashboard.health": "Integrità degli articoli",

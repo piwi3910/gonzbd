@@ -477,7 +477,6 @@
   "dashboard.dashboard.downloaded": "已下载",
   "dashboard.dashboard.drag": "拖动行以重新排序",
   "dashboard.dashboard.eta": "按当前速度预计剩余 {eta}",
-  "dashboard.dashboard.eyebrow": "下载客户端",
   "dashboard.dashboard.filter.aria": "筛选队列",
   "dashboard.dashboard.filter.placeholder": "按名称或分类筛选",
   "dashboard.dashboard.health": "文章健康度",

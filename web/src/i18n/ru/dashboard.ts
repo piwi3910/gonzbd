@@ -58,7 +58,6 @@ export const ruDashboard = {
   "dashboard.dashboard.downloaded": "Загружено",
   "dashboard.dashboard.drag": "перетащите строки, чтобы изменить порядок",
   "dashboard.dashboard.eta": "Осталось {eta} при текущей скорости",
-  "dashboard.dashboard.eyebrow": "Клиент загрузки",
   "dashboard.dashboard.filter.aria": "Фильтр очереди",
   "dashboard.dashboard.filter.placeholder": "Фильтр по имени или категории",
   "dashboard.dashboard.health": "Состояние статей",

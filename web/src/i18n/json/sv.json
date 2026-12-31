@@ -477,7 +477,6 @@
   "dashboard.dashboard.downloaded": "Nedladdat",
   "dashboard.dashboard.drag": "dra rader för att ändra ordning",
   "dashboard.dashboard.eta": "Beräknad tid {eta} med nuvarande hastighet",
-  "dashboard.dashboard.eyebrow": "Nedladdningsklient",
   "dashboard.dashboard.filter.aria": "Filtrera kön",
   "dashboard.dashboard.filter.placeholder": "Filtrera på namn eller kategori",
   "dashboard.dashboard.health": "Artikelhälsa",

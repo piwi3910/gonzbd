@@ -477,7 +477,6 @@
   "dashboard.dashboard.downloaded": "Téléchargé",
   "dashboard.dashboard.drag": "faites glisser les lignes pour les réorganiser",
   "dashboard.dashboard.eta": "Fin estimée dans {eta} à la vitesse actuelle",
-  "dashboard.dashboard.eyebrow": "Client de téléchargement",
   "dashboard.dashboard.filter.aria": "Filtrer la file d'attente",
   "dashboard.dashboard.filter.placeholder": "Filtrer par nom ou catégorie",
   "dashboard.dashboard.health": "Santé des articles",
