@@ -55,10 +55,10 @@ the reason and is never run.
 
 ## The plugin manager
 
-Settings > Plugins lists every plugin with its state (running, off, switched off
+Settings > Plugins lists every plugin in a table with its state (running, off, switched off
 after failures, unusable), its kind, where it came from and how its signature
 fared. Select a plugin to see its description, what it may do (capabilities,
-hosts, hooks), where it came from, its resource use and its log; from there you
+hosts, hooks, and how many hosts it may reach on the network), where it came from, its resource use and its log; from there you
 enable or disable it, update it, make new credentials for a remote plugin or
 remove it. Everything that changes what code runs needs an admin; a viewer sees
 the list, the use and the log.
@@ -184,7 +184,7 @@ Plugins > Trusted keys (or `POST /api/v1/plugin-trust-keys`). The outcome is one
 | Unknown key | It is signed with a key you do not trust, so Gonzo cannot check it.                                 | The same as unsigned, and it names the key id |
 | Invalid     | The signature does not match the package: it was changed after signing, or the signature is forged. | Nothing: it is refused, there is no override  |
 
-Settings > General has **Allow unsigned plugins** (`allow_unsigned_plugins` of `PUT /api/v1/settings/general`),
+Settings > Plugins has a **Plugin policy** panel with the switch **Allow unsigned plugins** (it is the same setting as the one in Settings > General), (`allow_unsigned_plugins` of `PUT /api/v1/settings/general`),
 off until you turn it on. While it is off, a package that is not signed by a trusted key (unsigned, or signed with
 a key you do not trust) cannot be installed or updated: staging and confirming answer 403 with the reason
 `unsigned_plugins_not_allowed`, and a remote plugin installed from a manifest address is refused too, because it is

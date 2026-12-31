@@ -5,7 +5,7 @@ import {
   Button,
   IconButton,
   Modal,
-  SettingsSection,
+  SettingsRow,
   Switch,
 } from "../ds/index.ts";
 import {
@@ -15,7 +15,8 @@ import {
   formatNumber,
 } from "../format.ts";
 import { t } from "../i18n/index.ts";
-import { DataTable } from "../v2/index.ts";
+import { DataTable, Panel } from "../v2/index.ts";
+import "./v2users.css";
 import { ConfirmDialog } from "../ui/ConfirmDialog.tsx";
 import { LoadState, type Push } from "./common.tsx";
 import { V2Box as Box } from "./V2Box.tsx";
@@ -156,6 +157,56 @@ function PluginLog({ id }: { id: string }) {
   );
 }
 
+/** The instance rule on packages that are not signed by a trusted key: refused unless this is on. */
+function PluginPolicy({ push, viewer }: { push: Push; viewer: boolean }) {
+  const g = useLoad<{ allow_unsigned_plugins?: boolean }>(
+    "/api/v1/settings/general",
+  );
+  const [busy, setBusy] = useState(false);
+  async function set(on: boolean) {
+    setBusy(true);
+    try {
+      const next = await api<{ allow_unsigned_plugins?: boolean }>(
+        "/api/v1/settings/general",
+        { method: "PUT", body: { allow_unsigned_plugins: on } },
+      );
+      g.set({ ...g.data, allow_unsigned_plugins: next.allow_unsigned_plugins });
+      push({
+        tone: "good",
+        title: on
+          ? t("v2users.plugins.unsigned.on")
+          : t("v2users.plugins.unsigned.off"),
+      });
+    } catch (e) {
+      push({
+        tone: "bad",
+        title: t("common.couldNotSave"),
+        body: errorText(e),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Panel
+      title={t("v2users.plugins.policy.title")}
+      subtitle={t("v2users.plugins.policy.sub")}
+    >
+      <SettingsRow
+        label={t("settings.general.allowUnsignedPlugins")}
+        description={t("settings.general.allowUnsignedPlugins.hint")}
+      >
+        <Switch
+          aria-label={t("settings.general.allowUnsignedPlugins")}
+          checked={g.data?.allow_unsigned_plugins ?? false}
+          disabled={viewer || busy || !g.data}
+          onChange={(e) => void set(e.target.checked)}
+        />
+      </SettingsRow>
+    </Panel>
+  );
+}
+
 function PluginDetail({
   id,
   viewer,
@@ -196,12 +247,10 @@ function PluginDetail({
     p.install.source !== "file" &&
     !!p.install.source_url;
   return (
-    <SettingsSection
+    <Panel
       title={t("settings.pluginMgr.detail.about", { name: p.name })}
-      description={
-        p.description || t("settings.pluginMgr.detail.noDescription")
-      }
-      footer={
+      subtitle={p.description || t("settings.pluginMgr.detail.noDescription")}
+      actions={
         <>
           <Button
             variant="ghost"
@@ -320,6 +369,11 @@ function PluginDetail({
 
         <h3 className="gz-plug-h">{t("settings.pluginMgr.detail.asks")}</h3>
         <RequestList requested={requestedOf(p)} />
+        <p className="gz-set-note" data-testid="plugin-network">
+          {p.hosts.length > 0
+            ? t("v2users.plugins.network.granted", { count: p.hosts.length })
+            : t("v2users.plugins.network.none")}
+        </p>
 
         <h3 className="gz-plug-h">{t("settings.pluginMgr.detail.source")}</h3>
         {p.install ? (
@@ -385,7 +439,7 @@ function PluginDetail({
         )}
         <PluginLog key={`${id}-${tick}`} id={id} />
       </div>
-    </SettingsSection>
+    </Panel>
   );
 }
 
@@ -647,6 +701,7 @@ export function PluginsPane({ push }: { push: Push }) {
 
   return (
     <>
+      <PluginPolicy push={push} viewer={viewer} />
       <Box
         title={t("settings.pluginMgr.title")}
         sub={t("settings.pluginMgr.sub")}

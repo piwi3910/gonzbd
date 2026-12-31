@@ -1,5 +1,6 @@
 import { t } from "../i18n/index.ts";
 import { DataTable } from "../v2/index.ts";
+import "./v2users.css";
 import { useEffect, useState } from "react";
 import { api, apiDownload } from "../api/client.ts";
 import {
@@ -280,7 +281,9 @@ function BackupsCard({
                 id: "made",
                 width: "20%",
                 header: t("settings.backupPane.col.made"),
-                cell: (b) => <span className="gz-mono">{madeLabel(b.created_at)}</span>,
+                cell: (b) => (
+                  <span className="gz-mono">{madeLabel(b.created_at)}</span>
+                ),
               },
               {
                 id: "size",
@@ -288,7 +291,9 @@ function BackupsCard({
                 align: "end",
                 hideBelow: "sm",
                 header: t("settings.backupPane.col.size"),
-                cell: (b) => <span className="gz-mono">{sizeLabel(b.size)}</span>,
+                cell: (b) => (
+                  <span className="gz-mono">{sizeLabel(b.size)}</span>
+                ),
               },
               {
                 id: "kind",
@@ -701,15 +706,59 @@ function ImportCard() {
     });
   }
   if (last.error) text = t("settings.backupPane.import.loadFailed");
+  const clients: { id: string; name: string; what: string }[] = [
+    {
+      id: "sabnzbd",
+      name: "SABnzbd",
+      what: t("settings.backupPane.import.sub"),
+    },
+    {
+      id: "qbittorrent",
+      name: "qBittorrent",
+      what: t("v2users.import.qbittorrent"),
+    },
+    { id: "nzbget", name: "NZBGet", what: t("v2users.import.nzbget") },
+    {
+      id: "transmission",
+      name: "Transmission",
+      what: t("v2users.import.transmission"),
+    },
+    {
+      id: "jdownloader",
+      name: "JDownloader",
+      what: t("v2users.import.jdownloader"),
+    },
+  ];
   return (
     <Box
       pad
-      title={t("settings.backupPane.import.title")}
-      sub={t("settings.backupPane.import.sub")}
+      title={t("v2users.import.title")}
+      sub={t("v2users.import.sub")}
       actions={
         <a href={hrefFor("import")}>{t("settings.backupPane.import.open")}</a>
       }
     >
+      <ul className="gz-set-clients">
+        {clients.map((c) => (
+          <li key={c.id}>
+            <span>
+              <b>{c.name}</b>
+              <small>{c.what}</small>
+            </span>
+            <a
+              className="az-btn az-btn--secondary az-btn--sm"
+              href={`${hrefFor("import")}?client=${c.id}`}
+              aria-label={
+                c.id === "sabnzbd"
+                  ? t("settings.backupPane.import.title")
+                  : t("v2users.import.goAria", { client: c.name })
+              }
+            >
+              {t("v2users.import.go")}
+            </a>
+          </li>
+        ))}
+      </ul>
       <p className="gz-set-note">{text}</p>
     </Box>
   );
