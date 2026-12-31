@@ -180,9 +180,6 @@ export const jaSettingsB = {
   "settings.integrationsPane.anotherPath": "別のパス",
   "settings.integrationsPane.anotherPath.hint":
     "最も長く一致する Gonzo のパスが優先されます",
-  "settings.integrationsPane.clientsSeen": "確認されたクライアント",
-  "settings.integrationsPane.clientsSeen.hint":
-    "過去 {hours} 時間に API を呼び出したツール",
   "settings.integrationsPane.description":
     "他のツールは、下のキーを使って {where} の API から Gonzo にアクセスします。",
   "settings.integrationsPane.extraFolder": "追加フォルダ",
@@ -197,7 +194,6 @@ export const jaSettingsB = {
   "settings.integrationsPane.lastSeen": "最終確認: {list}",
   "settings.integrationsPane.noClient":
     "確認されたクライアントはまだありません",
-  "settings.integrationsPane.noneYet": "まだありません",
   "settings.integrationsPane.pathSeen": "ツールから見えるパス",
   "settings.integrationsPane.pathSeen.hint":
     "ツールのコンテナがダウンロード先を別の場所にマウントしている場合に指定します",
@@ -783,11 +779,8 @@ export const jaSettingsB = {
   "settings.settings.backupMade": "バックアップを作成しました",
   "settings.settings.backupMade.body":
     "{name} は「バックアップとインポート」の一覧にあります。",
-  "settings.settings.eyebrow": "設定",
   "settings.settings.importIni": "sabnzbd.ini をインポート",
   "settings.settings.notBuilt": "このペインはまだ作成されていません。",
-  "settings.settings.sub":
-    "変更は保存すると反映されます。各セクションに影響範囲が表示されます",
   "settings.settings.title": "設定",
   "settings.notifLog.event.debridPremium": "debridのプレミアムが終了間近",
   "settings.notifLog.event.seedingGoal": "シード目標に到達しました",

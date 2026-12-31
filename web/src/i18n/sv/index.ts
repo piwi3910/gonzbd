@@ -30,6 +30,7 @@ import { svShell } from "./shell.ts";
 import { svStatistics } from "./statistics.ts";
 import { svTabstatus } from "./tabstatus.ts";
 import { svV2Settings } from "./v2Settings.ts";
+import { svV2Notify } from "./v2Notify.ts";
 
 // The Swedish catalogue, loaded when Swedish is chosen.
 const sv = {
@@ -64,6 +65,7 @@ const sv = {
   ...svStatistics,
   ...svTabstatus,
   ...svV2Settings,
+  ...svV2Notify,
 } satisfies Catalogue;
 
 export default sv;

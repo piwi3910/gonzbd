@@ -30,6 +30,7 @@ import { zhCNShell } from "./shell.ts";
 import { zhCNStatistics } from "./statistics.ts";
 import { zhCNTabstatus } from "./tabstatus.ts";
 import { zhCnV2Settings } from "./v2Settings.ts";
+import { zhCNV2Notify } from "./v2Notify.ts";
 
 // The Chinese (Simplified) catalogue, loaded when Chinese is chosen.
 const zhCN = {
@@ -64,6 +65,7 @@ const zhCN = {
   ...zhCNStatistics,
   ...zhCNTabstatus,
   ...zhCnV2Settings,
+  ...zhCNV2Notify,
 } satisfies Catalogue;
 
 export default zhCN;

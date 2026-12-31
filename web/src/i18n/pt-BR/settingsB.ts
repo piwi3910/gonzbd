@@ -188,9 +188,6 @@ export const ptBRSettingsB = {
   "settings.integrationsPane.anotherPath": "Outro caminho",
   "settings.integrationsPane.anotherPath.hint":
     "Vale o caminho do Gonzo que corresponde por mais caracteres",
-  "settings.integrationsPane.clientsSeen": "Clientes vistos",
-  "settings.integrationsPane.clientsSeen.hint":
-    "Ferramentas que chamaram a API nas últimas {hours} h",
   "settings.integrationsPane.description":
     "Outras ferramentas acessam o Gonzo pela API dele em {where}, com a chave abaixo.",
   "settings.integrationsPane.extraFolder": "Pasta extra",
@@ -205,7 +202,6 @@ export const ptBRSettingsB = {
     "Não foi possível carregar as chaves de API",
   "settings.integrationsPane.lastSeen": "Visto por último: {list}",
   "settings.integrationsPane.noClient": "Nenhum cliente visto ainda",
-  "settings.integrationsPane.noneYet": "Nenhum ainda",
   "settings.integrationsPane.pathSeen": "Caminho visto pela ferramenta",
   "settings.integrationsPane.pathSeen.hint":
     "Quando o contêiner da ferramenta monta os downloads em outro lugar",
@@ -804,11 +800,8 @@ export const ptBRSettingsB = {
   "settings.settings.backupMade": "Backup feito",
   "settings.settings.backupMade.body":
     "{name} está na lista em Backup e importação.",
-  "settings.settings.eyebrow": "Configuração",
   "settings.settings.importIni": "Importar sabnzbd.ini",
   "settings.settings.notBuilt": "Este painel ainda não foi construído.",
-  "settings.settings.sub":
-    "As alterações valem quando salvas; cada seção mostra o que ela afeta",
   "settings.settings.title": "Configurações",
   "settings.notifLog.event.debridPremium": "Premium do debrid terminando",
   "settings.notifLog.event.seedingGoal": "Meta de semeadura atingida",

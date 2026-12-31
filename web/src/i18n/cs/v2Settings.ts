@@ -11,7 +11,7 @@ export const csV2Settings = {
   "settings.v2.sub.pp":
     "Co se stane se stahováním po dokončení: oprava, rozbalení a hesla",
   "settings.v2.sub.arr":
-    "Propojte Sonarr, Radarr a Prowlarr přes API SABnzbd a qBittorrent",
+    "Propojte své mediální aplikace přes API SABnzbd a qBittorrent",
   "settings.v2.sub.notify":
     "Kde vám Gonzo dává vědět, co se stalo: kanály, události, upozornění na kvótu, webhooky a push",
   "settings.v2.sub.plugins":

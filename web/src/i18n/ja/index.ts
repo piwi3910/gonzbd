@@ -30,6 +30,7 @@ import { jaShell } from "./shell.ts";
 import { jaStatistics } from "./statistics.ts";
 import { jaTabstatus } from "./tabstatus.ts";
 import { jaV2Settings } from "./v2Settings.ts";
+import { jaV2Notify } from "./v2Notify.ts";
 
 // The Japanese catalogue, loaded when Japanese is chosen.
 const ja = {
@@ -64,6 +65,7 @@ const ja = {
   ...jaStatistics,
   ...jaTabstatus,
   ...jaV2Settings,
+  ...jaV2Notify,
 } satisfies Catalogue;
 
 export default ja;

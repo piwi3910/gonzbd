@@ -11,7 +11,7 @@ export const svV2Settings = {
   "settings.v2.sub.pp":
     "Vad som händer med en nedladdning när den är klar: reparation, uppackning och lösenord",
   "settings.v2.sub.arr":
-    "Anslut Sonarr, Radarr och Prowlarr via API:erna för SABnzbd och qBittorrent",
+    "Anslut dina mediaappar via API:erna för SABnzbd och qBittorrent",
   "settings.v2.sub.notify":
     "Där Gonzo berättar vad som hänt: kanaler, händelser, kvotvarningar, webhooks och push",
   "settings.v2.sub.plugins":

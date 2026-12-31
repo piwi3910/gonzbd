@@ -11,7 +11,7 @@ export const ruV2Settings = {
   "settings.v2.sub.pp":
     "Что происходит с загрузкой после завершения: восстановление, распаковка и пароли",
   "settings.v2.sub.arr":
-    "Подключите Sonarr, Radarr и Prowlarr через API SABnzbd и qBittorrent",
+    "Подключите свои медиаприложения через API SABnzbd и qBittorrent",
   "settings.v2.sub.notify":
     "Где Gonzo сообщает о событиях: каналы, события, предупреждения о квоте, вебхуки и push",
   "settings.v2.sub.plugins":

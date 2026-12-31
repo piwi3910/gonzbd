@@ -30,6 +30,7 @@ import { plShell } from "./shell.ts";
 import { plStatistics } from "./statistics.ts";
 import { plTabstatus } from "./tabstatus.ts";
 import { plV2Settings } from "./v2Settings.ts";
+import { plV2Notify } from "./v2Notify.ts";
 
 // The Polish catalogue, loaded when Polish is chosen.
 const pl = {
@@ -64,6 +65,7 @@ const pl = {
   ...plStatistics,
   ...plTabstatus,
   ...plV2Settings,
+  ...plV2Notify,
 } satisfies Catalogue;
 
 export default pl;

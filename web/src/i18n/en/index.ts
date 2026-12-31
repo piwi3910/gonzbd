@@ -29,6 +29,7 @@ import { shell } from "./shell.ts";
 import { statistics } from "./statistics.ts";
 import { tabstatus } from "./tabstatus.ts";
 import { v2Settings } from "./v2Settings.ts";
+import { v2Notify } from "./v2Notify.ts";
 
 /** The English catalogue: the source, and the definition of every key. */
 export const en = {
@@ -63,6 +64,7 @@ export const en = {
   ...statistics,
   ...tabstatus,
   ...v2Settings,
+  ...v2Notify,
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -119,7 +119,7 @@ describe("Unsaved changes", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Save bandwidth limit" }),
     );
-    await waitFor(() => screen.getByText("Could not save"));
+    await waitFor(() => screen.getByText("x"));
     expect(
       screen.getByRole("region", { name: "Unsaved changes" }),
     ).toBeTruthy();

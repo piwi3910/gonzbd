@@ -167,9 +167,6 @@ export const zhCNSettingsB = {
   "settings.integrationsPane.addMapping": "添加另一个路径映射",
   "settings.integrationsPane.anotherPath": "另一个路径",
   "settings.integrationsPane.anotherPath.hint": "匹配最长的 Gonzo 路径优先",
-  "settings.integrationsPane.clientsSeen": "已见到的客户端",
-  "settings.integrationsPane.clientsSeen.hint":
-    "最近 {hours} 小时内调用过 API 的工具",
   "settings.integrationsPane.description":
     "其他工具通过 {where} 的 API 和下方的密钥访问 Gonzo。",
   "settings.integrationsPane.extraFolder": "额外文件夹",
@@ -182,7 +179,6 @@ export const zhCNSettingsB = {
   "settings.integrationsPane.keysFailed": "无法加载 API 密钥",
   "settings.integrationsPane.lastSeen": "最近见到：{list}",
   "settings.integrationsPane.noClient": "尚未见到客户端",
-  "settings.integrationsPane.noneYet": "暂无",
   "settings.integrationsPane.pathSeen": "工具看到的路径",
   "settings.integrationsPane.pathSeen.hint":
     "当工具的容器将下载挂载到其他位置时",
@@ -720,10 +716,8 @@ export const zhCNSettingsB = {
   "settings.settings.backupFailed": "备份失败",
   "settings.settings.backupMade": "备份已创建",
   "settings.settings.backupMade.body": "{name} 已在“备份和导入”的列表中。",
-  "settings.settings.eyebrow": "配置",
   "settings.settings.importIni": "导入 sabnzbd.ini",
   "settings.settings.notBuilt": "此面板尚未构建。",
-  "settings.settings.sub": "更改在保存时生效；每个部分都会显示它影响的内容",
   "settings.settings.title": "设置",
   "settings.notifLog.event.debridPremium": "debrid 会员即将到期",
   "settings.notifLog.event.seedingGoal": "已达到做种目标",

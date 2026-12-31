@@ -30,6 +30,7 @@ import { ruShell } from "./shell.ts";
 import { ruStatistics } from "./statistics.ts";
 import { ruTabstatus } from "./tabstatus.ts";
 import { ruV2Settings } from "./v2Settings.ts";
+import { ruV2Notify } from "./v2Notify.ts";
 
 // The Russian catalogue, loaded when Russian is chosen.
 const ru = {
@@ -64,6 +65,7 @@ const ru = {
   ...ruStatistics,
   ...ruTabstatus,
   ...ruV2Settings,
+  ...ruV2Notify,
 } satisfies Catalogue;
 
 export default ru;

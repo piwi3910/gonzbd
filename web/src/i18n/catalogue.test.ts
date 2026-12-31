@@ -442,6 +442,8 @@ const USENET_SECTIONS: Record<string, string> = {
 
 /** The other strings that say one of the words, each with the reason it has to. */
 const USENET_OK: Record<string, string> = {
+  // The two scopes of an API key: the NZB-only key may add NZBs and nothing else (the name of the scope).
+  "v2n.arr.access.nzbOnly": "the name of the NZB-only scope of an API key",
   // The sign-in page says in one line which protocols Gonzo downloads from (G2Login).
   "auth.login.tagline":
     "the sign-in line names every protocol Gonzo downloads from",

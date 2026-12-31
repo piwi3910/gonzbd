@@ -184,9 +184,6 @@ export const ruSettingsB = {
   "settings.integrationsPane.anotherPath": "Другой путь",
   "settings.integrationsPane.anotherPath.hint":
     "Побеждает самый длинный совпадающий путь Gonzo",
-  "settings.integrationsPane.clientsSeen": "Замеченные клиенты",
-  "settings.integrationsPane.clientsSeen.hint":
-    "Инструменты, обращавшиеся к API за последние {hours} ч",
   "settings.integrationsPane.description":
     "Другие инструменты обращаются к Gonzo через его API по адресу {where} с ключом ниже.",
   "settings.integrationsPane.extraFolder": "Дополнительная папка",
@@ -200,7 +197,6 @@ export const ruSettingsB = {
   "settings.integrationsPane.keysFailed": "Не удалось загрузить ключи API",
   "settings.integrationsPane.lastSeen": "Последние обращения: {list}",
   "settings.integrationsPane.noClient": "Клиентов пока не было",
-  "settings.integrationsPane.noneYet": "Пока нет",
   "settings.integrationsPane.pathSeen": "Путь, который видит инструмент",
   "settings.integrationsPane.pathSeen.hint":
     "Если контейнер инструмента монтирует загрузки в другое место",
@@ -787,11 +783,8 @@ export const ruSettingsB = {
   "settings.settings.backupMade": "Резервная копия создана",
   "settings.settings.backupMade.body":
     "{name} есть в списке в разделе «Резервные копии и импорт».",
-  "settings.settings.eyebrow": "Конфигурация",
   "settings.settings.importIni": "Импорт sabnzbd.ini",
   "settings.settings.notBuilt": "Этот раздел ещё не готов.",
-  "settings.settings.sub":
-    "Изменения применяются при сохранении; каждый раздел показывает, на что он влияет",
   "settings.settings.title": "Настройки",
   "settings.notifLog.event.debridPremium": "Премиум debrid заканчивается",
   "settings.notifLog.event.seedingGoal": "Цель раздачи достигнута",

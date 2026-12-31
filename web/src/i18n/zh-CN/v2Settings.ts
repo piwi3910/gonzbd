@@ -6,8 +6,7 @@ export const zhCnV2Settings = {
   "settings.v2.sub.protocols": "开启或关闭每个协议，设置其速度限制和做种目标",
   "settings.v2.sub.storage": "文件夹、分类、排序规则、监视文件夹以及清理内容",
   "settings.v2.sub.pp": "下载完成后会发生什么：修复、解压和密码",
-  "settings.v2.sub.arr":
-    "通过 SABnzbd 和 qBittorrent API 连接 Sonarr、Radarr 和 Prowlarr",
+  "settings.v2.sub.arr": "通过 SABnzbd 和 qBittorrent API 连接你的媒体应用",
   "settings.v2.sub.notify":
     "Gonzo 通知你发生了什么的方式：渠道、事件、配额提醒、Webhook 和推送",
   "settings.v2.sub.plugins": "安装插件，查看每个插件的权限，并决定信任谁",

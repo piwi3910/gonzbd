@@ -11,7 +11,7 @@ export const nlV2Settings = {
   "settings.v2.sub.pp":
     "Wat er met een download gebeurt als hij klaar is: herstel, uitpakken en wachtwoorden",
   "settings.v2.sub.arr":
-    "Koppel Sonarr, Radarr en Prowlarr via de SABnzbd- en qBittorrent-API",
+    "Koppel je media-apps via de SABnzbd- en qBittorrent-API",
   "settings.v2.sub.notify":
     "Waar Gonzo laat weten wat er gebeurde: kanalen, gebeurtenissen, quotawaarschuwingen, webhooks en push",
   "settings.v2.sub.plugins":

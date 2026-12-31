@@ -30,6 +30,7 @@ import { itShell } from "./shell.ts";
 import { itStatistics } from "./statistics.ts";
 import { itTabstatus } from "./tabstatus.ts";
 import { itV2Settings } from "./v2Settings.ts";
+import { itV2Notify } from "./v2Notify.ts";
 
 // The Italian catalogue, loaded when Dutch is chosen.
 const it = {
@@ -64,6 +65,7 @@ const it = {
   ...itStatistics,
   ...itTabstatus,
   ...itV2Settings,
+  ...itV2Notify,
 } satisfies Catalogue;
 
 export default it;

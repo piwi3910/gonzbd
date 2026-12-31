@@ -187,9 +187,6 @@ export const esSettingsB = {
   "settings.integrationsPane.anotherPath": "Otra ruta",
   "settings.integrationsPane.anotherPath.hint":
     "Gana la ruta de Gonzo que coincida más larga",
-  "settings.integrationsPane.clientsSeen": "Clientes detectados",
-  "settings.integrationsPane.clientsSeen.hint":
-    "Herramientas que llamaron a la API en las últimas {hours} h",
   "settings.integrationsPane.description":
     "Otras herramientas acceden a Gonzo mediante su API en {where}, con la clave que aparece abajo.",
   "settings.integrationsPane.extraFolder": "Carpeta adicional",
@@ -204,7 +201,6 @@ export const esSettingsB = {
     "No se pudieron cargar las claves de API",
   "settings.integrationsPane.lastSeen": "Visto por última vez: {list}",
   "settings.integrationsPane.noClient": "Aún no se ha detectado ningún cliente",
-  "settings.integrationsPane.noneYet": "Ninguno todavía",
   "settings.integrationsPane.pathSeen": "Ruta que ve la herramienta",
   "settings.integrationsPane.pathSeen.hint":
     "Cuando el contenedor de la herramienta monta las descargas en otro lugar",
@@ -814,11 +810,8 @@ export const esSettingsB = {
   "settings.settings.backupMade": "Copia de seguridad realizada",
   "settings.settings.backupMade.body":
     "{name} está en la lista de Copia de seguridad e importación.",
-  "settings.settings.eyebrow": "Configuración",
   "settings.settings.importIni": "Importar sabnzbd.ini",
   "settings.settings.notBuilt": "Este panel aún no está creado.",
-  "settings.settings.sub":
-    "Los cambios se aplican al guardar; cada sección muestra qué afecta",
   "settings.settings.title": "Configuración",
   "settings.notifLog.event.debridPremium": "El premium de debrid termina",
   "settings.notifLog.event.seedingGoal": "Objetivo de siembra alcanzado",

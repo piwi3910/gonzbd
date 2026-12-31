@@ -30,6 +30,7 @@ import { csShell } from "./shell.ts";
 import { csStatistics } from "./statistics.ts";
 import { csTabstatus } from "./tabstatus.ts";
 import { csV2Settings } from "./v2Settings.ts";
+import { csV2Notify } from "./v2Notify.ts";
 
 // The Czech catalogue, loaded when Czech is chosen.
 const cs = {
@@ -64,6 +65,7 @@ const cs = {
   ...csStatistics,
   ...csTabstatus,
   ...csV2Settings,
+  ...csV2Notify,
 } satisfies Catalogue;
 
 export default cs;

@@ -11,7 +11,7 @@ export const frV2Settings = {
   "settings.v2.sub.pp":
     "Ce qui arrive à un téléchargement terminé : réparation, extraction et mots de passe",
   "settings.v2.sub.arr":
-    "Connecter Sonarr, Radarr et Prowlarr via les API SABnzbd et qBittorrent",
+    "Connecter vos applications multimédia via les API SABnzbd et qBittorrent",
   "settings.v2.sub.notify":
     "Où Gonzo vous prévient : canaux, événements, alertes de quota, webhooks et notifications push",
   "settings.v2.sub.plugins":

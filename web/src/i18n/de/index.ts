@@ -30,6 +30,7 @@ import { deShell } from "./shell.ts";
 import { deStatistics } from "./statistics.ts";
 import { deTabstatus } from "./tabstatus.ts";
 import { deV2Settings } from "./v2Settings.ts";
+import { deV2Notify } from "./v2Notify.ts";
 
 // The German catalogue, loaded when German is chosen.
 const de = {
@@ -64,6 +65,7 @@ const de = {
   ...deStatistics,
   ...deTabstatus,
   ...deV2Settings,
+  ...deV2Notify,
 } satisfies Catalogue;
 
 export default de;

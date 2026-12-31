@@ -30,6 +30,7 @@ import { ptBRShell } from "./shell.ts";
 import { ptBRStatistics } from "./statistics.ts";
 import { ptBRTabstatus } from "./tabstatus.ts";
 import { ptBrV2Settings } from "./v2Settings.ts";
+import { ptBRV2Notify } from "./v2Notify.ts";
 
 // The Brazilian Portuguese catalogue, loaded when Brazilian Portuguese is chosen.
 const ptBR = {
@@ -64,6 +65,7 @@ const ptBR = {
   ...ptBRStatistics,
   ...ptBRTabstatus,
   ...ptBrV2Settings,
+  ...ptBRV2Notify,
 } satisfies Catalogue;
 
 export default ptBR;

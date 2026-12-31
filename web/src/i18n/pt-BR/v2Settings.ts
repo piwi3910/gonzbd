@@ -11,7 +11,7 @@ export const ptBrV2Settings = {
   "settings.v2.sub.pp":
     "O que acontece com um download depois de concluído: reparo, extração e senhas",
   "settings.v2.sub.arr":
-    "Conecte Sonarr, Radarr e Prowlarr pelas APIs do SABnzbd e do qBittorrent",
+    "Conecte seus apps de mídia pelas APIs do SABnzbd e do qBittorrent",
   "settings.v2.sub.notify":
     "Onde o Gonzo avisa o que aconteceu: canais, eventos, alertas de cota, webhooks e push",
   "settings.v2.sub.plugins":

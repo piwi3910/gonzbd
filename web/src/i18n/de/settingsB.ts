@@ -190,9 +190,6 @@ export const deSettingsB = {
   "settings.integrationsPane.anotherPath": "Weiterer Pfad",
   "settings.integrationsPane.anotherPath.hint":
     "Der am längsten passende Gonzo-Pfad gewinnt",
-  "settings.integrationsPane.clientsSeen": "Gesehene Clients",
-  "settings.integrationsPane.clientsSeen.hint":
-    "Tools, die die API in den letzten {hours} Std. aufgerufen haben",
   "settings.integrationsPane.description":
     "Andere Tools erreichen Gonzo über seine API unter {where}, mit dem unten stehenden Schlüssel.",
   "settings.integrationsPane.extraFolder": "Zusätzlicher Ordner",
@@ -207,7 +204,6 @@ export const deSettingsB = {
     "Die API-Schlüssel konnten nicht geladen werden",
   "settings.integrationsPane.lastSeen": "Zuletzt gesehen: {list}",
   "settings.integrationsPane.noClient": "Noch kein Client gesehen",
-  "settings.integrationsPane.noneYet": "Noch keine",
   "settings.integrationsPane.pathSeen": "Vom Tool gesehener Pfad",
   "settings.integrationsPane.pathSeen.hint":
     "Wenn der Container des Tools Downloads an anderer Stelle einbindet",
@@ -820,11 +816,8 @@ export const deSettingsB = {
   "settings.settings.backupMade": "Sicherung erstellt",
   "settings.settings.backupMade.body":
     "{name} steht in der Liste unter „Sicherung und Import“.",
-  "settings.settings.eyebrow": "Konfiguration",
   "settings.settings.importIni": "sabnzbd.ini importieren",
   "settings.settings.notBuilt": "Dieser Bereich ist noch nicht gebaut.",
-  "settings.settings.sub":
-    "Änderungen gelten beim Speichern; jeder Abschnitt zeigt, was er betrifft",
   "settings.settings.title": "Einstellungen",
   "settings.notifLog.event.debridPremium": "Debrid-Premium läuft aus",
   "settings.notifLog.event.seedingGoal": "Seeding-Ziel erreicht",

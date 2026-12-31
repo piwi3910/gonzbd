@@ -228,23 +228,29 @@ describe("Notification channels", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: /Add channel/ }),
     );
-    const menu = await screen.findByRole("menu");
-    const labels = Array.from(menu.children).map((c) => c.textContent);
-    expect(labels).toEqual([
-      "Chat",
+    const dlg = await screen.findByRole("dialog", { name: "Add a channel" });
+    const names = (within(dlg).getAllByRole("listitem") as HTMLElement[]).map(
+      (li) => li.querySelector("strong")?.textContent,
+    );
+    expect(names).toEqual([
       "Discord",
       "Telegram",
-      "Push",
       "ntfy",
       "Pushover",
-      "Email",
       "Email (SMTP)",
-      "Home and media",
       "Plex library refresh",
-      "Other",
       "Webhook",
       "Apprise",
     ]);
+    // Search narrows the list; a group chip filters it.
+    await userEvent.type(
+      within(dlg).getByLabelText("Search providers"),
+      "tele",
+    );
+    expect(within(dlg).getAllByRole("listitem")).toHaveLength(1);
+    await userEvent.clear(within(dlg).getByLabelText("Search providers"));
+    await userEvent.click(within(dlg).getByRole("button", { name: "Push" }));
+    expect(within(dlg).getAllByRole("listitem")).toHaveLength(2);
   });
 
   it("builds the form of a provider from its schema and keeps secrets masked", async () => {
@@ -265,7 +271,7 @@ describe("Notification channels", () => {
       await screen.findByRole("button", { name: /Add channel/ }),
     );
     await userEvent.click(
-      await screen.findByRole("menuitem", { name: "Telegram" }),
+      await screen.findByRole("button", { name: /^Telegram/ }),
     );
     const dlg = await screen.findByRole("dialog", {
       name: "Add Telegram channel",

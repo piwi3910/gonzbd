@@ -188,9 +188,6 @@ export const frSettingsB = {
   "settings.integrationsPane.anotherPath": "Autre chemin",
   "settings.integrationsPane.anotherPath.hint":
     "Le chemin Gonzo le plus long qui correspond l'emporte",
-  "settings.integrationsPane.clientsSeen": "Clients vus",
-  "settings.integrationsPane.clientsSeen.hint":
-    "Outils ayant appelé l'API au cours des {hours} dernières h",
   "settings.integrationsPane.description":
     "D'autres outils joignent Gonzo via son API à {where}, avec la clé ci-dessous.",
   "settings.integrationsPane.extraFolder": "Dossier supplémentaire",
@@ -205,7 +202,6 @@ export const frSettingsB = {
     "Impossible de charger les clés d'API",
   "settings.integrationsPane.lastSeen": "Dernière activité : {list}",
   "settings.integrationsPane.noClient": "Aucun client vu pour l'instant",
-  "settings.integrationsPane.noneYet": "Aucun pour l'instant",
   "settings.integrationsPane.pathSeen": "Chemin vu par l'outil",
   "settings.integrationsPane.pathSeen.hint":
     "Quand le conteneur de l'outil monte les téléchargements ailleurs",
@@ -815,11 +811,8 @@ export const frSettingsB = {
   "settings.settings.backupMade": "Sauvegarde créée",
   "settings.settings.backupMade.body":
     "{name} figure dans la liste de Sauvegarde et import.",
-  "settings.settings.eyebrow": "Configuration",
   "settings.settings.importIni": "Importer sabnzbd.ini",
   "settings.settings.notBuilt": "Ce volet n'est pas encore construit.",
-  "settings.settings.sub":
-    "Les modifications s'appliquent à l'enregistrement ; chaque section indique ce qu'elle affecte",
   "settings.settings.title": "Paramètres",
   "settings.notifLog.event.debridPremium": "Fin prochaine du premium debrid",
   "settings.notifLog.event.seedingGoal": "Objectif de partage atteint",

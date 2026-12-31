@@ -11,7 +11,7 @@ export const esV2Settings = {
   "settings.v2.sub.pp":
     "Qué ocurre con una descarga al terminar: reparación, descompresión y contraseñas",
   "settings.v2.sub.arr":
-    "Conecta Sonarr, Radarr y Prowlarr mediante las API de SABnzbd y qBittorrent",
+    "Conecta tus aplicaciones multimedia mediante las API de SABnzbd y qBittorrent",
   "settings.v2.sub.notify":
     "Dónde te avisa Gonzo de lo ocurrido: canales, eventos, alertas de cuota, webhooks y notificaciones push",
   "settings.v2.sub.plugins":

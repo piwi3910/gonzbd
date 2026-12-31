@@ -10,7 +10,7 @@ export const jaV2Settings = {
     "フォルダー、カテゴリ、並べ替えルール、監視フォルダー、整理の対象",
   "settings.v2.sub.pp": "ダウンロード完了後の処理：修復、解凍、パスワード",
   "settings.v2.sub.arr":
-    "SABnzbd と qBittorrent の API で Sonarr、Radarr、Prowlarr を接続します",
+    "SABnzbd と qBittorrent の API でメディアアプリを接続します",
   "settings.v2.sub.notify":
     "Gonzo が出来事を知らせる先：チャンネル、イベント、クォータ警告、Webhook、プッシュ",
   "settings.v2.sub.plugins":

@@ -9,7 +9,7 @@ export const v2Settings = {
   "settings.v2.sub.pp":
     "What happens to a download after it finished: repair, unpacking and passwords",
   "settings.v2.sub.arr":
-    "Connect Sonarr, Radarr and Prowlarr through the SABnzbd and qBittorrent APIs",
+    "Connect your media apps through the SABnzbd and qBittorrent APIs",
   "settings.v2.sub.notify":
     "Where Gonzo tells you what happened: channels, events, quota alerts, webhooks and push",
   "settings.v2.sub.plugins":
