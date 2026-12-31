@@ -621,8 +621,8 @@ describe("drop and paste", () => {
       within(list)
         .getByText(name)
         .closest("li")
-        ?.querySelector("[data-protocol]")
-        ?.getAttribute("data-protocol");
+        ?.querySelector("[data-kind]")
+        ?.getAttribute("data-kind");
     expect(proto("Movie.torrent")).toBe("torrent");
     expect(proto("Disc.meta4")).toBe("http");
   });
@@ -640,9 +640,9 @@ describe("drop and paste", () => {
     const list = await within(dialog).findByRole("list", {
       name: "Files to add",
     });
-    expect(
-      list.querySelector("[data-protocol]")?.getAttribute("data-protocol"),
-    ).toBe("torrent");
+    expect(list.querySelector("[data-kind]")?.getAttribute("data-kind")).toBe(
+      "torrent",
+    );
   });
 
   it("the drop-anywhere panel of the queue names Add download, not NZB files", async () => {
