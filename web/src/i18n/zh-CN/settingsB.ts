@@ -40,9 +40,6 @@ export const zhCNSettingsB = {
   "settings.importPage.step.mapPaths": "映射路径",
   "settings.importPage.step.review": "检查",
   "settings.importPage.step.upload": "上传 sabnzbd.ini",
-  "settings.importPage.sub":
-    "应用之前不会保存任何内容。会保留一份您当前设置的回滚副本。",
-  "settings.importPage.title": "从 SABnzbd 导入",
   "settings.importPage.unavailable.body": "此服务器不支持 SABnzbd 导入。",
   "settings.importPage.unavailable.title": "导入不可用",
   "settings.importPage.undo": "随时可在“设置 › 备份和导入”中撤销。",
@@ -167,9 +164,6 @@ export const zhCNSettingsB = {
   "settings.integrationsPane.addMapping": "添加另一个路径映射",
   "settings.integrationsPane.anotherPath": "另一个路径",
   "settings.integrationsPane.anotherPath.hint": "匹配最长的 Gonzo 路径优先",
-  "settings.integrationsPane.clientsSeen": "已见到的客户端",
-  "settings.integrationsPane.clientsSeen.hint":
-    "最近 {hours} 小时内调用过 API 的工具",
   "settings.integrationsPane.description":
     "其他工具通过 {where} 的 API 和下方的密钥访问 Gonzo。",
   "settings.integrationsPane.extraFolder": "额外文件夹",
@@ -182,7 +176,6 @@ export const zhCNSettingsB = {
   "settings.integrationsPane.keysFailed": "无法加载 API 密钥",
   "settings.integrationsPane.lastSeen": "最近见到：{list}",
   "settings.integrationsPane.noClient": "尚未见到客户端",
-  "settings.integrationsPane.noneYet": "暂无",
   "settings.integrationsPane.pathSeen": "工具看到的路径",
   "settings.integrationsPane.pathSeen.hint":
     "当工具的容器将下载挂载到其他位置时",
@@ -720,11 +713,8 @@ export const zhCNSettingsB = {
   "settings.settings.backupFailed": "备份失败",
   "settings.settings.backupMade": "备份已创建",
   "settings.settings.backupMade.body": "{name} 已在“备份和导入”的列表中。",
-  "settings.settings.eyebrow": "配置",
   "settings.settings.importIni": "导入 sabnzbd.ini",
   "settings.settings.notBuilt": "此面板尚未构建。",
-  "settings.settings.sub": "更改在保存时生效；每个部分都会显示它影响的内容",
-  "settings.settings.title": "设置",
   "settings.notifLog.event.debridPremium": "debrid 会员即将到期",
   "settings.notifLog.event.seedingGoal": "已达到做种目标",
   "settings.notifLog.event.killSwitch": "种子终止开关",

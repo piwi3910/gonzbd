@@ -42,9 +42,6 @@ export const itSettingsB = {
   "settings.importPage.step.mapPaths": "Associa i percorsi",
   "settings.importPage.step.review": "Rivedi",
   "settings.importPage.step.upload": "Carica sabnzbd.ini",
-  "settings.importPage.sub":
-    "Nulla viene salvato finché non si applica. Viene conservata una copia di ripristino delle impostazioni attuali.",
-  "settings.importPage.title": "Importa da SABnzbd",
   "settings.importPage.unavailable.body":
     "L’importazione da SABnzbd non è disponibile su questo server.",
   "settings.importPage.unavailable.title": "Importazione non disponibile",
@@ -188,9 +185,6 @@ export const itSettingsB = {
   "settings.integrationsPane.anotherPath": "Un altro percorso",
   "settings.integrationsPane.anotherPath.hint":
     "Vince il percorso Gonzo corrispondente più lungo",
-  "settings.integrationsPane.clientsSeen": "Client visti",
-  "settings.integrationsPane.clientsSeen.hint":
-    "Strumenti che hanno chiamato l’API nelle ultime {hours} h",
   "settings.integrationsPane.description":
     "Altri strumenti raggiungono Gonzo tramite la sua API a {where}, con la chiave qui sotto.",
   "settings.integrationsPane.extraFolder": "Cartella extra",
@@ -204,7 +198,6 @@ export const itSettingsB = {
   "settings.integrationsPane.keysFailed": "Impossibile caricare le chiavi API",
   "settings.integrationsPane.lastSeen": "Ultima volta visto: {list}",
   "settings.integrationsPane.noClient": "Ancora nessun client visto",
-  "settings.integrationsPane.noneYet": "Ancora nessuno",
   "settings.integrationsPane.pathSeen": "Percorso visto dallo strumento",
   "settings.integrationsPane.pathSeen.hint":
     "Quando il container dello strumento monta i download altrove",
@@ -807,12 +800,8 @@ export const itSettingsB = {
   "settings.settings.backupMade": "Backup eseguito",
   "settings.settings.backupMade.body":
     "{name} è nell’elenco di Backup e importazione.",
-  "settings.settings.eyebrow": "Configurazione",
   "settings.settings.importIni": "Importa sabnzbd.ini",
   "settings.settings.notBuilt": "Questo pannello non è ancora realizzato.",
-  "settings.settings.sub":
-    "Le modifiche si applicano al salvataggio; ogni sezione mostra cosa riguarda",
-  "settings.settings.title": "Impostazioni",
   "settings.notifLog.event.debridPremium": "Premium debrid in scadenza",
   "settings.notifLog.event.seedingGoal": "Obiettivo di seeding raggiunto",
   "settings.notifLog.event.killSwitch": "Kill switch dei torrent",

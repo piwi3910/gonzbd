@@ -1,10 +1,13 @@
-import { useEffect, useId, useState, type SyntheticEvent } from "react";
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from "react";
 import { api, ApiError } from "../api/client.ts";
 import { Alert, Badge, Button, Stepper } from "../ds/index.ts";
 import { formatDate, joinText } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { navigate } from "../router.ts";
-import { PageHead } from "../shell/PageHead.tsx";
+import { useLocation } from "../router.ts";
+import { FilterBar, PageHeader } from "../v2/index.ts";
+import { ClientImport } from "./ClientImport.tsx";
+import { CLIENTS, type ClientDef } from "./clientImport.ts";
 import { Box } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import {
@@ -15,6 +18,7 @@ import {
 } from "./import.ts";
 import { ImportReview } from "./ImportReview.tsx";
 import "./panes.css";
+import "./import.css";
 
 const steps = () => [
   t("settings.importPage.step.upload"),
@@ -259,8 +263,8 @@ function ResultView({
   );
 }
 
-/** The SABnzbd import wizard: upload, review and decide, apply. */
-export function ImportPage() {
+/** The SABnzbd import: upload, review and decide, map paths, apply. */
+function SabImport({ leaveRef }: { leaveRef: { current: () => void } }) {
   const [step, setStep] = useState<Step>({ kind: "upload" });
   const [last, setLast] = useState<LastImport | null>(null);
   const [error, setError] = useState("");
@@ -309,27 +313,14 @@ export function ImportPage() {
       }).catch(() => undefined);
   }
 
+  useEffect(() => {
+    leaveRef.current = () => {
+      if (step.kind === "review") drop(step.preview);
+    };
+  });
   const current = step.kind === "upload" ? 0 : step.kind === "review" ? 1 : 4;
   return (
     <>
-      <PageHead
-        eyebrow={t("settings.importPage.eyebrow")}
-        title={t("settings.importPage.title")}
-        sub={t("settings.importPage.sub")}
-        actions={
-          <Button
-            variant="ghost"
-            size="sm"
-            icon="x"
-            onClick={() => {
-              if (step.kind === "review") drop(step.preview);
-              navigate("settings", "backup");
-            }}
-          >
-            {t("settings.importPage.cancel")}
-          </Button>
-        }
-      />
       <div className="gz-set-body">
         <section
           className="az-card gz-set-box__pad"
@@ -402,6 +393,177 @@ export function ImportPage() {
           />
         )}
       </div>
+    </>
+  );
+}
+
+/** The import of the other clients: the shared flow, and the last import with its rollback. */
+function OtherImport({
+  client,
+  leaveRef,
+}: {
+  client: ClientDef;
+  leaveRef: { current: () => void };
+}) {
+  const [last, setLast] = useState<LastImport | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const path = `/api/v1/import/${client.id}`;
+  async function loadLast() {
+    try {
+      setLast((await api<{ last: LastImport | null }>(path)).last);
+    } catch {
+      setLast(null);
+    }
+  }
+  useEffect(() => {
+    void loadLast();
+    // the path changes with the client; the page remounts this component per client
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  async function rollback(id: string) {
+    setBusy(true);
+    setError("");
+    try {
+      await api(`${path}/rollback`, { method: "POST", body: { id } });
+      await loadLast();
+    } catch (e) {
+      setError(
+        t("settings.importPage.rollbackFailed", { error: errorText(e) }),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="gz-set-body">
+      <section
+        className="az-card gz-set-box__pad"
+        aria-label={t("settings.importPage.progress")}
+      >
+        <Stepper
+          steps={[
+            t("import2.step.upload", { client: client.name }),
+            t("settings.importPage.step.review"),
+            t("settings.importPage.step.apply"),
+          ]}
+          current={0}
+        />
+      </section>
+      {error && (
+        <Alert tone="bad" title={t("settings.importPage.wrong")}>
+          {error}
+        </Alert>
+      )}
+      <ClientImport
+        client={client}
+        leaveRef={leaveRef}
+        onChanged={() => void loadLast()}
+        rollbackBusy={busy}
+        onRollback={(id) => void rollback(id)}
+      />
+      {last && !last.rolled_back_at && (
+        <Box
+          pad
+          title={t("settings.importPage.last.title")}
+          sub={t("settings.importPage.last.sub", {
+            when: formatDate(last.applied_at),
+          })}
+        >
+          {last.rollback_available ? (
+            <div>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon="rotate-ccw"
+                disabled={busy}
+                onClick={() => void rollback(last.id)}
+              >
+                {t("settings.importPage.rollback")}
+              </Button>
+            </div>
+          ) : (
+            <p className="gz-set-note">
+              {t("settings.importPage.last.noRollback")}
+            </p>
+          )}
+        </Box>
+      )}
+    </div>
+  );
+}
+
+/** The import page of the v2 design: pick the app, upload its settings, review, apply, roll back. */
+export function ImportPage() {
+  const { param } = useLocation();
+  // "#/import/nzbget" and "#/import?client=nzbget" (the links of Backup and import) both name a client.
+  const wanted =
+    param ||
+    new URLSearchParams(window.location.hash.split("?")[1] ?? "").get(
+      "client",
+    ) ||
+    "";
+  const [id, setId] = useState(
+    CLIENTS.some((c) => c.id === wanted) ? wanted : "sabnzbd",
+  );
+  const [registered, setRegistered] = useState<string[] | null>(null);
+  const leaveRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    api<{ clients: { id: string }[] | null }>("/api/v1/import/clients").then(
+      (r) => setRegistered((r.clients ?? []).map((c) => c.id)),
+      () => setRegistered(null),
+    );
+  }, []);
+  // A server that did not answer (or an older one) shows all five; SABnzbd is always there.
+  const shown = CLIENTS.filter(
+    (c) => c.id === "sabnzbd" || !registered || registered.includes(c.id),
+  );
+  const client = shown.find((c) => c.id === id) ?? CLIENTS[0]!;
+  return (
+    <>
+      <PageHeader
+        crumbs={[
+          { label: "Gonzo", href: "#/overview" },
+          { label: t("settings.panes.settings"), href: "#/settings" },
+          { label: t("settings.panes.backup"), href: "#/settings/backup" },
+          { label: t("settings.importPage.eyebrow") },
+        ]}
+        title={t("import2.title", { client: client.name })}
+        sub={t("import2.sub")}
+        actions={
+          <Button
+            variant="ghost"
+            size="sm"
+            icon="x"
+            onClick={() => {
+              leaveRef.current();
+              navigate("settings", "backup");
+            }}
+          >
+            {t("settings.importPage.cancel")}
+          </Button>
+        }
+      />
+      <div className="gz-set-body">
+        <FilterBar
+          label={t("import2.picker")}
+          value={client.id}
+          onChange={(v) => {
+            leaveRef.current();
+            setId(v);
+          }}
+          options={shown.map((c) => ({
+            value: c.id,
+            label: c.name,
+            icon: c.icon,
+          }))}
+        />
+      </div>
+      {client.id === "sabnzbd" ? (
+        <SabImport key="sabnzbd" leaveRef={leaveRef} />
+      ) : (
+        <OtherImport key={client.id} client={client} leaveRef={leaveRef} />
+      )}
     </>
   );
 }

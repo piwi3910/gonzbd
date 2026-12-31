@@ -1573,6 +1573,8 @@ log records what happened.
 
 ## Users, sign-in and API access
 
+The users, the app keys and the personal tokens are tables in Settings > Users; Settings > Plugins starts with the plugin policy (unsigned plugins) and shows, for a selected plugin, the hosts it may reach.
+
 **Settings, API access** holds the main and NZB-only keys, the per-app keys
 with scopes (including `stream` for players and `mcp`), the path mapping for
 the apps that use the SABnzbd API, and the switch of the read-only

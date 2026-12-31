@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client.ts";
 import { Alert, Badge, Button, IconButton, Modal } from "../ds/index.ts";
 import { KIND, madeLabel, sizeLabel, type BackupItem } from "./backup.ts";
-import { Box, LoadState, type Push } from "./common.tsx";
+import { LoadState, type Push } from "./common.tsx";
+import { V2Box as Box } from "./V2Box.tsx";
 import { DestinationEditor } from "./DestinationEditor.tsx";
 import {
   kindLabel,

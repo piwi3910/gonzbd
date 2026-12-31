@@ -40,9 +40,6 @@ export const settingsB = {
   "settings.importPage.step.mapPaths": "Map paths",
   "settings.importPage.step.review": "Review",
   "settings.importPage.step.upload": "Upload sabnzbd.ini",
-  "settings.importPage.sub":
-    "Nothing is saved until you apply. A rollback copy of your current settings is kept.",
-  "settings.importPage.title": "Import from SABnzbd",
   "settings.importPage.unavailable.body":
     "SABnzbd import is not available on this server.",
   "settings.importPage.unavailable.title": "Import is not available",
@@ -179,9 +176,6 @@ export const settingsB = {
   "settings.integrationsPane.anotherPath": "Another path",
   "settings.integrationsPane.anotherPath.hint":
     "Longest matching Gonzo path wins",
-  "settings.integrationsPane.clientsSeen": "Clients seen",
-  "settings.integrationsPane.clientsSeen.hint":
-    "Tools that called the API in the last {hours} h",
   "settings.integrationsPane.description":
     "Other tools reach Gonzo through its API at {where}, with the key below.",
   "settings.integrationsPane.extraFolder": "Extra folder",
@@ -195,7 +189,6 @@ export const settingsB = {
   "settings.integrationsPane.keysFailed": "Could not load the API keys",
   "settings.integrationsPane.lastSeen": "Last seen: {list}",
   "settings.integrationsPane.noClient": "No client seen yet",
-  "settings.integrationsPane.noneYet": "None yet",
   "settings.integrationsPane.pathSeen": "Path seen by the tool",
   "settings.integrationsPane.pathSeen.hint":
     "When the tool's container mounts downloads elsewhere",
@@ -767,12 +760,8 @@ export const settingsB = {
   "settings.settings.backupMade": "Backup made",
   "settings.settings.backupMade.body":
     "{name} is in the list on Backup and import.",
-  "settings.settings.eyebrow": "Configuration",
   "settings.settings.importIni": "Import sabnzbd.ini",
   "settings.settings.notBuilt": "This pane is not built yet.",
-  "settings.settings.sub":
-    "Changes apply when saved; each section shows what it affects",
-  "settings.settings.title": "Settings",
   "settings.notifLog.event.debridPremium": "Debrid premium ending",
   "settings.notifLog.event.seedingGoal": "Seeding goal reached",
   "settings.notifLog.event.killSwitch": "Torrent kill switch",

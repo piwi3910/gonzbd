@@ -1,0 +1,26 @@
+/* Users, Backup, About and Plugins panes: the few rules the v2 blocks do not give. */
+.gz-set-clients {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.gz-set-clients li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-set-clients li:last-child {
+  border-bottom: 0;
+}
+.gz-set-clients small {
+  display: block;
+  font-size: 12px;
+  color: var(--az-muted);
+}
+.gz-set-clients b {
+  font-weight: 500;
+}

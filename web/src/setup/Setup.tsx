@@ -17,6 +17,7 @@ import {
 import logo from "../ds/assets/gonzo-logo.png";
 import { formatBytes, joinText } from "../format.ts";
 import { t, type PlainKey } from "../i18n/index.ts";
+import { KIND_ICON } from "../v2/index.ts";
 import { navigate } from "../router.ts";
 import {
   emptyValues,
@@ -274,13 +275,21 @@ function ProtocolsStep({ state, reload, next, back }: StepProps) {
         <legend className="sr-only">{t("setup.protocols.legend")}</legend>
         {/* i18n: setup.protocols.hint.* */}
         {SETUP_PROTOCOLS.map((p) => (
-          <Checkbox
+          <div
             key={p.id}
-            label={t(p.name)}
-            hint={t(`setup.protocols.hint.${p.id}`)}
-            checked={sel.includes(p.id)}
-            onChange={(e) => toggle(p.id, e.target.checked)}
-          />
+            className={
+              "gz-setup__choice" +
+              (sel.includes(p.id) ? " gz-setup__choice--on" : "")
+            }
+          >
+            <Icon name={KIND_ICON[p.id]} size={18} />
+            <Checkbox
+              label={t(p.name)}
+              hint={t(`setup.protocols.hint.${p.id}`)}
+              checked={sel.includes(p.id)}
+              onChange={(e) => toggle(p.id, e.target.checked)}
+            />
+          </div>
         ))}
       </fieldset>
       {error && <Alert tone="bad" title={error} />}
@@ -295,6 +304,14 @@ function ProtocolsStep({ state, reload, next, back }: StepProps) {
           onClick={() => void importConfig()}
         >
           {t("setup.server.import.upload")}
+        </Button>
+        <Button
+          variant="secondary"
+          icon="folder-input"
+          disabled={busy}
+          onClick={() => navigate("import")}
+        >
+          {t("setup2.import.other")}
         </Button>
       </div>
       <Footer

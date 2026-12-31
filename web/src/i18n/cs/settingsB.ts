@@ -42,9 +42,6 @@ export const csSettingsB = {
   "settings.importPage.step.mapPaths": "Mapovat cesty",
   "settings.importPage.step.review": "Kontrola",
   "settings.importPage.step.upload": "Nahrát sabnzbd.ini",
-  "settings.importPage.sub":
-    "Dokud import nepoužijete, nic se neuloží. Záloha vašeho současného nastavení se uchová.",
-  "settings.importPage.title": "Import ze SABnzbd",
   "settings.importPage.unavailable.body":
     "Import ze SABnzbd není na tomto serveru dostupný.",
   "settings.importPage.unavailable.title": "Import není dostupný",
@@ -185,9 +182,6 @@ export const csSettingsB = {
   "settings.integrationsPane.anotherPath": "Další cesta",
   "settings.integrationsPane.anotherPath.hint":
     "Vyhrává nejdelší odpovídající cesta Gonzo",
-  "settings.integrationsPane.clientsSeen": "Zaznamenaní klienti",
-  "settings.integrationsPane.clientsSeen.hint":
-    "Nástroje, které volaly API za posledních {hours} h",
   "settings.integrationsPane.description":
     "Další nástroje se k Gonzo dostanou přes jeho API na {where} pomocí níže uvedeného klíče.",
   "settings.integrationsPane.extraFolder": "Další složka",
@@ -201,7 +195,6 @@ export const csSettingsB = {
   "settings.integrationsPane.keysFailed": "Klíče API se nepodařilo načíst",
   "settings.integrationsPane.lastSeen": "Naposledy viděno: {list}",
   "settings.integrationsPane.noClient": "Zatím nebyl zaznamenán žádný klient",
-  "settings.integrationsPane.noneYet": "Zatím žádné",
   "settings.integrationsPane.pathSeen": "Cesta, kterou nástroj vidí",
   "settings.integrationsPane.pathSeen.hint":
     "Když kontejner nástroje připojuje stahování jinam",
@@ -779,12 +772,8 @@ export const csSettingsB = {
   "settings.settings.backupMade": "Záloha vytvořena",
   "settings.settings.backupMade.body":
     "{name} je v seznamu v části Záloha a import.",
-  "settings.settings.eyebrow": "Konfigurace",
   "settings.settings.importIni": "Importovat sabnzbd.ini",
   "settings.settings.notBuilt": "Tento panel zatím není hotový.",
-  "settings.settings.sub":
-    "Změny se projeví po uložení; každá sekce ukazuje, čeho se týká",
-  "settings.settings.title": "Nastavení",
   "settings.notifLog.event.debridPremium": "Brzy končí debrid premium",
   "settings.notifLog.event.seedingGoal": "Dosaženo cíle seedování",
   "settings.notifLog.event.killSwitch": "Nouzový vypínač torrentů",

@@ -42,9 +42,6 @@ export const nlSettingsB = {
   "settings.importPage.step.mapPaths": "Paden koppelen",
   "settings.importPage.step.review": "Controleren",
   "settings.importPage.step.upload": "sabnzbd.ini uploaden",
-  "settings.importPage.sub":
-    "Er wordt niets opgeslagen totdat je het toepast. Er wordt een kopie van je huidige instellingen bewaard om terug te kunnen draaien.",
-  "settings.importPage.title": "Importeren uit SABnzbd",
   "settings.importPage.unavailable.body":
     "SABnzbd-import is op deze server niet beschikbaar.",
   "settings.importPage.unavailable.title": "Import is niet beschikbaar",
@@ -187,9 +184,6 @@ export const nlSettingsB = {
   "settings.integrationsPane.anotherPath": "Nog een pad",
   "settings.integrationsPane.anotherPath.hint":
     "Het langst passende gonzo-pad wint",
-  "settings.integrationsPane.clientsSeen": "Geziene clients",
-  "settings.integrationsPane.clientsSeen.hint":
-    "Tools die de API de afgelopen {hours} uur hebben aangeroepen",
   "settings.integrationsPane.description":
     "Andere tools bereiken Gonzo via de API op {where}, met de sleutel hieronder.",
   "settings.integrationsPane.extraFolder": "Extra map",
@@ -204,7 +198,6 @@ export const nlSettingsB = {
     "De API-sleutels konden niet worden geladen",
   "settings.integrationsPane.lastSeen": "Laatst gezien: {list}",
   "settings.integrationsPane.noClient": "Nog geen client gezien",
-  "settings.integrationsPane.noneYet": "Nog geen",
   "settings.integrationsPane.pathSeen": "Pad zoals de tool het ziet",
   "settings.integrationsPane.pathSeen.hint":
     "Voor als de container van de tool de downloads ergens anders koppelt",
@@ -802,12 +795,8 @@ export const nlSettingsB = {
   "settings.settings.backupMade": "Back-up gemaakt",
   "settings.settings.backupMade.body":
     "{name} staat in de lijst onder Back-up en import.",
-  "settings.settings.eyebrow": "Configuratie",
   "settings.settings.importIni": "sabnzbd.ini importeren",
   "settings.settings.notBuilt": "Dit onderdeel is nog niet gebouwd.",
-  "settings.settings.sub":
-    "Wijzigingen gelden zodra je ze opslaat; elk onderdeel laat zien waar het invloed op heeft",
-  "settings.settings.title": "Instellingen",
   "settings.notifLog.event.debridPremium": "Debrid-premium loopt af",
   "settings.notifLog.event.seedingGoal": "Seeddoel bereikt",
   "settings.notifLog.event.killSwitch": "Torrent-killswitch",

@@ -35,20 +35,13 @@ describe("Sonarr and Radarr", () => {
   // Clients seen in the last day are live (dot); older ones are only remembered (outline).
   it("shows the clients seen on the SABnzbd API", async () => {
     setup();
-    const row = (await screen.findByText("Clients seen")).closest(
-      ".az-set-row",
-    )!;
-    const sonarr = await within(row as HTMLElement).findByText(
-      "Sonarr v4.0.11",
-    );
-    expect(sonarr.className).toContain("az-badge--good");
-    expect(sonarr.querySelector(".az-badge__dot")).toBeTruthy();
-    expect(
-      within(row as HTMLElement).getByText("Radarr v5.14").className,
-    ).toContain("az-badge--good");
-    const lidarr = within(row as HTMLElement).getByText("Lidarr");
-    expect(lidarr.className).toContain("az-badge--outline");
-    expect(lidarr.querySelector(".az-badge__dot")).toBeNull();
+    const table = await screen.findByRole("table", { name: "Apps seen" });
+    const rows = within(table).getAllByRole("row");
+    const sonarr = rows.find((r) => r.textContent?.includes("Sonarr"))!;
+    expect(sonarr.textContent).toContain("4.0.11");
+    expect(within(sonarr).getByText("Healthy")).toBeTruthy();
+    const lidarr = rows.find((r) => r.textContent?.includes("Lidarr"))!;
+    expect(within(lidarr).getByText("Idle")).toBeTruthy();
     expect(screen.getByText(/Last seen: Sonarr/)).toBeTruthy();
   });
 
@@ -78,7 +71,9 @@ describe("Sonarr and Radarr", () => {
     setup("integrations", {
       "GET /api/v1/integrations/clients": { clients: [], window_hours: 24 },
     });
-    expect(await screen.findByText("None yet")).toBeTruthy();
+    expect(
+      await screen.findByText("No app has called the API yet"),
+    ).toBeTruthy();
     expect(screen.getByText("No client seen yet")).toBeTruthy();
     cleanup();
     setup("integrations", {

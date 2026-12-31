@@ -1,0 +1,60 @@
+/* v2 blocks of the Notifications, Sonarr and Radarr, and Network panes. */
+.gz-n2-muted {
+  display: block;
+  color: var(--az-muted);
+  font-size: 12px;
+}
+.gz-n2-note {
+  margin: 0;
+  padding: 10px 16px;
+  color: var(--az-muted);
+  font-size: 12px;
+  border-top: 1px solid var(--az-border);
+}
+.gz-n2-picker {
+  display: grid;
+  gap: 12px;
+}
+.gz-n2-picker__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  max-height: 340px;
+  overflow: auto;
+}
+.gz-n2-picker__item {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: start;
+  padding: 8px 12px;
+  color: inherit;
+  font: inherit;
+  background: var(--az-surface, transparent);
+  border: 1px solid var(--az-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.gz-n2-picker__item:hover,
+.gz-n2-picker__item:focus-visible {
+  border-color: var(--az-accent, currentColor);
+}
+.gz-n2-strip {
+  margin-bottom: 12px;
+}
+.gz-n2-stack {
+  display: grid;
+  gap: 12px;
+}
+.gz-n2-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}

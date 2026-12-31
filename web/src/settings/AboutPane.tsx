@@ -1,13 +1,8 @@
 import { t } from "../i18n/index.ts";
 import { useState } from "react";
 import { api } from "../api/client.ts";
-import {
-  Alert,
-  Button,
-  SettingsRow,
-  SettingsSection,
-  Switch,
-} from "../ds/index.ts";
+import { Alert, Button, SettingsRow, Switch } from "../ds/index.ts";
+import { Panel, StatCard, StatStrip } from "../v2/index.ts";
 import { formatDate } from "../format.ts";
 import { LoadState, type Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
@@ -189,31 +184,31 @@ export function AboutPane({ push }: { push: Push }) {
           }}
         />
       )}
-      <SettingsSection
-        title={t("settings.aboutPane.version.title")}
-        description={t("settings.aboutPane.version.description")}
-      >
-        <SettingsRow label={t("settings.aboutPane.version.title")}>
-          <span className="gz-set-mono">{data.version}</span>
-        </SettingsRow>
-        <SettingsRow label={t("settings.aboutPane.commit")}>
-          <span className="gz-set-mono">{dash(data.commit)}</span>
-        </SettingsRow>
-        <SettingsRow label={t("settings.aboutPane.buildDate")}>
-          <span className="gz-set-mono">{dash(data.build_date)}</span>
-        </SettingsRow>
-        <SettingsRow label={t("settings.aboutPane.goVersion")}>
-          <span className="gz-set-mono">{data.go_version}</span>
-        </SettingsRow>
-        <SettingsRow label={t("settings.aboutPane.platform")}>
-          <span className="gz-set-mono">
-            {data.os}/{data.arch}
-          </span>
-        </SettingsRow>
-      </SettingsSection>
-      <SettingsSection
+      <StatStrip label={t("settings.aboutPane.version.description")}>
+        <StatCard
+          label={t("settings.aboutPane.version.title")}
+          value={data.version}
+        />
+        <StatCard
+          label={t("settings.aboutPane.commit")}
+          value={dash(data.commit)}
+        />
+        <StatCard
+          label={t("settings.aboutPane.buildDate")}
+          value={dash(data.build_date)}
+        />
+        <StatCard
+          label={t("settings.aboutPane.platform")}
+          value={`${data.os}/${data.arch}`}
+        />
+        <StatCard
+          label={t("settings.aboutPane.goVersion")}
+          value={data.go_version}
+        />
+      </StatStrip>
+      <Panel
         title={t("settings.aboutPane.updates.title")}
-        description={t("settings.aboutPane.updates.description")}
+        subtitle={t("settings.aboutPane.updates.description")}
       >
         <SettingsRow
           label={t("settings.aboutPane.check")}
@@ -229,10 +224,10 @@ export function AboutPane({ push }: { push: Push }) {
         <SettingsRow label={t("settings.aboutPane.latest")}>
           <Found u={data.updates} version={data.version} />
         </SettingsRow>
-      </SettingsSection>
-      <SettingsSection
+      </Panel>
+      <Panel
         title={t("settings.aboutPane.data.title")}
-        description={t("settings.aboutPane.data.description")}
+        subtitle={t("settings.aboutPane.data.description")}
       >
         <SettingsRow
           label={t("settings.aboutPane.geo")}
@@ -251,7 +246,7 @@ export function AboutPane({ push }: { push: Push }) {
             </small>
           </span>
         </SettingsRow>
-      </SettingsSection>
+      </Panel>
     </>
   );
 }

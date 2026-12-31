@@ -1,0 +1,97 @@
+/*
+ * Settings in the v2 look: the old sections and boxes take the panel of the v2 blocks (radius, padding,
+ * the 12px floor), so every pane matches the artboards before its own rebuild. Tokens only, so the
+ * light theme needs nothing of its own.
+ */
+.gz-settings {
+  gap: var(--gz2-gap, 14px);
+  align-items: start;
+}
+.gz-settings .az-settings__nav {
+  position: sticky;
+  top: 12px;
+}
+.gz-settings .az-settings__item {
+  font-size: var(--gz2-text, 13px);
+  min-height: 32px;
+}
+.gz-settings .az-settings__group {
+  font-size: var(--gz2-small, 12px);
+}
+
+.gz-settings .az-set-section,
+.gz-settings .gz-set-box {
+  border-radius: var(--az-radius-lg);
+}
+.gz-settings .az-set-section__head,
+.gz-settings .gz-set-box__head {
+  padding: 10px var(--gz2-pad-x, 14px);
+}
+.gz-settings .az-set-section__title,
+.gz-settings .gz-set-box__title {
+  font-size: var(--gz2-text, 13px);
+  font-weight: 600;
+}
+.gz-settings .az-set-section__desc,
+.gz-settings .gz-set-box__sub {
+  font-size: var(--gz2-small, 12px);
+}
+.gz-settings .az-set-section__body {
+  padding: var(--gz2-pad-y, 12px) var(--gz2-pad-x, 14px);
+}
+.gz-settings .az-set-section__foot {
+  padding: 8px var(--gz2-pad-x, 14px);
+}
+.gz-settings .gz-set-box__pad {
+  padding: var(--gz2-pad-y, 12px) var(--gz2-pad-x, 14px);
+}
+.gz-settings .gz-set-body,
+.gz-settings .gz-set-section {
+  gap: var(--gz2-gap, 14px);
+}
+.gz-settings .gz2-panel {
+  border-radius: var(--az-radius-lg);
+}
+.gz-set-muted {
+  color: var(--az-muted);
+}
+
+/* The pane body keeps room for the bar of unsaved changes, which sticks to the foot of the screen. */
+.gz-set-body__guard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gz2-gap, 14px);
+  min-width: 0;
+}
+.gz-savebar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 10px;
+  padding: 8px var(--gz2-pad-x, 14px);
+  background: var(--az-surface);
+  border: 1px solid var(--az-warn-strong);
+  border-radius: var(--az-radius-lg);
+  box-shadow: var(--az-shadow-overlay);
+}
+.gz-savebar__text {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--gz2-small, 12px);
+  color: var(--az-muted);
+}
+.gz-savebar__text strong {
+  font-size: var(--gz2-text, 13px);
+  color: var(--az-text);
+}
+.gz-savebar__text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

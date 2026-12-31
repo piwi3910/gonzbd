@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { t } from "../i18n/index.ts";
 import { Badge, Button, Input, Meter, Select } from "../ds/index.ts";
 import { formatBytes, formatDate } from "../format.ts";
-import { Box, LoadState, type Push } from "./common.tsx";
+import { LoadState, type Push } from "./common.tsx";
+import { V2Box as Box } from "./V2Box.tsx";
 import { errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
 import {

@@ -28,7 +28,11 @@ import { ruSetup } from "./setup.ts";
 import { ruSorting } from "./sorting.ts";
 import { ruShell } from "./shell.ts";
 import { ruStatistics } from "./statistics.ts";
+import { ruV2Import } from "./v2Import.ts";
 import { ruTabstatus } from "./tabstatus.ts";
+import { ruV2Settings } from "./v2Settings.ts";
+import { ruV2Notify } from "./v2Notify.ts";
+import { ruV2Users } from "./v2Users.ts";
 
 // The Russian catalogue, loaded when Russian is chosen.
 const ru = {
@@ -62,6 +66,10 @@ const ru = {
   ...ruShell,
   ...ruStatistics,
   ...ruTabstatus,
+  ...ruV2Settings,
+  ...ruV2Notify,
+  ...ruV2Import,
+  ...ruV2Users,
 } satisfies Catalogue;
 
 export default ru;

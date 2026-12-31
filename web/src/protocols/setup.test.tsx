@@ -47,7 +47,6 @@ describe("the Downloads pane", () => {
     ).toBeTruthy();
     for (const gone of [
       /torrent network/i,
-      /seeding torrents/i,
       /debrid/i,
       /remote sources/i,
       /propagation/i,

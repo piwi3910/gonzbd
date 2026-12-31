@@ -42,9 +42,6 @@ export const svSettingsB = {
   "settings.importPage.step.mapPaths": "Mappa sökvägar",
   "settings.importPage.step.review": "Granska",
   "settings.importPage.step.upload": "Ladda upp sabnzbd.ini",
-  "settings.importPage.sub":
-    "Inget sparas förrän du tillämpar. En kopia av dina nuvarande inställningar sparas för att kunna ångra.",
-  "settings.importPage.title": "Importera från SABnzbd",
   "settings.importPage.unavailable.body":
     "SABnzbd-import är inte tillgänglig på den här servern.",
   "settings.importPage.unavailable.title": "Import är inte tillgänglig",
@@ -182,9 +179,6 @@ export const svSettingsB = {
   "settings.integrationsPane.anotherPath": "En annan sökväg",
   "settings.integrationsPane.anotherPath.hint":
     "Den längsta matchande Gonzo-sökvägen vinner",
-  "settings.integrationsPane.clientsSeen": "Sedda klienter",
-  "settings.integrationsPane.clientsSeen.hint":
-    "Verktyg som anropade API:et de senaste {hours} h",
   "settings.integrationsPane.description":
     "Andra verktyg når Gonzo via dess API på {where}, med nyckeln nedan.",
   "settings.integrationsPane.extraFolder": "Extra mapp",
@@ -199,7 +193,6 @@ export const svSettingsB = {
     "Det gick inte att läsa in API-nycklarna",
   "settings.integrationsPane.lastSeen": "Senast sedd: {list}",
   "settings.integrationsPane.noClient": "Ingen klient sedd ännu",
-  "settings.integrationsPane.noneYet": "Inga ännu",
   "settings.integrationsPane.pathSeen": "Sökväg sedd av verktyget",
   "settings.integrationsPane.pathSeen.hint":
     "När verktygets container monterar nedladdningar någon annanstans",
@@ -790,12 +783,8 @@ export const svSettingsB = {
   "settings.settings.backupMade": "Säkerhetskopia gjord",
   "settings.settings.backupMade.body":
     "{name} finns i listan under Säkerhetskopia och import.",
-  "settings.settings.eyebrow": "Konfiguration",
   "settings.settings.importIni": "Importera sabnzbd.ini",
   "settings.settings.notBuilt": "Den här panelen är inte byggd ännu.",
-  "settings.settings.sub":
-    "Ändringar gäller när de sparas; varje avsnitt visar vad det påverkar",
-  "settings.settings.title": "Inställningar",
   "settings.notifLog.event.debridPremium": "Debrid-premium upphör",
   "settings.notifLog.event.seedingGoal": "Seedningsmålet uppnått",
   "settings.notifLog.event.killSwitch": "Torrent-nödstopp",

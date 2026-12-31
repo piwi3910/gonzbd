@@ -3,7 +3,6 @@ import {
   BUILTIN_TYPES,
   channelSummary,
   EVENT_LABELS,
-  GROUPS,
   MASK,
   type Channel,
   type ChannelField,
@@ -16,14 +15,13 @@ import {
   Badge,
   Button,
   Checkbox,
-  DropdownMenu,
   Input,
   Modal,
   Select,
-  SettingsRow,
-  SettingsSection,
   Switch,
 } from "../ds/index.ts";
+import { DataTable, EmptyBlock, Panel, type Column } from "../v2/index.ts";
+import { ChannelPicker } from "./ChannelPicker.tsx";
 import { formatClock } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { errorText } from "./helpers.ts";
@@ -114,80 +112,6 @@ function SchemaField({
 
 /** The part of a field name after "channels[n].", which the form knows. */
 const fieldKey = (f: string) => f.replace(/^channels\[\d+\]\.?/, "");
-
-function ChannelRow({
-  c,
-  type,
-  onToggle,
-  onEdit,
-  onTest,
-  testing,
-}: {
-  c: Channel;
-  type?: ChannelType;
-  onToggle: (on: boolean) => void;
-  onEdit: () => void;
-  onTest: () => void;
-  testing: boolean;
-}) {
-  return (
-    <SettingsRow
-      label={c.name}
-      description={
-        <>
-          {channelSummary(c, type)}
-          {c.last && !c.last.ok && c.last.error && (
-            <span className="gz-chanrow__err"> · {c.last.error}</span>
-          )}
-        </>
-      }
-    >
-      <div className="gz-chanrow__control">
-        {c.last && (
-          <Badge tone={c.last.ok ? "good" : "bad"}>
-            {c.last.ok
-              ? t("settings.notificationsSection.sent", {
-                  time: formatClock(c.last.at),
-                })
-              : t("settings.notificationsSection.failed", {
-                  time: formatClock(c.last.at),
-                })}
-          </Badge>
-        )}
-        <Button
-          variant="secondary"
-          size="sm"
-          icon="send"
-          disabled={testing}
-          aria-label={t("settings.notificationsSection.test.aria", {
-            name: c.name,
-          })}
-          onClick={onTest}
-        >
-          {t("common.test")}
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          icon="settings"
-          aria-label={t("settings.notificationsSection.configure.aria", {
-            name: c.name,
-          })}
-          onClick={onEdit}
-        >
-          {t("settings.notificationsSection.configure")}
-        </Button>
-        <Switch
-          aria-label={t("settings.notificationsSection.enabled.aria", {
-            name: c.name,
-          })}
-          checked={c.enabled}
-          onChange={(e) => onToggle(e.target.checked)}
-        />
-      </div>
-    </SettingsRow>
-  );
-}
 
 function Editor({
   initial,
@@ -560,41 +484,116 @@ export function NotificationsSection() {
   const typeOf = (kind: string): ChannelType | undefined =>
     types.find((t) => t.kind === kind);
 
+  const [picking, setPicking] = useState(false);
+
+  const columns: Column<Channel>[] = [
+    {
+      id: "name",
+      header: t("v2n.channels.name"),
+      cell: (c) => (
+        <>
+          <strong>{c.name}</strong>
+          <div className="gz-n2-muted">
+            {channelSummary(c, typeOf(c.kind))}
+            {c.last && !c.last.ok && c.last.error && (
+              <span className="gz-chanrow__err"> · {c.last.error}</span>
+            )}
+          </div>
+        </>
+      ),
+    },
+    {
+      id: "provider",
+      header: t("v2n.channels.provider"),
+      hideBelow: "md",
+      cell: (c) => typeOf(c.kind)?.label ?? c.kind,
+    },
+    {
+      id: "events",
+      header: t("v2n.channels.events"),
+      hideBelow: "sm",
+      cell: (c) => t("v2n.channels.eventsCount", { count: c.events.length }),
+    },
+    {
+      id: "last",
+      header: t("v2n.channels.last"),
+      hideBelow: "sm",
+      cell: (c) =>
+        c.last ? (
+          <Badge tone={c.last.ok ? "good" : "bad"}>
+            {c.last.ok
+              ? t("settings.notificationsSection.sent", {
+                  time: formatClock(c.last.at),
+                })
+              : t("settings.notificationsSection.failed", {
+                  time: formatClock(c.last.at),
+                })}
+          </Badge>
+        ) : (
+          <span className="gz-n2-muted">{t("v2n.channels.never")}</span>
+        ),
+    },
+    {
+      id: "actions",
+      header: <span className="sr-only">{t("v2n.channels.actions")}</span>,
+      align: "end",
+      cell: (c) => (
+        <div className="gz-chanrow__control">
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="send"
+            disabled={testing === c.id}
+            aria-label={t("settings.notificationsSection.test.aria", {
+              name: c.name,
+            })}
+            onClick={() => void test(c)}
+          >
+            {t("common.test")}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="settings"
+            aria-label={t("settings.notificationsSection.configure.aria", {
+              name: c.name,
+            })}
+            onClick={() => setEditing({ c, index: channels?.indexOf(c) ?? -1 })}
+          >
+            {t("settings.notificationsSection.configure")}
+          </Button>
+          <Switch
+            aria-label={t("settings.notificationsSection.enabled.aria", {
+              name: c.name,
+            })}
+            checked={c.enabled}
+            onChange={(e) =>
+              void toggle(channels?.indexOf(c) ?? -1, e.target.checked)
+            }
+          />
+        </div>
+      ),
+    },
+  ];
+
   if (unavailable) return null;
   return (
     <div id="notifications" className="gz-notifications">
-      <SettingsSection
+      <Panel
         title={t("settings.notificationsSection.title")}
-        description={t("settings.notificationsSection.description")}
-        footer={
-          <DropdownMenu
-            align="end"
-            trigger={
-              <Button
-                variant="secondary"
-                size="sm"
-                icon="plus"
-                iconRight="chevron-down"
-                aria-haspopup="menu"
-              >
-                {t("settings.notificationsSection.addChannel")}
-              </Button>
-            }
-            items={GROUPS.flatMap((g) => {
-              const inGroup = types.filter((t) => t.group === g);
-              return inGroup.length === 0
-                ? []
-                : [
-                    { heading: g },
-                    ...inGroup.map((t) => ({
-                      label: t.label,
-                      onSelect: () => setEditing({ c: blank(t), index: -1 }),
-                    })),
-                  ];
-            })}
-          />
+        subtitle={t("settings.notificationsSection.description")}
+        flush
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="plus"
+            aria-haspopup="dialog"
+            onClick={() => setPicking(true)}
+          >
+            {t("settings.notificationsSection.addChannel")}
+          </Button>
         }
-        footerNote={t("settings.notificationsSection.footerNote")}
       >
         {error && (
           <Alert tone="bad" title={t("settings.notificationsSection.title")}>
@@ -605,21 +604,34 @@ export function NotificationsSection() {
         {channels === null && !error && (
           <p className="hint">{t("common.loading")}</p>
         )}
-        {channels?.length === 0 && (
-          <p className="hint">{t("settings.notificationsSection.empty")}</p>
-        )}
-        {channels?.map((c, i) => (
-          <ChannelRow
-            key={c.id ?? i}
-            c={c}
-            type={typeOf(c.kind)}
-            testing={testing === c.id}
-            onToggle={(on) => void toggle(i, on)}
-            onEdit={() => setEditing({ c, index: i })}
-            onTest={() => void test(c)}
+        {channels && (
+          <DataTable
+            label={t("v2n.channels.table")}
+            rows={channels}
+            rowKey={(c) => c.id ?? c.name}
+            columns={columns}
+            empty={
+              <EmptyBlock
+                icon="bell"
+                title={t("settings.notificationsSection.empty")}
+              />
+            }
           />
-        ))}
-      </SettingsSection>
+        )}
+        <p className="gz-n2-note">
+          {t("settings.notificationsSection.footerNote")}
+        </p>
+      </Panel>
+      {picking && (
+        <ChannelPicker
+          types={types}
+          onClose={() => setPicking(false)}
+          onPick={(ty) => {
+            setPicking(false);
+            setEditing({ c: blank(ty), index: -1 });
+          }}
+        />
+      )}
       {editing && (
         <Editor
           initial={editing.c}

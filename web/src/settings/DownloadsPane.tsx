@@ -13,6 +13,8 @@ import { useLive } from "../events/useEventStream.ts";
 import type { Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useSpeedMode } from "../format.ts";
+import { ProtocolsTable } from "./ProtocolsTable.tsx";
+import { SeedingSection } from "./SeedingSection.tsx";
 import { SpeedLimitsSection } from "./SpeedLimitsSection.tsx";
 import {
   DEFAULT_UNIT,
@@ -425,8 +427,10 @@ function RetentionSection({ push }: { push: Push }) {
 export function DownloadsPane({ push }: { push: Push }) {
   return (
     <>
+      <ProtocolsTable push={push} />
       <BandwidthSection push={push} />
       <SpeedLimitsSection push={push} />
+      <SeedingSection push={push} />
       <CancelSection push={push} />
       <ActiveJobsSection push={push} />
       <RetentionSection push={push} />

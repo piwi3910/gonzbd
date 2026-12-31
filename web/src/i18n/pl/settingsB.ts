@@ -42,9 +42,6 @@ export const plSettingsB = {
   "settings.importPage.step.mapPaths": "Mapuj ścieżki",
   "settings.importPage.step.review": "Przejrzyj",
   "settings.importPage.step.upload": "Wgraj sabnzbd.ini",
-  "settings.importPage.sub":
-    "Nic nie jest zapisywane, dopóki nie zastosujesz. Kopia do wycofania Twoich bieżących ustawień jest zachowywana.",
-  "settings.importPage.title": "Importuj z SABnzbd",
   "settings.importPage.unavailable.body":
     "Import z SABnzbd nie jest dostępny na tym serwerze.",
   "settings.importPage.unavailable.title": "Import jest niedostępny",
@@ -182,9 +179,6 @@ export const plSettingsB = {
   "settings.integrationsPane.anotherPath": "Inna ścieżka",
   "settings.integrationsPane.anotherPath.hint":
     "Wygrywa najdłuższa pasująca ścieżka Gonzo",
-  "settings.integrationsPane.clientsSeen": "Zaobserwowani klienci",
-  "settings.integrationsPane.clientsSeen.hint":
-    "Narzędzia, które wywołały API w ciągu ostatnich {hours} h",
   "settings.integrationsPane.description":
     "Inne narzędzia łączą się z Gonzo przez jego API pod adresem {where}, z kluczem poniżej.",
   "settings.integrationsPane.extraFolder": "Dodatkowy folder",
@@ -198,7 +192,6 @@ export const plSettingsB = {
   "settings.integrationsPane.keysFailed": "Nie udało się załadować kluczy API",
   "settings.integrationsPane.lastSeen": "Ostatnio widziano: {list}",
   "settings.integrationsPane.noClient": "Nie zaobserwowano jeszcze klienta",
-  "settings.integrationsPane.noneYet": "Brak",
   "settings.integrationsPane.pathSeen": "Ścieżka widziana przez narzędzie",
   "settings.integrationsPane.pathSeen.hint":
     "Gdy kontener narzędzia montuje pobrane pliki w innym miejscu",
@@ -790,12 +783,8 @@ export const plSettingsB = {
   "settings.settings.backupMade": "Utworzono kopię zapasową",
   "settings.settings.backupMade.body":
     "{name} jest na liście w Kopia zapasowa i import.",
-  "settings.settings.eyebrow": "Konfiguracja",
   "settings.settings.importIni": "Importuj sabnzbd.ini",
   "settings.settings.notBuilt": "Ten panel jeszcze nie jest gotowy.",
-  "settings.settings.sub":
-    "Zmiany obowiązują po zapisaniu; każda sekcja pokazuje, na co wpływa",
-  "settings.settings.title": "Ustawienia",
   "settings.notifLog.event.debridPremium": "Wygasanie premium debrid",
   "settings.notifLog.event.seedingGoal": "Osiągnięto cel seedowania",
   "settings.notifLog.event.killSwitch": "Wyłącznik awaryjny torrentów",
