@@ -6,6 +6,13 @@
   gap: 18px;
   min-width: 0;
 }
+.gz-set-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  scroll-margin-top: 16px;
+}
 .gz-settings .az-set-row__label {
   font-size: var(--az-text-base);
 }

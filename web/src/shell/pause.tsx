@@ -1,10 +1,12 @@
 import { useState } from "react";
+import type { Status } from "../api/types.ts";
 import { Button, Input, Modal, type MenuItem } from "../ds/index.ts";
-import { t, type MessageKey } from "../i18n/index.ts";
+import { t, type PlainKey } from "../i18n/index.ts";
+import { protocolName } from "../statistics/model.ts";
 
 /** The timed pauses of the design's menu: label, minutes and the P-chord. */
 const preset = (
-  key: Extract<MessageKey, `shell.pause.${string}`>,
+  key: Extract<PlainKey, `shell.pause.${string}`>,
   minutes: number,
   kbd: string,
 ) => ({
@@ -24,11 +26,59 @@ export const PAUSE_PRESETS = [
 /** A year: the longest pause the API accepts. */
 export const MAX_PAUSE_MINUTES = 365 * 24 * 60;
 
-/** Menu items of "Pause all": until resumed, the presets and a custom length. */
+export type PausableProtocol = NonNullable<Status["paused_protocols"]>[number];
+
+/**
+ * What the pause menu offers besides pausing everything (PUT /api/v1/status): each protocol in use
+ * (and any that is paused now, so it can be resumed) and the seeding.
+ */
+export interface ProtocolPause {
+  /** The protocols the menu lists, in order. */
+  protocols: PausableProtocol[];
+  /** The protocols paused one by one now. */
+  paused: PausableProtocol[];
+  seedingPaused: boolean;
+  /** Whether uploading exists at all (BitTorrent is in use). */
+  seeding: boolean;
+  toggleProtocol: (p: PausableProtocol) => void;
+  toggleSeeding: () => void;
+}
+
+/** Menu items of "Pause all": until resumed, the presets and a custom length, then protocols and seeding. */
 export function pauseMenuItems(h: {
   pauseFor: (minutes: number) => void;
   custom: () => void;
+  protocols?: ProtocolPause;
 }): MenuItem[] {
+  const pp = h.protocols;
+  const more: MenuItem[] = [];
+  if (pp && (pp.protocols.length > 0 || pp.seeding)) {
+    more.push({ divider: true }, { heading: t("shell.pause.protocols") });
+    for (const p of pp.protocols) {
+      const off = pp.paused.includes(p);
+      more.push({
+        label: t(
+          off ? "shell.pause.resumeProtocol" : "shell.pause.pauseProtocol",
+          {
+            name: protocolName(p),
+          },
+        ),
+        icon: off ? "play" : "pause",
+        kbd: p === "torrent" ? "Shift P" : undefined,
+        onSelect: () => pp.toggleProtocol(p),
+      });
+    }
+    if (pp.seeding)
+      more.push({
+        label: t(
+          pp.seedingPaused
+            ? "shell.pause.resumeSeeding"
+            : "shell.pause.pauseSeeding",
+        ),
+        icon: pp.seedingPaused ? "play" : "arrow-up",
+        onSelect: pp.toggleSeeding,
+      });
+  }
   return [
     { heading: t("shell.pause.heading") },
     {
@@ -45,7 +95,30 @@ export function pauseMenuItems(h: {
       onSelect: () => h.pauseFor(p.minutes),
     })),
     { label: t("shell.pause.custom"), icon: "clock", onSelect: h.custom },
+    ...more,
   ];
+}
+
+/** The protocols of the pause menu, from the state of each protocol in use (the health summary). */
+export function usedProtocols(
+  h: {
+    usenet?: unknown;
+    bittorrent?: unknown;
+    debrid?: unknown;
+    remote_sources?: unknown;
+    web_sites?: unknown;
+  } | null,
+  paused: PausableProtocol[] = [],
+): PausableProtocol[] {
+  const out: PausableProtocol[] = [];
+  if (h?.usenet) out.push("nzb");
+  if (h?.bittorrent) out.push("torrent");
+  if (h?.debrid) out.push("debrid");
+  if (h?.remote_sources) out.push("remote");
+  if (h?.web_sites) out.push("http");
+  // A protocol paused but no longer in use stays in the list, so it can be resumed.
+  for (const p of paused) if (!out.includes(p)) out.push(p);
+  return out;
 }
 
 /** Asks for a number of minutes and pauses downloads for that long. */

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PANES } from "./settings/panes.ts";
 import {
   crumbsFor,
   formerPaths,
@@ -57,7 +58,7 @@ describe("the Sources page (GONZBD-288)", () => {
     expect(redirectFor("#/settings/indexers")).toBe("#/sources/usenet");
     expect(redirectFor("#/servers?x=1")).toBe("#/sources/usenet?x=1");
     expect(redirectFor("#/serversX")).toBeNull();
-    expect(redirectFor("#/settings/downloads")).toBeNull();
+    expect(redirectFor("#/settings/protocols")).toBeNull();
     expect(redirectFor("#/sources/usenet")).toBeNull();
     expect(redirectFor("#/sources")).toBeNull();
     expect(parseHash("#/servers")).toEqual({
@@ -65,10 +66,10 @@ describe("the Sources page (GONZBD-288)", () => {
       param: "usenet",
     });
     expect(parseHash("#/settings/indexers").param).toBe("usenet");
-    // The pane of the settings keeps its own address.
-    expect(parseHash("#/settings/downloads")).toEqual({
+    // The settings pane of the v2 design keeps its own address.
+    expect(parseHash("#/settings/protocols")).toEqual({
       route: "settings",
-      param: "downloads",
+      param: "protocols",
     });
   });
 
@@ -90,8 +91,8 @@ describe("the page renames (GONZBD-353)", () => {
     expect(NAV.map((n) => n.label)).toEqual([
       "Overview",
       "Downloads",
-      "Discover",
       "History",
+      "Discover",
       "Sources",
       "Statistics",
       "Scheduler",
@@ -141,7 +142,7 @@ describe("the page renames (GONZBD-353)", () => {
     expect(redirectFor("#/activity")).toBeNull();
     expect(redirectFor("#/queued")).toBeNull();
     expect(redirectFor("#/searching")).toBeNull();
-    expect(redirectFor("#/settings/downloads")).toBeNull();
+    expect(redirectFor("#/settings/protocols")).toBeNull();
     expect(parseHash("#/queue?kind=torrent#x")).toEqual({
       route: "queue",
       param: "",
@@ -166,5 +167,72 @@ describe("the page renames (GONZBD-353)", () => {
     expect(formerPaths(infoFor("dashboard").path)).toEqual(["dashboard"]);
     expect(formerPaths(infoFor("search").path)).toEqual(["search"]);
     expect(formerPaths(infoFor("history").path)).toEqual([]);
+  });
+});
+
+describe("the settings panes of the v2 design", () => {
+  // The panes G2Settings merged: the old address opens the pane it moved to, at its section.
+  it("redirects an old pane address to its v2 pane, query string and row kept", () => {
+    const moved: [string, string][] = [
+      ["#/settings/downloads", "#/settings/protocols"],
+      ["#/settings/integrations", "#/settings/arr"],
+      ["#/settings/integrations/path-mapping", "#/settings/arr/path-mapping"],
+      ["#/settings/notifications", "#/settings/notify"],
+      ["#/settings/webhooks", "#/settings/notify/webhooks"],
+      ["#/settings/app", "#/settings/notify/app"],
+      ["#/settings/metrics", "#/settings/network/metrics"],
+      ["#/settings/watch", "#/settings/storage/watch"],
+      ["#/settings/sorting", "#/settings/storage/sorting"],
+      ["#/settings/appearance", "#/settings/general/appearance"],
+    ];
+    for (const [from, to] of moved) {
+      expect(redirectFor(from)).toBe(to);
+      expect(redirectFor(`${from}?x=1`)).toBe(`${to}?x=1`);
+      // The new address is current: no redirect, and no loop.
+      expect(redirectFor(to)).toBeNull();
+    }
+    // Panes that kept their id, and names that only look alike.
+    for (const id of [
+      "general",
+      "protocols",
+      "storage",
+      "pp",
+      "arr",
+      "notify",
+      "plugins",
+      "rss",
+      "users",
+      "network",
+      "backup",
+      "about",
+    ])
+      expect(redirectFor(`#/settings/${id}`)).toBeNull();
+    expect(redirectFor("#/settings/apps")).toBeNull();
+  });
+
+  it("names every pane of the design in the sidebar's order and gives each a route", () => {
+    expect(PANES.map((p) => p.id)).toEqual([
+      "general",
+      "protocols",
+      "storage",
+      "pp",
+      "arr",
+      "notify",
+      "plugins",
+      "rss",
+      "users",
+      "network",
+      "backup",
+      "about",
+    ]);
+    expect(parseHash("#/settings/notify")).toEqual({
+      route: "settings",
+      param: "notify",
+    });
+    expect(crumbsFor("settings", "notify")).toEqual([
+      "Settings",
+      "Notifications and webhooks",
+    ]);
+    expect(hrefFor("settings", "arr")).toBe("#/settings/arr");
   });
 });

@@ -30,4 +30,6 @@ export const csAuth = {
   "auth.login.forgot": "Zapomněli jste heslo? Spusťte v kontejneru {command}.",
   "auth.webauthn.noneChosen": "Nebyl vybrán žádný přístupový klíč",
   "auth.webauthn.noneCreated": "Nebyl vytvořen žádný přístupový klíč",
+  "auth.login.tagline":
+    "Usenet, torrenty, debrid, HTTP a vzdálené soubory na jednom místě",
 } satisfies Record<keyof typeof auth, string>;

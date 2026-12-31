@@ -1105,4 +1105,7 @@ export const ruSettingsA = {
   "settings.categoriesCard.debrid.fallback.pick": "Выберите аккаунт",
   "settings.debrid.premiumUnknown":
     "Сервис не сообщает, когда закончится премиум.",
+  "settings.panes.protocols": "Протоколы",
+  "settings.panes.arr": "Sonarr и Radarr",
+  "settings.panes.notify": "Уведомления и вебхуки",
 } satisfies Record<keyof typeof settingsA, string>;

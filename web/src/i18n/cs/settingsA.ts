@@ -1089,4 +1089,7 @@ export const csSettingsA = {
   "settings.categoriesCard.debrid.fallback.add": "Přidat záložní účet",
   "settings.categoriesCard.debrid.fallback.pick": "Vyberte účet",
   "settings.debrid.premiumUnknown": "Služba neuvádí, kdy premium končí.",
+  "settings.panes.protocols": "Protokoly",
+  "settings.panes.arr": "Sonarr a Radarr",
+  "settings.panes.notify": "Oznámení a webhooky",
 } satisfies Record<keyof typeof settingsA, string>;

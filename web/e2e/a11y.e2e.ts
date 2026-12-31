@@ -212,7 +212,7 @@ const views: View[] = [
   {
     name: "settings",
     session: "authenticated",
-    hash: "#/settings",
+    hash: "#/settings/arr",
     ready: async (p) => {
       await expect(
         p.getByText("Sonarr v4.0.11", { exact: true }),
@@ -281,7 +281,7 @@ const views: View[] = [
   {
     name: "settings api key regenerate dialog",
     session: "authenticated",
-    hash: "#/settings",
+    hash: "#/settings/arr",
     ready: async (p) => {
       await p.getByRole("button", { name: "Regenerate NZB key" }).click();
       await expect(

@@ -55,9 +55,10 @@ describe("panes", () => {
     expect(paneFor("settings-storage", "")).toBe("storage");
     expect(paneFor("settings-backup", "")).toBe("backup");
     expect(paneFor("settings-users", "")).toBe("users");
-    expect(paneFor("settings-webhooks", "")).toBe("webhooks");
-    expect(paneFor("settings", "watch")).toBe("watch");
-    expect(paneFor("settings", "nonsense")).toBe("integrations");
+    expect(paneFor("settings-webhooks", "")).toBe("notify");
+    expect(paneFor("settings", "watch")).toBe("storage");
+    expect(paneFor("settings", "integrations")).toBe("arr");
+    expect(paneFor("settings", "nonsense")).toBe("general");
     expect(new Set(PANES.map((p) => p.id)).size).toBe(PANES.length);
   });
 });

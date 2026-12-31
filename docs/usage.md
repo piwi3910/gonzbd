@@ -4,7 +4,7 @@ A tour of the web interface and the features behind it. This is a guide: each
 section says what a screen or setting does and points to the page that holds
 the detail. Every screen is also reachable from the command menu (Ctrl or Cmd+K)
 and the keyboard shortcuts (press `?` for the list: add an NZB, pause or resume
-everything, move through the queue and history, go to a screen: `G O` Overview, `G D` Downloads, `G H` History, `G S` Sources, `G ,` Settings; `G Q` still opens Downloads).
+everything, pause or resume only the torrents with `Shift P`, move through the queue and history, go to a screen: `G O` Overview, `G D` Downloads, `G H` History, `G F` Discover, `G S` Sources, `G ,` Settings; `G Q` still opens Downloads).
 
 The interface is in English, Dutch, German, French, Spanish, Italian,
 Brazilian Portuguese, Polish, Swedish, Czech, Simplified Chinese, Japanese or
@@ -14,8 +14,8 @@ a language under **Settings, General, Language**; see
 
 ## Overview
 
-The pages of the web app are Overview, Downloads, Discover, History, Sources, Statistics,
-Scheduler, Diagnostics, Activity and Settings. Before this rename Overview was called Dashboard,
+The pages of the web app, in the order of the sidebar, are Overview, Downloads, History, Discover,
+Sources, Statistics, Scheduler, Diagnostics, Activity and Settings. Before this rename Overview was called Dashboard,
 Downloads Queue, Discover Search and Activity the Activity log; an old address (`#/dashboard`,
 `#/queue`, `#/search`) opens the new page and keeps its query string and fragment, so a bookmark or a
 link in an old notification still works. The API paths and the metric names did not change.
@@ -1356,6 +1356,25 @@ then `S` opens Sources. The old addresses `#/usenet`, `#/bittorrent`, `#/debrid`
 `#/remote-sources`, `#/web-sites`, `#/servers` and `#/settings/indexers` open the tab of
 their protocol.
 
+### The top bar
+
+The bar above every page shows, from left to right: the trail of the page, the download speed (in the unit you
+chose under Settings, General), the limit in force (a menu to change it), the state of the BitTorrent network
+when BitTorrent uses a VPN, an interface or a proxy (a link to its tab; hidden when BitTorrent is not in use
+or goes out directly), what is paused one by one, then search (the command palette, `Ctrl` or `Cmd` `K`), the
+notification bell, the theme switch, **Pause all**, **Add download** and the menu of your account (your keys,
+the shortcuts, Sign out).
+
+**Pause all** opens a menu: pause until resumed or for 15 minutes, 1 hour, 3 hours or a time of your own, then
+**Protocols**, with one entry for each protocol in use (Pause Usenet, Pause BitTorrent, and so on) and **Pause
+seeding**. A paused protocol keeps taking jobs, which wait; the other protocols go on. The bar names what is
+paused ("Paused: BitTorrent"); the global pause shows as **Resume all**. `Shift P` pauses or resumes the
+torrents. See [Speed limit and scheduler](#speed-limit-and-scheduler) and the API's `paused_protocols` and
+`seeding_paused` ([API](api.md)).
+
+The bell lists the latest entries of the activity log with the unread count, **Mark all read**, a link to
+Settings, Notifications and webhooks, and one to the whole Activity page. Escape closes it.
+
 ### First-run setup
 
 On a fresh install the setup wizard follows the pages above. After the administrator account it asks
@@ -1370,6 +1389,30 @@ step lists the values for Sonarr and Radarr, each with a copy button: the SABnzb
 Full API key) and, when BitTorrent was chosen, the qBittorrent API (host, port and URL base; the
 user name is anything and the password an API key). The wizard is
 shown once: leaving it or finishing it dismisses it.
+
+## Where the settings are
+
+Settings has twelve panes. Panes that earlier versions kept apart are sections of one pane, and the old address of
+each still works: it opens the pane it moved to, at that section.
+
+| Pane                       | Holds                                                                                                 |
+| -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| General                    | the language, the theme, the density, the speed unit (Appearance) and the browser tab status          |
+| Protocols                  | what was **Downloads**: the bandwidth limit, the limits per protocol, jobs at once, history retention |
+| Categories and storage     | the folders and categories, **Sorting** and the **Watched folder**                                    |
+| Post-processing            | unpacking, repair and the health check                                                                |
+| Sonarr and Radarr          | what was **API access**: the keys, the qBittorrent API, the path mapping                              |
+| Notifications and webhooks | the channels and the log, the **3rd-party integrations** and the **Phone and desktop app**            |
+| Plugins                    | the plugins and their keys                                                                            |
+| RSS feeds                  | the feeds, until Discover takes them                                                                  |
+| Users                      | users, sign-in, the API keys of people                                                                |
+| Network and proxy          | the proxies, HTTPS, the torrent network and **Metrics**                                               |
+| Backup and import          | backups and the import of a SABnzbd configuration                                                     |
+| About and updates          | the version, the licences and the update check                                                        |
+
+A plugin that has settings adds a pane of its own before Backup and import. The names in the rest of this guide
+(Settings, Downloads; Settings, Appearance; Settings, Watched folder) are the old pane names: look for them in the
+pane that holds them in this table.
 
 ## Download settings
 

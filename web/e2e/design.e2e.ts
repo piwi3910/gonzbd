@@ -254,7 +254,8 @@ const screens: Screen[] = [
   },
   {
     name: "settings",
-    hash: "#/settings",
+    // The default pane of v2 is General; the Sonarr and Radarr pane is the one this check reads.
+    hash: "#/settings/arr",
     ready: async (p) => {
       await heading("Settings")(p);
       await expect(
@@ -1978,8 +1979,8 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
     await shot(page, "webhook-editor", theme);
     await page.getByRole("button", { name: "Cancel" }).click();
-    // The app has its own pane since GONZBD-207.
-    await page.getByRole("button", { name: "Phone and desktop app" }).click();
+    // The app settings are a section of Notifications and webhooks since the v2 panes.
+    await page.goto("/#/settings/notify/app");
     await page.getByRole("button", { name: "Show QR code" }).click();
     const qr = page.getByRole("dialog", { name: "Install as app" });
     await expect(qr.getByRole("img")).toBeVisible();

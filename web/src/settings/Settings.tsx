@@ -19,7 +19,16 @@ import { NetworkPane } from "./NetworkPane.tsx";
 import { MetricsSection } from "./MetricsSection.tsx";
 import { NotificationLog } from "./NotificationLog.tsx";
 import { NotificationsSlot } from "./NotificationsSlot.tsx";
-import { PANES, PLUGIN_PANE, paneFor, paneLabel, rowFor } from "./panes.ts";
+import {
+  MERGED,
+  PANES,
+  PLUGIN_PANE,
+  paneFor,
+  paneLabel,
+  rowFor,
+  sectionFor,
+  type SectionId,
+} from "./panes.ts";
 import { PluginsPane } from "./PluginsPane.tsx";
 import { PluginSettings } from "../plugins/PluginSettings.tsx";
 import { withSettings } from "../plugins/model.ts";
@@ -33,19 +42,18 @@ import { WatchSection } from "./WatchSection.tsx";
 import { ThirdPartyPane } from "./ThirdPartyPane.tsx";
 import "./panes.css";
 
-function Body({
+/** One section of a pane: the page it was before the v2 panes merged them. */
+function Section({
   pane,
   row,
   push,
   tick,
 }: {
-  pane: string;
+  pane: SectionId;
   row: string;
   push: Push;
   tick: number;
 }) {
-  if (pane.startsWith(PLUGIN_PANE))
-    return <PluginBody id={pane.slice(PLUGIN_PANE.length)} push={push} />;
   switch (pane) {
     case "downloads":
       return <DownloadsPane push={push} />;
@@ -100,6 +108,48 @@ function Body({
       icon="construction"
       text={t("settings.settings.notBuilt")}
     />
+  );
+}
+
+/**
+ * The body of a pane: the sections it merges, one after the other. An old address that pointed at one
+ * of them ("#/settings/sorting", now "#/settings/storage/sorting") shows that section alone, as the
+ * old page did; the pane's own entry in the navigation shows all of them.
+ */
+function Body({
+  pane,
+  row,
+  section,
+  push,
+  tick,
+}: {
+  pane: string;
+  row: string;
+  section: string;
+  push: Push;
+  tick: number;
+}) {
+  if (pane.startsWith(PLUGIN_PANE))
+    return <PluginBody id={pane.slice(PLUGIN_PANE.length)} push={push} />;
+  const all = MERGED[pane] ?? [];
+  const one = all.find(
+    (id) => id === section || (row === id && all.length > 1),
+  );
+  const shown = one ? [one] : all;
+  return (
+    <>
+      {shown.map((id) => (
+        <div key={id} id={`pane-${id}`} className="gz-set-section">
+          <Section
+            pane={id}
+            // The row of an address belongs to the first section (the API access rows of Sonarr and Radarr).
+            row={id === all[0] ? row : ""}
+            push={push}
+            tick={tick}
+          />
+        </div>
+      ))}
+    </>
   );
 }
 
@@ -205,7 +255,13 @@ export function Settings({
         onChange={(id) => navigate("settings", id)}
       >
         <div className="gz-set-body" key={pane}>
-          <Body pane={pane} row={rowFor(param)} push={push} tick={tick} />
+          <Body
+            pane={pane}
+            row={rowFor(param)}
+            section={sectionFor(route, param)}
+            push={push}
+            tick={tick}
+          />
         </div>
       </SettingsLayout>
       {node}

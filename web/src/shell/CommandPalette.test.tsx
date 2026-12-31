@@ -223,6 +223,7 @@ describe("shortcuts", () => {
       Overview: "#/overview",
       Downloads: "#/downloads",
       History: "#/history",
+      Discover: "#/discover",
       Sources: "#/sources",
       Settings: "#/settings",
     };

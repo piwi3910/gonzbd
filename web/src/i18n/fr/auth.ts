@@ -32,4 +32,6 @@ export const frAuth = {
   "auth.login.forgot": "Oublié ? Exécutez {command} dans le conteneur.",
   "auth.webauthn.noneChosen": "Aucune clé d'accès n'a été choisie",
   "auth.webauthn.noneCreated": "Aucune clé d'accès n'a été créée",
+  "auth.login.tagline":
+    "Usenet, torrents, debrid, HTTP et fichiers distants au même endroit",
 } satisfies Record<keyof typeof auth, string>;

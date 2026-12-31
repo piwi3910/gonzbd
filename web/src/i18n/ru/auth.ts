@@ -30,4 +30,6 @@ export const ruAuth = {
   "auth.login.forgot": "Забыли? Выполните {command} в контейнере.",
   "auth.webauthn.noneChosen": "Passkey не выбран",
   "auth.webauthn.noneCreated": "Passkey не создан",
+  "auth.login.tagline":
+    "Usenet, торренты, debrid, HTTP и удалённые файлы в одном месте",
 } satisfies Record<keyof typeof auth, string>;

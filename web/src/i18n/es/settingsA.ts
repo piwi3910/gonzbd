@@ -1130,4 +1130,7 @@ export const esSettingsA = {
   "settings.categoriesCard.debrid.fallback.pick": "Elige una cuenta",
   "settings.debrid.premiumUnknown":
     "El servicio no indica cuándo termina el premium.",
+  "settings.panes.protocols": "Protocolos",
+  "settings.panes.arr": "Sonarr y Radarr",
+  "settings.panes.notify": "Notificaciones y webhooks",
 } satisfies Record<keyof typeof settingsA, string>;

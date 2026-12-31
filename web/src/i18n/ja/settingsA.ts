@@ -1100,4 +1100,7 @@ export const jaSettingsA = {
   "settings.categoriesCard.debrid.fallback.pick": "アカウントを選択",
   "settings.debrid.premiumUnknown":
     "サービスはプレミアムの終了日を返しません。",
+  "settings.panes.protocols": "プロトコル",
+  "settings.panes.arr": "Sonarr と Radarr",
+  "settings.panes.notify": "通知と Webhook",
 } satisfies Record<keyof typeof settingsA, string>;

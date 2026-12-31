@@ -46,6 +46,14 @@
 .az-nav a.az-nav__item {
   text-decoration: none;
 }
+/* v2 (G2Overview): a slightly tighter sidebar and a 52px top bar. */
+.gz-side .az-nav__item {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.az-topbar {
+  --az-topbar-h: 52px;
+}
 
 .gz-main {
   flex: 1 1 0;
@@ -59,9 +67,9 @@
   height: auto;
   min-height: var(--az-topbar-h);
   flex-wrap: wrap;
-  row-gap: 10px;
-  padding-top: 12px;
-  padding-bottom: 12px;
+  row-gap: 8px;
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 .az-crumbs {
   flex: 0 1 auto;
@@ -75,7 +83,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   margin-left: auto;
-  gap: 14px;
+  gap: 10px;
 }
 
 .gz-status {
@@ -118,6 +126,158 @@
 .gz-reconnecting {
   font-size: 11px;
   color: var(--az-warn-strong);
+}
+
+.gz-topbar__sep {
+  width: 1px;
+  height: 18px;
+  background: var(--az-border);
+}
+.gz-topbar__badge {
+  text-decoration: none;
+}
+.gz-usermenu {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.gz-usermenu:hover {
+  background: var(--az-raised);
+}
+.gz-usermenu:focus-visible {
+  outline: 2px solid var(--az-indicator);
+  outline-offset: 1px;
+}
+
+/* ---- the bell and its panel (G2Notifications) ---- */
+.gz-bell {
+  position: relative;
+  display: inline-flex;
+}
+.gz-bell__btn {
+  position: relative;
+  display: inline-flex;
+}
+.gz-bell__count {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--az-warn);
+  color: var(--az-warn-ink);
+  font-family: var(--az-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
+}
+.gz-bellpanel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  background: var(--az-surface);
+  border: 1px solid var(--az-border-strong);
+  border-radius: var(--az-radius-lg);
+  box-shadow: var(--az-shadow-overlay);
+  overflow: hidden;
+}
+.gz-bellpanel:focus {
+  outline: none;
+}
+.gz-bellpanel__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-bellpanel__head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.gz-bellpanel__head p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--az-muted);
+}
+.gz-bellpanel__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.gz-bellpanel__gear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--az-radius-sm);
+  color: var(--az-muted);
+}
+.gz-bellpanel__gear:hover {
+  background: var(--az-raised);
+  color: var(--az-text);
+}
+.gz-bellpanel__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.gz-bellpanel__item {
+  display: grid;
+  grid-template-columns: 6px 18px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--az-border);
+  align-items: start;
+}
+.gz-bellpanel__item .gz-bellpanel__nodot,
+.gz-bellpanel__item .az-dot {
+  margin-top: 6px;
+}
+.gz-bellpanel__item b {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.gz-bellpanel__item--unread b {
+  font-weight: 600;
+}
+.gz-bellpanel__item span.gz-bellpanel__detail {
+  display: block;
+  font-size: 12px;
+  color: var(--az-muted);
+  overflow-wrap: anywhere;
+}
+.gz-bellpanel__item time {
+  font-size: 12px;
+  color: var(--az-muted);
+}
+.gz-bellpanel__empty {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--az-muted);
+}
+.gz-bellpanel__foot {
+  padding: 8px 14px;
+  font-size: 12px;
 }
 
 .gz-menu-btn {
@@ -337,8 +497,8 @@
 /* ---- shortcuts sheet ---- */
 .gz-shortcuts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 28px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 22px;
 }
 .gz-shortcuts__col {
   display: flex;
@@ -349,7 +509,7 @@
   margin-bottom: 6px;
 }
 .gz-shortcuts__col .gz-row {
-  padding: 8px 0;
+  padding: 6px 0;
   border-bottom: 1px solid var(--az-border);
 }
 .gz-shortcuts__label {
@@ -431,4 +591,22 @@
 .az-connected:has(.gz-health) > .az-dot {
   margin-top: 4px;
   flex: none;
+}
+
+/* ---- command palette (G2CommandPalette): wider, readable sizes ---- */
+.az-cmdk {
+  width: 640px;
+}
+.az-cmdk-backdrop {
+  padding-top: 110px;
+}
+.az-cmdk__group,
+.az-cmdk__hint,
+.az-cmdk__foot {
+  font-size: 12px;
+}
+.az-cmdk__item {
+  min-height: 36px;
+  padding-top: 7px;
+  padding-bottom: 7px;
 }

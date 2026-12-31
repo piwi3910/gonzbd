@@ -8,8 +8,10 @@ describe("settings panes after the protocol pages (GONZBD-279)", () => {
     expect(paneFor("settings", "indexers")).toBe(DEFAULT_PANE);
   });
 
-  it("keeps the Downloads pane", () => {
-    expect(PANES.map((p) => p.id)).toContain("downloads");
-    expect(paneFor("settings", "downloads")).toBe("downloads");
+  // v2 names the pane "Protocols"; the old address keeps working and redirects there (router.ts).
+  it("keeps the Downloads settings as the Protocols pane", () => {
+    expect(PANES.map((p) => p.id)).toContain("protocols");
+    expect(paneFor("settings", "downloads")).toBe("protocols");
+    expect(paneFor("settings", "protocols")).toBe("protocols");
   });
 });

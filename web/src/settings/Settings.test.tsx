@@ -46,38 +46,58 @@ function setupUsenetSections(extra: Record<string, unknown> = {}) {
 
 describe("Settings layout", () => {
   // A pane missing from the navigation would be unreachable.
-  it("lists the artboard's groups and panes and opens on API access", async () => {
+  it("lists the groups and panes of the v2 design and opens on General", async () => {
     setup();
     const nav = screen.getByRole("navigation", { name: "Settings" });
     for (const group of ["Core", "Connect", "Security", "System"])
       expect(within(nav).getByText(group)).toBeTruthy();
-    for (const label of [
+    const labels = [
       "General",
-      "Downloads",
+      "Protocols",
       "Storage and categories",
       "Post-processing",
-      "API access",
-      "Notifications",
-      "3rd-party integrations",
-      "Phone and desktop app",
-      "Metrics",
-      "Watched folder",
+      "Sonarr and Radarr",
+      "Notifications and webhooks",
+      "Plugins",
+      "RSS feeds",
       "Users",
       "Network and proxy",
       "Backup and import",
-      "Appearance",
       "About and updates",
-    ])
+    ];
+    for (const label of labels)
       expect(within(nav).getByRole("button", { name: label })).toBeTruthy();
+    // The panes the design merged are no entries of their own any more.
+    for (const gone of [
+      "Downloads",
+      "Appearance",
+      "Metrics",
+      "Watched folder",
+      "Phone and desktop app",
+    ])
+      expect(within(nav).queryByRole("button", { name: gone })).toBeNull();
     expect(
       within(nav)
-        .getByRole("button", { name: "API access" })
+        .getByRole("button", { name: "General" })
         .getAttribute("aria-current"),
     ).toBe("page");
-    expect(
-      await screen.findByRole("heading", { name: "API access" }),
-    ).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Reset" })).toBeNull();
+  });
+
+  // An old address lands on the pane that took the page over, at its section.
+  it("opens the section an old pane address named, and the whole pane from its own entry", async () => {
+    setup({ route: "settings", param: "storage/sorting" });
+    await waitFor(() =>
+      expect(document.querySelector("#pane-sorting")).not.toBeNull(),
+    );
+    expect(document.querySelector("#pane-storage")).toBeNull();
+    cleanup();
+    setup({ route: "settings", param: "storage" });
+    await waitFor(() =>
+      expect(document.querySelector("#pane-storage")).not.toBeNull(),
+    );
+    expect(document.querySelector("#pane-sorting")).not.toBeNull();
+    expect(document.querySelector("#pane-watch")).not.toBeNull();
   });
 
   // The route decides the pane, so deep links and the old routes keep working.
@@ -97,9 +117,9 @@ describe("Settings layout", () => {
     setup();
     const nav = screen.getByRole("navigation", { name: "Settings" });
     await userEvent.click(
-      within(nav).getByRole("button", { name: "Downloads" }),
+      within(nav).getByRole("button", { name: "Protocols" }),
     );
-    expect(window.location.hash).toBe("#/settings/downloads");
+    expect(window.location.hash).toBe("#/settings/protocols");
     expect(
       within(nav).queryByRole("button", { name: "Scheduling" }),
     ).toBeNull();

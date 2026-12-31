@@ -5,8 +5,7 @@ import {
   useState,
   type MouseEvent,
 } from "react";
-import { Speed } from "../ui/SpeedUnit.tsx";
-import { Bell, Toasts, useActivityFeed } from "../activity/Bell.tsx";
+import { Toasts, useActivityFeed } from "../activity/Bell.tsx";
 import { FeedContext } from "../activity/hooks.ts";
 import { type SessionState } from "../api/client.ts";
 import { isUserRole, SessionContext, USER_ROUTES } from "../auth/session.ts";
@@ -14,22 +13,13 @@ import { AddDownload } from "../add/AddDownload.tsx";
 import { ShareTarget } from "../add/ShareTarget.tsx";
 import { addedToast } from "../add/addedToast.ts";
 import type { Status } from "../api/types.ts";
-import {
-  Alert,
-  Button,
-  DropdownMenu,
-  Icon,
-  IconButton,
-  Sidebar,
-  Topbar,
-  type NavItem,
-} from "../ds/index.ts";
+import { Alert, IconButton, Sidebar, type NavItem } from "../ds/index.ts";
 import logo from "../ds/assets/gonzo-logo.png";
 import { LiveContext, useEventStream } from "../events/useEventStream.ts";
 import { useUpdateToast } from "../pwa/UpdateToast.tsx";
 import { useTunerToasts } from "./TunerToasts.tsx";
 import { decodedSpeed } from "../metrics/rates.ts";
-import { formatClock, useSpeedMode } from "../format.ts";
+import { useSpeedMode } from "../format.ts";
 import { t, useLanguage } from "../i18n/index.ts";
 import {
   fetchQueue,
@@ -72,14 +62,12 @@ import { useIncoming, type Incoming } from "./incoming.ts";
 import { menuItems, pick } from "../plugins/model.ts";
 import { usePlugins } from "../plugins/store.ts";
 import { Page } from "./Pages.tsx";
-import { CustomPauseDialog, pauseMenuItems } from "./pause.tsx";
+import { CustomPauseDialog, type PausableProtocol } from "./pause.tsx";
 import { type LimitUpdate } from "./limit.tsx";
-import { SpeedMenu } from "./SpeedMenu.tsx";
-import { ResourceReadout } from "./resources.tsx";
+import { NotificationsPanel } from "./NotificationsPanel.tsx";
+import { TopBar } from "./TopBar.tsx";
 import { ShortcutsDialog, useShortcuts } from "./Shortcuts.tsx";
 import "./shell.css";
-
-const hhmm = formatClock;
 
 interface Props {
   session: SessionState;
@@ -257,6 +245,36 @@ export function Shell({ session, onLogout }: Props) {
       );
     }
   }, []);
+  // Pausing one protocol, and the uploading, is a replace of the list the server keeps (PUT /status).
+  const toggleProtocol = useCallback(
+    async (kind: PausableProtocol) => {
+      if (limited || !status) return;
+      setStatusError("");
+      const now = status.paused_protocols ?? [];
+      const next = now.includes(kind)
+        ? now.filter((k) => k !== kind)
+        : [...now, kind];
+      try {
+        setStatus(await putStatus({ paused_protocols: next }));
+      } catch (e) {
+        setStatusError(
+          e instanceof Error ? e.message : t("shell.app.pauseStateError"),
+        );
+      }
+    },
+    [status, limited],
+  );
+  const toggleSeeding = useCallback(async () => {
+    if (limited || !status) return;
+    setStatusError("");
+    try {
+      setStatus(await putStatus({ seeding_paused: !status.seeding_paused }));
+    } catch (e) {
+      setStatusError(
+        e instanceof Error ? e.message : t("shell.app.pauseStateError"),
+      );
+    }
+  }, [status, limited]);
   const addNzb = useCallback(() => navigate("add"), []);
   const showShortcuts = useCallback(() => setHelp(true), []);
 
@@ -266,6 +284,7 @@ export function Shell({ session, onLogout }: Props) {
     openPalette: () => setPalette(true),
     addNzb,
     togglePause: () => void togglePause(),
+    toggleTorrents: () => void toggleProtocol("torrent"),
     pauseFor: (m) => void pauseFor(m),
     toggleTheme: toggle,
     showShortcuts,
@@ -385,113 +404,44 @@ export function Shell({ session, onLogout }: Props) {
                             label={t("shell.app.search")}
                             onClick={() => setPalette(true)}
                           />
-                          {!limited && <Bell feed={feed} />}
+                          {!limited && <NotificationsPanel feed={feed} />}
                         </div>
                       </div>
                     )}
                     {!mobile && (
-                      <Topbar
+                      <TopBar
                         crumbs={[
                           instance,
                           ...(limited && route === "api"
                             ? [t("app.route.account")]
                             : crumbsFor(route, param)),
                         ]}
-                      >
-                        <IconButton
-                          className="gz-menu-btn"
-                          icon="menu"
-                          label={t("shell.app.openNavigation")}
-                          aria-expanded={navOpen}
-                          onClick={() => setNavOpen((o) => !o)}
-                        />
-                        <div
-                          className="gz-status"
-                          role="group"
-                          aria-label={t("shell.app.downloadStatus")}
-                        >
-                          <span className="gz-mono gz-speed">
-                            <Icon name="arrow-down" size={14} />
-                            {paused ? (
-                              status?.pause_until ? (
-                                t("shell.app.pausedUntil", {
-                                  time: hhmm(status.pause_until),
-                                })
-                              ) : (
-                                t("shell.app.paused")
-                              )
-                            ) : (
-                              <Speed bps={speed} />
-                            )}
-                          </span>
-                          {prefsCtl.prefs.show_resources && !limited && (
-                            <ResourceReadout />
-                          )}
-                          {status && !limited && (
-                            <SpeedMenu
-                              status={status}
-                              setLimit={(u) => void setLimit(u)}
-                              onStatus={setStatus}
-                              onError={setStatusError}
-                              onDialog={setCustomLimit}
-                            />
-                          )}
-                          {reconnecting && (
-                            <span
-                              role="status"
-                              className="gz-mono gz-reconnecting"
-                            >
-                              {t("shell.app.reconnecting")}
-                            </span>
-                          )}
-                        </div>
-                        <IconButton
-                          icon="search"
-                          label={t("shell.app.searchShortcut")}
-                          onClick={() => setPalette(true)}
-                        />
-                        {!limited && <Bell feed={feed} />}
-                        <IconButton
-                          icon={theme === "dark" ? "sun" : "moon"}
-                          label={t("shell.app.switchTheme")}
-                          onClick={toggle}
-                        />
-                        {limited ? null : paused ? (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            icon="play"
-                            title={t("shell.app.resumeAllTitle")}
-                            onClick={() => void togglePause()}
-                          >
-                            {t("shell.app.resumeAll")}
-                          </Button>
-                        ) : (
-                          <DropdownMenu
-                            align="end"
-                            trigger={
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                icon="pause"
-                                iconRight="chevron-down"
-                                disabled={!status}
-                                aria-haspopup="menu"
-                                title={t("shell.app.pauseAllTitle")}
-                              >
-                                {t("shell.app.pauseAll")}
-                              </Button>
-                            }
-                            items={pauseMenuItems({
-                              pauseFor: (m) => void pauseFor(m),
-                              custom: () => setCustom(true),
-                            })}
-                          />
-                        )}
-                        <Button size="sm" icon="plus" onClick={addNzb}>
-                          {t("shell.app.addNzb")}
-                        </Button>
-                      </Topbar>
+                        session={session}
+                        limited={limited}
+                        status={status}
+                        paused={paused}
+                        speed={speed}
+                        showResources={prefsCtl.prefs.show_resources}
+                        reconnecting={reconnecting}
+                        theme={theme}
+                        navOpen={navOpen}
+                        feed={feed}
+                        onToggleNav={() => setNavOpen((o) => !o)}
+                        onStatus={setStatus}
+                        onStatusError={setStatusError}
+                        onSetLimit={(u) => void setLimit(u)}
+                        onLimitDialog={setCustomLimit}
+                        onTogglePause={() => void togglePause()}
+                        onPauseFor={(m) => void pauseFor(m)}
+                        onCustomPause={() => setCustom(true)}
+                        onToggleProtocol={(k) => void toggleProtocol(k)}
+                        onToggleSeeding={() => void toggleSeeding()}
+                        onPalette={() => setPalette(true)}
+                        onAdd={addNzb}
+                        onToggleTheme={toggle}
+                        onShortcuts={showShortcuts}
+                        onLogout={onLogout}
+                      />
                     )}
                     <main
                       id="main"

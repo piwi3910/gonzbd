@@ -1117,4 +1117,7 @@ export const nlSettingsA = {
   "settings.categoriesCard.debrid.fallback.pick": "Kies een account",
   "settings.debrid.premiumUnknown":
     "De dienst geeft niet aan wanneer het premium eindigt.",
+  "settings.panes.protocols": "Protocollen",
+  "settings.panes.arr": "Sonarr en Radarr",
+  "settings.panes.notify": "Meldingen en webhooks",
 } satisfies Record<keyof typeof settingsA, string>;

@@ -1011,4 +1011,7 @@ export const zhCNSettingsA = {
   "settings.categoriesCard.debrid.fallback.add": "添加备用账户",
   "settings.categoriesCard.debrid.fallback.pick": "选择账户",
   "settings.debrid.premiumUnknown": "该服务未提供高级版的结束时间。",
+  "settings.panes.protocols": "协议",
+  "settings.panes.arr": "Sonarr 和 Radarr",
+  "settings.panes.notify": "通知和 Webhook",
 } satisfies Record<keyof typeof settingsA, string>;

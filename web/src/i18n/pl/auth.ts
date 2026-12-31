@@ -30,4 +30,6 @@ export const plAuth = {
   "auth.login.forgot": "Nie pamiętasz? Uruchom {command} w kontenerze.",
   "auth.webauthn.noneChosen": "Nie wybrano klucza dostępu",
   "auth.webauthn.noneCreated": "Nie utworzono klucza dostępu",
+  "auth.login.tagline":
+    "Usenet, torrenty, debrid, HTTP i pliki zdalne w jednym miejscu",
 } satisfies Record<keyof typeof auth, string>;

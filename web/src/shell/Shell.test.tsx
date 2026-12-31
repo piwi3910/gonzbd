@@ -113,8 +113,8 @@ describe("routes", () => {
     expect(NAV.map((n) => n.label)).toEqual([
       "Overview",
       "Downloads",
-      "Discover",
       "History",
+      "Discover",
       "Sources",
       "Statistics",
       "Scheduler",
@@ -214,8 +214,8 @@ describe("Shell", () => {
     ).toEqual([
       "Overview",
       "Downloads",
-      "Discover",
       "History",
+      "Discover",
       // The fixture has a server that is down: the one warning of the item.
       "SourcesA protocol needs attention",
       "Statistics",

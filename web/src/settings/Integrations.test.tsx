@@ -237,7 +237,8 @@ describe("3rd-party integrations", () => {
       await screen.findByRole("heading", { name: "3rd-party integrations" }),
     ).toBeTruthy();
     expect(
-      screen.getAllByRole("button", { name: /3rd-party integrations/ }).length,
+      screen.getAllByRole("button", { name: /Notifications and webhooks/ })
+        .length,
     ).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: /^Webhooks$/ })).toBeNull();
   });

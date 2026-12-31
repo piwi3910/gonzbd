@@ -31,4 +31,6 @@ export const svAuth = {
   "auth.login.forgot": "Glömt det? Kör {command} i containern.",
   "auth.webauthn.noneChosen": "Ingen passkey valdes",
   "auth.webauthn.noneCreated": "Ingen passkey skapades",
+  "auth.login.tagline":
+    "Usenet, torrenter, debrid, HTTP och fjärrfiler på ett ställe",
 } satisfies Record<keyof typeof auth, string>;

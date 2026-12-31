@@ -38,6 +38,7 @@ export const SHORTCUT_GROUPS: { title: string; rows: ShortcutRow[] }[] = [
     ["shell.shortcuts.palette", k("⌘", "K")],
     ["shell.shortcuts.addNzb", k("N")],
     ["shell.shortcuts.pauseResume", k("P")],
+    ["shell.shortcuts.pauseTorrents", k("Shift", "P")],
     ["shell.shortcuts.pausePresets", k("P", "1", "P", "2", "P", "3")],
     ["shell.shortcuts.thisSheet", k("?")],
     ["shell.shortcuts.theme", k("T")],
@@ -61,6 +62,7 @@ export const SHORTCUT_GROUPS: { title: string; rows: ShortcutRow[] }[] = [
     ["app.route.dashboard", k("G", "O")],
     ["app.route.queue", k("G", "D")],
     ["app.route.history", k("G", "H")],
+    ["app.route.search", k("G", "F")],
     ["app.route.sources", k("G", "S")],
     ["app.route.settings", k("G", ",")],
   ]),
@@ -107,6 +109,7 @@ const GO: Record<string, Route> = {
   d: "queue",
   q: "queue", // the old key, kept as an alias
   h: "history",
+  f: "search",
   s: "sources",
   ",": "settings",
 };
@@ -115,6 +118,8 @@ export interface ShortcutHandlers {
   openPalette: () => void;
   addNzb: () => void;
   togglePause: () => void;
+  /** Pause or resume the torrents only (Shift P). */
+  toggleTorrents: () => void;
   /** Pause downloads for this many minutes. */
   pauseFor: (minutes: number) => void;
   toggleTheme: () => void;
@@ -175,6 +180,10 @@ export function useShortcuts(h: ShortcutHandlers) {
           cur.addNzb();
           break;
         case "p":
+          if (e.shiftKey) {
+            cur.toggleTorrents();
+            break;
+          }
           pAt = Date.now();
           cur.togglePause();
           break;

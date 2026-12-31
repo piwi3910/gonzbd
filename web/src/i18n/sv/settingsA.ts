@@ -1101,4 +1101,7 @@ export const svSettingsA = {
   "settings.categoriesCard.debrid.fallback.add": "Lägg till ett reservkonto",
   "settings.categoriesCard.debrid.fallback.pick": "Välj ett konto",
   "settings.debrid.premiumUnknown": "Tjänsten anger inte när premiumen upphör.",
+  "settings.panes.protocols": "Protokoll",
+  "settings.panes.arr": "Sonarr och Radarr",
+  "settings.panes.notify": "Aviseringar och webhooks",
 } satisfies Record<keyof typeof settingsA, string>;

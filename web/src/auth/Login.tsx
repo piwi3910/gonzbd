@@ -81,6 +81,7 @@ export function LoginPage({ onDone, session, notice }: Props) {
         <div className="gz-login__brand">
           <img src={logo} alt="gonzo" />
           <h1>{t("auth.login.title")}</h1>
+          <p className="gz-login__tagline">{t("auth.login.tagline")}</p>
           <span className="gz-mono">{window.location.host}</span>
         </div>
 
@@ -88,7 +89,7 @@ export function LoginPage({ onDone, session, notice }: Props) {
           <>
             <Button
               variant="primary"
-              size="lg"
+              size="md"
               icon="key-round"
               block
               disabled={busy}
@@ -103,12 +104,14 @@ export function LoginPage({ onDone, session, notice }: Props) {
         {!second && (
           <>
             <Input
+              size="sm"
               label={t("auth.login.username")}
               autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
             />
             <Input
+              size="sm"
               label={t("auth.login.password")}
               type="password"
               autoComplete="current-password"
@@ -183,7 +186,7 @@ export function LoginPage({ onDone, session, notice }: Props) {
 
         <Button
           variant="secondary"
-          size="lg"
+          size="md"
           type="submit"
           block
           disabled={busy || (second && code.trim() === "")}

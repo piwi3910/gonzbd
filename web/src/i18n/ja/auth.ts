@@ -32,4 +32,6 @@ export const jaAuth = {
     "お忘れの場合は、コンテナー内で {command} を実行してください。",
   "auth.webauthn.noneChosen": "パスキーが選択されませんでした",
   "auth.webauthn.noneCreated": "パスキーが作成されませんでした",
+  "auth.login.tagline":
+    "Usenet、トレント、debrid、HTTP、リモートファイルを一か所で",
 } satisfies Record<keyof typeof auth, string>;

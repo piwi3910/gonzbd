@@ -32,4 +32,6 @@ export const deAuth = {
   "auth.login.forgot": "Vergessen? Führen Sie {command} im Container aus.",
   "auth.webauthn.noneChosen": "Es wurde kein Passkey ausgewählt",
   "auth.webauthn.noneCreated": "Es wurde kein Passkey erstellt",
+  "auth.login.tagline":
+    "Usenet, Torrents, Debrid, HTTP und Remote-Dateien an einem Ort",
 } satisfies Record<keyof typeof auth, string>;

@@ -13,31 +13,38 @@ main.gz-login {
   font-family: var(--az-font-sans);
 }
 .gz-login__card {
-  width: 400px;
+  width: 380px;
   max-width: 100%;
-  padding: 36px;
+  padding: 30px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 .gz-login__brand {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 .gz-login__brand img {
-  height: 52px;
+  height: 34px;
   width: auto;
 }
 .gz-login__brand h1 {
   margin: 0;
+  font-family: var(--az-font-display);
   font-size: 22px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
+.gz-login__tagline {
+  margin: 0;
+  font-size: 12px;
+  color: var(--az-muted);
+  text-align: center;
+}
 .gz-login__brand .gz-mono {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--az-muted);
 }
 .gz-login__or {
@@ -45,7 +52,7 @@ main.gz-login {
   align-items: center;
   gap: 10px;
   color: var(--az-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .gz-login__or::before,
 .gz-login__or::after {
@@ -61,7 +68,7 @@ main.gz-login {
   color: var(--az-muted);
 }
 .gz-login__foot {
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 .gz-login__error {

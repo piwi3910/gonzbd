@@ -31,4 +31,6 @@ export const ptBRAuth = {
   "auth.login.forgot": "Esqueceu? Execute {command} no contêiner.",
   "auth.webauthn.noneChosen": "Nenhuma chave de acesso foi escolhida",
   "auth.webauthn.noneCreated": "Nenhuma chave de acesso foi criada",
+  "auth.login.tagline":
+    "Usenet, torrents, debrid, HTTP e arquivos remotos em um só lugar",
 } satisfies Record<keyof typeof auth, string>;

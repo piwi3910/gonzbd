@@ -1073,4 +1073,7 @@ export const settingsA = {
   "settings.categoriesCard.debrid.fallback.pick": "Choose an account",
   "settings.debrid.premiumUnknown":
     "The service does not say when the premium ends.",
+  "settings.panes.protocols": "Protocols",
+  "settings.panes.arr": "Sonarr and Radarr",
+  "settings.panes.notify": "Notifications and webhooks",
 } as const;

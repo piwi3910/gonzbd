@@ -28,4 +28,6 @@ export const auth = {
   "auth.login.forgot": "Forgot it? Run {command} in the container.",
   "auth.webauthn.noneChosen": "No passkey was chosen",
   "auth.webauthn.noneCreated": "No passkey was created",
+  "auth.login.tagline":
+    "Usenet, torrents, debrid, HTTP and remote files in one place",
 } as const;

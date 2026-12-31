@@ -33,4 +33,6 @@ export const itAuth = {
     "Password dimenticata? Eseguire {command} nel container.",
   "auth.webauthn.noneChosen": "Nessuna passkey scelta",
   "auth.webauthn.noneCreated": "Nessuna passkey creata",
+  "auth.login.tagline":
+    "Usenet, torrent, debrid, HTTP e file remoti in un unico posto",
 } satisfies Record<keyof typeof auth, string>;

@@ -3,7 +3,7 @@ import { t, type MessageKey } from "./i18n/index.ts";
 
 /** The keys of the route and page names: texts without arguments. */
 export type RouteKey = Extract<MessageKey, `app.route.${string}`>;
-import { paneFor, paneLabel } from "./settings/panes.ts";
+import { MOVED_PANES, paneFor, paneLabel } from "./settings/panes.ts";
 import { pick, type PluginInfo } from "./plugins/model.ts";
 import { getLanguage } from "./i18n/index.ts";
 import { pluginsSnapshot } from "./plugins/store.ts";
@@ -122,10 +122,12 @@ export const ROUTE_TABLE: RouteInfo[] = [
     "app.route.settings",
     "app.route.users",
   ]),
-  entry("settings-webhooks", "settings/webhooks", "app.route.thirdParty", [
-    "app.route.settings",
+  entry(
+    "settings-webhooks",
+    "settings/notify/webhooks",
     "app.route.thirdParty",
-  ]),
+    ["app.route.settings", "app.route.thirdParty"],
+  ),
   entry("import", "import", "app.route.import", [
     "app.route.settings",
     "app.route.importFromSabnzbd",
@@ -152,13 +154,13 @@ const navEntry = (route: Route, label: RouteKey, icon: string) => ({
   },
 });
 
-/** Entries of the sidebar, in order, with the route that highlights each. */
+/** Entries of the sidebar, in the order of the v2 design (G2Overview), with Diagnostics after the Scheduler. */
 export const NAV: { route: Route; label: string; icon: string }[] = [
   navEntry("dashboard", "app.route.dashboard", "layout-dashboard"),
   navEntry("queue", "app.route.queue", "download"),
-  navEntry("search", "app.route.search", "search"),
   navEntry("history", "app.route.history", "history"),
-  navEntry("sources", "app.route.sources", "server"),
+  navEntry("search", "app.route.search", "telescope"),
+  navEntry("sources", "app.route.sources", "server-cog"),
   navEntry("statistics", "app.route.statistics", "chart-column"),
   navEntry("scheduler", "app.route.scheduler", "calendar-clock"),
   navEntry("diagnostics", "app.route.diagnostics", "activity"),
@@ -207,6 +209,12 @@ const MOVED: [from: string, to: string][] = [
   ["search", "discover"],
   // The five pages of the protocols became the tabs of one Sources page (GONZBD-288).
   ...SOURCE_TABS.map((tab): [string, string] => [tab, `sources/${tab}`]),
+  // The settings panes the v2 design merged (G2Settings): the old address opens the pane it moved to,
+  // at the section it became.
+  ...Object.entries(MOVED_PANES).map(([old, to]): [string, string] => [
+    `settings/${old}`,
+    `settings/${to.pane}${to.section ? "/" + to.section : ""}`,
+  ]),
 ];
 
 /**

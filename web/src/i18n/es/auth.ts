@@ -32,4 +32,6 @@ export const esAuth = {
   "auth.login.forgot": "¿Lo olvidó? Ejecute {command} en el contenedor.",
   "auth.webauthn.noneChosen": "No se eligió ninguna llave de acceso",
   "auth.webauthn.noneCreated": "No se creó ninguna llave de acceso",
+  "auth.login.tagline":
+    "Usenet, torrents, debrid, HTTP y archivos remotos en un solo lugar",
 } satisfies Record<keyof typeof auth, string>;

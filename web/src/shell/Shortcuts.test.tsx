@@ -6,6 +6,7 @@ const handlers: ShortcutHandlers = {
   openPalette: () => {},
   addNzb: () => {},
   togglePause: () => {},
+  toggleTorrents: () => {},
   pauseFor: () => {},
   toggleTheme: () => {},
   showShortcuts: () => {},

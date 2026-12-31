@@ -373,7 +373,7 @@ describe("TestCatalogueComplete: wording rules", () => {
   // manager, and names Sonarr or Radarr nowhere but in the list of ready-made
   // integrations.
   const banned = /media ?manager|mediabeheer|\b(sonarr|radarr)\b/i;
-  const integrationKeys = /^settings\.thirdParty/;
+  const integrationKeys = /^settings\.(thirdParty|panes\.arr$)/;
 
   it("names no media manager, Sonarr or Radarr outside the integrations list", async () => {
     const found: string[] = [];
@@ -442,6 +442,9 @@ const USENET_SECTIONS: Record<string, string> = {
 
 /** The other strings that say one of the words, each with the reason it has to. */
 const USENET_OK: Record<string, string> = {
+  // The sign-in page says in one line which protocols Gonzo downloads from (G2Login).
+  "auth.login.tagline":
+    "the sign-in line names every protocol Gonzo downloads from",
   // The name of a protocol, as the retry chain says which one failed and which one was tried.
   "job.retry.kind.nzb": "the name of the Usenet protocol in the retry chain",
   // The row is an NZB, or an archive of NZBs.

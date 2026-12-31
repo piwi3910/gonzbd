@@ -29,4 +29,5 @@ export const zhCNAuth = {
   "auth.login.forgot": "忘记了？请在容器中运行 {command}。",
   "auth.webauthn.noneChosen": "未选择通行密钥",
   "auth.webauthn.noneCreated": "未创建通行密钥",
+  "auth.login.tagline": "Usenet、种子、debrid、HTTP 和远程文件，集中在一处",
 } satisfies Record<keyof typeof auth, string>;

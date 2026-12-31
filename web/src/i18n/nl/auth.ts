@@ -31,4 +31,6 @@ export const nlAuth = {
   "auth.login.forgot": "Vergeten? Voer {command} uit in de container.",
   "auth.webauthn.noneChosen": "Er is geen passkey gekozen",
   "auth.webauthn.noneCreated": "Er is geen passkey aangemaakt",
+  "auth.login.tagline":
+    "Usenet, torrents, debrid, HTTP en externe bestanden op één plek",
 } satisfies Record<keyof typeof auth, string>;
