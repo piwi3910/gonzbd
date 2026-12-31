@@ -6,6 +6,12 @@ All notable changes to Gonzo are recorded here. Until 0.19.0 the product was cal
 
 ## [Unreleased]
 
+## [0.22.2] - 2026-12-31
+
+### Fixed
+
+- A speed limit stopped downloads instead of slowing them: setting 100 Mbit/s while downloading at about 800 Mbit/s dropped the speed to 0 within half a minute, and it stayed there. Every article fetch charges the limiter before it waits, and a fetch waited until the whole balance was out of debt, so it also waited for every fetch that charged after it; with many fetches at once the debt never ended. Each fetch now waits only for the debt ahead of it, and the speed holds at the limit.
+
 ## [0.22.1] - 2026-12-29
 
 ### Changed
@@ -1469,7 +1475,8 @@ First release.
   channels are secrets: masked in API answers and revealed only to admins where
   a reveal exists.
 
-[Unreleased]: https://github.com/piwi3910/gonzo/compare/v0.22.1...HEAD
+[Unreleased]: https://github.com/piwi3910/gonzo/compare/v0.22.2...HEAD
+[0.22.2]: https://github.com/piwi3910/gonzo/compare/v0.22.1...v0.22.2
 [0.22.1]: https://github.com/piwi3910/gonzo/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/piwi3910/gonzo/compare/v0.21.1...v0.22.0
 [0.21.1]: https://github.com/piwi3910/gonzo/compare/v0.21.0...v0.21.1
