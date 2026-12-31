@@ -43,9 +43,6 @@ export const deSettingsB = {
   "settings.importPage.step.mapPaths": "Pfade zuordnen",
   "settings.importPage.step.review": "Prüfen",
   "settings.importPage.step.upload": "sabnzbd.ini hochladen",
-  "settings.importPage.sub":
-    "Es wird nichts gespeichert, bis Sie anwenden. Eine Rollback-Kopie Ihrer aktuellen Einstellungen wird aufbewahrt.",
-  "settings.importPage.title": "Aus SABnzbd importieren",
   "settings.importPage.unavailable.body":
     "Der SABnzbd-Import ist auf diesem Server nicht verfügbar.",
   "settings.importPage.unavailable.title": "Import ist nicht verfügbar",

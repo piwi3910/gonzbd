@@ -28,6 +28,7 @@ import { sorting } from "./sorting.ts";
 import { shell } from "./shell.ts";
 import { statistics } from "./statistics.ts";
 import { tabstatus } from "./tabstatus.ts";
+import { v2Import } from "./v2Import.ts";
 
 /** The English catalogue: the source, and the definition of every key. */
 export const en = {
@@ -61,6 +62,7 @@ export const en = {
   ...shell,
   ...statistics,
   ...tabstatus,
+  ...v2Import,
 } as const;
 
 export type MessageKey = keyof typeof en;

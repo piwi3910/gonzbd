@@ -28,6 +28,7 @@ import { svSetup } from "./setup.ts";
 import { svSorting } from "./sorting.ts";
 import { svShell } from "./shell.ts";
 import { svStatistics } from "./statistics.ts";
+import { svV2Import } from "./v2Import.ts";
 import { svTabstatus } from "./tabstatus.ts";
 
 // The Swedish catalogue, loaded when Swedish is chosen.
@@ -62,6 +63,7 @@ const sv = {
   ...svShell,
   ...svStatistics,
   ...svTabstatus,
+  ...svV2Import,
 } satisfies Catalogue;
 
 export default sv;

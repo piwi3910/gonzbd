@@ -28,6 +28,7 @@ import { csSetup } from "./setup.ts";
 import { csSorting } from "./sorting.ts";
 import { csShell } from "./shell.ts";
 import { csStatistics } from "./statistics.ts";
+import { csV2Import } from "./v2Import.ts";
 import { csTabstatus } from "./tabstatus.ts";
 
 // The Czech catalogue, loaded when Czech is chosen.
@@ -62,6 +63,7 @@ const cs = {
   ...csShell,
   ...csStatistics,
   ...csTabstatus,
+  ...csV2Import,
 } satisfies Catalogue;
 
 export default cs;

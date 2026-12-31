@@ -1,0 +1,58 @@
+// The v2 import page (settings.importPage is the SABnzbd flow) and the setup wizard of v2.
+export const v2Import = {
+  "import2.title": "Import from {client}",
+  "import2.sub":
+    "Settings only: servers, categories, API keys, folders and a few named settings. The queue, history, torrents and scripts are never imported.",
+  "import2.picker": "App to import from",
+  "import2.upload.title": "Settings of {client}",
+  "import2.upload.aria": "Upload the settings of {client}",
+  "import2.fileLabel": "Settings file of {client}",
+  "import2.file.sabnzbd": "Choose sabnzbd.ini.",
+  "import2.file.nzbget":
+    "Choose nzbget.conf. Its control password is never read.",
+  "import2.file.qbittorrent":
+    "Choose qBittorrent.conf and categories.json together, or one zip that holds both.",
+  "import2.file.transmission":
+    "Choose settings.json, or a zip of the Transmission configuration folder.",
+  "import2.file.jdownloader":
+    "Choose the JSON files of the JDownloader cfg folder, or a zip of it. Encrypted accounts are never decrypted.",
+  "import2.chooseFiles": "Choose a file first.",
+  "import2.configOnly":
+    "Only settings are imported. The queue, partial downloads, history, torrents and scripts are never imported.",
+  "import2.step.upload": "Upload {client} settings",
+  "import2.counts": "Preview totals",
+  "import2.status.supported": "Ready",
+  "import2.status.changed": "Differs here",
+  "import2.status.unsupported": "Not imported",
+  "import2.review.title": "Settings found in the {client} file",
+  "import2.review.sub":
+    "Choose what to import. Items that differ from what is set here are only imported when you ask for them.",
+  "import2.none": "Nothing in this file can be imported.",
+  "import2.col.import": "Import",
+  "import2.col.value": "Value",
+  "import2.col.status": "Status",
+  "import2.col.notes": "Notes",
+  "import2.pick": "Import {name}",
+  "import2.kind.setting": "Setting",
+  "import2.kind.schedule": "Speed schedule",
+  "import2.noLimit": "No limit",
+  "import2.setting.speed_usenet": "Speed limit for news downloads",
+  "import2.setting.speed_http": "Web download speed limit",
+  "import2.setting.active_jobs_http": "Web downloads at once",
+  "import2.setting.speed_torrent": "BitTorrent download limit",
+  "import2.setting.speed_torrent_up": "BitTorrent upload limit",
+  "import2.setting.alt_speed_torrent": "Alternative BitTorrent download limit",
+  "import2.setting.alt_speed_torrent_up": "Alternative BitTorrent upload limit",
+  "import2.setting.seed_ratio": "Seeding ratio goal",
+  "import2.setting.seed_minutes": "Seeding time goal (minutes)",
+  "import2.setting.torrent_port": "BitTorrent listening port",
+  "import2.replace": "Replace the settings here that differ ({count})",
+  "import2.rollbackNote": "A rollback copy is saved before anything changes.",
+  "import2.chooseOther": "Choose another file",
+  "import2.apply": "Import {count} selected",
+  "import2.done": "Import finished",
+  "import2.action.created": "Added",
+  "import2.action.updated": "Replaced",
+  "import2.action.skipped": "Skipped",
+  "setup2.import.other": "Import from another app",
+} as const;

@@ -28,6 +28,7 @@ import { zhCNSetup } from "./setup.ts";
 import { zhCNSorting } from "./sorting.ts";
 import { zhCNShell } from "./shell.ts";
 import { zhCNStatistics } from "./statistics.ts";
+import { zhCNV2Import } from "./v2Import.ts";
 import { zhCNTabstatus } from "./tabstatus.ts";
 
 // The Chinese (Simplified) catalogue, loaded when Chinese is chosen.
@@ -62,6 +63,7 @@ const zhCN = {
   ...zhCNShell,
   ...zhCNStatistics,
   ...zhCNTabstatus,
+  ...zhCNV2Import,
 } satisfies Catalogue;
 
 export default zhCN;

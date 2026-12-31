@@ -42,9 +42,6 @@ export const itSettingsB = {
   "settings.importPage.step.mapPaths": "Associa i percorsi",
   "settings.importPage.step.review": "Rivedi",
   "settings.importPage.step.upload": "Carica sabnzbd.ini",
-  "settings.importPage.sub":
-    "Nulla viene salvato finché non si applica. Viene conservata una copia di ripristino delle impostazioni attuali.",
-  "settings.importPage.title": "Importa da SABnzbd",
   "settings.importPage.unavailable.body":
     "L’importazione da SABnzbd non è disponibile su questo server.",
   "settings.importPage.unavailable.title": "Importazione non disponibile",

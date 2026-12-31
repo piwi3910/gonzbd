@@ -28,6 +28,7 @@ import { jaSetup } from "./setup.ts";
 import { jaSorting } from "./sorting.ts";
 import { jaShell } from "./shell.ts";
 import { jaStatistics } from "./statistics.ts";
+import { jaV2Import } from "./v2Import.ts";
 import { jaTabstatus } from "./tabstatus.ts";
 
 // The Japanese catalogue, loaded when Japanese is chosen.
@@ -62,6 +63,7 @@ const ja = {
   ...jaShell,
   ...jaStatistics,
   ...jaTabstatus,
+  ...jaV2Import,
 } satisfies Catalogue;
 
 export default ja;

@@ -9,6 +9,17 @@ apply with a rollback copy, rollback; see [Settings import](api.md#settings-impo
 in the API reference), and its routes under `/api/v1/import/sabnzbd/` answer
 what they always did.
 
+The import page (**Settings, Backup and import, Import**, or `#/import`) is the same for
+every app. Pick SABnzbd, NZBGet, qBittorrent, Transmission or JDownloader at the top, upload the
+settings file (qBittorrent takes `qBittorrent.conf` and `categories.json` together or one zip;
+Transmission takes `settings.json` or a zip of its folder; JDownloader takes the JSON files of its
+`cfg` folder or a zip), and read the preview: every item is marked ready, differs here or not
+imported, and the ones that differ are only imported when you tick **Replace**. SABnzbd keeps its
+longer review with path mapping, duplicate servers and a check of the folders. After the import a
+rollback copy is kept: **Roll back this import** restores servers, categories, API keys and
+folders. **Cancel import** drops a preview that was not applied. Only settings are imported, never
+the queue, history, torrents or resume data.
+
 ## What is imported
 
 | From `sabnzbd.ini`                                                                                                         | Becomes in Gonzo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |

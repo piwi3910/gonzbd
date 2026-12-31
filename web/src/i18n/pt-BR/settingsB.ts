@@ -44,9 +44,6 @@ export const ptBRSettingsB = {
   "settings.importPage.step.mapPaths": "Mapear caminhos",
   "settings.importPage.step.review": "Revisar",
   "settings.importPage.step.upload": "Enviar sabnzbd.ini",
-  "settings.importPage.sub":
-    "Nada é salvo até você aplicar. Uma cópia de reversão das suas configurações atuais é mantida.",
-  "settings.importPage.title": "Importar do SABnzbd",
   "settings.importPage.unavailable.body":
     "A importação do SABnzbd não está disponível neste servidor.",
   "settings.importPage.unavailable.title": "A importação não está disponível",

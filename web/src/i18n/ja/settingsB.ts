@@ -43,9 +43,6 @@ export const jaSettingsB = {
   "settings.importPage.step.mapPaths": "パスを対応付け",
   "settings.importPage.step.review": "確認",
   "settings.importPage.step.upload": "sabnzbd.ini をアップロード",
-  "settings.importPage.sub":
-    "適用するまでは何も保存されません。現在の設定のロールバック用コピーが保持されます。",
-  "settings.importPage.title": "SABnzbd からインポート",
   "settings.importPage.unavailable.body":
     "このサーバーでは SABnzbd のインポートを利用できません。",
   "settings.importPage.unavailable.title": "インポートは利用できません",

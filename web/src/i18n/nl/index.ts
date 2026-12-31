@@ -28,6 +28,7 @@ import { nlSetup } from "./setup.ts";
 import { nlSorting } from "./sorting.ts";
 import { nlShell } from "./shell.ts";
 import { nlStatistics } from "./statistics.ts";
+import { nlV2Import } from "./v2Import.ts";
 import { nlTabstatus } from "./tabstatus.ts";
 
 // The Dutch catalogue, loaded when Dutch is chosen.
@@ -62,6 +63,7 @@ const nl = {
   ...nlShell,
   ...nlStatistics,
   ...nlTabstatus,
+  ...nlV2Import,
 } satisfies Catalogue;
 
 export default nl;

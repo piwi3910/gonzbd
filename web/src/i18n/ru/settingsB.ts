@@ -41,9 +41,6 @@ export const ruSettingsB = {
   "settings.importPage.step.mapPaths": "Сопоставление путей",
   "settings.importPage.step.review": "Проверка",
   "settings.importPage.step.upload": "Загрузка sabnzbd.ini",
-  "settings.importPage.sub":
-    "Ничего не сохраняется, пока вы не примените импорт. Копия ваших текущих настроек для отката сохраняется.",
-  "settings.importPage.title": "Импорт из SABnzbd",
   "settings.importPage.unavailable.body":
     "Импорт из SABnzbd недоступен на этом сервере.",
   "settings.importPage.unavailable.title": "Импорт недоступен",

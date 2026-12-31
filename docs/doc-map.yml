@@ -78,6 +78,9 @@ rules:
     code:
       - internal/clientimport/**
       - web/src/settings/importMessage.ts
+      - web/src/settings/ImportPage.tsx
+      - web/src/settings/ClientImport.tsx
+      - web/src/settings/clientImport.ts
     docs: [docs/api.md, docs/sabnzbd-migration.md]
 
   - name: NZBGet import

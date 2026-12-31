@@ -44,9 +44,6 @@ export const frSettingsB = {
   "settings.importPage.step.mapPaths": "Faire correspondre les chemins",
   "settings.importPage.step.review": "Vérifier",
   "settings.importPage.step.upload": "Envoyer sabnzbd.ini",
-  "settings.importPage.sub":
-    "Rien n'est enregistré avant que vous n'appliquiez. Une copie de restauration de vos paramètres actuels est conservée.",
-  "settings.importPage.title": "Importer depuis SABnzbd",
   "settings.importPage.unavailable.body":
     "L'import SABnzbd n'est pas disponible sur ce serveur.",
   "settings.importPage.unavailable.title": "L'import n'est pas disponible",

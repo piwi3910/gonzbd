@@ -1,0 +1,58 @@
+import type { v2Import } from "../en/v2Import.ts";
+// de. Typed against the English keys: a key missing here fails tsc.
+export const zhCNV2Import = {
+  "import2.title": "从 {client} 导入",
+  "import2.sub":
+    "仅导入设置:服务器、分类、API 密钥、文件夹和一些命名设置。队列、历史记录、种子和脚本从不导入。",
+  "import2.picker": "要导入的应用",
+  "import2.upload.title": "{client} 的设置",
+  "import2.upload.aria": "上传 {client} 的设置",
+  "import2.fileLabel": "{client} 的设置文件",
+  "import2.file.sabnzbd": "请选择 sabnzbd.ini。",
+  "import2.file.nzbget": "请选择 nzbget.conf。其控制密码从不读取。",
+  "import2.file.qbittorrent":
+    "请同时选择 qBittorrent.conf 和 categories.json,或包含二者的 zip。",
+  "import2.file.transmission":
+    "请选择 settings.json,或 Transmission 配置文件夹的 zip。",
+  "import2.file.jdownloader":
+    "请选择 JDownloader cfg 文件夹中的 JSON 文件,或其 zip。加密的账户从不解密。",
+  "import2.chooseFiles": "请先选择一个文件。",
+  "import2.configOnly":
+    "只导入设置。队列、部分下载、历史记录、种子和脚本从不导入。",
+  "import2.step.upload": "上传 {client} 设置",
+  "import2.counts": "预览汇总",
+  "import2.status.supported": "就绪",
+  "import2.status.changed": "与此处不同",
+  "import2.status.unsupported": "不导入",
+  "import2.review.title": "在 {client} 文件中找到的设置",
+  "import2.review.sub":
+    "选择要导入的内容。与此处设置不同的项目仅在你要求时才导入。",
+  "import2.none": "此文件中没有可导入的内容。",
+  "import2.col.import": "导入",
+  "import2.col.value": "值",
+  "import2.col.status": "状态",
+  "import2.col.notes": "备注",
+  "import2.pick": "导入 {name}",
+  "import2.kind.setting": "设置",
+  "import2.kind.schedule": "速度计划",
+  "import2.noLimit": "无限制",
+  "import2.setting.speed_usenet": "Usenet 速度限制",
+  "import2.setting.speed_http": "网页下载速度限制",
+  "import2.setting.active_jobs_http": "同时进行的网页下载",
+  "import2.setting.speed_torrent": "BitTorrent 下载限制",
+  "import2.setting.speed_torrent_up": "BitTorrent 上传限制",
+  "import2.setting.alt_speed_torrent": "BitTorrent 备用下载限制",
+  "import2.setting.alt_speed_torrent_up": "BitTorrent 备用上传限制",
+  "import2.setting.seed_ratio": "做种比率目标",
+  "import2.setting.seed_minutes": "做种时间目标(分钟)",
+  "import2.setting.torrent_port": "BitTorrent 监听端口",
+  "import2.replace": "替换此处不同的设置({count})",
+  "import2.rollbackNote": "任何更改之前都会保存一份用于回滚的副本。",
+  "import2.chooseOther": "选择其他文件",
+  "import2.apply": "导入所选的 {count} 项",
+  "import2.done": "导入完成",
+  "import2.action.created": "已添加",
+  "import2.action.updated": "已替换",
+  "import2.action.skipped": "已跳过",
+  "setup2.import.other": "从其他应用导入",
+} satisfies Record<keyof typeof v2Import, string>;

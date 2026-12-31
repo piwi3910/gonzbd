@@ -42,9 +42,6 @@ export const plSettingsB = {
   "settings.importPage.step.mapPaths": "Mapuj ścieżki",
   "settings.importPage.step.review": "Przejrzyj",
   "settings.importPage.step.upload": "Wgraj sabnzbd.ini",
-  "settings.importPage.sub":
-    "Nic nie jest zapisywane, dopóki nie zastosujesz. Kopia do wycofania Twoich bieżących ustawień jest zachowywana.",
-  "settings.importPage.title": "Importuj z SABnzbd",
   "settings.importPage.unavailable.body":
     "Import z SABnzbd nie jest dostępny na tym serwerze.",
   "settings.importPage.unavailable.title": "Import jest niedostępny",
