@@ -10,6 +10,7 @@ import {
 } from "../ds/index.ts";
 import { t } from "../i18n/index.ts";
 import { LoadState, type Push } from "./common.tsx";
+import { DnsSection } from "./DnsSection.tsx";
 import { DscpSection } from "./DscpSection.tsx";
 import { VerifyTlsSection } from "./VerifyTlsSection.tsx";
 import { errorField, errorText } from "./helpers.ts";
@@ -17,6 +18,8 @@ import { HttpsSettings } from "./HttpsSettings.tsx";
 import { useLoad } from "./hooks.ts";
 import type { NetworkSettings } from "./instance.ts";
 import "./instance.css";
+import "./v2notify.css";
+import { StatCard, StatStrip } from "../v2/index.ts";
 
 const lines = (s: string): string[] =>
   s
@@ -91,6 +94,47 @@ export function NetworkPane({ push }: { push: Push }) {
           {t("settings.networkPane.restartBody")}
         </Alert>
       )}
+      <div className="gz-n2-strip">
+        <StatStrip label={t("v2n.strip.label")}>
+          <StatCard
+            label={t("v2n.strip.url")}
+            value={
+              data.public_url
+                ? new URL(data.public_url, "http://x").host
+                : t("v2n.strip.notSet")
+            }
+          />
+          <StatCard
+            label={t("v2n.strip.proxy")}
+            value={
+              data.outbound_proxy || data.news_proxy
+                ? t("v2n.strip.set")
+                : t("v2n.strip.off")
+            }
+          />
+          <StatCard
+            label={t("v2n.strip.dns")}
+            value={
+              (data.dns_servers ?? []).length > 0
+                ? t("v2n.strip.servers", { count: data.dns_servers.length })
+                : t("v2n.strip.system")
+            }
+          />
+          <StatCard
+            label={t("v2n.strip.ipv6")}
+            value={t(`v2n.ipv6.${data.ipv6 ?? "enabled"}`)}
+          />
+          <StatCard
+            label={t("v2n.strip.tls")}
+            value={
+              (data.unverified_tls ?? []).length > 0
+                ? t("v2n.strip.tlsOff", { count: data.unverified_tls.length })
+                : t("v2n.strip.tlsAll")
+            }
+            tone={(data.unverified_tls ?? []).length > 0 ? "warn" : undefined}
+          />
+        </StatStrip>
+      </div>
       <SettingsSection
         title={t("settings.networkPane.reverse.title")}
         description={t("settings.networkPane.reverse.description")}
@@ -255,6 +299,7 @@ export function NetworkPane({ push }: { push: Push }) {
           </div>
         </SettingsRow>
       </SettingsSection>
+      <DnsSection data={data} onSaved={(next) => n.set(next)} push={push} />
       <VerifyTlsSection
         data={data}
         onSaved={(next) => n.set(next)}

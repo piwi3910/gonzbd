@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Alert,
-  Badge,
   Button,
   IconButton,
   Input,
@@ -27,6 +26,14 @@ import { ClientKeysBox } from "./ClientKeysBox.tsx";
 import { ApiTokensSection } from "./ApiTokensBox.tsx";
 import { McpSection } from "./McpSection.tsx";
 import { QbitRows } from "./QbitSection.tsx";
+import {
+  DataTable,
+  EmptyBlock,
+  Panel,
+  StatePill,
+  type Column,
+} from "../v2/index.ts";
+import "./v2notify.css";
 import { PathInput } from "../ui/PathInput.tsx";
 
 export interface SeenClient {
@@ -57,7 +64,80 @@ export function mergeClients(list: SeenClient[]): SeenClient[] {
   );
 }
 
-const version = (v: string) => (v ? ` ${/^\d/.test(v) ? "v" : ""}${v}` : "");
+/** The apps that called the compatible APIs lately (G2SettingsArr "Seen apps"), one row per name and version. */
+function AppsSeen({
+  seen,
+  cutoff,
+  hours,
+  error,
+  loading,
+}: {
+  seen: SeenClient[];
+  cutoff: number;
+  hours: number;
+  error: string;
+  loading: boolean;
+}) {
+  const columns: Column<SeenClient>[] = [
+    {
+      id: "app",
+      header: t("v2n.arr.col.app"),
+      cell: (c) => <strong>{c.name}</strong>,
+    },
+    {
+      id: "version",
+      header: t("v2n.arr.col.version"),
+      hideBelow: "sm",
+      cell: (c) => c.version || "—",
+    },
+    {
+      id: "scope",
+      header: t("v2n.arr.col.scope"),
+      hideBelow: "sm",
+      cell: (c) =>
+        c.scope === "nzb" ? t("v2n.arr.scope.nzb") : t("v2n.arr.scope.main"),
+    },
+    {
+      id: "state",
+      header: t("v2n.arr.col.last"),
+      cell: (c) => (
+        <>
+          <StatePill
+            state={
+              new Date(c.last_seen).getTime() >= cutoff ? "healthy" : "idle"
+            }
+          />{" "}
+          {formatClock(c.last_seen)}
+        </>
+      ),
+    },
+    {
+      id: "calls",
+      header: t("v2n.arr.col.calls"),
+      align: "end",
+      hideBelow: "sm",
+      cell: (c) => c.calls,
+    },
+  ];
+  return (
+    <Panel
+      title={t("v2n.arr.title")}
+      subtitle={t("v2n.arr.sub", { hours })}
+      flush
+    >
+      {error && <p className="gz-set-err">{error}</p>}
+      {!error && !loading && (
+        <DataTable
+          label={t("v2n.arr.table")}
+          rows={seen}
+          rowKey={(c) => `${c.name}\n${c.version}`}
+          columns={columns}
+          empty={<EmptyBlock icon="plug" title={t("v2n.arr.empty")} />}
+        />
+      )}
+    </Panel>
+  );
+}
 
 /** True for a viewer: the server refuses them every change, so the controls say so. */
 export function useReadOnly(): boolean {
@@ -172,6 +252,13 @@ export function SonarrSection({
 
   return (
     <>
+      <AppsSeen
+        seen={seen}
+        cutoff={cutoff}
+        hours={window_}
+        error={clients.error}
+        loading={clients.loading}
+      />
       <SettingsSection
         title={t("settings.integrationsPane.title")}
         description={t("settings.integrationsPane.description", {
@@ -194,36 +281,6 @@ export function SonarrSection({
             : t("settings.integrationsPane.noClient")
         }
       >
-        <SettingsRow
-          label={t("settings.integrationsPane.clientsSeen")}
-          description={t("settings.integrationsPane.clientsSeen.hint", {
-            hours: window_,
-          })}
-        >
-          <span className="gz-set-badges">
-            {clients.error && (
-              <span className="gz-set-err">{clients.error}</span>
-            )}
-            {!clients.error && !clients.loading && seen.length === 0 && (
-              <span className="gz-set-note">
-                {t("settings.integrationsPane.noneYet")}
-              </span>
-            )}
-            {seen.map((c) => {
-              const fresh = new Date(c.last_seen).getTime() >= cutoff;
-              return (
-                <Badge
-                  key={`${c.name}-${c.version}`}
-                  tone={fresh ? "good" : "outline"}
-                  dot={fresh}
-                >
-                  {c.name}
-                  {version(c.version)}
-                </Badge>
-              );
-            })}
-          </span>
-        </SettingsRow>
         {keys.error && (
           <Alert tone="bad" title={t("settings.integrationsPane.keysFailed")}>
             {keys.error}
