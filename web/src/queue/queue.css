@@ -261,3 +261,10 @@
 .gz-t td {
   font-size: 13px;
 }
+/* The pane takes room: the details column gives way, and the table scrolls rather than clips. */
+.gz2-split--open .gz-t [data-col="details"] {
+  display: none;
+}
+.gz2-split__list .gz-scroll {
+  overflow-x: auto;
+}

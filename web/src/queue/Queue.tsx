@@ -861,10 +861,15 @@ export function Queue() {
       {loaded && !empty && (
         <SplitView
           detailLabel={t("queue.queue.paneLabel")}
-          onClose={closeJob}
           detail={
             openId ? (
-              <JobPane key={openId} id={openId} onClose={closeJob} />
+              <div
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") closeJob();
+                }}
+              >
+                <JobPane key={openId} id={openId} onClose={closeJob} />
+              </div>
             ) : null
           }
           list={

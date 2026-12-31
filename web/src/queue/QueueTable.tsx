@@ -515,7 +515,7 @@ export function QueueTable({
               {t("queue.queueTable.speed")}
             </th>
             {isQueue && (
-              <th scope="col" style={{ width: "20%" }}>
+              <th scope="col" data-col="details" style={{ width: "20%" }}>
                 {t("queue.queueTable.details")}
               </th>
             )}

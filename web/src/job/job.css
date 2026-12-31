@@ -470,3 +470,6 @@
 .gz-jp .az-card {
   box-shadow: none;
 }
+.gz2-split__detail .gz-jp {
+  padding: 14px;
+}
