@@ -496,8 +496,15 @@ function OtherImport({
 /** The import page of the v2 design: pick the app, upload its settings, review, apply, roll back. */
 export function ImportPage() {
   const { param } = useLocation();
+  // "#/import/nzbget" and "#/import?client=nzbget" (the links of Backup and import) both name a client.
+  const wanted =
+    param ||
+    new URLSearchParams(window.location.hash.split("?")[1] ?? "").get(
+      "client",
+    ) ||
+    "";
   const [id, setId] = useState(
-    CLIENTS.some((c) => c.id === param) ? param : "sabnzbd",
+    CLIENTS.some((c) => c.id === wanted) ? wanted : "sabnzbd",
   );
   const [registered, setRegistered] = useState<string[] | null>(null);
   const leaveRef = useRef<() => void>(() => undefined);

@@ -62,7 +62,7 @@ var settingsCatalog = []setting{
 	{"API keys", "integrations", "API access", "key-round", "api key nzb key regenerate"},
 	{"Network and proxy", "network", "Network and proxy", "globe", "proxy tls ipv6 interface"},
 	{"Backup and import", "backup", "Backup and import", "archive", "backup restore export database"},
-	{"Import from SABnzbd", "backup", "Backup and import", "file-up", "sabnzbd ini migrate"},
+	{"Import from SABnzbd", "backup", "Backup and import", "file-up", "sabnzbd ini migrate nzbget qbittorrent transmission jdownloader"},
 	{"Appearance", "appearance", "Appearance", "palette", "theme density dark light compact"},
 	{"About and updates", "about", "About and updates", "info", "version build update license"},
 }
