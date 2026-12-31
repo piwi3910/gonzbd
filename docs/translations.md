@@ -97,6 +97,8 @@ feature.
 
 ## Key naming
 
+Keys of the shared blocks of the v2 pages (`web/src/v2`) are `shell.v2.*`.
+
 `<area>.<component or concept>.<name>`, camelCase segments, dots between them.
 
 - `area` is the screen or feature: `queue`, `history`, `job`, `settings`,

@@ -302,6 +302,12 @@ site has a login yet. The old addresses `#/usenet`, `#/bittorrent`, `#/debrid`, 
 
 ## Runtime settings in the UI
 
+The panes below are the older names. Settings now has twelve panes: Downloads is **Protocols**, API access is
+**Sonarr and Radarr**, Notifications, 3rd-party integrations and the phone app are **Notifications and webhooks**,
+Appearance is a section of **General**, Sorting and Watched folder are sections of **Categories and storage**,
+Metrics is a section of **Network and proxy**. The old addresses (`#/settings/downloads` and so on) open the new
+pane at that section ([Using Gonzo](usage.md#where-the-settings-are)).
+
 | Settings pane          | What it controls                                                                                                                                                                                                                                                                                                                                                                                       |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | General                | Instance name, time zone (also the Scheduler's), base URL, your speed units (bytes or bits, saved as soon as you pick one) and the reset of the server statistics                                                                                                                                                                                                                                      |
