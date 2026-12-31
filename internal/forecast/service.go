@@ -58,6 +58,7 @@ type detail struct {
 	Sampled      int      `json:"sampled"`
 	MissingShare *float64 `json:"missing_share"`
 	Par2Coverage float64  `json:"par2_coverage"`
+	Par2Unknown  bool     `json:"par2_unknown,omitempty"`
 	AgeDays      *int     `json:"age_days"`
 	AgeRate      *float64 `json:"age_rate"`
 }
@@ -72,7 +73,7 @@ func (s *Service) Save(ctx context.Context, jobID string, f Forecast) error {
 	if err != nil {
 		return err
 	}
-	d, err := json.Marshal(detail{Sampled: f.Sampled, MissingShare: f.MissingShare, Par2Coverage: f.Par2Coverage, AgeDays: f.AgeDays, AgeRate: f.AgeRate})
+	d, err := json.Marshal(detail{Sampled: f.Sampled, MissingShare: f.MissingShare, Par2Coverage: f.Par2Coverage, Par2Unknown: f.Par2Unknown, AgeDays: f.AgeDays, AgeRate: f.AgeRate})
 	if err != nil {
 		return err
 	}
@@ -121,7 +122,7 @@ func (s *Service) Get(ctx context.Context, jobID string) (Record, error) {
 	if err := json.Unmarshal([]byte(det), &d); err != nil {
 		return Record{}, fmt.Errorf("forecast: get: %w", err)
 	}
-	r.Sampled, r.MissingShare, r.Par2Coverage, r.AgeDays, r.AgeRate = d.Sampled, d.MissingShare, d.Par2Coverage, d.AgeDays, d.AgeRate
+	r.Sampled, r.MissingShare, r.Par2Coverage, r.Par2Unknown, r.AgeDays, r.AgeRate = d.Sampled, d.MissingShare, d.Par2Coverage, d.Par2Unknown, d.AgeDays, d.AgeRate
 	r.CreatedAt, _ = time.Parse(time.RFC3339, created)
 	r.Outcome = outcome.String
 	if finished.Valid {

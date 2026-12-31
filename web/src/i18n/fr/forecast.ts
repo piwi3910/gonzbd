@@ -23,6 +23,8 @@ export const frForecast = {
   "forecast.reason.par2_covers":
     "PAR2 couvre {coverage_pct} % et {missing_pct} % semblent manquer",
   "forecast.reason.par2_none": "Aucune donnée de récupération PAR2",
+  "forecast.reason.par2_unknown":
+    "Des données de récupération PAR2 sont présentes, mais leur taille n'est pas encore connue",
   "forecast.reason.age_rate":
     "Posté il y a {age} ; vos serveurs ont un taux de réussite de {rate_pct} % à cet âge",
   "forecast.reason.age_old":

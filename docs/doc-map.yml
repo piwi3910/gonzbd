@@ -187,7 +187,7 @@ rules:
     docs: [docs/indexers.md]
 
   - name: forecast and server ranking
-    code: [internal/forecast/**]
+    code: [internal/forecast/**, internal/jobview/healthcheck.go, internal/api/forecast.go]
     docs: [docs/forecast-and-ranking.md]
 
   - name: streaming

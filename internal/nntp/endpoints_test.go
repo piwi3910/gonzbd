@@ -831,3 +831,32 @@ func TestEndpointDownOutlastingRateLimitIsReported(t *testing.T) {
 		t.Fatal("the summary was repeated")
 	}
 }
+
+// TestEndpointSetProbe: a server with several endpoints can be probed with
+// STAT like a single pool, on an endpoint that is up.
+// Fails if: the set has no Probe (the health check then skipped such a server
+// and every forecast said no sample was available), a present article is
+// reported missing, or the probe goes to the endpoint that is down.
+func TestEndpointSetProbe(t *testing.T) {
+	a, b, ids := twoServers(t, nntptest.Options{})
+	set := NewEndpointSet(EndpointOptions{
+		Base: baseCfg(), MaxConns: 2, PipelineDepth: 1,
+		Endpoints: []Endpoint{serverEndpoint(a, "a", "US"), serverEndpoint(b, "b", "EU")},
+	})
+	defer func() { _ = set.Close() }()
+	got, err := set.Probe(context.Background(), []string{ids[0], "unknown@nowhere"})
+	if err != nil || len(got) != 2 || !got[0] || got[1] {
+		t.Fatalf("probe: %v %v", got, err)
+	}
+	set.mu.Lock()
+	set.eps[0].down = true
+	set.mu.Unlock()
+	before := a.Stats().Connections
+	got, err = set.Probe(context.Background(), ids[:1])
+	if err != nil || len(got) != 1 || !got[0] {
+		t.Fatalf("probe with the first endpoint down: %v %v", got, err)
+	}
+	if a.Stats().Connections != before {
+		t.Error("the probe went to the endpoint that is down")
+	}
+}

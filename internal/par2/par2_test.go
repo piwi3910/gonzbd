@@ -612,3 +612,44 @@ func TestChunkSize(t *testing.T) {
 		}
 	}
 }
+
+// TestParseVolumeNameStyles: recovery volume names as indexers and tools post
+// them. Fails if a range style name ("vol001-003" is first exponent 1, end 3
+// exclusive: two blocks, the way the files of one set chain) is not counted, or
+// a name without a count is taken for one that has it.
+func TestParseVolumeNameStyles(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		first, count int
+		ok, volume   bool
+	}{
+		{"x.vol07+08.par2", 7, 8, true, true},
+		{"X.VOL07+08.PAR2", 7, 8, true, true},
+		{"X.vol000-001.par2", 0, 1, true, true},
+		{"X.vol001-003.par2", 1, 2, true, true},
+		{"X.vol003-007.par2", 3, 4, true, true},
+		{"Movie.2020.1080p.vol003-007.par2", 3, 4, true, true},
+		{"X.vol-01.par2", 0, 0, false, true},
+		{"X.vol-02.par2", 0, 0, false, true},
+		{"x.vol05-05.par2", 0, 0, false, true},
+		{"x.vol07-03.par2", 0, 0, false, true},
+		{"x.vol07+00.par2", 0, 0, false, true},
+		{"x.vol65000-70000.par2", 0, 0, false, true},
+		{"x.par2", 0, 0, false, false},
+		{"x.vol1+2.rar", 0, 0, false, false},
+		{"x.vol.par2", 0, 0, false, false},
+	} {
+		f, n, ok := ParseVolumeName(tc.name)
+		if ok != tc.ok || f != tc.first || n != tc.count {
+			t.Errorf("ParseVolumeName(%q) = %d %d %v, want %d %d %v", tc.name, f, n, ok, tc.first, tc.count, tc.ok)
+		}
+		if got := IsVolumeName(tc.name); got != tc.volume {
+			t.Errorf("IsVolumeName(%q) = %v, want %v", tc.name, got, tc.volume)
+		}
+	}
+	// The chained names of one real set add up without overlap.
+	names := []string{"X.par2", "X.vol000-001.par2", "X.vol001-003.par2", "X.vol003-007.par2", "X.vol-01.par2"}
+	if got := RecoveryBlocksFromNames(names); got != 7 {
+		t.Errorf("RecoveryBlocksFromNames = %d, want 7", got)
+	}
+}

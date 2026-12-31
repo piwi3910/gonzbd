@@ -63,6 +63,10 @@ type Healthcheck struct {
 	// article), 1 when nothing is predicted missing.
 	Par2Blocks   int     `json:"par2_blocks"`
 	Par2Coverage float64 `json:"par2_coverage"`
+	// Par2Unknown says the NZB has recovery volumes whose names do not give
+	// their block count, and no name does: the blocks offered are unknown, not
+	// zero.
+	Par2Unknown bool `json:"par2_unknown,omitempty"`
 	// DataArticles is how many data articles (not PAR2) the NZB has, and
 	// Posted the date of its articles: the median over its data articles, null
 	// when the NZB gives no dates (GONZBD-203).
@@ -101,11 +105,12 @@ func (sp SampleSpec) size(data int) int {
 // sample picks message ids evenly across the data articles of the NZB, as
 // many as the spec asks for, and reports the recovery blocks and the count
 // of data articles.
-func sample(docs []*nzb.NZB, spec SampleSpec) (ids []string, blocks, data int, posted []int64) {
+func sample(docs []*nzb.NZB, spec SampleSpec) (ids []string, blocks, data int, unknown bool, posted []int64) {
 	var all []string
 	for _, lf := range engine.Layout(docs) {
 		if lf.Index || lf.Volume {
 			blocks += lf.Blocks
+			unknown = unknown || lf.UnknownBlocks
 			continue
 		}
 		for _, sg := range lf.File.Segments {
@@ -120,12 +125,12 @@ func sample(docs []*nzb.NZB, spec SampleSpec) (ids []string, blocks, data int, p
 	data = len(all)
 	n := spec.size(data)
 	if data <= n {
-		return all, blocks, data, posted
+		return all, blocks, data, unknown && blocks == 0, posted
 	}
 	for i := range n {
 		ids = append(ids, all[i*data/n])
 	}
-	return ids, blocks, data, posted
+	return ids, blocks, data, unknown && blocks == 0, posted
 }
 
 // medianTime is the middle of the post dates, the zero time without any.
@@ -193,11 +198,12 @@ func (s *Service) HealthcheckNZB(ctx context.Context, name string, raw []byte) (
 // probeDocs samples docs, asks every eligible server about the sample (STAT)
 // within deadline and fills in hc.
 func (s *Service) probeDocs(ctx context.Context, hc Healthcheck, docs []*nzb.NZB, spec SampleSpec, deadline time.Duration) (Healthcheck, error) {
-	ids, blocks, data, posted := sample(docs, spec)
+	ids, blocks, data, unknown, posted := sample(docs, spec)
 	if spec.NoProbe {
 		ids = nil
 	}
 	hc.Sampled, hc.Par2Blocks, hc.DataArticles, hc.Posted = len(ids), blocks, data, medianTime(posted)
+	hc.Par2Unknown = unknown
 	names := s.serverNames()
 	ctx, cancel := context.WithTimeout(ctx, deadline)
 	defer cancel()
@@ -216,7 +222,7 @@ func (s *Service) probeDocs(ctx context.Context, hc Healthcheck, docs []*nzb.NZB
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			found, err := p.Probe(ctx, ids)
+			found, err := probeWithRetry(ctx, p, ids)
 			r := result{probe: ServerProbe{ID: sv.ID, Name: names[sv.ID], Sampled: len(found)}, found: found}
 			if r.probe.Name == "" {
 				r.probe.Name = sv.Name
@@ -286,6 +292,28 @@ func (s *Service) probeDocs(ctx context.Context, hc Healthcheck, docs []*nzb.NZB
 		hc.Verdict, hc.Detail = VerdictLikelyFail, "More articles look missing than the PAR2 blocks can rebuild."
 	}
 	return hc, nil
+}
+
+// spareRetryEvery is how long a probe waits before asking again when the
+// server has no spare connection.
+const spareRetryEvery = 400 * time.Millisecond
+
+// probeWithRetry probes, and while the server has no spare connection (every
+// one is busy downloading, as on a queue that is running) asks again until the
+// check's deadline instead of giving up at the first refusal: a refused probe
+// left every job added during a download with no sample at all.
+func probeWithRetry(ctx context.Context, p Prober, ids []string) ([]bool, error) {
+	for {
+		found, err := p.Probe(ctx, ids)
+		if !errors.Is(err, nntp.ErrNoSpareConnection) || len(found) > 0 {
+			return found, err
+		}
+		select {
+		case <-ctx.Done():
+			return found, err
+		case <-time.After(spareRetryEvery):
+		}
+	}
 }
 
 func sortProbes(ps []ServerProbe) {

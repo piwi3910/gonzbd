@@ -1100,6 +1100,7 @@
   "forecast.reason.par2_covers": "PAR2 täcker {coverage_pct} % och {missing_pct} % verkar saknas",
   "forecast.reason.par2_none": "Inga PAR2-återställningsdata",
   "forecast.reason.par2_short": "PAR2 täcker {coverage_pct} % men {missing_pct} % verkar saknas",
+  "forecast.reason.par2_unknown": "PAR2-återställningsdata finns, men storleken är ännu inte känd",
   "forecast.reason.sample_complete": "Alla {sampled} stickprovsartiklar finns på en server",
   "forecast.reason.sample_missing": "{missing} av {sampled} stickprovsartiklar saknas på alla servrar",
   "forecast.reason.sample_unavailable": "Ingen server kunde tillfrågas om denna NZB just nu",

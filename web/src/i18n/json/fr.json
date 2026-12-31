@@ -1100,6 +1100,7 @@
   "forecast.reason.par2_covers": "PAR2 couvre {coverage_pct} % et {missing_pct} % semblent manquer",
   "forecast.reason.par2_none": "Aucune donnée de récupération PAR2",
   "forecast.reason.par2_short": "PAR2 couvre {coverage_pct} % mais {missing_pct} % semblent manquer",
+  "forecast.reason.par2_unknown": "Des données de récupération PAR2 sont présentes, mais leur taille n'est pas encore connue",
   "forecast.reason.sample_complete": "Les {sampled} articles échantillonnés sont tous présents sur un serveur",
   "forecast.reason.sample_missing": "{missing} articles échantillonnés sur {sampled} manquent sur tous les serveurs",
   "forecast.reason.sample_unavailable": "Aucun serveur n’a pu être interrogé sur ce NZB pour le moment",

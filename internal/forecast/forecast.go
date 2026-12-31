@@ -54,6 +54,9 @@ const (
 	ReasonPar2Covers = "par2_covers"
 	// ReasonPar2None: the NZB has no PAR2 recovery blocks.
 	ReasonPar2None = "par2_none"
+	// ReasonPar2Unknown: the NZB has PAR2 recovery volumes whose names do not
+	// say how many blocks they hold; the coverage is not known, not zero.
+	ReasonPar2Unknown = "par2_unknown"
 	// ReasonAgeRate: "posted {age_days} days ago; your servers have {rate_pct} % success at that age".
 	ReasonAgeRate = "age_rate"
 	// ReasonAgeOld: posted {age_days} days ago, with no measured rates for that age yet.
@@ -88,6 +91,10 @@ type Input struct {
 	DataArticles int
 	// Par2Blocks is the recovery blocks the NZB offers.
 	Par2Blocks int
+	// Par2Unknown says the NZB has recovery volumes but their block counts are
+	// not known (their names carry none); Par2Blocks is then 0 and means
+	// "not counted". The forecast assumes a typical share instead of none.
+	Par2Unknown bool
 	// NotSampled says no article was asked about on purpose (as opposed to no
 	// server answering), and the reasons say so.
 	NotSampled bool
@@ -115,6 +122,10 @@ type Forecast struct {
 	MissingShare *float64 `json:"missing_share"`
 	// Par2Coverage is the recovery blocks over the data articles, 0..1+.
 	Par2Coverage float64 `json:"par2_coverage"`
+	// Par2Unknown says the PAR2 coverage is not known (the volume names give
+	// no block counts), so Par2Coverage is not a measure and the forecast
+	// assumed assumedCoverage.
+	Par2Unknown bool `json:"par2_unknown,omitempty"`
 	// AgeDays is how long ago the NZB was posted; null without a date.
 	AgeDays *int `json:"age_days"`
 	// AgeRate is the success rate the servers measured at that age, combined
@@ -131,6 +142,10 @@ const (
 	// cleanSampleMinRate: a clean sample is doubted when the servers measured
 	// less than this success for the NZB's age.
 	cleanSampleMinRate = 0.8
+	// assumedCoverage is the PAR2 share taken for a job whose recovery volumes
+	// do not say how many blocks they hold: 5 %, the usual default of PAR2
+	// tools. Such a job is not penalised for what could not be read.
+	assumedCoverage = 0.05
 	// z is the normal quantile of the 95 % interval used on the sample.
 	z = 1.96
 )
@@ -184,6 +199,10 @@ func Compute(in Input) Forecast {
 		q = float64(in.Par2Blocks) / data
 	}
 	f.Par2Coverage = q
+	if in.Par2Unknown && in.Par2Blocks == 0 {
+		f.Par2Unknown = true
+		q = assumedCoverage
+	}
 
 	var ageDays int
 	if !in.Posted.IsZero() {
@@ -236,7 +255,7 @@ func classifySampled(in Input, f Forecast, missingCount int, q, rate float64, ha
 	missing := p * float64(in.DataArticles)
 	cov := math.Inf(1)
 	if missing > 0 {
-		cov = float64(in.Par2Blocks) / missing
+		cov = q * float64(in.DataArticles) / missing
 	}
 	switch {
 	case cov >= coverSafe:
@@ -283,6 +302,8 @@ func reasons(in Input, f Forecast, missingCount int, q float64) []Reason {
 		}
 		missShare := float64(missingCount) / float64(in.Sampled)
 		switch {
+		case f.Par2Unknown:
+			add(ReasonPar2Unknown, SevInfo, nil)
 		case in.Par2Blocks == 0 && missingCount > 0:
 			add(ReasonPar2None, SevBad, nil)
 		case in.Par2Blocks == 0:
@@ -298,7 +319,10 @@ func reasons(in Input, f Forecast, missingCount int, q float64) []Reason {
 		} else {
 			add(ReasonSampleUnavailable, SevWarn, nil)
 		}
-		if in.Par2Blocks == 0 {
+		switch {
+		case f.Par2Unknown:
+			add(ReasonPar2Unknown, SevInfo, nil)
+		case in.Par2Blocks == 0:
 			add(ReasonPar2None, SevWarn, nil)
 		}
 	}

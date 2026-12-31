@@ -7,6 +7,7 @@ import (
 
 	"github.com/piwi3910/gonzo/internal/dl"
 	"github.com/piwi3910/gonzo/internal/forecast"
+	"github.com/piwi3910/gonzo/internal/job"
 	"github.com/piwi3910/gonzo/internal/servers"
 )
 
@@ -107,5 +108,35 @@ func TestForecastProbesOnlyWithTheIntakeCheck(t *testing.T) {
 	}
 	if f.Sampled != 100 || has(f, forecast.ReasonNotSampled) || !has(f, forecast.ReasonSampleComplete) {
 		t.Errorf("forecast %+v: want the check's sample of 100 in the forecast", f)
+	}
+}
+
+// TestSettledForecast: a queue row does not show a guess that contradicts the
+// evidence next to it.
+// Fails if: a downloading job whose missing articles are covered by PAR2 (the
+// row says "par2 covers them") keeps its doubtful badge, or a job not yet
+// downloading, with nothing missing, or with more missing than recovery blocks
+// loses its forecast.
+func TestSettledForecast(t *testing.T) {
+	f := &queueForecastDTO{Class: forecast.Doubtful}
+	for _, tc := range []struct {
+		name  string
+		state job.State
+		h     health
+		keep  bool
+	}{
+		{"downloading, missing and covered", job.Downloading, health{OK: 900, Missing: 4, Recoverable: 4}, false},
+		{"downloading, covered with room to spare", job.Downloading, health{OK: 900, Missing: 4, Recoverable: 40}, false},
+		{"downloading, missing beyond par2", job.Downloading, health{OK: 900, Missing: 50, Recoverable: 4}, true},
+		{"downloading, nothing missing", job.Downloading, health{OK: 900}, true},
+		{"queued", job.Queued, health{Missing: 4, Recoverable: 4}, true},
+	} {
+		got := settledForecast(f, tc.state, tc.h)
+		if (got != nil) != tc.keep {
+			t.Errorf("%s: forecast kept = %v, want %v", tc.name, got != nil, tc.keep)
+		}
+	}
+	if settledForecast(nil, job.Downloading, health{Missing: 1, Recoverable: 1}) != nil {
+		t.Error("no forecast stays none")
 	}
 }

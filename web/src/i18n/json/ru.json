@@ -1100,6 +1100,7 @@
   "forecast.reason.par2_covers": "PAR2 покрывает {coverage_pct} %, отсутствует, судя по всему, {missing_pct} %",
   "forecast.reason.par2_none": "Нет данных восстановления PAR2",
   "forecast.reason.par2_short": "PAR2 покрывает {coverage_pct} %, но отсутствует, судя по всему, {missing_pct} %",
+  "forecast.reason.par2_unknown": "Данные восстановления PAR2 есть, но их размер пока неизвестен",
   "forecast.reason.sample_complete": "Все {sampled} проверенных статей есть на сервере",
   "forecast.reason.sample_missing": "{missing} из {sampled} проверенных статей отсутствуют на всех серверах",
   "forecast.reason.sample_unavailable": "Сейчас не удалось запросить об этом NZB ни один сервер",

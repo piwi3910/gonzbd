@@ -640,3 +640,40 @@ func TestDamagedJobHandsOverInlineReport(t *testing.T) {
 		})
 	}
 }
+
+// TestClassifyVolumeNames: recovery volumes are told from the index by name in
+// both naming styles, and a volume whose name has no block count is flagged so
+// the health check does not count it as no PAR2.
+// Fails if: a range style volume is taken for an index file (it would then be
+// fetched at once and offer no blocks), or "vol-01" is not flagged unknown.
+func TestClassifyVolumeNames(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		kind   fileKind
+		blocks int
+		unk    bool
+	}{
+		{"a.vol07+08.par2", kindVolume, 8, false},
+		{"a.vol001-003.par2", kindVolume, 2, false},
+		{"a.vol-01.par2", kindIndex, 0, true},
+		{"a.par2", kindIndex, 0, false},
+		{"a.mkv", kindData, 0, false},
+	} {
+		k, n := classify(tc.name)
+		lf := Layout(nzbOfNames(t, tc.name))[0]
+		if k != tc.kind || n != tc.blocks || lf.UnknownBlocks != tc.unk {
+			t.Errorf("%s: kind %v blocks %d unknown %v, want %v %d %v", tc.name, k, n, lf.UnknownBlocks, tc.kind, tc.blocks, tc.unk)
+		}
+	}
+}
+
+func nzbOfNames(t *testing.T, name string) []*nzb.NZB {
+	t.Helper()
+	x := `<?xml version="1.0" encoding="UTF-8"?><nzb xmlns="http://www.newzbin.com/DTD/2003/nzb"><file poster="p@e.com" date="1700000000" subject="[1/1] - &quot;` +
+		name + `&quot; yEnc (1/1)"><groups><group>alt.test</group></groups><segments><segment bytes="1000" number="1">1@t</segment></segments></file></nzb>`
+	docs, err := nzb.OpenBytes("x.nzb", []byte(x))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return docs
+}
