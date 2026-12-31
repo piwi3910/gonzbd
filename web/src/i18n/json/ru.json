@@ -4855,7 +4855,6 @@
   "settings.settings.backupMade.body": "{name} есть в списке в разделе «Резервные копии и импорт».",
   "settings.settings.importIni": "Импорт sabnzbd.ini",
   "settings.settings.notBuilt": "Этот раздел ещё не готов.",
-  "settings.settings.title": "Настройки",
   "settings.signInBox.activeSessions": "Активные сеансы",
   "settings.signInBox.addPasskey": "Добавить ключ доступа",
   "settings.signInBox.change": "Изменить",

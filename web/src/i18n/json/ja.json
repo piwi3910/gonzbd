@@ -4855,7 +4855,6 @@
   "settings.settings.backupMade.body": "{name} は「バックアップとインポート」の一覧にあります。",
   "settings.settings.importIni": "sabnzbd.ini をインポート",
   "settings.settings.notBuilt": "このペインはまだ作成されていません。",
-  "settings.settings.title": "設定",
   "settings.signInBox.activeSessions": "アクティブなセッション",
   "settings.signInBox.addPasskey": "パスキーを追加",
   "settings.signInBox.change": "変更",

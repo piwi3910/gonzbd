@@ -715,7 +715,6 @@ export const zhCNSettingsB = {
   "settings.settings.backupMade.body": "{name} 已在“备份和导入”的列表中。",
   "settings.settings.importIni": "导入 sabnzbd.ini",
   "settings.settings.notBuilt": "此面板尚未构建。",
-  "settings.settings.title": "设置",
   "settings.notifLog.event.debridPremium": "debrid 会员即将到期",
   "settings.notifLog.event.seedingGoal": "已达到做种目标",
   "settings.notifLog.event.killSwitch": "种子终止开关",

@@ -4855,7 +4855,6 @@
   "settings.settings.backupMade.body": "{name} je v seznamu v části Záloha a import.",
   "settings.settings.importIni": "Importovat sabnzbd.ini",
   "settings.settings.notBuilt": "Tento panel zatím není hotový.",
-  "settings.settings.title": "Nastavení",
   "settings.signInBox.activeSessions": "Aktivní relace",
   "settings.signInBox.addPasskey": "Přidat přístupový klíč",
   "settings.signInBox.change": "Změnit",

@@ -4855,7 +4855,6 @@
   "settings.settings.backupMade.body": "{name} 已在“备份和导入”的列表中。",
   "settings.settings.importIni": "导入 sabnzbd.ini",
   "settings.settings.notBuilt": "此面板尚未构建。",
-  "settings.settings.title": "设置",
   "settings.signInBox.activeSessions": "活动会话",
   "settings.signInBox.addPasskey": "添加通行密钥",
   "settings.signInBox.change": "更改",

@@ -762,7 +762,6 @@ export const settingsB = {
     "{name} is in the list on Backup and import.",
   "settings.settings.importIni": "Import sabnzbd.ini",
   "settings.settings.notBuilt": "This pane is not built yet.",
-  "settings.settings.title": "Settings",
   "settings.notifLog.event.debridPremium": "Debrid premium ending",
   "settings.notifLog.event.seedingGoal": "Seeding goal reached",
   "settings.notifLog.event.killSwitch": "Torrent kill switch",

@@ -785,7 +785,6 @@ export const svSettingsB = {
     "{name} finns i listan under Säkerhetskopia och import.",
   "settings.settings.importIni": "Importera sabnzbd.ini",
   "settings.settings.notBuilt": "Den här panelen är inte byggd ännu.",
-  "settings.settings.title": "Inställningar",
   "settings.notifLog.event.debridPremium": "Debrid-premium upphör",
   "settings.notifLog.event.seedingGoal": "Seedningsmålet uppnått",
   "settings.notifLog.event.killSwitch": "Torrent-nödstopp",

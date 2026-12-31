@@ -4855,7 +4855,6 @@
   "settings.settings.backupMade.body": "{name} está en la lista de Copia de seguridad e importación.",
   "settings.settings.importIni": "Importar sabnzbd.ini",
   "settings.settings.notBuilt": "Este panel aún no está creado.",
-  "settings.settings.title": "Configuración",
   "settings.signInBox.activeSessions": "Sesiones activas",
   "settings.signInBox.addPasskey": "Añadir passkey",
   "settings.signInBox.change": "Cambiar",

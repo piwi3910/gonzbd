@@ -785,7 +785,6 @@ export const plSettingsB = {
     "{name} jest na liście w Kopia zapasowa i import.",
   "settings.settings.importIni": "Importuj sabnzbd.ini",
   "settings.settings.notBuilt": "Ten panel jeszcze nie jest gotowy.",
-  "settings.settings.title": "Ustawienia",
   "settings.notifLog.event.debridPremium": "Wygasanie premium debrid",
   "settings.notifLog.event.seedingGoal": "Osiągnięto cel seedowania",
   "settings.notifLog.event.killSwitch": "Wyłącznik awaryjny torrentów",

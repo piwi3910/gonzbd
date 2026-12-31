@@ -778,7 +778,6 @@ export const jaSettingsB = {
     "{name} は「バックアップとインポート」の一覧にあります。",
   "settings.settings.importIni": "sabnzbd.ini をインポート",
   "settings.settings.notBuilt": "このペインはまだ作成されていません。",
-  "settings.settings.title": "設定",
   "settings.notifLog.event.debridPremium": "debridのプレミアムが終了間近",
   "settings.notifLog.event.seedingGoal": "シード目標に到達しました",
   "settings.notifLog.event.killSwitch": "トレントのキルスイッチ",

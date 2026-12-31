@@ -4855,7 +4855,6 @@
   "settings.settings.backupMade.body": "{name} staat in de lijst onder Back-up en import.",
   "settings.settings.importIni": "sabnzbd.ini importeren",
   "settings.settings.notBuilt": "Dit onderdeel is nog niet gebouwd.",
-  "settings.settings.title": "Instellingen",
   "settings.signInBox.activeSessions": "Actieve sessies",
   "settings.signInBox.addPasskey": "Passkey toevoegen",
   "settings.signInBox.change": "Wijzigen",

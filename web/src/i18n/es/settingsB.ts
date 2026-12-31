@@ -809,7 +809,6 @@ export const esSettingsB = {
     "{name} está en la lista de Copia de seguridad e importación.",
   "settings.settings.importIni": "Importar sabnzbd.ini",
   "settings.settings.notBuilt": "Este panel aún no está creado.",
-  "settings.settings.title": "Configuración",
   "settings.notifLog.event.debridPremium": "El premium de debrid termina",
   "settings.notifLog.event.seedingGoal": "Objetivo de siembra alcanzado",
   "settings.notifLog.event.killSwitch": "Interruptor de seguridad de torrents",

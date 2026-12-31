@@ -4855,7 +4855,6 @@
   "settings.settings.backupMade.body": "{name} figure dans la liste de Sauvegarde et import.",
   "settings.settings.importIni": "Importer sabnzbd.ini",
   "settings.settings.notBuilt": "Ce volet n'est pas encore construit.",
-  "settings.settings.title": "Paramètres",
   "settings.signInBox.activeSessions": "Sessions actives",
   "settings.signInBox.addPasskey": "Ajouter une clé d'accès",
   "settings.signInBox.change": "Modifier",

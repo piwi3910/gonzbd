@@ -774,7 +774,6 @@ export const csSettingsB = {
     "{name} je v seznamu v části Záloha a import.",
   "settings.settings.importIni": "Importovat sabnzbd.ini",
   "settings.settings.notBuilt": "Tento panel zatím není hotový.",
-  "settings.settings.title": "Nastavení",
   "settings.notifLog.event.debridPremium": "Brzy končí debrid premium",
   "settings.notifLog.event.seedingGoal": "Dosaženo cíle seedování",
   "settings.notifLog.event.killSwitch": "Nouzový vypínač torrentů",

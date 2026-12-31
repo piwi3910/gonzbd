@@ -4855,7 +4855,6 @@
   "settings.settings.backupMade.body": "{name} finns i listan under Säkerhetskopia och import.",
   "settings.settings.importIni": "Importera sabnzbd.ini",
   "settings.settings.notBuilt": "Den här panelen är inte byggd ännu.",
-  "settings.settings.title": "Inställningar",
   "settings.signInBox.activeSessions": "Aktiva sessioner",
   "settings.signInBox.addPasskey": "Lägg till passkey",
   "settings.signInBox.change": "Ändra",

@@ -815,7 +815,6 @@ export const deSettingsB = {
     "{name} steht in der Liste unter „Sicherung und Import“.",
   "settings.settings.importIni": "sabnzbd.ini importieren",
   "settings.settings.notBuilt": "Dieser Bereich ist noch nicht gebaut.",
-  "settings.settings.title": "Einstellungen",
   "settings.notifLog.event.debridPremium": "Debrid-Premium läuft aus",
   "settings.notifLog.event.seedingGoal": "Seeding-Ziel erreicht",
   "settings.notifLog.event.killSwitch": "Torrent-Kill-Switch",

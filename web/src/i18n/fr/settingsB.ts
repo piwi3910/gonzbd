@@ -810,7 +810,6 @@ export const frSettingsB = {
     "{name} figure dans la liste de Sauvegarde et import.",
   "settings.settings.importIni": "Importer sabnzbd.ini",
   "settings.settings.notBuilt": "Ce volet n'est pas encore construit.",
-  "settings.settings.title": "Paramètres",
   "settings.notifLog.event.debridPremium": "Fin prochaine du premium debrid",
   "settings.notifLog.event.seedingGoal": "Objectif de partage atteint",
   "settings.notifLog.event.killSwitch": "Coupe-circuit torrent",

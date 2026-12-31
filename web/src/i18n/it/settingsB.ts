@@ -802,7 +802,6 @@ export const itSettingsB = {
     "{name} è nell’elenco di Backup e importazione.",
   "settings.settings.importIni": "Importa sabnzbd.ini",
   "settings.settings.notBuilt": "Questo pannello non è ancora realizzato.",
-  "settings.settings.title": "Impostazioni",
   "settings.notifLog.event.debridPremium": "Premium debrid in scadenza",
   "settings.notifLog.event.seedingGoal": "Obiettivo di seeding raggiunto",
   "settings.notifLog.event.killSwitch": "Kill switch dei torrent",

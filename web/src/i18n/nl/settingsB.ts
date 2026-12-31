@@ -797,7 +797,6 @@ export const nlSettingsB = {
     "{name} staat in de lijst onder Back-up en import.",
   "settings.settings.importIni": "sabnzbd.ini importeren",
   "settings.settings.notBuilt": "Dit onderdeel is nog niet gebouwd.",
-  "settings.settings.title": "Instellingen",
   "settings.notifLog.event.debridPremium": "Debrid-premium loopt af",
   "settings.notifLog.event.seedingGoal": "Seeddoel bereikt",
   "settings.notifLog.event.killSwitch": "Torrent-killswitch",

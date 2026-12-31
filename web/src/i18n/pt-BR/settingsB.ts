@@ -799,7 +799,6 @@ export const ptBRSettingsB = {
     "{name} está na lista em Backup e importação.",
   "settings.settings.importIni": "Importar sabnzbd.ini",
   "settings.settings.notBuilt": "Este painel ainda não foi construído.",
-  "settings.settings.title": "Configurações",
   "settings.notifLog.event.debridPremium": "Premium do debrid terminando",
   "settings.notifLog.event.seedingGoal": "Meta de semeadura atingida",
   "settings.notifLog.event.killSwitch": "Kill switch de torrents",

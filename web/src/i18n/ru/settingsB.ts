@@ -782,7 +782,6 @@ export const ruSettingsB = {
     "{name} есть в списке в разделе «Резервные копии и импорт».",
   "settings.settings.importIni": "Импорт sabnzbd.ini",
   "settings.settings.notBuilt": "Этот раздел ещё не готов.",
-  "settings.settings.title": "Настройки",
   "settings.notifLog.event.debridPremium": "Премиум debrid заканчивается",
   "settings.notifLog.event.seedingGoal": "Цель раздачи достигнута",
   "settings.notifLog.event.killSwitch": "Аварийный выключатель торрентов",
